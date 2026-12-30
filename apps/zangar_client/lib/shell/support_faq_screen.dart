@@ -1,14 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../auth/auth_guard.dart';
 import '../ui/strings.dart';
+import 'support_create_screen.dart';
 import 'support_layout.dart';
 
-/// Support FAQ with the original accordion keys.
+/// Support FAQ with the original accordion keys and a link to the create-request form (signed-in only).
 class SupportFaqScreen extends StatelessWidget {
   const SupportFaqScreen({super.key});
 
   static const _faq = [('faqCancelQ', 'faqCancelA'), ('faqPriceQ', 'faqPriceA'), ('faqProblemQ', 'faqProblemA'), ('faqSignInQ', 'faqSignInA')];
+
+  void _write(BuildContext context) => AuthGuard.require(
+    context,
+    reasonKey: 'authGuardSupport',
+    action: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SupportCreateScreen())),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +34,7 @@ class SupportFaqScreen extends StatelessWidget {
               Expanded(
                 child: ListView(
                   key: const Key('support-faq-page'),
-                  padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48)),
+                  padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48) + MediaQuery.paddingOf(context).bottom),
                   children: [
                     Container(
                       decoration: BoxDecoration(
@@ -57,6 +65,20 @@ class SupportFaqScreen extends StatelessWidget {
                             ),
                           ],
                         ],
+                      ),
+                    ),
+                    SizedBox(height: u(28)),
+                    Center(
+                      child: TextButton.icon(
+                        key: const Key('faq-write-support'),
+                        onPressed: () => _write(context),
+                        style: TextButton.styleFrom(foregroundColor: c.accent, minimumSize: const Size(48, 48)),
+                        icon: Icon(Icons.chat_bubble_outline_rounded, size: u(40)),
+                        label: Text(
+                          s['supportWrite'],
+                          textAlign: TextAlign.center,
+                          style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.accent, height: 1.3),
+                        ),
                       ),
                     ),
                   ],

@@ -1,5 +1,88 @@
 # Next task
 
+## Design V3 stream (2026-12-30)
+
+Figma pages "V3 — Client/Business/Pro/Control" (specs in `docs/design-system/v3/`). Design only: the owner has not
+approved it for Flutter, nor the proposed logo. Owner decided: Control keeps commissions and payouts (today 0% and Direct
+Payment Mode), Client keeps the "Сервисы" tab, one checkout screen if it is really easier, and the Client FAQ has a
+working support link (this change; checked with widget tests only, not against DEV). Open: a new support request without
+photos sends operators no push (`V40__notification_outbox.sql` fires on messages only). Per-app audit and fixes done in Figma (`docs/design-system/v3/audit-*.md`, images `imagery.md`): checked by scripts and
+reduced-size screenshots only; no presentation-mode playback, device or native KK/EN review. `screens-*.md` frame lists are
+partly stale. Business has no write-to-support for connected companies. Next: owner review of V3 and the logo; no Flutter
+rollout before approval.
+
+## Database platform: stages 6-7 merged by #1061 (2026-12-30)
+
+The owner allowed merging after #1050. Routing stays off; nothing was applied on DEV or PROD (Home V90, V91,
+V100-V103 and Beauty V23, V24 run on the next DB migrate, with restore branches). Next: fix the catalog slowdown that a
+city move causes, and the security report row cap, before any real move; then stage 8 metrics and stage 9 load tests.
+
+## Database platform: `stage7` merged with Security & Trust #1050 (2026-12-30)
+
+- V96 (`security_trust`) runs before V100-V103. Its seven tables are `global` in `city_move_catalog()` (V100, V101); `security_event` is gathered by Control reports (V103). New endpoints have shard rules; fraud rules add counts over all shards.
+- With several shards: security events stay on the shard that served the action; the `union` report has a 200000-row cap that the append-only `security_event` will reach.
+- Verification numbers and the gitleaks result are in the #1061 report; re-run CI on the pushed head.
+
+## Database platform: `stage7` on current `origin/main` (2026-12-30)
+
+`origin/main` `02d12e0c` (with #1035, #1034, #1039, #1033, #1037, #1036, #1055-#1058) is merged into `stage7`. Home migrations are now
+`V100`-`V103`, Beauty `V24`; marketing tables and endpoints are classified for city move and routing. Fixed on the way:
+a cross-shard booking self-deadlock, a Beauty migration job that never exited, row-level security that made popular
+search about twelve times slower (now switched on only by a city move), and needless trigger work. Routing-off
+overhead against main: `docs/database/LOAD_TESTING.md`. Open before any real city move: after a move the policies are
+on and the catalog is much slower (not solved), plus the limits in `docs/database/SHARD_ROUTING.md`.
+
+## Database platform: `stage7` on the Beauty #1032 base (2026-12-29, local, not pushed)
+
+`claude/zealous-davinci-dkx1ic` (with main and #1032) is merged into `stage7`. The Beauty city move migration is now
+`V24` and covers `specialist_schedule` and `specialist_break`; contact columns and walk-in `source` move with the visit.
+New endpoints are routed; client list paging, realtime, Control analytics, the booking limit, contact erasure and the
+expiry job work across shards. No new Home endpoints came with the direction switch. Local runs: Beauty 182, Home 595
+(1 skipped), db-routing 49, python 211, quality scripts — no failures.
+
+## Database platform: Home Services request routing across shards (2026-12-29, branch `stage7`, local, not pushed)
+
+One Home instance serves all shards with `ZANGAR_ROUTING_PRIMARY_SHARD` (off by default): a rule per endpoint
+(`routing/endpoints.txt`, unclassified fails closed), merged lists, Control reports over the gathered rows of all
+shards (V103), payment callbacks routed by provider reference, stale moved rows hidden by RLS (V102), jobs and realtime
+per shard, account deletion across shards. `ShardedApiTest` and `ShardedJobsTest` pass on two PostgreSQL 17;
+home-services 563 tests, 0 failed, 1 skipped. Open: retained source copies keep a deleted user's city rows; reports
+copy whole tables per request (row limit, not load tested); limits are listed in `docs/database/SHARD_ROUTING.md`.
+Next: owner decision before any real city move.
+
+## Database platform: Home Services data ownership across shards (2026-12-29, branch `stage7`, local, not pushed)
+
+Home V101: the primary shard owns company-level and person-level tables, other shards hold read copies sent by
+`ReadCopySync` and refuse writes to them (503). A city whose companies share specialists with another city cannot move.
+`ReadCopyTest` (two instances, two PostgreSQL 17,
+HTTP) passes. Behaviour, enable order and limits: `docs/database/SHARD_ROUTING.md`.
+
+Request routing and account deletion across shards were added later (section above).
+
+## Database platform: request routing across shards (2026-12-29, branch `stage7`, local, not pushed)
+
+Beauty: one instance serves every shard of the domain when `ZANGAR_ROUTING_PRIMARY_SHARD` is set (off by default).
+Each endpoint declares its shard with `@Routed`, lists fan out and merge, workers run per shard, an unresolvable or
+unavailable shard fails closed. `ShardRoutingApiTest` moves a city, uses it over HTTP as every role and reverses it on
+two local PostgreSQL 17 servers. `CityMigrationTest` covers a crash in the middle of the switch. Local runs: db-routing
+49 tests, Home 559 (1 skipped), Beauty 156, feature flags 29, no failures; complexity (base cdfbabc3), hardcode,
+layering and architecture scripts exit 0. Nothing applied or deployed. Behaviour and limits:
+`docs/database/SHARD_ROUTING.md`.
+
+Not done: Home Services serves one pinned shard only and refuses two without a pin. Its partners work in several
+cities, and partners, members, schedules and commissions are written through the API, so an owner decision is needed
+first: which database owns them and how shards get copies (or a separate service). Also open: deleting retained source
+copies (needs separate approval; a retained live copy can cause a false `consumer_time_conflict`), snapshot delivery,
+and the `session_replication_role` privilege on the managed database.
+
+## Database platform, stage 7: city move to a second shard and back (2026-12-29, branch `stage7`, local, not pushed)
+
+Home V100 and Beauty V24 (catalog of tables, database write fence on city tables), platform V4 (sequence slot),
+`CityMigrator` with resume/reverse, operator command `cityMove`, optional `ZANGAR_ROUTING_SHARD`. Source data is never
+deleted. Local Testcontainers only; nothing applied or deployed. Runbook and open limits:
+`docs/database/CITY_MOVE_RUNBOOK.md`. Before a real move: the items of the section above, the `session_replication_role` privilege on the managed database (unverified), cleanup of retained
+copies.
+
 ## Beauty stream (2026-12-30)
 
 Client package merged (#1036, main `02d12e0c`). QA-0001 fix in review: an unanswered direction switch is `503
@@ -54,6 +137,12 @@ Performance and reliability (docs/quality/PERFORMANCE.md): API lab repeated on 1
 nightly budget added. Fixed QA-0016..0020; open QA-0021..0024 need the owning streams.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
+## Client marketing features (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
+
+Client app only: referral screen, three client events and the
+`referral/code` attribution touch. Widget tests and captures only; not DEV verified. No promo code entry until the
+owner decides who funds a discount (payment ignores it). API gaps: no list of the customer's reward codes, no tracked-link format.
+
 ## Marketing wave 2, part 1: AI agent registry and mock providers (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
 
 Wave 1 is merged (PR #1034, squash 6b94890c). This part adds 13 draft-only marketing agents with an AI Tower port and a
@@ -91,6 +180,14 @@ Grants scripts now include `shard_migration`. No design reference; captures use 
 flags 29 tests, BFF 20, Control `flutter analyze` and tests green. Not deployed, nothing configured. To switch on later:
 deploy feature-flags, list readers in `ZANGAR_REGISTRY_READERS`, set `ZANGAR_FLAGS_URL` on the Control web
 service. Open: metrics and alerts of stage 8 are not part of this change.
+
+## Database platform, stage 6: router wired, one shard per domain, OFF by default (2026-12-29, local, not pushed)
+
+Home Services and Beauty compile `platform/db-routing`; `ZANGAR_ROUTING_ENABLED` is false by default and nothing is
+enabled, applied or deployed. No new domain migrations. Docker build context of both services is now the repository
+root. Details and enablement order: `docs/database/SHARD_ROUTING.md`. Next (stage 7): a second shard on a DEV copy
+needs fence triggers on city tables (`zr_guard_table`, needs `city_id` NOT NULL), routing of city-less queries and jobs,
+and a way to register cities and deliver snapshots (open owner decisions).
 
 ## Database platform, stage 5 (part 1): shard registry and its owner (2026-12-29)
 

@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.application;
 
+import com.zangar.beauty.appointment.infrastructure.ConsumerCalendar;
 import com.zangar.beauty.clientcontact.domain.ClientContact;
 import java.util.List;
 import com.zangar.beauty.appointment.domain.CancellationPolicy;
@@ -20,11 +21,13 @@ import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
 import com.zangar.beauty.catalog.domain.Languages;
 import com.zangar.beauty.web.ApiException;
 import com.zangar.beauty.web.Inputs;
+import com.zangar.dbrouting.domain.DomainRouting;
 import java.time.OffsetDateTime;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -37,18 +40,22 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class ClientAppointmentService {
     private static final Pattern IDEMPOTENCY_KEY = Pattern.compile("[A-Za-z0-9_-]{8,64}");
 
+    private final ConsumerCalendar calendar;
     private final AppointmentReadRepository reads;
     private final AppointmentWriteRepository writes;
     private final AppointmentTransitions transitions;
     private final SlotsService slots;
     private final TransactionTemplate tx;
+    private final ObjectProvider<DomainRouting> routing;
     private final SlotRepository slotReads;
     private final Clock clock;
     private final BookingSettings settings;
 
     ClientAppointmentService(AppointmentReadRepository reads, AppointmentWriteRepository writes,
                              AppointmentTransitions transitions, SlotsService slots, PlatformTransactionManager txManager,
-                             SlotRepository slotReads, Clock clock, BookingSettings settings) {
+                             SlotRepository slotReads, Clock clock, BookingSettings settings,
+                             ObjectProvider<DomainRouting> routing, ConsumerCalendar calendar) {
+        this.calendar = calendar;
         this.slotReads = slotReads;
         this.clock = clock;
         this.settings = settings;
@@ -57,6 +64,7 @@ public class ClientAppointmentService {
         this.transitions = transitions;
         this.slots = slots;
         this.tx = new TransactionTemplate(txManager);
+        this.routing = routing;
     }
 
     public AppointmentView create(String consumer, String key, CreateAppointment request, ClientContact contact) {
@@ -86,6 +94,13 @@ public class ClientAppointmentService {
         requireBelowLimit(consumer);
         slots.validateSlot(new SlotQuery(visit.partnerId(), visit.zone(), visit.occupiedMinutes(), request.specialistId(), null),
                 request.slotStart().toInstant(), settings.minLead());
+        // The order belongs to the city of the service; there is no default city.
+        String city = visit.primary().city();
+        routing.ifAvailable(r -> r.requireWritableCity(city));
+        calendar.claimNew(consumer, key, request.slotStart().toInstant(),
+                request.slotStart().toInstant().plusSeconds(visit.occupiedMinutes() * 60L));
+        // Under the consumer lock: the visits held on the other shards count towards the same limit.
+        calendar.requireBelowAcrossShards(consumer, clock.instant(), settings.maxLivePerConsumer());
         UUID id = UUID.randomUUID();
         writes.insertPending(id, consumer, key, request, visit, contact);
         writes.addEvent(id, "consumer", consumer, "create", null, "pending", null);

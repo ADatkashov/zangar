@@ -1,5 +1,6 @@
 package com.zangar.beauty.payment.api.business;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.payment.application.PartnerPaymentService;
 import com.zangar.beauty.payment.domain.PaymentView;
 import com.zangar.beauty.security.TenantAccess;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Routed(Routed.By.MEMBER)
 public class BusinessPaymentController {
     private final PartnerPaymentService payments;
     private final TenantAccess tenants;

@@ -11,8 +11,8 @@ columns are shown; a box without columns belongs to another module.
 | cross-shard | global or replicated on one side, not on the other: blocker | 0 |
 | replica-required | parent is another database but replicated: needs a local replica | 5 |
 | colocation-risk | both shard-local, city derived from different roots: needs an invariant | 6 |
-| local | stays a database foreign key | 135 |
-| total |  | 146 |
+| local | stays a database foreign key | 140 |
+| total |  | 151 |
 
 **Blockers (cross-database + cross-shard): 0.**
 
@@ -987,6 +987,17 @@ erDiagram
 
 ```mermaid
 erDiagram
+    home_read_copy {
+        boolean singleton PK
+    }
+    home_replica_peer {
+        text peer PK
+    }
+    home_replica_queue {
+        bigint id PK
+        text peer FK
+    }
+    home_replica_peer ||--o{ home_replica_queue : "peer"
     service_metadata {
         bigint id PK
     }
@@ -1055,6 +1066,43 @@ erDiagram
     }
     booking_request ||--o| specialist_location : "booking_id"
     specialist ||--o{ specialist_location : "specialist_id"
+```
+
+### home-services: trust
+
+```mermaid
+erDiagram
+    fraud_case {
+        uuid id PK
+        bigint signal_id FK
+    }
+    risk_signal ||--o{ fraud_case : "signal_id"
+    fraud_case_event {
+        bigint id PK
+        uuid case_id FK
+    }
+    fraud_case ||--o{ fraud_case_event : "case_id"
+    risk_rule {
+        text rule_key PK
+        integer version PK
+    }
+    risk_signal {
+        bigint id PK
+        text rule_key FK
+        integer rule_version FK
+    }
+    risk_rule ||--o{ risk_signal : "rule_key, rule_version"
+    security_event {
+        bigint id PK
+    }
+    security_incident {
+        uuid id PK
+    }
+    security_incident_event {
+        bigint id PK
+        uuid incident_id FK
+    }
+    security_incident ||--o{ security_incident_event : "incident_id"
 ```
 
 ### home-services: verticals

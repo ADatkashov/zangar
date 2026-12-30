@@ -1,5 +1,6 @@
 package com.zangar.beauty.operators.infrastructure;
 
+import com.zangar.beauty.shared.Shards;
 import com.zangar.beauty.operators.domain.OperatorView;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -15,14 +16,17 @@ public class OperatorRepository {
     private static final String SELECT = "SELECT subject, display_name, role, active, invited_by, created_at, updated_at, "
             + "deactivated_at FROM control_operator ";
 
+    private final Shards shards;
     private final JdbcClient jdbc;
 
-    OperatorRepository(JdbcClient jdbc) {
+    OperatorRepository(JdbcClient jdbc, Shards shards) {
+        this.shards = shards;
         this.jdbc = jdbc;
     }
 
     public Optional<String> activeRole(String subject) {
-        return jdbc.sql("SELECT role FROM control_operator WHERE subject = :s AND active").param("s", subject)
+        // Checked while another shard's transaction is open, so never through the caller's connection then.
+        return shards.global().sql("SELECT role FROM control_operator WHERE subject = :s AND active").param("s", subject)
                 .query(String.class).optional();
     }
 

@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.api.pro;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.appointment.application.SpecialistScheduleService;
 import com.zangar.beauty.appointment.domain.SpecialistScheduleView;
 import com.zangar.beauty.security.TenantAccess;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Routed(Routed.By.SPECIALIST)
 public class ProScheduleController {
     private final SpecialistScheduleService schedules;
     private final TenantAccess tenants;

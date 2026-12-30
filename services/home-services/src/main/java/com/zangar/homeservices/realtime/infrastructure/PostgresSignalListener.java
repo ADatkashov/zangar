@@ -1,16 +1,21 @@
 package com.zangar.homeservices.realtime.infrastructure;
 
+import com.zangar.dbrouting.domain.DomainRouting;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import org.postgresql.PGConnection;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,42 +28,66 @@ public class PostgresSignalListener implements DisposableBean {
     private static final Logger log = LoggerFactory.getLogger(PostgresSignalListener.class);
     private static final Duration IDLE_CHECK = Duration.ofSeconds(1);
 
-    private final String url;
-    private final String user;
-    private final String password;
+    private final Connector connector;
+    private final DomainRouting routed;
+    /** Listeners of the shards other than the primary (or only) one, by shard code. */
+    private final Map<String, Thread> others = new HashMap<>();
+    private BooleanSupplier wanted;
+    private Runnable wake;
     private final Duration pollInterval;
     private volatile boolean running;
     private volatile boolean listening;
     private volatile long reconnects;
     private Thread thread;
 
-    PostgresSignalListener(@Value("${spring.datasource.url}") String url, @Value("${spring.datasource.username}") String user,
-                           @Value("${spring.datasource.password}") String password,
+    PostgresSignalListener(Environment environment, ObjectProvider<DomainRouting> routing,
                            @Value("${zangar.realtime.poll-interval:PT10S}") Duration pollInterval) {
-        this.url = url;
-        this.user = user;
-        this.password = password;
+        DomainRouting routed = routing.getIfAvailable();
+        this.routed = routed;
+        this.connector = routed == null ? direct(environment) : () -> routed.dedicatedConnection(null);
         this.pollInterval = pollInterval;
+    }
+
+    @FunctionalInterface
+    private interface Connector {
+        Connection connect() throws SQLException;
+    }
+
+    private static Connector direct(Environment environment) {
+        String url = environment.getRequiredProperty("spring.datasource.url");
+        String user = environment.getRequiredProperty("spring.datasource.username");
+        String password = environment.getRequiredProperty("spring.datasource.password");
+        return () -> DriverManager.getConnection(url, user, password);
     }
 
     public synchronized void start(BooleanSupplier wanted, Runnable wake) {
         if (running) return;
         running = true;
-        thread = Thread.ofPlatform().daemon().name("realtime-listener").start(() -> run(wanted, wake));
+        this.wanted = wanted;
+        this.wake = wake;
+        thread = Thread.ofPlatform().daemon().name("realtime-listener").start(() -> run(connector, wanted, wake));
+    }
+
+    /** One more listener, for another shard of the domain; repeating it does nothing. */
+    public synchronized void alsoListen(String shard) {
+        if (running) {
+            others.computeIfAbsent(shard, code -> Thread.ofPlatform().daemon().name("realtime-listener-" + code)
+                    .start(() -> run(() -> routed.dedicatedConnection(code), wanted, wake)));
+        }
     }
 
     public boolean listening() { return listening; }
 
     public long reconnects() { return reconnects; }
 
-    private void run(BooleanSupplier wanted, Runnable wake) {
+    private void run(Connector source, BooleanSupplier wanted, Runnable wake) {
         while (running) {
             try {
                 if (!wanted.getAsBoolean()) {
                     Thread.sleep(IDLE_CHECK);
                     continue;
                 }
-                listen(wanted, wake);
+                listen(source, wanted, wake);
             } catch (InterruptedException e) {
                 return;
             } catch (SQLException | RuntimeException e) {
@@ -77,8 +106,8 @@ public class PostgresSignalListener implements DisposableBean {
         }
     }
 
-    private void listen(BooleanSupplier wanted, Runnable wake) throws SQLException {
-        try (Connection connection = DriverManager.getConnection(url, user, password);
+    private void listen(Connector source, BooleanSupplier wanted, Runnable wake) throws SQLException {
+        try (Connection connection = source.connect();
              Statement statement = connection.createStatement()) {
             statement.execute("LISTEN zangar_realtime");
             listening = true;
@@ -104,5 +133,6 @@ public class PostgresSignalListener implements DisposableBean {
     public synchronized void destroy() {
         running = false;
         if (thread != null) thread.interrupt();
+        others.values().forEach(Thread::interrupt);
     }
 }

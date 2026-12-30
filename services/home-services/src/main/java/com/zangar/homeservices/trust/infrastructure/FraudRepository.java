@@ -1,5 +1,6 @@
 package com.zangar.homeservices.trust.infrastructure;
 
+import com.zangar.homeservices.shared.Shards;
 import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.trust.application.TrustDtos.CaseEvent;
 import com.zangar.homeservices.trust.application.TrustDtos.CaseView;
@@ -33,8 +34,11 @@ public class FraudRepository {
 
     private final JdbcClient db;
 
-    FraudRepository(JdbcClient db) {
+    private final Shards shards;
+
+    FraudRepository(JdbcClient db, Shards shards) {
         this.db = db;
+        this.shards = shards;
     }
 
     /** Held until commit: one evaluation at a time across instances. */
@@ -63,9 +67,27 @@ public class FraudRepository {
     public List<Observation> observe(String ruleKey, int threshold, OffsetDateTime since) {
         String counts = COUNTS.get(ruleKey);
         if (counts == null) return List.of();
+        if (shards.several()) return observeAcross(counts, threshold, since);
         return db.sql("SELECT subject, n FROM (" + counts + ") c WHERE n >= :threshold ORDER BY n DESC, subject LIMIT 500")
                 .param("since", since).param("threshold", threshold)
                 .query((rs, i) -> new Observation(rs.getString("subject"), rs.getInt("n"))).list();
+    }
+
+    /**
+     * Orders and denials are written on the shard that served them, so a subject's occurrences are added up over every
+     * shard before the threshold applies. A shard that cannot answer fails the run: a partial count would miss signals.
+     */
+    private List<Observation> observeAcross(String counts, int threshold, OffsetDateTime since) {
+        java.util.Map<String, Integer> totals = new java.util.HashMap<>();
+        for (String code : shards.codes()) {
+            JdbcClient.create(shards.router().sideDataSource(code)).sql("SELECT subject, n FROM (" + counts + ") c")
+                    .param("since", since)
+                    .query(rs -> { totals.merge(rs.getString("subject"), rs.getInt("n"), Integer::sum); });
+        }
+        return totals.entrySet().stream().filter(e -> e.getValue() >= threshold)
+                .map(e -> new Observation(e.getKey(), e.getValue()))
+                .sorted(java.util.Comparator.comparingInt(Observation::observed).reversed().thenComparing(Observation::subject))
+                .limit(500).toList();
     }
 
     public boolean signalled(RuleView rule, String subject, OffsetDateTime since) {

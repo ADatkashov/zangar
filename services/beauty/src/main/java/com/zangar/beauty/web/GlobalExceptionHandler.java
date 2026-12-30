@@ -1,5 +1,7 @@
 package com.zangar.beauty.web;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -22,6 +24,18 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    private final ObjectProvider<com.zangar.dbrouting.domain.DomainRouting> routing;
+
+    /** Without routing there is no registry to read again. */
+    GlobalExceptionHandler() {
+        this(null);
+    }
+
+    @Autowired
+    GlobalExceptionHandler(ObjectProvider<com.zangar.dbrouting.domain.DomainRouting> routing) {
+        this.routing = routing;
+    }
+
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ApiError> business(ApiException e) {
         return ResponseEntity.status(e.status()).body(ApiError.of(e.code(), e.getMessage()));
@@ -43,7 +57,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({org.springframework.jdbc.CannotGetJdbcConnectionException.class,
-            org.springframework.transaction.CannotCreateTransactionException.class})
+            org.springframework.transaction.CannotCreateTransactionException.class,
+            com.zangar.dbrouting.RoutingException.class})
     ResponseEntity<ApiError> databaseUnavailable() {
         // Refuse the request without retrying a write or exposing driver details.
         log.atWarn().addKeyValue("event_type", "request_failed").addKeyValue("error_code", "database_unavailable")
@@ -93,6 +108,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiError> unexpected(Exception e) {
+        // A city being moved between shards, or no longer on this one: its rows refuse writes.
+        if (com.zangar.dbrouting.routing.RoutedExecutor.fenceRejected(e)) {
+            // The cached route may be the reason: read the registry again for the next request.
+            if (routing != null) {
+                routing.ifAvailable(com.zangar.dbrouting.domain.DomainRouting::invalidate);
+            }
+            return databaseUnavailable();
+        }
         // Exception messages and causes can contain SQL arguments or personal data.
         log.atError().addKeyValue("event_type", "request_failed").addKeyValue("error_code", "internal_error")
                 .log("Unhandled error: {}", e.getClass().getSimpleName());

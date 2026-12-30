@@ -1,5 +1,6 @@
 package com.zangar.beauty.salon.api.shared;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.appointment.domain.SlotView;
 import com.zangar.beauty.salon.application.SalonBookingQueryService;
 import com.zangar.beauty.salon.domain.BookableMaster;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Guests see free time before they sign in. */
 @RestController
+@Routed(Routed.By.SALON)
 public class PublicBookingController {
     private final SalonBookingQueryService booking;
 

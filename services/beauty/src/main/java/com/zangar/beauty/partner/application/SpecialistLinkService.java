@@ -1,5 +1,6 @@
 package com.zangar.beauty.partner.application;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.zangar.beauty.partner.domain.InviteAcceptance;
 import com.zangar.beauty.partner.domain.InviteCode;
 import com.zangar.beauty.partner.domain.MeView;
@@ -83,8 +84,12 @@ public class SpecialistLinkService {
         return specialists.findProfile(target.id());
     }
 
-    /** One account serves one salon; a salon that deactivated the person no longer holds it. */
-    private void releaseFormerEmployment(String subject) {
+    /**
+     * One account serves one salon; a salon that deactivated the person no longer holds it. Also called for an
+     * employment kept on another shard, in a transaction of its own there.
+     */
+    @Transactional
+    public void releaseFormerEmployment(String subject) {
         accounts.bySubject(subject).ifPresent(current -> {
             if (current.active()) {
                 throw new ApiException(HttpStatus.CONFLICT, "already_linked", "This account is already linked to a specialist");

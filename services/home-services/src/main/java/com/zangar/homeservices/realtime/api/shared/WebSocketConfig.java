@@ -7,6 +7,7 @@ import com.zangar.homeservices.realtime.application.SignalSink;
 import com.zangar.homeservices.security.SecurityConfig;
 import com.zangar.homeservices.onboarding.application.BusinessEntitlements;
 import java.io.IOException;
+import com.zangar.homeservices.shared.Shards;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
@@ -44,10 +45,13 @@ class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private final ObjectProvider<RealtimeSessions> sessions;
     private final ObjectProvider<RealtimeDispatcher> dispatcher;
     private final ObjectProvider<SimpMessagingTemplate> template;
+    private final ObjectProvider<Shards> shards;
 
     WebSocketConfig(RealtimeProperties properties, ObjectProvider<JwtDecoder> decoder,
                     ObjectProvider<BusinessEntitlements> entitlements, ObjectProvider<RealtimeSessions> sessions,
-                    ObjectProvider<RealtimeDispatcher> dispatcher, ObjectProvider<SimpMessagingTemplate> template) {
+                    ObjectProvider<RealtimeDispatcher> dispatcher, ObjectProvider<SimpMessagingTemplate> template,
+                    ObjectProvider<Shards> shards) {
+        this.shards = shards;
         this.properties = properties;
         this.decoder = decoder;
         this.entitlements = entitlements;
@@ -105,7 +109,7 @@ class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     public void configureClientInboundChannel(ChannelRegistration registration) {
         var converter = SecurityConfig.converter(entitlements.getObject());
         registration.interceptors(new StompAccessInterceptor(jwt -> decoder.getObject().decode(jwt), converter,
-                sessions.getObject()));
+                sessions.getObject(), shards.getObject()));
     }
 
     @Override

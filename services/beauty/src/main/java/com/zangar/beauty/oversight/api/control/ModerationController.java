@@ -1,5 +1,6 @@
 package com.zangar.beauty.oversight.api.control;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.oversight.application.ModerationService;
 import com.zangar.beauty.oversight.domain.ModerationTarget;
 import jakarta.validation.Valid;
@@ -29,6 +30,7 @@ public class ModerationController {
     public record Restoration(@Size(max = 500) String reason) {}
 
     @PostMapping("/api/v1/control/partners/{id}/suspend")
+    @Routed(Routed.By.SALON)
     @PreAuthorize(WRITE)
     ResponseEntity<Void> suspendPartner(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Suspension body) {
         moderation.suspend(jwt, ModerationTarget.PARTNER, id, body.reason());
@@ -36,6 +38,7 @@ public class ModerationController {
     }
 
     @PostMapping("/api/v1/control/partners/{id}/restore")
+    @Routed(Routed.By.SALON)
     @PreAuthorize(WRITE)
     ResponseEntity<Void> restorePartner(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
             @Valid @RequestBody(required = false) Restoration body) {
@@ -44,6 +47,7 @@ public class ModerationController {
     }
 
     @PostMapping("/api/v1/control/specialists/{id}/suspend")
+    @Routed(Routed.By.EMPLOYEE)
     @PreAuthorize(WRITE)
     ResponseEntity<Void> suspendSpecialist(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Suspension body) {
         moderation.suspend(jwt, ModerationTarget.SPECIALIST, id, body.reason());
@@ -51,6 +55,7 @@ public class ModerationController {
     }
 
     @PostMapping("/api/v1/control/specialists/{id}/restore")
+    @Routed(Routed.By.EMPLOYEE)
     @PreAuthorize(WRITE)
     ResponseEntity<Void> restoreSpecialist(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
             @Valid @RequestBody(required = false) Restoration body) {
@@ -59,6 +64,7 @@ public class ModerationController {
     }
 
     @PostMapping("/api/v1/control/services/{id}/suspend")
+    @Routed(Routed.By.SERVICE)
     @PreAuthorize(WRITE)
     ResponseEntity<Void> suspendService(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Suspension body) {
         moderation.suspend(jwt, ModerationTarget.SERVICE, id, body.reason());
@@ -66,6 +72,7 @@ public class ModerationController {
     }
 
     @PostMapping("/api/v1/control/services/{id}/restore")
+    @Routed(Routed.By.SERVICE)
     @PreAuthorize(WRITE)
     ResponseEntity<Void> restoreService(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
             @Valid @RequestBody(required = false) Restoration body) {

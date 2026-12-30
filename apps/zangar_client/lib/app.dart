@@ -25,6 +25,7 @@ import 'checkout/photo_io.dart';
 import 'checkout/scope.dart';
 import 'disputes/scope.dart';
 import 'disputes/threads_api.dart';
+import 'marketing/growth_api.dart';
 import 'orders/order_chat_route.dart';
 import 'orders/orders_api.dart';
 import 'orders/order_history_screen.dart';
@@ -166,6 +167,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   SignInPhase? _phase;
   bool _showLoggedOut = false;
   bool _showSignIn = false;
+  bool _openReported = false;
 
   late final Passkeys _passkeys = widget.passkeys ?? SessionPasskeys(widget.controller.session);
 
@@ -267,6 +269,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
       _profile.load();
       _notifications.load();
       _refreshVerticals();
+      _reportAppOpen();
       unawaited(widget.push?.signedIn());
       // One offer at a time: the biometric lock first, then the passkey.
       unawaited(maybeOfferAppLock(widget.lock, _navigator).then((_) => maybeOfferPasskey(_passkeys, _navigator)));
@@ -285,6 +288,13 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
       if (mounted) setState(() => _showLoggedOut = true);
     }
     _phase = phase;
+  }
+
+  /// Once per process, and only for a signed-in customer: the endpoint does not take guests.
+  void _reportAppOpen() {
+    if (_openReported) return;
+    _openReported = true;
+    reportMarketingEvent(growthApiFrom(widget.api), 'app_open', dedupeKey: 'open:${DateTime.now().microsecondsSinceEpoch}');
   }
 
   @override

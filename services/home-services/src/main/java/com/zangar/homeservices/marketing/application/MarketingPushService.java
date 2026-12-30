@@ -74,6 +74,10 @@ public class MarketingPushService {
         this.gate = gate;
     }
 
+    boolean onReadCopy() {
+        return repository.onReadCopy();
+    }
+
     public DispatchResult dispatch(UUID campaignId, int batch) {
         flags.require(FLAG);
         if (gate.emergencyStopped()) throw new ApiException(HttpStatus.CONFLICT, "emergency_stop", "The marketing emergency stop is engaged");

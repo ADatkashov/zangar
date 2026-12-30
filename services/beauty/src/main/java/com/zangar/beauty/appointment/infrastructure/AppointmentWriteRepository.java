@@ -199,7 +199,7 @@ public class AppointmentWriteRepository {
         int expired = jdbc.sql("""
                         WITH due AS (
                             SELECT id FROM appointment_request
-                            WHERE status = 'pending'
+                            WHERE status = 'pending' AND city_open(city_id)
                               AND (slot_start <= :now OR (CAST(:since AS timestamptz) IS NOT NULL AND updated_at <= :since))
                             ORDER BY slot_start LIMIT :limit FOR UPDATE SKIP LOCKED
                         ), expired AS (

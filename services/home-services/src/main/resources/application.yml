@@ -25,6 +25,20 @@ logging:
     format:
       console: ecs
 zangar:
+  routing:
+    # Shard routing (ADR-024, docs/database/SHARD_ROUTING.md). OFF by default: DB_URL/DB_USER/DB_PASSWORD are used.
+    # ON: the database comes from the signed registry snapshot file; its env: references name the credentials.
+    enabled: ${ZANGAR_ROUTING_ENABLED:false}
+    snapshot-file: ${ZANGAR_ROUTING_SNAPSHOT_FILE:}
+    signing-key: ${ZANGAR_ROUTING_SIGNING_KEY:}
+    refresh: ${ZANGAR_ROUTING_REFRESH:PT30S}
+    # How long the last good snapshot may still be used after the file became unreadable or invalid.
+    max-staleness: ${ZANGAR_ROUTING_MAX_STALENESS:PT0S}
+    # Shard code of this instance, needed once the snapshot lists a second shard (docs/database/CITY_MOVE_RUNBOOK.md).
+    shard: ${ZANGAR_ROUTING_SHARD:}
+    primary-shard: ${ZANGAR_ROUTING_PRIMARY_SHARD:}
+    # How often the shard that registered peers sends them its changes of company data.
+    replication: ${ZANGAR_ROUTING_REPLICATION:PT2S}
   feature-flags:
     # ADR-023: base URL of the feature-flags service for the direction switch `home_services.enabled`.
     # Unset or unreachable before the first answer: the direction stays open.

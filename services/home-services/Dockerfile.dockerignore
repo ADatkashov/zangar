@@ -1,0 +1,9 @@
+*
+!platform/db-routing/settings.gradle
+!platform/db-routing/build.gradle
+!platform/db-routing/src
+!services/home-services/gradlew
+!services/home-services/settings.gradle
+!services/home-services/build.gradle
+!services/home-services/gradle
+!services/home-services/src

@@ -3,6 +3,7 @@ package com.zangar.homeservices.support.infrastructure;
 import com.zangar.homeservices.booking.application.Dtos.ThreadMessageView;
 import com.zangar.homeservices.booking.application.Dtos.ThreadPhotoView;
 import com.zangar.homeservices.support.application.SupportModels.SupportView;
+import com.zangar.homeservices.shared.Shards;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -20,7 +21,10 @@ public class SupportRequestRepository {
 
     private final JdbcClient jdbc;
 
-    SupportRequestRepository(JdbcClient jdbc) {
+    private final Shards shards;
+
+    SupportRequestRepository(JdbcClient jdbc, Shards shards) {
+        this.shards = shards;
         this.jdbc = jdbc;
     }
 
@@ -47,7 +51,12 @@ public class SupportRequestRepository {
         String sql = proScope
                 ? "SELECT count(*) FROM booking_request b JOIN specialist s ON s.id = b.specialist_id WHERE b.id = :b AND s.subject = :o AND s.active"
                 : "SELECT count(*) FROM booking_request WHERE id = :b AND consumer_subject = :o";
-        return jdbc.sql(sql).param("b", bookingId).param("o", owner).query(Long.class).single();
+        if (!shards.several()) {
+            return jdbc.sql(sql).param("b", bookingId).param("o", owner).query(Long.class).single();
+        }
+        // The order lives on the shard of its city; the request about it is written on the primary.
+        return shards.codes().stream().mapToLong(code -> JdbcClient.create(shards.router().sideDataSource(code))
+                .sql(sql).param("b", bookingId).param("o", owner).query(Long.class).single()).sum();
     }
 
     public long countOpen(String owner) {

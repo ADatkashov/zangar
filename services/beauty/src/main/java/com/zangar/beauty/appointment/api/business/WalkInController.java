@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.api.business;
 
+import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.appointment.application.WalkInService;
 import com.zangar.beauty.appointment.domain.AppointmentView;
 import com.zangar.beauty.appointment.domain.CreateAppointment;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Routed(Routed.By.MEMBER)
 public class WalkInController {
     private final WalkInService walkIns;
     private final TenantAccess tenants;

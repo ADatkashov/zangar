@@ -14,7 +14,7 @@ Statuses are evidence-based. "Backend (mock)" = works end to end against the off
 | Prompt-injection controls | Done (guard + draft-only output) | `AiCoreTest`, `MarketingAiApiTest` |
 | Agent registry (13 agents, allow-lists, autonomy cap, approval flags) | Backend (mock) | `AgentCatalog` (in code); `AgentCatalogTest`, `MarketingAiAgentApiTest`. Advice and drafts only |
 | AI Tower port + DEV adapter | Backend (mock) | `AiTowerPort`, `DevAiTowerAdapter`; Designer/Video return text briefs only. Task results are held in memory (newest 500, one instance, lost on restart); runs and usage are stored |
-| Agent Control API | Backend (mock) | `…/ai/agents`, `…/ai/agents/{agent}/tasks`, `…/ai/agent-tasks/{id}`; no UI |
+| Agent Control API | Backend (mock) | `…/ai/agents`, `…/ai/agents/{agent}/tasks`, `…/ai/agent-tasks/{id}`; Control tab «AI agents» (`marketing_growth_test.dart`, widget tests only) |
 | Agent task persistence and approval of agent drafts | Not started | needs a migration (task/result table; `mkt_ai_approval.action_type` allows only `launch_campaign`) |
 | Campaign draft assistant | Backend (mock) | endpoint `…/ai/plan` |
 | Approval Center / immutable approvals | Backend | V47 + `AiApprovalService`; action `launch_campaign` only; policy re-checked at request/approve/execute; autopilot execution not implemented; no UI |
@@ -24,5 +24,5 @@ Statuses are evidence-based. "Backend (mock)" = works end to end against the off
 | Market intelligence, forecast, analytics, CRM, SEO/GEO | Not started | |
 | Business / Client / Pro AI | Not started | |
 | Internal ZANGAR Ads | Not started | |
-| Control "AI Marketing Center" UI | Not started | design process (AGENTS.md) applies |
+| Control "AI Marketing Center" UI | Partial | agent list, draft task and result only; no settings, usage, plan or approvals screens. No owner reference |
 | Final independent audit | Not started | |

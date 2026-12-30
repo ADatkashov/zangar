@@ -46,7 +46,7 @@ public class ProRoleGrantRepository {
                         UPDATE pro_role_grant g SET attempts = g.attempts + 1,
                             next_attempt_at = CAST(:now AS timestamptz)
                                 + least(3600, 30 * power(2, least(g.attempts, 10))) * interval '1 second'
-                        WHERE g.subject = :subject AND g.status = 'pending' AND %s
+                        WHERE g.subject = :subject AND g.status = 'pending' AND city_open(g.city_id) AND %s
                         RETURNING g.subject, g.specialist_id,
                             (SELECT partner_id FROM specialist WHERE id = g.specialist_id) AS partner_id
                         """.formatted(ELIGIBLE))
@@ -59,7 +59,7 @@ public class ProRoleGrantRepository {
     public List<String> due(Instant now, int limit) {
         return jdbc.sql("""
                         SELECT g.subject FROM pro_role_grant g
-                        WHERE g.status = 'pending' AND g.next_attempt_at <= :now AND %s
+                        WHERE g.status = 'pending' AND city_open(g.city_id) AND g.next_attempt_at <= :now AND %s
                         ORDER BY g.next_attempt_at LIMIT :limit
                         """.formatted(ELIGIBLE))
                 .param("now", now.atOffset(ZoneOffset.UTC)).param("limit", limit)
@@ -69,7 +69,7 @@ public class ProRoleGrantRepository {
     /** A request whose account was unlinked meanwhile is dropped; it must not be granted later. */
     public void cancelUnlinked() {
         jdbc.sql("""
-                UPDATE pro_role_grant g SET status = 'cancelled' WHERE g.status = 'pending'
+                UPDATE pro_role_grant g SET status = 'cancelled' WHERE g.status = 'pending' AND city_open(g.city_id)
                   AND NOT EXISTS (SELECT 1 FROM specialist s WHERE s.id = g.specialist_id AND s.subject = g.subject)
                 """).update();
     }

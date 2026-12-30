@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.application;
 
+import com.zangar.beauty.appointment.infrastructure.ConsumerCalendar;
 import com.zangar.beauty.appointment.domain.SlotQuery;
 import java.time.Duration;
 import com.zangar.beauty.appointment.domain.AppointmentItem;
@@ -24,11 +25,13 @@ import org.springframework.stereotype.Component;
  */
 @Component
 class AppointmentTransitions {
+    private final ConsumerCalendar calendar;
     private final AppointmentReadRepository reads;
     private final AppointmentWriteRepository writes;
     private final SlotsService slots;
 
-    AppointmentTransitions(AppointmentReadRepository reads, AppointmentWriteRepository writes, SlotsService slots) {
+    AppointmentTransitions(AppointmentReadRepository reads, AppointmentWriteRepository writes, SlotsService slots, ConsumerCalendar calendar) {
+        this.calendar = calendar;
         this.reads = reads;
         this.writes = writes;
         this.slots = slots;
@@ -48,6 +51,7 @@ class AppointmentTransitions {
         int occupied = locked.durationMinutes() + locked.bufferMinutes();
         slots.validateSlot(new SlotQuery(locked.partnerId(), zone, occupied, finalSpecialist, locked.id()), newSlot, lead);
         String to = AppointmentLifecycle.statusAfterReschedule(locked.status());
+        calendar.claimMove(locked.id(), newSlot, newSlot.plusSeconds(occupied * 60L));
         OffsetDateTime requested = newSlot.atOffset(ZoneOffset.UTC);
         if (writes.reschedule(scope, requested, requested.plusMinutes(occupied), finalSpecialist, locked.version(),
                 locked.status(), to) == 0) {

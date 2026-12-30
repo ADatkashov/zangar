@@ -8,6 +8,7 @@ import com.zangar.homeservices.notifications.infrastructure.NotificationOutboxRe
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import com.zangar.homeservices.shared.Shards;
 import java.util.HashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
@@ -20,6 +21,8 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "notifications.push.enabled", havingValue = "true")
 public final class PushWorker {
     private final NotificationOutboxRepository outbox;
+    /** Null outside a Spring context: the one database of the repository. */
+    private Shards shards;
     private final PushProvider provider;
     private final MeterRegistry metrics;
     private volatile NotificationOutboxRepository.Backlog backlog;
@@ -37,6 +40,11 @@ public final class PushWorker {
         metrics.gauge("notifications.outbox.stuck", this, w -> w.value(NotificationOutboxRepository.Backlog::stuck));
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    void shards(Shards shards) {
+        this.shards = shards;
+    }
+
     private double value(java.util.function.ToDoubleFunction<NotificationOutboxRepository.Backlog> measure) {
         var snapshot = backlog;
         return snapshot == null ? Double.NaN : measure.applyAsDouble(snapshot);
@@ -45,17 +53,16 @@ public final class PushWorker {
     @PostConstruct
     void start() {
         executor.scheduleWithFixedDelay(() -> {
-            try {
+            Runnable round = () -> {
                 reminders();
                 outbox.expire();
                 for (int i = 0; i < 10 && !Thread.currentThread().isInterrupted() && deliverOne(); i++) {
                     // Claim only as capacity becomes available.
                 }
-            } catch (RuntimeException ignored) {
-                metrics.counter("notifications.worker.errors").increment();
-            }
+            };
+            shards.everyShard(round, failure -> metrics.counter("notifications.worker.errors").increment());
             try {
-                backlog = outbox.backlog();
+                backlog = shards.onPrimary(outbox::backlog);
             } catch (RuntimeException ignored) {
                 backlog = null;
                 metrics.counter("notifications.backlog.errors").increment();

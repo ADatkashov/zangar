@@ -1,5 +1,6 @@
 package com.zangar.beauty.appointment.infrastructure;
 
+import com.zangar.beauty.shared.Shards;
 import com.zangar.beauty.appointment.domain.AppointmentHistoryEntry;
 import com.zangar.beauty.appointment.domain.AppointmentView;
 import com.zangar.beauty.appointment.domain.ControlAppointmentFilter;
@@ -19,12 +20,15 @@ public class ControlAppointmentRepository {
               AND (CAST(:city AS text) IS NULL OR a.city = :city)
               AND (CAST(:from AS date) IS NULL OR (a.slot_start AT TIME ZONE pt.timezone)::date >= :from)
               AND (CAST(:to AS date) IS NULL OR (a.slot_start AT TIME ZONE pt.timezone)::date <= :to)
+              AND NOT coalesce(a.city_id = ANY(CAST(:elsewhere AS uuid[])), false)
             """;
 
+    private final Shards shards;
     private final JdbcClient jdbc;
     private final AppointmentItemRows items;
 
-    ControlAppointmentRepository(JdbcClient jdbc, AppointmentItemRows items) {
+    ControlAppointmentRepository(JdbcClient jdbc, AppointmentItemRows items, Shards shards) {
+        this.shards = shards;
         this.jdbc = jdbc;
         this.items = items;
     }
@@ -56,8 +60,9 @@ public class ControlAppointmentRepository {
                 .list();
     }
 
-    private static JdbcClient.StatementSpec bind(JdbcClient.StatementSpec statement, ControlAppointmentFilter filter) {
+    private JdbcClient.StatementSpec bind(JdbcClient.StatementSpec statement, ControlAppointmentFilter filter) {
         return statement.param("partner", filter.partnerId()).param("status", filter.status())
-                .param("city", filter.city()).param("from", filter.from()).param("to", filter.to());
+                .param("city", filter.city()).param("from", filter.from()).param("to", filter.to())
+                .param("elsewhere", shards.elsewhere());
     }
 }
