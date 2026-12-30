@@ -38,7 +38,16 @@ class Appointment {
     this.clientPhoneMasked,
     this.clientContactSource,
     this.source,
+    this.promoCode,
+    this.discount = 0,
   });
+
+  /// The salon promo code applied to the visit, and what it takes off [price].
+  final String? promoCode;
+  final int discount;
+
+  /// What is due to the salon.
+  int get payable => price - discount;
 
   /// `account` (the client's own) or `salon` (typed by the salon, not verified).
   final String? clientContactSource;
@@ -97,6 +106,8 @@ class Appointment {
         clientPhoneMasked: j['clientPhoneMasked'] as String?,
         clientContactSource: j['clientContactSource'] as String?,
         source: j['source'] as String?,
+        promoCode: j['promoCode'] as String?,
+        discount: j['discountTenge'] as int? ?? 0,
       );
 }
 

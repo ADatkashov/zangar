@@ -224,6 +224,14 @@ void main() {
       expect(find.byKey(const Key('act-complete')), findsNothing);
     });
 
+    testWidgets('a salon promo code shows what the client pays', (t) async {
+      final fake = FakeBeauty()..discount = 1000;
+      await _boot(t, fake.workspace());
+      expect(find.text(ProKit.money(6000)), findsWidgets); // 7 000 less the discount
+      await _tap(t, 'visit-1');
+      expect(find.byKey(const Key('visit-discount')), findsOneWidget);
+    });
+
     testWidgets('decline asks first and returns the visit to the salon', (t) async {
       final fake = FakeBeauty();
       await _boot(t, fake.workspace());

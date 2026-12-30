@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import '../ui/strings.dart';
+import '../ui/strings_booking.dart' show formatPrice;
 import 'beauty_text.dart';
 import 'beauty_ui.dart';
 
@@ -50,7 +51,11 @@ class AppointmentFacts extends StatelessWidget {
         if (item.address != null) Text(item.address!, style: plain),
         if (upcoming) MapActionButtons(latitude: item.latitude, longitude: item.longitude, address: item.address),
       ]),
-      block(s['bePriceLabel'], [Text(priceText(s, a.price, from: a.priceFrom), style: strong), Text(s['bePayNote'], style: zHomeText(size: u(25), color: c.hint))]),
+      block(s['bePriceLabel'], [
+        Text(priceText(s, a.payable, from: a.priceFrom), key: const Key('appointment-price'), style: strong),
+        if (a.discount > 0) Text(s['bePromoDiscount'].replaceAll('{d}', formatPrice(a.discount)).replaceAll('{c}', a.promoCode ?? ''), style: plain),
+        Text(s['bePayNote'], style: zHomeText(size: u(25), color: c.hint)),
+      ]),
       if (a.cancelReason != null && a.cancelReason!.isNotEmpty) block(s['beCancelReason'], [Text(a.cancelReason!, style: plain)]),
     ]);
   }

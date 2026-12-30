@@ -32,6 +32,9 @@ class FakeBeauty {
   bool offline = false;
   bool available = true;
 
+  /// A salon promo code on every visit.
+  int discount = 0;
+
   /// "METHOD /path" to the refusal the server answers with.
   final refusals = <String, (int, String)>{};
   final log = <String>[];
@@ -77,6 +80,8 @@ class FakeBeauty {
     return {
       'id': id,
       'appointmentNumber': 'BT-204$id',
+      'promoCode': discount > 0 ? 'SPRING' : null,
+      'discountTenge': discount,
       'status': statuses[id],
       'serviceId': 's$id',
       'serviceTitle': title,

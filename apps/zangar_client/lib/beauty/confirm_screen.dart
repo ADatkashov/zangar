@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,7 @@ import 'beauty_store.dart';
 import 'beauty_text.dart';
 import 'beauty_ui.dart';
 import 'booking_draft.dart';
+import 'promo_box.dart';
 
 /// «Подтверждение записи»: the whole visit before it is sent. Pops a message key when the time was lost.
 class ConfirmScreen extends StatefulWidget {
@@ -28,6 +30,26 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
   final String _key = List.generate(32, (_) => Random.secure().nextInt(16).toRadixString(16)).join();
   bool _busy = false;
   String? _error;
+  bool _promoEnabled = false;
+
+  /// The accepted preview of a typed code; applied right after the booking is created.
+  PromoQuote? _promo;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadPromo());
+  }
+
+  Future<void> _loadPromo() async {
+    final enabled = await widget.store.api.promoEnabled();
+    if (mounted && enabled) setState(() => _promoEnabled = true);
+  }
+
+  Future<void> _quote(String code) async {
+    final quote = await widget.store.api.quotePromo(code, widget.draft.ids);
+    if (mounted) setState(() => _promo = quote);
+  }
 
   static const _lostTime = {'slot_taken': 'beSlotTaken', 'invalid_slot': 'beInvalidSlot', 'specialist_not_available': 'beMasterBusy'};
 
@@ -40,9 +62,13 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
     });
     try {
       final created = await widget.store.api.book(_key, serviceIds: draft.ids, specialistId: draft.master?.id, slotStart: draft.slot!.wire);
+      final promoRefused = await _applyPromo(created.visit.id);
       await widget.store.loadAppointments();
       if (!mounted) return;
       final navigator = Navigator.of(context);
+      if (promoRefused != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['bePromoNotApplied'].replaceAll('{e}', errorText(s, promoRefused)))));
+      }
       navigator.pop();
       openAppointment(navigator, widget.store, created.visit.id, created: true);
     } on BeautyException catch (e) {
@@ -56,6 +82,18 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
         _busy = false;
         _error = errorText(s, e);
       });
+    }
+  }
+
+  /// The booking stands even when the code is refused; the refusal is returned to be shown.
+  Future<BeautyException?> _applyPromo(String appointmentId) async {
+    final promo = _promo;
+    if (promo == null || promo.indicative) return null;
+    try {
+      await widget.store.api.applyPromo(appointmentId, promo.code);
+      return null;
+    } on BeautyException catch (e) {
+      return e;
     }
   }
 
@@ -73,7 +111,7 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
             Expanded(child: Text(s['beAfterVisit'], style: zHomeText(size: u(28), color: c.hint))),
-            Text(priceText(s, draft.price, from: draft.priceFrom), style: zHomeText(size: u(40), weight: FontWeight.w800, color: c.price)),
+            Text(priceText(s, _due, from: draft.priceFrom), style: zHomeText(size: u(40), weight: FontWeight.w800, color: c.price)),
           ]),
           SizedBox(height: u(14)),
           BeautyButton(
@@ -85,6 +123,11 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
         ]),
       ),
     );
+  }
+
+  int get _due {
+    final promo = _promo;
+    return promo == null || promo.indicative ? widget.draft.price : promo.payable;
   }
 
   Widget _block(BuildContext context, String label, List<Widget> children) {
@@ -125,6 +168,15 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
       _block(context, s['beWhenLabel'], [Text(visitTimeText(s, draft.slot!.start), style: strong), Text(minutesText(s, draft.minutes), style: plain)]),
       _block(context, s['beWhere'], [Text(widget.salon.name, style: strong), if (widget.salon.address != null) Text(widget.salon.address!, style: plain)]),
       _block(context, s['beMasterLabel'], [Text(draft.master?.name ?? s['beAnyMaster'], style: strong)]),
+      if (_promoEnabled)
+        PromoBox(
+          code: _promo?.code,
+          discount: _promo?.discount ?? 0,
+          payable: _promo?.payable ?? draft.price,
+          note: (_promo?.indicative ?? false) ? s['bePromoFromPrice'] : null,
+          onApply: _quote,
+          onRemove: () async => setState(() => _promo = null),
+        ),
       Padding(padding: EdgeInsets.symmetric(horizontal: u(37)), child: Text(s['bePayNote'], style: zHomeText(size: u(26), color: c.hint))),
       SizedBox(height: u(12)),
       Padding(
