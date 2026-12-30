@@ -1,6 +1,8 @@
 # Next task
 
-## Beauty stream: DEV migrations up to Home V105 / registry V6 (2026-12-30)
+## Beauty stream (ZANGAR-BEAUTY): DEV migrations up to Home V105 / registry V6 (2026-12-30)
+
+Agent state: `docs/beauty/AGENT_STATE_ZANGAR-BEAUTY.md`.
 
 DEV is migrated (Home V105, Beauty V24, platform_db 0,1,3,4,6) and runs the services of `ddee2df2`; all four apps signed
 in and showed DEV data. Record, restore points and run ids: `docs/database/DEV_ROLLOUT_2026-12-30.md`. Open: check the
