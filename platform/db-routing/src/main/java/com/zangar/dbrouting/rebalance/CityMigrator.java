@@ -131,6 +131,8 @@ public final class CityMigrator {
     private Result run(Move move, TablePlan plan, CityDataSync sync, String from, Map<String, Long> rows) {
         try {
             String status = from;
+            ShardFence.hideUnservedRows(move.source());
+            ShardFence.hideUnservedRows(move.target());
             if ("COPYING".equals(status)) {
                 initialCopy(move, sync, rows);
                 status = "FENCED";

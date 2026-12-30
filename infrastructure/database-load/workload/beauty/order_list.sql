@@ -12,7 +12,7 @@ EXISTS (SELECT 1 FROM review r WHERE r.appointment_id = a.id) AS reviewed FROM a
 JOIN partner pt ON pt.id = a.partner_id
 LEFT JOIN appointment_payment pay ON pay.appointment_id = a.id
 LEFT JOIN specialist sp ON sp.id = a.specialist_id
-LEFT JOIN completion_confirmation cc ON cc.appointment_id = a.id WHERE a.consumer_subject = 'bt-consumer-' || :c AND (CAST(NULL AS text) IS NULL OR a.status = NULL)
+LEFT JOIN completion_confirmation cc ON cc.appointment_id = a.id WHERE a.consumer_subject = 'bt-consumer-' || :c AND NOT coalesce(a.city_id = ANY(CAST('{}' AS uuid[])), false) AND (CAST(NULL AS text) IS NULL OR a.status = NULL)
 ORDER BY a.slot_start DESC, a.id LIMIT 200;
 SELECT array_agg(id) AS ids FROM (SELECT id FROM appointment_request WHERE consumer_subject = 'bt-consumer-' || :c ORDER BY slot_start DESC, id LIMIT 200) q \gset
 SELECT appointment_id, service_id, title_ru, title_kk, title_en, price_type, price_from_tenge, duration_minutes, buffer_minutes

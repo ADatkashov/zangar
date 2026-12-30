@@ -47,6 +47,8 @@
    Роль администратора шарда: владелец таблиц и последовательностей и право
    `SET session_replication_role` (суперпользователь или `GRANT SET ON PARAMETER`). Preflight это проверяет.
    Доступно ли такое право на управляемом PostgreSQL (Neon, Render), **не проверено**.
+   Учётной записи переноса также нужен `EXECUTE` на `zr_hide_unserved_rows(text)` (есть у владельца миграций):
+   перенос включает ей row-level security на обоих шардах, по одной таблице за транзакцию, с `lock_timeout` 5 с.
 
 ## Перенос
 Из `platform/db-routing`:

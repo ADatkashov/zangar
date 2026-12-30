@@ -12,6 +12,17 @@ public final class ShardFence {
 
     private ShardFence() { }
 
+    /**
+     * Switches on the row-level security that keeps retained and arriving rows out of a routing instance's reads, for
+     * a domain that ships such policies (named {@code zr_served}); until a city moves they are off and cost nothing.
+     */
+    public static void hideUnservedRows(DataSource shard) {
+        JdbcTemplate jdbc = new JdbcTemplate(shard);
+        jdbc.queryForList("SELECT c.relname FROM pg_policy p JOIN pg_class c ON c.oid = p.polrelid "
+                        + "WHERE p.polname = 'zr_served' AND NOT c.relrowsecurity ORDER BY 1", String.class)
+                .forEach(table -> jdbc.query("SELECT zr_hide_unserved_rows(?)", rs -> { }, table));
+    }
+
     public static void set(DataSource shard, String domain, UUID cityId, long version, State state, UUID migration) {
         int changed = new JdbcTemplate(shard).update("""
                 INSERT INTO route_fence AS f (domain_code, city_id, routing_version, state, migration_id)

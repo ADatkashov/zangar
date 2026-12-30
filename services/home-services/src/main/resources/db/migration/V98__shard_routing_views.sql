@@ -18,6 +18,8 @@ END $$;
 
 -- Reads of city rows skip those cities, so merged lists never show a retained copy. Writes stay with the fence
 -- trigger of V96, which refuses them with an error.
+-- The policies are created switched off: an enabled policy reads city_id, which costs the popularity counts their
+-- index-only scans even on a database that never moves a city. The city move switches them on (below) on both shards.
 DO $$
 DECLARE t record;
 BEGIN
@@ -25,7 +27,6 @@ BEGIN
              JOIN information_schema.columns i ON i.table_schema = 'public' AND i.table_name = c.table_name
                   AND i.column_name = 'city_id'
              WHERE c.placement = 'city' LOOP
-        EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t.table_name);
         EXECUTE format('CREATE POLICY zr_served ON public.%I FOR SELECT USING '
                        '(city_id IS NULL OR city_id <> ALL ((SELECT zr_cities_not_served())::uuid[]))', t.table_name);
         EXECUTE format('CREATE POLICY zr_insert ON public.%I FOR INSERT WITH CHECK (true)', t.table_name);
@@ -33,6 +34,18 @@ BEGIN
         EXECUTE format('CREATE POLICY zr_delete ON public.%I FOR DELETE USING (true)', t.table_name);
     END LOOP;
 END $$;
+
+-- Called by the city move before it copies anything, one table per transaction so that no lock is held while the
+-- next is awaited. Only the migration owner may call it.
+CREATE FUNCTION zr_hide_unserved_rows(p_table text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp SET lock_timeout = '5s' AS $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_policies
+               WHERE schemaname = 'public' AND tablename = p_table AND policyname = 'zr_served') THEN
+        EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', p_table);
+    END IF;
+END $$;
+REVOKE EXECUTE ON FUNCTION zr_hide_unserved_rows(text) FROM PUBLIC;
 
 -- A company lives on one shard: its cabinet, its specialists' calendars and every order of its services are decided
 -- by the shard of its profile city. So a city moves only when no company is split by it. Only counts leave this.

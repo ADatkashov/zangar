@@ -102,10 +102,18 @@ class ShardedApiTest {
         String home = json(ok(book(staying.service(), consumer))).get("id").asString();
         ok(profile(consumer, "Aigerim"));
 
+        // Row-level security costs index-only scans, so it stays off until a city takes part in a move.
+        String hiding = "SELECT count(*) FROM pg_class c JOIN pg_policy p ON p.polrelid = c.oid "
+                + "WHERE p.polname = 'zr_served' AND c.relrowsecurity";
+        assertThat(first.queryForObject(hiding, Integer.class)).isZero();
+
         TablePlan plan = TablePlan.load(CLUSTER.owner, "home");
         CityMigrator migrator = new CityMigrator(CLUSTER.platform, connector, step -> { });
         CityMigrator.Result moved = migrator.migrate(new CityMigrator.Request(plan, CityIds.of("almaty"),
                 SECOND.logicalShard(), false, false));
+        for (var shard : List.of(first, second)) {
+            assertThat(shard.queryForObject(hiding, Integer.class)).isGreaterThan(20);
+        }
         second.execute("SELECT home_replica_become_copy()");
         first.execute("SELECT home_replica_register('home-2')");
         publish();
