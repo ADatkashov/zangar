@@ -35,7 +35,7 @@ repository or provider access.
 | Stolen refresh token or device | PKCE, rotation with reuse revocation, keystore storage, no Android backup **[I]** | Screenshot protection, verified app links **[N]** |
 | Access to another user's or tenant's data | Tenant derived from token subject; role matrices; 404 for foreign resources **[I]** | New endpoints rely on review and guard tests |
 | Operator abuse | Separate audience, per-permission checks, append-only operator audit log **[I]** | MFA on DEV is relaxed; no city scoping; no two-person approval **[N]** |
-| Request flooding | Home Services: anonymous read and authenticated write limits, in memory per instance **[I]** | Shared or edge rate limiting and WAF **[N]**; no in-app limit in other services **[N]** |
+| Request flooding | Home Services: anonymous read and authenticated write limits; Beauty: public reads and booking writes; in memory per instance **[I]** | Shared or edge rate limiting and WAF **[N]**; no in-app limit in Feature Flags, Geography or the Control BFF **[U]** |
 | Fraudulent orders | Home Services signals and manual cases, monitor only **[I]** | No automatic blocking **[N]** |
 | Payment callback forgery or replay | HMAC, amount check, event id de-duplication **[I]** | No payment provider is connected **[U]** |
 | Malicious uploads | Private bucket, short-lived signed URLs, size and leading-byte check **[I]** | Malware scanning **[N]**; metadata stripping: see audit |

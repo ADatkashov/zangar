@@ -1,5 +1,6 @@
 package com.zangar.homeservices;
 
+import com.zangar.homeservices.operators.domain.OperatorRole;
 import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.trust.application.FraudEvaluation;
 import java.util.List;
@@ -74,6 +75,35 @@ class SecurityTrustApiTest extends IntegrationBase {
     private int remove(String caller, String target) throws Exception {
         return mvc.perform(delete("/api/v1/partner/members/" + target).with(BookingApiTest.as(caller, "business")))
                 .andReturn().getResponse().getStatus();
+    }
+
+    @Test void rolesAreListedAsEnforced() throws Exception {
+        JsonNode roles = control(get(BASE + "/roles"), null, 200);
+        assertThat(roles.size()).isEqualTo(OperatorRole.values().length);
+        for (JsonNode role : roles) {
+            var expected = OperatorRole.fromCode(role.get("role").asString()).orElseThrow().permissions().stream().map(Enum::name);
+            assertThat(role.get("permissions").valueStream().map(JsonNode::asString)).containsExactlyElementsOf(expected.toList());
+        }
+    }
+
+    @Test void deletionRequestsAreListedPendingFirstAndNothingIsExecuted() throws Exception {
+        String u = BookingApiTest.uid();
+        String insert = "INSERT INTO account_deletion_request(subject, status, requested_at, scheduled_for, cancelled_at) VALUES ";
+        jdbc.sql(insert + "('late-" + u + "', 'pending', now() - interval '40 days', now() - interval '10 days', NULL), "
+                + "('soon-" + u + "', 'pending', now(), now() + interval '30 days', NULL), "
+                + "('gone-" + u + "', 'cancelled', now() - interval '50 days', now() - interval '20 days', now())").update();
+        JsonNode all = control(get(BASE + "/deletion-requests"), null, 200);
+        assertThat(all.get("executionEnabled").asBoolean()).isFalse();
+        assertThat(all.get("total").asLong()).isEqualTo(3);
+        assertThat(all.get("items").valueStream().map(i -> i.get("subject").asString()))
+                .containsExactly("late-" + u, "soon-" + u, "gone-" + u);
+        JsonNode second = control(get(BASE + "/deletion-requests?status=pending&limit=1&offset=1"), null, 200);
+        assertThat(second.get("total").asLong()).isEqualTo(2);
+        assertThat(second.get("items").get(0).get("subject").asString()).isEqualTo("soon-" + u);
+        assertThat(control(get(BASE + "/deletion-requests?status=done"), null, 422).get("code").asString())
+                .isEqualTo("invalid_deletion_query");
+        control(get(BASE + "/deletion-requests?limit=101"), null, 422);
+        assertThat(number("SELECT count(*) FROM account_deletion_request WHERE status = 'pending'")).isEqualTo(2);
     }
 
     @Test void memberRemovalFollowsTheRoleMatrixAndEndsAccess() throws Exception {

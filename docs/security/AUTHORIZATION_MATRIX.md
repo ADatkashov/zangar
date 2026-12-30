@@ -61,7 +61,14 @@ Member removal (`MEMBERS_MANAGE`) refuses self-removal and removal of the last o
 | CATALOG_WRITE | yes | | | yes | |
 | ANALYTICS_READ | yes | | | | yes |
 
-Specialist verification and restriction use `CATALOG_WRITE`. Bootstrap super admins come from deployment configuration.
+Three marketing roles exist besides these (`OperatorRole.java`): marketing_admin (MARKETING_READ, WRITE, APPROVE,
+BUDGET, PARTNER_LEADS), marketing_manager (MARKETING_READ, WRITE, PARTNER_LEADS) and marketing_analyst
+(MARKETING_READ). Of the other roles, support has MARKETING_READ; finance also MARKETING_BUDGET; catalog also
+MARKETING_WRITE and APPROVE; analyst MARKETING_READ. MARKETING_SPEND_CONFIRM is super_admin only. Control shows the
+enforced list under Security & Trust, «Roles and permissions».
+
+Specialist verification and restriction use `CATALOG_WRITE`; deciding a connection request (`PARTNERS_MANAGE`) sets
+them too. Bootstrap super admins come from deployment configuration.
 Deactivation applies on the next request.
 
 ## Other services
