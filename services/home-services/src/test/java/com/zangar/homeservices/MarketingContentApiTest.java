@@ -209,6 +209,20 @@ class MarketingContentApiTest extends IntegrationBase {
     }
 
     @Test
+    void aFailedDraftIsNotInTheReviewQueue() throws Exception {
+        String failed = java.util.UUID.randomUUID().toString();
+        jdbc.sql("""
+                INSERT INTO mkt_ai_agent_task (id, agent, action, status, brief_redacted, requires_approval, injection_suspected,
+                                               failure_code, requested_by, review_status)
+                VALUES (CAST(:id AS uuid), 'copywriter', 'copy_draft', 'FAILED', 'b', true, false, 'provider_unavailable', 'x', 'PENDING')""")
+                .param("id", failed).update();
+        mvc.perform(get(BASE + "/ai/agent-tasks?reviewStatus=PENDING&limit=100").with(op("content-reader")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id=='" + failed + "')]").isEmpty());
+        mvc.perform(get(BASE + "/ai/agent-tasks?status=FAILED&limit=100").with(op("content-reader")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id=='" + failed + "')]").isNotEmpty());
+    }
+
+    @Test
     void messageDryRunsAndSpendGateRefusalsAreCounted() throws Exception {
         String dryRuns = "zangar.marketing.message.dry_runs";
         double before = count(dryRuns, "channel", "email");

@@ -22,7 +22,8 @@ public class AiAgentTaskRepository {
 
     private static final String FILTER = " " + """
              WHERE (:agent::text IS NULL OR t.agent = :agent) AND (:status::text IS NULL OR t.status = :status)
-              AND (:review::text IS NULL OR t.review_status = :review)""";
+              -- Only a successful draft can be reviewed: a failed or unfinished one is not in the review queue.
+              AND (:review::text IS NULL OR (t.review_status = :review AND (:review <> 'PENDING' OR t.status = 'SUCCEEDED')))""";
 
     private final JdbcClient jdbc;
 

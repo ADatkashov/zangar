@@ -33,7 +33,8 @@ class AgentTaskCard extends StatelessWidget {
           ),
           ZStatusBadge(kind: ZStatusKind.neutral, label: l['ma.draft']),
           if (task.mock) ZStatusBadge(key: const Key('agent-mock'), kind: ZStatusKind.pending, label: l['ma.mock']),
-          ZStatusBadge(key: const Key('agent-review-status'), kind: reviewKind(task.reviewStatus), label: codeLabel(l, 'ma.review', task.reviewStatus)),
+          if (task.reviewStatus != 'PENDING' || task.status == 'SUCCEEDED')
+            ZStatusBadge(key: const Key('agent-review-status'), kind: reviewKind(task.reviewStatus), label: codeLabel(l, 'ma.review', task.reviewStatus)),
         ]),
         const SizedBox(height: ZSpace.xs),
         Text([codeLabel(l, 'ma.act', task.action), if (created != null) dateTime(created)].join(' · '), style: t.bodySmall),
@@ -43,7 +44,7 @@ class AgentTaskCard extends StatelessWidget {
           Text(['${l['ma.reviewedBy']}: ${task.reviewedBy}', if (task.reviewedAt != null) dateTime(task.reviewedAt!)].join(' · '), style: t.bodySmall),
         if (task.reviewNote case final note?) Text(note, style: t.bodySmall),
         if (task.mock) OpsNote(l['ma.mockNote']),
-        if (task.requiresApproval && task.reviewStatus == 'PENDING') OpsNote(l['ma.approvalNote']),
+        if (task.requiresApproval && task.reviewStatus == 'PENDING' && task.status == 'SUCCEEDED') OpsNote(l['ma.approvalNote']),
         if (task.injectionSuspected) Text(l['ma.injection'], style: TextStyle(color: Theme.of(context).colorScheme.error)),
         if (task.failureCode != null) Text(codeLabel(l, 'mo.err', task.failureCode!)),
         const SizedBox(height: ZSpace.xs),
