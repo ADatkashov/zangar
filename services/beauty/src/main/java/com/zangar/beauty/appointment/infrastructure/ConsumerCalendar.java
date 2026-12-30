@@ -72,7 +72,9 @@ public class ConsumerCalendar {
     }
 
     private void claim(String consumer, Instant start, Instant end) {
-        shards.lockUntilCompletion("beauty.consumer." + consumer);
+        // Its own key: it is held on a second connection while SlotRepository.lockConsumer holds "beauty.consumer." in
+        // the order's transaction, and on the same database one name for both would wait for itself.
+        shards.lockUntilCompletion("beauty.consumer.shards." + consumer);
         for (String code : others()) {
             if (count(code, OVERLAP, consumer, start.atOffset(ZoneOffset.UTC), end.atOffset(ZoneOffset.UTC),
                     shards.elsewhere(code)) > 0) {

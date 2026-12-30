@@ -3,9 +3,9 @@ name: Beauty Ops
 on:
   push:
     branches: [main]
-    paths: ['infrastructure/scripts/beauty-*', 'services/beauty/src/main/**', 'services/beauty/Dockerfile', 'services/beauty/.dockerignore', 'services/beauty/build.gradle', 'services/beauty/settings.gradle', 'services/beauty/gradlew', 'services/beauty/gradle/**', '.github/workflows/beauty-ops.yml']
+    paths: ['infrastructure/scripts/beauty-*', 'services/beauty/src/main/**', 'services/beauty/Dockerfile', 'services/beauty/.dockerignore', 'services/beauty/build.gradle', 'services/beauty/settings.gradle', 'services/beauty/gradlew', 'services/beauty/gradle/**', '.github/workflows/beauty-ops.yml', '.dockerignore', 'platform/db-routing/**', 'services/beauty/src/test/**']
   pull_request:
-    paths: ['infrastructure/scripts/beauty-*', 'services/beauty/src/main/**', 'services/beauty/Dockerfile', 'services/beauty/.dockerignore', 'services/beauty/build.gradle', 'services/beauty/settings.gradle', 'services/beauty/gradlew', 'services/beauty/gradle/**', '.github/workflows/beauty-ops.yml']
+    paths: ['infrastructure/scripts/beauty-*', 'services/beauty/src/main/**', 'services/beauty/Dockerfile', 'services/beauty/.dockerignore', 'services/beauty/build.gradle', 'services/beauty/settings.gradle', 'services/beauty/gradlew', 'services/beauty/gradle/**', '.github/workflows/beauty-ops.yml', '.dockerignore', 'platform/db-routing/**', 'services/beauty/src/test/**']
   workflow_dispatch:
 permissions:
   contents: read

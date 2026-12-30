@@ -4,10 +4,10 @@ name: Home Services Image
 # then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
 on:
   pull_request:
-    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services-image.yml']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services-image.yml', '.dockerignore', 'docs/database/PARTITIONING.md']
   push:
     branches: [main]
-    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services-image.yml']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services-image.yml', '.dockerignore', 'docs/database/PARTITIONING.md']
     tags: ['home-services-v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 permissions:

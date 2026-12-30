@@ -2,9 +2,9 @@ name: Home Services
 on:
   push:
     branches: [main]
-    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py', 'services/feature-flags/api/**', 'docs/database/PARTITIONING.md']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py', 'services/feature-flags/api/**', 'docs/database/PARTITIONING.md', '.dockerignore']
   pull_request:
-    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py', 'services/feature-flags/api/**', 'docs/database/PARTITIONING.md']
+    paths: ['services/home-services/**', '!services/home-services/**/*.md', 'platform/db-routing/**', '.github/workflows/home-services.yml', 'scripts/ci/retry_infra.py', 'services/feature-flags/api/**', 'docs/database/PARTITIONING.md', '.dockerignore']
   workflow_dispatch:
 permissions:
   contents: read
