@@ -93,6 +93,15 @@ public class ControlCatalogMediaService {
                 "specialist.verification", id);
     }
 
+    /** A verification approval ran out: the badge goes, with no operator to name. */
+    @Transactional
+    public void expireVerification(UUID id) {
+        events.publishEvent(new StorefrontChanged());
+        repo.setVerified(id, false);
+        security.record(new SecurityEvents.Event(SecurityEvents.Type.SPECIALIST_UNVERIFIED, "system", "specialist.verification",
+                "specialist", id.toString(), null, id));
+    }
+
     /**
      * ADR-011: every Pro endpoint except support answers 403 account_restricted while set. Repeating the current state
      * changes nothing and records nothing.

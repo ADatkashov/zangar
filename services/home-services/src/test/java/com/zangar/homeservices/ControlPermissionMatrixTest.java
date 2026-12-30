@@ -411,6 +411,14 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     POST /security/fraud-cases/{id}/decision
                     PUT /security/rules/{key}
                     """},
+            {"VERIFICATION_READ", """
+                    GET /verifications
+                    GET /verifications/{id}
+                    """},
+            {"VERIFICATION_MANAGE", """
+                    GET /verifications/{id}/documents/{documentId}/view
+                    POST /verifications/{id}/decision
+                    """},
             {"FINANCE_READ+ANALYTICS_READ", """
                     GET /dashboard/insights
                     """},
@@ -515,6 +523,7 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("POST /marketing/automations/preview", "{\"definition\":{}}");
         b.put("POST /marketing/automations/tasks/{taskId}/close", "{\"status\":\"done\"}");
         b.put("POST /business-applications/{id}/decision", "{\"action\":\"START\",\"submissionId\":\"00000000-0000-4000-8000-000000000001\"}");
+        b.put("POST /verifications/{id}/decision", "{\"action\":\"START\",\"version\":1}");
         b.put("POST /admins", "{\"subject\":\"matrix-invitee\",\"displayName\":\"M\",\"role\":\"analyst\"}");
         b.put("PUT /admins/{subject}/role", "{\"role\":\"analyst\"}");
         b.put("POST /admins/{subject}/deactivate", "{\"reason\":\"matrix check\"}");

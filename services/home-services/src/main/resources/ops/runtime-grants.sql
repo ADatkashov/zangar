@@ -178,3 +178,7 @@ GRANT SELECT, INSERT ON mkt_content_version, mkt_content_event TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_content_event_id_seq TO :runtime_role;
 -- Account restrictions and appeals (V121): each row changes once (ended, decided); nothing is deleted.
 GRANT SELECT, INSERT, UPDATE ON account_restriction, restriction_appeal TO :runtime_role;
+-- Verification (V122): documents can be removed while the request is a draft; the history is append-only.
+GRANT SELECT, INSERT, UPDATE ON verification_request TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON verification_document TO :runtime_role;
+GRANT SELECT, INSERT ON verification_event TO :runtime_role;

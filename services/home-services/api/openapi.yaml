@@ -502,6 +502,276 @@ paths:
         '413': {$ref: '#/components/responses/Error'}
         '415': {$ref: '#/components/responses/Error'}
         '503': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/verifications:
+    get:
+      operationId: partnerListVerifications
+      summary: Verification requests of the company (owner acts, owner and manager read), newest first
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Verification'}}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: partnerCreateVerification
+      summary: Open a request, also a resubmission after rejection, revocation or expiry
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/VerificationNew'}}
+      responses:
+        '201': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationDetail'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/verifications/{id}:
+    get:
+      operationId: partnerGetVerification
+      summary: One own request with documents and history
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationDetail'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/verifications/{id}/documents:
+    post:
+      operationId: partnerAddVerificationDocument
+      summary: Short-lived private upload link for a draft
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/VerificationDocumentNew'}}
+      responses:
+        '201': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationUpload'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/verifications/{id}/documents/{documentId}/confirm:
+    post:
+      operationId: partnerConfirmVerificationDocument
+      summary: Confirm that the upload reached storage
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+        - {in: path, name: documentId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationDetail'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/verifications/{id}/documents/{documentId}:
+    delete:
+      operationId: partnerRemoveVerificationDocument
+      summary: Remove a document of a draft
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+        - {in: path, name: documentId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationDetail'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/verifications/{id}/submit:
+    post:
+      operationId: partnerSubmitVerification
+      summary: Send a draft with at least one document to review
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationDetail'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/partner/verifications/{id}/appeal:
+    post:
+      operationId: partnerAppealVerification
+      summary: One appeal against the latest rejection
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/VerificationAppeal'}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationDetail'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+  /api/v1/pro/verifications:
+    get:
+      operationId: proListVerifications
+      summary: Verification requests of the specialist, newest first
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Verification'}}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: proCreateVerification
+      summary: Open a request, also a resubmission after rejection, revocation or expiry
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/VerificationNew'}}
+      responses:
+        '201': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationDetail'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/pro/verifications/{id}:
+    get:
+      operationId: proGetVerification
+      summary: One own request with documents and history
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationDetail'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/pro/verifications/{id}/documents:
+    post:
+      operationId: proAddVerificationDocument
+      summary: Short-lived private upload link for a draft
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/VerificationDocumentNew'}}
+      responses:
+        '201': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationUpload'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/pro/verifications/{id}/documents/{documentId}/confirm:
+    post:
+      operationId: proConfirmVerificationDocument
+      summary: Confirm that the upload reached storage
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+        - {in: path, name: documentId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationDetail'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/pro/verifications/{id}/documents/{documentId}:
+    delete:
+      operationId: proRemoveVerificationDocument
+      summary: Remove a document of a draft
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+        - {in: path, name: documentId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationDetail'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/pro/verifications/{id}/submit:
+    post:
+      operationId: proSubmitVerification
+      summary: Send a draft with at least one document to review
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationDetail'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/pro/verifications/{id}/appeal:
+    post:
+      operationId: proAppealVerification
+      summary: One appeal against the latest rejection
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/VerificationAppeal'}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationDetail'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
+  /api/v1/control/verifications:
+    get:
+      operationId: controlListVerifications
+      summary: Verification queue (drafts are not listed)
+      parameters:
+        - {in: query, name: status, schema: {type: string}}
+        - {in: query, name: subjectType, schema: {type: string}}
+        - {in: query, name: type, schema: {type: string}}
+        - {in: query, name: q, schema: {type: string, maxLength: 120}}
+        - {in: query, name: limit, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {in: query, name: offset, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationPage'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/control/verifications/{id}:
+    get:
+      operationId: controlGetVerification
+      summary: Request, documents and history
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationDetail'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /api/v1/control/verifications/{id}/documents/{documentId}/view:
+    get:
+      operationId: controlViewVerificationDocument
+      summary: Short-lived link to a private document (audited)
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+        - {in: path, name: documentId, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationLink'}}}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '503': {$ref: '#/components/responses/Error'}
+  /api/v1/control/verifications/{id}/decision:
+    post:
+      operationId: controlDecideVerification
+      summary: Start review, approve, reject or revoke; rejection and revocation need a reason
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json: {schema: {$ref: '#/components/schemas/VerificationDecision'}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/VerificationDetail'}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+        '422': {$ref: '#/components/responses/Error'}
   /api/v1/me/catalog/categories:
     get:
       operationId: listClientCatalogCategories
@@ -6453,6 +6723,73 @@ components:
   responses:
     Error: {description: Error, content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}}
   schemas:
+    Verification:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        subjectType: {type: string, enum: [company, specialist]}
+        subjectId: {type: string, format: uuid}
+        subjectName: {type: string}
+        partnerName: {type: string}
+        type: {type: string, enum: [BUSINESS_REGISTRATION, LICENSE, IDENTITY, QUALIFICATION]}
+        status: {type: string, enum: [DRAFT, SUBMITTED, IN_REVIEW, APPROVED, REJECTED, REVOKED, EXPIRED]}
+        version: {type: integer}
+        previousId: {type: [string, "null"]}
+        appealed: {type: boolean}
+        provider: {type: string}
+        reason: {type: [string, "null"]}
+        expiresAt: {type: [string, "null"]}
+        submittedAt: {type: [string, "null"]}
+        decidedAt: {type: [string, "null"]}
+        createdAt: {type: string, format: date-time}
+    VerificationDetail:
+      type: object
+      properties:
+        request: {$ref: '#/components/schemas/Verification'}
+        documents:
+          type: array
+          items:
+            type: object
+            properties: {id: {type: string, format: uuid}, contentType: {type: string}, sizeBytes: {type: integer}, createdAt: {type: string, format: date-time}}
+        history:
+          type: array
+          items:
+            type: object
+            properties: {action: {type: string}, reason: {type: [string, "null"]}, actorRole: {type: string}, actorSubject: {type: [string, "null"]}, at: {type: string, format: date-time}}
+        specialistVerified: {type: [boolean, "null"]}
+    VerificationPage:
+      type: object
+      properties:
+        total: {type: integer}
+        items: {type: array, items: {$ref: '#/components/schemas/Verification'}}
+    VerificationNew:
+      type: object
+      required: [type]
+      properties: {type: {type: string}}
+    VerificationDocumentNew:
+      type: object
+      required: [contentType, sizeBytes]
+      properties:
+        contentType: {type: string, enum: [image/jpeg, image/png]}
+        sizeBytes: {type: integer, minimum: 1, maximum: 10485760}
+    VerificationUpload:
+      type: object
+      properties: {documentId: {type: string, format: uuid}, uploadUrl: {type: string}, expiresAt: {type: string, format: date-time}}
+    VerificationLink:
+      type: object
+      properties: {url: {type: string}, expiresAt: {type: string, format: date-time}}
+    VerificationAppeal:
+      type: object
+      required: [reason]
+      properties: {reason: {type: string, maxLength: 500}}
+    VerificationDecision:
+      type: object
+      required: [action, version]
+      properties:
+        action: {type: string, enum: [START, APPROVE, REJECT, REVOKE]}
+        reason: {type: string, maxLength: 500}
+        expiresAt: {type: string, format: date-time}
+        version: {type: integer}
     Verticals:
       type: object
       required: [items]

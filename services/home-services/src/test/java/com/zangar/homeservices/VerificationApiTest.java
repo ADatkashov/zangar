@@ -1,0 +1,230 @@
+package com.zangar.homeservices;
+
+import com.zangar.homeservices.media.domain.PhotoStorage;
+import com.zangar.homeservices.verification.application.VerificationExpiry;
+import java.time.Instant;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import tools.jackson.databind.JsonNode;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Verification requests end to end, with an in-memory storage double. Own database: it counts rows. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(VerificationApiTest.Storage.class)
+class VerificationApiTest extends IntegrationBase {
+    private static final String CONTROL = "/api/v1/control/verifications";
+    private static final String PARTNER = "/api/v1/partner/verifications";
+    private static final String PRO = "/api/v1/pro/verifications";
+
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry r) {
+        props(r);
+        String url = isolatedDatabase("verification");
+        r.add("DB_URL", () -> url);
+        r.add("spring.flyway.url", () -> url);
+        r.add("zangar.photos.provider", () -> "fake");
+        r.add("zangar.verification.expiry-sweeper-enabled", () -> "false");
+    }
+
+    /** Stand-in for the private bucket: a key exists once a link to upload it was issued and [uploaded] is on. */
+    @TestConfiguration
+    static class Storage {
+        static final Set<String> KEYS = ConcurrentHashMap.newKeySet();
+
+        @Bean
+        PhotoStorage photoStorage() {
+            return new PhotoStorage() {
+                public UploadTarget prepareUpload(String key, String contentType, long sizeBytes) {
+                    KEYS.add(key);
+                    return new UploadTarget("https://storage.test/" + key, Instant.parse("2030-01-01T00:00:00Z"));
+                }
+
+                @Override
+                public UploadTarget viewUrl(String key) {
+                    return new UploadTarget("https://storage.test/view/" + key, Instant.parse("2030-01-01T00:00:00Z"));
+                }
+
+                @Override
+                public void deleteImage(String key) {
+                    KEYS.remove(key);
+                }
+
+                public boolean exists(String key, long sizeBytes) {
+                    return KEYS.contains(key);
+                }
+            };
+        }
+    }
+
+    @Autowired MockMvc mvc;
+    @Autowired JdbcClient jdbc;
+    @Autowired VerificationExpiry expiry;
+
+    private record Company(String owner, String partner) {}
+
+    private JsonNode call(RequestPostProcessor who, MockHttpServletRequestBuilder request, String body, int expected) throws Exception {
+        request.with(who);
+        if (body != null) request.contentType("application/json").content(body);
+        var result = mvc.perform(request).andExpect(status().is(expected)).andReturn();
+        String text = result.getResponse().getContentAsString();
+        return BookingApiTest.JSON.readTree(text.isEmpty() ? "{}" : text);
+    }
+
+    private JsonNode control(MockHttpServletRequestBuilder request, String body, int expected) throws Exception {
+        return call(BookingApiTest.control(), request, body, expected);
+    }
+
+    private Company company() throws Exception {
+        String owner = "owner-" + UUID.randomUUID();
+        control(post("/api/v1/control/partners"), "{\"name\":\"Co " + owner + "\",\"memberSubject\":\"" + owner + "\"}", 201);
+        return new Company(owner, jdbc.sql("SELECT partner_id::text FROM partner_member WHERE subject = :s").param("s", owner)
+                .query(String.class).single());
+    }
+
+    private String specialist(Company company, String subject) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("INSERT INTO specialist(id, partner_id, name, subject) VALUES (:id, CAST(:p AS uuid), 'Aidar', :s)")
+                .param("id", id).param("p", company.partner()).param("s", subject).update();
+        return id.toString();
+    }
+
+    /** Creates, attaches one document and submits; returns the request id. */
+    private String submitted(RequestPostProcessor who, String base, String type) throws Exception {
+        String id = call(who, post(base), "{\"type\":\"" + type + "\"}", 201).at("/request/id").asString();
+        call(who, post(base + "/" + id + "/submit"), null, 409);
+        String document = call(who, post(base + "/" + id + "/documents"), "{\"contentType\":\"image/png\",\"sizeBytes\":10}", 201)
+                .get("documentId").asString();
+        call(who, post(base + "/" + id + "/documents/" + document + "/confirm"), null, 200);
+        call(who, post(base + "/" + id + "/submit"), null, 200);
+        return id;
+    }
+
+    private JsonNode decide(String id, String action, String extra, int expected) throws Exception {
+        int version = control(get(CONTROL + "/" + id), null, 200).at("/request/version").asInt();
+        return control(post(CONTROL + "/" + id + "/decision"),
+                "{\"action\":\"" + action + "\",\"version\":" + version + extra + "}", expected);
+    }
+
+    private boolean verified(String specialist) {
+        return jdbc.sql("SELECT verified FROM specialist WHERE id = CAST(:id AS uuid)").param("id", specialist)
+                .query(Boolean.class).single();
+    }
+
+    @Test
+    void anIdentityDecisionMovesTheBadgeAndRevocationRemovesIt() throws Exception {
+        Company c = company();
+        String subject = "pro-" + UUID.randomUUID();
+        String specialist = specialist(c, subject);
+        var pro = BookingApiTest.as(subject, "pro");
+        String id = submitted(pro, PRO, "IDENTITY");
+        assertThat(verified(specialist)).isFalse();
+        call(pro, post(PRO), "{\"type\":\"IDENTITY\"}", 409);
+        call(pro, post(PRO), "{\"type\":\"LICENSE\"}", 400);
+
+        assertThat(control(get(CONTROL + "?status=SUBMITTED&subjectType=specialist&q=aid"), null, 200).get("total").asInt()).isOne();
+        decide(id, "APPROVE", "", 409);
+        decide(id, "START", "", 200);
+        control(post(CONTROL + "/" + id + "/decision"), "{\"action\":\"APPROVE\",\"version\":1}", 409);
+        decide(id, "APPROVE", ",\"expiresAt\":\"2020-01-01T00:00:00Z\"", 400);
+        JsonNode approved = decide(id, "APPROVE", "", 200);
+        assertThat(approved.at("/request/status").asString()).isEqualTo("APPROVED");
+        assertThat(approved.get("specialistVerified").asBoolean()).isTrue();
+        assertThat(verified(specialist)).isTrue();
+
+        decide(id, "REVOKE", "", 422);
+        decide(id, "REVOKE", ",\"reason\":\"Document withdrawn\"", 200);
+        assertThat(verified(specialist)).isFalse();
+        JsonNode own = call(pro, get(PRO + "/" + id), null, 200);
+        assertThat(own.at("/request/reason").asString()).isEqualTo("Document withdrawn");
+        assertThat(own.at("/history/0/actorSubject").isNull()).isTrue();
+        // Resubmission is a new request linked to the old one.
+        assertThat(call(pro, post(PRO), "{\"type\":\"IDENTITY\"}", 201).at("/request/previousId").asString()).isEqualTo(id);
+        assertThat(jdbc.sql("SELECT count(*) FROM security_event WHERE type LIKE 'verification_%' AND resource_id = :id")
+                .param("id", id).query(Long.class).single()).isEqualTo(2);
+        assertThatThrownBy(() -> jdbc.sql("DELETE FROM verification_event").update()).hasMessageContaining("append-only");
+    }
+
+    @Test
+    void rejectionNeedsAReasonAndAllowsOneAppealAndOneNotification() throws Exception {
+        Company c = company();
+        var owner = BookingApiTest.as(c.owner(), "business");
+        jdbc.sql("INSERT INTO notification_device(id, subject, app, installation_id, token, locale) "
+                + "VALUES (gen_random_uuid(), :s, 'business', gen_random_uuid(), :t, 'ru')")
+                .param("s", c.owner()).param("t", "token-" + c.owner()).update();
+        String id = submitted(owner, PARTNER, "BUSINESS_REGISTRATION");
+        decide(id, "START", "", 200);
+        decide(id, "REJECT", ",\"reason\":\"  \"", 422);
+        decide(id, "REJECT", ",\"reason\":\"Unreadable copy\"", 200);
+        assertThat(jdbc.sql("SELECT action FROM notification_outbox WHERE subject = :s").param("s", c.owner())
+                .query(String.class).list()).containsExactly("verification_rejected");
+        call(owner, post(PARTNER + "/" + id + "/appeal"), "{\"reason\":\"The copy is readable\"}", 200);
+        decide(id, "START", "", 200);
+        decide(id, "REJECT", ",\"reason\":\"Still unreadable\"", 200);
+        call(owner, post(PARTNER + "/" + id + "/appeal"), "{\"reason\":\"Again\"}", 409);
+        assertThat(control(get(CONTROL + "/" + id), null, 200).get("history").size()).isEqualTo(7);
+    }
+
+    @Test
+    void anExpiredApprovalStopsShowingTheBadge() throws Exception {
+        Company c = company();
+        String subject = "pro-" + UUID.randomUUID();
+        String specialist = specialist(c, subject);
+        String id = submitted(BookingApiTest.as(subject, "pro"), PRO, "IDENTITY");
+        decide(id, "START", "", 200);
+        decide(id, "APPROVE", ",\"expiresAt\":\"2099-01-01T00:00:00Z\"", 200);
+        assertThat(expiry.expireDue()).isZero();
+        jdbc.sql("UPDATE verification_request SET expires_at = now() - interval '1 minute' WHERE id = CAST(:id AS uuid)")
+                .param("id", id).update();
+        assertThat(control(get(CONTROL + "/" + id), null, 200).at("/request/status").asString()).isEqualTo("EXPIRED");
+        assertThat(expiry.expireDue()).isOne();
+        assertThat(expiry.expireDue()).isZero();
+        assertThat(verified(specialist)).isFalse();
+    }
+
+    @Test
+    void othersSeeNothingAndDocumentOpeningIsAudited() throws Exception {
+        Company c = company();
+        var owner = BookingApiTest.as(c.owner(), "business");
+        String draft = call(owner, post(PARTNER), "{\"type\":\"LICENSE\"}", 201).at("/request/id").asString();
+        control(get(CONTROL + "/" + draft), null, 404);
+        String document = call(owner, post(PARTNER + "/" + draft + "/documents"),
+                "{\"contentType\":\"image/jpeg\",\"sizeBytes\":10}", 201).get("documentId").asString();
+        call(owner, delete(PARTNER + "/" + draft + "/documents/" + document), null, 200);
+        String id = submitted(owner, PARTNER, "BUSINESS_REGISTRATION");
+        var other = BookingApiTest.as(company().owner(), "business");
+        call(other, get(PARTNER + "/" + id), null, 404);
+        String manager = "manager-" + UUID.randomUUID();
+        jdbc.sql("INSERT INTO partner_member(subject, partner_id, role) VALUES (:s, CAST(:p AS uuid), 'MANAGER')")
+                .param("s", manager).param("p", c.partner()).update();
+        call(BookingApiTest.as(manager, "business"), get(PARTNER + "/" + id), null, 200);
+        call(BookingApiTest.as(manager, "business"), post(PARTNER), "{\"type\":\"LICENSE\"}", 403);
+        call(BookingApiTest.as("nobody", "consumer"), get(PARTNER), null, 403);
+        call(BookingApiTest.as("nobody", "control"), get(CONTROL), null, 403);
+
+        String file = control(get(CONTROL + "/" + id), null, 200).at("/documents/0/id").asString();
+        assertThat(control(get(CONTROL + "/" + id + "/documents/" + file + "/view"), null, 200).get("url").asString())
+                .startsWith("https://storage.test/view/verification/" + id + "/");
+        assertThat(jdbc.sql("SELECT count(*) FROM control_configuration_event WHERE action = 'verification.document_view' "
+                + "AND resource_id = :id").param("id", file).query(Long.class).single()).isOne();
+    }
+}
