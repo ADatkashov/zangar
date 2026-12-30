@@ -4,7 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/strings.dart';
 import 'orders_api.dart';
 import 'orders_models.dart';
-import '../ui/on_accent.dart';
+import '../ui/ref_colors.dart';
 
 /// Where a photo's address comes from: the master's work photo of the order, or a photo of the customer's published review.
 typedef PhotoUrlLoader = Future<String> Function();

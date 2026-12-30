@@ -12,7 +12,6 @@ import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDay, formatDayShort, formatTime, weekdayShort;
 import 'orders_models.dart';
 import 'orders_widgets.dart';
-import '../ui/on_accent.dart';
 /// Result of the manage sheet.
 enum ManageChoice { reschedule, cancel }
 

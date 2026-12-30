@@ -11,7 +11,6 @@ import 'scope.dart';
 import 'support_center.dart';
 import 'support_create_screen.dart';
 import 'support_layout.dart';
-import '../ui/on_accent.dart';
 
 enum _AppealsFilter { all, open, closed }
 

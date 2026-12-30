@@ -10,7 +10,7 @@ import 'scope.dart';
 import 'orders_api.dart';
 import 'orders_models.dart';
 import 'orders_widgets.dart' show GradientPill;
-import '../ui/on_accent.dart';
+import '../ui/ref_colors.dart';
 
 /// Work result (ref 13, full page): service card, before/after photo report, the
 /// master's completion comment when the server carries one (the `complete` event
