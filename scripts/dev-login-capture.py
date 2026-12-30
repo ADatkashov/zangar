@@ -246,9 +246,9 @@ def capture_png(output):
 
 
 def _primary_pixel(rgb):
-    """The app primary: legacy indigo #3730A3, Pro's emerald #047857, or the Client's violet gradient (~#4808E5 to #6223FF)."""
+    """The app primary: Design V2 #452DB6, legacy indigo #3730A3, Pro's emerald #047857, or the violet gradient (~#4808E5 to #6223FF)."""
     r, g, b = rgb[:3]
-    return rgb[:3] in ((55, 48, 163), (4, 120, 87)) or (60 <= r <= 125 and g <= 60 and b >= 215)
+    return rgb[:3] in ((69, 45, 182), (55, 48, 163), (4, 120, 87)) or (60 <= r <= 125 and g <= 60 and b >= 215)
 
 
 def challenge_button(png):
@@ -332,6 +332,19 @@ def _any_text_startswith(tree, prefix):
     )
 
 
+# Segment chips of the Pro orders screen: the accessibility node reads "Все" and the count on separate lines.
+PRO_ORDERS_MARKERS = {"Все", "All", "Барлығы", "Нет назначенных заказов", "No assigned jobs", "Тағайындалған тапсырыс жоқ"}
+
+
+def pro_orders_ready(tree):
+    """The Pro orders list is on screen: a segment chip or the empty state (older builds titled chips "Все · N")."""
+    return (
+        labelled(tree, PRO_ORDERS_MARKERS) is not None
+        or _any_text_startswith(tree, "Все ") is not None
+        or _any_text_startswith(tree, "All ") is not None
+    )
+
+
 def _bounds_area(bounds):
     nums = [int(v) for v in re.findall(r"\d+", bounds or "")]
     if len(nums) != 4:
@@ -410,8 +423,7 @@ def capture_pro_lifecycle(package, output):
     _tap_tab(
         package,
         orders_labels,
-        lambda tree: _any_text_startswith(tree, "Все ") is not None
-        or labelled(tree, {"Нет назначенных заказов"}) is not None,
+        pro_orders_ready,
         "Pro E2E orders",
     )
     time.sleep(6)
@@ -579,9 +591,7 @@ def capture_pro_screens(package, output):
         _tap_tab(
             package,
             orders_labels,
-            lambda tree: _any_text_startswith(tree, "Все ") is not None
-            or _any_text_startswith(tree, "All ") is not None
-            or labelled(tree, {"Нет назначенных заказов", "No assigned jobs", "Тағайындалған тапсырыс жоқ"}) is not None,
+            pro_orders_ready,
             "Pro orders",
         )
         time.sleep(3)

@@ -1,12 +1,17 @@
 package com.zangar.homeservices.partners.application;
 
+import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.partners.application.PartnerDtos.Member;
 import com.zangar.homeservices.partners.domain.Membership;
 import com.zangar.homeservices.partners.domain.PartnerRole;
 import com.zangar.homeservices.partners.domain.Permission;
 import com.zangar.homeservices.partners.infrastructure.PartnerAuditRepository;
+import com.zangar.homeservices.partners.infrastructure.PartnerInvitationRepository;
 import com.zangar.homeservices.partners.infrastructure.PartnerMemberRepository;
 import com.zangar.homeservices.web.ApiException;
+import java.time.Clock;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +28,16 @@ public class PartnerMembersService {
     private final PartnerMemberRepository members;
     private final PartnerAuditRepository audit;
 
-    PartnerMembersService(PartnerAccess access, PartnerMemberRepository members, PartnerAuditRepository audit) {
+    private final SecurityEvents events;
+
+    private final PartnerInvitationRepository invites;
+    private final Clock clock;
+
+    PartnerMembersService(PartnerAccess access, PartnerMemberRepository members, PartnerAuditRepository audit, SecurityEvents events,
+                          PartnerInvitationRepository invites, Clock clock) {
+        this.events = events;
+        this.invites = invites;
+        this.clock = clock;
         this.access = access;
         this.members = members;
         this.audit = audit;
@@ -60,7 +74,37 @@ public class PartnerMembersService {
             throw new ApiException(HttpStatus.CONFLICT, "last_owner", "A business keeps at least one owner");
         }
         audit.record(partner, subject, "ROLE_CHANGED", id, role.name());
+        if (role != PartnerRole.OWNER) {
+            // Invitations the new role could not create must not outlive the old one.
+            invites.revokeInvitedBy(partner, id, PartnerAccess.allows(role, Permission.MEMBERS_INVITE_LOW), now());
+        }
         return members.member(id);
+    }
+
+    /** Removes another member of the caller's business: their access ends with the next request. */
+    @Transactional
+    public void remove(String subject, String id) {
+        var partner = access.require(subject, Permission.MEMBERS_MANAGE);
+        if (id.equals(subject)) {
+            throw new ApiException(HttpStatus.CONFLICT, "self_removal_forbidden", "You cannot remove yourself");
+        }
+        String role = members.role(partner, id).orElseThrow(PartnerMembersService::noSuchMember);
+        try {
+            if (members.remove(partner, id) == 0) throw noSuchMember();
+        } catch (DataIntegrityViolationException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "last_owner", "A business keeps at least one owner");
+        }
+        // Otherwise a removed member could rejoin through an invitation they left behind.
+        invites.revokeInvitedBy(partner, id, false, now());
+        audit.record(partner, subject, "MEMBER_REMOVED", id, role);
+        events.record(SecurityEvents.Event.of(SecurityEvents.Type.COMPANY_MEMBER_REMOVED, "company.member_remove",
+                "partner_member", id).inCityOf(partner));
+    }
+
+    private OffsetDateTime now() { return clock.instant().atOffset(ZoneOffset.UTC); }
+
+    private static ApiException noSuchMember() {
+        return new ApiException(HttpStatus.NOT_FOUND, "member_not_found", "No such member");
     }
 
     /** Links a member account to one of the business's own specialists (or unlinks with null). OWNER only. */

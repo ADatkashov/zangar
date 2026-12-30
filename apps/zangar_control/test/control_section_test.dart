@@ -3,9 +3,9 @@ import 'package:zangar_control/shell/control_section.dart';
 
 void main() {
   test('all sections have unique keys and labels', () {
-    expect(ControlSection.values, hasLength(21));
-    expect(ControlSection.values.map((s) => s.key).toSet(), hasLength(21));
-    expect(ControlSection.values.map((s) => s.labelKey).toSet(), hasLength(21));
+    expect(ControlSection.values, hasLength(22));
+    expect(ControlSection.values.map((s) => s.key).toSet(), hasLength(22));
+    expect(ControlSection.values.map((s) => s.labelKey).toSet(), hasLength(22));
   });
 
   test(
@@ -34,6 +34,7 @@ void main() {
             expect(visible(ControlSection.admins), admins);
             // Fails closed: hidden unless the caller proves the operator may see it.
             expect(visible(ControlSection.infrastructure), isFalse);
+            expect(visible(ControlSection.securityTrust), isFalse);
           }
         }
       }

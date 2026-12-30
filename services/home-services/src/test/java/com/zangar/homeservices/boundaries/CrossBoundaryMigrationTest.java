@@ -99,9 +99,10 @@ class CrossBoundaryMigrationTest {
 
     @Test @Order(2)
     void previousReleaseDeviceRemovalStillRemovesItsDeliveries() throws Exception {
-        // This schema predates the marketing tables of V93 to V95, so their grant lines are left out.
+        // This schema predates the marketing tables of V93 to V95 and the V96 security tables, so their grant lines are left out.
         migrator(Files.readString(Path.of("src/main/resources/ops/runtime-grants.sql")).replace(":runtime_role", "svc_app")
-                .lines().filter(l -> !l.matches(NEWER_MARKETING_TABLES)).collect(java.util.stream.Collectors.joining("\n")));
+                .lines().filter(l -> !l.matches(NEWER_MARKETING_TABLES) && !l.matches(".*(security_|risk_|fraud_).*"))
+                .collect(java.util.stream.Collectors.joining("\n")));
         try (var c = DriverManager.getConnection(PG.getJdbcUrl(), "svc_app", "app"); var s = c.createStatement()) {
             s.execute("INSERT INTO notification_device (id, subject, app, installation_id, token, locale) VALUES "
                     + "('" + ID + "b1', 'gone', 'client', gen_random_uuid(), 'token-gone-0123456789-0123456789', 'ru')");

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../catalog/catalog_api.dart';
 import '../orders/orders_page_api.dart';
 import '../reviews/review_insights_api.dart';
+import '../security_trust/trust_api.dart';
 import '../specialists/specialist_profile_api.dart';
 import '../specialists/specialist_requests_api.dart';
 
@@ -18,6 +19,7 @@ class ControlBackends extends InheritedWidget {
     this.specialistProfile,
     this.reviewInsights,
     this.catalog,
+    this.trust,
   });
 
   /// Paged and filtered order list (slots 036-038).
@@ -35,6 +37,9 @@ class ControlBackends extends InheritedWidget {
   /// Cities and services for the order filters.
   final CatalogApi? catalog;
 
+  /// Security & Trust section; without it (or without SECURITY_READ) the section is not listed.
+  final TrustApi? trust;
+
   static ControlBackends? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<ControlBackends>();
 
   @override
@@ -43,5 +48,6 @@ class ControlBackends extends InheritedWidget {
       specialistRequests != old.specialistRequests ||
       specialistProfile != old.specialistProfile ||
       reviewInsights != old.reviewInsights ||
-      catalog != old.catalog;
+      catalog != old.catalog ||
+      trust != old.trust;
 }

@@ -101,6 +101,10 @@ public class PartnerInvitationService {
         audit.record(partner, subject, "INVITE_REVOKED", id.toString(), role);
     }
 
+    private static ApiException ownApplication() {
+        return new ApiException(HttpStatus.CONFLICT, "has_own_application", "This account has its own business application");
+    }
+
     /**
      * The verified phone of the caller (from Identity) claims the single outstanding invitation for that number. A person who
      * already belongs to a business, or has their own onboarding application, is refused: one person, one partner.
@@ -111,8 +115,8 @@ public class PartnerInvitationService {
         if (members.isMember(subject)) {
             throw new ApiException(HttpStatus.CONFLICT, "already_member", "This account already belongs to a business");
         }
-        if (invites.hasOwnApplication(subject)) {
-            throw new ApiException(HttpStatus.CONFLICT, "has_own_application", "This account has its own business application");
+        if (invites.hasOpenApplication(subject)) {
+            throw ownApplication();
         }
         String phone = identities.verifiedPhone(subject)
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "invite_phone_not_verified", "No verified phone on this account"));
@@ -120,6 +124,7 @@ public class PartnerInvitationService {
         if (pending.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "invite_not_found", "No invitation for this phone number");
         if (pending.size() > 1) throw new ApiException(HttpStatus.CONFLICT, "invite_conflict", "Several invitations match this phone number");
         var inv = pending.get(0);
+        if (invites.foundedOtherThan(subject, inv.get("partner"))) throw ownApplication();
         int claimed = invites.claim(inv.get("id"), subject, now());
         if (claimed == 0) throw new ApiException(HttpStatus.CONFLICT, "invite_conflict", "The invitation was already claimed");
         members.join(subject, inv.get("partner"), inv.get("role"), inv.get("id"));

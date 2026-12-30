@@ -1,5 +1,8 @@
 package com.zangar.homeservices.security;
 
+import com.zangar.homeservices.shared.SecurityEvents;
+import com.zangar.homeservices.web.RequestAction;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import com.zangar.homeservices.onboarding.application.BusinessEntitlements;
 import com.zangar.homeservices.web.ApiError;
 import jakarta.servlet.http.HttpServletResponse;
@@ -40,7 +43,11 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain chain(HttpSecurity http, ObjectMapper mapper, BusinessEntitlements entitlements,
-                              @Value("${zangar.security.api-docs-public:true}") boolean apiDocsPublic) throws Exception {
+                              @Value("${zangar.security.api-docs-public:true}") boolean apiDocsPublic, SecurityEvents events) throws Exception {
+        AccessDeniedHandler forbidden = (req, res, ex) -> {
+            events.record(new SecurityEvents.Event(SecurityEvents.Type.ACCESS_DENIED, null, RequestAction.of(req), null, null, "forbidden", null));
+            write(mapper, res, 403, "forbidden", "Access denied");
+        };
         http.csrf(c -> c.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> {
@@ -69,10 +76,10 @@ public class SecurityConfig {
             })
             .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter(entitlements)))
                 .authenticationEntryPoint((req, res, ex) -> write(mapper, res, 401, "unauthorized", "Authentication required"))
-                .accessDeniedHandler((req, res, ex) -> write(mapper, res, 403, "forbidden", "Access denied")))
+                .accessDeniedHandler(forbidden))
             .exceptionHandling(e -> e
                 .authenticationEntryPoint((req, res, ex) -> write(mapper, res, 401, "unauthorized", "Authentication required"))
-                .accessDeniedHandler((req, res, ex) -> write(mapper, res, 403, "forbidden", "Access denied")));
+                .accessDeniedHandler(forbidden));
         return http.build();
     }
 

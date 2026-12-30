@@ -22,6 +22,10 @@ detail. Do not add exploit steps here.
 | P2 | CI/CD | Deploy and database jobs accept only images signed from main or a release tag; free-text inputs no longer reach a shell |
 | P2 | Dependencies | Guava CVE-2026-102554 patched; new weekly and on-change Java dependency scan |
 
+## Fixed in the second change
+
+- Company members can be removed; a business keeps at least one owner, and invitations left by a removed or demoted member are revoked.
+
 ## Open, needs the owner (repository, identity or infrastructure settings)
 
 | Sev | Item | Action |
@@ -37,7 +41,6 @@ detail. Do not add exploit steps here.
 
 | Sev | Item |
 |---|---|
-| P1 | No way to remove a company member (needs a migration ordered after PR #1034) |
 | P1 | SMS abuse controls depend on the proxy chain; verify on a deployed environment before real SMS |
 | P2 | One-time-code abuse and account-enumeration hardening in the Keycloak extension |
 | P2 | Photo metadata is not stripped server-side; a confirmed upload is not made immutable |

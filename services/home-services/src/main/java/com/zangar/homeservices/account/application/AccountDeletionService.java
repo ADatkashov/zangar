@@ -1,5 +1,6 @@
 package com.zangar.homeservices.account.application;
 
+import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import com.zangar.homeservices.account.infrastructure.AccountDeletionRepository;
 import com.zangar.homeservices.media.domain.PhotoStorage;
@@ -36,15 +37,17 @@ public class AccountDeletionService {
     private final Clock clock;
     private final Duration grace;
     private final TransactionTemplate transaction;
+    private final SecurityEvents events;
 
     public AccountDeletionService(AccountDeletionRepository requests, IdentityAdminClient identities, PhotoStorage storage, OperatorDirectory operators, Clock clock,
-                           @Value("${zangar.account-deletion.grace-days:30}") int graceDays, PlatformTransactionManager transactions) {
+                           @Value("${zangar.account-deletion.grace-days:30}") int graceDays, PlatformTransactionManager transactions, SecurityEvents events) {
         if (graceDays < 0 || graceDays > 365) throw new IllegalStateException("zangar.account-deletion.grace-days must be 0..365");
         this.requests = requests;
         this.identities = identities;
         this.storage = storage;
         this.operators = operators;
         this.clock = clock;
+        this.events = events;
         this.grace = Duration.ofDays(graceDays);
         this.transaction = new TransactionTemplate(transactions);
     }
@@ -62,7 +65,11 @@ public class AccountDeletionService {
             throw new ApiException(HttpStatus.CONFLICT, "active_orders", "Finish or cancel your active orders first");
         }
         OffsetDateTime now = now();
+        boolean pending = requests.pending(subject).isPresent();
         requests.request(subject, now, now.plus(grace));
+        if (!pending) {
+            events.record(SecurityEvents.Event.of(SecurityEvents.Type.ACCOUNT_DELETION_REQUESTED, "account.deletion_request", "account", subject));
+        }
         return status(subject);
     }
 

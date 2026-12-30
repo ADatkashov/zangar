@@ -18,6 +18,7 @@ import '../ui/home/home_management_screen.dart';
 import '../ui/marketing_screen.dart';
 import '../ui/orders_screen.dart';
 import '../ui/reviews_screen.dart';
+import '../ui/security_trust/trust_section.dart';
 import '../ui/specialists_screen.dart';
 import '../ui/strings.dart';
 import 'control_section.dart';
@@ -95,6 +96,16 @@ class HomeServicesRouter {
     ControlSection.security => shell.accountSecurity != null
         ? SecuritySection(key: const Key('section-security'), api: shell.accountSecurity!)
         : const SizedBox.shrink(),
+    ControlSection.securityTrust => Builder(
+      key: const Key('section-trust'),
+      builder: (context) {
+        final api = ControlBackends.maybeOf(context)?.trust;
+        final access = shell.access;
+        return api == null || access == null
+            ? const SizedBox.shrink()
+            : TrustSection(api: api, access: access, catalog: shell.catalog);
+      },
+    ),
     // Platform-wide, so the shell builds it itself for every direction.
     ControlSection.flags || ControlSection.infrastructure => const SizedBox.shrink(),
     ControlSection.clients => ClientsScreen(

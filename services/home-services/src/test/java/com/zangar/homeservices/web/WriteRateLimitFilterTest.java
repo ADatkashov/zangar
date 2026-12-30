@@ -20,7 +20,7 @@ class WriteRateLimitFilterTest {
     }
 
     @Test void tokenWritesAreLimitedAfterTheBudgetOtherTokensUnaffected() throws Exception {
-        var filter = new WriteRateLimitFilter(JsonMapper.builder().build(), 3, 0);
+        var filter = new WriteRateLimitFilter(JsonMapper.builder().build(), e -> {}, 3, 0);
         MockHttpServletResponse last = null;
         for (int i = 0; i < 4; i++) {
             last = new MockHttpServletResponse();
@@ -35,7 +35,7 @@ class WriteRateLimitFilterTest {
     }
 
     @Test void globalCeilingTripsAcrossTokens() throws Exception {
-        var filter = new WriteRateLimitFilter(JsonMapper.builder().build(), 0, 5);
+        var filter = new WriteRateLimitFilter(JsonMapper.builder().build(), e -> {}, 0, 5);
         MockHttpServletResponse last = null;
         for (int i = 0; i < 6; i++) {
             last = new MockHttpServletResponse();
@@ -49,7 +49,7 @@ class WriteRateLimitFilterTest {
     }
 
     @Test void readsAndWebhooksAreNotCounted() throws Exception {
-        var filter = new WriteRateLimitFilter(JsonMapper.builder().build(), 2, 3);
+        var filter = new WriteRateLimitFilter(JsonMapper.builder().build(), e -> {}, 2, 3);
         for (int i = 0; i < 10; i++) {
             filter.doFilter(new MockHttpServletRequest("GET", "/api/v1/me/orders"), new MockHttpServletResponse(), pass);
             filter.doFilter(write("/api/v1/payments/webhooks/mock", null), new MockHttpServletResponse(), pass);
@@ -58,7 +58,7 @@ class WriteRateLimitFilterTest {
     }
 
     @Test void zeroLimitsDisableTheFilter() throws Exception {
-        var filter = new WriteRateLimitFilter(JsonMapper.builder().build(), 0, 0);
+        var filter = new WriteRateLimitFilter(JsonMapper.builder().build(), e -> {}, 0, 0);
         for (int i = 0; i < 10; i++) {
             filter.doFilter(write("/api/v1/me/notifications/read", "token-a"), new MockHttpServletResponse(), pass);
         }
@@ -66,7 +66,7 @@ class WriteRateLimitFilterTest {
     }
 
     @Test void requestsOverTheCallerBudgetDoNotConsumeTheGlobalCeiling() throws Exception {
-        var filter = new WriteRateLimitFilter(JsonMapper.builder().build(), 2, 3);
+        var filter = new WriteRateLimitFilter(JsonMapper.builder().build(), e -> {}, 2, 3);
         for (int i = 0; i < 20; i++) {
             filter.doFilter(write("/api/v1/me/notifications/read", "noisy"), new MockHttpServletResponse(), pass);
         }
@@ -75,7 +75,7 @@ class WriteRateLimitFilterTest {
     }
 
     @Test void anAuthenticatedCallerKeepsOneBudgetAcrossTokens() throws Exception {
-        var filter = new WriteRateLimitFilter(JsonMapper.builder().build(), 2, 0);
+        var filter = new WriteRateLimitFilter(JsonMapper.builder().build(), e -> {}, 2, 0);
         for (int i = 0; i < 3; i++) {
             var req = write("/api/v1/me/notifications/read", "token-" + i);
             req.setUserPrincipal(() -> "subject-1");

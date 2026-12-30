@@ -42,7 +42,9 @@ They found QA-0014 (`setState` returning a Future, 36 places), fixed and guarded
 Merged (#1057, a3b4881). DEV smoke on 4693fb3: Home Services cross-role API flow passed (run 52697822277), Beauty
 read-only smoke passed (run 52697819925). App skips are opt-in screenshot captures; run locally with them enabled,
 one Pro chat capture had rotted (fixed). The nightly now runs them. Next: UI-level cross-app E2E, performance baseline,
-Quality Center view; SCREEN_COVERAGE.md is refreshed from the next nightly run.
+Quality Center view. Nightly 52711708745 on e06f006 passed with captures on (3976 passed, 0 failed, 22 skipped;
+gate READY_FOR_DEV; DEV evidence not collected there); SCREEN_COVERAGE.md is from that run: 2 screens never
+executed (CL-HS-049, CT-HS-019, the dead code of QA-0015).
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
 ## Client marketing features (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
@@ -863,3 +865,12 @@ analyze green; Business and Control rely on CI. Not DEV- or device-verified.
 The design stream owns Figma variables, the component library and `zangar_design`. Business and Control `lib/` were not
 touched (PRs #1032, #1031). Blocked on owner: paid Figma plan (see `docs/design-system/FIGMA_SETUP.md`).
 Next action: `docs/design-system/ROADMAP.md` item 1.
+
+## Security & Trust (2026-12-30, PR #1050)
+
+Batch 1 is merged (#1035, 4a715ceb; not deployed). #1050 adds security events, incidents, monitor-only fraud rules,
+company member removal (V96), the Control section (dashboard, events, incidents, fraud cases, risk rules;
+SECURITY_READ/MANAGE, RU/KK/EN) and `docs/security/`. Home Services and Control tests pass locally; the screens were
+checked with headless captures and a fake API only, not against a running backend or DEV. Not offered: a city on a new
+incident (the API has no directory of city ids). Next: Business member removal, event retention, verification,
+moderation, account restrictions, privacy requests.

@@ -1,5 +1,6 @@
 package com.zangar.homeservices.catalog.application.control;
 
+import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.catalog.application.StorefrontChanged;
 import com.zangar.homeservices.catalog.application.CatalogImages;
 import com.zangar.homeservices.catalog.application.ImageUploads.*;
@@ -20,8 +21,11 @@ public class ControlCatalogMediaService {
     private final ControlCatalogMediaRepository repo;
     private final CatalogImages images;
     private final ControlEventLog audit;
+    private final SecurityEvents security;
 
-    ControlCatalogMediaService(ControlCatalogMediaRepository repo, CatalogImages images, ControlEventLog audit, ApplicationEventPublisher events) {
+    ControlCatalogMediaService(ControlCatalogMediaRepository repo, CatalogImages images, ControlEventLog audit, ApplicationEventPublisher events,
+                               SecurityEvents security) {
+        this.security = security;
         this.events = events;
         this.repo = repo;
         this.images = images;
@@ -79,6 +83,8 @@ public class ControlCatalogMediaService {
         events.publishEvent(new StorefrontChanged());
         if (repo.setVerified(id, verified) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
         audit.record(actor, Boolean.TRUE.equals(verified) ? "specialist.verify" : "specialist.unverify", id);
+        report(Boolean.TRUE.equals(verified) ? SecurityEvents.Type.SPECIALIST_VERIFIED : SecurityEvents.Type.SPECIALIST_UNVERIFIED,
+                "specialist.verification", id);
     }
 
     /** ADR-011: every Pro endpoint except support answers 403 account_restricted while set. Idempotent. */
@@ -87,5 +93,11 @@ public class ControlCatalogMediaService {
         events.publishEvent(new StorefrontChanged());
         if (repo.setRestricted(id, restricted) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
         audit.record(actor, Boolean.TRUE.equals(restricted) ? "specialist.restrict" : "specialist.unrestrict", id);
+        report(Boolean.TRUE.equals(restricted) ? SecurityEvents.Type.SPECIALIST_RESTRICTED : SecurityEvents.Type.SPECIALIST_UNRESTRICTED,
+                "specialist.restriction", id);
+    }
+
+    private void report(SecurityEvents.Type type, String action, UUID id) {
+        security.record(SecurityEvents.Event.of(type, action, "specialist", id).inCityOf(id));
     }
 }

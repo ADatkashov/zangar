@@ -108,6 +108,7 @@ category_title = F("catalog/application/CatalogDtos.java", "CategoryInput.titleR
 service_title = F(OFFER, "CreateOffer.title")
 service_summary = F(OFFER, "CreateOffer.summary")
 master_name = F(OFFER, "CreateOffer.masterName")
+TRUST = "trust/application/TrustDtos.java"
 page_limit = J("booking/application/control/ControlBookingService.java", r"limit > (\d+)")
 
 MARKETING = "marketing/api/control/"
@@ -277,6 +278,13 @@ APPS = {
     "apps/zangar_control/lib/ui/review_replies_section.dart": [F("reviews/application/ControlReviewDtos.java", "ReplyInput.body")],
     "apps/zangar_control/lib/ui/review_toolbar.dart": [
         J("reviews/application/control/ReviewModerationService.java", r"q\.length\(\) > (\d+)")],
+    "apps/zangar_control/lib/ui/security_trust/trust_dialog.dart": [F(TRUST, "CreateIncident.reason")],
+    "apps/zangar_control/lib/ui/security_trust/trust_event_filters.dart": [query],
+    "apps/zangar_control/lib/ui/security_trust/trust_incident_create.dart": [F(TRUST, "CreateIncident.title")],
+    "apps/zangar_control/lib/ui/security_trust/trust_rules.dart": [
+        digits(J("trust/application/FraudService.java", r"req\.windowMinutes\(\) > ([\d_]+)"))],
+    "apps/zangar_control/lib/ui/security_trust/trust_section.dart": [
+        J("operators/api/control/AdminsController.java", r"limit > (\d+)")],
     "apps/zangar_control/lib/ui/service_editor/service_attributes.dart": [
         lambda: java(EDITOR, r"\[a-z0-9_\]\{1,(\d+)\}") + 1,
         F(EDITOR, "AttributeInput.value")],
