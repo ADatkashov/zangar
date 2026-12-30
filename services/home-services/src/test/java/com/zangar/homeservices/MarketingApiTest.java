@@ -385,12 +385,14 @@ class MarketingApiTest extends IntegrationBase {
         String ev = "{\"name\":\"banner_clicked\",\"dedupeKey\":\"" + key + "\",\"props\":{\"banner\":\"b1\",\"phone\":\"+77001112233\"}}";
         mvc.perform(post("/api/v1/me/marketing/events").with(BookingApiTest.as(user, "consumer")).contentType("application/json").content(ev)).andExpect(status().isAccepted());
         mvc.perform(post("/api/v1/me/marketing/events").with(BookingApiTest.as(user, "consumer")).contentType("application/json").content(ev)).andExpect(status().isAccepted());
-        assertThat(jdbc.sql("SELECT count(*) FROM mkt_event WHERE dedupe_key = :k").param("k", key).query(Long.class).single()).isEqualTo(1);
-        String stored = jdbc.sql("SELECT props::text || coalesce(subject_hash, '') FROM mkt_event WHERE dedupe_key = :k").param("k", key).query(String.class).single();
+        // Another person sending the same key is another event.
+        mvc.perform(post("/api/v1/me/marketing/events").with(BookingApiTest.as(user + "-2", "consumer")).contentType("application/json").content(ev)).andExpect(status().isAccepted());
+        assertThat(jdbc.sql("SELECT count(*) FROM mkt_event WHERE dedupe_key LIKE :k || '|%'").param("k", key).query(Long.class).single()).isEqualTo(2);
+        String stored = jdbc.sql("SELECT props::text || coalesce(subject_hash, '') FROM mkt_event WHERE dedupe_key LIKE :k || '|%' LIMIT 1").param("k", key).query(String.class).single();
         assertThat(stored).contains("b1").doesNotContain("77001112233").doesNotContain(user);
         // backend-owned events cannot be forged by a client
         mvc.perform(post("/api/v1/me/marketing/events").with(BookingApiTest.as(user, "consumer")).contentType("application/json")
                 .content("{\"name\":\"order_paid\",\"dedupeKey\":\"" + key + "-p\"}")).andExpect(status().is(422)).andExpect(jsonPath("$.code").value("event_not_allowed"));
-        mvc.perform(get("/api/v1/control/marketing/events/catalog").with(BookingApiTest.control())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(22));
+        mvc.perform(get("/api/v1/control/marketing/events/catalog").with(BookingApiTest.control())).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(42));
     }
 }

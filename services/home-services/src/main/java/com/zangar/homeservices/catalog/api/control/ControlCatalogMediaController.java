@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1")
 class ControlCatalogMediaController {
     private static final String CATALOG_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'CATALOG_WRITE')";
+private static final String MARKETING_WRITE = "hasAuthority('ROLE_control') and @operators.can(authentication, 'MARKETING_WRITE')";
 
     private final ControlCatalogMediaService service;
 
@@ -24,13 +25,13 @@ class ControlCatalogMediaController {
     }
 
     @PostMapping("/control/banners/{id}/image")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     ImageUpload bannerImage(@PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         return service.bannerUpload(id, spec);
     }
 
     @PostMapping("/control/banners/{id}/image/confirm")
-    @PreAuthorize(CATALOG_WRITE)
+    @PreAuthorize(MARKETING_WRITE)
     ResponseEntity<Void> confirmBannerImage(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody ImageSpec spec) {
         service.confirmBanner(actor, id, spec);
         return ResponseEntity.noContent().build();

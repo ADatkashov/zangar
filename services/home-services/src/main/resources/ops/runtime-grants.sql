@@ -76,6 +76,11 @@ GRANT SELECT, INSERT, UPDATE ON mkt_push_send TO :runtime_role;
 -- Attribution touches are append-only.
 GRANT SELECT, INSERT ON mkt_attribution_touch TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_attribution_touch_id_seq TO :runtime_role;
+-- Marketing budgets (V93): limits and the emergency stop row are updated; spend, confirmations and the journal are append-only.
+GRANT SELECT, INSERT, UPDATE ON mkt_budget_limit TO :runtime_role;
+GRANT SELECT, UPDATE ON mkt_emergency_stop TO :runtime_role;
+GRANT SELECT, INSERT ON mkt_ad_spend, mkt_spend_confirmation, mkt_budget_journal TO :runtime_role;
+GRANT USAGE ON SEQUENCE mkt_ad_spend_id_seq, mkt_budget_journal_id_seq TO :runtime_role;
 -- A/B experiments: assignments are append-only.
 GRANT SELECT, INSERT, UPDATE ON mkt_experiment TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_experiment_assignment TO :runtime_role;
@@ -152,3 +157,13 @@ GRANT EXECUTE ON FUNCTION partition_ensure_months(text, integer) TO :runtime_rol
 GRANT EXECUTE ON FUNCTION partition_status() TO :runtime_role;
 -- Optional realtime_event retention (OFF by default in the application).
 GRANT EXECUTE ON FUNCTION partition_drop_expired(text, integer) TO :runtime_role;
+-- Partner CRM and market intelligence (V95): leads and catalogue rows are updated (erasure anonymises, archive hides),
+-- stage and contact history are append-only; nothing is deleted.
+GRANT SELECT, INSERT, UPDATE ON mkt_partner_lead, mkt_competitor, mkt_market_observation TO :runtime_role;
+GRANT SELECT, INSERT ON mkt_partner_stage_event, mkt_partner_contact_event TO :runtime_role;
+GRANT USAGE ON SEQUENCE mkt_partner_stage_event_id_seq, mkt_partner_contact_event_id_seq TO :runtime_role;
+-- Marketing automation (V94): scenarios, versions and jobs change state; run history is append-only. A job of a deleted account is erased.
+GRANT SELECT, INSERT, UPDATE ON mkt_automation, mkt_automation_version, mkt_followup_task TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON mkt_automation_job TO :runtime_role;
+GRANT SELECT, UPDATE ON mkt_automation_control TO :runtime_role;
+GRANT SELECT, INSERT ON mkt_automation_run TO :runtime_role;
