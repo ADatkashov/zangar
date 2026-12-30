@@ -15,6 +15,7 @@ import 'photo_preview_screen.dart';
 import 'photo_thumb.dart';
 import 'photo_upload_error_dialog.dart';
 import 'photo_upload_queue.dart';
+import 'pro_unsaved_guard.dart';
 import 'strings.dart';
 enum _Phase { uploading, failed }
 
@@ -244,7 +245,8 @@ class _PhotosSectionState extends State<PhotosSection> {
     topics: const {RealtimeTopics.order},
     bookingId: widget.jobId,
     onRefresh: () => _load(silent: true),
-    child: _section(context),
+    // Leaving drops the rows that have not reached the server, so ask first while any is left.
+    child: ProUnsavedGuard(isDirty: () => _uploads.isNotEmpty, child: _section(context)),
   );
 
   Widget _section(BuildContext context) {

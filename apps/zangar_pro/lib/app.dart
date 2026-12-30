@@ -10,6 +10,7 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'package:zangar_push/zangar_push.dart';
+import 'package:zangar_workspaces/zangar_workspaces.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'auth/pro_auth.dart';
@@ -229,6 +230,12 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
     if (nav == null) return;
     final beauty = widget.beauty;
     if (m.domain == 'beauty' && beauty != null) return _openBeauty(nav, beauty, m.targetId);
+    // The inbox shortcut or link names no domain: show the feed of the workspace the specialist is in.
+    final workspaces = _workspaces?.controller;
+    if (m.eventId == 'link' && m.bookingId == null && beauty != null && workspaces != null) {
+      if (workspaces.status == WorkspaceStatus.loading) return _openWhenLoaded(workspaces, m);
+      if (workspaces.current.domain == WorkspaceDomain.beauty) return _openBeauty(nav, beauty, null);
+    }
     final chat = widget.chat;
     final jobId = m.bookingId;
     if (m.action == orderMessageAction && jobId != null && chat != null) {
@@ -245,9 +252,19 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
         .whenComplete(() => _notificationsOpen = false);
   }
 
-  /// A Beauty push names the visit; it is read fresh from the server.
+  void _openWhenLoaded(WorkspaceController workspaces, PushMessage m) {
+    void listener() {
+      if (workspaces.status == WorkspaceStatus.loading) return;
+      workspaces.removeListener(listener);
+      _openFromPush(m);
+    }
+
+    workspaces.addListener(listener);
+  }
+
+  /// A Beauty push names the visit; it is read fresh from the server. It opens above whatever is open, so a
+  /// half-written form stays underneath.
   void _openBeauty(NavigatorState nav, BeautyWorkspace beauty, String? visit) {
-    nav.popUntil((r) => r.isFirst);
     unawaited(nav.push(MaterialPageRoute<void>(
       builder: (_) => visit == null
           ? BeautyNotificationsScreen(beauty: beauty)

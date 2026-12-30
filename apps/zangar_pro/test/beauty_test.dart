@@ -378,9 +378,18 @@ void main() {
 
     testWidgets('a Beauty push opens its visit; expiry removes it', (t) async {
       final rig = await _boot(t, FakeBeauty().workspace());
+      final nav = t.state<NavigatorState>(find.byType(Navigator).first);
+      nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('half-written form'))));
+      await t.pumpAndSettle();
       rig.push.onOpen!(const PushMessage(eventId: 'beauty:1', action: 'assign', domain: 'beauty', targetId: '1'));
       await t.pumpAndSettle();
       expect(find.text('#BT-2041'), findsOneWidget);
+      nav.pop(); // the visit opened above the form, which is still there
+      await t.pumpAndSettle();
+      expect(find.text('half-written form'), findsOneWidget);
+      nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold()));
+      rig.push.onOpen!(const PushMessage(eventId: 'beauty:2', action: 'assign', domain: 'beauty', targetId: '1'));
+      await t.pumpAndSettle();
       rig.auth.set(ProAuthPhase.sessionExpired);
       await t.pumpAndSettle();
       expect(find.text('#BT-2041'), findsNothing);
@@ -426,6 +435,22 @@ void main() {
       final (api, _) = rig(home: 403, beauty: 204);
       await register(api);
       expect((await api.preferences(PushApp.pro)).push, isTrue);
+    });
+
+    test('a Beauty outage is retried until Beauty registers, and never after sign-out', () async {
+      for (final signOut in [false, true]) {
+        var answers = 0;
+        final b = PushApi(baseUrl: 'http://beauty', send: (build) async {
+          if (build().method != 'PUT') return http.Response('', 204);
+          return http.Response('', ++answers < 3 ? 503 : 204);
+        });
+        final home = rig(home: 204, beauty: 204).$1;
+        final api = ProPushApi(baseUrl: 'http://home', send: home.send, beauty: b, retryDelays: const [Duration.zero, Duration.zero, Duration.zero]);
+        await register(api);
+        if (signOut) await api.revoke(app: PushApp.pro, installationId: 'i');
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        expect(answers, signOut ? 1 : 3);
+      }
     });
 
     test('both refusing, or Home Services failing, is a failure', () async {

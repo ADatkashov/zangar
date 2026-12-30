@@ -6,7 +6,17 @@ import 'package:zangar_push/zangar_push.dart';
 /// FCM token. Home Services answers decide the outcome; Beauty only takes over when Home Services says the account is
 /// not one of its specialists (403), so a Home Services specialist never waits for Beauty.
 class ProPushApi extends PushApi {
-  ProPushApi({required super.baseUrl, required super.send, required this.beauty, this.hasBeauty});
+  ProPushApi({
+    required super.baseUrl,
+    required super.send,
+    required this.beauty,
+    this.hasBeauty,
+    this.retryDelays = const [Duration(seconds: 30), Duration(minutes: 2), Duration(minutes: 10)],
+  });
+
+  /// Waits before registering with Beauty again after it failed to answer while Home Services succeeded.
+  final List<Duration> retryDelays;
+  Timer? _retry;
 
   final PushApi beauty;
 
@@ -22,16 +32,37 @@ class ProPushApi extends PushApi {
     required String token,
     required String locale,
   }) async {
-    final other = _try(() => beauty.register(app: app, installationId: installationId, token: token, locale: locale));
+    _retry?.cancel();
+    Future<void> toBeauty() => beauty.register(app: app, installationId: installationId, token: token, locale: locale);
+    var outage = false;
+    final generation = ++_generation;
+    final other = toBeauty().then((_) => true, onError: (Object e) {
+      // A refusal (not a Beauty specialist) is final; an outage is not.
+      outage = !(e is PushApiException && e.status >= 400 && e.status < 500);
+      return false;
+    });
     try {
       await super.register(app: app, installationId: installationId, token: token, locale: locale);
+      // Without Home Services the caller sees the failure and retries itself.
+      unawaited(other.then((_) => outage ? _retryBeauty(toBeauty, generation, 0) : null));
     } on PushApiException catch (e) {
       if (e.status != 403 || !await other) rethrow;
     }
   }
 
+  int _generation = 0;
+
+  void _retryBeauty(Future<void> Function() register, int generation, int attempt) {
+    if (generation != _generation || attempt >= retryDelays.length) return;
+    _retry = Timer(retryDelays[attempt], () async {
+      if (!await _try(register)) _retryBeauty(register, generation, attempt + 1);
+    });
+  }
+
   @override
   Future<void> revoke({required PushApp app, required String installationId}) async {
+    _generation++; // no retry may register the device again after sign-out
+    _retry?.cancel();
     final other = _try(() => beauty.revoke(app: app, installationId: installationId));
     await super.revoke(app: app, installationId: installationId);
     if (hasBeauty?.call() ?? false) await other;

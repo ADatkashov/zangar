@@ -339,6 +339,12 @@ void main() {
         t.widget<Text>(find.byKey(const Key('upload-queue-percent'))).data,
         '50%',
       );
+      // With a photo still on its way, system Back asks before leaving.
+      await t.binding.handlePopRoute();
+      await t.pump();
+      expect(find.byKey(const Key('discard-dialog')), findsOneWidget);
+      await t.tap(find.byKey(const Key('discard-stay')));
+      await t.pump(const Duration(seconds: 1));
       await t.tap(find.byKey(const Key('upload-cancel-0')));
       await t.pump();
       expect(find.byKey(const Key('upload-queue')), findsNothing);
