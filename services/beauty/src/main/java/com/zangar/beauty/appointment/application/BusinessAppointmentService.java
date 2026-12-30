@@ -90,7 +90,7 @@ public class BusinessAppointmentService {
     @Transactional
     public AppointmentView start(UUID partnerId, String subject, UUID id, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
-        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
+        AppointmentView current = transitions.lockedCurrent(scope);
         requireDue(current, AppointmentTransition.BUSINESS_START);
         return transitions.apply(scope, current, AppointmentTransition.BUSINESS_START, subject, expectedVersion);
     }
@@ -98,7 +98,7 @@ public class BusinessAppointmentService {
     @Transactional
     public AppointmentView complete(UUID partnerId, String subject, UUID id, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
-        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
+        AppointmentView current = transitions.lockedCurrent(scope);
         requireDue(current, AppointmentTransition.BUSINESS_COMPLETE);
         return transitions.apply(scope, current, AppointmentTransition.BUSINESS_COMPLETE, subject, expectedVersion);
     }
@@ -106,7 +106,7 @@ public class BusinessAppointmentService {
     @Transactional
     public AppointmentView noShow(UUID partnerId, String subject, UUID id, Integer expectedVersion) {
         AppointmentScope scope = AppointmentScope.partner(partnerId, id);
-        AppointmentView current = reads.requiredScoped(scope, Languages.DEFAULT, false);
+        AppointmentView current = transitions.lockedCurrent(scope);
         AppointmentLifecycle.requireVersion(current.version(), expectedVersion);
         AppointmentLifecycle.requireNoShowAllowed(current.status(), current.slotStart().toInstant(), clock.instant());
         return transitions.apply(scope, current, AppointmentTransition.BUSINESS_NO_SHOW, subject, expectedVersion);

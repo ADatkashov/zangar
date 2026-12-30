@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../tokens.g.dart';
+
 /// Colours of the Client screens, from the Client Design V2 tokens (design/home-services/client/v2/).
 /// Scoped to the Home components on purpose: the shared [ZangarColors] theme is used by four apps and is not changed here.
 @immutable
 class ZHomeColors {
-  static const favorite = Color(0xFFE11D48);
+  static const favorite = ZTokenClientLight.favorite;
 
   const ZHomeColors({
     required this.page,
@@ -31,45 +33,45 @@ class ZHomeColors {
   final List<Color> bannerGradient;
 
   static const light = ZHomeColors(
-    page: Color(0xFFF8F7FC),
-    ink: Color(0xFF201C31),
-    hint: Color(0xFF625C72),
-    accent: Color(0xFF4C32BF),
-    accentSoft: Color(0xFFEFEDF9),
-    tile: Color(0xFFEFEDF9),
-    field: Color(0xFFEFEDF9),
-    cardBorder: Color(0xFFE7E4EE),
-    card: Color(0xFFFFFFFF),
-    dotIdle: Color(0xFFDCD7EC),
-    dotActive: Color(0xFF4C32BF),
-    price: Color(0xFF4C32BF),
-    navBar: Color(0xFFFFFFFF),
-    navIdle: Color(0xFF625C72),
-    badge: Color(0xFFD92D4A),
-    logoText: Color(0xFF201C31),
-    icon: Color(0xFF4C32BF),
-    bannerGradient: [Color(0xFF291962), Color(0xFF5639B2), Color(0xFF7251D1)],
+    page: ZTokenClientLight.page,
+    ink: ZTokenClientLight.ink,
+    hint: ZTokenClientLight.hint,
+    accent: ZTokenClientLight.accent,
+    accentSoft: ZTokenClientLight.accentSoft,
+    tile: ZTokenClientLight.tile,
+    field: ZTokenClientLight.field,
+    cardBorder: ZTokenClientLight.cardBorder,
+    card: ZTokenClientLight.card,
+    dotIdle: ZTokenClientLight.dotIdle,
+    dotActive: ZTokenClientLight.dotActive,
+    price: ZTokenClientLight.price,
+    navBar: ZTokenClientLight.navBar,
+    navIdle: ZTokenClientLight.navIdle,
+    badge: ZTokenClientLight.badge,
+    logoText: ZTokenClientLight.logoText,
+    icon: ZTokenClientLight.icon,
+    bannerGradient: [ZTokenClientLight.bannerStart, ZTokenClientLight.bannerMiddle, ZTokenClientLight.bannerEnd],
   );
 
   static const dark = ZHomeColors(
-    page: Color(0xFF171522),
-    ink: Color(0xFFF9F8FF),
-    hint: Color(0xFFB7B0C6),
-    accent: Color(0xFFB9A9FF),
-    accentSoft: Color(0xFF322947),
-    tile: Color(0xFF322947),
-    field: Color(0xFF211E30),
-    cardBorder: Color(0xFF383349),
-    card: Color(0xFF242133),
-    dotIdle: Color(0xFF383349),
-    dotActive: Color(0xFFB9A9FF),
-    price: Color(0xFFB9A9FF),
-    navBar: Color(0xFF242133),
-    navIdle: Color(0xFFB7B0C6),
-    badge: Color(0xFFFF5C73),
-    logoText: Color(0xFFF9F8FF),
-    icon: Color(0xFFB9A9FF),
-    bannerGradient: [Color(0xFF1D1248), Color(0xFF3D2A80), Color(0xFF503A99)],
+    page: ZTokenClientDark.page,
+    ink: ZTokenClientDark.ink,
+    hint: ZTokenClientDark.hint,
+    accent: ZTokenClientDark.accent,
+    accentSoft: ZTokenClientDark.accentSoft,
+    tile: ZTokenClientDark.tile,
+    field: ZTokenClientDark.field,
+    cardBorder: ZTokenClientDark.cardBorder,
+    card: ZTokenClientDark.card,
+    dotIdle: ZTokenClientDark.dotIdle,
+    dotActive: ZTokenClientDark.dotActive,
+    price: ZTokenClientDark.price,
+    navBar: ZTokenClientDark.navBar,
+    navIdle: ZTokenClientDark.navIdle,
+    badge: ZTokenClientDark.badge,
+    logoText: ZTokenClientDark.logoText,
+    icon: ZTokenClientDark.icon,
+    bannerGradient: [ZTokenClientDark.bannerStart, ZTokenClientDark.bannerMiddle, ZTokenClientDark.bannerEnd],
   );
 
   static ZHomeColors of(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? dark : light;

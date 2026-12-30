@@ -21,7 +21,7 @@
 ## Next
 
 1. Confirm the iOS result and a `success` gate on `main`.
-2. After #1037 merges, fold `scripts/quality/flaky.py` and `scripts/ci/flaky.py` into one.
+2. Fold `scripts/quality/flaky.py` (merged with #1037) and `scripts/ci/flaky.py` into one.
 3. Unit tests for `scripts/ci/migrations.py`.
 4. Wire the release manifest into the app workflows.
 5. First `ci-metrics` run a week after the merge; compare with the baseline.

@@ -41,6 +41,7 @@ public class ControlPaymentActions {
         String mode = payments.mode(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "payment_not_found", "Payment not found"));
         boolean direct = PaymentModes.DIRECT.equals(mode);
+        payments.lock(id); // parallel retries of one key must not both see "first time" and audit twice
         boolean replay = payments.refundKeyUsed(id, refundKey, direct);
         if (direct) {
             returns.create(id, amountTenge, reason.strip(), null, "control", actor.getSubject(), refundKey, null);
