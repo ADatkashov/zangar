@@ -311,6 +311,28 @@ tables:
       partition_key: none
       dependencies: [estimate]
       migration: add-city-key
+    fraud_case:
+      domain: platform
+      module: com.zangar.homeservices.trust
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [risk_signal]
+      migration: move-to-platform
+    fraud_case_event:
+      domain: platform
+      module: com.zangar.homeservices.trust
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [fraud_case]
+      migration: move-to-platform
     geo_district:
       domain: home_services
       module: com.zangar.homeservices.geo
@@ -1294,6 +1316,61 @@ tables:
       partition_key: none
       dependencies: [review]
       migration: add-city-key
+    risk_rule:
+      domain: platform
+      module: com.zangar.homeservices.trust
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    risk_signal:
+      domain: platform
+      module: com.zangar.homeservices.trust
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [risk_rule]
+      migration: move-to-platform
+    security_event:
+      domain: platform
+      module: com.zangar.homeservices.trust
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    security_incident:
+      domain: platform
+      module: com.zangar.homeservices.trust
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    security_incident_event:
+      domain: platform
+      module: com.zangar.homeservices.trust
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [security_incident]
+      migration: move-to-platform
     service_category:
       domain: home_services
       module: com.zangar.homeservices.catalog

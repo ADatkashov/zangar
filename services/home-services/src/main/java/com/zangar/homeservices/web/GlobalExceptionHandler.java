@@ -1,5 +1,7 @@
 package com.zangar.homeservices.web;
 
+import com.zangar.homeservices.shared.SecurityEvents;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +22,12 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 public class GlobalExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+    private final SecurityEvents events;
+
+    GlobalExceptionHandler(SecurityEvents events) {
+        this.events = events;
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ApiError> validation(MethodArgumentNotValidException e) {
         return ResponseEntity.badRequest().body(ApiError.of("validation_failed", "Request validation failed"));
@@ -36,7 +44,10 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ApiException.class)
-    ResponseEntity<ApiError> business(ApiException e) {
+    ResponseEntity<ApiError> business(ApiException e, HttpServletRequest req) {
+        if (e.status() == HttpStatus.FORBIDDEN) {
+            events.record(new SecurityEvents.Event(SecurityEvents.Type.ACCESS_DENIED, null, RequestAction.of(req), null, null, e.code(), null));
+        }
         return ResponseEntity.status(e.status()).body(ApiError.of(e.code(), e.getMessage()));
     }
 

@@ -67,8 +67,23 @@ public class PartnerInvitationRepository {
                 .param("id", id).param("p", partner).query(String.class).optional();
     }
 
-    public boolean hasOwnApplication(String subject) {
-        return db.sql("SELECT EXISTS(SELECT 1 FROM business_application WHERE subject = :s)").param("s", subject).query(Boolean.class).single();
+    /** True while the person has an onboarding application that has not become a company. */
+    public boolean hasOpenApplication(String subject) {
+        return db.sql("SELECT EXISTS(SELECT 1 FROM business_application WHERE subject = :s AND partner_id IS NULL)")
+                .param("s", subject).query(Boolean.class).single();
+    }
+
+    /** True when the person founded another company; a removed founder may still be invited back into their own. */
+    public boolean foundedOtherThan(String subject, Object partner) {
+        return db.sql("SELECT EXISTS(SELECT 1 FROM business_application WHERE subject = :s AND partner_id <> :p)")
+                .param("s", subject).param("p", partner).query(Boolean.class).single();
+    }
+
+    /** Revokes what {@code inviter} left pending; {@code keepStaffAndViewer} for an inviter who may still invite those. */
+    public void revokeInvitedBy(UUID partner, String inviter, boolean keepStaffAndViewer, OffsetDateTime now) {
+        db.sql("UPDATE partner_member_invite SET revoked_at = :now WHERE partner_id = :p AND invited_by = :by "
+                        + "AND accepted_at IS NULL AND revoked_at IS NULL AND NOT (:keep AND role IN ('STAFF', 'VIEWER'))")
+                .param("now", now).param("p", partner).param("by", inviter).param("keep", keepStaffAndViewer).update();
     }
 
     /** Open invitations for a phone number: {@code id}, {@code partner}, {@code role}. */

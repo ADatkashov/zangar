@@ -857,3 +857,12 @@ analyze green; Business and Control rely on CI. Not DEV- or device-verified.
 The design stream owns Figma variables, the component library and `zangar_design`. Business and Control `lib/` were not
 touched (PRs #1032, #1031). Blocked on owner: paid Figma plan (see `docs/design-system/FIGMA_SETUP.md`).
 Next action: `docs/design-system/ROADMAP.md` item 1.
+
+## Security & Trust (2026-12-30, PR #1050)
+
+Batch 1 is merged (#1035, 4a715ceb; not deployed). #1050 adds security events, incidents, monitor-only fraud rules,
+company member removal (V96), the Control section (dashboard, events, incidents, fraud cases, risk rules;
+SECURITY_READ/MANAGE, RU/KK/EN) and `docs/security/`. Home Services and Control tests pass locally; the screens were
+checked with headless captures and a fake API only, not against a running backend or DEV. Not offered: a city on a new
+incident (the API has no directory of city ids). Next: Business member removal, event retention, verification,
+moderation, account restrictions, privacy requests.

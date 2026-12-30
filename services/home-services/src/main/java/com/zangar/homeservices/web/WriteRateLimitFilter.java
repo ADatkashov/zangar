@@ -1,5 +1,6 @@
 package com.zangar.homeservices.web;
 
+import com.zangar.homeservices.shared.SecurityEvents;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -36,15 +37,17 @@ class WriteRateLimitFilter extends OncePerRequestFilter {
     static final int DEFAULT_GLOBAL_PER_MINUTE = 5000;
 
     private final ObjectMapper mapper;
+    private final SecurityEvents events;
     private final int perTokenLimit;
     private final int globalLimit;
     private final Map<String, long[]> windows = new LinkedHashMap<>(256, 0.75f, true);
     private long[] globalWindow = {0, 0};
 
-    WriteRateLimitFilter(ObjectMapper mapper,
+    WriteRateLimitFilter(ObjectMapper mapper, SecurityEvents events,
                          @Value("${zangar.security.write-rate-limit-per-minute:" + DEFAULT_PER_TOKEN_PER_MINUTE + "}") int perTokenLimit,
                          @Value("${zangar.security.write-rate-limit-global-per-minute:" + DEFAULT_GLOBAL_PER_MINUTE + "}") int globalLimit) {
         this.mapper = mapper;
+        this.events = events;
         this.perTokenLimit = perTokenLimit;
         this.globalLimit = globalLimit;
     }
@@ -102,6 +105,10 @@ class WriteRateLimitFilter extends OncePerRequestFilter {
                 if (!limited) limited = globalLimit > 0 && ++globalWindow[1] > globalLimit;
             }
             if (limited) {
+                if (req.getUserPrincipal() != null) {
+                    events.record(new SecurityEvents.Event(SecurityEvents.Type.WRITE_RATE_LIMITED, null, RequestAction.of(req),
+                            null, null, "rate_limited", null));
+                }
                 res.setStatus(429);
                 res.setContentType(MediaType.APPLICATION_JSON_VALUE);
                 res.setHeader("Retry-After", "60");
