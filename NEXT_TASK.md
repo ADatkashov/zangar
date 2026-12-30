@@ -59,6 +59,12 @@ passed on DEV again (run 52724655540). The order-number chain Client -> Business
 not yet run end to end; run the four steps next and record the runs here.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
+## Client marketing features (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
+
+Client app only: referral screen, three client events and the
+`referral/code` attribution touch. Widget tests and captures only; not DEV verified. No promo code entry until the
+owner decides who funds a discount (payment ignores it). API gaps: no list of the customer's reward codes, no tracked-link format.
+
 ## Marketing wave 2, part 1: AI agent registry and mock providers (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
 
 Wave 1 is merged (PR #1034, squash 6b94890c). This part adds 13 draft-only marketing agents with an AI Tower port and a

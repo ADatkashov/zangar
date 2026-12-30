@@ -6302,23 +6302,29 @@
    "flutter": [
     "apps/zangar_client/lib/shell/profile_tab.dart"
    ],
-   "apis": [],
+   "apis": [
+    "GET /api/v1/me/marketing/referral"
+   ],
    "lightDark": "both",
    "localization": [
     "ru"
    ],
-   "tests": [],
-   "lastChecked": "2026-12-25",
+   "tests": [
+    "apps/zangar_client/test/marketing_growth_test.dart"
+   ],
+   "lastChecked": "2026-12-30",
    "dsVersion": "1.0.0",
    "status": "DEV_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/client/v2/ is the current primary reference; not compared screen by screen for this record."
+    "Design V2 prototype design/home-services/client/v2/ is the current primary reference; not compared screen by screen for this record.",
+    "Referral row added 2026-12-30 (no owner reference for it); captured by widget test only, not DEV verified."
    ],
    "evidence": [
     "design/verification/client/profile-settings-2026-12-24",
     "design/verification/client/screen-28-profile",
     "design/verification/client/profile-settings-2026-12-24/dev/client-profile.png",
-    "design/verification/client/profile-settings-2026-12-24/COMPARISON.md"
+    "design/verification/client/profile-settings-2026-12-24/COMPARISON.md",
+    "design/verification/client/marketing-2026-12-30"
    ]
   },
   {

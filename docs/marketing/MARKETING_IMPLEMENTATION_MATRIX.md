@@ -13,22 +13,23 @@ PRODUCTION_READY. Nothing in this platform is DEV_VERIFIED or PRODUCTION_READY: 
 | Automation engine | TESTED | V94, [AUTOMATION.md](AUTOMATION.md). Flag and worker off by default |
 | Partner acquisition CRM, market intelligence | TESTED | V95, [PARTNER_ACQUISITION.md](PARTNER_ACQUISITION.md). Retention periods need an owner decision |
 | Funnels, retention, repeat rate, GMV vs revenue, supply/demand | TESTED | [ANALYTICS.md](ANALYTICS.md). CAC/CPA/ROAS/CPI/LTV unavailable (no spend or cost data) |
-| Event catalog (42 events) | IN_PROGRESS | [MARKETING_EVENT_CATALOG.md](MARKETING_EVENT_CATALOG.md) lists which are emitted; the apps send none yet |
+| Event catalog (42 events) | IN_PROGRESS | [MARKETING_EVENT_CATALOG.md](MARKETING_EVENT_CATALOG.md) lists which are emitted; only the Client app sends some (`app_open`, `service_viewed`, `booking_started`) |
 | Company-side marketing API (own statistics, partner-funded codes) | TESTED | no Business app screens yet |
 | Promo codes | TESTED | discount is still not applied to the payment amount: needs the owner's settlement decision |
-| Referral program | TESTED | flag off; no app screens. Company and specialist invitations not built |
+| Referral program | TESTED | flag off; Client screen only. Company and specialist invitations not built |
 | Loyalty engine | NOT_STARTED | no points or money balances |
 | Segments, marketing push, consent | TESTED | push provider not verified on DEV |
 | First/last-touch attribution | TESTED | no deep links, App Links, Universal Links or install referrer in the apps |
 | A/B experiments | TESTED | no app-side use |
 | Content management (beyond Home banners and offers), landing pages, social media | NOT_STARTED | |
 | SEO/ASO | NOT_STARTED in product | plan only: [launch/SEO_ASO.md](launch/SEO_ASO.md) |
-| Advertising provider port (Google, Meta, TikTok, Yandex) | TESTED | mock adapters only, `MarketingProviderApiTest`. Draft, validation, simulated launch behind the spend gate, sample figures labelled mock and never stored. No launch or spend method on the port. Yandex has no campaign channel (needs a migration), so its launch is always blocked. No Control screen. BLOCKED_EXTERNAL for any real call: accounts, credentials, budget. Apple and Telegram: NOT_STARTED |
+| Advertising provider port (Google, Meta, TikTok, Yandex) | TESTED | mock adapters only, `MarketingProviderApiTest`. Draft, validation, simulated launch behind the spend gate, sample figures labelled mock and never stored. No launch or spend method on the port. Yandex has no campaign channel (needs a migration), so its launch is always blocked. Control screen: status and dry run. BLOCKED_EXTERNAL for any real call: accounts, credentials, budget. Apple and Telegram: NOT_STARTED |
 | Message channel port (push, email, SMS, WhatsApp) | TESTED | push goes through the existing `MarketingPushService`; email, SMS, WhatsApp are mocks. Consent, emergency stop, quiet hours and weekly cap apply; WhatsApp has no consent record (needs a migration), so it is always suppressed. Nothing calls the port to send yet. No templates or delivery log for mock channels. BLOCKED_EXTERNAL for real sending. Telegram: NOT_STARTED |
 | Provider status and dry-run API | TESTED | `GET /control/marketing/providers`, `POST .../{key}/dry-run` (audited) |
 | AI marketing agents | IN_PROGRESS | mock assistant and approvals only, see [AI_MARKETING_IMPLEMENTATION_MATRIX.md](AI_MARKETING_IMPLEMENTATION_MATRIX.md). No agent registry or AI Tower adapter |
-| Control app: budgets and Emergency Stop, spend gate, calendar, automations, partner leads, market intelligence | TESTED | `flutter test` of `zangar_control`; [captures](../control/captures/marketing/README.md) use test data. No owner reference, so no visual comparison. No automation editor, lead edit or market record editing. No analytics screens yet |
-| Client app | IN_PROGRESS | consent screen only |
+| Control app: budgets and Emergency Stop, spend gate, calendar, automations, partner leads, market intelligence | TESTED | `flutter test` of `zangar_control`; [captures](../control/captures/marketing/README.md) use test data. No owner reference, so no visual comparison. No automation editor, lead edit or market record editing |
+| Control app: growth analytics, AI agents, providers | TESTED | `marketing_growth_test.dart`; [captures](../control/captures/marketing/README.md) use test data, no owner reference. Draft-only agent tasks (no task list in the API), provider list and dry runs. Not run against DEV |
+| Client app | TESTED | consent screen; no promo code entry (payment ignores discounts, so none is shown); referral screen (own code, share, copy, friend's code, counters, server terms; profile row only while the program answers); `app_open`, `service_viewed`, `booking_started` events and a `referral/code` attribution touch. `marketing_growth_test.dart`. No owner reference for these screens, so no visual comparison; [captures](../../design/verification/client/marketing-2026-12-30/) use test data. Not DEV verified. Missing: reward codes are not listed by any client endpoint; no tracked links, so no link attribution (device links refuse query parameters); no experiments use |
 | Business and Pro apps | NOT_STARTED | |
 | Beauty | IN_PROGRESS | campaigns and budgets can name it; its events and orders live in the Beauty service and are not integrated |
 | Metrics, tracing, alerts for marketing | NOT_STARTED | platform logs only; budget alerts are read on screen |
