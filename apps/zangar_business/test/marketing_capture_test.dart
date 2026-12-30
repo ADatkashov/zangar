@@ -34,7 +34,6 @@ void main() {
     testWidgets('figures $suffix', skip: !shotsEnabled, (t) => shot(t, 'figures', MarketingServer()));
     testWidgets('codes $suffix', skip: !shotsEnabled, (t) => shot(t, 'codes', MarketingServer(), ['mkt-tab-promos']));
     testWidgets('detail $suffix', skip: !shotsEnabled, (t) => shot(t, 'detail', MarketingServer(), ['mkt-tab-promos', 'mkt-code-c1']));
-    testWidgets('form $suffix', skip: !shotsEnabled, (t) => shot(t, 'form', MarketingServer(), ['mkt-tab-promos', 'mkt-new']));
   }
   testWidgets('profile entry', skip: !shotsEnabled, (t) async {
     await captureScreen(

@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/access/partner_access.dart';
@@ -93,36 +91,18 @@ void main() {
   testWidgets('a member without OFFERS_WRITE can only read codes', (t) async {
     final server = MarketingServer();
     await _pump(t, MarketingScreen(api: server.api), p: _role('X', ['FINANCE_READ']));
-    expect(_key('mkt-new'), findsNothing);
     await _tap(t, _key('mkt-code-c1'));
     expect(_key('mkt-deactivate'), findsNothing);
   });
 
-  testWidgets('create: validates, sends only company-settable fields, keeps the form on a taken code', (t) async {
+  testWidgets('codes cannot be created from the app: a new code would have no customer effect', (t) async {
     final server = MarketingServer(codes: []);
-    await _pump(t, MarketingScreen(api: server.api), size: const Size(400, 1800));
+    await _pump(t, MarketingScreen(api: server.api));
     await _tap(t, _key('mkt-tab-promos'));
     expect(_key('mkt-empty'), findsOneWidget);
-    await _tap(t, _key('mkt-new'));
-    await _tap(t, _key('mkt-create'));
+    expect(find.byType(FilledButton), findsNothing);
+    expect(find.byType(TextField), findsNothing);
     expect(server.writes, isEmpty);
-
-    await t.enterText(_key('mkt-code-field'), 'spring-5');
-    await t.enterText(_key('mkt-value'), '101');
-    await _tap(t, _key('mkt-create'));
-    expect(server.writes, isEmpty);
-
-    await t.enterText(_key('mkt-value'), '5');
-    server.failNext = 'promo_code_exists';
-    await _tap(t, _key('mkt-create'));
-    expect(find.text('Такой код уже занят'), findsOneWidget);
-
-    await _tap(t, _key('mkt-create'));
-    final body = jsonDecode(server.writes.last.body) as Map<String, dynamic>;
-    expect(body.keys, unorderedEquals(['code', 'kind', 'value', 'audienceRule', 'startsAt', 'endsAt']));
-    expect(body['code'], 'SPRING-5');
-    expect(body['endsAt'], endsWith('T23:59:00+05:00'));
-    expect(find.text('SPRING-5  −5 %'), findsOneWidget);
   });
 
   testWidgets('disabled feature, refused role and offline are told apart; retry recovers', (t) async {
@@ -130,7 +110,6 @@ void main() {
     await _pump(t, MarketingScreen(api: server.api));
     await _tap(t, _key('mkt-tab-promos'));
     expect(_key('mkt-off'), findsOneWidget);
-    expect(_key('mkt-new'), findsNothing);
 
     server.failStatus = 403;
     await _pump(t, MarketingScreen(api: server.api));
@@ -162,12 +141,6 @@ void main() {
       expect(t.takeException(), isNull, reason: lang);
       await t.scrollUntilVisible(_key('mkt-code-c1'), 200, scrollable: find.descendant(of: _key('mkt-promos'), matching: find.byType(Scrollable)));
       await _tap(t, _key('mkt-code-c1'));
-      expect(t.takeException(), isNull, reason: lang);
-      await t.pageBack().catchError((_) {});
-      await _pump(t, MarketingScreen(api: MarketingServer(codes: []).api), lang: lang, theme: zangarDarkTheme(), text: 2, size: const Size(320, 568));
-      await _tap(t, _key('mkt-tab-promos'));
-      await t.scrollUntilVisible(_key('mkt-new'), 200, scrollable: find.descendant(of: _key('mkt-promos'), matching: find.byType(Scrollable)));
-      await _tap(t, _key('mkt-new'));
       expect(t.takeException(), isNull, reason: lang);
     }
   });

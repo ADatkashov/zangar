@@ -11,7 +11,6 @@ class MarketingServer {
   bool enabled;
   bool offline = false;
   int? failStatus;
-  String? failNext;
   List<Map<String, Object?>> codes;
   List<Map<String, Object?>> history = [
     {'id': 'r1', 'status': 'reserved', 'orderAmountTenge': 15000, 'discountTenge': 1500, 'createdAt': '2026-12-20T10:00:00+05:00'},
@@ -70,18 +69,7 @@ class MarketingServer {
       });
     }
     if (!enabled) return _json({'code': 'feature_disabled'}, 404);
-    if (r.method == 'POST' && failNext != null) {
-      final code = failNext!;
-      failNext = null;
-      return _json({'code': code}, 409);
-    }
     if (path == '/promos' && r.method == 'GET') return _json(codes);
-    if (path == '/promos') {
-      final body = jsonDecode(r.body) as Map<String, dynamic>;
-      final created = {...promoJson(id: 'c2'), ...body, 'redemptions': 0, 'reservedTenge': 0};
-      codes = [...codes, created.cast<String, Object?>()];
-      return _json(codes.last, 201);
-    }
     if (path.endsWith('/deactivate')) {
       codes = [{...codes.first, 'active': false}, ...codes.skip(1)];
       return _json(codes.first);

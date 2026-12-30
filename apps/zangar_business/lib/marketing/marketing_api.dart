@@ -11,7 +11,6 @@ import '../orders/orders_api.dart';
 abstract interface class MarketingApi {
   Future<MarketingStats> stats(DateTime from);
   Future<List<PromoCode>> promos();
-  Future<PromoCode> create(PromoDraft draft);
   Future<PromoCode> deactivate(String id);
   Future<List<PromoRedemption>> redemptions(String id);
 }
@@ -111,44 +110,6 @@ class PromoRedemption {
   final DateTime createdAt;
 }
 
-/// What a company may set; funding and company are fixed by the server.
-class PromoDraft {
-  const PromoDraft({
-    required this.code,
-    required this.kind,
-    required this.value,
-    required this.audienceRule,
-    required this.startsAt,
-    required this.endsAt,
-    this.minOrder,
-    this.maxDiscount,
-    this.totalLimit,
-    this.perUserLimit,
-    this.budget,
-  });
-
-  final String code, kind, audienceRule;
-  final int value;
-
-  /// Wall clock of the service city.
-  final DateTime startsAt, endsAt;
-  final int? minOrder, maxDiscount, totalLimit, perUserLimit, budget;
-
-  Map<String, Object> toJson() => {
-    'code': code,
-    'kind': kind,
-    'value': value,
-    'audienceRule': audienceRule,
-    'startsAt': CityTime.toWire(startsAt),
-    'endsAt': CityTime.toWire(endsAt),
-    'minOrderTenge': ?minOrder,
-    'maxDiscountTenge': ?maxDiscount,
-    'totalLimit': ?totalLimit,
-    'perUserLimit': ?perUserLimit,
-    'budgetTenge': ?budget,
-  };
-}
-
 class HttpMarketingApi implements MarketingApi {
   HttpMarketingApi({required this.baseUrl, required this.send, this.timeout = AppConfig.requestTimeout});
 
@@ -156,16 +117,11 @@ class HttpMarketingApi implements MarketingApi {
   final AuthorizedSend send;
   final Duration timeout;
 
-  Future<Object?> _call(String method, String path, {Object? body, int ok = 200}) async {
-    final res = await send(() {
-      final r = http.Request(method, Uri.parse('$baseUrl/api/v1/partner/marketing$path'))..headers['Accept'] = 'application/json';
-      if (body != null) {
-        r.headers['Content-Type'] = 'application/json';
-        r.body = jsonEncode(body);
-      }
-      return r;
-    }).timeout(timeout);
-    if (res.statusCode == ok) return jsonDecode(utf8.decode(res.bodyBytes));
+  Future<Object?> _call(String method, String path) async {
+    final res = await send(
+      () => http.Request(method, Uri.parse('$baseUrl/api/v1/partner/marketing$path'))..headers['Accept'] = 'application/json',
+    ).timeout(timeout);
+    if (res.statusCode == 200) return jsonDecode(utf8.decode(res.bodyBytes));
     var code = 'http_${res.statusCode}';
     try {
       final p = jsonDecode(utf8.decode(res.bodyBytes));
@@ -188,10 +144,6 @@ class HttpMarketingApi implements MarketingApi {
 
   @override
   Future<List<PromoCode>> promos() async => _list(await _call('GET', '/promos'), PromoCode.fromJson);
-
-  @override
-  Future<PromoCode> create(PromoDraft draft) async =>
-      PromoCode.fromJson(await _call('POST', '/promos', body: draft.toJson(), ok: 201) as Map<String, dynamic>);
 
   @override
   Future<PromoCode> deactivate(String id) async =>
