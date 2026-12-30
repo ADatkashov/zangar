@@ -31,22 +31,27 @@
     {
       "type": "required_status_checks",
       "parameters": {
-        "strict_required_status_checks_policy": true,
+        "strict_required_status_checks_policy": false,
         "required_status_checks": [
           {
-            "context": "foundation-gate"
+            "context": "foundation-gate",
+            "integration_id": 15368
           },
           {
-            "context": "registry"
+            "context": "registry",
+            "integration_id": 15368
           },
           {
-            "context": "impact"
+            "context": "impact",
+            "integration_id": 15368
           },
           {
-            "context": "gitleaks"
+            "context": "gitleaks",
+            "integration_id": 15368
           },
           {
-            "context": "ci-gate"
+            "context": "ci-gate",
+            "integration_id": 15368
           }
         ]
       }
