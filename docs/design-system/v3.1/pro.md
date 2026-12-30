@@ -226,3 +226,10 @@ Done by that stream and adopted here: wrapping nav labels, slide with tap altern
 
 1. `NavBar/*`: items size to the label when an equal share would break a word (320 wide; KK at 390). Set here by
    instance override.
+
+## Progress log (resumable)
+
+### Block A: cross-app data alignment (started)
+- Plan: money 100042 to 9 500 and Kaspi QR; AC cleaning 100038 to 100051; 29 Dec mixer 100035 to 100029; Beauty salon,
+  specialist, client, price, address, wording (`sample-data.md`); Beauty rescheduled-time acceptance.
+- Then block B: build KK Dark and EN Dark for every mandatory screen, re-check prototype limitations, completeness table.

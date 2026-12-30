@@ -156,3 +156,9 @@ Requests 1, 3, 5 and the `SummaryLine` link were since delivered (see `design-sy
 5. Visible focus variants for Button, Chip, FilterChip, SidebarItem, QueueItem.
 6. `V3/SummaryLine` `Type=Link` (main `471:247390`): its two text layers are not bound to `Label` and `Value`, so switching to it shows the default "Работа / 8 000 ₸". The texts were overridden by hand on this page; bind them in the component.
 7. `V3/Control/TopBar`: a subtitle slot (title truncation is on by default).
+
+## Resume log (Control stream)
+
+Order of work: A. sample-data alignment (X-1..X-15), B. KK Dark / EN Dark and other variant gaps, C. mobile card section differences, D. server-note cards drawn in detail, E. re-check of limitations, completeness table.
+
+- A started. Not yet changed anything in Figma. RU light inventory done (`127:245568`): order numbers №1071, 1070-1031 (27 distinct, plus №0998, №0951, №1012), "ул. Абая, 42" (not 44 / пр. Абая, those are other places), "Алия К.", "Салон «Лаванда»" with B-0412/0411/0408/0399/0395/0390.

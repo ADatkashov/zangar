@@ -43,7 +43,8 @@ for tag,p in parts.items():
                 q=line.split('^')
                 H.append(dict(x=int(q[0]),y=int(q[1]),w=int(q[2]),h=int(q[3]),t=q[4],a=q[5].split(';') if q[5] else [],fx=int(q[6]),hid=q[7],sc=[int(v) for v in q[8].split('.') if v],name=q[9],label='^'.join(q[10:])))
         fr=dict(id=a[0],n=a[1],s=a[2],w=a[3],h=a[4],ov=a[5],H=H,SC=a[7])
-        if len(a)>8: fr['op']=a[8];fr['ob']=a[9]
+        if len(a) in (10,11): fr['op']=a[8];fr['ob']=a[9]
+        if len(a) in (9,11): fr['fp']=a[-1]
         frames.append(fr)
     page,v=tag.split('#')
     name=page.replace(':','-')+'_'+v
