@@ -59,6 +59,21 @@ main action was visible or whether schedule blocks were readable, and thumbnail 
 - The grey salon block failed contrast with its new label (3.46) and got a darker fill (lowest block label
   now 4.87).
 
+## Third fix pass (second screenshot review)
+
+- Today: the brand header is back, as in the app's `DashboardHeader`: ZANGAR Business mark, date and city,
+  notifications. It replaces the "Сегодня" title in the same height, so the urgent request did not move down.
+  The app's profile button is not in this header; settings stay under the Business tab.
+- Schedule: every block shows a full time (14:00, not 14), lanes are lower, and blocks are widened to fit the
+  text where needed.
+- Cut content: where the tab bar, footer or sheet buttons cut through text, a cue bar now starts at a clean
+  line or row boundary ("Ниже ещё: N" / "Прокрутите ниже", translated in KK and EN) and the container scrolls
+  vertically in the prototype.
+- Accept sheet at 320x568 and 200%: all three masters now fit above the buttons. To make room, the day-bar
+  legend and "сегодня" in the master line are removed on those two frames, and avatars are hidden at 200%.
+- 200%: status tags have a centred, larger icon.
+- The selected master's avatar now has its own surface fill at every size, so it stays visible.
+
 ## Removed frames
 
 022, 021, 026, 036, 041, 061, 111, 141, 145 were removed from the page as superseded by the generated
@@ -66,8 +81,7 @@ variants. They came from round 1; Figma version history can restore them.
 
 ## Checks, rerun after the last edit
 
-15 586 visible texts on 667 frames. Rerun after the second fix pass; the last change (grey block fill) was
-checked separately on the salon schedule labels in all variants.
+Rerun on 667 frames after the last change of the third fix pass.
 
 | Check | Result |
 | --- | --- |
@@ -78,8 +92,9 @@ checked separately on the salon schedule labels in all variants.
 | Sheet buttons hidden below the fold | 0 |
 | Primary and secondary request actions below the tab bar | 0 |
 | Date chips cut at the right edge | 0 |
-| Schedule block labels outside their block | 0 |
-| Truncated text (measured in the first pass, not rerun after the second) | 0 |
+| Schedule block labels outside their block, or without minutes | 0 |
+| Text cut through by the tab bar, footer, cue bar or sheet edge (body and sheets) | 0 |
+| Truncated text (measured in the first pass only) | 0 |
 | Cyrillic in EN | 4, all language names on 132 and 209, intended |
 | Targets under 48 px (hotspots and controls) | 6 per variant in the 152-screen sets, 0 elsewhere |
 
@@ -88,6 +103,10 @@ The six small hotspots are prototype triggers on text or a tag: 009, 020, 035, 0
 Prototype, per variant: 487 navigate and 132 back reactions, 15 flow starts, 0 missing or cross-variant
 destinations, 0 frames without a reaction, 0 frames unreachable from the flow starts. "Back" reactions were
 counted, not simulated.
+
+Visual review of the third pass: a sample (Today 390, dark, KK, 320, tablet, 200%; schedule 390, 320, salon
+EN, 200%; accept sheet 390, KK, 320, 200%; cue bars on 005, 030, 060, 090, 112, 140 size or 200% frames), not
+every changed frame.
 
 Visual review of the second pass: a sample of changed frames was re-screenshotted (Today 390, 320, tablet,
 200% and KK; accept sheet 390, dark, EN, 320, 360, 200%; assign sheet; schedule 390, salon, dark, KK, 320,
@@ -102,12 +121,13 @@ re-screenshotted.
 - Support: the app has a support message only for a rejected applicant. Help in settings (209) says support
   chat is not connected, which matches the app. A working "write to support" for connected companies needs
   product and backend work.
-- Long forms and lists scroll under the pinned footer or tab bar (for example 005, 007, 035, 037). This is
-  scroll content; scrolling itself is not prototyped.
-- At 200% the 040 sheet shows about one and a half candidates above the pinned actions, and tab labels grow
-  less than body text.
+- Long forms and lists continue under the pinned footer or tab bar. Vertical scrolling is set only on frames
+  that carry a cue bar.
+- At 200% tab labels grow less than body text.
+- The cue bar is a static layer drawn per frame: it does not disappear when the prototype is scrolled to the
+  end, and in Flutter it needs a real scroll-position indicator.
 - At 200% the orders list (030) shows only the search field and filter chips on the first screen, and the
-  schedule shows about one and a half lanes.
+  schedule shows under two lanes.
 - Size and 200% frames are static layouts without a prototype. 200% frames use detached instances, so
   component updates do not reach them.
 - `screens-business.md` still describes the earlier schedule and frame count.

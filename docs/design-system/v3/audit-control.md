@@ -8,12 +8,12 @@ The new logo is not approved and is not used; the current mark stays.
 
 | Section on the page | Frames |
 | --- | --- |
-| RU light (150 desktop 1440, 19 phone 390, 1 phone "More" drawer) | 170 |
-| RU dark | 170 |
-| KK light | 170 |
-| EN light | 170 |
+| RU light (150 desktop 1440, 20 phone 390, 1 phone "More" drawer) | 171 |
+| RU dark | 171 |
+| KK light | 171 |
+| EN light | 171 |
 | Sizes and text scale, RU light only | 27 |
-| Total | 707 |
+| Total | 711 |
 
 The size section covers Today (02), Disputes (03), Orders (11), Finance payments (21) and Security overview (151):
 1920, 1280, 1024 and 768 wide, 390 wide (21 and 151; 02, 03 and 11 have their 390 frames in the main sections) and
@@ -40,22 +40,38 @@ width 960 or more and no large text.
 - Layout: finance KPI amounts cut at 390, security bars overflowing their tracks at narrow widths, chips clipped at
   200%, search placeholder cut at 1024, queue age label clipped at 200%, drawer rows below the 48 px touch target.
 
-## Script checks after the last edit (all 707 frames)
+## Fixes after the screenshot review
+
+- Today shows the wordmark and date again (desktop, phone, drawer backdrop, size frames). The current app shows
+  `HeaderBrand` only in the wide header; its compact `AppBar` shows the section title. The phone brand is therefore a
+  design change for Flutter, not a copy of today's code. At 200% the brand is scaled 1.34, the app bar limit.
+- 200%: finance filters no longer touch, export is a full-width 64 px button, queue counts stay on the row (the
+  leading icons are dropped at this scale).
+- 390 and 200% finance: the seven tabs are one horizontally scrolling row; filters and export follow (one row at 390,
+  three rows at 200%).
+- Dispute photos: the two client photos are now different images (03, 04, 05 and the 03 size frames).
+- Security: zero values (P0, P3) draw no filled bar.
+- Phone "Search" tab: added a search results screen in each language and theme section and wired the tab.
+- "bps" is unchanged. The app's commission tariff screen (`ui/commercial.dart`) shows bps in RU, KK and EN
+  ("100 bps = 1%", "N bps", effective rate in bps), and frames 145, 146 and 150 follow it. Only the payment mode
+  screen (`ui/ops/payment_mode_view.dart`) converts to percent. Showing percent everywhere is an owner or product
+  choice.
+
+## Script checks after the last edit (all 711 frames)
 
 | Check | Result |
 | --- | --- |
-| Overlap, truncation, touch target, contrast | 0 |
-| Clipping | 32, all in the four "More" drawers, whose list scrolls vertically by design |
+| Overlap, clipping, truncation, touch target, contrast | 0 |
 | Placeholder text | 3, false positives: "Title", "Subtitle", "Value" are real field labels in EN frames 88 and 99 |
 
-Method limits: targets 48 px on phone and 36 px on desktop, checked on the main control components only. Contrast is
+Method limits: containers set to scroll (the drawer list, the finance tab row) are not counted as clipping. Targets 48 px on phone and 36 px on desktop, checked on the main control components only. Contrast is
 WCAG AA on solid backgrounds; text on photos, maps, gradients, dimmed content behind dialogs and disabled controls
 is skipped.
 
 ## Prototype
 
-- 2774 reactions in each of the four language and theme sections, each section navigating inside itself. The size
-  section has 292 reactions that lead into RU light.
+- 2799 reactions in each of the four language and theme sections, each section navigating inside itself. The size
+  section has 304 reactions that lead into RU light.
 - Script result per main section: 0 frames without an outgoing link, 0 without an incoming link or a flow start,
   0 unreachable from the flow starts, 0 broken destinations. The 27 size frames are static references with no
   incoming links.
@@ -63,7 +79,7 @@ is skipped.
   loading and error, marketing #1064.
 - Presentation mode cannot be run from the tools used here, so no flow was clicked through by a person or in the
   player. Graph checks do not prove that each hotspot sits on the most natural control.
-- Not wired: the phone "Search" tab (there is no phone search screen), most filter chips and many secondary buttons.
+- Not wired: most filter chips and many secondary buttons.
   Some states and tabs are linked through the nearest available control, and most dialog buttons return to the parent
   screen whether they confirm or cancel.
 
@@ -76,15 +92,14 @@ is skipped.
 - Frames marked "pending #1064" must be checked against the code once that PR is merged.
 - Maps stay light in the dark theme.
 - On frame 03 (RU, KK) the refund field and button sit close to the bottom edge of the scrolling column.
-- Phone frames exist for 19 screens, not for every desktop screen.
+- Phone frames exist for 20 screens, not for every desktop screen.
 - At 1024 the full 256 px sidebar is kept; a collapsed rail is not drawn.
 - Not implemented in Flutter.
 
 ## Not verified
 
-- Visual review of the 676 main-section frames from before the size work was done mostly at contact-sheet scale, so
-  small defects may remain. The drawers and size frames were added later; only some were re-screenshotted after their
-  last small fix.
+- Visual review of the original 676 main-section frames was done mostly at contact-sheet scale, so small defects may
+  remain. After the last fixes only a sample of the changed frames was re-screenshotted.
 - KK and EN texts were not reviewed by native speakers. Frame names stay in Russian.
 - All names, amounts and counts are sample data.
 - No user testing, device testing or screen reader check. `flutter analyze` and tests were not run (design only).

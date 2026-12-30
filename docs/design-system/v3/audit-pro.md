@@ -76,11 +76,24 @@ and remain visible. What was traded for it:
 | Income 320 (RU, KK), 200% | hint only | pending confirmation and the operations list |
 | Profile 320 (RU, KK), 200% | hint only | the lower menu rows |
 
+### Third follow-up
+
+- **Brand on Today:** the large "Сегодня" title is replaced by "ZANGAR Pro" and the weekday with the date, as
+  `_HomeBrand` does in `apps/zangar_pro/lib/shell/pro_shell.dart` (98 headers: RU, Dark, KK, EN, sizes, 200%,
+  tablet, states, Beauty). The tab label still says "Сегодня". As in the app, brand text grows at most 1.2x at
+  200%. Deviations: Golos Text is used; at 320 the brand is 18–19px instead of 24px; on the three KK 320
+  frames the date sits on its own line under the title row, and card spacing there is tighter. Variants A/B/C
+  keep the old header.
+- **200% payment chips:** 165px wide with a 20px gap, so "POS-карта" and "Удалённо" no longer touch.
+- **320 confirm button (RU, KK):** the icon is removed so the label has side margins.
+- **Income operations:** latest first in all 14 income frames, matching the app, which sorts by
+  confirmation time, newest first (`income_screen.dart`).
+
 ## Script checks (final state, after the last edit)
 
 | Check | Result |
 |---|---|
-| Frames / text nodes / reactive targets | 551 / 8059 / 2992 |
+| Frames / text nodes / reactive targets | 551 / 8157 / 2992 |
 | Targets under 48 | 0 |
 | Placeholder text | 0 |
 | Text outside the frame or its container | 0, except 49 street labels inside cropped map art |
@@ -89,6 +102,8 @@ and remain visible. What was traded for it:
 | Today specimens with a block cut at the fold | 0 |
 | Other specimens with a block cut at the fold | 0 |
 | Job or request card content outside its card | 0 |
+| Today title row running into the bell | 0 |
+| Button content closer than 8px to its side edges | 0 |
 | Overlapping top-level blocks | 0 |
 | Contrast below WCAG AA | 12, all disabled buttons (2.8 light, 3.36 dark); inactive controls are exempt |
 | Ellipsis truncation (measured estimate, run before the last tablet alignment and these follow-up fixes) | 0 |
@@ -108,7 +123,10 @@ three 360x800 frames, the dark map and samples of profile and schedule were scre
 frames that received the same profile or strip change were checked by script only. The scrolled state was
 viewed on two temporary copies (320 en route, 200% accepted); the scroll hint itself was not tried in
 presentation mode. In the second follow-up all 15 reworked specimens were screenshotted; schedule 320 KK
-had no cut and was left as it was.
+had no cut and was left as it was. In the third follow-up the specimen and tablet sections, the RU, Dark
+and EN Today sections, RU and KK states, RU income and the changed button, chip and KK 320 frames were
+screenshotted; other frames with the new header or income order (Dark, KK and EN copies elsewhere, Beauty)
+were checked by script only.
 
 ## Remaining
 
