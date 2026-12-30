@@ -1,5 +1,8 @@
 package com.zangar.homeservices.specialists.application.control;
 
+import com.zangar.homeservices.restrictions.application.RestrictionDtos;
+import com.zangar.homeservices.restrictions.application.RestrictionLedger;
+import com.zangar.homeservices.restrictions.application.SubjectType;
 import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.specialists.application.ControlSpecialistDtos.ConnectionRequest;
 import com.zangar.homeservices.specialists.application.ControlSpecialistDtos.ConnectionRequestPage;
@@ -27,7 +30,11 @@ public class ControlSpecialistService {
 
     private final SecurityEvents events;
 
-    ControlSpecialistService(ControlSpecialistRepository repo, ControlEventLog audit, SecurityEvents events) {
+    private final RestrictionLedger ledger;
+
+    ControlSpecialistService(ControlSpecialistRepository repo, ControlEventLog audit, SecurityEvents events,
+                             RestrictionLedger ledger) {
+        this.ledger = ledger;
         this.events = events;
         this.repo = repo;
         this.audit = audit;
@@ -65,9 +72,13 @@ public class ControlSpecialistService {
         repo.decide(id, decision, note, !"in_review".equals(decision), actor.getSubject());
         if ("approved".equals(decision)) {
             repo.approve(specialist);
+            ledger.close(SubjectType.SPECIALIST, specialist.toString(), RestrictionLedger.APPROVAL, actor.getSubject(), note);
             report(SecurityEvents.Type.SPECIALIST_VERIFIED, specialist);
         } else if ("rejected".equals(decision)) {
-            repo.restrict(specialist);
+            if (repo.restrict(specialist)) {
+                ledger.open(SubjectType.SPECIALIST, specialist.toString(), new RestrictionDtos.Terms(note, null, null),
+                        actor.getSubject(), RestrictionLedger.CONNECTION_REQUEST);
+            }
             report(SecurityEvents.Type.SPECIALIST_RESTRICTED, specialist);
         }
         audit.record(actor, "specialist_request." + decision, id);

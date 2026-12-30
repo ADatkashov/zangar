@@ -750,12 +750,20 @@ paths:
     put:
       operationId: setSpecialistRestriction
       summary: Temporarily restrict or unrestrict a specialist account (Control only; ref 8, ADR-011 — support stays available while restricted)
+      description: A reason is mandatory both ways. The optional expiry (future) ends the restriction automatically; partyNote is the only explanation the specialist can read. Repeating the current state changes nothing.
       parameters: [{$ref: '#/components/parameters/Id'}]
       requestBody:
         required: true
         content:
           application/json:
-            schema: {type: object, required: [restricted], properties: {restricted: {type: boolean}}}
+            schema:
+              type: object
+              required: [restricted, reason]
+              properties:
+                restricted: {type: boolean}
+                reason: {type: string, maxLength: 500}
+                partyNote: {type: string, maxLength: 500}
+                expiresAt: {type: string, format: date-time}
       responses:
         '204': {description: Done}
         '400': {$ref: '#/components/responses/Error'}
@@ -2344,19 +2352,104 @@ paths:
     post:
       operationId: controlUnblockClient
       summary: Control - lift a client block (slot 014, permission CLIENTS_BLOCK); audited as client.unblocked
-      description: Idempotent; unblocking a client that is not blocked writes nothing.
+      description: A reason is mandatory. Idempotent; unblocking a client that is not blocked writes nothing.
       parameters:
         - {name: subject, in: path, required: true, schema: {type: string, maxLength: 128}}
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/ControlOperatorReason'}
+            schema: {type: object, required: [reason], properties: {reason: {type: string, minLength: 1, maxLength: 500}}}
       responses:
         '204': {description: Not blocked (anymore)}
         '401': {description: Unauthenticated}
         '403': {description: Forbidden}
         '422': {description: invalid_clients_query}
+  /api/v1/control/restrictions:
+    get:
+      operationId: controlRestrictions
+      summary: Control - restrictions of clients and specialists with their appeals, newest first
+      description: Needs CLIENTS_BLOCK (client restrictions) or CATALOG_WRITE (specialist restrictions); only the permitted kinds are returned.
+      parameters:
+        - {name: subjectType, in: query, schema: {type: string, enum: [client, specialist]}}
+        - {name: subjectId, in: query, schema: {type: string, maxLength: 120}}
+        - {name: state, in: query, schema: {type: string, enum: [active, ended, all], default: active}}
+        - {name: pendingAppeal, in: query, schema: {type: boolean, default: false}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+        - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, items]
+                properties:
+                  total: {type: integer}
+                  items: {type: array, items: {$ref: '#/components/schemas/AccountRestriction'}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/control/restrictions/{id}/appeal-decision:
+    post:
+      operationId: controlDecideAppeal
+      summary: Control - decide the appeal of an active restriction; accepting lifts it. The reason is shown to the restricted person
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, reason]
+              properties:
+                decision: {type: string, enum: [accept, reject]}
+                reason: {type: string, maxLength: 500}
+      responses:
+        '200':
+          description: The restriction after the decision
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AccountRestriction'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
+  /api/v1/me/restrictions:
+    get:
+      operationId: myRestrictions
+      summary: The caller's own restrictions (client account and linked specialist), newest first, at most 20
+      responses:
+        '200':
+          description: Restrictions without internal reasons or operator identities
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/MyRestriction'}}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+  /api/v1/me/restrictions/{id}/appeal:
+    post:
+      operationId: appealMyRestriction
+      summary: File the single appeal against an active restriction of the caller
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [message], properties: {message: {type: string, maxLength: 2000}}}
+      responses:
+        '201':
+          description: The restriction with the appeal
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyRestriction'}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409': {$ref: '#/components/responses/Error'}
   /api/v1/control/dashboard/insights:
     get:
       operationId: controlDashboardInsights
@@ -6488,11 +6581,64 @@ components:
         reason: {type: string}
         blockedAt: {type: string, format: date-time}
         blockedBy: {type: string}
+    AccountRestriction:
+      type: object
+      required: [id, subjectType, subjectId, source, createdAt]
+      properties:
+        id: {type: string, format: uuid}
+        subjectType: {type: string, enum: [client, specialist]}
+        subjectId: {type: string}
+        subjectName: {type: string, nullable: true}
+        reason: {type: string, nullable: true, description: Internal; null only for restrictions older than the record}
+        partyNote: {type: string, nullable: true}
+        source: {type: string, enum: [operator, connection_request, legacy]}
+        createdBy: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time, nullable: true}
+        liftedAt: {type: string, format: date-time, nullable: true}
+        liftedBy: {type: string, nullable: true}
+        liftKind: {type: string, nullable: true, enum: [operator, appeal, expired, approval]}
+        liftReason: {type: string, nullable: true}
+        appeal:
+          type: object
+          nullable: true
+          properties:
+            id: {type: string, format: uuid}
+            message: {type: string}
+            status: {type: string, enum: [pending, accepted, rejected]}
+            createdAt: {type: string, format: date-time}
+            decidedBy: {type: string, nullable: true}
+            decidedAt: {type: string, format: date-time, nullable: true}
+            decisionReason: {type: string, nullable: true}
+    MyRestriction:
+      type: object
+      required: [id, subjectType, refuses, createdAt, canAppeal]
+      properties:
+        id: {type: string, format: uuid}
+        subjectType: {type: string, enum: [client, specialist]}
+        refuses: {type: string, enum: [new_orders, pro_workspace]}
+        partyNote: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+        expiresAt: {type: string, format: date-time, nullable: true}
+        liftedAt: {type: string, format: date-time, nullable: true}
+        liftKind: {type: string, nullable: true, enum: [operator, appeal, expired, approval]}
+        appeal:
+          type: object
+          nullable: true
+          properties:
+            message: {type: string}
+            status: {type: string, enum: [pending, accepted, rejected]}
+            createdAt: {type: string, format: date-time}
+            decidedAt: {type: string, format: date-time, nullable: true}
+            decisionReason: {type: string, nullable: true}
+        canAppeal: {type: boolean}
     ControlBlockClient:
       type: object
       required: [reason]
       properties:
         reason: {type: string, minLength: 1, maxLength: 500}
+        partyNote: {type: string, maxLength: 500, description: The only explanation the client can read}
+        expiresAt: {type: string, format: date-time, description: Future time at which the block ends by itself}
     ControlClientOverview:
       type: object
       required: [subject, orders, reviews, disputes]

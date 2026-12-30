@@ -39,6 +39,15 @@ public class ControlCatalogMediaRepository {
         return jdbc.sql("UPDATE specialist SET verified = :v WHERE id = :id").param("v", verified).param("id", id).update();
     }
 
+    /** The current flag, with the row locked until the change is committed; empty when there is no such specialist. */
+    public java.util.Optional<Boolean> restricted(UUID id) {
+        return jdbc.sql("SELECT restricted FROM specialist WHERE id = :id FOR UPDATE").param("id", id).query(Boolean.class).optional();
+    }
+
+    public java.util.Optional<UUID> specialistOf(String account) {
+        return jdbc.sql("SELECT id FROM specialist WHERE subject = :s").param("s", account).query(UUID.class).optional();
+    }
+
     public int setRestricted(UUID id, Boolean restricted) {
         return jdbc.sql("UPDATE specialist SET restricted = :r WHERE id = :id").param("r", restricted).param("id", id).update();
     }

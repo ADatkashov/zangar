@@ -128,6 +128,10 @@ GET /api/v1/control/clients/{subject}/addresses primary
 GET /api/v1/control/clients/{subject}/feedback union
 POST /api/v1/control/clients/{subject}/block primary
 POST /api/v1/control/clients/{subject}/unblock primary
+GET /api/v1/control/restrictions fan:page=offset,limit;items=items;sort=createdAt-,id
+POST /api/v1/control/restrictions/{id}/appeal-decision id:restriction:id
+GET /api/v1/me/restrictions fan:sort=createdAt-,id;limit=20
+POST /api/v1/me/restrictions/{id}/appeal id:restriction:id
 GET /api/v1/partner/disputes company
 GET /api/v1/partner/booking-requests/{id}/disputes company
 GET /api/v1/partner/booking-requests/{id}/disputes/{disputeId}/messages company

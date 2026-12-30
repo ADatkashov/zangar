@@ -13,13 +13,15 @@ is no unified moderation queue across services **[N]** and no written content po
 | Review publication, Beauty | IMPLEMENTED | operator control API |
 | Suspension of company, specialist, service, Beauty | IMPLEMENTED | reason required; operator audit log |
 | Specialist restriction, Home Services | IMPLEMENTED | `TRUST_PLATFORM.md` |
+| Client order block, Home Services | IMPLEMENTED | `TRUST_PLATFORM.md` |
+| Restriction record and appeal, Home Services | IMPLEMENTED | reason, optional expiry and history; one appeal per restriction, decided with a reason (V121) |
 | Order chat review by operators | IMPLEMENTED | permission `CHAT_REVIEW` |
 | Disputes and support threads | IMPLEMENTED | Home Services |
 | Company onboarding review | IMPLEMENTED | includes the company logo and details |
 | Reports by clients or specialists about content or people | NOT_STARTED | they can open a dispute or support request |
 | Automatic text or image screening | NOT_STARTED | |
 | Malware scanning of uploads | NOT_STARTED | size and file-type checks only (`THREAT_MODEL.md`) |
-| Appeals | NOT_STARTED | |
+| Appeals against review moderation, company review or Beauty suspension | NOT_STARTED | |
 | Notice to the author when content is hidden | NOT_STARTED | |
 
 ## Review complaints
@@ -38,7 +40,9 @@ from private storage.
 
 - Criteria for hiding a review or suspending an account, approved by the owner.
 - A way for consumers and specialists to report content.
-- Appeal with a reviewer other than the one who acted.
+- Appeal reviewer other than the operator who restricted (not enforced); appeals outside Home Services restrictions.
+- Restricted person screens in Client and Pro for reading the record and appealing (API only).
+- Company restriction: does not exist.
 - One view of actions against the same subject across Home Services and Beauty.
 - Removal procedure for unlawful or private content in photos and chats; legal input needed.
 - Retention of hidden content (`DATA_PRIVACY.md`).

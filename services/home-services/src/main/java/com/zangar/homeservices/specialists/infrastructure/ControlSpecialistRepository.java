@@ -87,8 +87,9 @@ public class ControlSpecialistRepository {
         jdbc.sql("UPDATE specialist SET verified = true, restricted = false WHERE id = :s").param("s", specialist).update();
     }
 
-    public void restrict(UUID specialist) {
-        jdbc.sql("UPDATE specialist SET restricted = true WHERE id = :s").param("s", specialist).update();
+    /** False when the account was already restricted. */
+    public boolean restrict(UUID specialist) {
+        return jdbc.sql("UPDATE specialist SET restricted = true WHERE id = :s AND NOT restricted").param("s", specialist).update() == 1;
     }
 
     /** {@code sort} must be {@link #sortable}; {@code st} is null, active or inactive. */

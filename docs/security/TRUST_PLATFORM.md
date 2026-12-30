@@ -33,7 +33,7 @@ in code; no external registry lookup **[N]**. The check is a human decision with
 - "Verified" is a flag without stored evidence, checklist or expiry **[N]**.
 - Changing it needs `CATALOG_WRITE`. Deciding a connection request (`PARTNERS_MANAGE`) also verifies, restricts or
   lifts a restriction. A separate verification permission does not exist **[N]**.
-- Restriction is temporary by intent but has no end date; lifting it is manual.
+- A restriction has a mandatory reason and an optional expiry; an expired one is lifted by a job (every 30 s).
 
 ## Blocks and suspensions
 
@@ -48,7 +48,7 @@ in code; no external registry lookup **[N]**. The check is a human decision with
 
 - One record per subject of what was verified, by whom, on what evidence and until when.
 - Documented criteria for approval, restriction and lifting.
-- Notice to the affected person with a reason, and an appeal (`MODERATION.md`).
+- Notice to the affected person: the record and appeal exist as API (`/api/v1/me/restrictions`); no app screen, no push.
 - Consistent treatment across Home Services and Beauty.
 - Collecting identity documents would add sensitive data: it needs an owner and legal decision first
   (`DATA_PRIVACY.md`).

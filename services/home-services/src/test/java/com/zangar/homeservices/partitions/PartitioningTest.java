@@ -62,7 +62,7 @@ class PartitioningTest {
         flyway("85");
         // The grants as the previous release had them: no partition functions, newer marketing tables or security tables yet.
         migrator(script("runtime-grants.sql").lines().filter(l -> !l.contains("partition_") && !l.matches(NEWER_MARKETING_TABLES)
-                && !l.matches(".*(security_|risk_|fraud_).*")).collect(Collectors.joining("\n")));
+                && !l.matches(".*(security_|risk_|fraud_|_restriction).*")).collect(Collectors.joining("\n")));
         seed();
         before = snapshot();
         structureBefore = structure();

@@ -2,9 +2,13 @@ package com.zangar.homeservices.catalog.application.control;
 
 import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.catalog.application.StorefrontChanged;
+import com.zangar.homeservices.catalog.application.CatalogFlags;
 import com.zangar.homeservices.catalog.application.CatalogImages;
 import com.zangar.homeservices.catalog.application.ImageUploads.*;
 import com.zangar.homeservices.catalog.infrastructure.ControlCatalogMediaRepository;
+import com.zangar.homeservices.restrictions.application.RestrictionDtos;
+import com.zangar.homeservices.restrictions.application.RestrictionLedger;
+import com.zangar.homeservices.restrictions.application.SubjectType;
 import com.zangar.homeservices.shared.ControlEventLog;
 import com.zangar.homeservices.web.ApiException;
 import java.util.UUID;
@@ -22,9 +26,11 @@ public class ControlCatalogMediaService {
     private final CatalogImages images;
     private final ControlEventLog audit;
     private final SecurityEvents security;
+    private final RestrictionLedger ledger;
 
     ControlCatalogMediaService(ControlCatalogMediaRepository repo, CatalogImages images, ControlEventLog audit, ApplicationEventPublisher events,
-                               SecurityEvents security) {
+                               SecurityEvents security, RestrictionLedger ledger) {
+        this.ledger = ledger;
         this.security = security;
         this.events = events;
         this.repo = repo;
@@ -87,13 +93,27 @@ public class ControlCatalogMediaService {
                 "specialist.verification", id);
     }
 
-    /** ADR-011: every Pro endpoint except support answers 403 account_restricted while set. Idempotent. */
+    /**
+     * ADR-011: every Pro endpoint except support answers 403 account_restricted while set. Repeating the current state
+     * changes nothing and records nothing.
+     */
     @Transactional
-    public void restrict(Jwt actor, UUID id, Boolean restricted) {
+    public void restrict(Jwt actor, UUID id, CatalogFlags.Restriction command) {
+        boolean restricted = command.restricted();
+        var terms = restricted ? new RestrictionDtos.Terms(command.reason(), command.partyNote(), command.expiresAt()) : null;
+        boolean overdue = ledger.overdue(SubjectType.SPECIALIST, id.toString());
+        boolean current = repo.restricted(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
+        if (current == restricted && !overdue) return;
         events.publishEvent(new StorefrontChanged());
-        if (repo.setRestricted(id, restricted) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
-        audit.record(actor, Boolean.TRUE.equals(restricted) ? "specialist.restrict" : "specialist.unrestrict", id);
-        report(Boolean.TRUE.equals(restricted) ? SecurityEvents.Type.SPECIALIST_RESTRICTED : SecurityEvents.Type.SPECIALIST_UNRESTRICTED,
+        repo.setRestricted(id, restricted);
+        if (restricted) {
+            ledger.open(SubjectType.SPECIALIST, id.toString(), terms, actor.getSubject(), RestrictionLedger.OPERATOR);
+        } else {
+            ledger.close(SubjectType.SPECIALIST, id.toString(), RestrictionLedger.OPERATOR, actor.getSubject(), command.reason());
+        }
+        audit.record(actor, restricted ? "specialist.restrict" : "specialist.unrestrict", id);
+        report(restricted ? SecurityEvents.Type.SPECIALIST_RESTRICTED : SecurityEvents.Type.SPECIALIST_UNRESTRICTED,
                 "specialist.restriction", id);
     }
 

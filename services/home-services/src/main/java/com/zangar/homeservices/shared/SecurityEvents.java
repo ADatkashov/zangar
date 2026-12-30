@@ -20,6 +20,8 @@ public interface SecurityEvents {
         SPECIALIST_VERIFIED("INFO", false), SPECIALIST_UNVERIFIED("LOW", false),
         SPECIALIST_RESTRICTED("MEDIUM", false), SPECIALIST_UNRESTRICTED("LOW", false),
         COMPANY_MEMBER_REMOVED("MEDIUM", false),
+        CLIENT_BLOCKED("MEDIUM", false), CLIENT_UNBLOCKED("LOW", false),
+        APPEAL_FILED("INFO", false), APPEAL_DECIDED("LOW", false),
         INCIDENT_CREATED("MEDIUM", false), INCIDENT_CHANGED("INFO", false),
         FRAUD_CASE_OPENED("MEDIUM", false), FRAUD_CASE_DECIDED("INFO", false),
         RISK_RULE_CHANGED("MEDIUM", false);
