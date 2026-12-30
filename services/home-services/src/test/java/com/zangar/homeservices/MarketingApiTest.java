@@ -38,6 +38,10 @@ class MarketingApiTest extends IntegrationBase {
 
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
+
+    @org.junit.jupiter.api.BeforeEach void promosWithZangarMoney() {
+        promoFlags(jdbc, true);
+    }
     @Autowired com.zangar.homeservices.marketing.application.PromoService promoService;
 
     private JsonNode body(MvcResult r) throws Exception { return BookingApiTest.JSON.readTree(r.getResponse().getContentAsString()); }

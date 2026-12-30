@@ -26,7 +26,8 @@ public class PromoRedemptionRepository {
     public record Live(String code, String kind, long orderAmountTenge, long discountTenge, long platformFundedTenge,
                        long partnerFundedTenge, String funding) {}
 
-    public record Reservation(UUID id, UUID promoId, long discountTenge, long platformFundedTenge, long partnerFundedTenge) {}
+    public record Reservation(UUID id, UUID promoId, long discountTenge, long platformFundedTenge, long partnerFundedTenge,
+                              Long maxDiscountTenge) {}
 
     private final JdbcClient jdbc;
 
@@ -40,12 +41,19 @@ public class PromoRedemptionRepository {
                 .optional();
     }
 
+    /**
+     * With {@code lock} the order row is held first and read afterwards, so the estimates seen are those committed before
+     * the lock. NO KEY: the key share a history event takes must not be blocked (payments lock the intent first).
+     */
     public Optional<OrderPricing> findOrder(UUID orderId, boolean lock) {
+        if (lock) {
+            jdbc.sql("SELECT id FROM booking_request WHERE id = :id FOR NO KEY UPDATE").param("id", orderId).query(UUID.class).optional();
+        }
         return jdbc.sql("""
                 SELECT b.id, b.partner_id, b.consumer_subject, b.status, b.price_type, b.price_from,
                        (SELECT coalesce(sum(e.amount_tenge), 0) FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved'),
                        (SELECT count(*) FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved')
-                FROM booking_request b WHERE b.id = :id""" + (lock ? " FOR UPDATE OF b" : "")).param("id", orderId)
+                FROM booking_request b WHERE b.id = :id""").param("id", orderId)
                 .query((rs, n) -> new OrderPricing(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
                         rs.getString(5), (Integer) rs.getObject(6), rs.getLong(7), rs.getLong(8)))
                 .optional();
@@ -91,14 +99,14 @@ public class PromoRedemptionRepository {
                 .optional();
     }
 
-    public void insertReservation(UUID id, UUID promoId, UUID orderId, String consumer, Quote q, String idempotencyKey) {
+    public void insertReservation(UUID id, UUID promoId, UUID orderId, String consumer, Quote q, String idempotencyKey, Long maxDiscountTenge) {
         jdbc.sql("""
                 INSERT INTO mkt_promo_redemption (id, promo_id, order_id, consumer_subject, status, order_amount_tenge,
-                    discount_tenge, platform_funded_tenge, partner_funded_tenge, idempotency_key)
-                VALUES (:id, :promo, :order, :c, 'reserved', :amount, :d, :pf, :prf, :key)
+                    discount_tenge, platform_funded_tenge, partner_funded_tenge, idempotency_key, max_discount_tenge)
+                VALUES (:id, :promo, :order, :c, 'reserved', :amount, :d, :pf, :prf, :key, :cap)
                 """).param("id", id).param("promo", promoId).param("order", orderId).param("c", consumer)
                 .param("amount", q.orderAmountTenge()).param("d", q.discountTenge()).param("pf", q.platformFundedTenge())
-                .param("prf", q.partnerFundedTenge()).param("key", idempotencyKey).update();
+                .param("prf", q.partnerFundedTenge()).param("key", idempotencyKey).param("cap", maxDiscountTenge).update();
     }
 
     public void addReserved(UUID promoId, long discountTenge) {
@@ -107,10 +115,23 @@ public class PromoRedemptionRepository {
     }
 
     public Optional<Reservation> lockRedemption(UUID orderId, String status) {
-        return jdbc.sql("SELECT id, promo_id, discount_tenge, platform_funded_tenge, partner_funded_tenge FROM mkt_promo_redemption WHERE order_id = :o AND status = :from FOR UPDATE")
+        return jdbc.sql("SELECT id, promo_id, discount_tenge, platform_funded_tenge, partner_funded_tenge, max_discount_tenge FROM mkt_promo_redemption WHERE order_id = :o AND status = :from FOR UPDATE")
                 .param("o", orderId).param("from", status)
-                .query((rs, n) -> new Reservation(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getLong(3), rs.getLong(4), rs.getLong(5)))
+                .query((rs, n) -> new Reservation(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getLong(3), rs.getLong(4), rs.getLong(5), (Long) rs.getObject(6)))
                 .optional();
+    }
+
+    public PromoEligibility.Promo termsOf(UUID promoId) {
+        return jdbc.sql("SELECT code FROM mkt_promo_code WHERE id = :id").param("id", promoId).query(String.class).optional()
+                .flatMap(code -> findPromo(code, false)).orElseThrow();
+    }
+
+    public void reprice(UUID redemptionId, long orderAmountTenge, long discountTenge, long platformTenge) {
+        jdbc.sql("""
+                UPDATE mkt_promo_redemption SET order_amount_tenge = :amount, discount_tenge = :d, platform_funded_tenge = :pf,
+                    partner_funded_tenge = :prf, updated_at = current_timestamp WHERE id = :id""")
+                .param("amount", orderAmountTenge).param("d", discountTenge).param("pf", platformTenge)
+                .param("prf", discountTenge - platformTenge).param("id", redemptionId).update();
     }
 
     public void lockPromo(UUID promoId) {

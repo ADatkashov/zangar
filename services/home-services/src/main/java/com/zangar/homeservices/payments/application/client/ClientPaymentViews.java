@@ -14,7 +14,7 @@ public final class ClientPaymentViews {
     public record Config(String mode, boolean savedMethodsSupported) {}
 
     public record Options(String mode, UUID orderId, Integer amountTenge, String currency, boolean payable, String blockedReason,
-                   String partnerName, List<MethodOption> methods) {}
+                   String partnerName, List<MethodOption> methods, Integer grossTenge, int discountTenge, String promoCode, boolean promoCodes) {}
 
     public record Detail(IntentView payment, List<HistoryEntry> history, List<ReturnView> returns) {}
 

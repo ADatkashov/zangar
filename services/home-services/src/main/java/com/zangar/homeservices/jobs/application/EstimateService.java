@@ -5,6 +5,8 @@ import com.zangar.homeservices.booking.application.Dtos.*;
 import com.zangar.homeservices.jobs.application.JobDtos.*;
 import com.zangar.homeservices.booking.application.BookingRecords;
 import com.zangar.homeservices.booking.domain.BookingScope;
+import com.zangar.homeservices.booking.domain.OrderPriceChanged;
+import org.springframework.context.ApplicationEventPublisher;
 import com.zangar.homeservices.specialists.application.SpecialistAccess;
 import com.zangar.homeservices.jobs.infrastructure.EstimateRepository;
 import com.zangar.homeservices.web.ApiException;
@@ -23,7 +25,11 @@ public class EstimateService {
     private final BookingAccess access;
     private final EstimateRepository repo;
 
-    EstimateService(BookingRecords bookings, SpecialistAccess specialists, BookingAccess access, EstimateRepository repo) {
+    private final ApplicationEventPublisher events;
+
+    EstimateService(BookingRecords bookings, SpecialistAccess specialists, BookingAccess access, EstimateRepository repo,
+                    ApplicationEventPublisher events) {
+        this.events = events;
         this.bookings = bookings;
         this.specialists = specialists;
         this.access = access;
@@ -129,6 +135,7 @@ public class EstimateService {
             throw estimateConflict(id, estimateId);
         }
         bookings.addEvent(id, "consumer", consumer, approve ? "estimate_approved" : "estimate_rejected", b.status(), b.status(), null);
+        if (approve) events.publishEvent(new OrderPriceChanged(id));
         return repo.estimates(id).stream().filter(x -> x.id().equals(estimateId)).findFirst().orElseThrow();
     }
 

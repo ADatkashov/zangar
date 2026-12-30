@@ -57,6 +57,7 @@ class CrossBoundaryReferencesApiTest extends IntegrationBase {
 
     @Test
     void promoRedemptionOrder() throws Exception {
+        promoFlags(db, true);
         UUID unknown = UUID.randomUUID();
         rejected(mvc.perform(post("/api/v1/me/marketing/orders/" + unknown + "/promo").with(BookingApiTest.as("cb-user", "consumer"))
                 .contentType("application/json").content("{\"code\":\"ANYCODE\"}")), 404, "order_not_found");

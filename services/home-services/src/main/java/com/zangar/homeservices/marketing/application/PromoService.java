@@ -3,7 +3,10 @@ package com.zangar.homeservices.marketing.application;
 import com.zangar.homeservices.web.ApiException;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
+import com.zangar.homeservices.marketing.domain.MarketingFeatures;
+import com.zangar.homeservices.payments.domain.OrderDiscountChanging;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,8 +27,13 @@ public class PromoService {
 
     private final PromoRedemptionRepository repository;
 
-    PromoService(PromoRedemptionRepository repository) {
+    private final MarketingFlags flags;
+    private final ApplicationEventPublisher events;
+
+    PromoService(PromoRedemptionRepository repository, MarketingFlags flags, ApplicationEventPublisher events) {
         this.repository = repository;
+        this.flags = flags;
+        this.events = events;
     }
 
     /** Quote for a service offer at checkout (before the order exists). The amount is the offer's fixed price snapshot. */
@@ -72,9 +80,10 @@ public class PromoService {
         }
         PromoEligibility.Promo p = find(code, true); // FOR UPDATE: serialises limit/budget checks for this promo
         Quote q = evaluate(p, consumer, order.partnerId(), order.amountTenge(), orderId);
+        events.publishEvent(new OrderDiscountChanging(orderId));
         UUID id = UUID.randomUUID();
         try {
-            repository.insertReservation(id, p.id(), orderId, consumer, q, idempotencyKey);
+            repository.insertReservation(id, p.id(), orderId, consumer, q, idempotencyKey, p.maxDiscount());
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "promo_already_applied", "A promo is already applied to this order");
         }
@@ -90,6 +99,10 @@ public class PromoService {
         if (!order.consumer().equals(consumer)) {
             throw orderNotFound();
         }
+        if (repository.orderPaid(orderId) || repository.liveRedemption(orderId).isEmpty()) {
+            return;
+        }
+        events.publishEvent(new OrderDiscountChanging(orderId));
         releaseOrder(orderId);
     }
 
@@ -99,26 +112,53 @@ public class PromoService {
         settle(orderId, "reserved", "released", "release");
     }
 
-    /**
-     * The order was paid. The discount is not applied to payments yet (marketing matrix 4.3a), so nothing was spent and the
-     * reservation goes back. The order lock waits out a concurrent {@link #reserve}, which then sees the payment.
-     */
-    @Transactional
-    public void releasePaidOrder(UUID orderId) {
-        repository.findOrder(orderId, true);
-        releaseOrder(orderId);
-    }
-
-    /** reserved -> redeemed: for payments that apply the discount; none does yet. */
+    /** reserved -> redeemed: the order was paid with the discount applied. */
     @Transactional
     public void redeemOrder(UUID orderId) {
         settle(orderId, "reserved", "redeemed", "redeem");
     }
 
-    /** redeemed -> reversed: the order was fully refunded or cancelled after payment. History is kept, spend is returned. */
+    /**
+     * redeemed -> reversed: everything paid was refunded. History is kept, spend is returned. A partial refund changes
+     * nothing: the customer got back money actually paid and the discount stays spent.
+     */
     @Transactional
     public void reverseOrder(UUID orderId) {
         settle(orderId, "redeemed", "reversed", "reverse");
+    }
+
+    /**
+     * The agreed value of an order with a reserved code changed. The discount is recomputed from the terms taken when it
+     * was applied: a percent follows the new value, a fixed sum stays, the cap holds, and growth is limited to what is
+     * left of the budget. If the code no longer gives anything (below its minimum) the reservation is released.
+     */
+    @Transactional
+    public void reprice(UUID orderId) {
+        repository.findOrder(orderId, true);
+        var row = repository.lockRedemption(orderId, "reserved");
+        if (row.isEmpty()) {
+            return;
+        }
+        var r = row.get();
+        repository.lockPromo(r.promoId());
+        var p = repository.termsOf(r.promoId());
+        long amount = loadOrder(orderId, false).amountTenge();
+        PromoCalculator.Discount d;
+        try {
+            d = PromoCalculator.compute(new PromoCalculator.Rule(p.kind(), p.value(), p.minOrder(), r.maxDiscountTenge(), p.shareBps()), amount);
+        } catch (PromoRejection gone) {
+            releaseOrder(orderId);
+            return;
+        }
+        long discount = d.discountTenge();
+        if (p.budget() != null) {
+            discount = Math.min(discount, r.discountTenge() + Math.max(0, p.budget() - p.reserved() - p.spent()));
+        }
+        long platform = Math.multiplyExact(discount, (long) p.shareBps()) / 10_000;
+        repository.ledger(r.promoId(), r.id(), "release", r.platformFundedTenge(), r.partnerFundedTenge());
+        repository.addReserved(r.promoId(), discount - r.discountTenge());
+        repository.reprice(r.id(), amount, discount, platform);
+        repository.ledger(r.promoId(), r.id(), "reserve", platform, discount - platform);
     }
 
     private void settle(UUID orderId, String from, String to, String kind) {
@@ -145,6 +185,9 @@ public class PromoService {
 
     /** {@code excludeOrder} is the order being priced (ignored by first/repeat checks). */
     private Quote evaluate(PromoEligibility.Promo p, String consumer, UUID orderPartner, long amount, UUID excludeOrder) {
+        if (!"partner".equals(p.funding()) && !flags.enabled(MarketingFeatures.PLATFORM_FUNDING)) {
+            throw new PromoRejection("funding_disabled", "This promo code cannot be used now");
+        }
         PromoCalculator.Discount d = PromoEligibility.evaluate(p, consumer, orderPartner, amount,
                 () -> repository.otherLiveOrders(consumer, excludeOrder), () -> repository.liveUses(p.id()),
                 () -> repository.liveUses(p.id(), consumer));

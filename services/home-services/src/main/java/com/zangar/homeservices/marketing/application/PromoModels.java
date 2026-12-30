@@ -11,7 +11,7 @@ public final class PromoModels {
                             UUID partnerId, boolean personal, long minOrderTenge, Long maxDiscountTenge,
                             String startsAt, String endsAt, Integer totalLimit, int perUserLimit, Long budgetTenge,
                             long reservedTenge, long spentTenge, String funding, int platformShareBps, boolean stackable,
-                            boolean active, long redemptions, UUID campaignId, String createdAt) {}
+                            boolean active, long redemptions, UUID campaignId, String createdAt, String fundingSource) {}
 
     public record PromoInput(String code, String kind, long value, String audienceRule, String serviceCode, UUID partnerId,
                              String personalSubject, Long minOrderTenge, Long maxDiscountTenge, OffsetDateTime startsAt,

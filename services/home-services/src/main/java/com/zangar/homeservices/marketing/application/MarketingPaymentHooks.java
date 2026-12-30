@@ -1,6 +1,8 @@
 package com.zangar.homeservices.marketing.application;
 
 import com.zangar.homeservices.payments.domain.OrderPaid;
+import com.zangar.homeservices.payments.domain.OrderRefunded;
+import org.springframework.context.event.EventListener;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -11,8 +13,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Marketing reacts to a successful payment only after the payment transaction has committed, in its own transaction,
- * and never propagates an error: a marketing failure must not affect money. Idempotent (see ReferralService.qualifyOrder).
+ * Referral rewards react to a successful payment only after the payment transaction has committed, in their own
+ * transaction, and never propagate an error. Promo redemption is money, so it commits or fails with the payment. Idempotent (see ReferralService.qualifyOrder).
  */
 @Component
 class MarketingPaymentHooks {
@@ -41,13 +43,15 @@ class MarketingPaymentHooks {
         }
     }
 
-    /** Runs whatever the flags say: an existing reservation must not outlive the payment of its order. */
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    void releasePromoOfPaidOrder(OrderPaid event) {
-        try {
-            tx.executeWithoutResult(s -> promos.releasePaidOrder(event.orderId()));
-        } catch (RuntimeException e) {
-            LOG.warn("promo reservation not released for paid order {}: {}", event.orderId(), e.toString());
-        }
+    /** Part of the payment itself, whatever the flags say: the order was charged less, so the discount is spent. */
+    @EventListener
+    void redeemPromoOfPaidOrder(OrderPaid event) {
+        promos.redeemOrder(event.orderId());
+    }
+
+    /** Everything the customer paid came back: the discount returns to the code's limits and budget. */
+    @EventListener
+    void reversePromoOfRefundedOrder(OrderRefunded event) {
+        promos.reverseOrder(event.orderId());
     }
 }

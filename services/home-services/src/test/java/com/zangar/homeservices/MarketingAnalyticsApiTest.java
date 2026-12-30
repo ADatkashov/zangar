@@ -33,6 +33,10 @@ class MarketingAnalyticsApiTest extends IntegrationBase {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
 
+    @org.junit.jupiter.api.BeforeEach void promosWithZangarMoney() {
+        promoFlags(jdbc, true);
+    }
+
     private record Company(UUID id, UUID offer, String city, String owner) {}
 
     private static String city() {

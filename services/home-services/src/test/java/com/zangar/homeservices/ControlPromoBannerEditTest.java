@@ -32,6 +32,10 @@ class ControlPromoBannerEditTest extends IntegrationBase {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
 
+    @org.junit.jupiter.api.BeforeEach void promosWithZangarMoney() {
+        promoFlags(jdbc, true);
+    }
+
     private static final String PROMOS = "/api/v1/control/marketing/promos";
 
     private JsonNode createPromo(String code) throws Exception {

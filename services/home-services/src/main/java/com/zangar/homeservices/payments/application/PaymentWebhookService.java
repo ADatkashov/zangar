@@ -9,6 +9,8 @@ import com.zangar.homeservices.payments.infrastructure.PaymentIntentRepository;
 import com.zangar.homeservices.web.ApiException;
 import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
+import com.zangar.homeservices.payments.domain.OrderRefunded;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,11 +26,13 @@ public class PaymentWebhookService {
     private final PaymentEventRepository events;
     private final String webhookSecret;
     private final tools.jackson.databind.ObjectMapper json;
+    private final ApplicationEventPublisher published;
 
     public PaymentWebhookService(PaymentProvider provider,
             SettlementLedger ledger, PaymentIntentRepository intents, PaymentEventRepository events,
                     @Value("${zangar.payments.webhook-secret:}") String webhookSecret,
-                    tools.jackson.databind.ObjectMapper json) {
+                    tools.jackson.databind.ObjectMapper json, ApplicationEventPublisher published) {
+        this.published = published;
         this.provider = provider;
         this.ledger = ledger;
         this.intents = intents;
@@ -119,6 +123,7 @@ public class PaymentWebhookService {
         int refunded = in.refunded() + refund;
         intents.recordRefunded(in.id(), refunded, PaymentLifecycle.statusAfterRefund(refunded, in.amount()));
         ledger.reverseSettlement(in, refund);
+        if (refunded == in.amount()) published.publishEvent(new OrderRefunded(in.orderId()));
     }
 
     private static int money(tools.jackson.databind.JsonNode node) {
