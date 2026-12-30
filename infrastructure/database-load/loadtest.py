@@ -11,6 +11,7 @@ import json
 import math
 import os
 import platform
+import re
 import secrets
 import statistics
 import subprocess
@@ -94,6 +95,23 @@ SIZES = {
 }
 
 
+# The state of a shard after a city move (docs/database/SHARD_ROUTING.md): the fence exists, one city is MOVED, the
+# row-level security policies that hide retained copies are on, and connections say they are routed.
+FENCE = "platform/db-routing/src/main/resources/zangar-routing/db/migration/shared-infrastructure/V2__fencing_and_events.sql"
+MOVED = """INSERT INTO route_fence (domain_code, city_id, routing_version, state) VALUES ('home', '{city}', 2, 'MOVED');
+    SELECT zr_hide_unserved_rows(c.relname::text) FROM pg_policy p JOIN pg_class c ON c.oid = p.polrelid
+    WHERE p.polname = 'zr_served';
+    ALTER ROLE {role} SET zr.routed = 'on'"""
+
+
+def java_indexes(tree, service):
+    """The indexes that Java migrations build (CREATE INDEX CONCURRENTLY, V88): the Flyway container runs SQL only."""
+    sources = (tree / "services" / service / "src/main/java/db/migration").glob("V*.java")
+    calls = r'(?:concurrently|partitioned)\(connection, "(\w+)", "(\w+)", "([^"]+)"\);'
+    return [f"CREATE INDEX IF NOT EXISTS {name} ON {table} {definition}"
+            for source in sorted(sources) for name, table, definition in re.findall(calls, source.read_text())]
+
+
 def run(cmd, data=None, ok=True, env=None):
     proc = subprocess.run(cmd, input=data, capture_output=True, text=True, env={**os.environ, **(env or {})})
     if ok and proc.returncode:
@@ -164,6 +182,13 @@ class Bench:
             cmd += ["-v", f"{name}={value}"]
         return run(cmd, data=sql).stdout.strip()
 
+    def move_city(self, db, tree, city):
+        """What the runtime login of a shard sees once a city has left it; a city nobody uses hides no row."""
+        if not self.args.runtime_role:
+            raise SystemExit("--moved-city needs --runtime-role: owners bypass row-level security")
+        self.psql(db, (tree / FENCE).read_text() if (tree / FENCE).exists() else (ROOT / FENCE).read_text())
+        self.psql(db, MOVED.format(city=city, role=f"{db}_runtime"))
+
     def build(self, service, tree=ROOT, suffix=""):
         """A seeded database with the migrations and grants of one source tree."""
         name = service.replace("-", "_")
@@ -174,6 +199,8 @@ class Bench:
              "-v", f"{migrations}:/flyway/sql:ro", FLYWAY_IMAGE,
              f"-url=jdbc:postgresql://{self.db}:5432/{db}", "-user=postgres", "migrate"], env={"FLYWAY_PASSWORD": self.password})
         started = time.monotonic()
+        for index in java_indexes(tree, service):
+            self.psql(db, index)
         self.psql(db, (HERE / "seed" / f"{name}.sql").read_text(), variables=[("scale", self.args.scale)])
         if self.args.runtime_role:
             self.grant_runtime(service, db, tree)
@@ -320,10 +347,14 @@ def parse_args(argv=None):
     parser.add_argument("--db-memory", default="2g")
     parser.add_argument("--baseline", type=Path, help="another revision's tree; every scenario then runs on both, in turns")
     parser.add_argument("--runtime-role", action="store_true", help="run the load as a granted non-owner login")
+    parser.add_argument("--moved-city", help="Home Services, current tree only: row-level security as after moving this "
+                                             "city slug away (an unknown slug hides no row, so writes still work)")
     parser.add_argument("--output", type=Path, help="write report.json and report.md into this directory")
     args = parser.parse_args(argv)
     if min(args.clients + [args.duration, args.warmup, args.repeat, args.scale, args.db_cpus]) < 1:
         parser.error("numbers must be positive")
+    if args.moved_city and not re.fullmatch(r"[a-z-]+", args.moved_city):
+        parser.error("--moved-city is a slug")
     if max(args.clients) > 90:
         parser.error("at most 90 clients (max_connections is 100)")
     return args
@@ -342,6 +373,9 @@ def main(argv=None):
                 dbs["baseline"] = (args.baseline, bench.build(service, args.baseline, "_baseline")[0])
             db, info = bench.build(service)
             dbs["current"] = (ROOT, db)
+            if args.moved_city and service == "home-services":
+                bench.move_city(db, ROOT, bench.psql(db, f"SELECT coalesce((SELECT id FROM city WHERE slug = '{args.moved_city}'), "
+                                                        f"md5('{args.moved_city}')::uuid)"))
             names = READS[service] + WRITES + (HOME_WRITES + list(VARIANTS) if service == "home-services" else [])
             if args.scenarios:
                 names = [n for n in names if n in args.scenarios]

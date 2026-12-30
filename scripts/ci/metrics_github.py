@@ -19,12 +19,21 @@ class GitHub:
         self.repo = repo
         self.attempts, self.delay, self.sleep, self.run = attempts, delay, sleep, run
         self.calls = 0
+        self.log_errors = []
+
+    def _send(self, command):
+        """Newer `gh` (hosted runners) refuses a body with terminal escapes, which job logs have, unless told to;
+        older `gh` does not know the flag, so it is added only when asked for."""
+        done = self.run(command, capture_output=True)
+        if done.returncode and b"--allow-escape-sequences" in done.stderr:
+            done = self.run([*command, "--allow-escape-sequences"], capture_output=True)
+        return done
 
     def _call(self, method, path, attempts):
         error = ""
         for attempt in range(1, attempts + 1):
             self.calls += 1
-            done = self.run(["gh", "api", "-X", method, f"{self.base}/{path}"], capture_output=True)
+            done = self._send(["gh", "api", "-X", method, f"{self.base}/{path}"])
             if done.returncode == 0:
                 return done.stdout.decode("utf-8", "replace")
             error = done.stderr.decode("utf-8", "replace").strip()[:300]
@@ -113,7 +122,8 @@ def fetch_logs(github, job_ids, workers=4):
     def one(job_id):
         try:
             return job_id, github.text(f"actions/jobs/{job_id}/logs")
-        except ApiError:
+        except ApiError as error:
+            github.log_errors.append(str(error).split(": ", 1)[-1])
             return job_id, None
 
     with concurrent.futures.ThreadPoolExecutor(workers) as pool:
