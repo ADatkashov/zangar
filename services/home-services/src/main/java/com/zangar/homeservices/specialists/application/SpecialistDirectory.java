@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
-/** What other modules may ask about specialists and working hours. Read-only. */
+/** What other modules may ask about specialists and working hours. It changes no data. */
 @Component
 public class SpecialistDirectory {
     private final SpecialistRepository specialists;
@@ -25,7 +25,7 @@ public class SpecialistDirectory {
 
     public Optional<String> name(UUID id) { return specialists.specialistName(id); }
 
-    /** Active and on shift, and employed by this partner. */
+    /** Active, on shift, not restricted by Control, and employed by this partner. */
     public boolean assignable(UUID partnerId, UUID id) { return specialists.activeSpecialistOf(partnerId, id); }
 
     public UUID partnerOf(UUID specialistId) { return specialists.partnerOfSpecialist(specialistId); }
@@ -34,6 +34,15 @@ public class SpecialistDirectory {
 
     public boolean withinSchedule(UUID specialistId, OffsetDateTime slotStart, int slotMinutes) {
         return schedules.specialistWithinSchedule(specialistId, slotStart, slotMinutes);
+    }
+
+    /**
+     * Whether no other live job of the specialist overlaps the time. Holds a lock on the specialist until the
+     * transaction ends, so two orders cannot be given the same time at once: take the booking's lock first.
+     */
+    public boolean claimTime(UUID specialistId, Instant slotStart, int slotMinutes, UUID bookingId) {
+        schedules.lockSpecialist(specialistId);
+        return !schedules.specialistHasOverlap(specialistId, slotStart, slotMinutes, bookingId);
     }
 
     public boolean slotHasAvailableSpecialist(UUID partnerId, Instant slotStart, int slotMinutes, UUID excludeBooking) {

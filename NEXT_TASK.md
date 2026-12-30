@@ -1,5 +1,11 @@
 # Next task
 
+## ZANGAR-HOME-SERVICES: batch 1, order integrity (2026-12-30, branch `claude/vigilant-cannon-3b760s`)
+
+Backend audit done; fixed overlapping specialist jobs, unchecked reschedule, partner-typed ratings, unorderable
+services in the catalogue and the company order list cut-off. No migration. State, open defects and owner decisions:
+`docs/home-services/`. Next: CI, merge, then money rules (after #1094) and QA-0021.
+
 ## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
 
 On main `a17856c` against DEV, `--verify-pro` (run 52809319682) and `--verify-business` (run 52809323244) pass. Passing

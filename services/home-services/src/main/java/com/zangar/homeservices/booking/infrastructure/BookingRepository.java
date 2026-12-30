@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -36,7 +37,8 @@ public class BookingRepository {
     public Optional<Offer> offerForBooking(UUID id) {
         return jdbc.sql("SELECT id, partner_id, title, slot_minutes, work_start, work_end, city, price_type, "
                         + "offer_price(id, price_type, price_from) AS price_from, currency, image_key "
-                        + "FROM service_offer WHERE active AND moderation_state = 'approved' AND id = :id")
+                        + "FROM service_offer WHERE active AND moderation_state = 'approved' AND id = :id"
+                        + " AND " + OfferAvailability.SQL)
                 .param("id", id).query(BookingRepository::bookingOfferRow).optional();
     }
 
@@ -60,6 +62,16 @@ public class BookingRepository {
     public Optional<CityBox> cityBox(String slug) {
         return jdbc.sql("SELECT south, west, north, east FROM city WHERE slug = :s AND south IS NOT NULL").param("s", slug)
                 .query((rs, n) -> new CityBox(rs.getDouble("south"), rs.getDouble("west"), rs.getDouble("north"), rs.getDouble("east"))).optional();
+    }
+
+    public Optional<UUID> assignedSpecialist(UUID bookingId) {
+        return jdbc.sql("SELECT specialist_id FROM booking_request WHERE id = :id AND specialist_id IS NOT NULL")
+                .param("id", bookingId).query(UUID.class).optional();
+    }
+
+    public boolean startsAt(UUID bookingId, Instant slot) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM booking_request WHERE id = :id AND slot_start = :s)")
+                .param("id", bookingId).param("s", slot.atOffset(java.time.ZoneOffset.UTC)).query(Boolean.class).single();
     }
 
     public Set<Instant> liveSlots(UUID offerId, Instant from, Instant to) {
@@ -150,10 +162,15 @@ public class BookingRepository {
                 v.decisionDeadline(), v.cancelReasonCategory(), r.customerName(), r.slotMinutes());
     }
 
+    /** At most 200 orders: open ones are kept before the newest history, then shown urgent first and in slot order. */
     public List<PartnerBookingView> partnerBookings(UUID partnerId, String status) {
         var rows = jdbc.sql(BOOKING_SELECT + " WHERE b.partner_id = :p AND (CAST(:s AS text) IS NULL OR b.status = :s) "
-                        + "ORDER BY b.urgent DESC, b.slot_start, b.id LIMIT 200")
-                .param("p", partnerId).param("s", status).query(BookingRepository::bookingRow).list();
+                        + "ORDER BY b.status IN ('completed','cancelled','declined'), b.slot_start DESC, b.id LIMIT 200")
+                .param("p", partnerId).param("s", status).query(BookingRepository::bookingRow).list().stream()
+                .sorted(Comparator.comparing((Row r) -> !r.view().urgent())
+                        .thenComparing(r -> OffsetDateTime.parse(r.view().slot()).toInstant())
+                        .thenComparing(r -> r.view().id().toString()))
+                .toList();
         var cancelledBy = events.cancelledByOf(rows.stream().map(Row::view).map(BookingView::id).toList());
         return rows.stream().map(r -> partnerView(r, cancelledBy.get(r.view().id()))).toList();
     }

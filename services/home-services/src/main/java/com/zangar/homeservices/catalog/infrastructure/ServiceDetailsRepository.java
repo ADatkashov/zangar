@@ -37,7 +37,7 @@ public class ServiceDetailsRepository {
                         + " LEFT JOIN LATERAL (SELECT round(avg(r.rating), 1) AS rating, count(*) AS n FROM booking_request b"
                         + "   JOIN review r ON r.booking_id = b.id AND r.consumer_subject = b.consumer_subject AND r.published"
                         + "   WHERE b.offer_id = o.id AND b.status = 'completed') rt ON true"
-                        + " WHERE o.id = :id AND o.active")
+                        + " WHERE o.id = :id AND o.active AND o.moderation_state = 'approved'")
                 .param("s", me).param("id", id)
                 .query((rs, i) -> new Offer(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getObject(5, UUID.class),
                         rs.getObject(6, UUID.class), rs.getString(7), rs.getString(8), rs.getBigDecimal(9), rs.getLong(10), rs.getInt(11),
