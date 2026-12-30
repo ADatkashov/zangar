@@ -1,6 +1,8 @@
 # Next task
 
-## Database platform: stage 5 modules integrated (2026-12-30, branch `s5-modules`, local, not pushed)
+**ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
+
+## Database platform: stage 5 modules integrated (2026-12-30, #1102, ZANGAR-DB)
 
 Cities, companies, identity and trust are merged on the stage 5 foundation (#1097). Added: a deletion asked by one
 domain stays pending until every required domain agrees; one minimised identity stream per domain; company profiles
@@ -9,7 +11,7 @@ Home switch off; passed once). Off by default, nothing deployed. Merge after #10
 branch's V120 (CityMoveTest and the channel tests passed with those files added). Not done: wiring Beauty or Home to
 identity, cities or companies; Home's account deletion still disables the shared sign-in without asking the platform.
 
-## Database platform: stage 5, central Security & Trust (2026-12-30, branch `s5-trust`, local, not pushed)
+## Database platform: stage 5, central Security & Trust (2026-12-30, #1102, ZANGAR-DB)
 
 platform-core module `trust` (`core` V40): append-only central audit, pseudonymisation on erasure, optional retention,
 Control read API. Home queues security events and account erasures for it (`V120`, `ZANGAR_GLOBAL_ENABLED`, off by
@@ -17,7 +19,7 @@ default). Nothing deployed; no realm client, no reader list, no retention period
 V106-V119 and #1095 edits `AccountDeletionService`; merge `V120` after #1094, or one of the two is renumbered. Not done:
 Beauty wiring, incidents and fraud in platform-core, removal from the domain journals on erasure.
 
-## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
+## Database platform: stage 5 foundation, ADR-025 (2026-12-30, merged #1097, ZANGAR-DB)
 
 Owner accepted the six global database decisions. Added `platform/global-data` (outbox, inbox, state streams,
 projections, snapshot recovery) and `services/platform-core` (schema `core` of platform_db) with a reference aggregate.
@@ -26,7 +28,7 @@ platform-core 12, db-routing 58, python 456 (6 skipped) and scripts 90, no failu
 and consents, central audit, domain integration, migration rehearsal (module boundaries and migration versions in
 ADR-025). Retention and erasure must be verified before personal data is copied.
 
-## Database platform: stage 5, first increment, verified copy of global tables (2026-12-30, branch `db-platform`, local, not pushed)
+## Database platform: stage 5, first increment, verified copy of global tables (2026-12-30, merged #1092, ZANGAR-DB)
 
 Operator command `globalCopy` (platform/db-routing) copies the platform-bound tables of Home and Beauty into the new
 `global_entity_copy` table of platform_db (registry migration `V6`) and reconciles counts and checksums; personal data
