@@ -222,4 +222,41 @@ class OutboundTest {
     void anEnvelopeNeverPrintsItsPayload() {
         assertThat(db.write("a", "private-value").toString()).doesNotContain("private-value");
     }
+    @Test
+    void theSameEventsDeliveredConcurrentlyAreAppliedOnce() throws Exception {
+        List<Envelope> events = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            events.add(db.write("item-" + i, "x"));
+            events.add(db.domainTx.execute(tx -> db.outbox.append(Outbox.Change.of("reference.note.recorded", "note",
+                    "u1", TwoDatabases.label("note")))));
+        }
+        int senders = 4;
+        var start = new java.util.concurrent.CountDownLatch(1);
+        List<Delivery.Result> results = Collections.synchronizedList(new ArrayList<>());
+        try (var pool = Executors.newFixedThreadPool(senders)) {
+            List<Future<?>> workers = new ArrayList<>();
+            for (int i = 0; i < senders; i++) {
+                workers.add(pool.submit(() -> {
+                    start.await();
+                    events.forEach(event -> results.add(db.inbox.receive("home", event)));
+                    return null;
+                }));
+            }
+            start.countDown();
+            for (Future<?> worker : workers) {
+                worker.get();
+            }
+        }
+        // A loser of a race may be asked to try again; nothing is refused for good, and each event is applied once.
+        assertThat(results).filteredOn(r -> r.status() == Delivery.Status.APPLIED)
+                .extracting(Delivery.Result::eventId).doesNotHaveDuplicates().hasSize(events.size());
+        assertThat(results).filteredOn(r -> r.status() == Delivery.Status.REJECTED)
+                .allSatisfy(r -> assertThat(r.retryable()).isTrue());
+        events.forEach(event -> assertThat(db.inbox.receive("home", event).status())
+                .isEqualTo(Delivery.Status.DUPLICATE));
+        assertThat(db.count(db.platformDb, "SELECT count(*) FROM fact")).isEqualTo(20);
+        assertThat(db.count(db.platformDb, "SELECT count(*) FROM item")).isEqualTo(20);
+        assertThat(db.count(db.platformDb, "SELECT head FROM global_stream WHERE stream = 'reference'"))
+                .isEqualTo(20);
+    }
 }

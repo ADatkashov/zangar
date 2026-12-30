@@ -205,6 +205,28 @@ class GlobalIdentityTest extends IntegrationBase {
         assertThat(of("identity.preference.recorded", subject)).hasSize(1);
     }
 
+    @Test void whatAResynchronisationNoLongerFindsIsNotTreatedAsErased() throws Exception {
+        String subject = person("orphan");
+        profile(subject);
+        consent(subject, true);
+        PLATFORM.publish("identity-home", "account", subject, "{\"marketing\":{\"CLIENT\":{\"push\":false}}}");
+        PLATFORM.publish("identity-home", "erasure", subject, "{\"subject\":\"" + subject + "\",\"state\":\"PENDING\"}");
+        streams.pull();
+        assertThat(number("SELECT count(*) FROM global_erasure WHERE subject = ?", subject)).isOne();
+
+        // The platform no longer has either, without a tombstone, as after a restore of an older backup.
+        PLATFORM.streams.get("identity-home").removeIf(e -> subject.equals(e.get("aggregateId").asString()));
+        jdbc.sql("UPDATE global_cursor SET position = 0, generation = generation + 1, recovering = true "
+                + "WHERE stream = 'identity-home'").update();
+        streams.pull();
+        erasures.run();
+
+        assertThat(consents.granted(subject, "push")).isFalse();
+        assertThat(number("SELECT count(*) FROM global_erasure WHERE subject = ?", subject)).isZero();
+        assertThat(number("SELECT count(*) FROM user_profile WHERE subject = ?", subject)).isOne();
+        verify(identities, never()).disableUser(subject);
+    }
+
     @Test void marketingIsHeldWhileADeletionIsPending() throws Exception {
         String subject = person("held");
         consent(subject, true);

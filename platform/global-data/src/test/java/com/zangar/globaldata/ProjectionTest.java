@@ -3,6 +3,7 @@ package com.zangar.globaldata;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.zangar.globaldata.consumer.ProjectionHandler;
 import com.zangar.globaldata.consumer.ProjectionSync;
 import com.zangar.globaldata.hub.StateStreams;
 import java.io.IOException;
@@ -15,6 +16,7 @@ import java.util.concurrent.TimeoutException;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Platform to domain: published state, change feed, projection, snapshot recovery. */
 @Timeout(60)
@@ -169,6 +171,77 @@ class ProjectionTest {
         assertThatThrownBy(() -> db.streams.publish(StateStreams.State.of("reference", "reference.item.state",
                 "item", "a", TwoDatabases.label("x")))).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void aResynchronisationTellsAnOrphanApartFromATombstone() throws Exception {
+        for (String id : List.of("kept", "erased", "lost")) {
+            db.publish(id, id);
+        }
+        List<String> removed = new java.util.ArrayList<>();
+        List<String> orphans = new java.util.ArrayList<>();
+        ProjectionHandler handler = new ProjectionHandler() {
+            private final ProjectionHandler copy = db.projection();
+
+            @Override
+            public String stream() {
+                return "reference";
+            }
+
+            @Override
+            public void upsert(Envelope state, JdbcTemplate jdbc) {
+                copy.upsert(state, jdbc);
+            }
+
+            @Override
+            public void remove(String type, String id, JdbcTemplate jdbc) {
+                removed.add(id);
+                copy.remove(type, id, jdbc);
+            }
+
+            @Override
+            public void orphan(String type, String id, JdbcTemplate jdbc) {
+                orphans.add(id);
+            }
+        };
+        ProjectionSync sync = new ProjectionSync(db.domain, db.feed(), handler, 2, db.meters);
+        sync.pull();
+        erase("erased");
+        db.platformDb.update("DELETE FROM global_state WHERE aggregate_id = 'lost'");
+        sync.resync();
+        sync.pull();
+        assertThat(removed).containsExactly("erased");
+        assertThat(orphans).containsExactly("lost");
+        assertThat(db.copy()).containsExactly("kept=kept", "lost=lost");
+        // Forgotten by the projection, so a second resynchronisation does not report it again.
+        sync.resync();
+        sync.pull();
+        assertThat(orphans).containsExactly("lost");
+    }
+
+    @Test
+    void concurrentPullsOfOneStreamApplyEveryStateOnce() throws Exception {
+        for (int i = 0; i < 40; i++) {
+            db.publish("item-" + i, "x");
+        }
+        CountDownLatch start = new CountDownLatch(1);
+        int applied = 0;
+        try (var pool = Executors.newFixedThreadPool(3)) {
+            List<Future<Integer>> pulls = new java.util.ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                pulls.add(pool.submit(() -> {
+                    start.await();
+                    return sync(db.feed()).pull();
+                }));
+            }
+            start.countDown();
+            for (Future<Integer> pull : pulls) {
+                applied += pull.get();
+            }
+        }
+        assertThat(applied).isEqualTo(40);
+        assertThat(db.copy()).hasSize(40);
+    }
+
 
     private static void await(CountDownLatch latch) {
         try {

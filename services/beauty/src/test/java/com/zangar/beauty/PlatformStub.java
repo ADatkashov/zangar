@@ -67,7 +67,7 @@ final class PlatformStub {
     /** Publishes the next state of an aggregate; a null payload is a tombstone. */
     synchronized void publish(String stream, String type, String id, String payload) {
         List<ObjectNode> changes = streams.computeIfAbsent(stream, s -> new ArrayList<>());
-        long position = changes.size() + 1;
+        long position = changes.isEmpty() ? 1 : changes.getLast().get("position").asLong() + 1;
         ObjectNode change = JSON.createObjectNode().put("position", position);
         ObjectNode event = change.putObject("event").put("eventId", UUID.randomUUID().toString())
                 .put("source", "platform").put("type", stream.split("-")[0] + "." + type + ".state")
@@ -75,6 +75,12 @@ final class PlatformStub {
                 .put("occurredAt", Instant.now().toString()).put("deleted", payload == null);
         event.set("payload", JSON.readTree(payload == null ? "{}" : payload));
         changes.add(change);
+    }
+
+    /** Forgets an aggregate without a tombstone, as a platform restored from an older backup would. */
+    synchronized void lose(String stream, String id) {
+        streams.getOrDefault(stream, new ArrayList<>())
+                .removeIf(change -> change.get("event").get("aggregateId").asString().equals(id));
     }
 
     private synchronized void stream(HttpExchange exchange) throws IOException {
@@ -86,7 +92,8 @@ final class PlatformStub {
             }
         }
         List<ObjectNode> changes = streams.getOrDefault(stream, List.of());
-        ObjectNode page = JSON.createObjectNode().put("epoch", epoch.toString()).put("head", changes.size());
+        ObjectNode page = JSON.createObjectNode().put("epoch", epoch.toString()).put("head",
+                changes.isEmpty() ? 0 : changes.getLast().get("position").asLong());
         ArrayNode list = page.putArray("changes");
         for (ObjectNode change : changes) {
             if (change.get("position").asLong() > after) {

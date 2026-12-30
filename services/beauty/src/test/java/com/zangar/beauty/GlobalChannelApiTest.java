@@ -157,6 +157,22 @@ class GlobalChannelApiTest {
     }
 
     @Test
+    void whatAResynchronisationNoLongerFindsIsNotTreatedAsErased() throws Exception {
+        String consumer = subject("consumer");
+        String asked = subject("consumer");
+        PLATFORM.publish("identity-beauty", "account", consumer, "{\"notifications\":{\"client\":{\"push\":false}}}");
+        PLATFORM.publish("identity-beauty", "erasure", asked, "{\"subject\":\"" + asked + "\",\"state\":\"PENDING\"}");
+        sync.pull();
+        PLATFORM.lose("identity-beauty", consumer);
+        PLATFORM.lose("identity-beauty", asked);
+        sync.resync("identity-beauty");
+        sync.pull();
+        // The restriction stays, the request that no longer exists is dropped, and nobody is erased.
+        assertThat(count("global_push_restriction WHERE subject = '" + consumer + "'")).isOne();
+        assertThat(count("global_erasure WHERE subject IN ('" + consumer + "', '" + asked + "')")).isZero();
+    }
+
+    @Test
     void theSenderHonoursARestrictionAndReportsADeviceTheProviderRefuses() throws Exception {
         String consumer = subject("consumer");
         UUID installation = UUID.randomUUID();
