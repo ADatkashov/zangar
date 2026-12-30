@@ -1,5 +1,13 @@
 # Next task
 
+## Database platform: stage 5, Beauty wired to platform-core (2026-12-30, branch `s5-beauty`, local, not pushed)
+
+ZANGAR-DB-BEAUTY. Beauty `V40`, off by default (`ZANGAR_GLOBAL_ENABLED`): outbox, relay, city and identity projections, deletion answers
+and purge, backfill and reconciliation (`services/beauty/README.md`, "Global data channel"). Nothing on DEV or PROD, no
+realm client. Merge order: `V40` after #1094 (Beauty `V25`), or #1094 renumbers above it. Before switching on: realm
+client, platform-core modules, retention approval. Open: platform-core's `migrate` job does not exit when module
+switches are set in its environment (seen in a local run); no Docker image build was run.
+
 ## Database platform: stage 5 modules integrated (2026-12-30, branch `s5-modules`, local, not pushed)
 
 Cities, companies, identity and trust are merged on the stage 5 foundation (#1097). Added: a deletion asked by one

@@ -133,7 +133,8 @@ Not moved: incidents, fraud cases and risk rules stay in Home with their Control
 
 Home is wired (off by default, `ZANGAR_GLOBAL_ENABLED`). Unlike the general rule below, Home creates the channel tables
 in its own history (`V120`), so that the migration job, shards and drills need no second location; a test keeps them
-equal to the library's. A later library migration is copied into a new Home version the same way. Beauty is not wired.
+equal to the library's. A later library migration is copied into a new Home version the same way. Beauty does the same in `V40`, also off by default, and reads the `cities` and `identity-beauty` streams
+(`services/beauty/README.md`, "Global data channel").
 
 ## Rules for consent and notification data (identity module)
 - A consent is identified by `(subject, audience, channel, purpose)`. Client consent stays in

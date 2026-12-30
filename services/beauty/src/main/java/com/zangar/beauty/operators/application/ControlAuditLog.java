@@ -2,8 +2,10 @@ package com.zangar.beauty.operators.application;
 
 import com.zangar.beauty.operators.domain.OperatorRole;
 import com.zangar.beauty.operators.infrastructure.AuditLogRepository;
+import com.zangar.beauty.shared.GlobalEvents;
 import com.zangar.beauty.web.ApiException;
 import java.util.Map;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
@@ -16,7 +18,10 @@ public class ControlAuditLog {
     private final AuditLogRepository log;
     private final OperatorDirectory directory;
 
-    ControlAuditLog(AuditLogRepository log, OperatorDirectory directory) {
+    private final ObjectProvider<GlobalEvents> global;
+
+    ControlAuditLog(AuditLogRepository log, OperatorDirectory directory, ObjectProvider<GlobalEvents> global) {
+        this.global = global;
         this.log = log;
         this.directory = directory;
     }
@@ -26,7 +31,9 @@ public class ControlAuditLog {
                        Map<String, Object> before, Map<String, Object> after, String reason) {
         String role = directory.roleOf(actor.getSubject()).map(OperatorRole::code)
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "forbidden", "Access denied"));
-        log.append(actor.getSubject(), role, action, targetType, targetId.toString(), before, after,
+        var appended = log.append(actor.getSubject(), role, action, targetType, targetId.toString(), before, after,
                 reason == null || reason.isBlank() ? null : reason.strip());
+        global.ifAvailable(events -> events.controlAction(appended.id(), appended.at(), actor.getSubject(), action,
+                targetType, targetId.toString()));
     }
 }

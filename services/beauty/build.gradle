@@ -13,6 +13,7 @@ dependencies {
     // CVE-2026-102554 (brought in transitively). Remove when the parent dependency ships a patched Guava.
     constraints { implementation 'com.google.guava:guava:33.8.0-jre' }
     implementation 'com.zangar:db-routing:0.1.0'
+    implementation 'com.zangar:global-data:0.1.0'
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'

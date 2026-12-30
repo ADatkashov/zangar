@@ -41,9 +41,9 @@ but the analysis does not see as an input (possible over-breadth; not proof by i
 | api-contract.yml | quality, scripts/api_contract.py, services/beauty, services/feature-flags, services/home-services | 0 | 0 |
 | app-lock-package.yml | packages/zangar_app_lock, packages/zangar_design, packages/zangar_identity | 0 | 10 |
 | beauty-api-package.yml | packages/zangar_beauty_api, packages/zangar_design | 0 | 0 |
-| beauty-image.yml | .dockerignore, platform/db-routing, services/beauty | 0 | 5 |
-| beauty-ops.yml | .dockerignore, infrastructure/scripts, platform/db-routing, services/beauty | 0 | 3 |
-| beauty.yml | .dockerignore, platform/db-routing, scripts/ci, services/beauty, services/feature-flags | 0 | 1 |
+| beauty-image.yml | .dockerignore, platform/db-routing, platform/global-data, services/beauty | 0 | 5 |
+| beauty-ops.yml | .dockerignore, infrastructure/scripts, platform/db-routing, platform/global-data, services/beauty | 0 | 3 |
+| beauty.yml | .dockerignore, platform/db-routing, platform/global-data, scripts/ci, services/beauty, services/feature-flags | 0 | 1 |
 | business-app.yml | .github/dev-endpoints.sh, .github/dev.env, apps/zangar_business, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, packages/zangar_workspaces, scripts/android, scripts/ci, scripts/emulator-smoke.sh, services/beauty, services/home-services | 0 | 116 |
 | business-design.yml | apps/zangar_business, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, packages/zangar_workspaces | 0 | 0 |
 | chat-package.yml | packages/zangar_chat, packages/zangar_design, packages/zangar_realtime | 0 | 36 |
