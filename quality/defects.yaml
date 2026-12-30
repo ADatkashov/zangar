@@ -28,7 +28,7 @@ defects:
     no answer as off.
   test: HttpFeatureFlagProviderTest.noAnswerIsUnknownAndTheNextRequestFindsTheWokenService
   owner: beauty
-  status: RETEST_REQUIRED
+  status: VERIFIED
 - id: QA-0002
   severity: P2
   application: client

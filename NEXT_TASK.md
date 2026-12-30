@@ -5,7 +5,9 @@
 DEV is migrated (Home V105, Beauty V24, platform_db 0,1,3,4,6) and runs the services of `ddee2df2`; all four apps signed
 in and showed DEV data. Record, restore points and run ids: `docs/database/DEV_ROLLOUT_2026-12-30.md`. Open: check the
 distributed Control APK on a real phone (it kills the CI emulator); Neon rehearsal and restore-point branches stay until
-the owner agrees to delete them; a future move of Almaty is blocked by 40 companies with another profile city.
+the owner agrees to delete them; QA-0001 is VERIFIED on DEV (2026-12-30 19:13 UTC: with the flag
+service asleep Beauty answered `503 direction_unavailable`, the flag service took 100 s to wake, then Beauty answered
+200); a future move of Almaty is blocked by 40 companies with another profile city.
 
 ## Database platform: stage 5, first increment, verified copy of global tables (2026-12-30, branch `db-platform`, local, not pushed)
 
