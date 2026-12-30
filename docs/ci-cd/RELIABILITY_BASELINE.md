@@ -80,3 +80,6 @@ A pull request run tests a merge commit, so "same commit" can still include a ch
 
 The weekly job is limited to about 700 API requests (the workflow token allows 1000 an hour), so its sample is
 smaller than this baseline's; compare `sampling` before comparing numbers.
+
+## Comparison
+The weekly `CI metrics` report prints these numbers beside the current window (`scripts/ci/metrics_baseline.json`). First-attempt and recovery success were not measured for the baseline and are shown as such.
