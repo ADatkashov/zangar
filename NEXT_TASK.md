@@ -1035,3 +1035,14 @@ in `docs/security/`. Fake APIs and local tests only. Next: event retention, veri
 the order of one-time-code send limits in the Keycloak extension. Local checks only; neither is deployed. Verify on DEV:
 photos and logos in Control Web, maps, CSV download, upload, `/ws`. Still open: account enumeration by response timing
 where self-registration is off (needs a design), photo metadata, city scoping of operators, verification, moderation.
+
+## Security & Trust, batch 6 (2026-12-30)
+
+#1078 is merged (83ce6e7c; not deployed). This batch adds the company membership history to the Control company card
+(AUDIT_READ) and "report review" to Business. Widget tests and local captures only; nothing run against DEV. Contract
+gaps: history carries raw ids and no paging; a partner cannot read its complaints back. Still open: photo metadata,
+city scoping of operators, verification center, moderation, appeals, restrictions with reason, privacy export.
+
+Also in #1085: photos picked in the apps are cleaned of location and device metadata before upload (shared
+`zangar_device`; unit tests with synthetic images, not checked on a device or browser). Still open: the same on the
+server at upload confirmation, and a separately approved clean-up of already stored photos.

@@ -163,9 +163,9 @@ class Specialist {
 
 /// The customer's rating of a completed order. The wire carries no customer identity.
 class OrderReview {
-  const OrderReview({required this.rating, required this.comment, required this.createdAt});
+  const OrderReview({required this.rating, required this.comment, required this.createdAt, this.id = ''});
   final int rating;
-  final String comment;
+  final String comment, id;
   final DateTime createdAt;
 }
 
