@@ -1,5 +1,13 @@
 # Next task
 
+## Design V3 stream (2026-12-30)
+
+Figma pages "V3 — Client/Business/Pro/Control" (specs in `docs/design-system/v3/`). Design only: the owner has not
+approved it for Flutter, nor the proposed logo. Owner decided: Control keeps commissions and payouts (today 0% and Direct
+Payment Mode), Client keeps the "Сервисы" tab, one checkout screen if it is really easier, and the Client FAQ has a
+working support link (this change; checked with widget tests only, not against DEV). Open: a new support request without
+photos sends operators no push (`V40__notification_outbox.sql` fires on messages only). Next: per-app V3 audit and fixes.
+
 ## Beauty stream (2026-12-30)
 
 Client package merged (#1036, main `02d12e0c`). QA-0001 fix in review: an unanswered direction switch is `503

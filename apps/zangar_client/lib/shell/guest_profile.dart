@@ -7,6 +7,7 @@ import '../config.dart';
 import '../ui/ref_widgets.dart';
 import '../ui/strings.dart';
 import 'settings_screen.dart';
+import 'support_screen.dart';
 
 /// The signed-out Profile tab (Guest Mode): an invitation + the settings/support entries that make sense
 /// without an account. Opening it never forces the sign-in form; the user chooses when to enter.
@@ -56,7 +57,7 @@ class GuestProfileScreen extends StatelessWidget {
             const SizedBox(height: 14),
             RefGroup(rows: [
               RefRow(key: const Key('guest-settings'), icon: Icons.settings_outlined, label: s['settings'], onTap: () => _push(context, SettingsScreen(controller: controller))),
-              RefRow(key: const Key('guest-support'), icon: Icons.headset_mic_outlined, label: s['support'], onTap: () => AuthGuard.require(context, reasonKey: 'authGuardSupport', action: () {})),
+              RefRow(key: const Key('guest-support'), icon: Icons.headset_mic_outlined, label: s['support'], onTap: () => AuthGuard.require(context, reasonKey: 'authGuardSupport', action: () => _push(context, const SupportScreen()))),
             ]),
             const SizedBox(height: 18),
             Text(s['guestLegalPending'], key: const Key('guest-legal-pending'), style: refText(context, size: 12.5, weight: FontWeight.w500, color: c.hint, height: 1.35)),

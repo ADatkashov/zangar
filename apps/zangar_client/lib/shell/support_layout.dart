@@ -18,7 +18,8 @@ IconData supportCategoryIcon(SupportCategory c) => switch (c) {
   SupportCategory.other => Icons.chat_bubble_outline_rounded,
 };
 
-/// Centered title header (refs 41/42/43): back at left, balanced spacer at right.
+/// Centered title header (refs 41/42/43): back at left, balanced spacer at right. The title wraps rather than
+/// truncating, so it stays readable with large system text.
 Widget supportHeader(BuildContext context, String title) {
   final u = context.hpx;
   final c = ZHomeColors.of(context);
@@ -46,9 +47,8 @@ Widget supportHeader(BuildContext context, String title) {
         Expanded(
           child: Text(
             title,
+            key: const Key('support-title'),
             textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: zHomeText(size: u(38), weight: FontWeight.w800, color: c.ink, height: 1.15),
           ),
         ),
