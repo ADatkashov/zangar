@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../restrictions/restrictions_api.dart';
 import '../disputes/disputes_api.dart';
 import '../net/control_timeouts.dart';
 
@@ -87,10 +88,10 @@ abstract interface class ClientDirectoryApi {
   Future<DirectoryPage<ClientDispute>> disputes(String subject, {int limit = 20, int offset = 0});
 
   /// Idempotent: an already blocked client returns the existing block.
-  Future<ClientBlock> block(String subject, String reason);
+  Future<ClientBlock> block(String subject, RestrictionTerms terms);
 
   /// Idempotent; also fine when the client is not blocked.
-  Future<void> unblock(String subject, {String? reason});
+  Future<void> unblock(String subject, {required String reason});
 
   Future<DirectoryPage<BlockedClient>> blocked({int limit = 20, int offset = 0});
 }
@@ -259,27 +260,25 @@ class HttpClientDirectoryApi implements ClientDirectoryApi {
       );
 
   @override
-  Future<ClientBlock> block(String subject, String reason) async => parseBlock(
+  Future<ClientBlock> block(String subject, RestrictionTerms terms) async => parseBlock(
     (await controlJson(
       send,
       timeout,
       () => _req('POST', _path(subject, '/block'))
         ..headers['Content-Type'] = 'application/json'
-        ..body = jsonEncode({'reason': reason.trim()}),
+        ..body = jsonEncode(restrictionFields(terms)),
     ))!
         as Map<String, dynamic>,
   );
 
   @override
-  Future<void> unblock(String subject, {String? reason}) async {
+  Future<void> unblock(String subject, {required String reason}) async {
     await controlJson(
       send,
       timeout,
       () => _req('POST', _path(subject, '/unblock'))
         ..headers['Content-Type'] = 'application/json'
-        ..body = jsonEncode({
-          if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
-        }),
+        ..body = jsonEncode({'reason': reason.trim()}),
     );
   }
 

@@ -84,6 +84,8 @@ const adminEn = <String, String>{
   'act.client.feedback_viewed': 'Client reviews and disputes viewed',
   'act.client.blocked': 'Client blocked',
   'act.client.unblocked': 'Client unblocked',
+  'act.client.appeal_accepted': 'Client appeal accepted',
+  'act.client.appeal_rejected': 'Client appeal rejected',
   'adSessionsTitle': 'Active sessions are not available',
   'adSecurityTitle': 'Security events are not available',
   'adAbsentBody': 'Not available from this service: administrator sessions and sign-in events live in Keycloak, and this service has no access to its admin plane (ADR-016). No data is invented.',

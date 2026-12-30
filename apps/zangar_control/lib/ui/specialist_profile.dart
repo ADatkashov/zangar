@@ -13,6 +13,7 @@ import 'specialist_profile_extra.dart';
 import 'orders_screen.dart'
     show OrderDetailScreen, orderStatusKind, orderStatusLabel;
 import 'specialist_list_views.dart';
+import 'restrictions/restrict_dialog.dart';
 import 'strings.dart';
 import '../realtime/live.dart';
 
@@ -91,10 +92,16 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
     () => _g.copyWith(verified: v),
   );
 
-  Future<void> _setRestricted(bool v) => _run(
-    () => widget.api.setSpecialistRestricted(_g.id, v),
-    () => _g.copyWith(restricted: v),
-  );
+  Future<void> _setRestricted(bool v) async {
+    final s = Strings.of(context);
+    final terms = await askSpecialistRestriction(context,
+        restrict: v, title: s['specialistRestrict'], body: s['specialistRestrictBody']);
+    if (terms == null || !mounted) return;
+    await _run(
+      () => widget.api.setSpecialistRestricted(_g.id, v, terms),
+      () => _g.copyWith(restricted: v),
+    );
+  }
 
   Future<void> _link() {
     final subject = _subject.text.trim();

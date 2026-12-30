@@ -80,13 +80,13 @@ void main() {
     await openCard(t);
     await t.tap(find.byKey(const Key('client-block')));
     await t.pumpAndSettle();
-    expect(t.widget<FilledButton>(find.byKey(const Key('reason-confirm'))).onPressed, isNull);
-    await t.enterText(find.byKey(const Key('reason-field')), '   ');
+    expect(t.widget<FilledButton>(find.byKey(const Key('trust-confirm'))).onPressed, isNull);
+    await t.enterText(find.byKey(const Key('trust-reason')), '   ');
     await t.pump();
-    expect(t.widget<FilledButton>(find.byKey(const Key('reason-confirm'))).onPressed, isNull);
-    await t.enterText(find.byKey(const Key('reason-field')), 'мошенничество');
+    expect(t.widget<FilledButton>(find.byKey(const Key('trust-confirm'))).onPressed, isNull);
+    await t.enterText(find.byKey(const Key('trust-reason')), 'мошенничество');
     await t.pump();
-    await t.tap(find.byKey(const Key('reason-confirm')));
+    await t.tap(find.byKey(const Key('trust-confirm')));
     await t.pumpAndSettle();
     expect(dir.calls, contains('block:u1:мошенничество'));
     expect(find.byKey(const Key('card-blocked')), findsOneWidget);
@@ -98,7 +98,7 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('client-u1')), matching: find.text('Заблокирован')), findsOneWidget);
   });
 
-  testWidgets('unblock confirms, reason optional, removes the indicator', (t) async {
+  testWidgets('unblock confirms with a mandatory reason, removes the indicator', (t) async {
     final dir = FakeDirectory()
       ..current = (reason: 'спам', blockedAt: DateTime.utc(2026, 12, 20), blockedBy: 'me-1')
       ..blockedSubjects = {'u1'};
@@ -107,9 +107,12 @@ void main() {
     await openCard(t);
     await t.tap(find.byKey(const Key('client-unblock')));
     await t.pumpAndSettle();
+    expect(t.widget<FilledButton>(find.byKey(const Key('reason-confirm'))).onPressed, isNull);
+    await t.enterText(find.byKey(const Key('reason-field')), 'разобрались');
+    await t.pump();
     await t.tap(find.byKey(const Key('reason-confirm')));
     await t.pumpAndSettle();
-    expect(dir.calls, contains('unblock:u1:'));
+    expect(dir.calls, contains('unblock:u1:разобрались'));
     expect(find.byKey(const Key('card-blocked')), findsNothing);
     await t.tap(find.byKey(const Key('card-back')));
     await t.pumpAndSettle();
@@ -128,9 +131,9 @@ void main() {
       dir.writeError = e.key;
       await t.tap(find.byKey(const Key('client-block')));
       await t.pumpAndSettle();
-      await t.enterText(find.byKey(const Key('reason-field')), 'x');
+      await t.enterText(find.byKey(const Key('trust-reason')), 'x');
       await t.pump();
-      await t.tap(find.byKey(const Key('reason-confirm')));
+      await t.tap(find.byKey(const Key('trust-confirm')));
       await t.pumpAndSettle();
       expect(find.text(e.value), findsOneWidget, reason: e.key.code);
       await t.pump(const Duration(seconds: 5));

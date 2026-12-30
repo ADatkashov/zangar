@@ -29,6 +29,17 @@ services:
     database: platform_db
 tables:
   home-services:
+    account_data_export:
+      domain: platform
+      module: com.zangar.homeservices.account
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
     account_deletion_request:
       domain: platform
       module: com.zangar.homeservices.account
@@ -184,6 +195,28 @@ tables:
       shard_key: none
       partition_key: created_at (monthly RANGE)
       dependencies: []
+      migration: stay
+    account_restriction:
+      domain: home_services
+      module: com.zangar.homeservices.restrictions
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    restriction_appeal:
+      domain: home_services
+      module: com.zangar.homeservices.restrictions
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [account_restriction]
       migration: stay
     control_client_block:
       domain: home_services
@@ -441,6 +474,17 @@ tables:
       partition_key: none
       dependencies: [service_offer]
       migration: add-city-key
+    legal_acceptance:
+      domain: platform
+      module: com.zangar.homeservices.account
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
     mkt_ad_spend:
       domain: home_services
       module: com.zangar.homeservices.marketing
@@ -1735,6 +1779,39 @@ tables:
       partition_key: none
       dependencies: [city, vertical]
       migration: move-to-platform
+    verification_document:
+      domain: home_services
+      module: com.zangar.homeservices.verification
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [verification_request]
+      migration: stay
+    verification_event:
+      domain: home_services
+      module: com.zangar.homeservices.verification
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [verification_request]
+      migration: stay
+    verification_request:
+      domain: home_services
+      module: com.zangar.homeservices.verification
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [partner]
+      migration: stay
   beauty:
     appointment_event:
       domain: beauty

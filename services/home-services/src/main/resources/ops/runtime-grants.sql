@@ -176,3 +176,12 @@ GRANT DELETE ON partner_member TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON mkt_content_item, mkt_ai_agent_task TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_content_version, mkt_content_event TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_content_event_id_seq TO :runtime_role;
+-- Account restrictions and appeals (V121): each row changes once (ended, decided); nothing is deleted.
+GRANT SELECT, INSERT, UPDATE ON account_restriction, restriction_appeal TO :runtime_role;
+-- Verification (V122): documents can be removed while the request is a draft; the history is append-only.
+GRANT SELECT, INSERT, UPDATE ON verification_request TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON verification_document TO :runtime_role;
+GRANT SELECT, INSERT ON verification_event TO :runtime_role;
+GRANT UPDATE (reason, actor_subject) ON verification_event TO :runtime_role;
+-- Privacy (V123): acceptances and data exports are insert-only; executing an account deletion removes the person's rows.
+GRANT SELECT, INSERT, DELETE ON legal_acceptance, account_data_export TO :runtime_role;

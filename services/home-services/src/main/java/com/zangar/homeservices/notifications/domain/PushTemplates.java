@@ -313,6 +313,24 @@ public final class PushTemplates {
                 "Новая заявка партнёра|Поступила заявка на подключение партнёра.",
                 "Серіктестің жаңа өтінімі|Серіктесті қосуға өтінім түсті.",
                 "New partner application|A partner onboarding application was submitted.");
+
+        // ---- Verification decisions ------------------------------------------------------------------------------
+        reg("business,pro", "verification_approved", Category.SUPPORT, false,
+                "Проверка пройдена|Ваш запрос на проверку одобрен.",
+                "Тексеру өтті|Тексеру сұрауыңыз мақұлданды.",
+                "Verification approved|Your verification request was approved.");
+        reg("business,pro", "verification_rejected", Category.SUPPORT, false,
+                "Проверка отклонена|Запрос на проверку отклонён. Причина — в приложении.",
+                "Тексеру қабылданбады|Тексеру сұрауы қабылданбады. Себебі қолданбада.",
+                "Verification rejected|Your verification request was rejected. See the reason in the app.");
+        reg("business,pro", "verification_revoked", Category.SUPPORT, false,
+                "Проверка отозвана|Ранее одобренная проверка отозвана. Причина — в приложении.",
+                "Тексеру кері қайтарылды|Бұрын мақұлданған тексеру кері қайтарылды. Себебі қолданбада.",
+                "Verification revoked|An approved verification was revoked. See the reason in the app.");
+        reg("business,pro", "verification_expired", Category.SUPPORT, false,
+                "Срок проверки истёк|Срок действия проверки истёк. Подайте запрос снова.",
+                "Тексеру мерзімі өтті|Тексерудің мерзімі аяқталды. Сұрауды қайта жіберіңіз.",
+                "Verification expired|A verification has expired. Submit a new request.");
     }
 
     // ---- Public API ------------------------------------------------------------------------------------------------

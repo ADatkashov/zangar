@@ -11,8 +11,8 @@ columns are shown; a box without columns belongs to another module.
 | cross-shard | global or replicated on one side, not on the other: blocker | 0 |
 | replica-required | parent is another database but replicated: needs a local replica | 5 |
 | colocation-risk | both shard-local, city derived from different roots: needs an invariant | 6 |
-| local | stays a database foreign key | 144 |
-| total |  | 155 |
+| local | stays a database foreign key | 149 |
+| total |  | 160 |
 
 **Blockers (cross-database + cross-shard): 0.**
 
@@ -282,8 +282,16 @@ erDiagram
 
 ```mermaid
 erDiagram
+    account_data_export {
+        bigint id PK
+    }
     account_deletion_request {
         text subject PK
+    }
+    legal_acceptance {
+        text subject PK
+        text document PK
+        text version PK
     }
 ```
 
@@ -961,6 +969,20 @@ erDiagram
     }
 ```
 
+### home-services: restrictions
+
+```mermaid
+erDiagram
+    account_restriction {
+        uuid id PK
+    }
+    restriction_appeal {
+        uuid id PK
+        uuid restriction_id FK
+    }
+    account_restriction ||--o| restriction_appeal : "restriction_id"
+```
+
 ### home-services: reviews
 
 ```mermaid
@@ -1125,6 +1147,29 @@ erDiagram
     security_incident ||--o{ security_incident_event : "incident_id"
 ```
 
+### home-services: verification
+
+```mermaid
+erDiagram
+    verification_document {
+        uuid id PK
+        uuid request_id FK
+    }
+    verification_request ||--o{ verification_document : "request_id"
+    verification_event {
+        bigint id PK
+        uuid request_id FK
+    }
+    verification_request ||--o{ verification_event : "request_id"
+    verification_request {
+        uuid id PK
+        uuid partner_id FK
+        uuid previous_id FK
+    }
+    partner ||--o{ verification_request : "partner_id"
+    verification_request |o--o{ verification_request : "previous_id"
+```
+
 ### home-services: verticals
 
 ```mermaid
@@ -1146,5 +1191,16 @@ erDiagram
 erDiagram
     control_configuration_event {
         bigint id PK
+    }
+```
+
+## platform-core
+
+### platform-core: reference
+
+```mermaid
+erDiagram
+    reference_item {
+        text item_id PK
     }
 ```

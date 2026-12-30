@@ -77,6 +77,20 @@ class MetricsTest(unittest.TestCase):
         self.assertEqual({}, metrics_github.fetch_jobs(Broken(), [1]))
 
 
+class ComparisonTest(unittest.TestCase):
+    def test_first_attempt_recovery_and_cancel_rates_against_the_baseline(self):
+        runs = [run(1), run(2, attempt=2), run(3, "failure", attempt=2), run(4, "cancelled")]
+        report = metrics.compute(runs, {}, metrics.parse("2026-12-31T00:00:00Z"))
+        totals = report["totals"]
+        self.assertEqual((0.333, 0.5, 0.25), tuple(round(totals[k], 3) for k in (
+            "first_attempt_success_rate", "recovery_success_rate", "cancelled_rate")))
+        baseline = json.loads(metrics.BASELINE.read_text())
+        self.assertLessEqual(set(baseline["values"]), set(metrics.comparable(report)))
+        text = metrics.comparison(report, baseline)
+        self.assertIn("| recovery_success_rate | not measured | 0.5 |", text)
+        self.assertIn("| mttr_p50_hours | 0.6 |", text)
+
+
 class LogVisibilityTest(unittest.TestCase):
     def test_a_log_that_cannot_be_read_is_reported(self):
         class Denied:

@@ -4,11 +4,13 @@ import com.zangar.homeservices.analytics.application.ReportCsv;
 import com.zangar.homeservices.clients.application.ClientBlockService;
 import com.zangar.homeservices.clients.application.ClientDirectoryService;
 import com.zangar.homeservices.clients.application.ClientDtos.*;
+import com.zangar.homeservices.restrictions.application.RestrictionDtos;
 import com.zangar.homeservices.web.ApiException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -21,7 +23,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/control/clients")
 class ControlClientsController {
-    record BlockRequest(@NotBlank @Size(max = 500) String reason) {}
+    record BlockRequest(@NotBlank @Size(max = 500) String reason, @Size(max = 500) String partyNote, OffsetDateTime expiresAt) {}
 
     record UnblockRequest(@Size(max = 500) String reason) {}
 
@@ -94,7 +96,7 @@ class ControlClientsController {
     @PreAuthorize(BLOCK)
     Block block(@AuthenticationPrincipal Jwt jwt, @PathVariable String subject, @Valid @RequestBody BlockRequest body) {
         if (body.reason().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "A reason is required");
-        return blocks.block(jwt, subject(subject), body.reason());
+        return blocks.block(jwt, subject(subject), new RestrictionDtos.Terms(body.reason(), body.partyNote(), body.expiresAt()));
     }
 
     @PostMapping("/{subject}/unblock")
