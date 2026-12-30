@@ -125,4 +125,19 @@ void main() {
     expect(duration, Duration.zero);
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
+
+  testWidgets('shimmer pulses, and stands still with reduced motion', (tester) async {
+    Widget app({required bool reduced}) => MaterialApp(
+      home: MediaQuery(
+        data: MediaQueryData(disableAnimations: reduced),
+        child: const ZShimmer(child: ZSkeleton(width: 100)),
+      ),
+    );
+    await tester.pumpWidget(app(reduced: false));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.pumpWidget(app(reduced: true));
+    await tester.pumpAndSettle();
+    expect(tester.hasRunningAnimations, isFalse);
+  });
 }

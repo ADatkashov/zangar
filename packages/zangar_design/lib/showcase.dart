@@ -173,7 +173,7 @@ class ShowcaseGallery extends StatelessWidget {
                   for (final kind in ZStatusKind.values) ZStatusBadge(kind: kind, label: t(kind.name)),
                 ],
               ),
-              const Align(alignment: Alignment.centerLeft, child: ZSkeleton(width: 160)),
+              const Align(alignment: Alignment.centerLeft, child: ZShimmer(child: ZSkeleton(width: 160))),
             ]),
             section('states', [
               state(ZLoadingState(label: t('loading'))),

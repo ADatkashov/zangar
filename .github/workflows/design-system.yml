@@ -60,5 +60,7 @@ jobs:
           python3 scripts/design_registry.py render --check --soft-app-paths
       - name: V3.1 readiness (nothing is accepted or ready without a record)
         run: python3 scripts/design_readiness.py validate
+      - name: New hard-coded styles in apps (warnings only)
+        run: python3 scripts/design_components.py drift
       - name: Hard-coded styles per app (information)
         run: python3 scripts/design_components.py report

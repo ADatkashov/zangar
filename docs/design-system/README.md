@@ -20,4 +20,5 @@ Read: [ARCHITECTURE](ARCHITECTURE.md), [DESIGN_TOKENS](DESIGN_TOKENS.md), [FLUTT
 
 [State and zone of ZANGAR-FLUTTER-DS](ZANGAR-FLUTTER-DS.md) · [migration plan and Figma workflow](V31_MIGRATION.md) ·
 [readiness matrix](IMPLEMENTATION_READINESS.md) · [apps audit](APPS_AUDIT.md) ·
-[component showcase](../../packages/zangar_design/example/README.md)
+[component showcase](../../packages/zangar_design/example/README.md) ·
+[components](COMPONENT_READINESS.md) · [coordination, requests, versions, 24-cell matrix](COORDINATION.md)

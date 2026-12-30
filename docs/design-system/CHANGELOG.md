@@ -4,6 +4,7 @@
 - Tokens: `semantic.breakpoint` (600, 840, 1200, 1600). No existing value changed; no app screen changed.
 - `ZWindowClass`, `ZContentWidth`, `ZReducedMotion`, `ZLoadingState`, `ZPermissionDeniedState`, `ZSessionExpiredState`,
   `zTenge`. New, not used by any product screen yet.
+- `ZShimmer` (preliminary), app drift warnings, component readiness and coordination documents.
 - Component showcase (`packages/zangar_design/example`) and its matrix tests.
 - V3.1 readiness: `registry/readiness.json`, `registry/figma-v31.json`, `IMPLEMENTATION_READINESS.md`.
 

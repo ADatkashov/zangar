@@ -8,7 +8,7 @@ subagents are named `ZANGAR-FLUTTER-DS-<ROLE>`. Other agents' identifiers are no
 
 | Mine | Not mine |
 |---|---|
-| `packages/zangar_design` (shared tokens, themes, widgets, showcase, tests) | `apps/*` (Client, Business, Pro, Control agents) |
+| `packages/zangar_design` (shared tokens, themes, widgets, showcase, golden tests), Figma-to-Flutter mapping, DS versions, conformance of the four apps | `apps/*` (Client, Business, Pro, Control agents) |
 | `scripts/design_*.py`, `docs/design-system/` except `v3/`, `v3.1/` | Figma V3 and V3.1 (design and acceptance team, read-only for me) |
 | `.github/workflows/design-system.yml`, `design-package.yml` | other workflows (CI/CD lead), services, database |
 
@@ -34,3 +34,6 @@ design script tests. Not run: the apps' tests, Client analyze (its maps SDK come
 
 Next, without waiting for acceptance: shared date formats after a native speaker settles the Kazakh weekdays; a shared
 unsaved-changes guard agreed with the four app agents; Code Connect templates once the V3.1 library is published.
+
+Owner's split (2026-12-30): app agents implement their screens; new reusable widgets are built here. Reports start with
+ZANGAR-FLUTTER-DS. Matrices, requests, dependencies, versions and deviations: [COORDINATION.md](COORDINATION.md).
