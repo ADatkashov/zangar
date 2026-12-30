@@ -1,6 +1,7 @@
 -- Account restrictions and appeals (Security & Trust). The enforcement state stays where it is (specialist.restricted,
 -- control_client_block); these tables are the record of who restricted whom, why, until when and how it ended, plus the
 -- one appeal of the restricted person. Rows are never deleted; a restriction can only be ended once and an appeal decided once.
+-- The one other change allowed is erasure on account deletion: the free text goes, the history (who, when, status) stays.
 CREATE TABLE account_restriction (
     id           uuid PRIMARY KEY,
     subject_type text        NOT NULL CHECK (subject_type IN ('client', 'specialist')),
@@ -17,9 +18,10 @@ CREATE TABLE account_restriction (
     lifted_by    text        CHECK (length(lifted_by) BETWEEN 1 AND 128),
     lift_kind    text        CHECK (lift_kind IN ('operator', 'appeal', 'expired', 'approval')),
     lift_reason  text        CHECK (length(btrim(lift_reason)) BETWEEN 1 AND 500),
-    CHECK (source = 'legacy' OR (reason IS NOT NULL AND created_by IS NOT NULL)),
+    erased_at    timestamptz,
+    CHECK (source = 'legacy' OR (created_by IS NOT NULL AND (reason IS NOT NULL OR erased_at IS NOT NULL))),
     CHECK ((lifted_at IS NULL) = (lift_kind IS NULL) AND (lifted_at IS NULL) = (lifted_by IS NULL)),
-    CHECK (lift_kind NOT IN ('operator', 'appeal') OR lift_reason IS NOT NULL)
+    CHECK (lift_kind NOT IN ('operator', 'appeal') OR lift_reason IS NOT NULL OR erased_at IS NOT NULL)
 );
 CREATE UNIQUE INDEX account_restriction_active ON account_restriction (subject_type, subject_id) WHERE lifted_at IS NULL;
 CREATE INDEX account_restriction_list ON account_restriction (created_at DESC, id);
@@ -29,7 +31,7 @@ CREATE INDEX account_restriction_due ON account_restriction (expires_at) WHERE l
 CREATE TABLE restriction_appeal (
     id              uuid PRIMARY KEY,
     restriction_id  uuid        NOT NULL UNIQUE REFERENCES account_restriction (id),
-    message         text        NOT NULL CHECK (length(btrim(message)) BETWEEN 1 AND 2000),
+    message         text        CHECK (length(btrim(message)) BETWEEN 1 AND 2000),
     created_by      text        NOT NULL CHECK (length(created_by) BETWEEN 1 AND 128),
     created_at      timestamptz NOT NULL DEFAULT clock_timestamp(),
     status          text        NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected')),
@@ -37,8 +39,11 @@ CREATE TABLE restriction_appeal (
     decided_at      timestamptz,
     -- Shown to the restricted person.
     decision_reason text        CHECK (length(btrim(decision_reason)) BETWEEN 1 AND 500),
+    erased_at       timestamptz,
+    CHECK (message IS NOT NULL OR erased_at IS NOT NULL),
     CHECK ((status = 'pending') = (decided_at IS NULL) AND (status = 'pending') = (decided_by IS NULL)
-           AND (status = 'pending') = (decision_reason IS NULL))
+           AND (status <> 'pending' OR decision_reason IS NULL)
+           AND (status = 'pending' OR decision_reason IS NOT NULL OR erased_at IS NOT NULL))
 );
 CREATE INDEX restriction_appeal_pending ON restriction_appeal (created_at) WHERE status = 'pending';
 
@@ -46,6 +51,18 @@ CREATE FUNCTION account_restriction_guard() RETURNS trigger LANGUAGE plpgsql AS 
 BEGIN
     IF TG_OP <> 'UPDATE' THEN
         RAISE EXCEPTION '% rows are never deleted', TG_TABLE_NAME USING ERRCODE = '23000';
+    END IF;
+    IF NEW.erased_at IS DISTINCT FROM OLD.erased_at THEN
+        IF OLD.erased_at IS NOT NULL OR num_nonnulls(NEW.reason, NEW.party_note, NEW.lift_reason) > 0
+           OR (NEW.id, NEW.subject_type, NEW.subject_id, NEW.source, NEW.created_by, NEW.created_at, NEW.expires_at, NEW.lifted_at, NEW.lifted_by, NEW.lift_kind)
+              IS DISTINCT FROM (OLD.id, OLD.subject_type, OLD.subject_id, OLD.source, OLD.created_by, OLD.created_at, OLD.expires_at, OLD.lifted_at, OLD.lifted_by, OLD.lift_kind) THEN
+            RAISE EXCEPTION 'erasure only removes text' USING ERRCODE = '23000';
+        END IF;
+        RETURN NEW;
+    END IF;
+    -- Nothing written about an erased person is kept.
+    IF OLD.erased_at IS NOT NULL THEN
+        NEW.lift_reason := NULL;
     END IF;
     IF OLD.lifted_at IS NOT NULL OR NEW.lifted_at IS NULL
        OR (NEW.id, NEW.subject_type, NEW.subject_id, NEW.reason, NEW.party_note, NEW.source, NEW.created_by, NEW.created_at, NEW.expires_at)
@@ -63,6 +80,17 @@ CREATE FUNCTION restriction_appeal_guard() RETURNS trigger LANGUAGE plpgsql AS $
 BEGIN
     IF TG_OP <> 'UPDATE' THEN
         RAISE EXCEPTION '% rows are never deleted', TG_TABLE_NAME USING ERRCODE = '23000';
+    END IF;
+    IF NEW.erased_at IS DISTINCT FROM OLD.erased_at THEN
+        IF OLD.erased_at IS NOT NULL OR num_nonnulls(NEW.message, NEW.decision_reason) > 0
+           OR (NEW.id, NEW.restriction_id, NEW.created_by, NEW.created_at, NEW.status, NEW.decided_by, NEW.decided_at)
+              IS DISTINCT FROM (OLD.id, OLD.restriction_id, OLD.created_by, OLD.created_at, OLD.status, OLD.decided_by, OLD.decided_at) THEN
+            RAISE EXCEPTION 'erasure only removes text' USING ERRCODE = '23000';
+        END IF;
+        RETURN NEW;
+    END IF;
+    IF OLD.erased_at IS NOT NULL THEN
+        NEW.decision_reason := NULL;
     END IF;
     IF OLD.status <> 'pending' OR NEW.status = 'pending'
        OR (NEW.id, NEW.restriction_id, NEW.message, NEW.created_by, NEW.created_at)

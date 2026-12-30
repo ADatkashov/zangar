@@ -51,3 +51,7 @@ from private storage.
 
 Act on the least content needed, record a short factual reason without personal data, prefer reversible actions
 (unpublish, suspend) and escalate possible harm or data exposure as an incident (`INCIDENT_RESPONSE.md`).
+
+Account deletion removes the restriction texts (internal reason, explanation, lift reason, appeal and decision) and
+keeps dates, status and who acted. A client block stays in force; its reason becomes `erased`. Not covered: reasons
+already written to the append-only operator audit log by blocking and unblocking.

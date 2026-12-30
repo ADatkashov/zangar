@@ -101,11 +101,21 @@ public class AccountDeletionRepository {
                 "DELETE FROM user_favorite WHERE subject = :s AND city_open(city_id)",
                 "DELETE FROM user_service_view WHERE subject = :s AND city_open(city_id)",
                 "DELETE FROM user_favorite_master WHERE subject = :s AND city_open(city_id)",
-                "DELETE FROM order_draft WHERE owner_subject = :s AND city_open(city_id)"));
+                "DELETE FROM order_draft WHERE owner_subject = :s AND city_open(city_id)",
+                // Restriction history stays; the text by and about the person goes. Records live where they were written.
+                """
+                UPDATE restriction_appeal SET message = NULL, decision_reason = NULL, erased_at = clock_timestamp()
+                WHERE erased_at IS NULL AND (created_by = :s OR restriction_id IN
+                      (SELECT id FROM account_restriction WHERE subject_type = 'client' AND subject_id = :s))""",
+                """
+                UPDATE account_restriction SET reason = NULL, party_note = NULL, lift_reason = NULL, erased_at = clock_timestamp()
+                WHERE erased_at IS NULL AND (subject_type = 'client' AND subject_id = :s
+                      OR id IN (SELECT restriction_id FROM restriction_appeal WHERE created_by = :s))"""));
     }
 
     /** The person's rows that the primary shard owns; copies on other shards follow. */
     public void purgePersonData(String subject) {
+        eraseBlockReason(subject);
         delete(subject, List.of(
                 "DELETE FROM user_avatar WHERE subject = :s",
                 "DELETE FROM user_profile WHERE subject = :s",
@@ -115,6 +125,17 @@ public class AccountDeletionRepository {
                 "DELETE FROM mkt_automation_job WHERE subject_type = 'consumer' AND subject_ref = :s",
                 "DELETE FROM mkt_consent WHERE subject = :s",
                 "DELETE FROM mkt_delivery_pref WHERE subject = :s"));
+    }
+
+    /** A block stays in force without its note. Replaced, not updated: the runtime role may not update the table. */
+    private void eraseBlockReason(String subject) {
+        jdbc.sql("SELECT blocked_by, blocked_at FROM control_client_block WHERE subject = :s").param("s", subject)
+                .query((rs, n) -> new Object[] {rs.getString(1), rs.getObject(2, OffsetDateTime.class)}).optional()
+                .ifPresent(block -> {
+                    delete(subject, List.of("DELETE FROM control_client_block WHERE subject = :s"));
+                    jdbc.sql("INSERT INTO control_client_block (subject, reason, blocked_by, blocked_at) VALUES (:s, 'erased', :by, :at)")
+                            .param("s", subject).param("by", block[0]).param("at", block[1]).update();
+                });
     }
 
     private void delete(String subject, List<String> statements) {

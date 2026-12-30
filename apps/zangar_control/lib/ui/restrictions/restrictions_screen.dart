@@ -157,11 +157,11 @@ class _RestrictionsScreenState extends State<RestrictionsScreen> {
           if (r.active) Padding(padding: const EdgeInsets.only(top: ZSpace.xs), child: Text(s['refuses.${r.subjectType}'], style: muted)),
           line(s['since'], when(r.createdAt)),
           line(s['until'], r.expiresAt == null ? s['noExpiry'] : when(r.expiresAt!)),
-          line(s['reason'], r.reason ?? s['noReason']),
+          line(s['reason'], r.reason ?? s[r.erased ? 'erased' : 'noReason']),
           if (r.source == 'connection_request') Text(s['source.connection_request'], style: muted),
           if (r.partyNote != null) line(s['partyNote'], r.partyNote!),
           if (r.liftedAt != null) line(s['liftedAt'], [when(r.liftedAt!), ?r.liftReason].join(' · ')),
-          if (appeal != null) line('${s['appeal']} (${s['appeal.${appeal.status}']})', appeal.message),
+          if (appeal != null) line('${s['appeal']} (${s['appeal.${appeal.status}']})', appeal.message ?? s['erased']),
           if (appeal?.decisionReason != null) line(s['decisionReason'], appeal!.decisionReason!),
           const SizedBox(height: ZSpace.sm),
           Wrap(

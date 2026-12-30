@@ -77,6 +77,23 @@ void main() {
     expect(find.text('Ограничений не найдено'), findsOneWidget);
   });
 
+  testWidgets('texts erased with the account are said to be removed, not invented', (t) async {
+    final api = FakeRestrictions([
+      Restriction.fromJson({
+        'id': 'r9',
+        'subjectType': 'client',
+        'subjectId': 'c-9',
+        'source': 'operator',
+        'createdAt': '2026-12-01T00:00:00Z',
+        'erasedAt': '2026-12-20T00:00:00Z',
+        'appeal': {'status': 'pending', 'message': null, 'createdAt': '2026-12-02T00:00:00Z'},
+      }),
+    ]);
+    await _pump(t, api);
+    expect(find.textContaining('Удалено вместе с аккаунтом'), findsNWidgets(2));
+    expect(find.textContaining('Не записана'), findsNothing);
+  });
+
   test('the client sends filters, the decision and the lift as the contract declares', () async {
     final sent = <http.Request>[];
     final api = HttpRestrictionsApi(

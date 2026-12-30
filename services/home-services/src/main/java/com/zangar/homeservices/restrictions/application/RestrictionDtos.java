@@ -26,10 +26,10 @@ public final class RestrictionDtos {
     public record Appeal(String id, String message, String status, String createdAt, String decidedBy, String decidedAt,
                          String decisionReason) {}
 
-    /** The operator's view. {@code reason} is null only for restrictions older than the record. */
+    /** The operator's view. Texts are null once erased with the account; {@code reason} also for records older than this one. */
     public record Restriction(String id, String subjectType, String subjectId, String subjectName, String reason,
                               String partyNote, String source, String createdBy, String createdAt, String expiresAt,
-                              String liftedAt, String liftedBy, String liftKind, String liftReason, Appeal appeal) {}
+                              String liftedAt, String liftedBy, String liftKind, String liftReason, String erasedAt, Appeal appeal) {}
 
     public record RestrictionPage(long total, List<Restriction> items) {}
 

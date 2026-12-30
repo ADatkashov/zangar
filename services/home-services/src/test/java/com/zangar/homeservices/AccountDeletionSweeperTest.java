@@ -21,6 +21,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -76,6 +77,36 @@ class AccountDeletionSweeperTest extends IntegrationBase {
 
     private String state(String sub) {
         return jdbc.sql("SELECT status FROM account_deletion_request WHERE subject = :s").param("s", sub).query(String.class).single();
+    }
+
+    @Test void erasesRestrictionTextsAndKeepsTheHistory() throws Exception {
+        String sub = client("appealed");
+        UUID restriction = UUID.randomUUID();
+        jdbc.sql("INSERT INTO control_client_block (subject, reason, blocked_by) VALUES (:s, 'about them', 'op')").param("s", sub).update();
+        jdbc.sql("INSERT INTO account_restriction (id, subject_type, subject_id, reason, party_note, source, created_by) "
+                + "VALUES (:id, 'client', :s, 'about them', 'note', 'operator', 'op')").param("id", restriction).param("s", sub).update();
+        jdbc.sql("INSERT INTO restriction_appeal (id, restriction_id, message, created_by) VALUES (:id, :r, 'my words', :s)")
+                .param("id", UUID.randomUUID()).param("r", restriction).param("s", sub).update();
+
+        ReflectionTestUtils.invokeMethod(context.getBean("accountDeletionSweeper"), "sweep");
+
+        assertThat(state(sub)).isEqualTo("completed");
+        assertThat(jdbc.sql("SELECT count(*) FROM account_restriction r JOIN restriction_appeal a ON a.restriction_id = r.id "
+                + "WHERE r.id = :id AND r.erased_at IS NOT NULL AND a.erased_at IS NOT NULL AND a.status = 'pending' "
+                + "AND num_nonnulls(r.reason, r.party_note, r.lift_reason, a.message, a.decision_reason) = 0")
+                .param("id", restriction).query(Integer.class).single()).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT reason FROM control_client_block WHERE subject = :s").param("s", sub).query(String.class).single())
+                .isEqualTo("erased");
+        // Ending it later keeps nothing written about the person; erased text cannot be put back.
+        jdbc.sql("UPDATE account_restriction SET lifted_at = clock_timestamp(), lifted_by = 'op', lift_kind = 'operator', "
+                + "lift_reason = 'late note' WHERE id = :id").param("id", restriction).update();
+        jdbc.sql("UPDATE restriction_appeal SET status = 'rejected', decided_by = 'op', decided_at = clock_timestamp(), "
+                + "decision_reason = 'late note' WHERE restriction_id = :id").param("id", restriction).update();
+        assertThat(jdbc.sql("SELECT count(*) FROM account_restriction r JOIN restriction_appeal a ON a.restriction_id = r.id "
+                + "WHERE r.id = :id AND num_nonnulls(r.lift_reason, a.decision_reason) = 0").param("id", restriction)
+                .query(Integer.class).single()).isEqualTo(1);
+        assertThatThrownBy(() -> jdbc.sql("UPDATE restriction_appeal SET message = 'back' WHERE restriction_id = :id")
+                .param("id", restriction).update()).hasMessageContaining("decided once");
     }
 
     @Test void executesDueRequestsOnceAndOneFailureDoesNotStopTheRest() throws Exception {

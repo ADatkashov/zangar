@@ -17,9 +17,9 @@ Map<String, Object?> restrictionFields(RestrictionTerms terms) => {
 };
 
 class RestrictionAppeal {
-  const RestrictionAppeal({required this.message, required this.status, required this.createdAt, this.decisionReason});
+  const RestrictionAppeal({required this.status, required this.createdAt, this.message, this.decisionReason});
 
-  final String message;
+  final String? message;
 
   /// pending, accepted or rejected.
   final String status;
@@ -41,6 +41,7 @@ class Restriction {
     this.liftedAt,
     this.liftKind,
     this.liftReason,
+    this.erased = false,
     this.appeal,
   });
 
@@ -60,10 +61,11 @@ class Restriction {
       liftedAt: at(j['liftedAt']),
       liftKind: j['liftKind'] as String?,
       liftReason: j['liftReason'] as String?,
+      erased: j['erasedAt'] != null,
       appeal: a == null
           ? null
           : RestrictionAppeal(
-              message: a['message'] as String,
+              message: a['message'] as String?,
               status: a['status'] as String,
               createdAt: DateTime.parse(a['createdAt'] as String),
               decisionReason: a['decisionReason'] as String?,
@@ -78,7 +80,7 @@ class Restriction {
   final String subjectId;
   final String? subjectName;
 
-  /// Internal; null only for restrictions older than the record.
+  /// Internal; null for restrictions older than the record and after erasure.
   final String? reason;
   final String? partyNote;
   final String source;
@@ -87,6 +89,9 @@ class Restriction {
   final DateTime? liftedAt;
   final String? liftKind;
   final String? liftReason;
+
+  /// The texts were removed when the person deleted their account.
+  final bool erased;
   final RestrictionAppeal? appeal;
 
   bool get active => liftedAt == null;

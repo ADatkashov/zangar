@@ -6589,7 +6589,7 @@ components:
         subjectType: {type: string, enum: [client, specialist]}
         subjectId: {type: string}
         subjectName: {type: string, nullable: true}
-        reason: {type: string, nullable: true, description: Internal; null only for restrictions older than the record}
+        reason: {type: string, nullable: true, description: Internal; null for restrictions older than the record and after erasure}
         partyNote: {type: string, nullable: true}
         source: {type: string, enum: [operator, connection_request, legacy]}
         createdBy: {type: string, nullable: true}
@@ -6599,12 +6599,13 @@ components:
         liftedBy: {type: string, nullable: true}
         liftKind: {type: string, nullable: true, enum: [operator, appeal, expired, approval]}
         liftReason: {type: string, nullable: true}
+        erasedAt: {type: string, format: date-time, nullable: true, description: Free text was removed by account deletion}
         appeal:
           type: object
           nullable: true
           properties:
             id: {type: string, format: uuid}
-            message: {type: string}
+            message: {type: string, nullable: true}
             status: {type: string, enum: [pending, accepted, rejected]}
             createdAt: {type: string, format: date-time}
             decidedBy: {type: string, nullable: true}

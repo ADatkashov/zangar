@@ -19,7 +19,7 @@ public class RestrictionRepository {
     private static final String ROWS = """
             SELECT r.id, r.subject_type, r.subject_id, coalesce(s.name, u.display_name) AS subject_name, r.reason,
                    r.party_note, r.source, r.created_by, r.created_at, r.expires_at, r.lifted_at, r.lifted_by, r.lift_kind,
-                   r.lift_reason, a.id AS appeal_id, a.message, a.status, a.created_at AS appealed_at, a.decided_by,
+                   r.lift_reason, r.erased_at, a.id AS appeal_id, a.message, a.status, a.created_at AS appealed_at, a.decided_by,
                    a.decided_at, a.decision_reason
             FROM account_restriction r
             LEFT JOIN restriction_appeal a ON a.restriction_id = r.id
@@ -145,7 +145,7 @@ public class RestrictionRepository {
         return new Restriction(rs.getString("id"), rs.getString("subject_type"), rs.getString("subject_id"),
                 rs.getString("subject_name"), rs.getString("reason"), rs.getString("party_note"), rs.getString("source"),
                 rs.getString("created_by"), iso(rs, "created_at"), iso(rs, "expires_at"), iso(rs, "lifted_at"),
-                rs.getString("lifted_by"), rs.getString("lift_kind"), rs.getString("lift_reason"),
+                rs.getString("lifted_by"), rs.getString("lift_kind"), rs.getString("lift_reason"), iso(rs, "erased_at"),
                 appeal == null ? null : new Appeal(appeal, rs.getString("message"), rs.getString("status"), iso(rs, "appealed_at"),
                         rs.getString("decided_by"), iso(rs, "decided_at"), rs.getString("decision_reason")));
     }

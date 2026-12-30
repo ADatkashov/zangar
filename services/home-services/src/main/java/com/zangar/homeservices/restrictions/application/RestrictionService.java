@@ -74,14 +74,15 @@ public class RestrictionService {
             enforcement(type).release(found.subjectId());
             repo.end(type.code(), found.subjectId(), "appeal", actor.getSubject(), reason);
         }
-        record(actor, role, type, found.subjectId(), accept, reason);
+        record(actor, role, type, found.subjectId(), accept);
         return repo.restriction(id);
     }
 
-    private void record(Jwt actor, OperatorRole role, SubjectType type, String subjectId, boolean accept, String reason) {
+    private void record(Jwt actor, OperatorRole role, SubjectType type, String subjectId, boolean accept) {
         String action = type.code() + (accept ? ".appeal_accepted" : ".appeal_rejected");
         if (type == SubjectType.CLIENT) {
-            audit.record(actor, role, action, "client", subjectId, Map.of("blocked", true), Map.of("blocked", !accept), reason);
+            // The reason stays with the appeal only: the audit log cannot be erased on account deletion.
+            audit.record(actor, role, action, "client", subjectId, Map.of("blocked", true), Map.of("blocked", !accept), null);
         } else {
             events.record(actor, action, UUID.fromString(subjectId));
         }
