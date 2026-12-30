@@ -11,13 +11,13 @@ Verify the state below against `main`, open PRs and CI before relying on it.
 
 #1035, #1050, #1067, #1075, #1078, #1085, #1095. None of it has been verified on DEV.
 
-## In progress (local, not pushed yet)
+## In review (PR #1103, draft)
 
-| Work | Subagent | Migration | State |
-|---|---|---|---|
-| Account restrictions and appeals | ZANGAR-SECURITY-RESTRICT | V121 | built; adding erasure of appeal text on account deletion |
-| Trust & verification center | ZANGAR-SECURITY-VERIFY | V122 | built; adding erasure of documents on account deletion |
-| Data export and policy acceptance | ZANGAR-SECURITY-PRIVACY | V123 | in progress |
+Account restrictions and appeals (V121), trust and verification center (V122), data export and policy acceptance
+(V123). Built by ZANGAR-SECURITY-RESTRICT, -VERIFY, -PRIVACY, combined by -INTEGRATE; each block had an
+independent review (ZANGAR-SECURITY-REVIEW). Local checks on the combined tree: gradle 761 tests, 0 failed, 1
+skipped; unittest 465 OK; four quality gates exit 0; Control analyze and tests passed and
+`ops/ci-db-privileges.sh` passed before the last export-only commit. Not verified on DEV.
 
 ## Dependencies
 
@@ -32,5 +32,7 @@ agent), DEV verification, the final 20-point report.
 
 ## Owner decisions pending
 
+How manual account deletion is completed (verification documents of linked specialists, company members and
+operators are not erased); free text already in the append-only Control audit log;
 Apply the `main` ruleset; Dependabot alerts; retention of security events and documents; operator scoping by city;
 before Production: operator MFA, least-privilege admin accounts, off-provider backups.
