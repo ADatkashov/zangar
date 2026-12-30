@@ -1,10 +1,10 @@
 # Next task
 
-## Database platform: moved-shard read cost and security events across shards (2026-12-30, branch `db-next`, local, not pushed)
+## Database platform: moved-shard read cost and security events across shards (2026-12-30)
 
 - V104: `city_id` in the demand-count index. Popular catalogue with policies on, 1 client p50 117 -> 15 ms (routing off 12 ms); numbers in `docs/database/LOAD_TESTING.md`. Text search stays 15-45% slower after a move (JIT). The load harness now builds the Java-migration indexes (V88), which it had skipped.
 - Control security summary and event list query every shard and add up, instead of the `union` report, so the 200000-row cap no longer applies; with several shards the list pages the first 10000 events.
-- The index build in V104 blocks writes to `booking_request` while it runs. Not deployed; CI not run.
+- The index build in V104 blocks writes to `booking_request` while it runs. Not deployed to DEV.
 
 ## Design V3 stream (2026-12-30)
 

@@ -81,12 +81,12 @@ public class SecurityEventRepository {
                 .stream().mapToLong(Long::longValue).sum();
     }
 
-    /** {@code bySeverity} and {@code ascending} come from a closed set, never from request text. */
     /** How far the list can be paged; the service refuses a request beyond it. */
     public long deepestRow() {
         return shards.several() ? DEEPEST_ROW : Long.MAX_VALUE;
     }
 
+    /** {@code bySeverity} and {@code ascending} come from a closed set, never from request text. */
     public List<EventView> page(Filter f, boolean bySeverity, boolean ascending, int limit, int offset) {
         if (!shards.several()) return page(db, f, bySeverity, ascending, limit, offset);
         return onEach(jdbc -> page(jdbc, f, bySeverity, ascending, offset + limit, 0)).stream().flatMap(List::stream)
