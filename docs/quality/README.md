@@ -34,6 +34,8 @@ Backend tests need Docker (Testcontainers).
 
 - A missing result is not a pass.
 - A failure that passes on retry stays visible as flaky.
+  `scripts/ci/flaky.py` (CI platform) reads job logs across CI attempts; `scripts/quality/flaky.py` reads the nightly
+  run summaries and holds the quarantine register. Merging the two is open work.
 - Quarantine needs an owner and an expiry, and is refused for required components.
 - Defects live in `quality/defects.yaml`. An open P0 blocks a release; an open P1 caps it at `DEV_VERIFIED`.
 - An intentional breaking API change needs an entry in `quality/api-breaking-allowlist.yaml` with a reason and expiry.
