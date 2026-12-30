@@ -39,7 +39,10 @@ Merged (#1037, ae3155d); DEV state not checked. First nightly (run 52686559249):
 `docs/quality/SCREEN_COVERAGE.md`: 321 screens with code, 12 never executed by tests in that run. Merged (#1056, b33e9c6).
 Added tests for 10 of the 12 (applications, platform settings card, Pro linking); the other 2 are dead code (QA-0015).
 They found QA-0014 (`setState` returning a Future, 36 places), fixed and guarded by `tests/test_flutter_set_state.py`.
-Next action: cross-app E2E on DEV; SCREEN_COVERAGE.md is refreshed from the next nightly run.
+Merged (#1057, a3b4881). DEV smoke on 4693fb3: Home Services cross-role API flow passed (run 52697822277), Beauty
+read-only smoke passed (run 52697819925). App skips are opt-in screenshot captures; run locally with them enabled,
+one Pro chat capture had rotted (fixed). The nightly now runs them. Next: UI-level cross-app E2E, performance baseline,
+Quality Center view; SCREEN_COVERAGE.md is refreshed from the next nightly run.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
 ## Marketing wave 2, part 1: AI agent registry and mock providers (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
