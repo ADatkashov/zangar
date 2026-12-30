@@ -8,19 +8,6 @@ import '../booking/booking_transport.dart';
 import '../booking/http_backend.dart' show HttpBackend;
 import '../checkout/scope.dart';
 
-/// The server's preview of a promo code for a service. Amounts are computed by the server only.
-class PromoQuote {
-  const PromoQuote({required this.code, required this.discountTenge, required this.indicative});
-  final String code;
-  final int discountTenge;
-
-  /// Computed on a "from" price that is not final yet.
-  final bool indicative;
-
-  factory PromoQuote.fromJson(Map<String, dynamic> j) =>
-      PromoQuote(code: j['code'] as String, discountTenge: (j['discountTenge'] as num).toInt(), indicative: j['indicative'] as bool? ?? false);
-}
-
 /// The customer's referral code, counters and the program terms, exactly as the server reports them.
 class MyReferral {
   const MyReferral({
@@ -65,7 +52,6 @@ class MyReferral {
 /// The signed-in customer's marketing endpoints (Home Services `/api/v1/me/marketing/*`). Refusals arrive as
 /// [BookingApiException] with the server's stable code.
 abstract interface class GrowthApi {
-  Future<PromoQuote> quotePromo(String code, String serviceId);
   Future<MyReferral> myReferral();
   Future<void> attachReferral(String code);
 
@@ -91,10 +77,6 @@ class HttpGrowthApi implements GrowthApi {
           ..body = jsonEncode(body),
         ok: ok,
       );
-
-  @override
-  Future<PromoQuote> quotePromo(String code, String serviceId) async =>
-      PromoQuote.fromJson(await _post('/promo/quote', {'code': code, 'serviceId': serviceId}) as Map<String, dynamic>);
 
   @override
   Future<MyReferral> myReferral() async =>

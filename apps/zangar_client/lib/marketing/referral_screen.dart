@@ -10,7 +10,7 @@ import '../service_details/share.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'growth_api.dart';
-import 'promo_card.dart' show codeErrorText, codeInputFormatters;
+import 'code_input.dart';
 
 /// The profile row of the referral program. It appears only after the server answered with the customer's code, so a
 /// switched-off program (`404 feature_disabled`), an offline start or a backend without the contract shows no dead row.

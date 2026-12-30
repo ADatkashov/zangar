@@ -6792,27 +6792,21 @@
    "flutter": [
     "apps/zangar_client/lib/checkout/confirm_screen.dart"
    ],
-   "apis": [
-    "POST /api/v1/me/marketing/promo/quote"
-   ],
+   "apis": [],
    "lightDark": "light",
    "localization": [
     "ru"
    ],
-   "tests": [
-    "apps/zangar_client/test/marketing_growth_test.dart"
-   ],
-   "lastChecked": "2026-12-30",
+   "tests": [],
+   "lastChecked": "2026-12-22",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/client/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "Promo code preview card added 2026-12-30 (not in the reference); discounts are not applied to payments; not DEV verified."
+    "Design V2 prototype design/home-services/client/v2/ is the current primary reference; not compared screen by screen for this record."
    ],
    "evidence": [
     "design/verification/client/screen-15-order-confirmation",
-    "design/verification/client/dev-2026-12-22/client-checkout-3-confirm.png",
-    "design/verification/client/marketing-2026-12-30"
+    "design/verification/client/dev-2026-12-22/client-checkout-3-confirm.png"
    ]
   },
   {

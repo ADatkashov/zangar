@@ -35,11 +35,11 @@ They found QA-0014 (`setState` returning a Future, 36 places), fixed and guarded
 Next action: cross-app E2E on DEV; SCREEN_COVERAGE.md is refreshed from the next nightly run.
 Open P1: QA-0001 (Beauty answers "disabled" to guests while the flag service sleeps).
 
-## Client marketing features (2026-12-30, not pushed)
+## Client marketing features (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
 
-Client app only: promo code preview on the order confirmation, referral screen, three client events and the
-`referral/code` attribution touch. Widget tests and captures only; not DEV verified. Owner decisions still open: promo
-discount settlement. API gaps: no list of the customer's reward codes, no tracked-link format.
+Client app only: referral screen, three client events and the
+`referral/code` attribution touch. Widget tests and captures only; not DEV verified. No promo code entry until the
+owner decides who funds a discount (payment ignores it). API gaps: no list of the customer's reward codes, no tracked-link format.
 
 ## Marketing wave 2, part 1: AI agent registry and mock providers (2026-12-30, branch `claude/adoring-bohr-5ow8dy`)
 

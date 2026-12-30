@@ -2,8 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/models.dart';
-import '../marketing/growth_api.dart';
-import '../marketing/promo_card.dart';
 import '../ui/strings.dart';
 import 'checkout_common.dart';
 import 'checkout_controller.dart';
@@ -273,9 +271,6 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
                   ),
                 ],
               ),
-              // A code can only be previewed against a price the server knows.
-              if (offer.priceType != 'negotiable' && offer.priceType != 'after_diagnostics')
-                if (growthApiOf(context) case final growth?) PromoCodeCard(api: growth, serviceId: offer.id),
               CheckoutNote(s['coConfirmNote'], error: false),
             ],
           ),
