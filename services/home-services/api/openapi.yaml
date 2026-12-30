@@ -3991,14 +3991,16 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/LegalStatus'}}}}
         '400': {$ref: '#/components/responses/Error'}
         '409': {description: "legal_version_outdated"}
+        '410': {description: "account_deleted"}
   /api/v1/me/data-export:
     post:
       operationId: exportMyData
       summary: The caller's own data as JSON; other people's data is left out. Limited per day and recorded
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/DataExport'}}}}
+        '410': {description: "account_deleted"}
         '429': {description: "export_rate_limited"}
-        '503': {description: "export_unavailable - this instance cannot reach all of the service's data"}
+        '503': {description: "export_unavailable - this instance cannot reach all of the service's data; export_busy - try again"}
   /api/v1/me/home:
     get:
       operationId: getMyHome
@@ -7819,13 +7821,14 @@ components:
               acceptedAt: {type: [string, 'null'], format: date-time}
     DataExport:
       type: object
-      required: [format, service, generatedAt, data, sessions, notIncluded]
+      required: [format, service, generatedAt, data, sessions, truncated, notIncluded]
       properties:
         format: {type: integer}
         service: {type: string}
         generatedAt: {type: string, format: date-time}
         data: {type: object, additionalProperties: {type: array, items: {type: object}}, description: One list per kind of record}
         sessions: {type: [array, 'null'], items: {type: object}, description: null when Identity could not be asked}
+        truncated: {type: array, items: {type: string}, description: Names of lists that hold only their newest rows}
         notIncluded: {type: array, items: {type: string}}
     RequestAccountDeletion:
       type: object

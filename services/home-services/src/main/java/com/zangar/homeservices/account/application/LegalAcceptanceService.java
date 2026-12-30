@@ -8,6 +8,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Which version of the terms and of the privacy policy is current and which the caller accepted. The texts are not held
@@ -21,11 +22,13 @@ public class LegalAcceptanceService {
 
     private final LegalAcceptanceRepository acceptances;
     private final Map<String, String> current;
+    private final ErasedAccounts erased;
 
-    LegalAcceptanceService(LegalAcceptanceRepository acceptances,
+    LegalAcceptanceService(LegalAcceptanceRepository acceptances, ErasedAccounts erased,
                            @Value("${zangar.legal.terms-version:draft-2026-12-23}") String terms,
                            @Value("${zangar.legal.privacy-version:draft-2026-12-23}") String privacy) {
         this.acceptances = acceptances;
+        this.erased = erased;
         this.current = Map.of("terms", terms, "privacy", privacy);
     }
 
@@ -44,10 +47,12 @@ public class LegalAcceptanceService {
     }
 
     /** Only the current version can be accepted: an app showing an older text must not record the newer one. */
+    @Transactional
     public Status accept(String subject, String document, String version) {
         if (!version.equals(current.get(document))) {
             throw new ApiException(HttpStatus.CONFLICT, "legal_version_outdated", "This is not the current version");
         }
+        erased.refuse(subject);
         acceptances.accept(subject, document, version);
         return status(subject);
     }

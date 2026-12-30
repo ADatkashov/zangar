@@ -147,6 +147,15 @@ public class AccountDeletionRepository {
         }
     }
 
+    /**
+     * True when the account was erased: a token that is still valid must not write anything new, nothing would remove it.
+     * The share lock waits for a deletion that is being executed; call it in the transaction of the write.
+     */
+    public boolean erased(String subject) {
+        return jdbc.sql("SELECT status FROM account_deletion_request WHERE subject = :s FOR SHARE")
+                .param("s", subject).query(String.class).optional().filter("completed"::equals).isPresent();
+    }
+
     public void complete(String subject, OffsetDateTime now) {
         jdbc.sql("UPDATE account_deletion_request SET status = 'completed', completed_at = :n WHERE subject = :s")
                 .param("s", subject).param("n", now).update();

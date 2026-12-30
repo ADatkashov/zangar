@@ -1,6 +1,9 @@
 package com.zangar.homeservices;
 
+import com.zangar.homeservices.account.infrastructure.DataExportRepository;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -8,9 +11,17 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -23,10 +34,23 @@ class PrivacyApiTest extends IntegrationBase {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) {
         props(r);
+        r.add("zangar.data-export.max-rows", () -> "3");
+        r.add("zangar.data-export.concurrent", () -> "1");
     }
 
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
+    @MockitoSpyBean DataExportRepository repository;
+
+    private String export(String subject) throws Exception {
+        return mvc.perform(post("/api/v1/me/data-export").with(BookingApiTest.as(subject, "consumer")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    private int attempts(String subject) {
+        return jdbc.sql("SELECT count(*) FROM account_data_export WHERE subject = :s").param("s", subject)
+                .query(Integer.class).single();
+    }
 
     private static String person() {
         return "privacy-" + BookingApiTest.uid();
@@ -90,6 +114,91 @@ class PrivacyApiTest extends IntegrationBase {
             assertThatThrownBy(() -> jdbc.sql(change + " WHERE subject = :s").param("s", me).update())
                     .hasMessageContaining("append-only");
         }
+    }
+
+    @Test
+    void exportNamesWhatWasOrderedAndHoldsTheOtherOwnRecords() throws Exception {
+        var booking = new BookingApiTest();
+        booking.mvc = mvc;
+        String me = person(), friend = person();
+        var offer = booking.offer(booking.partner(), "almaty", "Socket repair");
+        String order = booking.body(booking.book(me, "key-" + BookingApiTest.uid(), offer, BookingApiTest.slot(8, 10), 201))
+                .get("id").asString();
+        jdbc.sql("""
+                INSERT INTO estimate(id, booking_id, kind, title, amount_tenge, note, proposed_by)
+                SELECT gen_random_uuid(), CAST(:b AS uuid), 'estimate', 'New socket', 4000, 'master words', id FROM specialist LIMIT 1""")
+                .param("b", order).update();
+        jdbc.sql("INSERT INTO mkt_referral(id, referrer_subject, referee_subject) VALUES (gen_random_uuid(), :a, :b)")
+                .param("a", me).param("b", friend).update();
+        jdbc.sql("INSERT INTO mkt_attribution_touch(subject, source) VALUES (:s, 'partner-site')").param("s", me).update();
+        String body = export(me);
+        assertThat(body).contains("\"service_title\":\"Socket repair\"", "New socket", "\"role\":\"referrer\"", "partner-site")
+                .doesNotContain(friend, "master words");
+    }
+
+    @Test
+    void photosUploadedForSomeoneElsesThreadAreLeftOut() throws Exception {
+        String me = person(), other = person();
+        support(me, "Mine question");
+        support(other, "Theirs question");
+        for (String[] photo : new String[][] {{me, "image/png"}, {other, "image/webp"}}) {
+            jdbc.sql("""
+                    INSERT INTO thread_photo(id, owner_subject, support_request_id, content_type, size_bytes, storage_key)
+                    SELECT gen_random_uuid(), :me, id, :type, 10, :key FROM support_request WHERE owner_subject = :owner""")
+                    .param("me", me).param("owner", photo[0]).param("type", photo[1]).param("key", "k-" + UUID.randomUUID()).update();
+        }
+        assertThat(export(me)).contains("image/png").doesNotContain("image/webp");
+    }
+
+    @Test
+    void longListsAreCutAndSaidSoAndMissingSessionsAreSaidSo() throws Exception {
+        String me = person();
+        for (int i = 0; i < 4; i++) {
+            jdbc.sql("INSERT INTO user_address(id, owner_subject, street) VALUES (gen_random_uuid(), :s, 'x')").param("s", me).update();
+        }
+        mvc.perform(post("/api/v1/me/data-export").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.addresses.length()").value(3))
+                .andExpect(jsonPath("$.truncated[0]").value("addresses"))
+                .andExpect(jsonPath("$.sessions").value(nullValue()))
+                .andExpect(jsonPath("$.notIncluded", hasItem(containsString("Current sessions"))));
+    }
+
+    @Test
+    void aFailedExportDoesNotCountAndOnlyOneIsAssembledAtATime() throws Exception {
+        String me = person(), other = person();
+        doThrow(new IllegalStateException("broken")).when(repository).personData(eq(me), anyInt());
+        mvc.perform(post("/api/v1/me/data-export").with(BookingApiTest.as(me, "consumer"))).andExpect(status().is5xxServerError());
+        assertThat(attempts(me)).isZero();
+        var during = new AtomicInteger();
+        doAnswer(call -> {
+            // Another person asks while this export is being assembled.
+            during.set(CompletableFuture.supplyAsync(() -> statusOfExport(other)).get());
+            return call.callRealMethod();
+        }).when(repository).personData(eq(me), anyInt());
+        export(me);
+        assertThat(during.get()).isEqualTo(503);
+        assertThat(attempts(other)).isZero();
+        export(other);
+    }
+
+    private int statusOfExport(String subject) {
+        try {
+            return mvc.perform(post("/api/v1/me/data-export").with(BookingApiTest.as(subject, "consumer")))
+                    .andReturn().getResponse().getStatus();
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Test
+    void anErasedAccountCanWriteNothingNew() throws Exception {
+        String me = person();
+        jdbc.sql("""
+                INSERT INTO account_deletion_request(subject, status, requested_at, scheduled_for, completed_at)
+                VALUES (:s, 'completed', current_timestamp, current_timestamp, current_timestamp)""").param("s", me).update();
+        accept(me, "terms", "draft-2026-12-23").andExpect(status().isGone()).andExpect(jsonPath("$.code").value("account_deleted"));
+        mvc.perform(post("/api/v1/me/data-export").with(BookingApiTest.as(me, "consumer"))).andExpect(status().isGone());
+        assertThat(attempts(me)).isZero();
     }
 
     private org.springframework.test.web.servlet.ResultActions accept(String sub, String document, String version) throws Exception {

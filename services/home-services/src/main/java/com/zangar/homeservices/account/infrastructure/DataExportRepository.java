@@ -13,60 +13,116 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class DataExportRepository {
-    /** Rows that live on the shard of a city: asked on every shard. */
+    /** Rows that live on the shard of a city: asked on every shard. Each list is newest first, so a cut keeps the newest. */
     private static final Map<String, String> CITY = ordered(
             "orders", """
-                    SELECT id, order_number, status, slot_start, street, apartment, entrance, floor, address_comment,
-                           latitude, longitude, note, urgent, materials_needed, price_type, price_from, currency,
-                           cancel_reason_category, created_at, completed_at
-                    FROM booking_request WHERE consumer_subject = :s ORDER BY created_at""",
+                    SELECT b.id, b.order_number, b.offer_id, o.title AS service_title, b.status, b.slot_start, b.street,
+                           b.apartment, b.entrance, b.floor, b.address_comment, b.latitude, b.longitude, b.note, b.urgent,
+                           b.materials_needed, b.price_type, b.price_from, b.currency, b.cancel_reason_category, b.created_at,
+                           b.completed_at
+                    FROM booking_request b LEFT JOIN service_offer o ON o.id = b.offer_id
+                    WHERE b.consumer_subject = :s ORDER BY b.created_at DESC""",
+            "estimates", """
+                    SELECT e.id, e.booking_id, e.kind, e.title, e.amount_tenge, e.status, e.revision, e.created_at, e.decided_at
+                    FROM estimate e JOIN booking_request b ON b.id = e.booking_id
+                    WHERE b.consumer_subject = :s ORDER BY e.created_at DESC""",
+            "estimateLines", """
+                    SELECT l.estimate_id, l.position, l.kind, l.title, l.qty, l.unit, l.unit_price_tenge, l.line_total_tenge
+                    FROM estimate_line l JOIN estimate e ON e.id = l.estimate_id JOIN booking_request b ON b.id = e.booking_id
+                    WHERE b.consumer_subject = :s ORDER BY e.created_at DESC, l.position""",
+            "completionConfirmations", """
+                    SELECT booking_id, confirmed_at FROM completion_confirmation
+                    WHERE consumer_subject = :s ORDER BY confirmed_at DESC""",
             "reviews", """
                     SELECT booking_id, rating, comment, punctual, quality, tidy, published, created_at
-                    FROM review WHERE consumer_subject = :s ORDER BY created_at""",
+                    FROM review WHERE consumer_subject = :s ORDER BY created_at DESC""",
             "disputes", """
                     SELECT id, booking_id, reason, description, status, created_at
-                    FROM dispute WHERE consumer_subject = :s ORDER BY created_at""",
+                    FROM dispute WHERE consumer_subject = :s ORDER BY created_at DESC""",
             "disputeMessages", """
                     SELECT dispute_id, body, created_at FROM dispute_message
-                    WHERE author_subject = :s AND author_role = 'consumer' ORDER BY created_at""",
+                    WHERE author_subject = :s AND author_role = 'consumer' ORDER BY created_at DESC""",
             "orderChatMessages", """
                     SELECT booking_id, body, created_at FROM order_chat_message
-                    WHERE author_subject = :s AND author_role = 'consumer' ORDER BY created_at""",
+                    WHERE author_subject = :s AND author_role = 'consumer' ORDER BY created_at DESC""",
             "payments", """
                     SELECT order_id, mode, method, status, amount_tenge, refunded_tenge, currency, created_at
-                    FROM payment_intent WHERE consumer_subject = :s ORDER BY created_at""",
-            "orderDrafts", "SELECT offer_id, payload, updated_at FROM order_draft WHERE owner_subject = :s",
-            "favoriteServices", "SELECT offer_id, created_at FROM user_favorite WHERE subject = :s",
-            "favoriteSpecialists", "SELECT specialist_id, created_at FROM user_favorite_master WHERE subject = :s",
-            "viewedServices", "SELECT offer_id, viewed_at FROM user_service_view WHERE subject = :s",
+                    FROM payment_intent WHERE consumer_subject = :s ORDER BY created_at DESC""",
+            "orderDrafts", "SELECT offer_id, payload, updated_at FROM order_draft WHERE owner_subject = :s ORDER BY updated_at DESC",
+            "favoriteServices", "SELECT offer_id, created_at FROM user_favorite WHERE subject = :s ORDER BY created_at DESC",
+            "favoriteSpecialists", """
+                    SELECT specialist_id, created_at FROM user_favorite_master WHERE subject = :s ORDER BY created_at DESC""",
+            "viewedServices", "SELECT offer_id, viewed_at FROM user_service_view WHERE subject = :s ORDER BY viewed_at DESC",
+            // Thread photos only from the person's own customer threads: the same sign-in can also upload for a company.
             "uploadedPhotos", """
                     SELECT 'order' AS kind, content_type, size_bytes, created_at FROM order_photo WHERE owner_subject = :s
                     UNION ALL SELECT 'review', content_type, size_bytes, created_at FROM review_photo WHERE owner_subject = :s
-                    UNION ALL SELECT 'thread', content_type, size_bytes, created_at FROM thread_photo WHERE owner_subject = :s""");
+                    UNION ALL SELECT 'thread', p.content_type, p.size_bytes, p.created_at FROM thread_photo p
+                    WHERE p.owner_subject = :s
+                      AND (EXISTS (SELECT 1 FROM dispute d WHERE d.id = p.dispute_id AND d.consumer_subject = :s)
+                           OR EXISTS (SELECT 1 FROM support_request r WHERE r.id = p.support_request_id AND r.owner_subject = :s))
+                      AND NOT EXISTS (SELECT 1 FROM dispute_message m
+                                      WHERE m.id = p.dispute_message_id AND m.author_role <> 'consumer')
+                      AND NOT EXISTS (SELECT 1 FROM support_message m
+                                      WHERE m.id = p.support_message_id AND m.author_role <> 'consumer')
+                    ORDER BY created_at DESC""");
 
-    /** Rows that the primary shard owns. */
+    /** Rows that the primary shard owns. Other people in a referral and the funding split of a discount are left out. */
     private static final Map<String, String> PERSON = ordered(
             "profile", "SELECT display_name, surname, city, updated_at FROM user_profile WHERE subject = :s",
             "avatar", "SELECT content_type, size_bytes, status, created_at FROM user_avatar WHERE subject = :s",
             "addresses", """
                     SELECT label, street, apartment, entrance, floor, comment, latitude, longitude, created_at, updated_at
-                    FROM user_address WHERE owner_subject = :s ORDER BY created_at""",
+                    FROM user_address WHERE owner_subject = :s ORDER BY created_at DESC""",
             "supportRequests", """
                     SELECT id, category, booking_id, message, status, created_at
-                    FROM support_request WHERE owner_subject = :s ORDER BY created_at""",
+                    FROM support_request WHERE owner_subject = :s ORDER BY created_at DESC""",
             "supportMessages", """
                     SELECT support_id, body, created_at FROM support_message
-                    WHERE author_subject = :s AND author_role = 'consumer' ORDER BY created_at""",
-            "savedPaymentMethods", "SELECT brand, last4, is_default, created_at FROM payment_method WHERE consumer_subject = :s",
+                    WHERE author_subject = :s AND author_role = 'consumer' ORDER BY created_at DESC""",
+            "savedPaymentMethods", """
+                    SELECT brand, last4, is_default, created_at FROM payment_method
+                    WHERE consumer_subject = :s ORDER BY created_at DESC""",
+            "promoRedemptions", """
+                    SELECT r.order_id, c.code, r.status, r.order_amount_tenge, r.discount_tenge, r.created_at
+                    FROM mkt_promo_redemption r JOIN mkt_promo_code c ON c.id = r.promo_id
+                    WHERE r.consumer_subject = :s ORDER BY r.created_at DESC""",
+            "personalPromoCodes", """
+                    SELECT code, kind, value, starts_at, ends_at FROM mkt_promo_code
+                    WHERE personal_subject = :s ORDER BY created_at DESC""",
+            "referrals", """
+                    SELECT CASE WHEN referee_subject = :s THEN 'referee' ELSE 'referrer' END AS role, status,
+                           CASE WHEN referee_subject = :s THEN qualifying_order_id END AS qualifying_order_id,
+                           created_at, qualified_at
+                    FROM mkt_referral WHERE referrer_subject = :s OR referee_subject = :s ORDER BY created_at DESC""",
+            "referralRewards", """
+                    SELECT role, amount_tenge, created_at FROM mkt_referral_reward
+                    WHERE beneficiary = :s ORDER BY created_at DESC""",
+            "attribution", """
+                    SELECT source, medium, campaign_id, touched_at FROM mkt_attribution_touch
+                    WHERE subject = :s ORDER BY touched_at DESC""",
+            "experimentAssignments", """
+                    SELECT e.key AS experiment, a.variant, a.assigned_at
+                    FROM mkt_experiment_assignment a JOIN mkt_experiment e ON e.id = a.experiment_id
+                    WHERE a.subject = :s ORDER BY a.assigned_at DESC""",
+            "campaignSends", """
+                    SELECT campaign_id, status, devices_sent, created_at FROM mkt_push_send
+                    WHERE subject = :s ORDER BY created_at DESC""",
+            "automatedMessages", """
+                    SELECT status, outcome, due_at, created_at FROM mkt_automation_job
+                    WHERE subject_type = 'consumer' AND subject_ref = :s ORDER BY created_at DESC""",
             "marketingConsent", "SELECT channel, granted, updated_at FROM mkt_consent WHERE subject = :s",
             "marketingDelivery", """
                     SELECT quiet_start_minute, quiet_end_minute, max_per_week, updated_at
                     FROM mkt_delivery_pref WHERE subject = :s""",
-            "legalAcceptances", "SELECT document, version, accepted_at FROM legal_acceptance WHERE subject = :s ORDER BY accepted_at",
+            "legalAcceptances", """
+                    SELECT document, version, accepted_at FROM legal_acceptance WHERE subject = :s ORDER BY accepted_at DESC""",
             "notificationPreferences", """
                     SELECT app, push_enabled, hide_details, orders_enabled, reminders_enabled, support_enabled, updated_at
                     FROM notification_preference WHERE subject = :s""",
-            "notificationDevices", "SELECT app, platform, locale, updated_at FROM notification_device WHERE subject = :s",
+            "notificationDevices", """
+                    SELECT app, platform, locale, updated_at FROM notification_device
+                    WHERE subject = :s ORDER BY updated_at DESC""",
             "referralCode", "SELECT code, created_at FROM mkt_referral_code WHERE consumer_subject = :s",
             "businessApplication", """
                     SELECT status, first_name, last_name, patronymic, email, position, phone, accepted_policy, accepted_at
@@ -87,19 +143,19 @@ public class DataExportRepository {
         return map;
     }
 
-    /** One JSON array per name. */
-    public Map<String, String> cityData(String subject) {
-        return arrays(CITY, subject);
+    /** One JSON array per name, at most {@code limit} rows each. */
+    public Map<String, String> cityData(String subject, int limit) {
+        return arrays(CITY, subject, limit);
     }
 
-    public Map<String, String> personData(String subject) {
-        return arrays(PERSON, subject);
+    public Map<String, String> personData(String subject, int limit) {
+        return arrays(PERSON, subject, limit);
     }
 
-    private Map<String, String> arrays(Map<String, String> queries, String subject) {
+    private Map<String, String> arrays(Map<String, String> queries, String subject, int limit) {
         Map<String, String> result = new LinkedHashMap<>();
         queries.forEach((name, query) -> result.put(name,
-                jdbc.sql("SELECT coalesce(json_agg(r), '[]')::text FROM (" + query + ") r")
+                jdbc.sql("SELECT coalesce(json_agg(r), '[]')::text FROM (SELECT * FROM (" + query + ") q LIMIT " + limit + ") r")
                         .param("s", subject).query(String.class).single()));
         return result;
     }
@@ -112,8 +168,14 @@ public class DataExportRepository {
                 .param("s", subject).param("t", since).query(Long.class).single();
     }
 
-    public void exported(String subject, OffsetDateTime now) {
-        jdbc.sql("INSERT INTO account_data_export(subject, exported_at) VALUES (:s, :n)").param("s", subject).param("n", now).update();
+    /** Returns the id, so that a failed export can give its attempt back. */
+    public long exported(String subject, OffsetDateTime now) {
+        return jdbc.sql("INSERT INTO account_data_export(subject, exported_at) VALUES (:s, :n) RETURNING id")
+                .param("s", subject).param("n", now).query(Long.class).single();
+    }
+
+    public void release(long id) {
+        jdbc.sql("DELETE FROM account_data_export WHERE id = :id").param("id", id).update();
     }
 
     /** Other shards that hold data of this domain; known to the primary only. */
