@@ -2,14 +2,14 @@
 
 ## Design V3 stream (2026-12-30)
 
-Figma pages "V3 — Client/Business/Pro/Control" (specs in `docs/design-system/v3/`). Design only: the owner has not
-approved it for Flutter, nor the proposed logo. Owner decided: Control keeps commissions and payouts (today 0% and Direct
-Payment Mode), Client keeps the "Сервисы" tab, one checkout screen if it is really easier, and the Client FAQ has a
-working support link (this change; checked with widget tests only, not against DEV). Open: a new support request without
-photos sends operators no push (`V40__notification_outbox.sql` fires on messages only). Per-app audit and fixes done in Figma (`docs/design-system/v3/audit-*.md`, images `imagery.md`): checked by scripts and
-reduced-size screenshots only; no presentation-mode playback, device or native KK/EN review. `screens-*.md` frame lists are
-partly stale. Business has no write-to-support for connected companies. Next: owner review of V3 and the logo; no Flutter
-rollout before approval.
+Figma V3 is finished for owner review: per-app UX audit (`docs/design-system/v3/ux-*.md`) and a cross-app pass
+(`consistency.md`); the presentation PDF and prototype links were sent to the owner (PDF not stored in Git). Checked by
+Figma scripts and screenshot samples only: no presentation-mode click-through, device, user test or native KK review.
+`screens-*.md` frame lists are partly stale. Owner to decide: V3 itself, the logo, Pro tab names (mock-ups keep
+"Сегодня"/"Расписание", app says "Главная"/"Календарь"), "bps" versus percent in Control, double Control wordmark. Already
+decided: Control keeps commissions and payouts (0%, Direct Payment Mode), Client keeps the "Сервисы" tab. Product gaps:
+no write-to-support for connected companies in Business; a new support request without photos pushes no operator
+notification. No Flutter rollout before the owner approves.
 
 ## Database platform: stages 6-7 merged by #1061 (2026-12-30)
 

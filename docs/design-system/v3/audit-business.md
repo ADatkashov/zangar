@@ -61,9 +61,9 @@ main action was visible or whether schedule blocks were readable, and thumbnail 
 
 ## Third fix pass (second screenshot review)
 
-- Today: the brand header is back, as in the app's `DashboardHeader`: ZANGAR Business mark, date and city,
-  notifications. It replaces the "Сегодня" title in the same height, so the urgent request did not move down.
-  The app's profile button is not in this header; settings stay under the Business tab.
+- Today: the brand header is back and is text only, as in the app's `DashboardHeader`: "ZANGAR Business",
+  date and city, notifications. It replaces the "Сегодня" title in the same height, so the urgent request did
+  not move down. The app's profile button is not in this header; settings stay under the Business tab.
 - Schedule: every block shows a full time (14:00, not 14), lanes are lower, and blocks are widened to fit the
   text where needed.
 - Cut content: where the tab bar, footer or sheet buttons cut through text, a cue bar now starts at a clean
@@ -74,6 +74,15 @@ main action was visible or whether schedule blocks were readable, and thumbnail 
 - 200%: status tags have a centred, larger icon.
 - The selected master's avatar now has its own surface fill at every size, so it stays visible.
 
+## Fourth fix pass
+
+- The first header used the clover mark with a BUSINESS pill; it is replaced with the text header.
+- Today at 320x568 (020, 140): the four figures are one compact row above the tab bar, with smaller text
+  (11 px labels). Request cards are tighter there.
+- Today at 320x568 and 200% (020, 140): a "Ниже ещё" cue marks the content below. At 200% "Новая заявка" is
+  hidden to make room. Other sizes rely on the next row showing above the tab bar, or on the cue added in the
+  third pass.
+
 ## Removed frames
 
 022, 021, 026, 036, 041, 061, 111, 141, 145 were removed from the page as superseded by the generated
@@ -81,7 +90,7 @@ variants. They came from round 1; Figma version history can restore them.
 
 ## Checks, rerun after the last edit
 
-Rerun on 667 frames after the last change of the third fix pass.
+Rerun on 667 frames after the last change of the fourth fix pass.
 
 | Check | Result |
 | --- | --- |
@@ -103,6 +112,9 @@ The six small hotspots are prototype triggers on text or a tag: 009, 020, 035, 0
 Prototype, per variant: 487 navigate and 132 back reactions, 15 flow starts, 0 missing or cross-variant
 destinations, 0 frames without a reaction, 0 frames unreachable from the flow starts. "Back" reactions were
 counted, not simulated.
+
+Visual review of the fourth pass: Today 320 (both directions), 200% (both), 390, dark, salon EN, tablet and
+the accept sheet in KK.
 
 Visual review of the third pass: a sample (Today 390, dark, KK, 320, tablet, 200%; schedule 390, 320, salon
 EN, 200%; accept sheet 390, KK, 320, 200%; cue bars on 005, 030, 060, 090, 112, 140 size or 200% frames), not
