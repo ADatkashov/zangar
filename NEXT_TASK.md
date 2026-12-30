@@ -1010,3 +1010,7 @@ where self-registration is off (needs a design), photo metadata, city scoping of
 (AUDIT_READ) and "report review" to Business. Widget tests and local captures only; nothing run against DEV. Contract
 gaps: history carries raw ids and no paging; a partner cannot read its complaints back. Still open: photo metadata,
 city scoping of operators, verification center, moderation, appeals, restrictions with reason, privacy export.
+
+Also in #1085: photos picked in the apps are cleaned of location and device metadata before upload (shared
+`zangar_device`; unit tests with synthetic images, not checked on a device or browser). Still open: the same on the
+server at upload confirmation, and a separately approved clean-up of already stored photos.
