@@ -19,6 +19,10 @@ zangar:
   booking:
     # One-shot job: no scheduler thread may keep this JVM alive after migrating.
     deadline-sweeper-enabled: false
+  restrictions:
+    expiry-enabled: false
+  verification:
+    expiry-sweeper-enabled: false
   fraud:
     evaluation-enabled: false
   security:

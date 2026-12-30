@@ -4,12 +4,15 @@ import com.zangar.homeservices.restrictions.infrastructure.RestrictionRepository
 import com.zangar.homeservices.shared.EveryShard;
 import com.zangar.homeservices.shared.SecurityEvents;
 import java.util.List;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /** Ends restrictions whose expiry has passed, together with their enforcement. */
+// Disabled in the one-shot migrate profile, like the other sweepers.
 @Component
+@ConditionalOnProperty(name = "zangar.restrictions.expiry-enabled", havingValue = "true", matchIfMissing = true)
 public class RestrictionExpiry {
     private final RestrictionRepository repo;
     private final List<RestrictedSubjects> subjects;
