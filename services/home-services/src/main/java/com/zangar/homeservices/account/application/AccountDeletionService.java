@@ -130,12 +130,14 @@ public class AccountDeletionService {
             apart(code, () -> {
                 deleteUnattachedPhotos(subject);
                 requests.purgeCityData(subject);
+                events.subjectErased(subject);
                 return true;
             });
         }
         deleteUnattachedPhotos(subject);
         requests.purgeCityData(subject);
         requests.purgePersonData(subject);
+        events.subjectErased(subject);
         requests.complete(subject, now());
         return true;
     }

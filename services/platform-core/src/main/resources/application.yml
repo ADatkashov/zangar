@@ -29,6 +29,21 @@ zangar:
     service-audience: ${ZANGAR_CORE_SERVICE_AUDIENCE:zangar-platform-core}
     reference:
       enabled: ${ZANGAR_CORE_REFERENCE_ENABLED:false}
+    # City and company modules: off, and nobody may use them until control operator subjects are listed.
+    cities:
+      enabled: ${ZANGAR_CORE_CITIES_ENABLED:false}
+      admins: ${ZANGAR_CORE_CITY_ADMINS:}
+    companies:
+      enabled: ${ZANGAR_CORE_COMPANIES_ENABLED:false}
+      admins: ${ZANGAR_CORE_COMPANY_ADMINS:}
+    # Central security audit (ADR-025). Off: no inbound type is accepted and the Control API does not exist.
+    trust:
+      enabled: ${ZANGAR_CORE_TRUST_ENABLED:false}
+      # Identity subjects of the Control operators who may read the audit. Empty: nobody.
+      readers: ${ZANGAR_CORE_TRUST_READERS:}
+      # 0 keeps every record; otherwise at least 30 days. No period is decided yet.
+      retention-days: ${ZANGAR_CORE_TRUST_RETENTION_DAYS:0}
+      retention-interval: ${ZANGAR_CORE_TRUST_RETENTION_INTERVAL:PT6H}
   security:
     issuer: ${OIDC_ISSUER}
     audience: ${OIDC_AUDIENCE:zangar-api}

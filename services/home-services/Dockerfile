@@ -1,7 +1,9 @@
-# Build context is the repository root: the service compiles platform/db-routing (see Dockerfile.dockerignore).
+# Build context is the repository root: the service compiles platform/db-routing and platform/global-data (see Dockerfile.dockerignore).
 FROM eclipse-temurin:21-jdk AS build
 COPY platform/db-routing/settings.gradle platform/db-routing/build.gradle /build/platform/db-routing/
 COPY platform/db-routing/src /build/platform/db-routing/src
+COPY platform/global-data/settings.gradle platform/global-data/build.gradle /build/platform/global-data/
+COPY platform/global-data/src /build/platform/global-data/src
 WORKDIR /build/services/home-services
 COPY services/home-services/gradlew services/home-services/settings.gradle services/home-services/build.gradle ./
 COPY services/home-services/gradle gradle
