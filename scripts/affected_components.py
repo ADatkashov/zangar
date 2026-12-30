@@ -12,7 +12,7 @@ APPS = {"client", "business", "pro", "control"}
 # (platform/<name>/contract/) fans out to declared dependents and apps (consumer compatibility).
 PLATFORM = {"identity"}
 # Shared libraries under platform/<name>/ and the services that compile them in: a change tests both.
-LIBRARIES = {"db-routing": ("feature-flags", "home-services", "beauty")}
+LIBRARIES = {"db-routing": ("feature-flags", "home-services", "beauty"), "global-data": ("platform-core",)}
 APP_PACKAGES = {"zangar_identity", "zangar_design", "zangar_maps_launcher"}
 
 def affected(paths, services):
