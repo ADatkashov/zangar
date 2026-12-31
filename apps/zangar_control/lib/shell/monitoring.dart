@@ -77,6 +77,15 @@ class _MonitoringState extends State<MonitoringScreen> {
             'Control BFF': status('bff'),
             'PostgreSQL': status('db'),
           };
+          String slo(String key) {
+            final availability = values['avail_$key'], budget = values['budget_$key'];
+            if (availability is! num || budget is! num) return missing;
+            final percent = budget < 1 ? '<1%' : '${budget.floor()}%';
+            final left = budget > 0
+                ? tr('остаток бюджета ошибок $percent', 'қате бюджетінің қалдығы $percent', 'error budget left $percent')
+                : tr('бюджет ошибок исчерпан', 'қате бюджеті таусылды', 'error budget spent');
+            return '${availability.toStringAsFixed(3)}% · $left';
+          }
           final operations = {
             'API p95 · 5 min': number('p95', 3, ' s'),
             'WebSocket · ${tr('соединения', 'қосылымдар', 'connections')}': number('sessions', 0, ''),
@@ -106,6 +115,13 @@ class _MonitoringState extends State<MonitoringScreen> {
             children: [
               group(tr('Доступность источников метрик', 'Метрика көздерінің қолжетімділігі', 'Metric source availability'), rows),
               group(tr('Операции', 'Операциялар', 'Operations'), operations),
+              group(tr('SLO доступности 99,9% · до 30 дней', 'Қолжетімділік SLO 99,9% · 30 күнге дейін', 'Availability SLO 99.9% · up to 30 days'), {
+                'Home Services': slo('home'),
+                'Beauty': slo('beauty'),
+                'Control BFF': slo('bff'),
+                'Feature flags': slo('flags'),
+                'Platform Core': slo('core'),
+              }),
               group(tr('Сбои приложений за 15 мин', '15 минуттағы қолданба ақаулары', 'App crashes · 15 min'), {
                 for (final app in ['client', 'business', 'pro', 'control'])
                   'ZANGAR ${app[0].toUpperCase()}${app.substring(1)}': number(app, 0, ''),
