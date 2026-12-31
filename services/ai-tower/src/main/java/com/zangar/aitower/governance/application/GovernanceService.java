@@ -42,6 +42,17 @@ public class GovernanceService {
         audit.record("SYSTEM", "approval.request", approval.id(), risk.name());
     }
 
+    /**
+     * Asks again when nothing is open: an approval is single use and expires. A refusal stands until the owner assigns the
+     * task again ({@code afterRefusal}).
+     */
+    public void ensureRequested(UUID taskId, Risk risk, String paramsHash, boolean afterRefusal) {
+        if (risk != Risk.NONE && !repository.open(taskId, paramsHash, clock.instant())
+                && (afterRefusal || !repository.refused(taskId, paramsHash))) {
+            request(taskId, risk, paramsHash);
+        }
+    }
+
     public List<Approval> list() {
         return repository.list();
     }

@@ -87,6 +87,12 @@ class ClaudeCode:
         done = threading.Event()
         timed_out = threading.Event()
 
+        def kill():
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
         def watch():
             waited = 0.0
             while not done.wait(0.5):
@@ -94,10 +100,7 @@ class ClaudeCode:
                 if waited >= self.timeout:
                     timed_out.set()
                 if cancel.is_set() or timed_out.is_set():
-                    try:
-                        os.killpg(process.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
+                    kill()
                     return
 
         watcher = threading.Thread(target=watch, daemon=True)
@@ -114,6 +117,9 @@ class ClaudeCode:
             code = process.wait()
         finally:
             done.set()
+            if process.poll() is None:  # an error above: never leave an unsupervised agent running
+                kill()
+                process.wait()
             process.stdout.close()
         if timed_out.is_set():
             outcome.succeeded, outcome.error_code = False, 'timeout'

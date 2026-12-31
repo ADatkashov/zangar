@@ -20,3 +20,10 @@
 - One owner token, no per-person accounts, no TLS: local use only.
 - A runner token authenticates the runner, not the individual agent: one runner can act for all agents on its list.
 - No per-token or per-task money limit is enforced (there is no metered runtime to enforce it on).
+
+## Independent review
+
+A run is never reviewed by the agent that did it, nor by another agent id of the same runner token. Give the
+reviewing runtime its own token. The owner may always review.
+
+`github_sync` still needs the owner token although it only posts observations; a narrower role is not built yet.

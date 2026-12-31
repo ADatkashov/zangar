@@ -145,7 +145,13 @@ public class TaskService {
             throw ApiException.conflict("invalid_state", "A " + task.status() + " task cannot be assigned");
         }
         tasks.assign(task.id(), agentId, clock.instant());
+        requestApproval(task);
         audit.record(Caller.OWNER, "task.assign", task.id(), agentId);
+    }
+
+    private void requestApproval(Task task) {
+        governance.ensureRequested(task.id(), task.risk(),
+                GovernanceService.paramsHash(task.risk(), task.title(), task.description()), true);
     }
 
     @Transactional
@@ -171,13 +177,13 @@ public class TaskService {
     /** Asks the runtime to stop; the task changes only when the runtime reports or the lease ends. */
     @Transactional
     public void cancel(UUID taskId) {
+        // Run rows before the task row, the same order as finish and lease recovery.
+        runs.requestCancel(taskId);
         Task task = locked(taskId);
         if (task.status().terminal()) {
             throw ApiException.conflict("invalid_state", "Task is already closed");
         }
-        if (task.status() == TaskStatus.IN_PROGRESS) {
-            runs.requestCancel(taskId);
-        } else {
+        if (task.status() != TaskStatus.IN_PROGRESS) {
             tasks.update(taskId, TaskStatus.CANCELLED, null, clock.instant());
         }
         audit.record(Caller.OWNER, "task.cancel", taskId, task.status().name());
@@ -198,12 +204,18 @@ public class TaskService {
             throw ApiException.forbidden("not_independent", "Work is reviewed by someone else");
         }
         Run last = runs.forTask(taskId).stream().filter(r -> "SUCCEEDED".equals(r.state())).reduce((a, b) -> b).orElse(null);
+        if (!caller.owner() && last != null && last.principalId().equals(caller.id())) {
+            throw ApiException.forbidden("not_independent", "The runtime that did the work cannot review it");
+        }
         if (approve && (last == null || last.evidence().isEmpty())) {
             throw ApiException.conflict("evidence_missing", "A report without evidence is not accepted");
         }
         tasks.addReview(new Review(UUID.randomUUID(), taskId, last == null ? null : last.id(), reviewer,
                 approve ? "APPROVED" : "REJECTED", text(note), clock.instant()));
         tasks.update(taskId, approve ? TaskStatus.ACCEPTED : TaskStatus.ASSIGNED, approve ? null : note, clock.instant());
+        if (!approve) {
+            requestApproval(task);
+        }
         audit.record(reviewer, approve ? "task.accept" : "task.reject", taskId, "");
     }
 

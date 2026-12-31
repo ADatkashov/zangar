@@ -79,8 +79,12 @@ public class SchedulerService {
     }
 
     private boolean admitted(Task task) {
-        return governance.admit(task.id(), task.risk(),
-                GovernanceService.paramsHash(task.risk(), task.title(), task.description()));
+        String hash = GovernanceService.paramsHash(task.risk(), task.title(), task.description());
+        if (governance.admit(task.id(), task.risk(), hash)) {
+            return true;
+        }
+        governance.ensureRequested(task.id(), task.risk(), hash, false);
+        return false;
     }
 
     private Assignment start(Caller runner, Agent agent, Task task, Instant now) {

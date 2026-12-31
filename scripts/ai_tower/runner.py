@@ -48,6 +48,10 @@ class Workspaces:
         if not path.exists():
             self.root.mkdir(parents=True, exist_ok=True)
             self.git(self.repo, 'worktree', 'add', '--detach', str(path), self.ref)
+        else:  # disposable: a resumed task sees the current ref, not the one of its first attempt
+            target = self.git(self.repo, 'rev-parse', self.ref)
+            self.git(path, 'checkout', '--quiet', '--force', '--detach', target)
+            self.git(path, 'clean', '-fdq')
         return path, self.git(path, 'rev-parse', 'HEAD')
 
     def changes(self, path):
@@ -73,14 +77,18 @@ class Runner:
                 try:
                     if self.tower.call('POST', run_path + '/heartbeat', {'leaseToken': lease})['cancel']:
                         cancel.set()
-                except TowerError:
-                    cancel.set()  # the lease is gone: someone else may own the task now
+                except TowerError as error:
+                    if error.status < 500:
+                        cancel.set()  # the lease is gone: someone else may own the task now
                 except OSError:
                     pass  # the lease decides; a short outage does not kill the work
 
         threading.Thread(target=beat, daemon=True).start()
         try:
             return self.execute(assignment, run_path, agent_path, lease, cancel)
+        except TowerError as error:
+            print('run dropped:', error)  # the server refused us; the lease decides what happens to the task
+            return 'DROPPED'
         finally:
             done.set()
 
@@ -140,7 +148,13 @@ def main(argv=None):
                     Workspaces(args.repo, args.workdir, args.ref))
     idle = threading.Event()
     while True:
-        state = runner.once()
+        try:
+            state = runner.once()
+        except (TowerError, OSError) as error:
+            if args.once:
+                raise
+            print('tower unavailable:', error)
+            state = None
         if state:
             print('run finished:', state)
         if args.once:

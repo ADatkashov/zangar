@@ -54,6 +54,20 @@ public class GovernanceRepository {
                 """).params(taskId, paramsHash, ts(now)).update() == 1;
     }
 
+    /** A request still waiting, or an unexpired approval not yet used. */
+    public boolean open(UUID taskId, String paramsHash, Instant now) {
+        return jdbc.sql("""
+                SELECT count(*) FROM approval WHERE task_id = ? AND params_hash = ?
+                    AND (status = 'PENDING' OR (status = 'APPROVED' AND expires_at > ?))
+                """).params(taskId, paramsHash, ts(now)).query(Long.class).single() > 0;
+    }
+
+    /** Whether the owner's latest answer for this operation was no. */
+    public boolean refused(UUID taskId, String paramsHash) {
+        return jdbc.sql("SELECT status FROM approval WHERE task_id = ? AND params_hash = ? ORDER BY requested_at DESC LIMIT 1")
+                .params(taskId, paramsHash).query(String.class).optional().map("REJECTED"::equals).orElse(false);
+    }
+
     public boolean emergencyStop() {
         return jdbc.sql("SELECT emergency_stop FROM control_state").query(Boolean.class).single();
     }

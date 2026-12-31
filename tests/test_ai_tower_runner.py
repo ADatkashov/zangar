@@ -1,6 +1,7 @@
 """AI Tower runner and monitor. The runtime is faked here; a real run is recorded in docs/ai-tower/ACCEPTANCE.md."""
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import threading
@@ -104,10 +105,47 @@ class AdapterTest(unittest.TestCase):
     def test_cancel_kills_the_process(self):
         cancel = threading.Event()
         cancel.set()
-        runtime = claude_code.ClaudeCode(popen=lambda args, **kw: __import__('subprocess').Popen(['sleep', '30'], **kw))
+        runtime = claude_code.ClaudeCode(popen=lambda args, **kw: subprocess.Popen(['sleep', '30'], **kw))
         outcome = runtime.run('', tempfile.gettempdir(), [], None, lambda s: None, cancel)
         self.assertTrue(outcome.cancelled)
         self.assertFalse(outcome.succeeded)
+
+
+class FailureTest(unittest.TestCase):
+    def test_a_refused_receipt_kills_the_agent_process(self):
+        started = []
+
+        def popen(args, **kw):
+            event = json.dumps({'type': 'assistant', 'session_id': 's', 'message': {'content': []}})
+            started.append(subprocess.Popen(['sh', '-c', f"echo '{event}'; exec sleep 30"], **kw))
+            return started[0]
+
+        def refuse(session_id):
+            raise TowerError(409, 'lease_lost')
+
+        with self.assertRaises(TowerError):
+            claude_code.ClaudeCode(popen=popen).run('', tempfile.gettempdir(), [], None, refuse, threading.Event())
+        self.assertIsNotNone(started[0].poll())
+
+    def test_a_server_error_on_heartbeat_does_not_cancel_the_work(self):
+        beaten = threading.Event()
+        seen = []
+
+        class Flaky(FakeTower):
+            def call(self, method, path, body=None):
+                if path.endswith('/heartbeat'):
+                    beaten.set()
+                    raise TowerError(503, 'unavailable')
+                return super().call(method, path, body)
+
+        class Waiting(FakeRuntime):
+            def run(self, prompt, cwd, tools, resume, on_received, cancel):
+                beaten.wait(5)
+                seen.append(cancel.wait(0.2))
+                return super().run(prompt, cwd, tools, resume, on_received, cancel)
+
+        state = runner.Runner(Flaky(), Waiting(ANSWERED), FakeWorkspaces(), heartbeat_seconds=0.01).once()
+        self.assertEqual((state, seen), ('SUCCEEDED', [False]))
 
 
 class ClientAndMonitorTest(unittest.TestCase):

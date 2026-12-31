@@ -27,7 +27,8 @@ import tools.jackson.databind.ObjectMapper;
 
 /** The orchestration rules end to end over HTTP against real PostgreSQL. The runtime here is the test itself. */
 @SpringBootTest(properties = {"zangar.ai-tower.retry-backoff=0s", "zangar.ai-tower.max-attempts=2",
-        "zangar.ai-tower.daily-run-limit=1000"})
+        "zangar.ai-tower.daily-run-limit=1000",
+        "zangar.ai-tower.recovery-interval=1h"})
 @AutoConfigureMockMvc
 class OrchestrationTest extends IntegrationBase {
     @DynamicPropertySource
@@ -75,6 +76,10 @@ class OrchestrationTest extends IntegrationBase {
 
     private String issue(String name, String... agents) throws Exception {
         return owner("POST", "/runners", Map.of("name", name, "agentIds", List.of(agents))).body().get("token").asString();
+    }
+
+    private Reply reviewBy(String token, String agent, String taskId, Map<String, ?> verdict) throws Exception {
+        return call(token, "POST", "/api/v1/runner/agents/" + agent + "/tasks/" + taskId + "/review", verdict);
     }
 
     private String task(String title, String agent, Object... more) throws Exception {
@@ -141,8 +146,10 @@ class OrchestrationTest extends IntegrationBase {
         assertEquals("IN_REVIEW", status(id));
         assertEquals(409, owner("POST", "/tasks/" + id + "/review", Map.of("approve", true)).status(), "no evidence");
         assertEquals(403, asRunner("/agents/ZANGAR-QA/tasks/" + id + "/review", Map.of("approve", true)).status());
-        assertEquals(200, asRunner("/agents/ZANGAR-DB/tasks/" + id + "/review",
-                Map.of("approve", false, "note", "attach the log")).status());
+        assertEquals(403, reviewBy(runner, "ZANGAR-DB", id, Map.of("approve", true)).status(),
+                "a second agent id of the same runtime is not independent");
+        String reviewer = issue("runner-b", "ZANGAR-DB");
+        assertEquals(200, reviewBy(reviewer, "ZANGAR-DB", id, Map.of("approve", false, "note", "attach the log")).status());
         assertEquals("ASSIGNED", status(id), "rejected work returns to the assignee");
         var again = claim();
         assertEquals("s-1", again.get("previousSessionId").asString(), "the same runner resumes its session");
@@ -150,7 +157,7 @@ class OrchestrationTest extends IntegrationBase {
         ack(again);
         finish(again, true, List.of("build/report.txt"));
         assertEquals(200, finish(again, true, List.of("build/report.txt")).status(), "repeated report is idempotent");
-        assertEquals(200, asRunner("/agents/ZANGAR-DB/tasks/" + id + "/review", Map.of("approve", true)).status());
+        assertEquals(200, reviewBy(reviewer, "ZANGAR-DB", id, Map.of("approve", true)).status());
         assertEquals("ACCEPTED", status(id));
         assertEquals(200, owner("POST", "/tasks/" + id + "/move", Map.of("status", "DONE")).status());
         assertEquals(409, owner("POST", "/tasks/" + id + "/assign", Map.of("agentId", "ZANGAR-QA")).status());
@@ -203,12 +210,22 @@ class OrchestrationTest extends IntegrationBase {
         ack(a);
         finish(a, false, List.of());
         assertEquals("BLOCKED", status(paid), "risky work is never retried automatically");
+        assertEquals(200, owner("POST", "/tasks/" + paid + "/assign", Map.of("agentId", "ZANGAR-QA")).status());
+        var renewed = owner("GET", "/approvals", null).body().get(0);
+        assertEquals("PENDING", renewed.get("status").asString(), "a new attempt asks again");
+        owner("POST", "/approvals/" + renewed.get("id").asString(), Map.of("approve", true, "limitUsd", 5));
+        jdbc.sql("UPDATE approval SET expires_at = now() - interval '1 second' WHERE status = 'APPROVED'").update();
+        assertEquals(null, claim(), "an expired approval admits nothing");
+        assertEquals("PENDING", owner("GET", "/approvals", null).body().get(0).get("status").asString());
+        owner("POST", "/tasks/" + paid + "/cancel", null);
 
         String prod = task("Deploy to production", "ZANGAR-DB", "risk", "PRODUCTION");
         var second = owner("GET", "/approvals", null).body().get(0);
         owner("POST", "/approvals/" + second.get("id").asString(), Map.of("approve", false));
         assertEquals(null, claim(), "a refusal blocks");
         assertEquals("ASSIGNED", status(prod));
+        assertEquals("REJECTED", owner("GET", "/approvals", null).body().get(0).get("status").asString(),
+                "a refusal is not asked again by itself");
     }
 
     @Test void emergencyStopAndCancelStopWork() throws Exception {
