@@ -1,3 +1,5 @@
+# Real notifications: set ALERTMANAGER_CONFIG=alertmanager.telegram.yml and put the bot token and the chat id in
+# credentials/alerting/ (0400, owner uid 65534). Neither value belongs in Git.
 route:
   receiver: responders
   group_by: [job, severity]
@@ -7,18 +9,11 @@ route:
 receivers:
   - name: responders
     telegram_configs:
-      - bot_token_file: /run/secrets/telegram
-        chat_id: 0
+      - bot_token_file: /run/alerting/telegram-bot-token
+        chat_id_file: /run/alerting/telegram-chat-id
         send_resolved: true
-        message: '{{ .Status }} {{ .CommonLabels.severity }} {{ .CommonLabels.job }} {{ range .Alerts }}{{ .Labels.alertname }} {{ end }}'
-    email_configs:
-      - to: oncall@example.invalid
-        from: monitoring@example.invalid
-        smarthost: smtp.example.invalid:587
-        auth_username: monitoring@example.invalid
-        auth_password_file: /run/secrets/smtp
-        require_tls: true
-        send_resolved: true
+        parse_mode: ''
+        message: '{{ .Status }} {{ .CommonLabels.severity }} {{ .CommonLabels.job }} {{ range .Alerts }}{{ .Labels.alertname }} {{ .Labels.instance }}; {{ end }}'
 # One fault, one notification: the cause silences its symptoms.
 inhibit_rules:
   - source_matchers: ['alertname="TargetDown"']
