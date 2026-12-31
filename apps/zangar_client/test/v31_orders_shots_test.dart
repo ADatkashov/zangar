@@ -43,6 +43,9 @@ void main() {
       if (id == 'e1') {
         await tapKey(t, 'history-estimate');
         await shotOf(t, key, 'estimate');
+        await tapKey(t, 'estimate-reject-l1');
+        await shotOf(t, key, 'decline-price');
+        await tapKey(t, 'estimate-reject-no');
         await back();
       }
       if (id == 'p1') {

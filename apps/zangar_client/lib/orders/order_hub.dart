@@ -6,6 +6,7 @@ import '../booking/models.dart';
 import '../checkout/checkout_common.dart' show priceLabel;
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice, formatTime;
+import 'order_parts.dart';
 import 'orders_models.dart';
 import 'orders_widgets.dart';
 
@@ -128,14 +129,10 @@ class OrderMasterRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final z = ZV31.of(context);
-    final initials = master.name.split(' ').where((p) => p.isNotEmpty).take(2).map((p) => p.characters.first.toUpperCase()).join();
     return ZV31ListRow(
       title: master.name,
       subtitle: master.specialty,
-      leading: ExcludeSemantics(
-        child: CircleAvatar(radius: 20, backgroundColor: z.primarySoft, child: Text(initials, style: ZV31Text.label.copyWith(color: z.onPrimarySoft))),
-      ),
+      leading: OrderAvatar(name: master.name),
     );
   }
 }

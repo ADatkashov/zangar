@@ -28,6 +28,8 @@ const orderHubRu = <String, String>{
   'hubPrice': 'Стоимость',
   'hubFinalPrice': 'Итоговая стоимость',
   'hubHelp': 'Нужна помощь?',
+  'orDeclinePriceTitle': 'Отклонить цену?',
+  'orDeclinePriceBody': 'Мастер увидит отказ и не сможет выполнить эту работу без вашего согласия.',
 };
 
 const orderHubKk = <String, String>{
@@ -60,6 +62,8 @@ const orderHubKk = <String, String>{
   'hubPrice': 'Құны',
   'hubFinalPrice': 'Қорытынды құны',
   'hubHelp': 'Көмек керек пе?',
+  'orDeclinePriceTitle': 'Бағадан бас тартасыз ба?',
+  'orDeclinePriceBody': 'Шебер бас тартуды көреді және келісіміңізсіз бұл жұмысты орындай алмайды.',
 };
 
 const orderHubEn = <String, String>{
@@ -92,4 +96,6 @@ const orderHubEn = <String, String>{
   'hubPrice': 'Price',
   'hubFinalPrice': 'Final price',
   'hubHelp': 'Need help?',
+  'orDeclinePriceTitle': 'Decline the price?',
+  'orDeclinePriceBody': 'The master will see the refusal and cannot do this work without your consent.',
 };

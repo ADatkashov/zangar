@@ -120,6 +120,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         await _reschedule(d);
       case ManageChoice.cancel:
         await _cancel(d);
+      case ManageChoice.support:
+        await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SupportScreen()));
     }
   }
 

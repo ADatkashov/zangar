@@ -446,11 +446,7 @@ void main() {
       await tapKey(t, 'history-manage');
       await tapKey(t, 'manage-reschedule');
       expect(find.byKey(const Key('resched-confirm')), findsOneWidget);
-      await t.tap(find.byKey(const Key('resched-open-days')));
-      await pause(t);
       await t.tap(find.byKey(const Key('resched-day-1')));
-      await pause(t);
-      await t.tap(find.byKey(const Key('resched-open-slots')));
       await pause(t);
       await t.tap(find.byKey(const Key('resched-slot-15:00')));
       await t.pump();
