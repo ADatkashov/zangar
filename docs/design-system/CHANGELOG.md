@@ -5,6 +5,7 @@
 - `ZWindowClass`, `ZContentWidth`, `ZReducedMotion`, `ZLoadingState`, `ZPermissionDeniedState`, `ZSessionExpiredState`,
   `zTenge`. New, not used by any product screen yet.
 - `ZShimmer` (preliminary), app drift warnings, component readiness and coordination documents.
+- Date and time text (`zWeekdayShort`, `zDayMonth`, `zClock`) with CLDR words for ru, kk and en.
 - Component showcase (`packages/zangar_design/example`) and its matrix tests.
 - V3.1 readiness: `registry/readiness.json`, `registry/figma-v31.json`, `IMPLEMENTATION_READINESS.md`.
 
