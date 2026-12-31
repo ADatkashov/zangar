@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../admin/access.dart';
+import '../admin/access_scope.dart';
 import '../disputes/disputes_api.dart';
 import '../support/support_api.dart';
 import '../ui/queue_screen.dart';
@@ -30,10 +32,12 @@ class DisputesSupportSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    // Every support endpoint needs DISPUTES_RESOLVE; the queue itself is readable without it.
+    final canSupport = AccessScope.can(context, Perm.disputesResolve);
     Widget chip(String key, String label, int value) => ChoiceChip(
       key: Key(key),
       label: Text(s[label]),
-      selected: segment == value,
+      selected: (canSupport ? segment : 0) == value,
       onSelected: (_) => onSegment(value),
     );
     return Column(
@@ -47,13 +51,13 @@ class DisputesSupportSection extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
               children: [
                 Padding(padding: const EdgeInsets.only(right: ZSpace.xs), child: chip('seg-disputes', 'tabQueue', 0)),
-                chip('seg-support', 'tabSupport', 1),
+                if (canSupport) chip('seg-support', 'tabSupport', 1),
               ],
             ),
           ),
         ),
         Expanded(
-          child: segment == 0
+          child: segment == 0 || !canSupport
               ? QueueScreen(key: const Key('tab-body-queue'), api: disputes, onGoHome: onGoHome, onGoSettings: onGoSettings)
               : SupportQueueScreen(
                   key: const Key('tab-body-support'),

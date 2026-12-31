@@ -303,7 +303,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
         final b = items[i];
         return ZCard(
           key: Key('banner-${b.id}'),
-          onTap: () => _edit(b),
+          onTap: AccessScope.can(context, Perm.marketingWrite) ? () => _edit(b) : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -386,7 +386,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
         for (final b in items)
           InkWell(
             key: Key('banner-${b.id}'),
-            onTap: () => _edit(b),
+            onTap: AccessScope.can(context, Perm.marketingWrite) ? () => _edit(b) : null,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 10),
               child: Row(

@@ -21,6 +21,24 @@ Beauty wiring, incidents and fraud in platform-core, removal from the domain jou
 
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, merged #1097, ZANGAR-DB)
 
+## Cloud platform for Kazakhstan and self-managed GitLab (2026-12-30, ZANGAR-CLOUD)
+
+Added and locally verified, nothing provisioned: Yandex Cloud KZ Terraform (`infrastructure/terraform/cloud`, roots
+`kz-dev|stage|prod|platform`), release/rollback scripts (`infrastructure/deploy`), GitLab CE server, runner, backup and
+restore (`infrastructure/gitlab`), cost model and docs (`docs/infrastructure`), ADR-026 (proposed). Finding: personal
+data of Kazakhstan users must be stored in Kazakhstan, so Render/Neon (Frankfurt) cannot hold PROD data. Owner
+decisions and next steps: `docs/infrastructure/AGENT_STATE.md`.
+An independent review of PR #1111 found first-deployment defects (database role names, lost hosts, registry access,
+Keycloak clustering, backups); they are fixed and checked locally, not on a cloud.
+
+## ZANGAR-CONTROL: first audit batch (2026-12-30, branch `claude/beautiful-bell-vb9imu`)
+
+Control pushes now go only to active operators with `ORDERS_READ`; access grants and catalog changes are recorded in
+`control_configuration_event`; the app no longer offers actions the role lacks, confirms session revocation and shows a
+failed permission load. Local: Control 551 Flutter tests, Home Services suite, green. Not verified on DEV. State, open
+defects and owner decisions: `docs/production/control/AGENT_STATE.md`. Menu sections follow the read permissions.
+Next action: the open defects listed in the agent state file.
+
 ## Beauty stream (ZANGAR-BEAUTY): DEV migrations up to Home V105 / registry V6 (2026-12-30)
 
 Agent state: `docs/beauty/AGENT_STATE_ZANGAR-BEAUTY.md`.
@@ -36,14 +54,14 @@ Audit 2026-12-30 (`docs/beauty/CAPABILITY_MATRIX.md`, no P0 found by code readin
 always answered 404, and uploaded Beauty photos are now recorded as a copy without location and device metadata (not on
 DEV yet). Next: specialist-to-service link (migration after #1094), final amount for "from" prices.
 
-## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
+## Quality: Business and Pro screen walkers repaired (2026-12-31, PRs #1088, #1091, #1093)
 
-On main `a17856c` against DEV, `--verify-pro` (run 52809319682) and `--verify-business` (run 52809323244) pass. Passing
-runs still skipped best-effort steps, so they do not cover these screens: Pro reviews and Business call-through (causes
-found in the code: the rating header hides the captions the walker waited for, and a tooltip-only button has no label
-for uiautomator; fixed in #1093, not yet verified on DEV), Business today summary (cause not established; a failed step
-now uploads a screenshot), and the company edit form in the later run only (it was not skipped in run 52794935714).
-Next action: after #1093 merges and new APKs exist, rerun both walkers and read the skipped steps.
+DEV on main with `169f703`: `--verify-pro` (run 52905920856) passes and captured Pro reviews; `--verify-business`
+(run 52905918418) passes and captured the Business call-through (test-mode dialog). Two Business best-effort steps were
+still skipped, both walker faults: Today summary never passed because the home link reads `Details ›` while the walker
+waited for `Details`; the company edit menu tap is sometimes lost and the walker then tapped the header again. Both are
+fixed in the walker with unit tests, not yet verified on DEV (the workflow runs from main).
+Next action: after merge, rerun `--verify-business` and confirm `today-summary` and `company-edit` are captured.
 
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
 
@@ -63,14 +81,11 @@ PROD. Stage 5 is not finished: decisions needed before a cutover are listed in `
 Local runs, no failures: db-routing 58, Home 718 (1 skipped), Beauty 203, feature-flags 36, python 456 (6 skipped),
 migrations check and architecture, layering, hardcode and complexity scripts. Next action: push, CI, review.
 
-## CI/CD platform (2026-12-30, lead CI/CD session)
+## CI/CD platform (2026-12-30, ZANGAR-CICD)
 
-Merged: #1039, #1055, #1071, #1083, #1086, #1087. `ci-metrics` runs; job logs are readable on runners again; DEV APKs
-carry a verified release manifest. Open items: compare metrics with the baseline after a week of runs; Dependabot PRs wait
-for the owner's `@dependabot rebase` (#1048 also needs its iOS builds, #1044 a review of the setup-python major);
-Maven Central 429 can still fail a `main` image build after six attempts, and recovery deliberately does not re-run push
-image builds (they publish): re-run the failed job by hand, or cache the dependency layer; the Control emulator is still
-smoke-tested with Impeller off (cause unknown, `docs/ci-cd/ANDROID_RELIABILITY.md`); branch protection is the owner's step.
+Agent state and open items: `docs/ci-cd/AGENT_STATE.md`. Merged: #1039, #1055, #1071, #1083, #1086, #1087, #1090,
+#1096, #1098, #1099; Dependabot #1041, #1043, #1044, #1045, #1049. #1048 needs its iOS
+builds. `main` is not protected until the owner imports `.github/rulesets/main.json`.
 
 ## Database platform: stage 8 metrics and alerts (2026-12-30, branch `db-metrics`, local, not pushed)
 
@@ -1107,3 +1122,11 @@ Home Services now copies each confirmed upload (and the company logo) without lo
 object key and removes the uploaded original; no migration or API change. Local tests with synthetic images and an
 in-memory storage only; not deployed, not run against a real bucket. Open: the same for Beauty catalog media (owner of
 `services/beauty`), a separately approved clean-up of already stored photos and of originals that were never confirmed.
+
+## ZANGAR-FLUTTER-DS: shared Flutter foundation for Design V3.1 (2026-12-30)
+
+Added to `zangar_design` (additive, no screen changed): breakpoint tokens 1.1.0, window classes, reduced motion,
+loading / no access / session expired states, `zTenge`, component showcase with a matrix test; readiness registry
+(`docs/design-system/registry/readiness.json`, checked in CI), apps audit and port plan. No block of V3.1 is accepted,
+so nothing was ported. State and next action: `docs/design-system/ZANGAR-FLUTTER-DS.md`. App agents: P1 findings for
+your apps are in `docs/design-system/APPS_AUDIT.md`.

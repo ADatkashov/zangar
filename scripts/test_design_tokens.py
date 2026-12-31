@@ -67,7 +67,8 @@ class CompatibilityTest(unittest.TestCase):
     def test_value_change_needs_patch_bump(self):
         self.new["primitive"]["space"]["4"]["$value"] = 5
         self.assertTrue(dt.diff_errors(self.old, self.new))
-        self.new["version"] = "1.0.1"
+        major, minor, patch = (int(part) for part in self.old["version"].split("."))
+        self.new["version"] = f"{major}.{minor}.{patch + 1}"
         self.assertEqual(dt.diff_errors(self.old, self.new), [])
 
 

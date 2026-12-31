@@ -72,9 +72,15 @@ public final class ResilientSmsProvider implements SmsProvider {
                 obs.record(id(), "rate_limited_budget");
                 throw new SmsException("spend limit reached", null);
             }
-            admit();
-            String messageId = attempts(key, e164, text);
-            ok();
+            boolean probe = admit();
+            String messageId;
+            try {
+                messageId = attempts(key, e164, text);
+                ok();
+            } finally {
+                // An interrupted send records neither success nor failure; without this the half-open circuit never probes again.
+                if (probe) release();
+            }
             obs.record(id(), "sent");
             return messageId;
         } catch (SmsException e) {
@@ -114,15 +120,18 @@ public final class ResilientSmsProvider implements SmsProvider {
     }
 
     // ---- circuit breaker (per instance: protects this Keycloak node's threads) ----
-    private void admit() throws SmsException {
+    private boolean admit() throws SmsException {
         synchronized (sh) {
             long now = clock.millis();
             if (sh.consecutiveFailures >= p.breakerFailures()) {
                 if (now < sh.openUntil || sh.probing) { obs.record(id(), "circuit_open"); throw new SmsException("circuit open", null); }
                 sh.probing = true;   // half-open: exactly one probe
+                return true;
             }
+            return false;
         }
     }
+    private void release() { synchronized (sh) { sh.probing = false; } }
     private void ok() { synchronized (sh) { sh.consecutiveFailures = 0; sh.probing = false; } }
     private void fail() { synchronized (sh) { sh.consecutiveFailures++; sh.probing = false; if (sh.consecutiveFailures >= p.breakerFailures()) sh.openUntil = clock.millis() + p.breakerOpenMillis(); } }
 

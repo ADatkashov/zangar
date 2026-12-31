@@ -24,6 +24,10 @@ ECS остаётся форматом консоли двух Spring API. Тол
 
 [Настройка агента](https://opentelemetry.io/docs/zero-code/java/agent/configuration/) · [Параметры SDK](https://opentelemetry.io/docs/languages/java/configuration/)
 
+## Что собирает стек
+
+Prometheus: Home Services, Beauty, feature-flags, platform-core, Control BFF, Keycloak (`zangar-identity`), postgres_exporter и внешние пробы (blackbox exporter). Alertmanager, Grafana, Tempo, Loki и OTel Collector в том же compose. Стек локальный: в DEV, STAGE и PROD он не развёрнут.
+
 ## Нагрузка на публичный каталог
 
 GET /api/v1/services одинаков для всех посетителей при совпадении нормализованного города и категории. На одном экземпляре Home только первый запрос читает PostgreSQL. Параллельные вызовы с тем же ключом ждут результат до трёх секунд без аренды нового соединения. При истечении ожидания возвращается 503 catalog_busy. Отмена одного ожидающего не отменяет запрос остальных. Завершение или ошибка удаляет запись, следующий запрос читает актуальные данные. Нет общего кеша между репликами. Объединение не применяется к персональной выдаче, просмотрам с бизнес-событиями или записям. Если появится персонализация этого GET, необходимо пересмотреть ключ до изменения контракта.

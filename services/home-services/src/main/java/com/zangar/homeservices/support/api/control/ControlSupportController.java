@@ -88,7 +88,7 @@ class ControlSupportController {
 
     @PostMapping("/support-requests/{id}/reply")
     @PreAuthorize(DISPUTES_RESOLVE)
-    SupportView reply(@PathVariable UUID id, @Valid @RequestBody ReplyInput in) { return service.reply(id, in.reply()); }
+    SupportView reply(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody ReplyInput in) { return service.reply(actor, id, in.reply()); }
 
     @GetMapping("/support-requests/{id}/messages")
     @PreAuthorize(DISPUTES_RESOLVE)

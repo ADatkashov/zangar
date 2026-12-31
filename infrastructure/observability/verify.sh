@@ -8,6 +8,12 @@ trap 'docker compose down -v' EXIT
 docker compose config -q
 python3 panels.py | docker compose run --rm -T --entrypoint promtool prometheus check rules
 docker compose run --rm --entrypoint promtool prometheus check config --syntax-only /etc/prometheus/prometheus.yml
+docker compose run --rm --entrypoint sh prometheus -c 'promtool check rules /etc/prometheus/alerts.yml /etc/prometheus/slo.yml /etc/prometheus/rules/*.yml'
+docker compose run --rm --no-deps --entrypoint amtool alertmanager check-config /etc/alertmanager/alertmanager.yml
+# The example keeps placeholder recipients; amtool refuses chat_id 0, so check it with a stand-in.
+example=$(mktemp) && sed 's/chat_id: 0$/chat_id: 1/' alertmanager.external.example.yml > "$example" && chmod 644 "$example"
+docker compose run --rm --no-deps -v "$example:/tmp/check.yml:ro" --entrypoint amtool alertmanager check-config /tmp/check.yml
+rm -f "$example"
 docker compose run --rm --entrypoint promtool -v "$PWD:/config:ro" -w /config prometheus test rules rules-test.yml
 docker compose run --rm collector validate --config=/etc/otelcol-contrib/config.yaml
 docker compose up -d
@@ -16,7 +22,18 @@ curl -fsS --retry 30 --retry-all-errors --connect-timeout 3 --max-time 10 --retr
 test "$(curl -s -o /dev/null -w '%{http_code}' "$url/api/search")" = 401
 api() { curl -fsS -u "admin:$GRAFANA_PASSWORD" "$url/api/$1"; }
 sleep 5
-api 'search?type=dash-db' | python3 -c 'import json,sys; assert len(json.load(sys.stdin))==16'
+api 'search?type=dash-db' | python3 -c 'import json,sys; assert len(json.load(sys.stdin))==17'
 api 'datasources/proxy/uid/prom/api/v1/query?query=up' | python3 -c 'import json,sys; assert json.load(sys.stdin)["status"]=="success"'
-docker compose ps --services --status running | grep -c . | grep -x 6
+docker compose ps --services --status running | grep -c . | grep -x 7
+# The synthetic path end to end: the exporter probes a URL of the private network.
+probe='http://blackbox:9115/probe?module=http_2xx&target=http://prometheus:9090/-/healthy'
+docker compose exec -T prometheus wget -qO- "$probe" | grep -x 'probe_success 1'
+# Inhibition: an unreachable instance mutes its own symptoms and nothing of a healthy one.
+amtool() { docker compose exec -T alertmanager amtool --alertmanager.url=http://localhost:9093 "$@"; }
+amtool alert add alertname=TargetDown job=demo instance=a
+amtool alert add alertname=PoolPressure job=demo instance=a
+amtool alert add alertname=PoolPressure job=demo instance=b
+sleep 2
+muted=$(amtool alert query --inhibited -o json job=demo | python3 -c 'import json,sys; print(sorted(x["labels"]["alertname"]+":"+x["labels"]["instance"] for x in json.load(sys.stdin) if x["status"]["inhibitedBy"]))')
+test "$muted" = "['PoolPressure:a']"
 python3 trace_smoke.py
