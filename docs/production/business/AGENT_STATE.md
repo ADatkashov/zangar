@@ -16,12 +16,19 @@ defects: ticking countdown, Beauty loader, partial reviews, dark history rows, g
 #1161 (`a515985`) - Home orders list in the V3.1 layout (frame `127:141359`, BZ-V3-030), compared on the host capture
 harness (RU light, 512x1024). Kept differences: no Home/Beauty switch; completed and cancelled orders in their own
 section; existing search placeholder; fonts, colours and tab bar labels wait for the V3.1 foundations (#1160) and the
-tab screens - move this screen onto the shared theme once #1160 is in. Not checked: dark, KK and EN captures, DEV,
+tab screens - move this screen onto the shared theme once #1160 is in. Dark checked on the same harness. Not checked: KK and EN captures, DEV,
 a device.
 
-Branch `claude/kind-mayer-uor83j`, next PR: VIEWER no longer sees order revenue in team statistics and service
-analytics (`revenueTenge` is null without `FINANCE_READ`; two allowlisted contract changes, expiring 2027-01-31: an
-older Business build shows its load error on those screens for a VIEWER).
+#1168 (`6161e93`) - VIEWER no longer sees order revenue in team statistics and service analytics (two allowlisted
+contract changes, expiring 2027-01-31).
+
+Branch `claude/kind-mayer-uor83j`, next PR: new-order decision screen in the V3.1 layout (frame `127:141441`,
+BZ-V3-032), compared on the host capture harness (RU light). Kept differences: the title row opens the full order
+(route, history); urgent badge stays. Dark checked on the same harness. Not checked: KK and EN captures, DEV,
+a device.
+
+The same PR makes the app use the fonts bundled with `zangar_design` (the unprefixed family names resolved only in
+the capture harness) and puts this screen on the shared V3.1 work theme (#1160); other screens still use the old theme.
 
 ## Audit backlog (2026-12-30, static reading; verify before fixing)
 

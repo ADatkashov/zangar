@@ -138,9 +138,9 @@ void main() {
 
     testWidgets('incoming order offers no decision to STAFF', (t) async {
       for (final (p, matcher) in [(staff, findsNothing), (manager, findsOneWidget)]) {
-        await _pump(t, p, IncomingOrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()]), notificationsBuilder: (_) => const SizedBox()));
+        await _pump(t, p, IncomingOrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()])));
         expect(find.byKey(const Key('incoming-accept')), matcher);
-        await _pump(t, PartnerPermissions('VIEWER', _viewer.toSet()), IncomingOrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()]), notificationsBuilder: (_) => const SizedBox()));
+        await _pump(t, PartnerPermissions('VIEWER', _viewer.toSet()), IncomingOrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()])));
         expect(find.byKey(const Key('incoming-call')), findsNothing);
       }
     });

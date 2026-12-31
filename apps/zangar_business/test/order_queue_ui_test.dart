@@ -113,7 +113,7 @@ void main() {
     await pump(t, api);
     await openCard(t, 'o1');
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('incoming-open-map'))); // pending opens the incoming screen; details behind its map button
+    await t.tap(find.byKey(const Key('incoming-details'))); // pending opens the incoming screen; details behind the title
     await t.pumpAndSettle();
     expect(find.byKey(const Key('action-assign')), findsNothing); // cannot assign before confirming
     await t.tap(find.byKey(const Key('action-confirm')));
@@ -180,7 +180,7 @@ void main() {
     await pump(t, api);
     await openCard(t, 'o1');
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('incoming-open-map')));
+    await t.tap(find.byKey(const Key('incoming-details')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-decline')));
     await t.pumpAndSettle();
@@ -270,7 +270,7 @@ void main() {
     await pump(t, api);
     await openCard(t, 'o1');
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('incoming-open-map')));
+    await t.tap(find.byKey(const Key('incoming-details')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-confirm')));
     await t.pumpAndSettle();
@@ -288,7 +288,7 @@ void main() {
     await pump(t, api);
     await openCard(t, 'o1');
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('incoming-open-map')));
+    await t.tap(find.byKey(const Key('incoming-details')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-confirm')));
     await t.pumpAndSettle();
