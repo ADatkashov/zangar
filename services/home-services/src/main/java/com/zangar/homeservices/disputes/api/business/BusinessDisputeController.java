@@ -28,6 +28,13 @@ class BusinessDisputeController {
         this.disputes = disputes;
     }
 
+    @PostMapping("/partner/booking-requests/{id}/disputes")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    DisputeView openPartnerDispute(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody OpenDispute body) {
+        return disputes.openPartnerDispute(jwt.getSubject(), id, body);
+    }
+
     @GetMapping("/partner/disputes")
     @PreAuthorize("hasAuthority('ROLE_business')")
     List<PartnerDisputeView> partnerDisputesAll(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) String status) {

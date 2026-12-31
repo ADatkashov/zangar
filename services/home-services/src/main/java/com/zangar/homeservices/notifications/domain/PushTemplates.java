@@ -254,9 +254,13 @@ public final class PushTemplates {
                 "Клиент қайтаруды алмады|Тапсырыс[ {order}][ «{service}»] бойынша клиент қайтарым түспегенін хабарлады.",
                 "Return not received|The customer reported not receiving the return for order[ {order}][ «{service}»].");
         reg("business,pro", "dispute_opened", Category.SUPPORT, true,
-                "Открыт спор|Клиент открыл спор по заказу[ {order}]. Ответьте в приложении.",
-                "Дау ашылды|Клиент тапсырыс[ {order}] бойынша дау ашты. Қолданбада жауап беріңіз.",
-                "Dispute opened|The customer opened a dispute for order[ {order}]. Reply in the app.");
+                "Открыт спор|По заказу[ {order}] открыт спор. Ответьте в приложении.",
+                "Дау ашылды|Тапсырыс[ {order}] бойынша дау ашылды. Қолданбада жауап беріңіз.",
+                "Dispute opened|A dispute was opened for order[ {order}]. Reply in the app.");
+        reg("client", "dispute_opened", Category.SUPPORT, true,
+                "Открыт спор|Компания открыла спор по заказу[ {order}]. Ответьте в приложении.",
+                "Дау ашылды|Компания тапсырыс[ {order}] бойынша дау ашты. Қолданбада жауап беріңіз.",
+                "Dispute opened|The company opened a dispute for order[ {order}]. Reply in the app.");
         reg("business,pro", "dispute_resolved", Category.SUPPORT, true,
                 "Спор решён|Спор по заказу[ {order}] решён. Решение — в приложении.",
                 "Дау шешілді|Тапсырыс[ {order}] бойынша дау шешілді. Шешім қолданбада.",

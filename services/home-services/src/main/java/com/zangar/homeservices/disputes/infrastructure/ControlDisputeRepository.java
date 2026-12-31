@@ -101,7 +101,7 @@ public class ControlDisputeRepository {
                     return new Payment(rs.getObject(1, UUID.class), st, rs.getString(3), amount, refunded, refundable ? amount - refunded - rs.getInt(10) : 0, rs.getString(6),
                             number(rs.getObject(7)), number(rs.getObject(8)), rs.getString(9));
                 }).optional().orElse(null);
-        long clientDisputes = jdbc.sql("SELECT count(*) FROM dispute WHERE consumer_subject = :c").param("c", head[6]).query(Long.class).single();
+        long clientDisputes = jdbc.sql("SELECT count(*) FROM dispute WHERE consumer_subject = :c AND opened_by = 'consumer'").param("c", head[6]).query(Long.class).single();
         long partnerDisputes = jdbc.sql("SELECT count(*) FROM dispute d JOIN booking_request b ON b.id = d.booking_id WHERE b.partner_id = :p")
                 .param("p", head[20]).query(Long.class).single();
         return Optional.of(new Detail((UUID) head[0], bookingId, (String) head[2], (String) head[3], (String) head[4], (String) head[5], (String) head[6],
