@@ -86,6 +86,14 @@ void main() {
     expect(find.byKey(const Key('mod-capped')), findsOneWidget);
   });
 
+  testWidgets('sidebar: sections stand under the V3.1 group headings', (t) async {
+    await _pump(t);
+    final menu = find.byKey(const Key('control-sidebar'));
+    for (final title in ['Очереди', 'Записи', 'Витрина']) {
+      expect(find.descendant(of: menu, matching: find.text(title)), findsOneWidget);
+    }
+  });
+
   testWidgets('notifications: the unread alert is marked read and opens its order', (t) async {
     final orders = FakeNoticeOrders();
     await _pump(t, orders: orders);
