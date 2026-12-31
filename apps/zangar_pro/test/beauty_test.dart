@@ -10,6 +10,7 @@ import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
 import 'package:zangar_pro/beauty/push.dart';
 import 'package:zangar_pro/beauty/shell.dart';
+import 'package:zangar_pro/beauty/v2.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/beauty/workspaces.dart';
 import 'package:zangar_pro/jobs/models.dart';
@@ -286,6 +287,13 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(find.byType(ZOfflineState), findsOneWidget);
+    });
+
+    testWidgets('a visit that cannot load still has its way back', (t) async {
+      final fake = FakeBeauty()..refusals['GET /api/v1/pro/appointments/1'] = (500, 'internal');
+      await _boot(t, fake.workspace());
+      await _tap(t, 'visit-1');
+      expect(find.byType(V2BackHeader), findsOneWidget);
     });
 
     testWidgets('a salon promo code shows what the client pays', (t) async {

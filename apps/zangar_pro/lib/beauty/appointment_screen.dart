@@ -106,6 +106,7 @@ class _BeautyAppointmentScreenState extends State<BeautyAppointmentScreen> {
       body: BeautyLoad<_Detail>(
         load: _load,
         changes: _changes,
+        header: const V2BackHeader(''),
         builder: (context, data, reload) => Column(
           children: [
             V2BackHeader('#${data.visit.number}'),

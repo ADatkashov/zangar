@@ -49,9 +49,12 @@ Future<(A, B)> beautyBoth<A, B>(Future<A> a, Future<B> b) async {
 
 /// Loads once and shows skeleton, error or offline. [changes] re-reads silently, keeping the last data.
 class BeautyLoad<T> extends StatefulWidget {
-  const BeautyLoad({super.key, required this.load, required this.builder, this.changes});
+  const BeautyLoad({super.key, required this.load, required this.builder, this.changes, this.header});
   final Future<T> Function() load;
   final Listenable? changes;
+
+  /// Kept above the skeleton and error states of a screen whose own header comes with the data.
+  final Widget? header;
   final Widget Function(BuildContext context, T data, Future<void> Function() reload) builder;
 
   @override
@@ -103,11 +106,24 @@ class _BeautyLoadState<T> extends State<BeautyLoad<T>> {
     }
   }
 
+  Widget _framed(Widget state) => widget.header == null
+      ? state
+      : Column(
+          children: [
+            widget.header!,
+            Expanded(child: state),
+          ],
+        );
+
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
     final data = _data;
     if (data != null) return RefreshIndicator(onRefresh: _reload, child: widget.builder(context, data, _reload));
+    return _framed(_pending(context, s));
+  }
+
+  Widget _pending(BuildContext context, BeautyStrings s) {
     final error = _error;
     if (error != null && !_loading) {
       if (error.offline) {
