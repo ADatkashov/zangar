@@ -28,8 +28,9 @@ import 'job_final_report_screen.dart';
 import 'job_decline_screen.dart';
 import 'job_action_screen.dart';
 import 'job_cancellation_card.dart';
-import 'job_estimate_tile.dart';
+import 'job_estimates_section.dart';
 import 'job_report_card.dart';
+import 'job_accepted_view.dart';
 import 'job_action_bar.dart';
 import 'job_payment_card.dart';
 import 'estimate_detail_live.dart';
@@ -42,11 +43,14 @@ import 'location_sharing_scope.dart';
 
 /// One job. Big one-hand buttons for the next step only; every press goes to the server and the screen shows the server's answer.
 class JobScreen extends StatefulWidget {
-  const JobScreen({super.key, required this.job, required this.api, this.picker, this.uploader});
+  const JobScreen({super.key, required this.job, required this.api, this.picker, this.uploader, this.initialAction});
   final Job job;
   final JobsApi api;
   final PhotoPicker? picker;
   final PhotoUploader? uploader;
+
+  /// Opens straight into this step (the Today screen's «Работа выполнена» goes to the final report).
+  final JobAction? initialAction;
 
   @override
   State<JobScreen> createState() => _JobScreenState();
@@ -65,12 +69,15 @@ class _JobScreenState extends State<JobScreen> {
 
   bool get _priceStage => _job.status == JobStatus.arrived || _job.status == JobStatus.inProgress;
 
-  bool get _hasOpen => _estimates.any((e) => e.status == EstimateStatus.proposed);
 
   @override
   void initState() {
     super.initState();
     _loadEstimates();
+    // The first frame is not built yet, so the state is still mounted when the callback runs.
+    for (final step in _job.nextActions.where((a) => a == widget.initialAction)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _confirmThenRun(step));
+    }
   }
 
   Future<void> _loadEstimates() async {
@@ -124,24 +131,14 @@ class _JobScreenState extends State<JobScreen> {
   Future<void> _callCustomer() async {
     if (_busy) return;
     setState(() => _busy = true);
-    CallSession? session;
-    try {
-      session = await widget.api.requestCall(_job.id);
-    } catch (_) {
-      session = null;
-    }
+    final session = await widget.api.requestCall(_job.id).then<CallSession?>((v) => v, onError: (_) => null);
     if (!mounted) return;
     setState(() => _busy = false);
     await showJobCallDialog(context, session);
   }
 
-  Future<String?> _thumbUrl(String photoId) async {
-    try {
-      return await widget.api.photoViewUrl(_job.id, photoId);
-    } catch (_) {
-      return null;
-    }
-  }
+  Future<String?> _thumbUrl(String photoId) =>
+      widget.api.photoViewUrl(_job.id, photoId).then<String?>((url) => url, onError: (_) => null);
 
   /// Refs 46/52: one entry row per photo kind; opens its dedicated screen and
   /// refreshes the counts (final-report card included) on return.
@@ -199,7 +196,9 @@ class _JobScreenState extends State<JobScreen> {
         final fresh = (await widget.api.list()).where((j) => j.id == _job.id);
         if (!mounted) return;
         if (fresh.isEmpty) {
-          Navigator.of(context).pop();
+          // Not a bare pop: the specialist may have opened another screen while the request was on its way.
+          setState(() => _busy = false);
+          _leave();
           return;
         }
         setState(() {
@@ -261,8 +260,10 @@ class _JobScreenState extends State<JobScreen> {
       return;
     }
     if (action == JobAction.complete) {
+      setState(() => _busy = true); // a second tap must not stack a second report
       await _loadEstimates(); // the report shows the server's estimate/photo truth
       if (!mounted) return;
+      setState(() => _busy = false);
       final result = await Navigator.of(context).push<Object>(
         MaterialPageRoute<Object>(
           builder: (_) => JobFinalReportScreen(api: widget.api, job: _job, estimates: _estimates, photos: _photos),
@@ -294,6 +295,24 @@ class _JobScreenState extends State<JobScreen> {
       return;
     }
     _applyActionResult(result, action);
+  }
+
+  /// A slid step is its own confirmation: it is sent at once, the server's answer replaces the job.
+  Future<void> _send(JobAction action) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    final result = await widget.api.act(_job.id, action).then<Object?>((v) => v, onError: (Object e) => e);
+    if (!mounted) return;
+    if (result is JobsApiException) return _handleActionError(result);
+    final done = result is Job || result is JobHandedBack;
+    if (done) _applyActionResult(result!, action);
+    setState(() {
+      _busy = false;
+      if (!done) _message = Strings.of(context)['actionFailed'];
+    });
   }
 
   Future<void> _reportProblem() async {
@@ -356,7 +375,7 @@ class _JobScreenState extends State<JobScreen> {
     final number = _job.orderNumber;
     if (_job.status == JobStatus.assigned) return s['jobDetailsNew'];
     if (_job.status == JobStatus.inProgress) return s['activeOrderTitle'];
-    if (number == null || !JobActiveSummary.covers(_job.status)) return s['jobDetails'];
+    if (number == null || !(_job.status == JobStatus.accepted || JobActiveSummary.covers(_job.status))) return s['jobDetails'];
     return s['orderNumberTitle'].replaceAll('{n}', number);
   }
 
@@ -373,17 +392,33 @@ class _JobScreenState extends State<JobScreen> {
     if (_justCompleted) {
       return CompletedJobScreen(job: _job, estimates: _estimates, api: widget.api);
     }
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final actions = _job.nextActions;
-    final hasRejected = _estimates.any((e) => e.status == EstimateStatus.rejected);
+    final bar = jobBottomBar(
+      job: _job,
+      busy: _busy,
+      message: _message,
+      onAction: _confirmThenRun,
+      onDecline: _confirmDecline,
+      onSlide: _send,
+    );
+    final barScrolls = jobBarScrolls(context, _job);
     return Scaffold(
       appBar: proSubAppBar(context, _title(s), backKey: const Key('job-back')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md),
         children: [
           if (_job.status == JobStatus.cancelled) JobCancellationCard(job: _job),
-          if (JobActiveSummary.covers(_job.status))
+          if (_job.status == JobStatus.accepted)
+            JobAcceptedView(
+              api: widget.api,
+              job: _job,
+              busy: _busy,
+              onClient: _openClient,
+              onCall: _callCustomer,
+              onDirections: _openDirections,
+              onReschedule: _requestReschedule,
+              onProblem: _reportProblem,
+            )
+          else if (JobActiveSummary.covers(_job.status))
             JobActiveSummary(
               job: _job,
               estimates: _estimates,
@@ -424,33 +459,21 @@ class _JobScreenState extends State<JobScreen> {
                     ),
             ),
           ],
-          if (_job.status != JobStatus.cancelled)
+          if (_job.status != JobStatus.cancelled && _job.status != JobStatus.accepted)
             ClientPhotosCard(key: ValueKey('client-photos-${_job.id}'), api: widget.api, jobId: _job.id),
-          JobChatEntry(key: const ValueKey('job-chat-entry'), api: widget.api, job: _job),
-          if (!JobActiveSummary.covers(_job.status) && _job.status != JobStatus.cancelled) JobProgress.of(_job, s),
+          if (_job.status != JobStatus.accepted)
+            JobChatEntry(key: const ValueKey('job-chat-entry'), api: widget.api, job: _job),
+          if (_job.status == JobStatus.assigned || _job.status == JobStatus.completed) JobProgress.of(_job, s),
           if (_job.status == JobStatus.inProgress) ...[const SizedBox(height: ZSpace.sm), _photosCard()],
-          if (_priceStage || _estimates.isNotEmpty) ...[
-            const SizedBox(height: ZSpace.md),
-            Text(s['priceTitle'], style: t.titleMedium),
-            const SizedBox(height: ZSpace.sm),
-            if (_estimates.isEmpty) Text(s['noEstimates'], style: t.bodyMedium?.copyWith(color: z.muted)),
-            for (final e in _estimates) JobEstimateTile(
-                estimate: e,
-                onWithdraw: _busy ? null : () => _withdraw(e),
-                onOpen: () => _openEstimate(e),
-              ),
-            if (_priceStage && !_hasOpen && hasRejected)
-              Padding(
-                padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                child: Text(s['rejectedHint'], style: t.bodyMedium?.copyWith(color: z.danger)),
-              ),
-            if (_priceStage && !_hasOpen)
-              OutlinedButton(
-                key: const Key('propose-price'),
-                onPressed: _busy ? null : _propose,
-                child: Text(hasRejected ? s['newEstimateAfterReject'] : s['proposePrice']),
-              ),
-          ],
+          if (_priceStage || _estimates.isNotEmpty)
+            JobEstimatesSection(
+              estimates: _estimates,
+              priceStage: _priceStage,
+              busy: _busy,
+              onWithdraw: _withdraw,
+              onOpen: _openEstimate,
+              onPropose: _propose,
+            ),
           if (_job.status == JobStatus.inProgress) ...[
             const SizedBox(height: ZSpace.md),
             JobReportCard(estimates: _estimates, photos: _photos),
@@ -459,19 +482,17 @@ class _JobScreenState extends State<JobScreen> {
             const SizedBox(height: ZSpace.md),
             if (_job.status == JobStatus.accepted)
               BookingCalendarButton(title: _job.serviceTitle, start: _job.slot, end: _job.slotEnd),
-            JobSecondaryActions(status: _job.status, busy: _busy, onReschedule: _requestReschedule, onProblem: _reportProblem),
+            if (_job.status != JobStatus.accepted)
+              JobSecondaryActions(status: _job.status, busy: _busy, onReschedule: _requestReschedule, onProblem: _reportProblem),
           ],
           if (_job.status.index >= JobStatus.arrived.index && _job.status != JobStatus.inProgress && (_job.status != JobStatus.cancelled || _photos.isNotEmpty)) ...[
             const SizedBox(height: ZSpace.md),
             _photosCard(),
           ],
+          if (barScrolls) ?bar,
         ],
       ),
-      bottomNavigationBar: _job.status == JobStatus.cancelled
-          ? const JobBackToOrdersButton()
-          : actions.isEmpty && _message == null
-          ? null
-          : JobActionBar(job: _job, busy: _busy, message: _message, onAction: _confirmThenRun, onDecline: _confirmDecline),
+      bottomNavigationBar: barScrolls ? null : bar,
     );
   }
 }

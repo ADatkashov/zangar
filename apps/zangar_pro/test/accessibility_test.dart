@@ -22,6 +22,7 @@ import 'package:zangar_pro/ui/report_photos.dart';
 import 'package:zangar_pro/ui/review_details_screen.dart';
 import 'package:zangar_pro/ui/reviews_screen.dart';
 import 'package:zangar_pro/ui/schedule_screen.dart';
+import 'package:zangar_pro/ui/availability_card.dart';
 import 'package:zangar_pro/ui/state_illustrations.dart';
 import 'package:zangar_pro/ui/strings.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
@@ -171,7 +172,8 @@ void main() {
     }
 
     testWidgets('availability card white text on the gradient', (t) async {
-      await _pump(t, shell(tripApi()));
+      // The full card lives on the schedule screen; the Today screen uses its one-line form.
+      await _pump(t, Scaffold(body: AvailabilityCard(api: tripApi(), initialAvailable: true, onChanged: (_) {})));
       final card = find.byKey(const Key('availability-card'));
       final deco =
           t
@@ -495,17 +497,13 @@ void main() {
     testWidgets('dashboard: headings, switch label, bottom nav', (t) async {
       final h = t.ensureSemantics();
       await _pump(t, shell(tripApi()));
-      expect(
-        t.getSemantics(find.text('Today')),
-        isA<SemanticsNode>().having((n) => n.label, 'label', 'Today').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
-      );
       final sw = t.getSemantics(find.byKey(const Key('availability-switch')));
       expect(sw.label, 'Available for new jobs');
       expect(sw.flagsCollection.isToggled, isNot(Tristate.none));
       for (final (key, label, selected) in [
-        ('tab-home', 'Home', true),
+        ('tab-home', 'Today', true),
         ('tab-orders', 'Orders', false),
-        ('tab-schedule', 'Calendar', false),
+        ('tab-schedule', 'Schedule', false),
         ('tab-income', 'Income', false),
         ('tab-profile', 'Profile', false),
       ]) {

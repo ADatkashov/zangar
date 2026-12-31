@@ -1,7 +1,7 @@
 /// «Доход»: client payments confirmed on the specialist's completed orders. Never worded as the specialist's reward.
 const incomeRu = <String, String>{
   'tabIncome': 'Доход',
-  'tabCalendar': 'Календарь',
+  'tabCalendar': 'Расписание',
   'incomeTitle': 'Мой доход',
   'incomeConfirmed': 'Подтверждённые оплаты',
   'incomeDirect': 'прямые платежи',
@@ -17,7 +17,7 @@ const incomeRu = <String, String>{
 
 const incomeKk = <String, String>{
   'tabIncome': 'Табыс',
-  'tabCalendar': 'Күнтізбе',
+  'tabCalendar': 'Кесте',
   'incomeTitle': 'Менің табысым',
   'incomeConfirmed': 'Расталған төлемдер',
   'incomeDirect': 'тікелей төлемдер',
@@ -33,7 +33,7 @@ const incomeKk = <String, String>{
 
 const incomeEn = <String, String>{
   'tabIncome': 'Income',
-  'tabCalendar': 'Calendar',
+  'tabCalendar': 'Schedule',
   'incomeTitle': 'My income',
   'incomeConfirmed': 'Confirmed payments',
   'incomeDirect': 'direct payments',

@@ -48,12 +48,12 @@ void main() {
     await pumpScreen(t, api, DashboardScreen(api: api));
     await t.tap(find.byKey(const Key('availability-switch')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('unavailable-block')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard-unavailable')), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('become-available')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('become-available')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('unavailable-block')), findsNothing);
+    expect(find.byKey(const Key('dashboard-unavailable')), findsNothing);
     api.calls.clear();
     await t.tap(find.byKey(const Key('availability-open')));
     await t.pumpAndSettle();
@@ -67,11 +67,11 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, contains('availability:false'));
     expect(find.byType(AvailabilityScreen), findsNothing);
-    expect(find.byKey(const Key('unavailable-block')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard-unavailable')), findsOneWidget);
   });
 
   testWidgets(
-    'dashboard: greeting, today summary, next job and availability toggle hits the server',
+    'dashboard: current job, next job and availability toggle hits the server',
     (t) async {
       final now = CityTime.now();
       final api = FakeApi([
@@ -93,18 +93,18 @@ void main() {
       ]);
       api.feedData = const Feed(unread: 1, items: []);
       await pumpScreen(t, api, DashboardScreen(api: api));
-      expect(find.byKey(const Key('dashboard-greeting')), findsOneWidget);
-      expect(find.textContaining('Тестовый мастер'), findsOneWidget);
-      expect(find.byKey(const Key('new-job-banner')), findsOneWidget);
+      // A job in work is the screen's subject; the new assignment waits in the orders.
+      expect(find.byKey(const Key('today-job-card')), findsOneWidget);
+      expect(find.byKey(const Key('new-job-banner')), findsNothing);
       await t.scrollUntilVisible(find.byKey(const Key('next-job-card')), 120);
       expect(find.byKey(const Key('next-job-card')), findsOneWidget);
       await t.tap(find.byKey(const Key('availability-switch')));
       await t.pumpAndSettle();
       expect(api.calls, contains('availability:false'));
-      // Ref 13: the whole home becomes the unavailable state page (no switch, no counters).
+      // Off the line the job under way stays, with its action; the notice and the way back appear.
       expect(find.byKey(const Key('dashboard-unavailable')), findsOneWidget);
-      expect(find.byKey(const Key('availability-switch')), findsNothing);
-      expect(find.byKey(const Key('summary-assigned')), findsNothing);
+      expect(find.byKey(const Key('today-job-card')), findsOneWidget);
+      expect(find.byKey(const Key('slide-action')), findsOneWidget);
     },
   );
 
@@ -127,12 +127,12 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await t.pump();
     expect(api.listCalls, 1);
-    expect(find.byKey(const Key('dashboard-greeting')), findsOneWidget);
+    expect(find.byKey(const Key('availability-card')), findsOneWidget);
     await t.pump(const Duration(seconds: 5));
     await t.pump();
     await t.pump();
     expect(api.listCalls, 2, reason: 'the timer fired exactly one silent reload');
-    expect(find.byKey(const Key('dashboard-greeting')), findsOneWidget, reason: 'no skeleton flash during silent reload');
+    expect(find.byKey(const Key('availability-card')), findsOneWidget, reason: 'no skeleton flash during silent reload');
     await t.pumpWidget(const SizedBox());
     await t.pump();
   });

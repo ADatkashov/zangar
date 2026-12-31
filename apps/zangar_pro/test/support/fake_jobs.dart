@@ -16,6 +16,7 @@ Job job(
   String title = 'Электрик',
   int version = 1,
   String? customerName,
+  String note = 'Домофон 25',
   String? cancelReasonCategory,
   String? orderNumber,
 }) => Job(
@@ -30,7 +31,7 @@ Job job(
   arrivedAt: arrivedAt,
   street: 'Абая 10',
   apartment: '25',
-  note: 'Домофон 25',
+  note: note,
   version: version,
   customerName: customerName,
   cancelReasonCategory: cancelReasonCategory,
