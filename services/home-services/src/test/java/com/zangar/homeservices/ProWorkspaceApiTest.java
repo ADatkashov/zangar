@@ -368,7 +368,13 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.days.length()").value(2))
                 .andExpect(jsonPath("$.days[0].weekday").value(1))
                 .andExpect(jsonPath("$.days[0].start").value("09:00"))
-                .andExpect(jsonPath("$.days[1].end").value("19:00"));
+                .andExpect(jsonPath("$.days[1].end").value("19:00"))
+                .andExpect(jsonPath("$.ownDays.length()").value(0));
+        mvc.perform(put("/api/v1/partner/specialists/" + t.specialist() + "/schedule").with(BookingApiTest.as(t.business(), "business"))
+                        .contentType("application/json").content("{\"days\":[{\"weekday\":3,\"start\":\"12:00\",\"end\":\"16:00\"}]}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/pro/schedule").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(jsonPath("$.ownDays[0].weekday").value(3)).andExpect(jsonPath("$.ownDays[0].start").value("12:00"));
         // a specialist of a partner without a schedule sees the empty (every-day) schedule
         mvc.perform(get("/api/v1/pro/schedule").with(BookingApiTest.as(other.pro(), "pro")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.days.length()").value(0));

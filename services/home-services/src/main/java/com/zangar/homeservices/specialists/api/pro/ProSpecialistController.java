@@ -35,5 +35,5 @@ class ProSpecialistController {
 
     @GetMapping("/pro/schedule")
     @PreAuthorize("hasAuthority('ROLE_pro')")
-    Schedule proSchedule(@AuthenticationPrincipal Jwt jwt) { return service.proSchedule(jwt.getSubject()); }
+    ProSchedule proSchedule(@AuthenticationPrincipal Jwt jwt) { return service.proSchedule(jwt.getSubject()); }
 }

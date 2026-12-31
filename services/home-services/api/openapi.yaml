@@ -4464,9 +4464,9 @@ paths:
   /api/v1/pro/schedule:
     get:
       operationId: getProSchedule
-      summary: The employing partner's working schedule (read-only for the specialist; an empty list means every day within each offer's hours)
+      summary: The employing partner's working schedule (read-only for the specialist; an empty list means every day within each offer's hours) and the specialist's own weekly hours
       responses:
-        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProSchedule'}}}}
         '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
   /api/v1/pro/disputes:
     get:
@@ -8916,6 +8916,12 @@ components:
       type: object
       required: [days]
       properties: {days: {type: array, maxItems: 7, items: {$ref: '#/components/schemas/ScheduleDay'}}}
+    ProSchedule:
+      type: object
+      required: [days, ownDays]
+      properties:
+        days: {type: array, description: "The company's working days", items: {$ref: '#/components/schemas/ScheduleDay'}}
+        ownDays: {type: array, description: "The specialist's own weekly hours set by the company; empty: no personal limit", items: {$ref: '#/components/schemas/ScheduleDay'}}
     ProJob:
       type: object
       description: A job as the specialist sees it. No consumer identity.

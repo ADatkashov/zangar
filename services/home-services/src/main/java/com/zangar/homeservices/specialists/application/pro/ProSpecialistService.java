@@ -4,7 +4,7 @@ import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import com.zangar.homeservices.specialists.application.SpecialistAccess;
 import com.zangar.homeservices.specialists.application.SpecialistDtos.AvailabilityInput;
 import com.zangar.homeservices.specialists.application.SpecialistDtos.ProMeView;
-import com.zangar.homeservices.specialists.application.SpecialistDtos.Schedule;
+import com.zangar.homeservices.specialists.application.SpecialistDtos.ProSchedule;
 import com.zangar.homeservices.specialists.application.SpecialistDtos.SpecialistView;
 import com.zangar.homeservices.specialists.infrastructure.ScheduleRepository;
 import com.zangar.homeservices.specialists.infrastructure.SpecialistRepository;
@@ -87,7 +87,8 @@ public class ProSpecialistService {
     }
 
     /** The employing partner's working schedule, read-only for the specialist (the company owns it). */
-    public Schedule proSchedule(String subject) {
-        return new Schedule(schedules.schedule(repo.partnerOfSpecialist(access.specialist(subject))));
+    public ProSchedule proSchedule(String subject) {
+        UUID specialist = access.specialist(subject);
+        return new ProSchedule(schedules.schedule(repo.partnerOfSpecialist(specialist)), schedules.specialistSchedule(specialist));
     }
 }
