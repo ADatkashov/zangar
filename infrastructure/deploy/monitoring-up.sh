@@ -6,6 +6,9 @@ stack=${ZANGAR_STACK_DIR:-/srv/monitoring/stack}/infrastructure/observability
 env_dir=${ZANGAR_ENV_DIR:-/etc/zangar}
 environment=${1:?environment}
 
+# `install … /dev/stdin <file>` onto an existing file fails with uutils coreutils (Ubuntu 26.04).
+put() { rm -f "${!#}" && install "$@"; }
+
 mkdir -p "$stack/targets" "$stack/credentials"
 "$here/fetch-secrets.sh" monitoring "$(cat "$env_dir/monitoring-secret-id")"
 # The OAuth client secret Prometheus will use for metrics tokens (ZANGAR-SECURITY: a 0400 file of its own user).
@@ -14,7 +17,7 @@ secret=$(sed -n "s/^METRICS_CLIENT_SECRET=$quote\(.*\)$quote\$/\1/p" "$env_dir/m
 if [[ -n $secret ]]; then
   uid=${ZANGAR_PROMETHEUS_UID:-65534}
   printf '%s' "${secret//\\$quote/$quote}" |
-    install -m 0400 -o "$uid" -g "${ZANGAR_PROMETHEUS_GID:-$uid}" /dev/stdin "$stack/credentials/metrics-client-secret"
+    put -m 0400 -o "$uid" -g "${ZANGAR_PROMETHEUS_GID:-$uid}" /dev/stdin "$stack/credentials/metrics-client-secret"
 fi
 
 # The CA that signed the hosts' certificates, for Prometheus to verify them.
@@ -22,7 +25,7 @@ ca=$(sed -n "s/^TLS_CA_B64=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
 # A broken value must not stop the stack: alerting comes up without the services' metrics.
 if [[ -n $ca ]]; then
   if pem=$(base64 -d <<<"$ca" 2>/dev/null) && openssl x509 -noout <<<"$pem" 2>/dev/null; then
-    printf '%s\n' "$pem" | install -m 0444 /dev/stdin "$stack/credentials/app-ca.crt"
+    printf '%s\n' "$pem" | put -m 0444 /dev/stdin "$stack/credentials/app-ca.crt"
   else
     echo "monitoring-up: TLS_CA_B64 is not a base64 PEM certificate; ignored" >&2
     ca=""
@@ -54,8 +57,8 @@ token=$(sed -n "s/^TELEGRAM_BOT_TOKEN=$quote\(.*\)$quote\$/\1/p" "$env_dir/monit
 chat=$(sed -n "s/^TELEGRAM_CHAT_ID=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
 if [[ -n $token && -n $chat && -f $stack/alertmanager.telegram.yml ]]; then
   uid=${ZANGAR_PROMETHEUS_UID:-65534} # Alertmanager runs as the same user
-  printf '%s' "$token" | install -m 0400 -o "$uid" -g "${ZANGAR_PROMETHEUS_GID:-$uid}" /dev/stdin "$alerting/telegram-bot-token"
-  printf '%s' "$chat" | install -m 0400 -o "$uid" -g "${ZANGAR_PROMETHEUS_GID:-$uid}" /dev/stdin "$alerting/telegram-chat-id"
+  printf '%s' "$token" | put -m 0400 -o "$uid" -g "${ZANGAR_PROMETHEUS_GID:-$uid}" /dev/stdin "$alerting/telegram-bot-token"
+  printf '%s' "$chat" | put -m 0400 -o "$uid" -g "${ZANGAR_PROMETHEUS_GID:-$uid}" /dev/stdin "$alerting/telegram-chat-id"
   alertmanager_config=alertmanager.telegram.yml
 else
   rm -f "$alerting/telegram-bot-token" "$alerting/telegram-chat-id"
@@ -74,8 +77,8 @@ if [[ -n $cert_pub && $cert_pub == "$(pubkey "$otlp_key" pkey)" ]]; then
   uid=${ZANGAR_COLLECTOR_UID:-10001}
   mkdir -p "$otlp"
   chmod 0755 "$otlp"
-  base64 -d <<<"$otlp_cert" | install -m 0444 /dev/stdin "$otlp/cert.pem"
-  base64 -d <<<"$otlp_key" | install -m 0400 -o "$uid" -g "${ZANGAR_COLLECTOR_GID:-$uid}" /dev/stdin "$otlp/key.pem"
+  base64 -d <<<"$otlp_cert" | put -m 0444 /dev/stdin "$otlp/cert.pem"
+  base64 -d <<<"$otlp_key" | put -m 0400 -o "$uid" -g "${ZANGAR_COLLECTOR_GID:-$uid}" /dev/stdin "$otlp/key.pem"
   export ZANGAR_DEPLOY_DIR=$here
   ZANGAR_HOST_IP=${ZANGAR_HOST_IP:-$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')}
   export ZANGAR_HOST_IP
