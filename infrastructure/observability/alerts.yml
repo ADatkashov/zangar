@@ -73,6 +73,16 @@ groups:
     annotations:
       summary: SmsFailures on {{ $labels.job }}
       runbook: docs/engineering/observability/RUNBOOKS.md#smsfailures
+  # A wrong or missing Telegram token only shows in the Alertmanager log. This alert cannot arrive through the broken
+  # channel: it is visible in Grafana, Alertmanager and the Control monitoring screen.
+  - alert: AlertDeliveryFailing
+    expr: sum by(job, integration) (increase(alertmanager_notifications_failed_total[15m])) > 0
+    for: 5m
+    labels:
+      severity: critical
+    annotations:
+      summary: AlertDeliveryFailing on {{ $labels.integration }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#alertdeliveryfailing
   - alert: ProviderDown
     expr: zangar_provider_up == 0
     for: 2m
