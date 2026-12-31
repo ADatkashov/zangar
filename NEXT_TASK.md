@@ -2,6 +2,26 @@
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
+## Database platform: stage 5, global channel per marketing audience (2026-12-31, branch `s5-audience`, local, not pushed, ZANGAR-DB-AUDIENCE)
+
+#1094 (with main up to `c029bb05`) is merged into the stage 5 work. Home sends consents and delivery preferences of
+CLIENT, PRO and BUSINESS with their audience, applies platform withdrawals, limits, quiet hours, app push opt-outs and
+deletion holds to each audience on its own, backfills and reconciles all three, and purges the new tables on erasure.
+Beauty erasure also deletes refused promo code attempts. Off by default; no DEV/PROD, no paid resources, synthetic data.
+
+Checked locally: Java suites home-services 806 (1 skipped), beauty 239, platform-core 64, global-data 27, db-routing 58,
+0 failures; `unittest discover -s tests` 508 (6 skipped); registry, hardcode, architecture, layering, complexity and API
+contract checks; `migrations.py check` and `validate` (home-services, beauty, platform-core: clean, upgrade from main,
+shards); `global-channel-e2e.py`; Home `ci-db-privileges.sh` (image built from the local jar, not the CI Dockerfile).
+Not run: CI, the Dockerfile builds, Flutter suites (no Flutter change of this work).
+
+Open:
+- Merge order: V120 (#1102, open) must reach main and DEV before Home V121-V124 (#1103, open), or one is renumbered.
+- `mkt_audience_member` is not sent and nothing feeds it: separate decision.
+- Retention of `beauty_promo_redemption` of erased accounts is undecided (kept under the pseudonymous id).
+
+Next: after #1102 merges, push `s5-audience` as the stage 5 wiring pull request (after #1103 if it is ready first).
+
 ## Cloud platform for Kazakhstan and self-managed GitLab (2026-12-30, ZANGAR-CLOUD)
 
 Added and locally verified, nothing provisioned: Yandex Cloud KZ Terraform (`infrastructure/terraform/cloud`, roots

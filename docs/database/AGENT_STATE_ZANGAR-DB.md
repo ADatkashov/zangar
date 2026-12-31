@@ -15,11 +15,12 @@
 | Cities, companies, identity, central audit (#1102) | CI green; merge after #1094 (Flyway order) |
 | Home and Beauty wiring, merged with #1102 and main | branch `s5-domains`, local, not pushed (`ZANGAR-DB-MERGE`) |
 | Beauty switches split, erasure replay, e2e step in `platform-core.yml` | branch `s5-final`, local, not pushed (`ZANGAR-DB-FINAL`) |
+| Marketing audiences of #1094 wired into the channel (consents, restrictions, holds, backfill) | branch `s5-audience`, local, not pushed (`ZANGAR-DB-AUDIENCE`) |
 | End-to-end checks and rollback (Home, Beauty, platform-core) | passed locally with synthetic data; CI step not yet run |
 | Rehearsal on an isolated DEV copy | not started; schema only, DEV may hold real personal data |
 
-Migration numbers taken: Home V120 (#1102), V130+ (`s5-home`); Beauty V40+ (`s5-beauty`). Home V106–V119 and Beauty V25 belong to #1094; Home V121+ to Security & Trust.
+Migration numbers taken: Home V120 (#1102), V130+ (`s5-home`); Beauty V40+ (`s5-beauty`). Home V106–V119 and Beauty V25 are on main (#1094); Home V121–V124 are in Security & Trust's open #1103. V120 has to reach main and DEV before V121 (Flyway runs in order), so #1102 merges before #1103, or one of them is renumbered.
 
-Owner decisions still needed: retention periods; which operator roles read the central audit; whether an account deletion may stop waiting for a silent domain.
+Owner decisions still needed: retention periods, including Beauty `beauty_promo_redemption` of erased accounts (kept under the pseudonymous id like payments); which operator roles read the central audit; whether an account deletion may stop waiting for a silent domain.
 
 Open before any switch-on: no Identity service clients exist; retention of `global_erasure_log` is not decided.

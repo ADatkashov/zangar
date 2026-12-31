@@ -113,10 +113,11 @@ written by its current service.
 | not moved in stage 5 | Home CRM: `mkt_competitor`, `mkt_market_observation`, `mkt_partner_lead`, `mkt_partner_stage_event`, `mkt_partner_contact_event` | no owner decision covers marketing CRM |
 | feature-flags (`public`, unchanged) | `feature_flag`, `feature_flag_audit` | |
 
-PR #1094 (not merged when this was written) adds `mkt_audience_consent`, `mkt_audience_member`,
-`mkt_audience_delivery_pref` and an `audience` column (CLIENT, PRO, BUSINESS) on `mkt_consent_event`, `mkt_push_send` and
-`mkt_segment`, and lists the three tables as platform-bound. After it merges they belong to the identity module and the
-count is 36.
+#1094 (merged) added `mkt_audience_consent`, `mkt_audience_member`, `mkt_audience_delivery_pref` and an `audience` column
+(CLIENT, PRO, BUSINESS) on `mkt_consent_event`, `mkt_push_send` and `mkt_segment`, and lists the three tables as
+platform-bound. They belong to the identity module, and the count is 36. Home reports consents and delivery preferences
+of all three audiences and applies the platform's restrictions to each on its own. `mkt_audience_member` is not reported
+and nothing feeds it: a feed from the services that own those people (Beauty) needs its own decision.
 
 ## Central Security & Trust (trust module)
 Events. A domain queues `trust.security_event.recorded` (`FACT`) beside each row of its own journal, in that
@@ -146,7 +147,8 @@ streams, each under its own switch (`services/beauty/README.md`, "Global data ch
 
 ## Rules for consent and notification data (identity module)
 - A consent is identified by `(subject, audience, channel, purpose)`. Client consent stays in
-  `mkt_consent`/`mkt_consent_event`/`mkt_delivery_pref`; Pro and Business audiences in the tables of #1094.
+  `mkt_consent`/`mkt_consent_event`/`mkt_delivery_pref`; Pro and Business audiences in `mkt_audience_consent`,
+  `mkt_consent_event` (`audience`) and `mkt_audience_delivery_pref`.
 - A withdrawal is propagated per audience; it never silently withdraws another audience, and no merge of one audience
   grants another.
 - Disabling push (`notification_preference`) also stops marketing push, whatever the marketing consent says.
@@ -155,7 +157,8 @@ streams, each under its own switch (`services/beauty/README.md`, "Global data ch
   consent changes are `FACT` events merged with this rule, and the history is kept.
 - Quiet hours and the weekly limit (`delivery`): the platform publishes the latest preference per audience. A domain
   applies it only to narrow its own: Home waits out its own window and the published one together, until the person
-  chooses a window there again. Home is the only domain with quiet hours; Beauty has none and sends no marketing.
+  chooses a window there again, per audience. Home is the only domain with quiet hours; Beauty has none and sends no
+  marketing.
 - Devices: key `(app, installation_id)`, token unique; the registration seen last wins the token, and losing a device
   never loses a preference or a consent, which belong to the subject.
 - Erasure publishes tombstones and calls `Outbox.erase` in the domain. Retention periods and the erasure process must be

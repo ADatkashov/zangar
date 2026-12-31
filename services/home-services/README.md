@@ -71,6 +71,10 @@ deletion (default `home,beauty`): a domain listed there with its channel off kee
   checksum of the local rows per kind in `global_reconciliation`. Identity records and choices are compared by
   platform-core; company profiles are sent again and those missing from the published companies counted; cities are
   only counted.
+- Marketing has three audiences (CLIENT, PRO, BUSINESS). Consents and delivery preferences are sent with their audience
+  (delivery preference id `subject:audience`), history included, and a published withdrawal, limit or quiet window applies
+  to that audience only. Push switched off on the platform for an app stops that app's marketing push. A pending deletion
+  holds every audience. `mkt_audience_member` is not sent and nothing feeds it (separate decision).
 - Restrictions (`global_restriction`) narrow consents, message limits, quiet hours and notification settings without
   rewriting the stored rows. Marketing waits until neither the window stored here (21:00 to 09:00 until the person
   chooses) nor the published one applies; the consent screen keeps showing the stored window. Allowing something again here removes the restriction on the primary shard; another shard drops it when
@@ -95,8 +99,9 @@ person allows again), and deletions that were waiting for the platform (`global_
 sign-in stays enabled until the switch is on again or an operator disables it.
 
 Limits: consumed profiles, addresses and devices are not copied into Home (its own rows stay the source; a device that
-moved to another account in another domain is not removed here); only the CLIENT audience is sent (Pro and Business
-audiences arrive with #1094); deletions completed before the switch are not reported to the platform.
+moved to another account in another domain is not removed here); deletions completed before the switch are not reported
+to the platform. An account with a specialist or business role is never erased automatically (see above), so its Pro and
+Business marketing rows go only once the role is gone.
 
 Local end-to-end run with Beauty and platform-core (Docker, openssl, Java 21):
 
