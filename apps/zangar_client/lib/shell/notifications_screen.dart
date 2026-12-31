@@ -113,12 +113,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       if (groups.isEmpty || groups.last.$1 != group) groups.add((group, []));
       groups.last.$2.add(row());
     }
-    final ink = ZHomeColors.of(context).ink;
     return [
       for (final (label, rows) in groups) ...[
         Padding(
           padding: const EdgeInsets.only(top: 8, bottom: 14),
-          child: Semantics(header: true, child: Text(label, style: zHomeText(size: 18, weight: FontWeight.w700, color: ink, height: 24 / 18))),
+          child: Semantics(header: true, child: Text(label, style: Theme.of(context).textTheme.titleMedium)),
         ),
         AccountCard(children: rows),
         const SizedBox(height: 8),

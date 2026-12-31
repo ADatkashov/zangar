@@ -1,3 +1,5 @@
+import 'package:zangar_client/account/account_widgets.dart' show AccountHeader;
+import 'package:zangar_design/zangar_design.dart' show ZV31IconButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_client/account/account_api.dart';
@@ -53,7 +55,7 @@ void main() {
       await t.tap(find.byKey(const Key('menu-reviews')));
       await pause(t);
       await shotOf(t, key, 'my-reviews$suffix');
-      await t.tap(find.byKey(const Key('account-back')));
+      await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)));
       await pause(t);
       await t.tap(find.byKey(const Key('menu-settings')));
       await pause(t);
@@ -62,7 +64,7 @@ void main() {
         await t.tap(find.byKey(Key(row)));
         await pause(t);
         await shotOf(t, key, '$row$suffix');
-        await t.tap(find.byKey(const Key('account-back')));
+        await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)));
         await pause(t);
       }
     });

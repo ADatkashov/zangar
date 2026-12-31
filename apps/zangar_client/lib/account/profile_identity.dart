@@ -42,7 +42,7 @@ class ProfileIdentity extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     // [UserProfile.fullName] is an empty string, not null, when neither part is set.
     final full = profile.fullName;
     final name = full == null || full.isEmpty ? null : full;
@@ -60,15 +60,15 @@ class ProfileIdentity extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name ?? s['profileNameAdd'], key: const Key('signed-in'), maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: 16, weight: FontWeight.w600, color: c.ink, height: 22 / 16)),
+                Text(name ?? s['profileNameAdd'], key: const Key('signed-in'), maxLines: 2, overflow: TextOverflow.ellipsis, style: ZV31Text.subtitle.copyWith(color: z.ink)),
                 if (phone != null || name == null) ...[
                   const SizedBox(height: 2),
-                  Text(phone == null ? s['profileNamePrompt'] : formatPhone(phone), key: const Key('profile-phone'), style: zHomeText(size: 13, weight: FontWeight.w400, color: c.hint, height: 18 / 13)),
+                  Text(phone == null ? s['profileNamePrompt'] : formatPhone(phone), key: const Key('profile-phone'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
                 ],
               ]),
             ),
             const SizedBox(width: 12),
-            Icon(Icons.chevron_right_rounded, size: 20, color: c.ink),
+            ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
           ]),
         ),
       ),

@@ -4,8 +4,9 @@ Owner, 2026-12-31: client screens are ported from V3.1 now, without waiting for 
 `7kPoFF8gwuCOJSOe2rkZzU`, page "V3.1 — Client" (`127:102716`), read-only. No frame here is `FIGMA_ACCEPTED`: a later
 change in Figma can require another round.
 
-Only `apps/zangar_client` changes. Colours, the Golos Text font, shapes, icons and the bottom bar are shared
-foundations of ZANGAR-FLUTTER-DS; screens use the current `ZHomeColors` tokens until those land.
+Only `apps/zangar_client` changes. Profile, Settings, Notifications and the account row, group and back bar use
+ZANGAR-FLUTTER-DS's `zangarV31Theme`, `ZV31AppBar` and `ZV31ListRow` (#1160, #1180); the other screens keep the
+current tokens until they are ported.
 
 ## Screens
 
@@ -24,7 +25,11 @@ which changed with them and are not yet compared with their own frames.
 
 | Screen | Element | Difference | Reason |
 |---|---|---|---|
-| all | colours, font, icons, bottom bar | current tokens, Manrope, Material glyphs | shared foundations, not landed yet |
+| My orders | colours, font | current tokens, Manrope | not moved to the V3.1 theme yet |
+| all | bottom bar | the old one | `ZV31NavBar` has no item key and no wrapped labels, both used by the shell |
+| account rows | glyphs | Material icons | `ZV31Icon` has no such glyphs yet |
+| account groups | own card, not `ZV31ListGroup` | no dividers | the shared group draws dividers, the Client frames do not |
+| Settings | destructive and immediate rows | own row, no chevron | `ZV31ListRow` has neither |
 | Profile | direction entries, referral programme | a block below the two groups | real functions the frame does not show |
 | Settings | "Навигатор" row | kept after "Тема" | a real preference the frame does not show |
 | Notifications | "Прочитать все" | not drawn | opening the screen already marks everything read, so it would do nothing |

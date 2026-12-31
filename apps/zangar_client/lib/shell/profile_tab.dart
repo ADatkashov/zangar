@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart' show ZHomeColors, zHomeText;
+import 'package:zangar_design/zangar_design.dart' show ZV31, ZV31AppBar;
 
 import '../account/account_scope.dart';
 import '../account/account_widgets.dart';
@@ -74,15 +74,11 @@ class _ProfileTabState extends State<ProfileTab> {
       builder: (context, _) {
         if (c.phase != SignInPhase.signedIn) return GuestProfileScreen(controller: c);
         final profile = ShellScope.of(context).profile;
-        return ColoredBox(
-          color: ZHomeColors.of(context).page,
-          child: SafeArea(
-            bottom: false,
+        return AccountTheme(
+          builder: (context) => ColoredBox(
+            color: ZV31.of(context).bg,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: Semantics(header: true, child: Text(s['profile'], style: zHomeText(size: 30, weight: FontWeight.w700, color: ZHomeColors.of(context).ink, height: 1.2))),
-              ),
+              ZV31AppBar.root(title: s['profile']),
               Expanded(
                 child: ListView(
                   key: const Key('profile-list'),
