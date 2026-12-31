@@ -1,6 +1,7 @@
 """Salon promo code step of the Beauty DEV demo (ADR-025): the salon creates a code, a client applies it to a fixed-price
 visit, the visit is cancelled and the code is released. ``beauty.promo_codes`` is on only for this step and is put back.
-Nothing is paid or sent; the code is deactivated and the temporary client deleted."""
+Without the right to switch flags the step is reported as skipped. Nothing is paid or sent; the code is deactivated and the
+temporary client deleted."""
 import datetime
 import json
 import secrets
@@ -34,14 +35,19 @@ def run(demo, url, control, owner, salon, service):
     before = any(row["key"] == FLAG and row["enabled"] for row in rows)
 
     def switch(enabled):
-        status, _ = _flags(url, control, "PUT", "/" + FLAG, {"enabled": enabled})
-        demo.expect(status == 200, f"set {FLAG}={enabled} {status}")
+        return _flags(url, control, "PUT", "/" + FLAG, {"enabled": enabled})[0]
 
+    if before:
+        return _visit_with_code(demo, owner, salon, service)
+    status = switch(True)
+    if status == 403:
+        return {"skipped": FLAG + " is off and the DEV Control test account may not switch flags"}
+    demo.expect(status == 200, f"set {FLAG}=True {status}")
     try:
-        switch(True)
         return _visit_with_code(demo, owner, salon, service)
     finally:
-        switch(before)
+        status = switch(False)
+        demo.expect(status == 200, f"set {FLAG}=False {status}")
 
 
 def _live(demo, owner, promo):
