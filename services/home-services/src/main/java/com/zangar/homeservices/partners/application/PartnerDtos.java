@@ -40,8 +40,13 @@ public final class PartnerDtos {
      * Control-published reviews on those completed jobs and their rounded average (null without any published review).
      */
     public record TeamEmployee(UUID id, long completed, BigDecimal rating, long published) {}
-    public record TeamStatsView(int activeEmployees, long completedOrders, long revenueTenge, BigDecimal ratingAvg,
-                                List<Long> dailyCompleted, List<TeamEmployee> employees, int busy, int free, int inactive) {}
+    public record TeamStatsView(int activeEmployees, long completedOrders, Long revenueTenge, BigDecimal ratingAvg,
+                                List<Long> dailyCompleted, List<TeamEmployee> employees, int busy, int free, int inactive) {
+        /** For a role without FINANCE_READ: the counters without the money. */
+        public TeamStatsView withoutRevenue() {
+            return new TeamStatsView(activeEmployees, completedOrders, null, ratingAvg, dailyCompleted, employees, busy, free, inactive);
+        }
+    }
 
     public record SpecialistStatsView(UUID specialistId, long completedOrders, long activeOrders,
                                       long publishedReviews, java.math.BigDecimal ratingAvg) {}

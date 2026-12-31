@@ -8410,7 +8410,7 @@ components:
         completed: {type: integer, format: int64}
         cancelled: {type: integer, format: int64}
         declined: {type: integer, format: int64}
-        revenueTenge: {type: integer, format: int64, description: Sum of the price snapshots of requests created in the period that are completed}
+        revenueTenge: {type: [integer, 'null'], format: int64, description: 'Sum of the price snapshots of requests created in the period that are completed; null for a role without FINANCE_READ'}
         daily:
           type: array
           items:
@@ -8633,7 +8633,7 @@ components:
       properties:
         activeEmployees: {type: integer}
         completedOrders: {type: integer, format: int64}
-        revenueTenge: {type: integer, format: int64}
+        revenueTenge: {type: [integer, 'null'], format: int64, description: Null for a role without FINANCE_READ}
         ratingAvg: {type: [number, 'null'], description: Published review mean rounded to one decimal or null if none}
         dailyCompleted:
           type: array

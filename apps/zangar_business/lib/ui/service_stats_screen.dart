@@ -182,7 +182,7 @@ class _ServiceStatsScreenState extends State<ServiceStatsScreen> with LiveReload
               children: [
                 _tile(Icons.event_available_outlined, s['svcOrdersTile'], num(d?.orders), const Key('svc-stats-orders')),
                 const SizedBox(width: ZSpace.sm),
-                _tile(Icons.payments_outlined, s['svcRevenue'], d == null ? null : formatPrice(d.revenueTenge), const Key('svc-stats-revenue')),
+                _tile(Icons.payments_outlined, s['svcRevenue'], d == null ? null : d.revenueTenge == null ? '—' : formatPrice(d.revenueTenge!), const Key('svc-stats-revenue')),
               ],
             ),
             const SizedBox(height: ZSpace.md),

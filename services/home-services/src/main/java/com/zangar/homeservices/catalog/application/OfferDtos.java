@@ -27,7 +27,12 @@ public final class OfferDtos {
     public record AnalyticsDay(String date, long views, long orders) {}
 
     public record ServiceAnalytics(UUID serviceId, int days, long views, long orders, long completed, long cancelled,
-                                   long declined, long revenueTenge, List<AnalyticsDay> daily) {}
+                                   long declined, Long revenueTenge, List<AnalyticsDay> daily) {
+        /** For a role without FINANCE_READ: the counters without the money. */
+        public ServiceAnalytics withoutRevenue() {
+            return new ServiceAnalytics(serviceId, days, views, orders, completed, cancelled, declined, null, daily);
+        }
+    }
 
     public record ModerationDecision(@NotBlank @Pattern(regexp = "^(approve|reject)$") String decision, @Size(max = 300) String reason) {}
 
