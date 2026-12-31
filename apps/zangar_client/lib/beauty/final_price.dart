@@ -14,42 +14,32 @@ class FinalPriceNotice extends StatelessWidget {
   const FinalPriceNotice({super.key, required this.visit});
   final Appointment visit;
 
+  /// Whether this notice is shown; the facts card then carries the sums next to it.
+  static bool shown(Appointment visit) =>
+      visit.finalPrice != null && (visit.finalPriceWaiting || (visit.finalPriceStatus == 'declined' && !Appointment.closed.contains(visit.status)));
+
   @override
   Widget build(BuildContext context) {
-    final proposed = visit.finalPrice;
     final waiting = visit.finalPriceWaiting;
-    final declined = visit.finalPriceStatus == 'declined' && !Appointment.closed.contains(visit.status);
-    if (proposed == null || !(waiting || declined)) return const SizedBox.shrink();
+    if (!shown(visit)) return const SizedBox.shrink();
     final s = Strings.of(context);
     final booked = formatPrice(visit.payable);
     return AccountTheme(builder: (context) {
       final z = ZV31.of(context);
-      Widget row(String label, String value, {bool total = false}) => Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Row(children: [
-              Expanded(child: Text(label, style: total ? ZV31Text.subtitle.copyWith(color: z.ink) : ZV31Text.body.copyWith(color: z.inkMuted))),
-              const SizedBox(width: 12),
-              Text(value, style: total ? ZV31Text.title.copyWith(color: z.ink) : ZV31Text.bodyStrong.copyWith(color: z.ink)),
-            ]),
-          );
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-        child: Card(
+      return Card(
           key: Key(waiting ? 'final-price-waiting' : 'final-price-declined'),
-          child: Padding(
+          child: Container(
+            width: double.infinity,
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ZV31StatusTag(s[waiting ? 'beFpTag' : 'beFpDeclinedTag'], tone: ZV31Tone.warning),
+              ZV31StatusTag(s[waiting ? 'beFpTag' : 'beFpDeclinedTag'], tone: ZV31Tone.warning, showIcon: false),
               const SizedBox(height: 10),
-              Semantics(header: true, child: Text(s[waiting ? 'beFpTitle' : 'beFpDeclinedTitle'], style: ZV31Text.title.copyWith(color: z.ink))),
+              Semantics(header: true, child: Text(s[waiting ? 'beFpTitle' : 'beFpDeclinedTitle'], style: ZV31Text.headline.copyWith(color: z.ink))),
               const SizedBox(height: 8),
               Text(s[waiting ? 'beFpBody' : 'beFpDeclinedBody'].replaceAll('{b}', booked), style: ZV31Text.body.copyWith(color: z.inkMuted)),
-              row(s['beFpBooked'], priceText(s, visit.payable, from: showsFrom(visit))),
-              row(s['beFpProposed'], formatPrice(proposed), total: true),
             ]),
           ),
-        ),
-      );
+        );
     });
   }
 }
@@ -89,7 +79,7 @@ class _FinalPriceAnswerState extends State<FinalPriceAnswer> {
     final s = Strings.of(context);
     return AccountTheme(
       builder: (_) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+        padding: EdgeInsets.zero,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           FilledButton(
             key: const Key('final-price-accept'),

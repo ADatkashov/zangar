@@ -8,7 +8,6 @@ import '../marketing/growth_api.dart';
 import '../ui/strings.dart';
 import 'beauty_store.dart';
 import 'beauty_text.dart';
-import 'beauty_ui.dart';
 
 /// Payment goes straight to the salon: the client chooses how, pays, and says so; the salon confirms.
 class PaymentSection extends StatefulWidget {
@@ -100,29 +99,51 @@ class _PaymentSectionState extends State<PaymentSection> {
   Widget build(BuildContext context) {
     if (!_relevant) return const SizedBox.shrink();
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(37), 0, u(37), u(18)),
-      child: BeautyCard(
-        key: const Key('payment-section'),
-        child: SizedBox(
-          width: double.infinity,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s['bePayment'], style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink)),
-            Text(s['bePayHint'], style: zHomeText(size: u(25), color: c.hint, height: 1.3)),
-            SizedBox(height: u(14)),
-            ..._content(context),
-          ]),
+      key: const Key('payment-section'),
+      padding: const EdgeInsets.only(top: 4),
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Semantics(header: true, child: Text(s['bePayment'], style: ZV31Text.section.copyWith(color: z.ink))),
+          const SizedBox(height: 8),
+          ..._content(context),
+          const SizedBox(height: 8),
+          Text(s['bePayHint'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+        ]),
+      ),
+    );
+  }
+
+  /// V3.1 outlined pill; the chosen one is tinted.
+  Widget _method(BuildContext context, String key, String label, bool selected, VoidCallback? onTap) {
+    final z = ZV31.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: onTap != null,
+      child: OutlinedButton(
+        key: Key(key),
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          shape: const StadiumBorder(),
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          backgroundColor: selected ? z.primarySoft : null,
+          foregroundColor: selected ? z.onPrimarySoft : z.ink,
+          disabledForegroundColor: selected ? z.onPrimarySoft : z.disabledInk,
+          side: BorderSide(color: selected ? z.primary : z.controlBorder),
+          textStyle: ZV31Text.label,
         ),
+        child: Text(label),
       ),
     );
   }
 
   List<Widget> _content(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final p = _payment;
     if (p == null) {
       return [
@@ -132,22 +153,23 @@ class _PaymentSectionState extends State<PaymentSection> {
     final open = const {'not_selected', 'created', 'disputed'}.contains(p.status);
     final id = widget.item.visit.id;
     return [
-      Text(_state(s, p), key: Key('payment-${p.status}'), style: zHomeText(size: u(28), weight: FontWeight.w700, color: c.ink)),
-      if (p.rejectionReason != null && p.status == 'disputed') Text(p.rejectionReason!, style: zHomeText(size: u(26), color: c.hint)),
-      SizedBox(height: u(14)),
-      Wrap(spacing: u(14), runSpacing: u(14), children: [
+      Text(_state(s, p), key: Key('payment-${p.status}'), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+      if (p.rejectionReason != null && p.status == 'disputed') Text(p.rejectionReason!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, runSpacing: 4, children: [
         for (final m in PaymentSection.methods.entries)
-          if (open || p.method == m.key)
-            BeautyChip(
-              key: Key('pay-${m.key}'),
-              label: s[m.value],
-              selected: p.method == m.key,
-              onTap: !open || _busy ? null : () => _choose(id, m.key),
-            ),
+          if (open || p.method == m.key) _method(context, 'pay-${m.key}', s[m.value], p.method == m.key, !open || _busy ? null : () => _choose(id, m.key)),
       ]),
       if (open && p.method != null && widget.item.visit.status == 'completed') ...[
-        SizedBox(height: u(18)),
-        BeautyButton(key: const Key('payment-claim'), label: s['bePayClaim'], busy: _busy, onPressed: () => _run(() => widget.store.api.claimPayment(id))),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            key: const Key('payment-claim'),
+            onPressed: _busy ? null : () => _run(() => widget.store.api.claimPayment(id)),
+            child: Text(s['bePayClaim'], textAlign: TextAlign.center),
+          ),
+        ),
       ],
     ];
   }
