@@ -95,7 +95,7 @@ class OrderDynamicsPainter extends CustomPainter {
           color: controlViolet,
           fontSize: 13,
           fontWeight: FontWeight.w700,
-          fontFamily: 'Manrope',
+          fontFamily: 'Manrope', fontFamilyFallback: ['packages/zangar_design/Inter'],
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -169,7 +169,7 @@ class OrderStatusPainter extends CustomPainter {
           color: ink,
           fontSize: 21,
           fontWeight: FontWeight.w800,
-          fontFamily: 'Manrope',
+          fontFamily: 'Manrope', fontFamilyFallback: ['packages/zangar_design/Inter'],
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -178,7 +178,7 @@ class OrderStatusPainter extends CustomPainter {
     final labelPainter = TextPainter(
       text: TextSpan(
         text: totalLabel,
-        style: TextStyle(color: muted, fontSize: 11, fontFamily: 'Manrope'),
+        style: TextStyle(color: muted, fontSize: 11, fontFamily: 'Manrope', fontFamilyFallback: ['packages/zangar_design/Inter']),
       ),
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
