@@ -14,7 +14,12 @@
 | Единые данные | `../sample-data.md` |
 
 Контрольная точка: `bash docs/design-system/v3.1/qa-state/checkpoint.sh` из корня репозитория, затем коммит.
-Восстановление: скопировать `runner/*` в рабочую папку, распаковать `results/*.gz` в `results/`, заново выгрузить `data/` из Figma, запустить `go.sh`.
+Восстановление:
+
+1. Скопировать `runner/*` в рабочую папку, создать в ней `data/`, `logs/`, `results/`, распаковать `results/*.gz` в `results/`.
+2. Выгрузить `data/` из Figma (только чтение, `use_figma`, файл `7kPoFF8gwuCOJSOe2rkZzU`): `export.lza.figma.js` для Client, Business, Pro; `export.lza.control.figma.js` для Control. Параметры запусков — в шапке скриптов. `export.figma.js` и `export*.js` без `lza` — старый формат, `decode_all.py` их не читает.
+3. `python3 -I decode_all.py` из рабочей папки. Он берёт результаты выгрузки из `tool-results` сессии: перед запуском проверить в нём путь `D` и дату отсечки (сейчас `2026-12-31`, более старые выгрузки игнорируются).
+4. Запустить `sh go_all.sh` (очередь по всем приложениям; Control — после появления `logs/control_ready`, остановка — `logs/stop_all`). Скрипт ссылается на путь репозитория `/home/user/zangar`.
 
 ## Что не проверяется повторно
 

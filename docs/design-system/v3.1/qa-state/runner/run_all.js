@@ -71,8 +71,10 @@ const extra=slow?1500:0;
  const v=vars;
  // a state may need earlier states first (order status machine): satisfy the setter's own conditions, then click it
  const reach=async(k,val,seen)=>{if(String(v[k])===val)return true;const key=k+'='+val;if(seen.has(key)||seen.size>12)return false;const nx=new Set(seen).add(key);
-   const list=[...(setters[key]||[])].filter(e=>e.h.hid!=='clip'&&e.h.t==='c'&&chain(e.f,v)!==null).sort((a,b)=>simple(a)-simple(b));let tried=0;
-   for(const e of list){const x=e.h.a.map(parse).find(x=>x.a==='V:'+key);const need=x&&x.c&&x.c!=='else'?x.c.split('&').map(c=>c.match(/^EQU\((.+?),(.*)\)$/)).filter(Boolean):[];
+   const list=[...(setters[key]||[])].filter(e=>e.h.hid!=='clip'&&(e.h.t==='c'||e.h.t[0]==='t')&&chain(e.f,v)!==null).sort((a,b)=>simple(a)-simple(b));let tried=0;
+   // many states are set by an after-delay trigger on a frame: showing that frame sets the variable
+   for(const e of list.filter(e=>e.h.t[0]==='t').slice(0,3)){const o=await open(e.f,v,slow);if(o.err)continue;await sleep(600+extra);applyV(resolve(e.h,v),v);opened=true;if(String(v[k])===val)return true}
+   for(const e of list.filter(e=>e.h.t==='c')){const x=e.h.a.map(parse).find(x=>x.a==='V:'+key);const need=x&&x.c&&x.c!=='else'?x.c.split('&').map(c=>c.match(/^EQU\((.+?),(.*)\)$/)).filter(Boolean):[];
      let ok=true;for(const m of need)if(!await reach(m[1],m[2],nx)){ok=false;break}
      if(!ok||!visible(e.h,v)||!resolve(e.h,v).includes('V:'+key))continue;if(++tried>3)break;
      const o=await open(e.f,v,slow);if(o.err)continue;const p=point(e.f,e.h);if(!p)continue;const acts=resolve(e.h,v);const c=await click(e.f,e.h,p,slow);if(c.off)continue;await sleep(900+extra);applyV(acts,v);opened=true;return true}
