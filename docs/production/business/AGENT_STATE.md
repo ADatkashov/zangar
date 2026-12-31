@@ -20,6 +20,8 @@ Defects, in order:
 2. Home: estimate approval accepts a changed amount when the client sends no `revision` (needs the Client app owner).
 3. Home: VIEWER can see order revenue in team, service and offer statistics. ADR 015 lists finance as payouts,
    commission and requisites, and order prices are visible to every role, so this needs an owner decision.
+   `GET /business-onboarding` still returns the whole application to the person who filed it, even after their member
+   role is lowered or removed (with ZANGAR-SECURITY).
 4. Home: a restricted specialist can still be assigned; a deactivated specialist keeps the linked STAFF access.
 5. Beauty: no member roles and no member removal (with ZANGAR-BEAUTY and ZANGAR-SECURITY).
 6. Home: invite delivery is mock only and the `prod` profile refuses to start with it.
