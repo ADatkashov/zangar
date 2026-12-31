@@ -1223,14 +1223,20 @@ Owner approved the customer value propositions for [Beauty](docs/strategy/BUSINE
 
 Owner of this section: agent `ZANGAR-GROWTH` (Marketing, Growth & AI Automation); state: `docs/marketing/AGENT_STATE.md`.
 
-Wave 5 is merged (PR #1094, `9928446b`): business-funded promo codes in Home Services (V106) and Beauty (V25, ADR-025),
-separate Pro/Business marketing audiences (V111), 90-day lead retention (V116), provider adapters (V117-V118), deep link
-server part (V119), store text validation, Client marketing events, loyalty deferred (ADR-026).
+Merged: wave 5 (PR #1094, `9928446b`: business-funded promo codes, Pro/Business audiences, lead retention, provider adapters,
+deep link server part) and wave 6 (PR #1146, `5469c56e`: Control screens, deep link landing page and app handling, Beauty
+members in audiences).
 
-Wave 6 (next PR): Control screens for integrations, deep links, store export, AI settings, segments, campaigns and
-automation; deep link landing page, association files and Client/Business handling; Beauty members in the Pro/Business
-audiences. No migration. Status per area: `docs/marketing/MARKETING_IMPLEMENTATION_MATRIX.md`. Nothing is DEV verified.
+DEV (2026-12-31): Home Services is on `5469c56e`, schema V120. Rehearsal run 52975024016, restore point branch
+`restore-point-pre-v106-2026-12-31`, migrate run 52977977210, deploy run 52978261883. Health is 200, marketing endpoints refuse
+anonymous calls, deep link association files are 404 until signing data is configured. Beauty DEV (V26, includes promo codes
+V25) was migrated and deployed by the Beauty session. Smoke run 52978879716 failed because the script uploaded bytes that
+are no longer a readable image; fixed in the script, rerun after merge.
 
-Next: DEV deploy and verification (coordinate with the Beauty and database sessions, restore point first; no Beauty PROD);
-alerts; design comparison for the new screens; Beauty promo administration in Control; referral invitations.
+Not verified: signed-in marketing flows (promo application, consent, audiences, campaigns) on DEV and on a device; the flags
+for them are off.
+
+Next: rerun Home Services DEV smoke; DEV scenario for promo codes; alerts; design comparison for the new screens; Beauty
+promo administration in Control; referral invitations. The Neon DEV project has 10 of 10 branches: the owner decides which
+old ones to delete before the next rehearsal.
 External: provider accounts, deep link domain and signing data, legal review.
