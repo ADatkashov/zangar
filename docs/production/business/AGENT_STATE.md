@@ -16,7 +16,7 @@ Branch `claude/kind-mayer-uor83j`, next PR - app defects from backlog item 7:
 - completed rows of the order history use dark-theme surfaces;
 - estimate and finance amounts are grouped like other prices.
 
-Local evidence: Business `flutter analyze` clean, 371 passed, 209 skipped (capture tests). Nothing DEV or device verified.
+Local evidence: Business `flutter analyze` clean, 372 passed, 209 skipped (capture tests). Nothing DEV or device verified.
 
 ## Audit backlog (2026-12-30, static reading; verify before fixing)
 

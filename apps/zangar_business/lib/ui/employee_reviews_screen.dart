@@ -35,6 +35,8 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
   bool _loading = true;
   /// Orders whose review could not be read: the list and the average then miss them.
   int _unread = 0;
+  /// Only the newest load may answer: an older failure must not mark fresh data incomplete.
+  int _generation = 0;
   String? _service;
 
   @override
@@ -50,10 +52,9 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    final generation = ++_generation;
+    // The last failure stays until a load succeeds, so a retry does not flash the empty state.
+    setState(() => _loading = true);
     try {
       final orders = await widget.api.list();
       final completed = orders.where((o) => o.status == OrderStatus.completed && o.specialistId == widget.specialist.id).toList();
@@ -68,8 +69,9 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
         }
       }));
       final rows = [for (final row in fetched) ?row]..sort((a, b) => b.review.createdAt.compareTo(a.review.createdAt));
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
+        _error = null;
         _rows = rows;
         _unread = unread;
         _loading = false;
@@ -77,7 +79,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
         if (_service != null && !services.contains(_service)) _service = null;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _error = e;
         _loading = false;
@@ -147,6 +149,9 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
     // A failed refresh or an unreadable order leaves the list incomplete: say so.
     final incomplete = _error != null || _unread > 0;
     if (all.isEmpty && incomplete) {
+      if (_error != null && isOfflineError(_error!)) {
+        return ZOfflineState(key: const Key('employee-reviews-offline'), title: s['offlineTitle'], message: s['offlineBody'], retryLabel: s['retry'], onRetry: _load);
+      }
       return ZErrorState(
         key: const Key('employee-reviews-error'),
         title: s['reviewsFailed'],

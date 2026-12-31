@@ -85,6 +85,8 @@ class _CompanyState extends State<CompanyFinance> with LiveReload<CompanyFinance
     });
   }
 
+  static String sum(dynamic amount) => amount is num ? formatPrice(amount.round()) : '—';
+
   Widget line(String label, dynamic amount) => Padding(
     padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
     child: Wrap(
@@ -93,7 +95,7 @@ class _CompanyState extends State<CompanyFinance> with LiveReload<CompanyFinance
       children: [
         Text(label),
         Text(
-          amount is num ? formatPrice(amount.round()) : '—',
+          sum(amount),
           style: Theme.of(context).textTheme.titleSmall,
         ),
       ],
@@ -209,10 +211,10 @@ class _CompanyState extends State<CompanyFinance> with LiveReload<CompanyFinance
                     Card(
                       child: ExpansionTile(
                         title: Text(
-                          '${o["orderNumber"] ?? o["orderId"]} · ${o["amountTenge"]} ₸',
+                          '${o["orderNumber"] ?? o["orderId"]} · ${sum(o["amountTenge"])}',
                         ),
                         subtitle: Text(
-                          '$payable · ${o["outstandingTenge"] ?? o["payableTenge"]} ₸',
+                          '$payable · ${sum(o["outstandingTenge"] ?? o["payableTenge"])}',
                         ),
                         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
                         childrenPadding: const EdgeInsets.all(ZSpace.md),

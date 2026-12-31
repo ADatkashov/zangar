@@ -4,6 +4,7 @@ import 'package:zangar_business/beauty/beauty_kit.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/ui/order_presentation.dart';
 import 'package:zangar_business/ui/reviews_screen.dart';
+import 'package:zangar_business/ui/strings.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'order_fixtures.dart';
@@ -46,5 +47,17 @@ void main() {
     await tester.tap(find.byKey(const Key('reviews-partial')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('reviews-partial')), findsNothing);
+  });
+  testWidgets('a retry after a failed refresh with no reviews never flashes the empty state', (tester) async {
+    final api = FakeApi([order(OrderStatus.completed)])..feedbackFailIds.add('o1');
+    await tester.pumpWidget(_app(ReviewsScreen(api: api)));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('reviews-error')), findsOneWidget);
+
+    await tester.tap(find.text(Strings('en')['retry']));
+    await tester.pump();
+    expect(find.byKey(const Key('reviews-empty')), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('reviews-error')), findsOneWidget);
   });
 }

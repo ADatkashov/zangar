@@ -40,6 +40,8 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
   bool _loading = true;
   /// Orders whose review could not be read: the list and the average then miss them.
   int _unread = 0;
+  /// Only the newest load may answer: an older failure must not mark fresh data incomplete.
+  int _generation = 0;
 
   late final _complaintsApi = reviewComplaintsOf(widget.api);
 
@@ -59,10 +61,9 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    final generation = ++_generation;
+    // The last failure stays until a load succeeds, so a retry does not flash the empty state.
+    setState(() => _loading = true);
     try {
       final orders = await widget.api.list();
       final completed = orders.where((o) => o.status == OrderStatus.completed).toList();
@@ -79,14 +80,15 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
       }));
       final rows = [for (final row in fetched) ?row]
         ..sort((a, b) => b.review.createdAt.compareTo(a.review.createdAt));
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
+        _error = null;
         _rows = rows;
         _unread = unread;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _error = e;
         _loading = false;
@@ -166,6 +168,9 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
     // A failed refresh or an unreadable order leaves the list incomplete: say so.
     final incomplete = _error != null || _unread > 0;
     if (rows.isEmpty && incomplete) {
+      if (_error != null && isOfflineError(_error!)) {
+        return ZOfflineState(key: const Key('reviews-offline'), title: s['offlineTitle'], message: s['offlineBody'], retryLabel: s['retry'], onRetry: _load);
+      }
       return ZErrorState(
         key: const Key('reviews-error'),
         title: s['reviewsFailed'],
