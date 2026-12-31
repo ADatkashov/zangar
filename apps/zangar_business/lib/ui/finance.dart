@@ -7,6 +7,7 @@ import 'payments_screen.dart';
 import 'strings.dart';
 import '../realtime/live_reload.dart';
 import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'price_format.dart';
 
 String _percent(int? bps) {
   if (bps == null) return '—';
@@ -92,7 +93,7 @@ class _CompanyState extends State<CompanyFinance> with LiveReload<CompanyFinance
       children: [
         Text(label),
         Text(
-          amount == null ? '—' : '$amount ₸',
+          amount is num ? formatPrice(amount.round()) : '—',
           style: Theme.of(context).textTheme.titleSmall,
         ),
       ],

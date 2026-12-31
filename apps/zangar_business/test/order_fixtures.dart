@@ -257,6 +257,8 @@ class FakeApi implements OrdersApi {
   OrderFeedback feedbackData = const OrderFeedback();
   final Map<String, OrderFeedback> feedbackById = {};
   Object? feedbackError;
+  /// Orders whose review read fails while the others answer.
+  final Set<String> feedbackFailIds = {};
   final calls = <String>[];
 
   int listCalls = 0;
@@ -347,6 +349,7 @@ class FakeApi implements OrdersApi {
   Future<OrderFeedback> feedback(String id) async {
     calls.add('feedback:$id');
     if (feedbackError != null) throw feedbackError!;
+    if (feedbackFailIds.contains(id)) throw const OrdersApiException(500, 'internal');
     return feedbackById[id] ?? feedbackData;
   }
 

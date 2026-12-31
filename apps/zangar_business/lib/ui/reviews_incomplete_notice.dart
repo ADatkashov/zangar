@@ -1,0 +1,25 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import 'strings.dart';
+
+/// Shown above reviews when some of them could not be read, so a partial average is not taken as the whole.
+class ReviewsIncompleteNotice extends StatelessWidget {
+  const ReviewsIncompleteNotice({super.key, required this.onRetry});
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = ZangarColors.of(context).muted;
+    return ZCard(
+      key: const Key('reviews-partial'),
+      onTap: onRetry,
+      child: Row(children: [
+        Icon(Icons.info_outline, color: muted),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(child: Text(Strings.of(context)['reviewsPartial'])),
+        Icon(Icons.refresh, color: muted),
+      ]),
+    );
+  }
+}

@@ -8,7 +8,7 @@ import '../orders/orders_api.dart';
 import 'biz_colors.dart';
 import 'decline_screen.dart';
 import 'order_screen.dart';
-import 'order_presentation.dart' show orderAddress, priceText;
+import 'order_presentation.dart' show orderAddress, priceText, DeadlineTicker;
 import 'order_map_actions.dart';
 import 'strings.dart';
 import '../realtime/live_reload.dart';
@@ -141,9 +141,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
     if (mounted) Navigator.pop(context, true);
   }
 
-  /// Countdown chip content (ref 17): mm:ss to the server deadline, computed at
-  /// build time like the queue label (the server auto-declines past it; no local
-  /// periodic timer — rebuilds/refreshes are the existing pattern).
+  /// Countdown chip content (ref 17): mm:ss to the server deadline (the server auto-declines past it).
   String _deadlineChipText(Strings s) {
     final deadline = _order.decisionDeadline!;
     final remaining = deadline.difference(CityTime.now());
@@ -191,7 +189,9 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
                 ]),
               ),
               if (_order.decisionDeadline != null)
-                Container(
+                DeadlineTicker(
+                  deadline: _order.decisionDeadline!,
+                  builder: (context) => Container(
                   key: const Key('incoming-deadline'),
                   padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.xs),
                   decoration: BoxDecoration(color: dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface, borderRadius: BorderRadius.circular(999)),
@@ -205,6 +205,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
                       ),
                     ),
                   ]),
+                ),
                 ),
             ]),
             const SizedBox(height: ZSpace.md),
