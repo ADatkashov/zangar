@@ -21,6 +21,8 @@ GRANT SELECT, INSERT, UPDATE ON support_request TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON partner_schedule TO :runtime_role;
 -- specialist_schedule likewise: per-specialist working hours replaced as a whole.
 GRANT SELECT, INSERT, UPDATE, DELETE ON specialist_schedule TO :runtime_role;
+-- specialist_time_off: a period is added or removed, never edited.
+GRANT SELECT, INSERT, DELETE ON specialist_time_off TO :runtime_role;
 -- booking_call_session: append-only call requests (no UPDATE/DELETE in the domain yet).
 GRANT SELECT, INSERT ON booking_call_session TO :runtime_role;
 -- Client Home: cities and banners are configuration (no runtime writes beyond banner image keys); favourites are really deleted by their owner.

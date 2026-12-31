@@ -54,6 +54,11 @@ public final class SpecialistDtos {
                                    @Size(max = 80) String specialtyEn,
                                    @Min(0) @Max(60) Integer experienceYears) {}
 
+    /** Whole days off (YYYY-MM-DD, Asia/Almaty), both ends included. */
+    public record TimeOffInput(@NotNull java.time.LocalDate startsOn, @NotNull java.time.LocalDate endsOn) {}
+
+    public record TimeOff(UUID id, java.time.LocalDate startsOn, java.time.LocalDate endsOn) {}
+
     /** One working day; times are HH:mm in Asia/Almaty. */
     public record ScheduleDay(@NotNull @Min(1) @Max(7) Integer weekday,
                               @NotBlank @Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d") String start,
