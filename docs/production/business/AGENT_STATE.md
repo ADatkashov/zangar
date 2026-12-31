@@ -19,9 +19,16 @@ section; existing search placeholder; fonts, colours and tab bar labels wait for
 tab screens - move this screen onto the shared theme once #1160 is in. Not checked: dark, KK and EN captures, DEV,
 a device.
 
-Branch `claude/kind-mayer-uor83j`, next PR: VIEWER no longer sees order revenue in team statistics and service
-analytics (`revenueTenge` is null without `FINANCE_READ`; two allowlisted contract changes, expiring 2027-01-31: an
-older Business build shows its load error on those screens for a VIEWER).
+#1168 (`6161e93`) - VIEWER no longer sees order revenue in team statistics and service analytics (two allowlisted
+contract changes, expiring 2027-01-31).
+
+Branch `claude/kind-mayer-uor83j`, next PR: new-order decision screen in the V3.1 layout (frame `127:141441`,
+BZ-V3-032), compared on the host capture harness (RU light). Kept differences: the title row opens the full order
+(route, history); urgent badge stays; theme and fonts wait for #1160. Not checked: dark, KK and EN captures, DEV,
+a device.
+
+Reported by ZANGAR-FLUTTER-DS from code reading (not checked on a device): the app does not pass `bundledFonts: true`
+and declares no fonts, so it likely shows the platform font. Fix in a later change.
 
 ## Audit backlog (2026-12-30, static reading; verify before fixing)
 
