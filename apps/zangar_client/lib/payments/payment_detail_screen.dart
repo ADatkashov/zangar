@@ -127,6 +127,10 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
           SizedBox(height: u(12)),
           PaymentText(paymentStatusLabel(s, p), key: const Key('payment-status'), size: 30, weight: FontWeight.w800, color: ZHomeColors.of(context).accent),
           SizedBox(height: u(12)),
+          if (p.discountTenge > 0) ...[
+            PaymentRow(s['payServiceCost'], formatPrice(p.amountTenge + p.discountTenge)),
+            PaymentRow(s['prDiscount'], '−${formatPrice(p.discountTenge)}', key: const Key('payment-discount')),
+          ],
           PaymentRow(s['payTotal'], formatPrice(p.amountTenge), strong: true),
           if (p.direct) PaymentRow(s['dpCommission'], formatPrice(p.commissionTenge)),
           if (p.method != null) PaymentRow(s['dpMethodRow'], paymentMethodLabel(s, p.method!)),

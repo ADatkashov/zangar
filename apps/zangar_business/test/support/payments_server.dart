@@ -14,6 +14,9 @@ class PaymentsServer {
   bool forbidden = false;
   int amount;
 
+  /// A company-funded promo discount already taken off [amount].
+  int discount = 0;
+
   /// The order-level amount when it differs from the payment's (an earlier attempt).
   int? orderAmount;
   String mode;
@@ -60,6 +63,9 @@ class PaymentsServer {
     'mode': mode,
     'orderId': 'o1',
     'amountTenge': orderAmount ?? amount,
+    'grossTenge': (orderAmount ?? amount) + discount,
+    'discountTenge': discount,
+    'promoCode': discount > 0 ? 'SALE10' : null,
     'payable': true,
     'canConfirm': canConfirm,
     'methods': enabled.toList(),

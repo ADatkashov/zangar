@@ -179,6 +179,14 @@ class _JobPaymentCardState extends State<JobPaymentCard> {
           ),
         ],
       ),
+      if (data.discountTenge > 0) ...[
+        const SizedBox(height: 4),
+        Text(
+          '${s['payDiscount']}${data.promoCode == null ? '' : ' ${data.promoCode}'}: −${ProKit.money(data.discountTenge)}',
+          key: const Key('payment-discount'),
+          style: muted,
+        ),
+      ],
       if (data.direct) ...[
         const SizedBox(height: ZSpace.sm),
         Text(s['payMethod'], style: muted),

@@ -11,7 +11,9 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import static com.zangar.homeservices.shared.Texts.blankToNull;
 
 /** The owning partner's maintenance of service content; another tenant's service or specialist is indistinguishable from a missing one. */
@@ -19,13 +21,16 @@ import static com.zangar.homeservices.shared.Texts.blankToNull;
 public class PartnerContentService {
     private final OfferContentRepository repo;
     private final CatalogImages images;
+    private final TransactionTemplate tx;
 
     private final PartnerAccess partners;
 
-    PartnerContentService(OfferContentRepository repo, CatalogImages images, PartnerAccess partners) {
+    PartnerContentService(OfferContentRepository repo, CatalogImages images, PartnerAccess partners,
+                          PlatformTransactionManager transactions) {
         this.partners = partners;
         this.repo = repo;
         this.images = images;
+        this.tx = new TransactionTemplate(transactions);
     }
 
     /** ADR 015: every content write, including the upload reservation, needs the same right as editing the offer. */
@@ -48,10 +53,14 @@ public class PartnerContentService {
         return images.prepare("catalog/services/" + id, spec);
     }
 
-    @Transactional
+    /** Every confirmation copies the image before the transaction and checks ownership again inside it. */
     public void confirmCover(String subject, UUID id, ImageSpec spec) {
         ownOffer(writerOf(subject), id);
-        repo.setCover(id, images.confirm("catalog/services/" + id, spec));
+        String key = images.confirm("catalog/services/" + id, spec);
+        tx.executeWithoutResult(status -> {
+            ownOffer(writerOf(subject), id);
+            repo.setCover(id, key);
+        });
     }
 
     public ImageUpload galleryUpload(String subject, UUID id, ImageSpec spec) {
@@ -70,11 +79,13 @@ public class PartnerContentService {
         if (repo.hideImage(id, imageId) == 0) throw new ApiException(HttpStatus.NOT_FOUND, "gallery_image_not_found", "Gallery image not found");
     }
 
-    @Transactional
     public void confirmImage(String subject, UUID id, ImageSpec spec) {
         ownOffer(writerOf(subject), id);
         String key = images.confirm("catalog/services/" + id + "/gallery", spec);
-        repo.addImage(id, key, spec.revision());
+        tx.executeWithoutResult(status -> {
+            ownOffer(writerOf(subject), id);
+            repo.addImage(id, key, spec.revision());
+        });
     }
 
     @Transactional
@@ -124,9 +135,12 @@ public class PartnerContentService {
         return images.prepare("catalog/specialists/" + id, spec);
     }
 
-    @Transactional
     public void confirmPhoto(String subject, UUID id, ImageSpec spec) {
         ownSpecialist(writerOf(subject), id);
-        repo.setSpecialistPhoto(id, images.confirm("catalog/specialists/" + id, spec));
+        String key = images.confirm("catalog/specialists/" + id, spec);
+        tx.executeWithoutResult(status -> {
+            ownSpecialist(writerOf(subject), id);
+            repo.setSpecialistPhoto(id, key);
+        });
     }
 }

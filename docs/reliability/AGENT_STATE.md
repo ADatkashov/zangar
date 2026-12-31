@@ -23,7 +23,7 @@
 | 8 | Latency, throughput, errors | TESTED | Гистограммы у четырёх сервисов |
 | 9 | SLI, SLO, error budget | TESTED | `slo.yml`, burn-rate алерты, `zangar-17`. SLA не объявлен (решение владельца) |
 | 10 | Health, readiness, liveness | TESTED | Liveness без БД. Render использует readiness: см. решения владельца |
-| 11 | Timeout, retry, breaker, bulkhead | TESTED | Исправления 2026-12-30 (ниже). Сетевые вызовы внутри транзакций остаются |
+| 11 | Timeout, retry, breaker, bulkhead | TESTED | Исправления 2026-12-30 (ниже); сетевые вызовы вынесены из транзакций (кроме фонового удаления аккаунта) |
 | 12 | Пулы соединений | CODE | Алерты `PoolPressure`, `ShardPoolExhausted`. Нет `lock_timeout`; у platform-core и feature-flags нет `statement_timeout` |
 | 13 | Synthetic и load | TESTED | Blackbox-пробы (целей по умолчанию нет), lab в `scripts/reliability`, `infrastructure/database-load` |
 | 14 | Capacity, performance budgets | CODE | API-бюджет в `quality-nightly`. Мобильных бюджетов и модели мощности нет |
@@ -63,9 +63,9 @@ Home и Beauty `gradlew test`, `sms-otp` tests, `zangar_identity`, `zangar_realt
 
 ## Открытые задачи
 
-1. **P1.** Сетевые вызовы (Keycloak Admin, S3) внутри `@Transactional` при пуле из 5 соединений. Исправлены приглашения
-   партнёров и специалистов и подтверждения фото заказа, отзыва, спора и обращения в поддержку. Остаются: фото работ (jobs),
-   аватар, изображения каталога, удаление аккаунта, Beauty gallery.
+1. Сетевые вызовы внутри `@Transactional`: приглашения и подтверждения загрузок в Home и Beauty исправлены. Удаление
+   аккаунта оставлено намеренно: блокировка заявки держится на время вызовов, чтобы отмена не прошла посередине; это
+   фоновая задача с одним соединением.
 - Для ZANGAR-DB (не воспроизведено): `ShardEntities` сопоставляет `orderphoto` таблице `booking_photo`, а фото заказа
   лежат в `order_photo`. На нескольких шардах view, confirm и delete перенесённого фото могут уйти на primary.
 2. **P2.** `lock_timeout`; `statement_timeout` для platform-core и feature-flags; executor'ы STOMP без границ очереди;
@@ -87,4 +87,6 @@ Home и Beauty `gradlew test`, `sms-otp` tests, `zangar_identity`, `zangar_realt
 
 - #1110 (смержен 2026-12-31, `5560f69`): исправления P1, алерты по error budget, synthetic-пробы.
 - #1117 (смержен 2026-12-31, `e2e237a`): Keycloak вызывается до транзакции принятия приглашения.
-- Следующий PR: копирование фото заказа, отзыва и поддержки вне транзакции; `gradlew test` Home — 741, 0 падений, 1 пропущен.
+- #1123 (смержен 2026-12-31, `2aece98`): фото заказа, отзыва, поддержки и спора копируются вне транзакции.
+- #1131 (смержен 2026-12-31, `03cfd5f`): аватар, фото работ и изображения каталога копируются вне транзакции.
+- Следующий PR: то же для Beauty; `gradlew test` Beauty — 215, 0 падений.

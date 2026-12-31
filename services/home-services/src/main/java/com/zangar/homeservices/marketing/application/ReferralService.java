@@ -15,6 +15,7 @@ import com.zangar.homeservices.marketing.application.ReferralModels.MyReferral;
 import com.zangar.homeservices.marketing.application.ReferralModels.Program;
 import com.zangar.homeservices.marketing.application.ReferralModels.ProgramInput;
 import com.zangar.homeservices.marketing.application.ReferralModels.ReferralView;
+import com.zangar.homeservices.marketing.domain.MarketingFeatures;
 import com.zangar.homeservices.marketing.domain.PromoEligibility;
 import com.zangar.homeservices.marketing.domain.PromoRejection;
 import com.zangar.homeservices.marketing.domain.ReferralRules;
@@ -56,12 +57,18 @@ public class ReferralService {
 
     @Transactional
     public MyReferral mine(String subject) {
-        flags.require(FLAG);
+        requireProgram();
         String code = repository.codeOf(subject).orElseGet(() -> createCode(subject));
         long attached = repository.attachedCount(subject);
         long rewarded = repository.rewardedCount(subject);
         boolean has = repository.isReferee(subject);
         return new MyReferral(code, attached, rewarded, program(), has);
+    }
+
+    /** Referral rewards are ZANGAR money, so the program exists only while ZANGAR may fund discounts. */
+    private void requireProgram() {
+        flags.require(FLAG);
+        flags.require(MarketingFeatures.PLATFORM_FUNDING);
     }
 
     private String createCode(String subject) {
@@ -82,7 +89,7 @@ public class ReferralService {
     /** Attaches the caller as referee of the code's owner. Only before the caller's first completed order, once, never to themselves. */
     @Transactional
     public void attach(String referee, String rawCode) {
-        flags.require(FLAG);
+        requireProgram();
         String code = rawCode == null ? "" : rawCode.trim().toUpperCase();
         String referrer = code.matches("[A-Z0-9]{8}") ? repository.ownerOf(code).orElse(null) : null;
         if (referrer == null) throw new PromoRejection("referral_not_found", "Referral code not found");
@@ -108,6 +115,7 @@ public class ReferralService {
         UUID refId = ref.get().id();
         String referrer = ref.get().referrer();
         if (!"ATTACHED".equals(ref.get().status())) return "already_" + ref.get().status().toLowerCase();
+        if (!flags.enabled(MarketingFeatures.PLATFORM_FUNDING)) return "funding_disabled";
         Program p = program();
         if (order.amountTenge() < p.minOrderTenge()) return "order_below_minimum";
         long completed = repository.completedOrders(order.consumer());

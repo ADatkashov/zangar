@@ -9,6 +9,7 @@ import '../ui/strings.dart';
 import 'appointment_actions.dart';
 import 'appointment_facts.dart';
 import 'appointment_feed.dart';
+import 'appointment_promo.dart';
 import 'beauty_status.dart';
 import 'beauty_store.dart';
 import 'beauty_text.dart';
@@ -157,6 +158,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
               Padding(padding: EdgeInsets.symmetric(horizontal: u(37)), child: Align(alignment: Alignment.centerLeft, child: BeautyStatus(status: item.visit.status))),
               SizedBox(height: u(20)),
               AppointmentFacts(item: item),
+              AppointmentPromo(store: widget.store, item: item, onChanged: _changed),
               PaymentSection(version: _version, store: widget.store, item: item, onChanged: _changed),
               AppointmentActions(store: widget.store, item: item, onChanged: _changed),
             ],

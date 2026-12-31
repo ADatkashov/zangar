@@ -63,6 +63,8 @@ class WriteRateLimitFilter extends OncePerRequestFilter {
 
     private static String callerKey(HttpServletRequest req) {
         java.security.Principal principal = req.getUserPrincipal();
+        // Anonymous deep link counting is limited per address, so it cannot use up the shared budget.
+        if (principal == null && req.getRequestURI().startsWith("/api/v1/links/")) return "ip:" + req.getRemoteAddr();
         return principal != null && principal.getName() != null ? "sub:" + principal.getName()
                 : tokenKey(req.getHeader("Authorization"));
     }

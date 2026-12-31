@@ -148,4 +148,4 @@ String initials(String name) =>
 /// A visit the salon has marked paid.
 bool isPaid(Appointment v) => v.status == 'completed' && v.paymentStatus == 'succeeded';
 
-int paidSum(Iterable<Appointment> visits) => visits.where(isPaid).fold(0, (sum, v) => sum + v.price);
+int paidSum(Iterable<Appointment> visits) => visits.where(isPaid).fold(0, (sum, v) => sum + v.payable);

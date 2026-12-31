@@ -155,3 +155,23 @@ BEGIN
   END LOOP;
 END
 $$;
+DO $$
+DECLARE
+  app name := current_setting('zangar.runtime_role');
+  target regclass;
+BEGIN
+  FOREACH target IN ARRAY ARRAY['beauty_promo_code'::regclass, 'beauty_promo_redemption'] LOOP
+    IF NOT has_table_privilege(app, target, 'SELECT,INSERT,UPDATE') OR
+       has_table_privilege(app, target, 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected runtime privileges on %', target;
+    END IF;
+  END LOOP;
+  FOREACH target IN ARRAY ARRAY['beauty_promo_ledger'::regclass, 'beauty_promo_failure'] LOOP
+    IF NOT has_table_privilege(app, target, 'SELECT,INSERT') OR
+       has_any_column_privilege(app, target, 'UPDATE') OR
+       has_table_privilege(app, target, 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected runtime privileges on %', target;
+    END IF;
+  END LOOP;
+END
+$$;

@@ -43,6 +43,7 @@ const disputesRu = <String, String>{
   'reviewsTitle': 'Отзывы клиентов',
   'reviewsEmptyTitle': 'Отзывов пока нет',
   'reviewsEmptyBody': 'Отзывы по завершённым заказам появятся здесь.',
+  'reviewsPartial': 'Часть отзывов не загрузилась: список и средняя оценка неполные.',
   'reviewsAverage': 'Средняя оценка',
   'reviewsFailed': 'Не удалось загрузить отзывы',
   'disputesTitle': 'Споры',
@@ -116,6 +117,7 @@ const disputesKk = <String, String>{
   'reviewsEmptyTitle': 'Пікірлер әлі жоқ',
   'reviewsEmptyBody':
       'Аяқталған тапсырыстар бойынша пікірлер осында пайда болады.',
+  'reviewsPartial': 'Пікірлердің бір бөлігі жүктелмеді: тізім мен орташа баға толық емес.',
   'reviewsAverage': 'Орташа баға',
   'reviewsFailed': 'Пікірлерді жүктеу мүмкін болмады',
   'disputesTitle': 'Даулар',
@@ -190,6 +192,7 @@ const disputesEn = <String, String>{
   'reviewsTitle': 'Customer reviews',
   'reviewsEmptyTitle': 'No reviews yet',
   'reviewsEmptyBody': 'Reviews for completed orders will appear here.',
+  'reviewsPartial': 'Some reviews did not load: the list and the average are incomplete.',
   'reviewsAverage': 'Average rating',
   'reviewsFailed': 'Could not load reviews',
   'disputesTitle': 'Disputes',

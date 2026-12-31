@@ -12,6 +12,7 @@ import 'ops_widgets.dart';
 import 'partner_card_screen.dart';
 import 'partner_form.dart';
 import 'partner_funnel_view.dart';
+import 'partner_retention_note.dart';
 import 'partner_stage.dart';
 
 /// Partner leads list and funnel. The whole tab needs `PARTNER_LEADS`.
@@ -51,6 +52,10 @@ class _PartnerViewState extends State<PartnerView> {
           OpsChips(prefix: 'lead-part', values: {'list': l['mo.lead.list'], 'funnel': l['mo.lead.funnel']}, selected: _part, onSelected: (v) => setState(() => _part = v)),
           FilledButton.icon(key: const Key('lead-create'), style: inlineButton, onPressed: _create, icon: const Icon(Icons.add), label: Text(l['mo.lead.create'])),
         ]),
+      ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+        child: PartnerRetentionNote(api: widget.api),
       ),
       Expanded(
         child: _part == 'funnel'

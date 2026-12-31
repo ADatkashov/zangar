@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["APPLE_TEAM_ID.CLIENT_APP_BUNDLE_ID"],
+        "components": [{"/": "/l/*"}]
+      }
+    ]
+  }
+}

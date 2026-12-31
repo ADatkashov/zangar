@@ -95,6 +95,7 @@ class CityMoveTest {
                 almaty);
         assertThat(first.update("UPDATE appointment_request a SET specialist_id = (SELECT s.id FROM specialist s "
                 + "WHERE s.partner_id = a.partner_id LIMIT 1) WHERE a.id = ?", appointment)).isOne();
+        applyPromo(moving, appointment);
         TablePlan plan = TablePlan.load(CLUSTER.owner, "beauty");
 
         // A writer that never asks a router: it commits against the old shard until the database itself refuses.
@@ -129,6 +130,9 @@ class CityMoveTest {
         assertThat(second.queryForObject("SELECT count(*) FROM appointment_request WHERE city_id <> ?",
                 Integer.class, almaty)).isZero();
         assertThat(second.queryForObject("SELECT count(*) FROM appointment_item", Integer.class)).isEqualTo(2);
+        assertThat(second.queryForObject("SELECT count(*) FROM beauty_promo_ledger l JOIN beauty_promo_redemption r "
+                + "ON r.id = l.redemption_id JOIN beauty_promo_code p ON p.id = r.promo_id WHERE l.city_id = ?",
+                Integer.class, almaty)).isOne();
 
         CLUSTER.export(Instant.now().plus(Duration.ofHours(1)));
         Thread.sleep(400);
@@ -160,6 +164,17 @@ class CityMoveTest {
         CLUSTER.export(Instant.now().plus(Duration.ofHours(1)));
         Thread.sleep(400);
         book(moving, "17:00").andExpect(status().isCreated());
+    }
+
+    /** A salon code on the visit, so that the move has to carry the promo tables with their parents. */
+    private void applyPromo(Offer offer, UUID appointment) throws Exception {
+        String biz = first.queryForObject("SELECT m.subject FROM partner_member m JOIN appointment_request a "
+                + "ON a.partner_id = m.partner_id WHERE a.id = ?", String.class, appointment);
+        ok(post("/api/v1/partner/promo-codes").with(as(biz, "business")),
+                "{\"code\":\"MOVE\",\"kind\":\"fixed\",\"value\":100,\"startsAt\":\"" + Instant.now().minusSeconds(60)
+                        + "\",\"endsAt\":\"" + Instant.now().plusSeconds(86400) + "\"}");
+        mvc.perform(put("/api/v1/consumer/appointments/" + appointment + "/promo").with(as(offer.consumer(), "consumer"))
+                .contentType("application/json").content("{\"code\":\"MOVE\"}")).andExpect(status().isOk());
     }
 
     private static int version(JdbcTemplate db, UUID appointment) {

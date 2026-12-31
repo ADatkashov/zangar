@@ -7,7 +7,8 @@ import java.util.UUID;
 
 /**
  * A salon's figures for a period. Visits are counted by visit date. {@code completedValueTenge} is the booked
- * price of completed visits, a minimum where the price is "from". {@code receivedTenge} is what the salon itself
+ * price of completed visits less the salon's own promo discounts, a minimum where the price is "from"; the per-service
+ * figures stay at list price. {@code receivedTenge} is what the salon itself
  * confirmed as paid in the period; ZANGAR moves no money and takes no commission. Unpaid means a completed visit
  * of the period without a confirmed payment. Clients appear only as counts.
  */

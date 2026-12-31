@@ -17,7 +17,7 @@ String appLanguage(String? chosen) {
 Map<String, String> pushChannelNames(String language) => _names[language] ?? _names['ru']!;
 
 const _names = {
-  'ru': {pushChannelId: 'ZANGAR', pushChannelOrders: 'Заказы', pushChannelReminders: 'Напоминания', pushChannelSupport: 'Поддержка'},
-  'kk': {pushChannelId: 'ZANGAR', pushChannelOrders: 'Тапсырыстар', pushChannelReminders: 'Еске салулар', pushChannelSupport: 'Қолдау'},
-  'en': {pushChannelId: 'ZANGAR', pushChannelOrders: 'Orders', pushChannelReminders: 'Reminders', pushChannelSupport: 'Support'},
+  'ru': {pushChannelId: 'ZANGAR', pushChannelOrders: 'Заказы', pushChannelReminders: 'Напоминания', pushChannelSupport: 'Поддержка', pushChannelMarketing: 'Акции и новости'},
+  'kk': {pushChannelId: 'ZANGAR', pushChannelOrders: 'Тапсырыстар', pushChannelReminders: 'Еске салулар', pushChannelSupport: 'Қолдау', pushChannelMarketing: 'Акциялар мен жаңалықтар'},
+  'en': {pushChannelId: 'ZANGAR', pushChannelOrders: 'Orders', pushChannelReminders: 'Reminders', pushChannelSupport: 'Support', pushChannelMarketing: 'Offers and news'},
 };

@@ -323,6 +323,42 @@ void main() {
     });
   }
 
+  testWidgets('a promo code is previewed at booking, applied to the visit and removable', (t) async {
+    final beauty = FakeBeauty()..promoEnabled = true;
+    await start(t, beauty);
+    await openBeauty(t);
+    await tapKey(t, 'salon-s1');
+    await reveal(t, 'salon-page', 'service-o1');
+    await tapKey(t, 'service-o1');
+    await reveal(t, 'salon-page', 'slot-16:00');
+    await tapKey(t, 'slot-16:00');
+    await tapKey(t, 'booking-book');
+
+    await reveal(t, 'booking-summary', 'promo-field');
+    await t.enterText(find.byKey(const Key('promo-field')), 'nope');
+    await tapKey(t, 'promo-apply');
+    expect(find.text('Промокод не найден'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('promo-field')), 'SPRING');
+    await tapKey(t, 'promo-apply');
+    expect(find.text('К оплате ${formatPrice(5000)}'), findsOneWidget);
+    expect(beauty.count('PUT', '/consumer/appointments/new/promo'), 0);
+
+    await tapKey(t, 'booking-confirm');
+    expect(beauty.count('PUT', '/consumer/appointments/new/promo'), 1);
+    await reveal(t, 'appointment-page', 'promo-remove');
+    await tapKey(t, 'promo-remove');
+    expect(beauty.count('DELETE', '/consumer/appointments/new/promo'), 1);
+    await reveal(t, 'appointment-page', 'promo-field');
+  });
+
+  testWidgets('with promo codes switched off there is no field', (t) async {
+    final beauty = FakeBeauty()..appointments = [appointment()];
+    await start(t, beauty);
+    await tapKey(t, 'tab-requests');
+    await tapKey(t, 'beauty-order-a1');
+    expect(find.byKey(const Key('promo-box')), findsNothing);
+  });
+
   testWidgets('a server that has the direction switched off hides it', (t) async {
     final beauty = FakeBeauty()..enabled = false;
     await start(t, beauty);

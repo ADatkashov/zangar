@@ -12,6 +12,9 @@ class BeautyApi {
 
   final BeautyTransport _t;
 
+  /// For the parts of the salon API kept in their own files.
+  BeautyTransport get transport => _t;
+
   // Salon.
   Future<Salon> salon() async => Salon.fromJson(await _t.object('GET', '/partner/me'));
 

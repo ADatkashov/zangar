@@ -31,7 +31,7 @@ public final class OrderDtos {
                             String imageUrl, String slot, String slotEnd, String street, String apartment, String priceType,
                             Integer priceFrom, String currency, Integer finalPrice, String createdAt, String completedAt,
                             String cancelledAt, String cancelReason, String masterName, ReviewBrief review, List<Stage> stages,
-                            String decisionDeadline, boolean autoDeclined, String paymentState, int unreadChatMessages) {}
+                            String decisionDeadline, boolean autoDeclined, String paymentState, int unreadChatMessages, int discountTenge) {}
 
     public record OrderCounts(int active, int completed, int cancelled) {}
 
