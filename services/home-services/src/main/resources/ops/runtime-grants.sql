@@ -170,6 +170,7 @@ GRANT SELECT, UPDATE ON mkt_automation_control TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_automation_run TO :runtime_role;
 -- Security & Trust (V96): events, timelines, rule versions and signals are append-only; incidents and fraud cases change state.
 GRANT SELECT, INSERT ON security_event, security_incident_event, risk_rule, risk_signal, fraud_case_event TO :runtime_role;
+GRANT SELECT, INSERT ON security_policy_version, security_policy_decision TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON security_incident, fraud_case TO :runtime_role;
 -- V124: signals and cases are removed only with the account they describe (the database checks it).
 GRANT DELETE ON risk_signal, fraud_case, fraud_case_event TO :runtime_role;

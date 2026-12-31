@@ -7,28 +7,26 @@
 
 Verify the state below against `main`, open PRs and CI before relying on it.
 
-## Merged (as of 2026-12-30)
+## Merged (as of 2026-12-31)
 
-#1035, #1050, #1067, #1075, #1078, #1085, #1095. None of it has been verified on DEV.
+#1035, #1050, #1067, #1075, #1078, #1085, #1095, #1103 (restrictions, verification center, data export, anti-fraud,
+V121-V124; `main-gate` green on `39ab2384`). None of the features is verified on DEV.
 
-## In review (PR #1103, draft)
+## In review
 
-Account restrictions and appeals (V121), trust and verification center (V122), data export and policy acceptance
-(V123). Built by ZANGAR-SECURITY-RESTRICT, -VERIFY, -PRIVACY, combined by -INTEGRATE; each block had an
-independent review (ZANGAR-SECURITY-REVIEW). Local checks on the combined tree: gradle 761 tests, 0 failed, 1
-skipped; unittest 465 OK; four quality gates exit 0; Control analyze and tests passed and
-`ops/ci-db-privileges.sh` passed before the last export-only commit. Not verified on DEV.
+Versioned security policies with second-operator approval and rollback (V131): Home Services API and the Control
+"Policies" tab. Records only.
 
-## Dependencies
+## Coordination
 
-- V121–V123 merge only after #1094 (V106–V119) and #1102 (V120): Flyway order.
-- `AccountDeletionService` is also changed by the database stream (ZANGAR-DB): keep additions small.
+ZANGAR-ORCHESTRATOR sets priority and merge order. The moderation center belongs to ZANGAR-CONTROL; restriction and
+anti-fraud rules and their API stay with ZANGAR-SECURITY, and contract changes are agreed before editing its screens.
+V131 merges after #1148 (V130).
 
 ## Not started
 
-Fraud rules (monitor-only by default), moderation center, versioned security policies, remaining Control sections
-of "Security & Trust", KYB provider beyond the manual one, photo sealing in Beauty (owned by the Beauty backend
-agent), DEV verification, the final 20-point report.
+Remaining Control sections of "Security & Trust", passkeys and step-up, KYC/KYB provider beyond the manual one, DEV
+verification.
 
 ## Owner decisions pending
 

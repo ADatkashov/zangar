@@ -1693,6 +1693,28 @@ tables:
       partition_key: none
       dependencies: [risk_rule]
       migration: move-to-platform
+    security_policy_decision:
+      domain: platform
+      module: com.zangar.homeservices.trust
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [security_policy_version]
+      migration: move-to-platform
+    security_policy_version:
+      domain: platform
+      module: com.zangar.homeservices.trust
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
     security_event:
       domain: platform
       module: com.zangar.homeservices.trust

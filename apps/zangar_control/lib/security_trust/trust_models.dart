@@ -37,6 +37,7 @@ const trustEventTypes = [
   'fraud_case_opened',
   'fraud_case_decided',
   'risk_rule_changed',
+  'security_policy_changed',
 ];
 const incidentStatuses = ['OPEN', 'TRIAGED', 'CONTAINED', 'RESOLVED', 'CLOSED'];
 const incidentSeverities = ['P0', 'P1', 'P2', 'P3'];

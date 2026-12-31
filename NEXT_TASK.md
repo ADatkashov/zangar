@@ -1247,3 +1247,11 @@ Next: rerun Home Services DEV smoke; DEV scenario for promo codes; alerts; desig
 promo administration in Control; referral invitations. The Neon DEV project has 10 of 10 branches: the owner decides which
 old ones to delete before the next rehearsal.
 External: provider accounts, deep link domain and signing data, legal review.
+
+## ZANGAR-SECURITY: versioned security policies (V131, 2026-12-31)
+
+Control, Security & Trust, Policies: versions per policy, approval by another operator, restore of an earlier text,
+audit and security events. Records only: nothing enforces the texts and none is written. Home Services tests 832 (0
+failed, 1 skipped) and Control tests pass locally; not DEV verified. Merge after #1148 (V130). Note:
+`scripts/db_inventory.py` refuses to regenerate on `main` because `dependencies` of `run`, `review` (ai-tower) and
+`specialist_service` (beauty) are not sorted in `table-ownership.yaml`; generated here with a temporary sort.
