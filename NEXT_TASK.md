@@ -32,8 +32,9 @@ Next action: after #1093 merges and new APKs exist, rerun both walkers and read 
 and cities switches on top of `ZANGAR_GLOBAL_ENABLED` (all off; the channel alone sends only audit events); Home and
 Beauty keep pseudonymous ids of erasures (`global_erasure_log`, in the unreleased `V130`/`V40`) and replay them on
 request after a platform restore (platform-core README, "Restore"); `platform-core.yml` builds Home and Beauty and runs
-`scripts/global-channel-e2e.py`. Main up to #1112 is merged in. Local runs on the merged tree, synthetic data, no failures:
-Beauty 227, Home 754 (1 skipped), platform-core 64, global-data 26, db-routing 58, python 467 (6 skipped), scripts 58
+`scripts/global-channel-e2e.py`. Main up to #1110 and #1112 is merged in (Home keeps main's pooled
+`taskScheduler`; `SchedulingConfig` stays the only scheduling switch). Local runs on the merged tree, synthetic data, no failures:
+Beauty 227, Home 756 (1 skipped), platform-core 64, global-data 26, db-routing 58, python 469 (6 skipped), scripts 58
 (control and dev tests), e2e 13 steps including `pg_restore` with the replay (3 min
 16 s without builds); gitleaks and the quality, migration and API contract checks passed. Nothing on DEV or PROD; the
 workflow change has not run on GitHub. Merge after #1094 (unchanged). `docs/ci-cd/DEPENDENCY_GRAPH.md` was not
