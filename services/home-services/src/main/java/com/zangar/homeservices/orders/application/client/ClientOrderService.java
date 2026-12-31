@@ -124,8 +124,7 @@ public class ClientOrderService {
     }
 
     private OrderCard card(Row r) {
-        Integer finalPrice = r.approvedCount() > 0 ? Integer.valueOf(r.approvedTotal())
-                : "fixed".equals(r.priceType()) ? r.priceFrom() : null;
+        Integer finalPrice = r.agreedAmount();
         boolean completed = "completed".equals(r.status());
         boolean cancelled = OrdersRepository.CANCELLED.contains(r.status());
         OffsetDateTime end = r.slot().plusMinutes(r.slotMinutes());

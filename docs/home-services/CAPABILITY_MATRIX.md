@@ -12,7 +12,7 @@ real-device or full cross-app acceptance has been done by this agent. Launch blo
 | Order lifecycle, confirm, assign, reassign | IMPLEMENTED | no specialist accept deadline, no-show handling or auto reassignment |
 | Weekly schedules, double booking | PARTIAL | no vacations, holidays or dated exceptions; Asia/Almaty only |
 | Partner onboarding, roles, isolation | PARTIAL | no branches; invite and role screens missing in Business |
-| Estimates and extra work | PARTIAL | extra replaces a fixed price; history of revisions is overwritten |
+| Estimates and extra work | PARTIAL | history of revisions is overwritten |
 | Direct Payment Mode | IMPLEMENTED | team revenue ignores direct payments |
 | Online payments | MOCK ONLY | no provider (owner) |
 | Reviews, moderation | PARTIAL | no company reply |
@@ -25,7 +25,7 @@ real-device or full cross-app acceptance has been done by this agent. Launch blo
 
 | ID | Priority | Defect |
 |---|---|---|
-| H-04 | P1 | Approved extra work replaces a fixed price instead of adding to it (`OrderMoneyRepository`) |
+| H-04 | P1 | Fixed: approved extra work is added to a fixed price (`shared/OrderAmount`) |
 | H-05 | P1 | A non-fixed order completed without an estimate can never be paid (owner decision) |
 | H-06 | P1 | The client can approve a revised price it has not seen: `revision` is optional and the app does not send it |
 | QA-0021 | P1 | Database connection held during object storage calls |

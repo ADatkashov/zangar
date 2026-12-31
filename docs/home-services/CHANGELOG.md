@@ -1,5 +1,10 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2026-12-31, order amount
+- Approved extra work is added to a fixed price instead of replacing it; an approved estimate still replaces the listed
+  price. Payments, order history, promo codes and analytics now read one definition (`shared/OrderAmount`).
+- Unchanged: a service without a fixed price and only extra work approved is charged the extra work alone (H-05).
+
 ## 2026-12-30, batch 2: photo confirmation
 - Photo confirmation outside database transactions (QA-0021) was done in parallel by ZANGAR-SRE (#1123, #1131); those
   implementations are kept.

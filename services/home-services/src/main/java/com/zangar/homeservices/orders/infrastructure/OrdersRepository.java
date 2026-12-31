@@ -1,5 +1,6 @@
 package com.zangar.homeservices.orders.infrastructure;
 
+import com.zangar.homeservices.shared.OrderAmount;
 import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.orders.application.OrderDtos.*;
 import java.math.BigDecimal;
@@ -34,8 +35,8 @@ public class OrdersRepository {
 
     /** Raw row of an order: everything a card needs plus what the detail adds. Presentation (image URLs, names) is done by the service. */
     public record Row(UUID id, String orderNumber, String status, UUID offerId, String title, String category, String imageKey, OffsetDateTime slot,
-               int slotMinutes, String street, String apartment, String priceType, Integer priceFrom, String currency, int approvedTotal,
-               int approvedCount, OffsetDateTime createdAt, OffsetDateTime completedAt, OffsetDateTime cancelledAt, String cancelReason,
+               int slotMinutes, String street, String apartment, String priceType, Integer priceFrom, String currency, Integer agreedAmount,
+               OffsetDateTime createdAt, OffsetDateTime completedAt, OffsetDateTime cancelledAt, String cancelReason,
                int version, UUID specialistId, String specialistName, Integer reviewRating, Boolean reviewPublished, String note, boolean urgent,
                boolean materialsNeeded, String entrance, String floor, String addressComment, OffsetDateTime sortKey,
                OffsetDateTime decisionDeadline, boolean autoDeclined, String paymentState, int unreadChatMessages, int discountTenge) {}
@@ -47,8 +48,8 @@ public class OrdersRepository {
                        CASE WHEN :l = 'kk' THEN c.title_kk WHEN :l = 'en' THEN c.title_en ELSE c.title_ru END AS category,
                        coalesce((SELECT i.image_key FROM service_offer_image i WHERE i.offer_id = o.id AND i.available ORDER BY i.sort_order, i.id LIMIT 1), o.image_key) AS image_key,
                        b.slot_start, b.slot_minutes, b.street, b.apartment, b.price_type, b.price_from, b.currency,
-                       (SELECT coalesce(sum(e.amount_tenge), 0) FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved') AS approved_total,
-                       (SELECT count(*) FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved') AS approved_count,
+                       """ + OrderAmount.SQL + """
+                        AS agreed_amount,
                        b.created_at,
                        (SELECT max(ev.created_at) FROM booking_event ev WHERE ev.booking_id = b.id AND ev.action = 'complete' AND ev.to_status = 'completed') AS completed_at,
                        (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status IN ('cancelled', 'declined') ORDER BY ev.id DESC LIMIT 1) AS cancelled_at,
@@ -74,7 +75,7 @@ public class OrdersRepository {
         return new Row(rs.getObject("id", UUID.class), rs.getString("order_number"), rs.getString("status"), rs.getObject("offer_id", UUID.class),
                 rs.getString("title"), rs.getString("category"), rs.getString("image_key"), rs.getObject("slot_start", OffsetDateTime.class),
                 rs.getInt("slot_minutes"), rs.getString("street"), rs.getString("apartment"), rs.getString("price_type"),
-                (Integer) rs.getObject("price_from"), rs.getString("currency"), rs.getInt("approved_total"), rs.getInt("approved_count"),
+                (Integer) rs.getObject("price_from"), rs.getString("currency"), rs.getObject("agreed_amount") == null ? null : ((Number) rs.getObject("agreed_amount")).intValue(),
                 rs.getObject("created_at", OffsetDateTime.class), rs.getObject("completed_at", OffsetDateTime.class),
                 rs.getObject("cancelled_at", OffsetDateTime.class), rs.getString("cancel_reason"), rs.getInt("version"),
                 rs.getObject("specialist_id", UUID.class), rs.getString("specialist_name"), (Integer) rs.getObject("rating"),
