@@ -10,6 +10,7 @@ import 'notifications_screen.dart';
 import 'queue_filter_pill.dart';
 import 'queue_sections.dart';
 import 'strings.dart';
+import 'v31_domain_switch.dart';
 import 'v31_work_theme.dart';
 import '../realtime/live_reload.dart';
 
@@ -81,6 +82,8 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
         order.address.toLowerCase().contains(q) ||
         (order.specialistName?.toLowerCase().contains(q) ?? false);
   }
+
+  bool _isToday(Order order) => DateUtils.isSameDay(order.slot, CityTime.now());
 
   @override
   void initState() {
@@ -164,6 +167,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
               ]),
             ),
           ),
+          const V31DomainSwitch(padding: EdgeInsets.fromLTRB(20, 0, 20, ZSpace.sm)),
           Expanded(child: _body(s, ZV31.of(context))),
         ],
       ),
@@ -190,6 +194,17 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
           decoration: InputDecoration(
             hintText: s['ordersSearchHint'],
             prefixIcon: const Padding(padding: EdgeInsets.all(14), child: ZV31Icon(ZV31Glyph.search, size: 20)),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    key: const Key('orders-search-clear'),
+                    tooltip: s['ordersSearchClear'],
+                    icon: Icon(Icons.close, color: z.inkMuted),
+                    onPressed: () => setState(() {
+                      _search.clear();
+                      _query = '';
+                    }),
+                  ),
             filled: true,
             fillColor: z.surfaceAlt,
             enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -291,7 +306,15 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
               actionLabel: s['refresh'],
               onAction: _load,
             )
-          else
+          else if (_query.trim().isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, ZSpace.xs, 20, 0),
+              child: Text(s['ordersFound'].replaceAll('{n}', '${visible.length}'), key: const Key('orders-found'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            ),
+            // Search results are one plain list; each row carries its own day.
+            for (final order in visible)
+              QueueRow(order: order, today: _isToday(order), dated: true, onTap: () => _open(order)),
+          ] else
             for (final entry in queueEntries(s, visible))
               switch (entry) {
                 QueueHeading() => QueueSectionTitle(entry.title),

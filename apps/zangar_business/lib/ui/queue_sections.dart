@@ -67,10 +67,13 @@ class QueueSectionTitle extends StatelessWidget {
 
 /// Time, what and where, and one tag. The whole row opens the order, where it is decided and assigned.
 class QueueRow extends StatelessWidget {
-  const QueueRow({super.key, required this.order, required this.today, required this.onTap});
+  const QueueRow({super.key, required this.order, required this.today, required this.onTap, this.dated = false});
   final Order order;
   final bool today;
   final VoidCallback onTap;
+
+  /// No section names the day above the row, so the row does (unless it is today).
+  final bool dated;
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +84,7 @@ class QueueRow extends StatelessWidget {
     final grouped = order.status != OrderStatus.pending && order.isOpen;
     final price = priceText(s, order);
     final details = [
-      if (!grouped && !today) formatDay(s.lang, order.slot),
+      if ((dated || !grouped) && !today) formatDay(s.lang, order.slot),
       order.specialistName ?? orderAddress(s, order),
       price ?? (order.specialistName == null ? null : orderAddress(s, order)),
     ].nonNulls.join(' · ');
