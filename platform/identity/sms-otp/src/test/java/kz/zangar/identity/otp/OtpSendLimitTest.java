@@ -69,7 +69,7 @@ class OtpSendLimitTest {
 
     @Test void malformedElevationIsIgnored() {
         assertEquals(5, OtpConfig.from(Map.of("otp.elevated.phone.hour", "20", "otp.elevated.until", "soon"))
-                .phoneSendLimit(SYNTHETIC, "dev", Clock.systemUTC().millis()));
+                .phoneSendLimit(SYNTHETIC, "local", Clock.systemUTC().millis()));
         assertEquals(50, OtpConfig.from(Map.of("otp.elevated.phone.hour", "999")).elevatedSendsPerPhonePerHour());
     }
 }
