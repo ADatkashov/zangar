@@ -35,6 +35,15 @@ abstract class PlatformSettingsApi {
   Future<Map<String, dynamic>> clearWindow();
 
   Future<Map<String, dynamic>> integrityCheck();
+
+  Future<Map<String, dynamic>> orderPolicy();
+
+  /// [version] is the one read; the server refuses a stale write.
+  Future<Map<String, dynamic>> setOrderPolicy({
+    required int decisionWindowMinutes,
+    required int minLeadMinutes,
+    required int version,
+  });
 }
 
 class HttpPlatformSettingsApi implements PlatformSettingsApi {
@@ -130,4 +139,22 @@ class HttpPlatformSettingsApi implements PlatformSettingsApi {
   @override
   Future<Map<String, dynamic>> integrityCheck() =>
       _call('POST', '/maintenance/integrity-check');
+
+  @override
+  Future<Map<String, dynamic>> orderPolicy() => _call('GET', '/orders');
+
+  @override
+  Future<Map<String, dynamic>> setOrderPolicy({
+    required int decisionWindowMinutes,
+    required int minLeadMinutes,
+    required int version,
+  }) => _call(
+    'PUT',
+    '/orders',
+    body: {
+      'decisionWindowMinutes': decisionWindowMinutes,
+      'minLeadMinutes': minLeadMinutes,
+      'version': version,
+    },
+  );
 }
