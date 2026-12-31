@@ -25,7 +25,7 @@ Each stage is one small set of PRs per app; stages 2-5 can run in parallel per a
 | 4 | Pro | Today, assignment, job, estimate, finish, money, Orders tab, schedule, income, profile; add problem photos and stages/comment (API exists) | none required | collector and not-collector, location denied, 409 |
 | 5 | Business | Today, orders, accept/assign (two calls, keep failure state), schedule, team, members, services, money, settings; role-based hiding per matrix | company support (decision 1); optional atomic accept-assign, Today aggregate | tests for each role OWNER/MANAGER/STAFF/VIEWER |
 | 6 | Control | Today, queues, orders, moderation, catalog, finance, admin, security, marketing; permission-based visibility; sizes 768-1920, keyboard and focus | optional inbox counts, company context in support queue | permission gating tests per operator role |
-| 7 | Beauty | Client, Business, Pro, Control Beauty screens against DEV; stays disabled in Production | none expected | Production build shows no Beauty; flag off gives the closed states |
+| 7 | Beauty | Client, Business, Pro, Control Beauty screens against DEV; stays disabled in Production | Beauty promo contract and payment-confirmation statuses to add or confirm ([limitations.md](limitations.md)) | Production build shows no Beauty; flag off gives the closed states |
 | 8 | Final validation | Captures vs Figma, light/dark, RU/KK/EN, 320-412 and tablet, 200%, TalkBack/VoiceOver on devices, DEV E2E with the existing login workflow | none | matrix updated with evidence |
 
 Backend work follows contract first: OpenAPI change, migration, tests, then app; independent service releases.
