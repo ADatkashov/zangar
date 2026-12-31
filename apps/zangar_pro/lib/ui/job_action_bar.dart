@@ -3,9 +3,36 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'assigned_job_card.dart';
+import 'job_cancellation_card.dart';
 import 'strings.dart';
 import 'pro_palette.dart';
 import 'slide_action.dart';
+
+/// What sits at the foot of the job screen; nothing when there is nothing to do or say.
+Widget? jobBottomBar({
+  required Job job,
+  required bool busy,
+  required String? message,
+  required ValueChanged<JobAction> onAction,
+  required VoidCallback onDecline,
+  required ValueChanged<JobAction> onSlide,
+}) {
+  if (job.status == JobStatus.cancelled) return const JobBackToOrdersButton();
+  if (job.nextActions.isEmpty && message == null) return null;
+  return JobActionBar(
+    job: job,
+    busy: busy,
+    message: message,
+    onAction: onAction,
+    onDecline: onDecline,
+    onSlide: onSlide,
+  );
+}
+
+/// The slide with its two text actions is tall: with large text or a short screen it scrolls with the content.
+bool jobBarScrolls(BuildContext context, Job job) =>
+    job.status == JobStatus.accepted &&
+    (MediaQuery.textScalerOf(context).scale(10) > 13 || MediaQuery.sizeOf(context).height < 560);
 
 class JobActionBar extends StatelessWidget {
   const JobActionBar({

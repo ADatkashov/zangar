@@ -303,21 +303,15 @@ class _JobScreenState extends State<JobScreen> {
       _busy = true;
       _message = null;
     });
-    try {
-      final result = await widget.api.act(_job.id, action);
-      if (!mounted) return;
-      _applyActionResult(result, action);
-      setState(() => _busy = false);
-    } on JobsApiException catch (e) {
-      await _handleActionError(e);
-    } on Object {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _message = Strings.of(context)['actionFailed'];
-        });
-      }
-    }
+    final result = await widget.api.act(_job.id, action).then<Object?>((v) => v, onError: (Object e) => e);
+    if (!mounted) return;
+    if (result is JobsApiException) return _handleActionError(result);
+    final done = result is Job || result is JobHandedBack;
+    if (done) _applyActionResult(result!, action);
+    setState(() {
+      _busy = false;
+      if (!done) _message = Strings.of(context)['actionFailed'];
+    });
   }
 
   Future<void> _reportProblem() async {
@@ -399,17 +393,16 @@ class _JobScreenState extends State<JobScreen> {
     }
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final actions = _job.nextActions;
     final hasRejected = _estimates.any((e) => e.status == EstimateStatus.rejected);
-    final bar = _job.status == JobStatus.cancelled
-        ? const JobBackToOrdersButton()
-        : actions.isEmpty && _message == null
-        ? null
-        : JobActionBar(job: _job, busy: _busy, message: _message, onAction: _confirmThenRun, onDecline: _confirmDecline, onSlide: _send);
-    // The slide with its two text actions is tall: with large text or a short screen it scrolls with the content.
-    final barScrolls =
-        _job.status == JobStatus.accepted &&
-        (MediaQuery.textScalerOf(context).scale(10) > 13 || MediaQuery.sizeOf(context).height < 560);
+    final bar = jobBottomBar(
+      job: _job,
+      busy: _busy,
+      message: _message,
+      onAction: _confirmThenRun,
+      onDecline: _confirmDecline,
+      onSlide: _send,
+    );
+    final barScrolls = jobBarScrolls(context, _job);
     return Scaffold(
       appBar: proSubAppBar(context, _title(s), backKey: const Key('job-back')),
       body: ListView(
