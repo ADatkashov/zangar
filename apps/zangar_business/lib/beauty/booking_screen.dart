@@ -6,7 +6,9 @@ import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'booking_actions.dart';
 import 'booking_payment.dart';
+import 'booking_person.dart';
 import 'booking_progress.dart';
+import 'final_price.dart';
 
 /// One booking: summary, specialist, services, payment, review and the actions its status allows.
 class BookingScreen extends StatefulWidget {
@@ -19,21 +21,27 @@ class BookingScreen extends StatefulWidget {
 }
 
 class _Booking {
-  const _Booking(this.visit, this.payment, this.review);
+  const _Booking(this.visit, this.payment, this.review, {required this.finalPrices});
   final Appointment visit;
   final Payment? payment;
   final SalonReview? review;
+
+  /// False when the server does not send the final-amount fields: the step is then not offered.
+  final bool finalPrices;
 }
 
 class _BookingScreenState extends State<BookingScreen> {
   int _revision = 0;
 
   Future<_Booking> _load() async {
-    final visit = await widget.api.appointment(widget.id);
+    // Read as sent: the model cannot tell an empty final amount from a server without it.
+    final sent = await widget.api.transport.object('GET', '/partner/appointments/${widget.id}');
+    final visit = Appointment.fromJson(sent);
     return _Booking(
       visit,
       visit.status == 'completed' ? await widget.api.payment(visit.id) : null,
       visit.reviewed ? await widget.api.appointmentReview(visit.id) : null,
+      finalPrices: sent.containsKey('finalPriceStatus'),
     );
   }
 
@@ -77,7 +85,8 @@ class _BookingScreenState extends State<BookingScreen> {
           const Divider(height: ZSpace.lg),
           Row(children: [
             Expanded(child: Text(s['price'], style: t.bodyMedium?.copyWith(color: muted))),
-            Text(visitPrice(s, v.priceFrom, v.price), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            Text(visitPrice(s, v.priceFrom && v.agreedPrice == null, v.agreedPrice ?? v.price),
+                key: const Key('booking-price'), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           ]),
           if (v.discount > 0) ...[
             const SizedBox(height: ZSpace.sm),
@@ -92,7 +101,7 @@ class _BookingScreenState extends State<BookingScreen> {
             ]),
           ],
           const Divider(height: ZSpace.lg),
-          _Person(v),
+          BookingPerson(v),
         ]),
       ),
       BizRows(children: [
@@ -105,6 +114,7 @@ class _BookingScreenState extends State<BookingScreen> {
           ),
       ]),
       if (v.cancelReason != null) BizNote('${s['clientReason']}: ${v.cancelReason}'),
+      if (data.finalPrices && hasFinalPrice(v)) FinalPriceCard(api: widget.api, visit: v, changed: _changed),
       if (data.payment != null) BookingPayment(api: widget.api, visit: v, payment: data.payment!, changed: _changed),
       if (data.review != null)
         BizRows(children: [
@@ -117,42 +127,6 @@ class _BookingScreenState extends State<BookingScreen> {
       if (v.status == 'pending') BizNote(s['confirmAssigns']),
       BookingActions(api: widget.api, visit: v, changed: _changed),
       if (bookingSteps.contains(v.status)) ...[SectionTitle(s['progress']), BookingProgress(v.status)],
-    ]);
-  }
-}
-
-/// Who the visit is for, when the server says, and who does it.
-class _Person extends StatelessWidget {
-  const _Person(this.visit);
-  final Appointment visit;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = BeautyStrings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final client = visit.clientName;
-    final master = visit.specialistName ?? s['noMaster'];
-    final muted = t.bodySmall?.copyWith(color: z.muted);
-    return Row(children: [
-      CircleAvatar(
-        backgroundColor: z.primaryContainer,
-        foregroundColor: z.primary,
-        child: Text((client ?? visit.specialistName ?? '?').characters.first),
-      ),
-      const SizedBox(width: 12),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(client ?? master, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-          Text(
-              client != null
-                  ? '${s['client']} · $master'
-                  : (visit.specialistId == null ? s['anyMaster'] : s['master']),
-              style: muted),
-          if (visit.clientPhoneMasked != null) Text(visit.clientPhoneMasked!, style: muted),
-          if (visit.clientContactSource == 'salon') Text(s['unverified'], key: const Key('client-unverified'), style: muted),
-        ]),
-      ),
     ]);
   }
 }

@@ -54,6 +54,15 @@ void main() {
     'bookings': (shell, ['beauty-tab-bookings']),
     'booking-new': ((f) => BookingScreen(api: f.api, id: '1'), []),
     'booking-payment': ((f) => BookingScreen(api: f.api, id: '4'), []),
+    for (final (name, status, amounts) in [
+      ('open', 'in_progress', FakeBeauty.amounts()),
+      ('wait', 'in_progress', FakeBeauty.amounts(proposed: 12000, status: 'proposed')),
+      ('accepted', 'in_progress', FakeBeauty.amounts(proposed: 12000, status: 'accepted', agreed: 12000)),
+      ('declined', 'in_progress', FakeBeauty.amounts(proposed: 14000, status: 'declined', agreed: 12000)),
+      ('done', 'completed', FakeBeauty.amounts(proposed: 12000, status: 'proposed')),
+    ])
+      'final-price-$name': ((f) => BookingScreen(api: (f..appointmentStatus = status..finalPrice = amounts).api, id: '1'), []),
+    'final-price-input': ((f) => BookingScreen(api: (f..appointmentStatus = 'in_progress'..finalPrice = FakeBeauty.amounts()).api, id: '1'), ['final-price-edit']),
     'assign-sheet': ((f) => BookingScreen(api: f.api, id: '1'), ['act-master']),
     'cancel-dialog': ((f) => BookingScreen(api: (f..appointmentStatus = 'confirmed').api, id: '1'), ['act-cancel']),
     'reschedule': ((f) => BookingScreen(api: (f..appointmentStatus = 'confirmed').api, id: '1'), ['act-reschedule', 'slot-16:00']),

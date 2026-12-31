@@ -57,6 +57,9 @@ const beautyStringsMore = <String, List<String>>{
   'n_decline': ['Мастер отклонил запись', 'Шебер жазбадан бас тартты', 'The specialist declined'],
   'n_start': ['Услуга начата', 'Қызмет басталды', 'Service started'],
   'n_complete': ['Услуга завершена', 'Қызмет аяқталды', 'Service completed'],
+  'n_price_accept': ['Клиент подтвердил сумму', 'Клиент соманы растады', 'The client accepted the amount'],
+  'n_price_decline': ['Клиент не согласен с суммой', 'Клиент сомамен келіспеді', 'The client declined the amount'],
+  'n_price_propose': ['Сумма отправлена клиенту', 'Сома клиентке жіберілді', 'Amount sent to the client'],
   'n_other': ['Изменение записи', 'Жазба өзгерді', 'Booking updated'],
   'pushTitle': ['Push-уведомления салона', 'Салонның push-хабарламалары', 'Salon push notifications'],
   'pushEnable': ['Включить на этом телефоне', 'Осы телефонда қосу', 'Turn on on this phone'],
@@ -212,4 +215,61 @@ const beautyStringsPromo = <String, List<String>>{
   'e_promo_code_exists': ['Такой код у салона уже есть.', 'Салонда мұндай код бар.', 'The salon already has this code.'],
   'e_invalid_promo': ['Проверьте код, размер скидки и ограничения.', 'Кодты, жеңілдік мөлшерін және шектеулерді тексеріңіз.', 'Check the code, discount and limits.'],
   'e_invalid_period': ['Проверьте даты действия.', 'Жарамдылық күндерін тексеріңіз.', 'Check the dates.'],
+};
+
+/// The final amount of a "from" price; `{amount}` is replaced with money.
+const beautyStringsFinalPrice = <String, List<String>>{
+  'finalPrice': ['Итоговая сумма', 'Қорытынды сома', 'Final amount'],
+  'fpField': ['Итоговая сумма, ₸', 'Қорытынды сома, ₸', 'Final amount, ₸'],
+  'fpSet': ['Указать итоговую сумму', 'Қорытынды соманы көрсету', 'Set the final amount'],
+  'fpChange': ['Изменить сумму', 'Соманы өзгерту', 'Change the amount'],
+  'fpSend': ['Отправить клиенту', 'Клиентке жіберу', 'Send to the client'],
+  'fpSent': ['Предложенная сумма', 'Ұсынылған сома', 'Proposed amount'],
+  'fpAgreed': ['Согласованная сумма', 'Келісілген сома', 'Agreed amount'],
+  'fpMinimum': [
+    'Не меньше {amount} — цены «от» из записи',
+    '{amount} сомасынан кем емес — жазбадағы «бастап» бағасы',
+    'At least {amount}, the "from" price of the booking'
+  ],
+  'fpConsent': [
+    'Увеличение действует только с согласия клиента: получите его до начала этих работ. Без согласия действует {amount}.',
+    'Қымбаттау тек клиент келісімімен күшіне енеді: келісімді сол жұмысты бастамай тұрып алыңыз. Келісімсіз {amount} қолданылады.',
+    'An increase needs the client\'s consent before that work starts. Without it {amount} applies.'
+  ],
+  'fp_waiting': ['Ждём ответа клиента', 'Клиенттің жауабы күтілуде', 'Waiting for the client'],
+  'fp_accepted': ['Клиент подтвердил', 'Клиент растады', 'The client accepted'],
+  'fp_declined': ['Клиент не согласен', 'Клиент келіспеді', 'The client declined'],
+  'fp_lapsed': ['Клиент не ответил', 'Клиент жауап бермеді', 'The client did not answer'],
+  'fpNote_none': [
+    'Если стоимость выше цены «от», отправьте сумму клиенту до начала дополнительных работ. Без согласия действует {amount}.',
+    'Құны «бастап» бағасынан жоғары болса, қосымша жұмысты бастамай тұрып соманы клиентке жіберіңіз. Келісімсіз {amount} қолданылады.',
+    'If the visit costs more than the "from" price, send the amount before the extra work starts. Without consent {amount} applies.'
+  ],
+  'fpNote_waiting': [
+    'Пока клиент не согласился, действует {amount}. Завершить визит можно без ответа.',
+    'Клиент келіскенше {amount} қолданылады. Қабылдауды жауапсыз да аяқтауға болады.',
+    'Until the client agrees {amount} applies. You can complete the visit without an answer.'
+  ],
+  'fpNote_accepted': [
+    'Клиент согласен: действует {amount}.',
+    'Клиент келісті: {amount} қолданылады.',
+    'The client agreed: {amount} applies.'
+  ],
+  'fpNote_declined': [
+    'Действует {amount}. Не выполняйте работы сверх этой суммы без согласия клиента.',
+    '{amount} қолданылады. Клиент келісімінсіз бұл сомадан артық жұмыс істемеңіз.',
+    '{amount} applies. Do no work beyond it without the client\'s consent.'
+  ],
+  'fpNote_lapsed': [
+    'Визит завершён без ответа клиента: действует {amount}.',
+    'Қабылдау клиент жауабынсыз аяқталды: {amount} қолданылады.',
+    'The visit was completed without an answer: {amount} applies.'
+  ],
+  'fpNoteClosed': ['Действует {amount}.', '{amount} қолданылады.', '{amount} applies.'],
+  'e_final_price_too_low': [
+    'Сумма не может быть меньше цены из записи.',
+    'Сома жазбадағы бағадан кем болмауы керек.',
+    'The amount cannot be lower than the booked price.'
+  ],
+  'e_price_fixed': ['У этой записи фиксированная цена.', 'Бұл жазбаның бағасы тұрақты.', 'The price of this booking is fixed.'],
 };

@@ -26,6 +26,9 @@ class _SalonNotificationsScreenState extends State<SalonNotificationsScreen> {
     'accept': Icons.check,
     'start': Icons.play_arrow_outlined,
     'complete': Icons.check,
+    'price_propose': Icons.payments_outlined,
+    'price_accept': Icons.check,
+    'price_decline': Icons.close,
   };
 
   Future<void> _readAll() async {

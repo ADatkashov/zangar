@@ -27,6 +27,12 @@ class FakeBeauty {
   /// A salon promo code already applied to every visit.
   int discount = 0;
 
+  /// The final-amount fields of the first visit; null stands for a server that does not send them.
+  Map<String, Object?>? finalPrice;
+
+  static Map<String, Object?> amounts({int? proposed, String? status, int? agreed}) =>
+      {'finalPriceTenge': proposed, 'finalPriceStatus': status, 'agreedPriceTenge': agreed};
+
   late final api = BeautyApi(baseUrl: 'http://beauty', send: send);
 
   static String at(int days, int hour, [int minute = 0]) {
@@ -65,6 +71,7 @@ class FakeBeauty {
       : [
           {
             ...visit('1', appointmentStatus, 1, 11, 'Стрижка и укладка', 'Айгерим С.', 9000),
+            ...?finalPrice,
             if (withClient) ...{'clientName': 'Алия Т.', 'clientPhoneMasked': '+7 7** *** 12 34', 'clientContactSource': contactSource},
           },
           visit('2', 'confirmed', 1, 14, 'Маникюр с покрытием', 'Дана К.', 7000),
@@ -141,6 +148,11 @@ class FakeBeauty {
     if (path == '/partner/appointments') return appointments;
     if (path.endsWith('/payment') || path.endsWith('/payment/confirm') || path.endsWith('/payment/reject')) {
       return {'status': method == 'GET' ? paymentStatus : (path.endsWith('confirm') ? 'succeeded' : 'disputed'), 'method': 'transfer', 'amountTenge': 12000};
+    }
+    if (path.endsWith('/final-price')) {
+      final amount = (bodies['POST $path'] as Map)['amountTenge'] as int;
+      finalPrice = amounts(proposed: amount, status: 'proposed', agreed: finalPrice?['agreedPriceTenge'] as int?);
+      return {'status': 'created', 'method': null, 'amountTenge': 9000, 'finalPriceTenge': amount, 'finalPriceStatus': 'proposed'};
     }
     if (path.endsWith('/review')) {
       return {'rating': 5, 'comment': 'Очень понравилось', 'serviceTitle': 'Уход за лицом', 'published': true, 'createdAt': at(0, 9)};

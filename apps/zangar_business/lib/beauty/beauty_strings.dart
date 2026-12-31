@@ -23,6 +23,7 @@ class BeautyStrings {
     ...beautyStringsV2,
     ...beautyStringsBackend,
     ...beautyStringsPromo,
+    ...beautyStringsFinalPrice,
     'navHome': ['Главная', 'Басты', 'Home'],
     'navBookings': ['Записи', 'Жазбалар', 'Bookings'],
     'navTeam': ['Команда', 'Команда', 'Team'],
