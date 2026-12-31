@@ -10,10 +10,17 @@ env_dir=${ZANGAR_ENV_DIR:-/etc/zangar}
 dir=$env_dir/tls
 uid=${ZANGAR_PROXY_UID:-101} # the user of the unprivileged nginx image
 (($#)) || die "usage: tls-proxy.sh <service>..."
+# Pinned: this container holds the private key and sees all traffic.
+image=${ZANGAR_PROXY_IMAGE:-nginxinc/nginx-unprivileged:1.28-alpine@sha256:7377697a821c131a924a7105fafbe7414db4e9fcc77a6f08f776f33f141ec3f8}
 
 entry() { sed -n "s/^$1='\(.*\)'$/\1/p" "$env_dir/tls.env"; }
 cert=$(entry TLS_CERT_B64) key=$(entry TLS_KEY_B64)
 [[ -n $cert && -n $key ]] || die "tls.env needs TLS_CERT_B64 and TLS_KEY_B64 (tls-certificates.sh)"
+
+# A wrong pair must not replace a working one: this proxy is the host's only way in.
+public_of_cert=$(base64 -d <<<"$cert" | openssl x509 -pubkey -noout 2>/dev/null)
+public_of_key=$(base64 -d <<<"$key" | openssl pkey -pubout 2>/dev/null)
+[[ -n $public_of_cert && $public_of_cert == "$public_of_key" ]] || die "certificate and key do not match; nothing changed"
 
 mkdir -p "$dir"
 for pair in "cert.pem:$cert" "key.pem:$key"; do
@@ -46,7 +53,7 @@ chmod 0644 "$dir/nginx.conf"
   cat <<YAML
 services:
   proxy:
-    image: nginxinc/nginx-unprivileged:1.28-alpine
+    image: $image
     restart: unless-stopped
     volumes:
       - $dir/nginx.conf:/etc/nginx/nginx.conf:ro
@@ -63,4 +70,10 @@ services:
 YAML
   for port in "${ports[@]}"; do echo "      - \"$port:$port\""; done
 } >"$dir/compose.yaml"
+# Pull first, with retries: Docker Hub behind a shared NAT address can refuse for a while.
+for attempt in 1 2 3 4 5; do
+  docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image" >/dev/null && break
+  ((attempt < 5)) || die "cannot pull $image; the running proxy is unchanged"
+  sleep "${ZANGAR_RETRY_DELAY:-10}"
+done
 docker compose -p zangar-tls -f "$dir/compose.yaml" up -d --force-recreate

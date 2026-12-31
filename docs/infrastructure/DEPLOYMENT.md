@@ -20,12 +20,14 @@
    - для базы `keycloak` вместо Flyway: `CREATE SCHEMA keycloak; GRANT USAGE, CREATE ON SCHEMA keycloak TO
      keycloak_app;` (таблицы Keycloak создаёт сам; `KC_DB_SCHEMA` задан в `compose.identity.yaml`).
    Скрипты `*bootstrap*role.sql` на managed PostgreSQL не запускать: роли и их таймауты уже задаёт Terraform.
-7. На каждом узле (через bastion): `fetch-secrets.sh <service> <secret-id>`, `deploy.sh release <service> <image>`.
-8. A-записи `id.`, `flags.`, `home.`, `beauty.<domain>` на `public_address`.
-9. Smoke-тесты и проверки `docs/*/PRODUCTION_READINESS.md`.
-10. Когда всё здорово: `wait_for_services = true` — после этого обновление группы ждёт health checks новых узлов.
-
-Перед первым релизом нужен сертификат узлов (раздел «TLS до узлов»): без него проверки балансировщика не пройдут.
+7. Сертификат узлов (раздел «TLS до узлов», шаги 1–2). Узлы созданы раньше, чем секрет заполнен, поэтому сами прокси
+   не запустят: на каждом узле `sudo /opt/zangar/fetch-secrets.sh tls <id секрета zangar-<env>-tls>` и
+   `sudo /opt/zangar/tls-proxy.sh <сервисы узла>` (приложения: `home-services beauty feature-flags platform-core`;
+   identity: `identity`). Без этого проверки балансировщика не пройдут, а локальные проверки релиза этого не заметят.
+8. На каждом узле (через bastion): `fetch-secrets.sh <service> <secret-id>`, `deploy.sh release <service> <image>`.
+9. A-записи `id.`, `flags.`, `home.`, `beauty.<domain>` на `public_address`.
+10. Smoke-тесты и проверки `docs/*/PRODUCTION_READINESS.md`.
+11. Когда всё здорово: `wait_for_services = true` — после этого обновление группы ждёт health checks новых узлов.
 
 ## Релиз
 
@@ -61,10 +63,14 @@ TCP) слушает порт сервиса + 1000 и передаёт на са
 2. В секрет `zangar-<env>-tls` положить `TLS_CERT_B64` и `TLS_KEY_B64` (`base64 -w0 host.crt` и `host.key`), в
    `zangar-<env>-monitoring` — `TLS_CA_B64` из `ca.crt`. `host.key` после этого удалить.
 3. Замена сертификата: обновить секрет, затем на каждом узле повторить `fetch-secrets.sh tls <id>` и
-   `tls-proxy.sh <сервисы>` или заменить узлы. За сроком (397 дней) автоматически никто не следит.
+   `tls-proxy.sh <сервисы>`, строго по одному узлу и проверяя каждый (пересоздание прокси рвёт его соединения), или
+   заменить узлы. Несовпадающую пару сертификата и ключа скрипт не примет. За сроком (397 дней) автоматически никто не следит.
 
 Ограничение: по документации Yandex балансировщик не проверяет сертификаты узлов. TLS защищает от прослушивания, но
-не от подмены узла внутри VPC. Не проверено в настоящем облаке, включая проверки здоровья по TLS.
+не от подмены узла внутри VPC. Не проверено в настоящем облаке, включая проверки здоровья по TLS. Там же проверить, отвергнет ли балансировщик чужой
+сертификат, если задать ему CA (`validation_context.trusted_ca_bytes`). Ключ у узлов приложений и identity общий.
+Образ прокси тянется из Docker Hub (по digest, с повторами); перед PROD перенести в реестр РК и задать
+`ZANGAR_PROXY_IMAGE`.
 
 ## Мониторинг
 

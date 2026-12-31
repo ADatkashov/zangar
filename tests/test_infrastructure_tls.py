@@ -35,18 +35,34 @@ class TlsTest(unittest.TestCase):
         self.assertEqual(0o600, (out / "host.key").stat().st_mode & 0o777)
         self.assertNotEqual(0, self.run_script(DEPLOY / "tls-certificates.sh", out).returncode)
 
+    def certificate(self, name="pki"):
+        out = self.root / name
+        self.assertEqual(0, self.run_script(DEPLOY / "tls-certificates.sh", out).returncode)
+        return {part: base64.b64encode((out / part).read_bytes()).decode() for part in ("host.crt", "host.key")}
+
+    def write_env(self, cert, key):
+        (self.root / "tls.env").write_text(f"TLS_CERT_B64='{cert}'\nTLS_KEY_B64='{key}'\n")
+
     def test_the_proxy_listens_for_each_service_of_the_host(self):
-        encode = lambda text: base64.b64encode(text.encode()).decode()
-        (self.root / "tls.env").write_text(f"TLS_CERT_B64='{encode('CERT')}'\nTLS_KEY_B64='{encode('KEY')}'\n")
+        pair = self.certificate()
+        self.write_env(pair["host.crt"], pair["host.key"])
         result = self.run_script(DEPLOY / "tls-proxy.sh", "home-services", "beauty")
         self.assertEqual(0, result.returncode, result.stderr)
         config = (self.root / "tls/nginx.conf").read_text()
         self.assertIn("listen 9081 ssl; proxy_pass host.docker.internal:8081;", config)
         self.assertIn("listen 9082 ssl; proxy_pass host.docker.internal:8082;", config)
         self.assertIn('- "9082:9082"', (self.root / "tls/compose.yaml").read_text())
-        self.assertEqual("KEY", (self.root / "tls/key.pem").read_text())
+        self.assertEqual(base64.b64decode(pair["host.key"]), (self.root / "tls/key.pem").read_bytes())
         self.assertEqual(0o400, (self.root / "tls/key.pem").stat().st_mode & 0o777)
-        self.assertNotIn(encode("KEY"), (self.root / "docker.log").read_text())
+        self.assertNotIn(pair["host.key"], (self.root / "docker.log").read_text())
+        self.assertIn("@sha256:", (self.root / "tls/compose.yaml").read_text())
+
+    def test_a_mismatched_pair_changes_nothing(self):
+        first, second = self.certificate(), self.certificate("other")
+        self.write_env(first["host.crt"], second["host.key"])
+        self.assertNotEqual(0, self.run_script(DEPLOY / "tls-proxy.sh", "beauty").returncode)
+        self.assertFalse((self.root / "tls").exists())
+        self.assertFalse((self.root / "docker.log").exists())
 
     def test_without_a_certificate_nothing_starts(self):
         (self.root / "tls.env").write_text("TLS_CERT_B64=''\n")

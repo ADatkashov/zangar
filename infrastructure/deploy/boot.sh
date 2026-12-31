@@ -7,11 +7,12 @@ set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 env_dir=${ZANGAR_ENV_DIR:-/etc/zangar}
 failed=0
-services=()
+# The proxy goes first: it does not need the services, and a slow or failing one must not keep the others closed.
+services=() tls=() pairs=()
 for pair in "$@"; do
-  [[ ${pair%%=*} == tls ]] || services+=("${pair%%=*}")
+  if [[ ${pair%%=*} == tls ]]; then tls=("$pair"); else services+=("${pair%%=*}") pairs+=("$pair"); fi
 done
-for pair in "$@"; do
+for pair in "${tls[@]}" "${pairs[@]}"; do
   service=${pair%%=*}
   fetched=0
   for _ in 1 2 3 4 5; do
