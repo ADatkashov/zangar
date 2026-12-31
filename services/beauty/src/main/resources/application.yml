@@ -3,6 +3,11 @@ spring:
     name: ${SERVICE_NAME:beauty-service}
   lifecycle:
     timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:20s}
+  task:
+    scheduling:
+      pool:
+        # One thread would let a slow job (contact erasure, partitions) delay expiry and shard replication.
+        size: ${SCHEDULING_POOL_SIZE:2}
   datasource:
     url: ${DB_URL}
     username: ${DB_USER}

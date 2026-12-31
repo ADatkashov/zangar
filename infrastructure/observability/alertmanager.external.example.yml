@@ -19,3 +19,18 @@ receivers:
         auth_password_file: /run/secrets/smtp
         require_tls: true
         send_resolved: true
+# One fault, one notification: the cause silences its symptoms.
+inhibit_rules:
+  - source_matchers: ['alertname="TargetDown"']
+    target_matchers: ['alertname!="TargetDown"']
+    # Per instance: one unreachable target must not mute the alerts of the healthy ones. Alerts aggregated by job stay.
+    equal: [job, instance]
+  - source_matchers: ['alertname="ErrorBudgetFastBurn"']
+    target_matchers: ['alertname="ErrorBudgetSlowBurn"']
+    equal: [job]
+  - source_matchers: ['alertname="ShardUnreachable"']
+    target_matchers: ['alertname="ShardPoolExhausted"']
+    equal: [job, shard]
+  - source_matchers: ['alertname="RegistryExpired"']
+    target_matchers: ['alertname=~"RegistryExpiring|RegistryStale"']
+    equal: [job]

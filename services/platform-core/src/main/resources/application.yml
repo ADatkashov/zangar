@@ -49,6 +49,10 @@ zangar:
     audience: ${OIDC_AUDIENCE:zangar-api}
     jwk-set-uri: ${OIDC_JWK_SET_URI}
 management:
+  metrics:
+    distribution:
+      slo:
+        http.server.requests: 25ms,50ms,100ms,250ms,500ms,1s,2s,5s,10s,30s
   endpoints:
     web:
       exposure:
