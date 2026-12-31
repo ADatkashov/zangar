@@ -158,7 +158,6 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
 
   /// A tapped push that arrived while signed out is opened right after sign-in (the original action).
   PushMessage? _pendingPush;
-  bool _notificationsOpen = false;
   VoidCallback? _cancelLoadWait;
 
   late final Passkeys _passkeys = widget.passkeys ?? SessionPasskeys(widget.auth.session);
@@ -245,14 +244,21 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
       unawaited(openJobChatFromPush(nav, chat: chat, api: widget.api, jobId: jobId, signedIn: () => widget.auth.phase == ProAuthPhase.signedIn));
       return;
     }
-    if (_notificationsOpen) return; // already showing the feed: no duplicate screen
-    _notificationsOpen = true;
-    nav
-        .push(MaterialPageRoute<void>(
-          settings: const RouteSettings(name: 'notifications'),
-          builder: (_) => ProNotificationsScreen(load: widget.api.notifications, api: widget.api, markRead: widget.api.markNotificationsRead, openBookingId: m.bookingId),
-        ))
-        .whenComplete(() => _notificationsOpen = false);
+    // A feed already on top is replaced, so it is read again and the job a later push names still opens.
+    final feed = MaterialPageRoute<void>(
+      settings: const RouteSettings(name: 'notifications'),
+      builder: (_) => ProNotificationsScreen(load: widget.api.notifications, api: widget.api, markRead: widget.api.markNotificationsRead, openBookingId: m.bookingId),
+    );
+    unawaited(_topRoute(nav) == 'notifications' ? nav.pushReplacement(feed) : nav.push(feed));
+  }
+
+  static String? _topRoute(NavigatorState nav) {
+    String? top;
+    nav.popUntil((r) {
+      top = r.settings.name;
+      return true; // only looks at the top route, pops nothing
+    });
+    return top;
   }
 
   void _openWhenLoaded(WorkspaceController workspaces, PushMessage m) {
@@ -275,12 +281,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
   void _openBeauty(NavigatorState nav, BeautyWorkspace beauty, String? visit) {
     beauty.changes.bump();
     final name = 'beauty:${visit ?? 'feed'}';
-    String? top;
-    nav.popUntil((r) {
-      top = r.settings.name;
-      return true; // only looks at the top route, pops nothing
-    });
-    if (top == name) return; // already on screen
+    if (_topRoute(nav) == name) return; // already on screen
     unawaited(nav.push(MaterialPageRoute<void>(
       settings: RouteSettings(name: name),
       builder: (_) => visit == null

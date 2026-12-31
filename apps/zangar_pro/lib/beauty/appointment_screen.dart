@@ -50,7 +50,7 @@ class _BeautyAppointmentScreenState extends State<BeautyAppointmentScreen> {
     return (visit: visit, client: widget.beauty.api.clientOf(visit.id), salon: me.partnerName, address: address);
   }
 
-  Future<void> _act(BuildContext context, Appointment visit, String action) async {
+  Future<void> _act(BuildContext context, Appointment visit, String action, Future<void> Function() reload) async {
     if (_busy) return;
     final s = BeautyStrings.of(context);
     if (action == 'decline' && !await _confirm(context, 'declineTitle', 'declineBody', 'declineVisit', danger: true)) {
@@ -62,7 +62,13 @@ class _BeautyAppointmentScreenState extends State<BeautyAppointmentScreen> {
     setState(() => _busy = true);
     final messenger = ScaffoldMessenger.of(context);
     final done = await beautyRun(context, () => widget.beauty.api.act(visit, action));
+    // The other screens refresh; this one reads once and keeps its buttons off until it shows the new state.
+    widget.beauty.changes.removeListener(_changes.bump);
     widget.beauty.changes.bump();
+    if (mounted) {
+      widget.beauty.changes.addListener(_changes.bump);
+      if (action != 'decline' || !done) await reload();
+    }
     if (!mounted || !context.mounted) return;
     setState(() => _busy = false);
     // A declined visit is no longer the specialist's: leave the screen.
@@ -100,11 +106,11 @@ class _BeautyAppointmentScreenState extends State<BeautyAppointmentScreen> {
       body: BeautyLoad<_Detail>(
         load: _load,
         changes: _changes,
-        builder: (context, data, _) => Column(
+        builder: (context, data, reload) => Column(
           children: [
             V2BackHeader('#${data.visit.number}'),
             Expanded(child: _Content(data: data)),
-            _Actions(visit: data.visit, busy: _busy, onAct: (v, a) => _act(context, v, a)),
+            _Actions(visit: data.visit, busy: _busy, onAct: (v, a) => _act(context, v, a, reload)),
           ],
         ),
       ),
