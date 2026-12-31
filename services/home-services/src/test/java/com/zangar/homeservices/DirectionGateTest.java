@@ -23,7 +23,7 @@ class DirectionGateTest {
             "POST, booking-requests/{id}/chat/messages", "POST, me/orders/{id}/payment-intents",
             "POST, partner/booking-requests/{id}/confirm", "POST, partner/orders/{id}/payment/confirm",
             "POST, pro/jobs/{id}/complete", "POST, pro/jobs/{id}/reschedule-request", "DELETE, me/favorites/{serviceId}",
-            "DELETE, partner/invitations/{id}", "GET, partner/services", "GET, business-onboarding",
+            "DELETE, partner/invitations/{id}", "DELETE, pro/jobs/{id}/photos/{photoId}", "GET, partner/services", "GET, business-onboarding",
             "POST, control/booking-requests/{id}/reschedule", "POST, control/services", "GET, me/geo/cities"})
     void servingAnExistingOrderAndControlStayOpen(String method, String path) {
         assertThat(DirectionGate.requiresDirection(method, "/api/v1/" + path)).isFalse();

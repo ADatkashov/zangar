@@ -94,7 +94,8 @@ cloud-init заменяет узел; после замены повторить
 токен получает сам Prometheus (`oauth2`, client_credentials, token URL только по TLS), `/actuator` не публикуется.
 
 Открыто:
-- Клиента Keycloak для `metrics-reader` нет, `oauth2` в `prometheus.yml` не настроен; цели сервисов выключены.
+- Клиент Keycloak `zangar-metrics` объявлен (`platform/identity/README.md`), в живых realm ещё не применён;
+  `oauth2` в `prometheus.yml` не настроен, цели сервисов выключены.
 - Метрики Keycloak (порт 9000) не публикуются с узлов identity.
 - Логи контейнеров остаются в json-file на узлах и пропадают при замене узла; в Loki уходят только очищенные события
   четырёх сервисов (см. «Трассы и логи приложений»).

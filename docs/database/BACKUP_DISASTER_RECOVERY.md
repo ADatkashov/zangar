@@ -1,6 +1,6 @@
 # Backup и Disaster Recovery бизнес-баз
 
-Область: `zangar_home_services`, `zangar_beauty`, `zangar_feature_flags` и планируемая platform-база.
+Область: `zangar_home_services`, `zangar_beauty`, `zangar_feature_flags` и схема `core` базы `platform_db` (`platform-core`).
 Identity (Keycloak) проверяется отдельно: `.github/workflows/identity-dr.yml`.
 
 **Статус: проверено только на одноразовых локальных PostgreSQL 17 с синтетическими данными. Восстановление в реальном Neon не
@@ -20,8 +20,9 @@ Identity (Keycloak) проверяется отдельно: `.github/workflows/
 невосполнимую потерю данных. Это главный открытый риск.
 
 `zangar_feature_flags` не объявлена в Terraform DEV (`backends = home-services, beauty`, ADR-023: провижининг отдельной задачей).
-Platform-базы и её миграций пока нет: drill помечает её как пропущенную и подхватит, когда появится
-`services/platform/src/main/resources/db/migration`.
+Схема `core` (`services/platform-core` и таблицы канала из `platform/global-data`) проверяется drill отдельной базой
+`zangar_platform_core`; совместное восстановление с реестром и флагами в одной `platform_db` drill не проверяет. На DEV
+`platform-core` не развёрнут.
 
 Beauty живёт в отдельном Neon-проекте, Home Services — в `zangar-dev`. Базы в одном проекте разделяют отказ проекта.
 
@@ -171,5 +172,5 @@ age -d -i "$KEY_FILE" backup.dump.age | pg_restore --no-owner --exit-on-error -d
 - Управление долгоживущим ключом, подпись manifest (sha256 защищает от порчи, не от подмены вместе с manifest).
 - Шифрование WAL: в drill шифруются дампы и base backup, архив WAL лежит открытым во временном volume.
 - Объёмы и нагрузка уровня PROD, восстановление под конкурентной записью.
-- Platform-база (не существует); совместный откат нескольких доменов на одну согласованную точку.
+- Восстановление `core` и `public` одной `platform_db` вместе; совместный откат нескольких доменов на одну согласованную точку.
 - Запуск workflow в GitHub Actions — до первого прогона на PR.

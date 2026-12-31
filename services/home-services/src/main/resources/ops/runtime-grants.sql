@@ -38,6 +38,8 @@ GRANT USAGE ON SEQUENCE order_number_seq TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON order_photo, order_draft TO :runtime_role;
 -- Client orders: review photos are removed by their owner while unattached to a review.
 GRANT SELECT, INSERT, UPDATE, DELETE ON review_photo TO :runtime_role;
+-- A specialist removes a wrong work photo while the job is still open.
+GRANT DELETE ON booking_photo TO :runtime_role;
 -- Payments: intents move through their lifecycle, events are append-only, saved methods are deleted by their owner.
 GRANT SELECT, INSERT, UPDATE ON payment_intent TO :runtime_role;
 GRANT SELECT, INSERT ON payment_event TO :runtime_role;
@@ -170,6 +172,7 @@ GRANT SELECT, UPDATE ON mkt_automation_control TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_automation_run TO :runtime_role;
 -- Security & Trust (V96): events, timelines, rule versions and signals are append-only; incidents and fraud cases change state.
 GRANT SELECT, INSERT ON security_event, security_incident_event, risk_rule, risk_signal, fraud_case_event TO :runtime_role;
+GRANT SELECT, INSERT ON security_policy_version, security_policy_decision TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON security_incident, fraud_case TO :runtime_role;
 -- V124: signals and cases are removed only with the account they describe (the database checks it).
 GRANT DELETE ON risk_signal, fraud_case, fraud_case_event TO :runtime_role;

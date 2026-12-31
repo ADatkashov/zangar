@@ -28,6 +28,8 @@ public class SpecialistDirectory {
     /** Active, on shift, not restricted by Control, and employed by this partner. */
     public boolean assignable(UUID partnerId, UUID id) { return specialists.activeSpecialistOf(partnerId, id); }
 
+    public boolean mayKeepJobs(UUID id) { return specialists.mayKeepJobs(id); }
+
     public UUID partnerOf(UUID specialistId) { return specialists.partnerOfSpecialist(specialistId); }
 
     public List<ScheduleDay> partnerSchedule(UUID partnerId) { return schedules.schedule(partnerId); }

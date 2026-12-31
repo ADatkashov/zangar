@@ -7,7 +7,7 @@ provides the adb/UI-tree helpers.
 import re
 import time
 
-TABS = ("Главная", "Услуги", "Заказы", "Профиль")
+TABS = ("Главная", "Сервисы", "Заказы", "Профиль")
 
 
 class Tour:

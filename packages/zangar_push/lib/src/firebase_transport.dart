@@ -95,10 +95,7 @@ class FirebaseTransport implements LocalizedPushTransport {
     await _local.initialize(
       settings: pushInitializationSettings,
       onDidReceiveNotificationResponse: (r) {
-        final payload = r.payload;
-        if (payload == null) return;
-        final data = (jsonDecode(payload) as Map<String, dynamic>);
-        final m = PushMessage.fromData(data);
+        final m = messageFromPayload(r.payload);
         if (m != null) _opened.add(m);
       },
     );
@@ -153,7 +150,10 @@ class FirebaseTransport implements LocalizedPushTransport {
   @override
   Future<PushMessage?> launchMessage() async {
     final m = await _fm.getInitialMessage();
-    return m == null ? null : _map(m);
+    if (m != null) return _map(m);
+    // A tap on a notification the app showed itself, after the app was closed, is only known to the local plugin.
+    final local = await _local.getNotificationAppLaunchDetails();
+    return local?.didNotificationLaunchApp ?? false ? messageFromPayload(local!.notificationResponse?.payload) : null;
   }
 
   @override
@@ -185,5 +185,16 @@ class StreamGroupLike {
       subs.clear();
     };
     return c.stream;
+  }
+}
+
+/// The message a local notification carries in its payload; null for anything that is not one of ours.
+PushMessage? messageFromPayload(String? payload) {
+  if (payload == null) return null;
+  try {
+    final data = jsonDecode(payload);
+    return data is Map<String, dynamic> ? PushMessage.fromData(data) : null;
+  } on FormatException {
+    return null;
   }
 }

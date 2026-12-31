@@ -21,9 +21,13 @@ or a theme switch. Host memory is free and no crash dump is left.
 `control-app.yml` builds a second APK with `EnableImpeller=false` for the emulator smoke. The distributed APK is unchanged and
 is only installed there.
 
-**Lost coverage:** CI no longer launches the distributed Control APK with its real renderer. A crash that happens only with
-Impeller would be missed; check Control on a real phone before a release. `dev-app-login-capture.yml` still runs the
-distributed APK and can hit the same death.
+Since 2026-12-31 `client-app.yml`, `business-app.yml` and `pro-app.yml` build the same kind of APK on `main`, and
+`dev-app-login-capture.yml` uses it for every role: that day Client and Business captures of the distributed APK lost the
+emulator three times (`Failed to bind to texture: invalid color buffer`, then `device not found`).
+
+**Lost coverage:** CI no longer launches the distributed Control APK with its real renderer, and DEV capture screenshots of
+all apps are drawn without Impeller. A defect that shows only with Impeller would be missed; check on a real phone before a
+release. The Client, Business and Pro emulator smoke still runs the distributed APK.
 
 ## What the smoke checks
 Light start, dark start of a stopped app, then a switch to light and back to dark under the running app. A failure writes

@@ -3,6 +3,8 @@ package com.zangar.beauty.payment.api.client;
 import com.zangar.beauty.shared.Routed;
 import com.zangar.beauty.payment.application.ConsumerPaymentService;
 import com.zangar.beauty.payment.domain.PaymentView;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.util.UUID;
@@ -26,6 +28,22 @@ public class ClientPaymentController {
     }
 
     public record MethodWrite(@NotBlank String method) {}
+
+    public record FinalPriceAnswer(@NotNull @Min(0) Integer amountTenge) {}
+
+    @PostMapping("/api/v1/consumer/appointments/{id}/final-price/accept")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    PaymentView acceptFinalPrice(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                 @Valid @RequestBody FinalPriceAnswer body) {
+        return payments.decideFinalPrice(jwt.getSubject(), id, body.amountTenge(), true);
+    }
+
+    @PostMapping("/api/v1/consumer/appointments/{id}/final-price/decline")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    PaymentView declineFinalPrice(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                  @Valid @RequestBody FinalPriceAnswer body) {
+        return payments.decideFinalPrice(jwt.getSubject(), id, body.amountTenge(), false);
+    }
 
     @GetMapping("/api/v1/consumer/appointments/{id}/payment")
     @PreAuthorize("hasAuthority('ROLE_consumer')")

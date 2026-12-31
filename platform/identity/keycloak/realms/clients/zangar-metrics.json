@@ -1,0 +1,42 @@
+{
+  "clientId": "zangar-metrics",
+  "name": "ZANGAR metrics scraping",
+  "description": "Confidential service-account client of Prometheus (client_credentials). Its token carries only the role metrics-reader and the audience zangar-metrics, which services accept on /actuator/prometheus and nowhere else. No user flows, no redirects.",
+  "enabled": true,
+  "publicClient": false,
+  "standardFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "implicitFlowEnabled": false,
+  "serviceAccountsEnabled": true,
+  "fullScopeAllowed": false,
+  "redirectUris": [],
+  "webOrigins": [],
+  "rootUrl": "",
+  "frontchannelLogout": false,
+  "attributes": {
+    "access.token.lifespan": "300",
+    "zangar.service-account.platform-roles": "metrics-reader"
+  },
+  "defaultClientScopes": [
+    "basic",
+    "zangar-roles"
+  ],
+  "optionalClientScopes": [],
+  "protocolMappers": [
+    {
+      "name": "zangar-metrics-audience",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-audience-mapper",
+      "config": {
+        "included.custom.audience": "zangar-metrics",
+        "access.token.claim": "true",
+        "id.token.claim": "false"
+      }
+    }
+  ],
+  "x-zangar": {
+    "scopeRoles": [
+      "metrics-reader"
+    ]
+  }
+}

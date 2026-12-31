@@ -175,7 +175,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               key: const Key('ana-incomplete'),
               padding: const EdgeInsets.all(ZSpace.md),
               child: Text(
-                s['anaPartial'],
+                '${s['anaPartial']} ${s['anaMissing']}: ${[for (final name in _sample.failed) s['anaSet.$name']].join(', ')}.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error),
               ),
             ),

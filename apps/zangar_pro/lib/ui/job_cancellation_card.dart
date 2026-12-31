@@ -2,82 +2,73 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
+import 'job_plain_fact.dart';
+import 'job_status.dart' show statusLabel;
+import 'pro_palette.dart';
 import 'strings.dart';
 
-/// Ref 25: the red-tinted "order cancelled" banner.
-class JobCancellationCard extends StatelessWidget {
-  const JobCancellationCard({super.key, required this.job});
+/// A cancelled order (Figma V3.1 `127:202736`): what it was, why it stopped, when and where it would have been.
+class JobCancelledView extends StatelessWidget {
+  const JobCancelledView({super.key, required this.job});
   final Job job;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
-    final t = Theme.of(context).textTheme;
-    final tint = z.danger.withValues(alpha: 0.09);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.md),
-      child: Container(
-        key: const Key('job-cancelled-banner'),
-        padding: const EdgeInsets.all(ZSpace.md),
-        decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(14)),
-        child: Row(
-          children: [
-            Icon(Icons.cancel_outlined, color: z.danger, size: 44),
-            const SizedBox(width: ZSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    s['cancelledTitle'],
-                    style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w800, color: z.danger),
-                  ),
-                  Text(s['cancelledBody'], style: t.bodyMedium?.copyWith(color: z.ink)),
-                ],
-              ),
-            ),
-          ],
+    final category = job.cancelReasonCategory;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: JobChip(key: const Key('job-status'), label: statusLabel(s, job.status), icon: Icons.schedule, quiet: true),
         ),
-      ),
-    );
-  }
-}
-
-/// Ref 25: the tinted reason block inside the order card (the structured category
-/// only; the consumer free text never reaches Pro).
-class JobCancelReason extends StatelessWidget {
-  const JobCancelReason({super.key, required this.category});
-  final String category;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    final t = Theme.of(context).textTheme;
-    return Container(
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: z.danger.withValues(alpha: 0.09), borderRadius: BorderRadius.circular(12)),
-      child: Row(
-        children: [
-          Icon(Icons.info_outline, color: z.danger),
-          const SizedBox(width: ZSpace.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(s['cancelCategoryTitle'], style: t.bodyMedium?.copyWith(color: z.danger)),
-                Text(
-                  s['cancelCategory_$category'],
-                  key: const Key('job-cancel-category'),
-                  style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600, color: z.ink),
+        const SizedBox(height: 12),
+        Text(
+          job.serviceTitle,
+          style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.2),
+        ),
+        const SizedBox(height: 16),
+        Container(
+          key: const Key('job-cancelled-banner'),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: z.danger.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(14)),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.error_outline, color: z.danger, size: 20),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s['cancelledTitle'], style: TextStyle(fontWeight: FontWeight.w800, color: z.danger)),
+                    // Only the structured category: the customer's own words never reach Pro.
+                    if (category != null)
+                      Text(
+                        '${s['cancelCategoryTitle']}: ${s['cancelCategory_$category']}',
+                        key: const Key('job-cancel-category'),
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: z.danger),
+                      ),
+                    Text(s['cancelledBody'], style: TextStyle(fontSize: 13, color: z.danger)),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 16),
+        JobFact(icon: Icons.calendar_today_outlined, title: jobWhen(s, job.slot)),
+        const SizedBox(height: 12),
+        JobFact(
+          icon: Icons.location_on_outlined,
+          title: job.address,
+          titleKey: const Key('job-address'),
+          subtitle: job.customerName,
+          subtitleKey: const Key('job-customer'),
+        ),
+      ],
     );
   }
 }
@@ -91,16 +82,16 @@ class JobBackToOrdersButton extends StatelessWidget {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: OutlinedButton.icon(
+        child: FilledButton(
           key: const Key('job-back-to-orders'),
           onPressed: () => Navigator.of(context).maybePop(),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(50),
-            foregroundColor: ZangarColors.of(context).primary,
-            side: BorderSide(color: ZangarColors.of(context).primary),
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(56),
+            backgroundColor: ProPalette.action,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
-          icon: const Icon(Icons.arrow_back),
-          label: Text(Strings.of(context)['backToOrders']),
+          child: Text(Strings.of(context)['backToOrders'], textAlign: TextAlign.center),
         ),
       ),
     );

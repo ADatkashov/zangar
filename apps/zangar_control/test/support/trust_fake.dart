@@ -4,6 +4,7 @@ import 'package:zangar_control/disputes/models.dart';
 import 'package:zangar_control/security_trust/trust_access_models.dart';
 import 'package:zangar_control/security_trust/trust_api.dart';
 import 'package:zangar_control/security_trust/trust_models.dart';
+import 'package:zangar_control/security_trust/trust_policy_models.dart';
 import 'package:zangar_control/shell/app_settings.dart';
 import 'package:zangar_control/shell/control_backends.dart';
 import 'package:zangar_control/shell/control_shell.dart';
@@ -65,6 +66,63 @@ class FakeTrust implements TrustApi {
     return _read('deletions $status', DeletionPage(executionEnabled: executionEnabled, total: items.length, items: items));
   }
   int eventTotal = 45;
+  String policyAuthor = 'other-operator';
+  String policyStatus = 'PENDING';
+
+  PolicyDetail _policyDetail(String key) => PolicyDetail(key, [
+    if (!empty)
+      PolicyVersion(
+        version: 2,
+        title: 'Резервные копии',
+        body: 'Ежедневно.',
+        reason: 'уточнение',
+        author: policyAuthor,
+        createdAt: DateTime.parse(_at),
+        status: policyStatus,
+        inForce: policyStatus == 'APPROVED',
+      ),
+    if (!empty)
+      PolicyVersion(
+        version: 1,
+        title: 'Резервные копии',
+        body: 'Еженедельно.',
+        reason: 'первая версия',
+        author: 'other-operator',
+        createdAt: DateTime.parse(_at),
+        status: 'APPROVED',
+        inForce: policyStatus != 'APPROVED',
+        decidedBy: 'approver',
+        decidedAt: DateTime.parse(_at),
+        decisionReason: 'ok',
+      ),
+  ]);
+
+  @override
+  Future<List<PolicySummary>> policies() async => _read('policies', [
+    PolicySummary(
+      key: 'backup',
+      latestVersion: empty ? 0 : 2,
+      inForceVersion: empty ? null : 1,
+      inForceTitle: empty ? null : 'Резервные копии',
+      pendingVersion: empty || policyStatus != 'PENDING' ? null : 2,
+    ),
+  ]);
+
+  @override
+  Future<PolicyDetail> policy(String key) async => _read('policy:$key', _policyDetail(key));
+
+  @override
+  Future<PolicyDetail> draftPolicy(String key, {required int basedOn, required String reason, String? title, String? body, int? restoredFrom}) async {
+    _write('draft:$key:$basedOn:${restoredFrom ?? '$title|$body'}:$reason');
+    return _policyDetail(key);
+  }
+
+  @override
+  Future<PolicyDetail> decidePolicy(String key, int version, {required String decision, required String reason}) async {
+    _write('decide-policy:$key:$version:$decision:$reason');
+    policyStatus = decision;
+    return _policyDetail(key);
+  }
 
   T _read<T>(String call, T value) {
     calls.add(call);

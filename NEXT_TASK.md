@@ -1,5 +1,9 @@
 # Next task
 
+## ZANGAR-FIGMA: Design V3.1 QA and acceptance (2026-12-30, branch `claude/sharp-galileo-snb2u9`, draft PR #1101)
+
+Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not accepted**. Owner decision 2026-12-31: click only RU Light; other variants are script-checked and labelled as not clicked. RU Light click run finished 2026-12-31: 16253 PASS of 18287, 14 FAIL (explained), 1288 not tested. P1 found against the owner final-amount decisions (completion without approved amount) fixed in Figma Pro/Business/Client. DEV capture comparison: docs/design-system/v3.1/app-conformance.md. Next: compare each app with V3.1 from real DEV captures and give app owners the differences. State, open tasks and how to resume: `docs/design-system/v3.1/qa-state/AGENT_STATE.md`. No Flutter or backend changes until the owner accepts V3.1.
+
 ## ZANGAR-HOME-SERVICES: order integrity (2026-12-31, branch `claude/vigilant-cannon-3b760s`)
 
 Backend audit done; fixed overlapping specialist jobs, unchecked reschedule, partner-typed ratings, unorderable
@@ -9,6 +13,14 @@ assignment/deactivation race. PR #1113, merged f240ba52, no migration. State, op
 Revenue now counts direct payments (follow-up PR). Next: estimate revision approval. New Home migrations start at V131, after ZANGAR-DB.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
+
+## Database platform: stage 5 merged, Home rehearsed (2026-12-31, ZANGAR-DB)
+
+All stage 5 code is in `main` (#1148, `0a0b2f32`), off by default; the entries below that say "not pushed" are history. Home
+V121-V124 and V130 passed a rehearsal on a Neon copy of DEV (run 53007761754); DEV stays on V120.
+Next: ZANGAR-BEAUTY rehearses Beauty V40/V41 after #1183; the DEV apply needs a free Neon branch (owner decision).
+The channel end-to-end script now waits until both domains have applied their identity stream before it drops
+restrictions (race seen on #1182).
 
 ## Database platform: stage 5, global channel per marketing audience (2026-12-31, branch `s5-audience`, local, not pushed, ZANGAR-DB-AUDIENCE)
 
@@ -56,7 +68,7 @@ state file.
 
 Merged #1142 (specialist-service link), #1163, #1165. DEV Beauty migrated and deployed (V25, V26; runs 52974784177,
 52975182634, smoke 52975915795); demo 52976042238 passed with a masked phone and created the QA fixtures. Not done:
-Beauty screens signed in on the four apps; vertical `beauty` stays off on DEV. B15 fixed in code, not deployed. Next: B3, B5, B6 — details in
+Beauty screens signed in on the four apps; vertical `beauty` enabled on DEV 2026-12-31 (owner; direct SQL, no Control audit entry). B15 deployed. B3 server side done (V41, not on DEV; app screens pending). Next: B5, B6 — details in
 `docs/beauty/AGENT_STATE_ZANGAR-BEAUTY.md`.
 
 ## Beauty stream (ZANGAR-BEAUTY): DEV migrations up to Home V105 / registry V6 (2026-12-30)
@@ -369,11 +381,12 @@ Owner decisions needed: promo discount settlement, partner-lead retention period
 
 ## ZANGAR-CLIENT: audit fixes (2026-12-31, branch `claude/elegant-ptolemy-rzicjw`)
 
-Merged: batch 1 (#1108), batch 2 (#1134), batch 3 (#1155) and the price revision fix (#1166, `72312ca`). Next PR:
-batch 4 fixes and Figma V3.1 Profile, Settings and My orders (581 passed, 46 skipped; not run on a device or DEV).
+Merged: batch 1 (#1108), batch 2 (#1134), batch 3 (#1155), the price revision fix (#1166) and batch 4 with V3.1
+Profile, Settings and My orders (#1174, `e91a97b`). Next PR: V3.1 Notifications and the shared V3.1 theme and
+components on the account screens (582 passed, 46 skipped; not run on a device or DEV).
 Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`, port matrix `V31_PORT.md`. Account
 deletion still ignores Beauty and must be fixed before execution is switched on. Next action: merge that PR, then the
-next V3.1 frames and the shared V3.1 components of ZANGAR-FLUTTER-DS.
+next V3.1 frames, My orders on the V3.1 theme and the shared tab bar.
 
 ## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 
@@ -1303,13 +1316,16 @@ anonymous calls, deep link association files are 404 until signing data is confi
 V25) was migrated and deployed by the Beauty session. Smoke run 52978879716 failed because the script uploaded bytes that
 are no longer a readable image; fixed in #1170, rerun 52985656449 passed on `a6756274`.
 
-Not verified: signed-in marketing flows (promo application, consent, audiences, campaigns) on DEV and on a device; the flags
-for them are off.
+DEV verified (2026-12-31): Home Services DEV is on V131 (ZANGAR-DB). Smoke 53030689663 on `e94dc6e8` passed the marketing
+checks: consents of three audiences, a business promo code on a Direct Payment order, a 0 KZT campaign whose launch is
+refused, content that its author cannot approve, a synthetic partner lead, a deep link and a mock AI draft. Nothing was sent
+or spent.
 
-Next: run the marketing checks of the DEV smoke (`ops/dev_marketing.py`: consents, business promo code); alerts; design comparison for the new screens; Beauty
-promo administration in Control; referral invitations. The Neon DEV project has 10 of 10 branches: the owner decides which
-old ones to delete before the next rehearsal.
-External: provider accounts, deep link domain and signing data, legal review.
+Not verified: marketing screens of the four apps against DEV and on a device; Beauty promo code on DEV.
+
+Next: Beauty promo code step in the Beauty smoke (with ZANGAR-BEAUTY); app screens against DEV; referral invitations for
+companies and specialists; Beauty promo administration in Control; WhatsApp consent. The Neon DEV project has 10 of 10
+branches: deleting an old restore point needs the owner.
 
 ## ZANGAR-FLUTTER-DS: V3.1 foundations, porting allowed (2026-12-31)
 
@@ -1319,3 +1335,14 @@ is changed. Next: shared V3.1 components the app agents request.
 
 Update 2026-12-31: foundations merged (#1160, `1e6dcfd0`). In review: `ZV31NavBar`, `ZV31AppBar` (root, back),
 `ZV31ListRow`/`ZV31ListGroup`, line icons. Next: StatusTag, order and service cards, price bar, Search, Segmented, Avatar.
+
+Update 2026-12-31: #1180 merged (`4b94eaa5`). In review: StatusTag, Search, Segmented, Avatar, ServiceCard, OrderCard,
+PriceBar. Next: what the app agents request.
+
+## ZANGAR-SECURITY: versioned security policies (V131, 2026-12-31)
+
+Control, Security & Trust, Policies: versions per policy, approval by another operator, restore of an earlier text,
+audit and security events. Records only: nothing enforces the texts and none is written. Home Services tests 832 (0
+failed, 1 skipped) and Control tests pass locally; not DEV verified. Merge after #1148 (V130). Note:
+`scripts/db_inventory.py` refuses to regenerate on `main` because `dependencies` of `run`, `review` (ai-tower) and
+`specialist_service` (beauty) are not sorted in `table-ownership.yaml`; generated here with a temporary sort.

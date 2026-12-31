@@ -1,5 +1,25 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2026-12-31, moving an order
+- An order whose assigned specialist is restricted or deactivated is not moved (409 `specialist_unavailable`); the
+  company assigns another specialist first.
+
+## 2026-12-31, specialist app requests
+- A specialist can remove their own wrong work photo while the job is open (`DELETE /pro/jobs/{id}/photos/{photoId}`).
+- The specialist's schedule also returns their own weekly hours (`ownDays`).
+- The company's order history shows the time a specialist asked to move to and the reason code of a problem report.
+- The specialist's job carries `agreedAmountTenge`, `paidTenge` and `paidAt`.
+- No call session is opened for a completed or cancelled order (409 `invalid_state`).
+- Payment endpoints of the specialist answer `account_restricted` / `specialist_deactivated` like the other Pro
+  endpoints, instead of `not_a_specialist`.
+
+## 2026-12-31, estimate decision
+- A revised estimate is decided only with its `revision` (the Client app sends it); without one the server answers 409
+  `estimate_revised`. An estimate that was never revised still accepts a decision without it.
+
+## 2026-12-31, favourites
+- Favourites list only services that can be ordered now; a hidden one stays saved and returns when it can.
+
 ## 2026-12-31, company revenue
 - Team revenue includes directly received payments the company confirmed, net of returns, next to online settlement legs.
 - Service analytics revenue is the agreed order amount less the promo discount, not the listed starting price.

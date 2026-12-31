@@ -1,3 +1,5 @@
+import 'package:zangar_client/account/account_widgets.dart' show AccountHeader;
+import 'package:zangar_design/zangar_design.dart' show ZV31IconButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_client/auth/auth_controller.dart';
@@ -174,7 +176,7 @@ void main() {
         await t.tap(find.byKey(Key(menu)));
         await pause(t);
         expect(find.byKey(Key(page)), findsOneWidget);
-        final keys = [find.byKey(const Key('account-back')), find.byKey(const Key('checkout-back'))];
+        final keys = [find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)), find.byKey(const Key('checkout-back'))];
         await t.tap(keys.firstWhere((f) => f.evaluate().isNotEmpty, orElse: () => find.byType(BackButton)));
         await pause(t);
       }
@@ -316,7 +318,7 @@ void main() {
         await t.tap(find.byKey(Key(menu)));
         await pause(t);
         expect(t.takeException(), isNull, reason: menu);
-        final keys = [find.byKey(const Key('account-back')), find.byKey(const Key('checkout-back'))];
+        final keys = [find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)), find.byKey(const Key('checkout-back'))];
         await t.tap(keys.firstWhere((f) => f.evaluate().isNotEmpty, orElse: () => find.byType(BackButton)));
         await pause(t);
       }

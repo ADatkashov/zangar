@@ -9,15 +9,10 @@ Future<void> openBusinessOrder(
   BuildContext context, {
   required OrdersApi api,
   required Order order,
-  required WidgetBuilder notificationsBuilder,
 }) => Navigator.of(context).push(
   MaterialPageRoute<void>(
     builder: (_) => order.canDecide
-        ? IncomingOrderScreen(
-            api: api,
-            order: order,
-            notificationsBuilder: notificationsBuilder,
-          )
+        ? IncomingOrderScreen(api: api, order: order)
         : OrderScreen(api: api, order: order),
   ),
 );

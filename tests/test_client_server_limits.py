@@ -110,6 +110,7 @@ service_title = F(OFFER, "CreateOffer.title")
 service_summary = F(OFFER, "CreateOffer.summary")
 master_name = F(OFFER, "CreateOffer.masterName")
 TRUST = "trust/application/TrustDtos.java"
+POLICY = "trust/application/PolicyDtos.java"
 page_limit = J("booking/application/control/ControlBookingService.java", r"limit > (\d+)")
 
 MARKETING = "marketing/api/control/"
@@ -314,6 +315,8 @@ APPS = {
     "apps/zangar_control/lib/ui/security_trust/trust_dialog.dart": [F(TRUST, "CreateIncident.reason")],
     "apps/zangar_control/lib/ui/security_trust/trust_event_filters.dart": [query],
     "apps/zangar_control/lib/ui/security_trust/trust_incident_create.dart": [F(TRUST, "CreateIncident.title")],
+    "apps/zangar_control/lib/ui/security_trust/trust_policies.dart": [
+        F(POLICY, "DraftPolicy.title"), F(POLICY, "DraftPolicy.body")],
     "apps/zangar_control/lib/ui/security_trust/trust_rules.dart": [
         digits(J("trust/application/FraudService.java", r"req\.windowMinutes\(\) > ([\d_]+)"))],
     "apps/zangar_control/lib/ui/security_trust/trust_section.dart": [
@@ -327,6 +330,8 @@ APPS = {
         F(EDITOR, "ServiceInput.titleEn"), F(EDITOR, "ServiceInput.summaryKk"), F(EDITOR, "ServiceInput.summaryEn")],
     "apps/zangar_control/lib/ui/settings/maintenance_screen.dart": [
         J("settings/application/MaintenanceService.java", r"m\.length\(\) > (\d+)")],
+    # Digits typed into a number field; the value ranges are checked by the screen and by the server.
+    "apps/zangar_control/lib/ui/settings/order_policy_screen.dart": [ui(4)],
     "apps/zangar_control/lib/ui/specialist_accounts_screen.dart": [subject],
     "apps/zangar_control/lib/ui/specialist_history.dart": [history_query],
     "apps/zangar_control/lib/ui/specialist_profile.dart": [subject],

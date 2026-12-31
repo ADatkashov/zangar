@@ -55,6 +55,6 @@ class ControlBusinessApplicationController {
     @PostMapping("/control/business-applications/{id}/decision")
     @PreAuthorize(PARTNERS_MANAGE)
     Application moderate(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Decision input) {
-        return service.moderate(id, jwt.getSubject(), input);
+        return service.moderate(id, jwt, input);
     }
 }

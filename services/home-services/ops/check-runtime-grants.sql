@@ -31,9 +31,9 @@ BEGIN
     END LOOP;
     IF has_table_privilege(app, target, 'UPDATE') <> (target <> 'booking_event'::regclass) OR
        has_any_column_privilege(app, target, 'UPDATE') <> (target <> 'booking_event'::regclass) OR
-       has_table_privilege(app, target, 'DELETE') <> (target IN ('estimate_line'::regclass, 'partner_member'::regclass)) OR
+       has_table_privilege(app, target, 'DELETE') <> (target IN ('estimate_line'::regclass, 'partner_member'::regclass, 'booking_photo'::regclass)) OR
        has_table_privilege(app, target, 'TRUNCATE,REFERENCES,TRIGGER') THEN
-      -- DELETE exceptions: a revised proposed estimate replaces its own lines (V65); a company member can be removed (V96).
+      -- DELETE exceptions: a revised proposed estimate replaces its own lines (V65); a company member can be removed (V96); a specialist removes a wrong work photo.
       RAISE EXCEPTION 'unexpected runtime table privileges on %', target;
     END IF;
   END LOOP;
@@ -258,7 +258,8 @@ BEGIN
   END IF;
 
   FOREACH target IN ARRAY ARRAY['security_event','security_incident_event','risk_rule','risk_signal','fraud_case_event',
-                                'security_incident','fraud_case']::regclass[] LOOP
+                                'security_incident','fraud_case',
+                                'security_policy_version','security_policy_decision']::regclass[] LOOP
     IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
        OR has_any_column_privilege(app,target,'UPDATE') <> (target IN ('security_incident'::regclass, 'fraud_case'::regclass))
        OR has_table_privilege(app,target,'DELETE')

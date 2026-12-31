@@ -40,14 +40,29 @@ class Appointment {
     this.source,
     this.promoCode,
     this.discount = 0,
+    this.finalPrice,
+    this.finalPriceStatus,
+    this.agreedPrice,
   });
 
   /// The salon promo code applied to the visit, and what it takes off [price].
   final String? promoCode;
   final int discount;
 
-  /// What is due to the salon.
-  int get payable => price - discount;
+  /// The salon's final amount for a "from" price, before any discount.
+  final int? finalPrice;
+
+  /// `proposed`, `accepted` or `declined`; null until the salon proposes an amount.
+  final String? finalPriceStatus;
+
+  /// The last amount the client accepted; a newer proposal or a refusal leaves it in force.
+  final int? agreedPrice;
+
+  /// The client has an amount to answer; an unanswered one lapses when the visit is completed.
+  bool get finalPriceWaiting => finalPriceStatus == 'proposed' && status != 'completed' && status != 'cancelled' && status != 'no_show';
+
+  /// What is due to the salon: the agreed amount, else the booked price, less the discount.
+  int get payable => (agreedPrice ?? price) - discount;
 
   /// `account` (the client's own) or `salon` (typed by the salon, not verified).
   final String? clientContactSource;
@@ -108,18 +123,24 @@ class Appointment {
         source: j['source'] as String?,
         promoCode: j['promoCode'] as String?,
         discount: j['discountTenge'] as int? ?? 0,
+        finalPrice: j['finalPriceTenge'] as int?,
+        finalPriceStatus: j['finalPriceStatus'] as String?,
+        agreedPrice: j['agreedPriceTenge'] as int?,
       );
 }
 
 class Payment {
-  const Payment(this.status, this.method, this.amount, this.rejectionReason);
+  const Payment(this.status, this.method, this.amount, this.rejectionReason, {this.finalPrice, this.finalPriceStatus});
   final String status;
   final String? method;
   final int amount;
   final String? rejectionReason;
+  final int? finalPrice;
+  final String? finalPriceStatus;
 
   static Payment fromJson(Map<String, dynamic> j) => Payment(
-      j['status'] as String, j['method'] as String?, j['amountTenge'] as int, j['rejectionReason'] as String?);
+      j['status'] as String, j['method'] as String?, j['amountTenge'] as int, j['rejectionReason'] as String?,
+      finalPrice: j['finalPriceTenge'] as int?, finalPriceStatus: j['finalPriceStatus'] as String?);
 }
 
 /// Appointments as far as the server returned them; [truncated] means some are missing.

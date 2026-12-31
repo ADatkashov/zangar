@@ -38,7 +38,7 @@ Current per-component state: `IMPLEMENTATION_STATUS.md`.
 | Operator list of account deletion requests; role overview | LOCALLY_VERIFIED | read only; not deployed |
 | Own data export and terms/privacy acceptance records (Home Services) | LOCALLY_VERIFIED | API only; not deployed; Beauty and Identity data not included |
 | Privacy request register beyond deletions | NOT_STARTED | |
-| Versioned security policies with approval and rollback | NOT_STARTED | `SECURITY_POLICIES.md` |
+| Versioned security policies with approval and rollback | LOCALLY_VERIFIED | `SECURITY_POLICIES.md` |
 
 ## 4. Fraud
 

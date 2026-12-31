@@ -135,6 +135,22 @@ jobs:
             apps/zangar_business/build/app/outputs/flutter-apk/release-manifest.json
           retention-days: 30
           if-no-files-found: error
+      # dev-app-login-capture.yml drives this build: Impeller kills the CI emulator process
+      # (docs/ci-cd/ANDROID_RELIABILITY.md). The APK uploaded above is not touched.
+      - name: Build the emulator capture APK (Impeller off, never distributed)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          sed -i 's#</application>#<meta-data android:name="io.flutter.embedding.android.EnableImpeller" android:value="false"/></application>#' android/app/src/main/AndroidManifest.xml
+          grep -q 'EnableImpeller' android/app/src/main/AndroidManifest.xml
+          python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- flutter build apk --release --dart-define=ZANGAR_ENV=DEV --dart-define=ZANGAR_ISSUER="$IDENTITY_ISSUER" --dart-define=ZANGAR_HOME_SERVICES_URL="$HOME_SERVICES_URL" --dart-define=ZANGAR_BEAUTY_URL="$BEAUTY_URL"
+          git checkout -- android/app/src/main/AndroidManifest.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: zangar-business-emulator-apk
+          path: apps/zangar_business/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
+          if-no-files-found: error
   emulator:
     name: Emulator smoke (install, launch, screenshots)
     needs: apk

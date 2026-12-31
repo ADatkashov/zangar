@@ -1,3 +1,5 @@
+import 'package:zangar_client/account/account_widgets.dart' show AccountHeader;
+import 'package:zangar_design/zangar_design.dart' show ZV31IconButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_client/booking/repository.dart' show NotConnectedBackend;
@@ -53,7 +55,12 @@ Future<void> _tap(WidgetTester t, String key) async {
   await pause(t);
 }
 
-Future<void> _back(WidgetTester t) => _tap(t, find.byKey(const Key('account-back')).evaluate().isNotEmpty ? 'account-back' : 'checkout-back');
+Future<void> _back(WidgetTester t) async {
+  final account = find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton));
+  if (account.evaluate().isEmpty) return _tap(t, 'checkout-back');
+  await t.tap(account);
+  await pause(t);
+}
 
 HomeData _home() => HomeData(
   city: const HomeCity(slug: 'almaty', name: 'Алматы'),

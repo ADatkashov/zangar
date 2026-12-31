@@ -1,3 +1,5 @@
+import pathlib
+import re
 import unittest
 from unittest.mock import patch
 from xml.etree import ElementTree
@@ -80,7 +82,7 @@ class CrossAppChainTest(unittest.TestCase):
     def test_business_accepts_a_new_order_and_assigns_it_from_the_queue(self):
         device = Device(
             [node("№ Z-100123")],
-            [node("New order"), node("Accept order", 900)],
+            [node("№Z-100123"), node("Accept", 900)],
             [node("№ Z-100123")],
             [node("Order №Z-100123"), node("Assign specialist", 900)],
             [node("Ерлан Омаров", 300)],
@@ -88,7 +90,7 @@ class CrossAppChainTest(unittest.TestCase):
             [node("Replace specialist", 900)],
         )
         chain.business_dispatch(device.ui(), "app", "Z-100123", device.shots.append)
-        self.assertEqual(device.taps, ["№ Z-100123", "Accept order", "№ Z-100123", "Assign specialist", "Ерлан Омаров", "Assign specialist"])
+        self.assertEqual(device.taps, ["№ Z-100123", "Accept", "№ Z-100123", "Assign specialist", "Ерлан Омаров", "Assign specialist"])
         self.assertEqual(device.shots, ["1-order", "2-accepted", "3-picker", "4-assigned"])
 
     def test_an_assigned_order_is_not_assigned_again(self):
@@ -97,21 +99,21 @@ class CrossAppChainTest(unittest.TestCase):
         self.assertEqual(device.taps, ["№ Z-100123"])
 
     def test_client_finds_the_completed_order_below_the_fold(self):
-        device = Device([node("Завершённые")], [node("№ Z-000001")], [node("№ Z-100123\nВыполнен")])
+        device = Device([node("Выполненные")], [node("№ Z-000001")], [node("№ Z-100123\nВыполнен")])
         chain.client_result(device.ui(), "app", "Z-100123", device.shots.append)
         self.assertEqual((device.swipes, device.shots), (1, ["completed"]))
 
     def test_business_cancels_a_new_order_after_accepting_it(self):
         device = Device(
             [node("№ Z-100123")],
-            [node("New order"), node("Accept order", 900)],
+            [node("№Z-100123"), node("Accept", 900)],
             [node("№ Z-100123")],
             [node("Order №Z-100123"), node("Cancel order", 900)],
             [node("Cancel this order?"), node("Cancel order", 900)],
             [node("Cancelled order")],
         )
         chain.business_cancel(device.ui(), "app", "Z-100123", device.shots.append)
-        self.assertEqual(device.taps, ["№ Z-100123", "Accept order", "№ Z-100123", "Cancel order", "Cancel order"])
+        self.assertEqual(device.taps, ["№ Z-100123", "Accept", "№ Z-100123", "Cancel order", "Cancel order"])
         self.assertEqual(device.shots, ["1-before-cancel", "2-question", "3-cancelled"])
 
     def test_client_lists_the_cancelled_order(self):
@@ -123,6 +125,15 @@ class CrossAppChainTest(unittest.TestCase):
         device = Device([node("№ Z-000001")])
         with self.assertRaisesRegex(RuntimeError, "the order"):
             chain.find_scrolling(device.ui(), "app", "Z-100123", "the order", swipes=2)
+
+
+class ClientTabLabelTest(unittest.TestCase):
+    def test_the_order_tabs_are_named_as_the_client_app_names_them(self):
+        root = pathlib.Path(__file__).parent.parent / "apps/zangar_client/lib/orders"
+        strings = "".join(path.read_text(encoding="utf-8") for path in root.rglob("*.dart"))
+        for key, labels in (("orTabDone", chain.CLIENT_DONE_TAB), ("orTabCancelled", chain.CLIENT_CANCELLED_TAB)):
+            russian = re.search(rf"'{key}': '([^']*)'", strings).group(1)  # the Russian table comes first
+            self.assertIn(russian, labels, key)
 
 
 if __name__ == "__main__":

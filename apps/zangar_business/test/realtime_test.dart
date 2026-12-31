@@ -116,7 +116,7 @@ void main() {
   testWidgets('an incoming order taken elsewhere cannot be accepted any more', (tester) async {
     final live = _Live();
     final api = FakeApi([order(OrderStatus.pending)]);
-    await tester.pumpWidget(live.app(IncomingOrderScreen(api: api, order: api.orders.single, notificationsBuilder: (_) => const SizedBox())));
+    await tester.pumpWidget(live.app(IncomingOrderScreen(api: api, order: api.orders.single)));
     await tester.pumpAndSettle();
     api.orders = [];
 

@@ -67,7 +67,8 @@ public class ProJobService {
                 transitions.move(scope, id, "pro", subject, action, Set.of("assigned", "accepted"), "confirmed", BookingLifecycle.CLEAR, "The job can no longer be declined", declineDetail);
                 // the job left this specialist: report what it became for them, not a lookup that is now out of scope
                 return new ProJobView(before.id(), "declined", before.serviceTitle(), before.slot(), before.street(), before.apartment(), before.note(), before.version() + 1,
-                        before.orderNumber(), before.urgent(), before.materialsNeeded(), before.problemPhotoCount(), before.latitude(), before.longitude(), before.cancelReasonCategory(), before.customerName(), before.slotEnd(), before.startedAt(), before.acceptedAt(), before.enRouteAt(), before.arrivedAt());
+                        before.orderNumber(), before.urgent(), before.materialsNeeded(), before.problemPhotoCount(), before.latitude(), before.longitude(), before.cancelReasonCategory(), before.customerName(), before.slotEnd(), before.startedAt(), before.acceptedAt(), before.enRouteAt(), before.arrivedAt(),
+                        before.agreedAmountTenge(), before.paidTenge(), before.paidAt());
             }
             default -> throw new IllegalArgumentException(action);
         }

@@ -22,7 +22,8 @@ public class ReportRepository {
     private static final String VISITS = """
             WITH visits AS (
                 SELECT a.id, a.partner_id, a.specialist_id, a.status,
-                       a.price_from_tenge - coalesce(used.discount_tenge, 0) AS price_from_tenge,
+                       coalesce(a.agreed_price_tenge, a.price_from_tenge)
+                           - coalesce(used.discount_tenge, 0) AS price_from_tenge,
                        -- A visit the salon entered has no account behind it and is nobody's "client".
                        CASE WHEN a.source = 'app' THEN a.consumer_subject END AS consumer_subject,
                        a.duration_minutes, (a.slot_start AT TIME ZONE p.timezone)::date AS day,

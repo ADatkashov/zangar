@@ -165,6 +165,11 @@ class HomeApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].id").value(newer)).andExpect(jsonPath("$[0].favorite").value(true))
                 .andExpect(jsonPath("$[1].id").value(older));
+        // one under moderation again stays saved, is left out, and comes back when approved
+        jdbc.sql("UPDATE service_offer SET moderation_state = 'pending' WHERE id = CAST(:id AS uuid)").param("id", older).update();
+        mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as(me, "consumer"))).andExpect(jsonPath("$.length()").value(1));
+        jdbc.sql("UPDATE service_offer SET moderation_state = 'approved' WHERE id = CAST(:id AS uuid)").param("id", older).update();
+        mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as(me, "consumer"))).andExpect(jsonPath("$.length()").value(2));
         mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as(consumerIn(city), "consumer"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get("/api/v1/me/favorites").with(BookingApiTest.as("biz-" + BookingApiTest.uid(), "business"))).andExpect(status().isForbidden());

@@ -146,4 +146,10 @@ public class PromoService {
         return new PromoQuote(p.code(), p.kind(), amount, d.discountTenge(), d.platformFundedTenge(),
                 d.businessFundedTenge(), d.payableTenge(), p.funding(), indicative);
     }
+
+    /** What is due changed; a payment not yet claimed follows it. */
+    @Transactional
+    public void reprice(UUID appointmentId) {
+        redemptions.repricePayment(appointmentId);
+    }
 }

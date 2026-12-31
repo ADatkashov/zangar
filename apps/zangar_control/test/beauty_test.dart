@@ -43,8 +43,14 @@ Future<void> tapKey(WidgetTester t, String key) async {
   await t.pumpAndSettle();
 }
 
+/// The desktop top bar keeps the directions in a menu; the phone layout shows them as chips.
+Future<void> openDirection(WidgetTester t, String id) async {
+  if (find.byKey(Key('domain-$id')).evaluate().isEmpty) await tapKey(t, 'domain-switch');
+  await tapKey(t, 'domain-$id');
+}
+
 Future<void> openBeauty(WidgetTester t, [String? section]) async {
-  await tapKey(t, 'domain-beauty');
+  await openDirection(t, 'beauty');
   if (section != null) await tapKey(t, section);
 }
 
@@ -94,7 +100,7 @@ void main() {
     await openBeauty(t);
     expect(find.byKey(const Key('beauty-hero')), findsOneWidget);
     expect(find.byKey(const Key('beauty-kpi-revenue')), findsOneWidget);
-    await tapKey(t, 'domain-home');
+    await openDirection(t, 'home');
     expect(find.byKey(const Key('beauty-hero')), findsNothing);
   });
 
