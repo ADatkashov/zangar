@@ -179,7 +179,7 @@ public class PromoService {
 
     Order loadOrder(UUID orderId, boolean lock) {
         var o = repository.findOrder(orderId, lock).orElseThrow(PromoService::orderNotFound);
-        long amount = PromoEligibility.orderAmount(o.approvedEstimates(), o.approvedEstimatesTenge(), o.priceType(), o.priceFrom());
+        long amount = PromoEligibility.orderAmount(o.amount());
         return new Order(o.id(), o.partnerId(), o.consumer(), o.status(), amount);
     }
 

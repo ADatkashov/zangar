@@ -1,5 +1,6 @@
 package com.zangar.homeservices.payments.infrastructure;
 
+import com.zangar.homeservices.shared.OrderAmount;
 import com.zangar.homeservices.payments.domain.OrderMoney;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -31,7 +32,7 @@ public class OrderMoneyRepository {
                 .orElseThrow(() -> notFound("booking_not_found", "Booking request not found"));
     }
 
-    /** Approved estimate total, else the fixed price snapshot, less the order's promo discount. With {@code lock} the order row is held for the transaction. */
+    /** The agreed {@link OrderAmount}, less the order's promo discount. With {@code lock} the order row is held for the transaction. */
     public OrderMoney of(UUID orderId, boolean lock) {
         if (lock) {
             jdbc.sql("SELECT id FROM booking_request WHERE id = :id FOR UPDATE").param("id", orderId).query(UUID.class).optional()
@@ -40,9 +41,8 @@ public class OrderMoneyRepository {
         return jdbc.sql("""
                         SELECT b.id, b.order_number, b.consumer_subject, b.partner_id, p.name, b.specialist_id, b.status,
                                EXISTS (SELECT 1 FROM completion_confirmation cc WHERE cc.booking_id = b.id) AS confirmed,
-                               CASE WHEN EXISTS (SELECT 1 FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved')
-                                    THEN (SELECT sum(e.amount_tenge) FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved')
-                                    WHEN b.price_type = 'fixed' THEN b.price_from END AS amount,
+                               """ + OrderAmount.SQL + """
+                                AS amount,
                                d.discount_tenge, d.promo_code,
                                EXISTS (SELECT 1 FROM mkt_feature_flag f WHERE f.flag_key = 'marketing.promo_codes' AND f.enabled) AS promo_codes,
                                EXISTS (SELECT 1 FROM payment_intent pi WHERE pi.order_id = b.id

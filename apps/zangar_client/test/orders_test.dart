@@ -347,6 +347,10 @@ void main() {
       expect(find.byKey(const Key('history-contact')), findsOneWidget);
       await tapKey(t, 'history-contact');
       expect(find.textContaining('Прямой звонок и чат'), findsOneWidget);
+      await t.tap(find.byKey(const Key('contact-send'))); // nothing typed: nothing may be created
+      await pause(t);
+      expect(support.created, isEmpty);
+      expect(find.byKey(const Key('contact-text')), findsOneWidget);
       await t.enterText(find.byKey(const Key('contact-text')), 'Подъезд со двора');
       await t.tap(find.byKey(const Key('contact-send')));
       await pause(t);

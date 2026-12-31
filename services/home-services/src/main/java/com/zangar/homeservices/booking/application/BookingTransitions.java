@@ -64,11 +64,14 @@ public class BookingTransitions {
         repo.lockForTransition(id);
         expiry.expireIfDue(id);
         String before = repo.statusOf(scope, id).orElseThrow(BookingAccess::notFound);
+        // A repeated request: the order already stands at that time, so no second move, event or push.
+        if (BookingLifecycle.RESCHEDULABLE.contains(before) && repo.startsAt(id, requested.toInstant())) return;
         Offer offer = repo.offerForReschedule(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
         Instant slot = requested.toInstant();
         availability.requireAvailable(offer, slot, id);
         availability.requireLeadTime(role, slot);
+        availability.requireAssignedSpecialistFree(id, slot, offer.slotMinutes());
         // An accepted/assigned job goes back to `assigned`: the specialist must confirm the new time.
         String to = before.equals("accepted") ? "assigned" : before;
         try {

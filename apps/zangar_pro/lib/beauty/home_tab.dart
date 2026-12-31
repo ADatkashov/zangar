@@ -29,7 +29,7 @@ class BeautyHomeTab extends StatelessWidget {
   final VoidCallback openReviews;
 
   Future<_Home> _load() async {
-    final (me, visits) = await (beauty.api.me(), beauty.api.appointments()).wait;
+    final (me, visits) = await beautyBoth(beauty.api.me(), beauty.api.appointments());
     return (me: me, visits: visits);
   }
 

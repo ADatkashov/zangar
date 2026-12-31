@@ -1,5 +1,13 @@
 # Next task
 
+## ZANGAR-HOME-SERVICES: order integrity (2026-12-31, branch `claude/vigilant-cannon-3b760s`)
+
+Backend audit done; fixed overlapping specialist jobs, unchecked reschedule, partner-typed ratings, unorderable
+services in the catalogue, photo confirmation inside transactions and an
+assignment/deactivation race. PR #1113, merged f240ba52, no migration. State, open defects and owner decisions:
+`docs/home-services/`. Follow-up PR: approved extra work adds to a fixed price (792+ tests locally; not tested on DEV).
+Next: direct payments in revenue, estimate revision approval. New Home migrations start at V131, after ZANGAR-DB.
+
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
 ## Database platform: stage 5 modules integrated (2026-12-30, #1102, ZANGAR-DB)
@@ -30,6 +38,9 @@ data of Kazakhstan users must be stored in Kazakhstan, so Render/Neon (Frankfurt
 decisions and next steps: `docs/infrastructure/AGENT_STATE.md`.
 An independent review of PR #1111 found first-deployment defects (database role names, lost hosts, registry access,
 Keycloak clustering, backups); they are fixed and checked locally, not on a cloud.
+2026-12-31: release scripts, a monitoring host, TLS from the load balancer to the hosts (#1122, #1141, #1149) and
+Telegram secret delivery; still nothing provisioned. Before PROD the owner decides on the unverified backend
+certificates (`docs/security/PRODUCTION_READINESS.md`); monitoring hosting options: `docs/infrastructure/COST_MODEL.md`.
 
 ## ZANGAR-CONTROL: first audit batch (2026-12-30, branch `claude/beautiful-bell-vb9imu`)
 
@@ -289,10 +300,10 @@ Owner decisions needed: promo discount settlement, partner-lead retention period
 
 ## ZANGAR-CLIENT: audit fixes (2026-12-31, branch `claude/elegant-ptolemy-rzicjw`)
 
-Batch 1 merged (#1108). Batch 2: own Beauty review and live updates of an open Beauty visit (564 passed, 46 skipped;
-not run on a device or DEV). Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`. Account
-deletion still ignores Beauty and must be fixed before execution is switched on. Next action: merge batch 2, then
-review disputes, support, chat, payments and profile.
+Merged: batch 1 (#1108) and batch 2 (#1134: own Beauty review, live updates of an open Beauty visit). Batch 3 (support,
+saved address, dispute and payment history defects; 577 passed, 46 skipped; not run on a device or DEV) is in its own
+PR. Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`. Account deletion still ignores
+Beauty and must be fixed before execution is switched on. Next action: merge batch 3, then the open client items.
 
 ## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 
@@ -1162,3 +1173,7 @@ The specialist job list lost new assignments after 200 jobs (`GET /api/v1/pro/jo
 still confirmed, and offline, Beauty push, reschedule and localisation defects. Local runs, no failures: Pro 425 passed
 (64 skipped), Home Services 733 (1 skipped). Not DEV or device verified. Open findings and next actions:
 `docs/production/pro/AGENT_STATE.md`.
+
+## Customer business models (2026-12-31, documentation)
+
+Owner approved the customer value propositions for [Beauty](docs/strategy/BUSINESS_MODEL_BEAUTY.md) and [Home Services](docs/strategy/BUSINESS_MODEL_HOME-SERVICES.md). Document commits `685b01e8` and `8aae098f`. These are product acceptance targets, not implementation claims. No code, migrations, deployments or paid resources changed; no runtime tests run. Next: ZANGAR-ORCHESTRATOR and existing domain/app/QA agents use these documents to reconcile their current tasks and acceptance criteria, without duplicating work or changing the joint launch gate. Merge only after the required CI and review.

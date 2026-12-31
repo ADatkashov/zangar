@@ -106,6 +106,34 @@ class ReleaseTest(Sandbox):
         self.assertEqual(0o400, secret.stat().st_mode & 0o777)
         self.assertEqual("CA", (secret.parent / "app-ca.crt").read_text())
 
+    def start_stack(self, secrets):
+        self.stub("docker", 'echo "$ALERTMANAGER_CONFIG" > "$STUB/alertmanager.log"\n')
+        self.stub("systemctl", 'exit 0\n')
+        here = self.root / "host"
+        here.mkdir(exist_ok=True)
+        (here / "monitoring-up.sh").write_text((DEPLOY / "monitoring-up.sh").read_text())
+        (here / "fetch-secrets.sh").write_text("#!/usr/bin/env bash\n")
+        (here / "fetch-secrets.sh").chmod(0o755)
+        (self.root / "monitoring-secret-id").write_text("e6q1")
+        (self.root / "monitoring.env").write_text(secrets)
+        stack = self.root / "stack/infrastructure/observability"
+        stack.mkdir(parents=True, exist_ok=True)
+        (stack / "alertmanager.telegram.yml").write_text("")
+        result = self.run_script(here / "monitoring-up.sh", "prod", ZANGAR_ENV_DIR=str(self.root),
+                                 ZANGAR_STACK_DIR=str(self.root / "stack"),
+                                 ZANGAR_PROMETHEUS_UID=str(os.getuid()), ZANGAR_PROMETHEUS_GID=str(os.getgid()))
+        self.assertEqual(0, result.returncode, result.stderr)
+        return (self.root / "alertmanager.log").read_text().strip(), stack / "credentials/alerting"
+
+    def test_telegram_is_selected_only_with_both_values(self):
+        config, files = self.start_stack("TELEGRAM_BOT_TOKEN='1:abc'\nTELEGRAM_CHAT_ID='-100'\n")
+        self.assertEqual("alertmanager.telegram.yml", config)
+        self.assertEqual("1:abc", (files / "telegram-bot-token").read_text())
+        self.assertEqual(0o400, (files / "telegram-chat-id").stat().st_mode & 0o777)
+        config, files = self.start_stack("TELEGRAM_BOT_TOKEN='1:abc'\nALERTMANAGER_CONFIG='alertmanager.telegram.yml'\n")
+        self.assertEqual("alertmanager.yml", config)
+        self.assertEqual([], list(files.iterdir()))
+
     def test_every_service_of_the_stack_restarts_with_the_host(self):
         def services(path):
             text = path.read_text().split("services:\n", 1)[1].split("\nvolumes:", 1)[0]

@@ -1,5 +1,6 @@
 package com.zangar.homeservices.marketing.infrastructure;
 
+import com.zangar.homeservices.shared.OrderAmount;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,8 +21,8 @@ public class PromoRedemptionRepository {
     public record Offer(UUID partnerId, String priceType, int priceFrom, boolean active) {}
 
     /** An order with the inputs of its server-side amount. */
-    public record OrderPricing(UUID id, UUID partnerId, String consumer, String status, String priceType, Integer priceFrom,
-                               long approvedEstimatesTenge, long approvedEstimates) {}
+    /** {@code amount} is the agreed {@link OrderAmount}, null while there is none. */
+    public record OrderPricing(UUID id, UUID partnerId, String consumer, String status, Long amount) {}
 
     public record Live(String code, String kind, long orderAmountTenge, long discountTenge, long platformFundedTenge,
                        long partnerFundedTenge, String funding) {}
@@ -49,13 +50,10 @@ public class PromoRedemptionRepository {
         if (lock) {
             jdbc.sql("SELECT id FROM booking_request WHERE id = :id FOR NO KEY UPDATE").param("id", orderId).query(UUID.class).optional();
         }
-        return jdbc.sql("""
-                SELECT b.id, b.partner_id, b.consumer_subject, b.status, b.price_type, b.price_from,
-                       (SELECT coalesce(sum(e.amount_tenge), 0) FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved'),
-                       (SELECT count(*) FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved')
-                FROM booking_request b WHERE b.id = :id""").param("id", orderId)
+        return jdbc.sql("SELECT b.id, b.partner_id, b.consumer_subject, b.status, " + OrderAmount.SQL + " FROM booking_request b WHERE b.id = :id")
+                .param("id", orderId)
                 .query((rs, n) -> new OrderPricing(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
-                        rs.getString(5), (Integer) rs.getObject(6), rs.getLong(7), rs.getLong(8)))
+                        rs.getObject(5) == null ? null : ((Number) rs.getObject(5)).longValue()))
                 .optional();
     }
 
