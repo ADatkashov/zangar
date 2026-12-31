@@ -100,7 +100,7 @@ void main() {
     expect(api.markCalls, 1);
     expect(center.unread, 0);
     backend.unread = 0; // the server's count after the read marker moved
-    await t.tap(find.byKey(const Key('checkout-back')));
+    await t.tap(find.byKey(const Key('account-back')));
     await pause(t);
     expect(find.byKey(const Key('unread-dot')), findsNothing);
   });
