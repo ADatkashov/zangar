@@ -7,7 +7,13 @@ import 'strings.dart';
 
 /// V3.1 JobCard: the one current job of the Today screen. Only what the job returned.
 class TodayJobCard extends StatelessWidget {
-  const TodayJobCard({super.key, required this.job, required this.onOpen, required this.onCall, required this.onChat});
+  const TodayJobCard({super.key, required this.job, required this.onOpen, required this.onCall, required this.onChat, this.details = false, this.onMap});
+
+  /// The address opens the point on a map.
+  final VoidCallback? onMap;
+
+  /// On the job's own screen: a plain status line, the whole slot and no note (it has its own block there).
+  final bool details;
   final Job job;
   final VoidCallback onOpen;
   final VoidCallback? onCall;
@@ -25,7 +31,7 @@ class TodayJobCard extends StatelessWidget {
         ? s['todayWorkingSince'].replaceFirst('{t}', clockOf(started))
         : statusLabel(s, job.status);
     final name = job.customerName;
-    final note = job.note;
+    final note = details ? null : job.note;
     final buttons = [
       if (onChat != null)
         _RoundButton(
@@ -63,16 +69,30 @@ class TodayJobCard extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  TodayTag(status),
-                  if (job.orderNumber != null)
+                  if (details)
+                    KeyedSubtree(
+                      key: const Key('job-status'),
+                      child: Text(
+                        job.orderNumber == null ? status : '$status · №${job.orderNumber}',
+                        style: TextStyle(fontSize: 13, color: z.muted),
+                      ),
+                    )
+                  else
+                    TodayTag(status),
+                  if (!details && job.orderNumber != null)
                     Text('${s['orderWord']} №${job.orderNumber}  ›', style: TextStyle(fontSize: 13, color: z.muted)),
                 ],
               ),
               const SizedBox(height: 8),
               if (!working)
-                Text(
-                  clockOf(job.slot),
-                  style: TextStyle(fontSize: 46, height: 1.1, fontWeight: FontWeight.w700, color: z.ink),
+                // One line at any text size: the time shrinks to the card instead of breaking apart.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    [clockOf(job.slot), if (details && job.slotEnd != null) clockOf(job.slotEnd!)].join('–'),
+                    style: TextStyle(fontSize: 46, height: 1.1, fontWeight: FontWeight.w700, color: z.ink),
+                  ),
                 ),
               Text(
                 job.serviceTitle,
@@ -95,15 +115,19 @@ class TodayJobCard extends StatelessWidget {
                   ],
                 )
               else ...[
-                Row(
+                InkWell(
+                  key: onMap == null ? null : const Key('map-show'),
+                  onTap: onMap,
+                  child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(Icons.location_on_outlined, size: 20, color: z.primary),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(job.address, style: TextStyle(fontSize: 15, color: z.ink)),
+                      child: Text(job.address, key: const Key('job-address'), style: TextStyle(fontSize: 15, color: z.ink)),
                     ),
                   ],
+                ),
                 ),
                 const SizedBox(height: 8),
                 Divider(height: 1, color: z.outline),

@@ -50,7 +50,12 @@ Overlap: PR #1094 (marketing) also edits `app.dart` and the Beauty strings (one 
 Deviations of Today: no Golos Text and work colour mode (not in `zangar_design` yet); no Z mark (logo not approved);
 bell keeps its tinted button; no «Срочно» tag (the job has no urgency) and no «Этапы и комментарий» row (unused
 endpoints); no client photo thumbnails on a new assignment; the master greeting is gone, as in the mockup. Not checked
-on a device or DEV. Next: job details, accept and decline (`127:202639`, `127:202659`).
+on a device or DEV.
+
+Job details of an accepted job (`127:202813`): ported; captures `v31_job_accepted*`, `maps_test.dart`, `ui_test.dart`.
+Deviations: the chat stays a row with its unread badge instead of the card button; client photos keep their titled
+card; no «Срочно» tag (no urgency in the job); the calendar entry stays where the platform offers it. Next: assigned
+details and decline (`127:202639`, `127:202659`), then arrived and in progress.
 
 ## Open findings (from the audit, not fixed yet)
 

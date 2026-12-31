@@ -30,6 +30,7 @@ import 'job_action_screen.dart';
 import 'job_cancellation_card.dart';
 import 'job_estimate_tile.dart';
 import 'job_report_card.dart';
+import 'job_accepted_view.dart';
 import 'job_action_bar.dart';
 import 'job_payment_card.dart';
 import 'estimate_detail_live.dart';
@@ -295,6 +296,30 @@ class _JobScreenState extends State<JobScreen> {
     _applyActionResult(result, action);
   }
 
+  /// A slid step is its own confirmation: it is sent at once, the server's answer replaces the job.
+  Future<void> _send(JobAction action) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    try {
+      final result = await widget.api.act(_job.id, action);
+      if (!mounted) return;
+      _applyActionResult(result, action);
+      setState(() => _busy = false);
+    } on JobsApiException catch (e) {
+      await _handleActionError(e);
+    } on Object {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _message = Strings.of(context)['actionFailed'];
+        });
+      }
+    }
+  }
+
   Future<void> _reportProblem() async {
     final sent = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
@@ -355,7 +380,7 @@ class _JobScreenState extends State<JobScreen> {
     final number = _job.orderNumber;
     if (_job.status == JobStatus.assigned) return s['jobDetailsNew'];
     if (_job.status == JobStatus.inProgress) return s['activeOrderTitle'];
-    if (number == null || !JobActiveSummary.covers(_job.status)) return s['jobDetails'];
+    if (number == null || !(_job.status == JobStatus.accepted || JobActiveSummary.covers(_job.status))) return s['jobDetails'];
     return s['orderNumberTitle'].replaceAll('{n}', number);
   }
 
@@ -376,13 +401,33 @@ class _JobScreenState extends State<JobScreen> {
     final z = ZangarColors.of(context);
     final actions = _job.nextActions;
     final hasRejected = _estimates.any((e) => e.status == EstimateStatus.rejected);
+    final bar = _job.status == JobStatus.cancelled
+        ? const JobBackToOrdersButton()
+        : actions.isEmpty && _message == null
+        ? null
+        : JobActionBar(job: _job, busy: _busy, message: _message, onAction: _confirmThenRun, onDecline: _confirmDecline, onSlide: _send);
+    // The slide with its two text actions is tall: with large text or a short screen it scrolls with the content.
+    final barScrolls =
+        _job.status == JobStatus.accepted &&
+        (MediaQuery.textScalerOf(context).scale(10) > 13 || MediaQuery.sizeOf(context).height < 560);
     return Scaffold(
       appBar: proSubAppBar(context, _title(s), backKey: const Key('job-back')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md),
         children: [
           if (_job.status == JobStatus.cancelled) JobCancellationCard(job: _job),
-          if (JobActiveSummary.covers(_job.status))
+          if (_job.status == JobStatus.accepted)
+            JobAcceptedView(
+              api: widget.api,
+              job: _job,
+              busy: _busy,
+              onClient: _openClient,
+              onCall: _callCustomer,
+              onDirections: _openDirections,
+              onReschedule: _requestReschedule,
+              onProblem: _reportProblem,
+            )
+          else if (JobActiveSummary.covers(_job.status))
             JobActiveSummary(
               job: _job,
               estimates: _estimates,
@@ -423,10 +468,11 @@ class _JobScreenState extends State<JobScreen> {
                     ),
             ),
           ],
-          if (_job.status != JobStatus.cancelled)
+          if (_job.status != JobStatus.cancelled && _job.status != JobStatus.accepted)
             ClientPhotosCard(key: ValueKey('client-photos-${_job.id}'), api: widget.api, jobId: _job.id),
-          JobChatEntry(key: const ValueKey('job-chat-entry'), api: widget.api, job: _job),
-          if (!JobActiveSummary.covers(_job.status) && _job.status != JobStatus.cancelled) JobProgress.of(_job, s),
+          if (_job.status != JobStatus.accepted)
+            JobChatEntry(key: const ValueKey('job-chat-entry'), api: widget.api, job: _job),
+          if (_job.status == JobStatus.assigned || _job.status == JobStatus.completed) JobProgress.of(_job, s),
           if (_job.status == JobStatus.inProgress) ...[const SizedBox(height: ZSpace.sm), _photosCard()],
           if (_priceStage || _estimates.isNotEmpty) ...[
             const SizedBox(height: ZSpace.md),
@@ -458,19 +504,17 @@ class _JobScreenState extends State<JobScreen> {
             const SizedBox(height: ZSpace.md),
             if (_job.status == JobStatus.accepted)
               BookingCalendarButton(title: _job.serviceTitle, start: _job.slot, end: _job.slotEnd),
-            JobSecondaryActions(status: _job.status, busy: _busy, onReschedule: _requestReschedule, onProblem: _reportProblem),
+            if (_job.status != JobStatus.accepted)
+              JobSecondaryActions(status: _job.status, busy: _busy, onReschedule: _requestReschedule, onProblem: _reportProblem),
           ],
           if (_job.status.index >= JobStatus.arrived.index && _job.status != JobStatus.inProgress && (_job.status != JobStatus.cancelled || _photos.isNotEmpty)) ...[
             const SizedBox(height: ZSpace.md),
             _photosCard(),
           ],
+          if (barScrolls) ?bar,
         ],
       ),
-      bottomNavigationBar: _job.status == JobStatus.cancelled
-          ? const JobBackToOrdersButton()
-          : actions.isEmpty && _message == null
-          ? null
-          : JobActionBar(job: _job, busy: _busy, message: _message, onAction: _confirmThenRun, onDecline: _confirmDecline),
+      bottomNavigationBar: barScrolls ? null : bar,
     );
   }
 }

@@ -1,0 +1,136 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
+
+import '../jobs/jobs_api.dart';
+import '../jobs/models.dart';
+import 'client_photos_card.dart';
+import 'job_chat.dart';
+import 'job_maps.dart';
+import 'strings.dart';
+import 'today_job_card.dart';
+
+/// V3.1 «details (accepted)»: the job card, route and reschedule, what the customer sent, and the problem link.
+class JobAcceptedView extends StatelessWidget {
+  const JobAcceptedView({
+    super.key,
+    required this.api,
+    required this.job,
+    required this.busy,
+    required this.onClient,
+    required this.onCall,
+    required this.onDirections,
+    required this.onReschedule,
+    required this.onProblem,
+  });
+  final JobsApi api;
+  final Job job;
+  final bool busy;
+  final VoidCallback onClient;
+  final VoidCallback onCall;
+  final VoidCallback onDirections;
+  final VoidCallback onReschedule;
+  final VoidCallback onProblem;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final note = job.note;
+    final soft = FilledButton.styleFrom(
+      minimumSize: const Size.fromHeight(48),
+      backgroundColor: z.primaryContainer,
+      foregroundColor: z.onPrimaryContainer,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        KeyedSubtree(
+          key: const Key('job-customer-card'),
+          child: TodayJobCard(
+            job: job,
+            details: true,
+            onOpen: onClient,
+            onCall: busy ? null : onCall,
+            onChat: null,
+            onMap: hasDestination(job) ? () => openJobMap(context, job, MapAction.show) : null,
+          ),
+        ),
+        const SizedBox(height: 12),
+        _QuickActions(
+          children: [
+            if (hasDestination(job))
+              FilledButton.icon(
+                key: const Key('job-directions'),
+                onPressed: onDirections,
+                style: soft,
+                icon: const Icon(Icons.location_on_outlined, size: 20),
+                label: Text(s['todayRoute'], textAlign: TextAlign.center),
+              ),
+            FilledButton.icon(
+              key: const Key('job-reschedule-request'),
+              onPressed: busy ? null : onReschedule,
+              style: soft,
+              icon: const Icon(Icons.calendar_today_outlined, size: 20),
+              label: Text(s['jobReschedule'], textAlign: TextAlign.center),
+            ),
+          ],
+        ),
+        ClientPhotosCard(key: ValueKey('client-photos-${job.id}'), api: api, jobId: job.id),
+        JobChatEntry(key: const ValueKey('job-chat-entry'), api: api, job: job),
+        if (note != null && note.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            key: const Key('job-note'),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(color: z.neutral.bg, borderRadius: BorderRadius.circular(12)),
+            child: Row(
+              children: [
+                Icon(Icons.chat_bubble_outline, size: 20, color: z.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '«$note»',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: z.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        TextButton.icon(
+          key: const Key('job-problem-report'),
+          onPressed: busy ? null : onProblem,
+          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          icon: const Icon(Icons.warning_amber_outlined, size: 20),
+          label: Text(s['jobProblemShort'], textAlign: TextAlign.center),
+        ),
+      ],
+    );
+  }
+}
+
+/// Side by side; with large text one under the other, so no word is broken.
+class _QuickActions extends StatelessWidget {
+  const _QuickActions({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(10) > 13) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, child) in children.indexed) ...[if (i > 0) const SizedBox(height: 8), child],
+        ],
+      );
+    }
+    return Row(
+      children: [
+        for (final (i, child) in children.indexed) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: child)],
+      ],
+    );
+  }
+}

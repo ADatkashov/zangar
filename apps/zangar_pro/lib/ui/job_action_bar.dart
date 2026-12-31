@@ -5,6 +5,7 @@ import '../jobs/models.dart';
 import 'assigned_job_card.dart';
 import 'strings.dart';
 import 'pro_palette.dart';
+import 'slide_action.dart';
 
 class JobActionBar extends StatelessWidget {
   const JobActionBar({
@@ -14,7 +15,9 @@ class JobActionBar extends StatelessWidget {
     required this.message,
     required this.onAction,
     required this.onDecline,
+    required this.onSlide,
   });
+  final ValueChanged<JobAction> onSlide;
   final Job job;
   final bool busy;
   final String? message;
@@ -38,7 +41,22 @@ class JobActionBar extends StatelessWidget {
             if (message != null) _message(context, actions.isEmpty),
             if (job.status == JobStatus.assigned)
               AssignedActions(busy: busy, onAccept: () => onAction(JobAction.accept), onDecline: onDecline)
-            else if (actions.isNotEmpty) ...[
+            else if (job.status == JobStatus.accepted && next != null) ...[
+              SlideAction(
+                key: ValueKey('job-slide-${job.id}-${next.name}'),
+                label: s[next.name],
+                tapLabel: s['todaySlideAlternative'],
+                cancelLabel: s['close'],
+                onConfirmed: busy ? null : () => onSlide(next),
+              ),
+              if (canDecline)
+                TextButton(
+                  key: const Key('action-decline'),
+                  onPressed: busy ? null : onDecline,
+                  style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  child: Text(s['jobDeclineOrder'], textAlign: TextAlign.center),
+                ),
+            ] else if (actions.isNotEmpty) ...[
               if (next != null) _primary(context, next, s),
               if (next != null && canDecline) const SizedBox(height: ZSpace.xs),
               if (canDecline)
