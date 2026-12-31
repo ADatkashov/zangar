@@ -73,7 +73,7 @@ void main() {
     await t.tap(find.byKey(const Key('estimate-e1')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('estimate-detail-total')), findsOneWidget);
-    expect(find.text('Детали сметы'), findsOneWidget);
+    expect(find.text('Смета по заказу'), findsOneWidget);
     await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('history-open')), 120);

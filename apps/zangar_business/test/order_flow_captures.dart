@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_business/orders/work_report.dart';
+import 'package:zangar_business/ui/estimate_detail_screen.dart';
+import 'package:zangar_business/ui/estimate_edit_screen.dart';
 import 'package:zangar_business/ui/decline_screen.dart';
 import 'package:zangar_business/ui/incoming_order_screen.dart';
 import 'package:zangar_business/ui/order_screen.dart';
@@ -128,5 +131,33 @@ void registerOrderFormCaptures() {
       ];
     await captureScreen(t, 'v31_051', DeclineOrderScreen(order: flowOrder(OrderStatus.pending)), logical: _logical);
     await captureScreen(t, 'v31_052', RescheduleScreen(api: a, order: a.orders.single), logical: _logical);
+  });
+}
+
+const flowEstimate = OrderEstimate(
+  id: 'e1',
+  extra: false,
+  title: 'Замена смесителя',
+  amountTenge: 9500,
+  status: EstimateStatus.proposed,
+  lines: [
+    EstimateLine(id: 'l1', kind: 'service', title: 'Замена смесителя', qty: 1, unit: 'усл', unitPriceTenge: 8000, lineTotalTenge: 8000, position: 0),
+    EstimateLine(id: 'l2', kind: 'material', title: 'Гибкая подводка', qty: 2, unit: 'шт', unitPriceTenge: 750, lineTotalTenge: 1500, position: 1),
+  ],
+);
+
+class _WorkApi extends FakeApi implements WorkReportApi {
+  _WorkApi(super.orders) : super(team: _team);
+  @override
+  Future<void> reviseEstimate(String id, String estimateId, {required String title, required int amountTenge, String? note, List<EstimateDraftLine> lines = const []}) async {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void registerOrderEstimateCaptures() {
+  testWidgets('capture estimate', skip: !shotsEnabled, (t) async {
+    final a = _WorkApi([flowOrder(OrderStatus.inProgress, master: 'sp1')])..estimateData = [flowEstimate];
+    await captureScreen(t, 'v31_053', EstimateDetailScreen(api: a, order: a.orders.single, estimate: flowEstimate), logical: _logical);
+    await captureScreen(t, 'v31_054', EstimateEditScreen(api: a, order: a.orders.single, estimate: flowEstimate), logical: _logical);
   });
 }
