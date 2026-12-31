@@ -42,6 +42,11 @@ variable "wait_for_services" {
   type        = bool
   default     = false
 }
+variable "monitoring" {
+  description = "A separate host for the monitoring stack. Without it nothing collects this environment's metrics."
+  type        = bool
+  default     = false
+}
 variable "size" {
   description = "Capacity of this environment."
   type = object({
@@ -157,6 +162,26 @@ module "identity" {
   wait_for_services = var.wait_for_services
 }
 
+resource "yandex_lockbox_secret" "monitoring" {
+  count               = var.monitoring ? 1 : 0
+  name                = "${local.name}-monitoring"
+  deletion_protection = local.prod
+}
+
+module "monitoring" {
+  count              = var.monitoring ? 1 : 0
+  source             = "../monitoring"
+  name               = "${local.name}-monitoring"
+  folder_id          = var.folder_id
+  zone               = var.zone
+  subnet_id          = module.network.subnet_ids.app
+  security_group_id  = module.network.security_group_ids.monitoring
+  ssh_public_key     = var.ssh_public_key
+  image_id           = var.image_id
+  secret_id          = yandex_lockbox_secret.monitoring[0].id
+  instance_group_ids = { apps = module.apps.instance_group_id, identity = module.identity.instance_group_id }
+}
+
 module "database" {
   source              = "../postgres"
   name                = local.name
@@ -263,6 +288,7 @@ output "runtime_service_account_ids" {
   description = "Give these to kz-platform (puller_service_account_ids) so the hosts can pull images."
   value       = [module.apps.runtime_service_account_id, module.identity.runtime_service_account_id]
 }
+output "monitoring_address" { value = one(module.monitoring[*].address) }
 output "public_address" { value = module.edge.public_address }
 output "database_cluster_id" { value = module.database.cluster_id }
 output "bucket_names" { value = module.storage.bucket_names }
