@@ -44,6 +44,19 @@ BEGIN
   END IF;
 END
 $$;
+-- V25: salon promo codes. Skipped on a schema that predates them. The money register is insert-and-read only.
+DO $$
+BEGIN
+  IF to_regclass('public.beauty_promo_code') IS NOT NULL THEN
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE ON beauty_promo_code, beauty_promo_redemption TO %I',
+                   current_setting('zangar.grant_role'));
+    EXECUTE format('GRANT SELECT, INSERT ON beauty_promo_ledger, beauty_promo_failure TO %I',
+                   current_setting('zangar.grant_role'));
+    EXECUTE format('GRANT USAGE ON SEQUENCE beauty_promo_ledger_id_seq, beauty_promo_failure_id_seq TO %I',
+                   current_setting('zangar.grant_role'));
+  END IF;
+END
+$$;
 -- V40: global data channel (ADR-025). Skipped on a schema that predates it.
 DO $$
 BEGIN

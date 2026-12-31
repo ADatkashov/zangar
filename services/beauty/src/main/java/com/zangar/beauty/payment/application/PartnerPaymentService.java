@@ -4,6 +4,7 @@ import com.zangar.beauty.payment.domain.PaymentContext;
 import com.zangar.beauty.payment.domain.PaymentRules;
 import com.zangar.beauty.payment.domain.PaymentView;
 import com.zangar.beauty.payment.infrastructure.PaymentRepository;
+import com.zangar.beauty.promo.application.PromoService;
 import com.zangar.beauty.web.ApiException;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -14,8 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PartnerPaymentService {
     private final PaymentRepository payments;
+    private final PromoService promos;
 
-    PartnerPaymentService(PaymentRepository payments) {
+    PartnerPaymentService(PaymentRepository payments, PromoService promos) {
+        this.promos = promos;
         this.payments = payments;
     }
 
@@ -41,6 +44,7 @@ public class PartnerPaymentService {
         if (PaymentRules.NOT_SELECTED.equals(current.status())) payments.insert(appointmentId, paidBy, context.amountTenge());
         payments.confirm(appointmentId, paidBy, subject);
         payments.addEvent(appointmentId, "business", subject, "confirmed", null);
+        promos.redeem(appointmentId);
         return payments.view(context);
     }
 

@@ -102,7 +102,8 @@ CREATE TABLE global_backfill (
 );
 
 -- Removes what Beauty holds about a person the platform has erased. Visits, payments and append-only journals are
--- business records and stay under the pseudonymous account id; contact snapshots on visits are removed. Rows of a
+-- business records and stay under the pseudonymous account id; contact snapshots on visits are removed. Promo code
+-- redemptions stay like payments (retention not decided yet); refused attempts (V25) are removed. Rows of a
 -- city this shard has given away are left to the shard that owns them. SECURITY DEFINER: the runtime role keeps no
 -- DELETE on these tables. Idempotent.
 CREATE FUNCTION beauty_erase_subject(p_subject text) RETURNS void
@@ -112,6 +113,7 @@ BEGIN
     DELETE FROM notification_preference WHERE subject = p_subject;
     DELETE FROM user_notification_state WHERE subject = p_subject;
     DELETE FROM specialist_invite_failure WHERE subject = p_subject;
+    DELETE FROM beauty_promo_failure WHERE subject = p_subject;
     DELETE FROM consumer_favorite_salon WHERE consumer_subject = p_subject AND city_open(city_id);
     UPDATE appointment_request SET client_name = NULL, client_phone_masked = NULL, client_contact_source = NULL
         WHERE consumer_subject = p_subject AND client_contact_source IS NOT NULL AND city_erasable(city_id);

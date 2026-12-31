@@ -1,4 +1,5 @@
 const beautyProRu = <String, String>{
+  'promoDiscount': 'Скидка салона {d} · промокод {c}',
   'inviteTitle': 'У меня есть код салона',
   'inviteHint': 'Введите одноразовый код, который дал салон. Номер телефона должен совпадать с номером вашего входа.',
   'inviteCode': 'Код приглашения',
@@ -164,6 +165,9 @@ const beautyProRu = <String, String>{
   'errorTitle': 'Не получилось загрузить',
   'offlineTitle': 'Нет связи',
   'offlineBody': 'Проверьте интернет и повторите.',
+  'err_has_active_bookings': 'Есть предстоящие записи. Пока они не закрыты, нельзя стать недоступным.',
+  'err_specialist_deactivated': 'Салон отключил ваш профиль мастера.',
+  'err_account_restricted': 'Доступ к аккаунту ограничен.',
   'err_generic': 'Что-то пошло не так. Повторите попытку.',
   'err_offline': 'Нет связи с сервером.',
   'err_stale_version': 'Запись уже изменилась. Мы обновили данные.',

@@ -1,6 +1,5 @@
 package com.zangar.homeservices.marketing.application;
 
-import com.zangar.homeservices.shared.Defaults;
 import com.zangar.homeservices.shared.WireTime;
 import com.zangar.homeservices.notifications.domain.PushContent;
 import com.zangar.homeservices.notifications.domain.PushProvider;
@@ -22,11 +21,14 @@ import tools.jackson.databind.ObjectMapper;
 import com.zangar.homeservices.marketing.application.PushModels.Device;
 import com.zangar.homeservices.marketing.application.PushModels.DispatchResult;
 import com.zangar.homeservices.marketing.application.PushModels.Report;
+import com.zangar.homeservices.marketing.domain.Audience;
+import com.zangar.homeservices.marketing.domain.CampaignRules;
 import com.zangar.homeservices.marketing.domain.PushCreative;
 import com.zangar.homeservices.marketing.infrastructure.PushRepository;
 
 /**
- * Sends an approved, active push campaign to its segment. Safety rules, all enforced here on the server:
+ * Sends an approved, active push campaign to its segment, in one audience: the campaign's {@code audience.recipients}
+ * (CLIENT when absent). Consent, delivery preferences, the weekly cap and the devices are all that audience's. Safety rules, all enforced here on the server:
  * flag marketing.push, campaign approved and ACTIVE inside its window, recipients only with push consent, quiet hours and the
  * weekly cap respected (deferred, not dropped), at-most-once per person via mkt_push_send, texts only from the approved
  * campaign creative (never generated at send time).
@@ -42,7 +44,7 @@ public class MarketingPushService {
     static final int MAX_BATCH = 500;
 
     /** The validated content of one dispatch. */
-    private record Message(UUID segmentId, JsonNode creative, String link) {}
+    private record Message(Audience audience, UUID segmentId, JsonNode creative, String link) {}
 
     private enum Outcome { SENT, FAILED, NO_DEVICE, HANDLED, QUIET, CAPPED }
 
@@ -108,6 +110,11 @@ public class MarketingPushService {
      * at-most-once rules as a broadcast. A send that no device accepted may be retried; anything else is never repeated.
      */
     public Single sendOne(UUID campaignId, String subject) {
+        return sendOne(campaignId, subject, null);
+    }
+
+    /** @param expected the audience the subject belongs to, or null to take the campaign's */
+    public Single sendOne(UUID campaignId, String subject, Audience expected) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         PushProvider push = provider.getIfAvailable();
         Message message;
@@ -120,29 +127,38 @@ public class MarketingPushService {
         if (push == null) return new Single(SingleOutcome.UNAVAILABLE, now.plusHours(1));
         // Same stop as a broadcast; the job is only postponed, so releasing the stop sends it later.
         if (gate.emergencyStopped()) return new Single(SingleOutcome.UNAVAILABLE, now.plusHours(1));
-        if (!consents.pushGranted(subject)) return new Single(SingleOutcome.NO_CONSENT, null);
+        // The campaign may have been re-targeted since the automation was published: never send it to another audience.
+        if (expected != null && message.audience() != expected) return new Single(SingleOutcome.UNAVAILABLE, now.plusHours(1));
+        if (!mayReceive(message.audience(), subject)) return new Single(SingleOutcome.NO_CONSENT, null);
         return switch (deliver(push, campaignId, subject, message, now, true)) {
             case SENT -> new Single(SingleOutcome.SENT, null);
             case FAILED -> new Single(SingleOutcome.FAILED, null);
             case NO_DEVICE -> new Single(SingleOutcome.NO_DEVICE, null);
             case HANDLED -> new Single(SingleOutcome.HANDLED, null);
-            case QUIET -> new Single(SingleOutcome.QUIET, quietEnd(subject, now));
+            case QUIET -> new Single(SingleOutcome.QUIET, quietEnd(message.audience(), subject, now));
             case CAPPED -> new Single(SingleOutcome.CAPPED, now.plusDays(1));
         };
     }
 
     /** Refuses a campaign an automation may not use: it must be an approved push campaign marked for automation. */
-    public void requireAutomationCampaign(UUID campaignId) {
+    public void requireAutomationCampaign(UUID campaignId, Audience audience) {
         var c = repository.findCampaign(campaignId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "campaign_not_found", "Campaign not found"));
         if (!"push".equals(c.channel()) || !"approved".equals(c.approval()) || !automation(mapper.readTree(c.audience()))) {
             throw invalid("The action needs an approved push campaign with audience {\"automation\": true}");
         }
+        if (CampaignRules.recipients(mapper.readTree(c.audience())) != audience) {
+            throw invalid("This trigger needs a campaign for the " + audience + " audience");
+        }
     }
 
-    private OffsetDateTime quietEnd(String subject, OffsetDateTime now) {
+    private boolean mayReceive(Audience audience, String subject) {
+        return consents.pushGranted(audience, subject) && repository.pushEnabled(audience, subject);
+    }
+
+    private OffsetDateTime quietEnd(Audience recipients, String subject, OffsetDateTime now) {
         ZonedDateTime local = now.atZoneSameInstant(ZONE);
-        int wait = consents.quietMinutesLeft(subject, local.getHour() * 60 + local.getMinute());
+        int wait = consents.quietMinutesLeft(recipients, subject, local.getHour() * 60 + local.getMinute());
         return now.plusMinutes(Math.max(wait, 1));
     }
 
@@ -165,15 +181,15 @@ public class MarketingPushService {
         } else {
             if (automation(audience)) throw invalid("An automation campaign is sent only by its automation");
             segmentId = segmentOf(audience);
+            if (segments.view(segmentId).audience() != CampaignRules.recipients(audience)) {
+                throw invalid("The segment belongs to another audience than the campaign's recipients");
+            }
         }
         JsonNode creative = mapper.readTree(c.creative());
-        for (String locale : Defaults.LANGUAGES) {
-            Optional<String> t = PushCreative.text(creative, "title", locale);
-            Optional<String> b = PushCreative.text(creative, "body", locale);
-            if (t.isEmpty() || b.isEmpty()) throw invalid("Creative needs a title and body (a string, or an object by ru/kk/en with ru present)");
-            if (t.get().length() > PushCreative.TITLE_MAX || b.get().length() > PushCreative.BODY_MAX) throw invalid("Creative title/body is too long");
-        }
-        return new Message(segmentId, creative, c.link());
+        PushCreative.problem(creative).ifPresent(problem -> {
+            throw invalid(problem);
+        });
+        return new Message(CampaignRules.recipients(audience), segmentId, creative, c.link());
     }
 
     private static UUID segmentOf(JsonNode audience) {
@@ -188,27 +204,21 @@ public class MarketingPushService {
     private Outcome deliver(PushProvider push, UUID campaignId, String subject, Message message, OffsetDateTime now, boolean retryFailed) {
         boolean retry = retryFailed && repository.failedExists(campaignId, subject);
         if (!retry && repository.alreadyClaimed(campaignId, subject)) return Outcome.HANDLED;
-        var pref = consents.deliveryPref(subject);
+        Audience audience = message.audience();
+        var pref = consents.deliveryPref(audience, subject);
         ZonedDateTime local = now.atZoneSameInstant(ZONE);
-        if (consents.quietMinutesLeft(subject, local.getHour() * 60 + local.getMinute()) > 0) return Outcome.QUIET;
-        long recent = repository.sentSince(subject, now.minusDays(7));
+        if (consents.quietMinutesLeft(audience, subject, local.getHour() * 60 + local.getMinute()) > 0) return Outcome.QUIET;
+        long recent = repository.sentSince(audience, subject, now.minusDays(7));
         if (recent >= pref.maxPerWeek()) return Outcome.CAPPED;
         // Claim before any I/O: a unique conflict means another dispatch got there first.
-        if ((retry ? repository.reclaimFailed(campaignId, subject) : repository.claim(campaignId, subject)) == 0) return Outcome.HANDLED;
+        if ((retry ? repository.reclaimFailed(campaignId, subject) : repository.claim(campaignId, audience, subject)) == 0) return Outcome.HANDLED;
         // Re-check consent after the claim so a withdrawal that raced the audience query is honoured.
-        boolean consent = consents.pushGranted(subject);
-        List<Device> devices = consent ? repository.clientDevices(subject) : List.of();
+        List<Device> devices = mayReceive(audience, subject) ? repository.devices(audience, subject) : List.of();
         int ok = 0;
         for (Device d : devices) {
             PushContent content = new PushContent(PushCreative.text(message.creative(), "title", d.locale()).orElseThrow(),
                     PushCreative.text(message.creative(), "body", d.locale()).orElseThrow(), CHANNEL, false);
-            Map<String, String> data = new HashMap<>();
-            data.put("app", "client");
-            data.put("domain", "marketing");
-            data.put("action", "campaign");
-            data.put("campaignId", campaignId.toString());
-            if (message.link() != null) data.put("link", message.link());
-            PushProvider.Result r = push.send(d.token(), content, data);
+            PushProvider.Result r = push.send(d.token(), content, payload(audience, campaignId, message.link()));
             if (r == PushProvider.Result.SENT) ok++;
             if (r == PushProvider.Result.INVALID) {
                 repository.deleteDevice(d.id(), d.token());
@@ -221,6 +231,14 @@ public class MarketingPushService {
             case "failed" -> Outcome.FAILED;
             default -> Outcome.NO_DEVICE;
         };
+    }
+
+    /** What the app routes a tap by. The apps drop a push without an event id and an action. */
+    private static Map<String, String> payload(Audience audience, UUID campaignId, String link) {
+        Map<String, String> data = new HashMap<>(Map.of("app", audience.app(), "eventId", "campaign:" + campaignId,
+                "domain", "marketing", "action", "campaign", "campaignId", campaignId.toString()));
+        Optional.ofNullable(link).ifPresent(l -> data.put("link", l));
+        return data;
     }
 
     public Report report(UUID campaignId) {

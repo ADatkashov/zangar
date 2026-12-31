@@ -42,15 +42,16 @@ public class LocalRecords {
             case ADDRESS -> "SELECT id::text AS id FROM user_address";
             case OPERATOR -> "SELECT subject AS id FROM control_operator";
             case DEVICE -> "SELECT app || ':' || installation_id AS id FROM notification_device";
-            case DELIVERY_PREF -> "SELECT subject || ':CLIENT' AS id FROM mkt_delivery_pref";
+            case DELIVERY_PREF -> "SELECT subject || ':CLIENT' AS id FROM mkt_delivery_pref UNION ALL "
+                    + "SELECT subject || ':' || audience FROM mkt_audience_delivery_pref";
             case COMPANY -> "SELECT id::text AS id FROM partner";
         };
         return page(ids, after, limit);
     }
 
-    /** People with a stored marketing consent. */
+    /** People with a stored marketing consent, in any audience. */
     public List<String> consentSubjects(String after, int limit) {
-        return page("SELECT DISTINCT subject AS id FROM mkt_consent", after, limit);
+        return page("SELECT subject AS id FROM mkt_consent UNION SELECT subject FROM mkt_audience_consent", after, limit);
     }
 
     /** People with stored notification settings. */
@@ -93,14 +94,21 @@ public class LocalRecords {
                                 .put("locale", rs.getString("locale")),
                         id.substring(0, colon), uuid(id.substring(colon + 1)));
             }
-            case DELIVERY_PREF -> one("SELECT * FROM mkt_delivery_pref WHERE subject = ?",
-                    (rs, i) -> state(rs.getString("subject"), rs, "updated_at").put("audience", "CLIENT")
-                            .put("quietStartMinute", rs.getInt("quiet_start_minute"))
-                            .put("quietEndMinute", rs.getInt("quiet_end_minute"))
-                            .put("maxPerWeek", rs.getInt("max_per_week")),
-                    id.substring(0, id.lastIndexOf(':')));
+            case DELIVERY_PREF -> deliveryPref(id.substring(0, id.lastIndexOf(':')), id.substring(id.lastIndexOf(':') + 1));
             case COMPANY -> company(uuid(id));
         };
+    }
+
+    /** Customers keep their own table; specialists and business users share one, keyed by audience. */
+    private Optional<ObjectNode> deliveryPref(String subject, String audience) {
+        boolean client = "CLIENT".equals(audience);
+        String sql = client ? "SELECT * FROM mkt_delivery_pref WHERE subject = ?"
+                : "SELECT * FROM mkt_audience_delivery_pref WHERE subject = ? AND audience = ?";
+        return one(sql, (rs, i) -> state(rs.getString("subject"), rs, "updated_at").put("audience", audience)
+                .put("quietStartMinute", rs.getInt("quiet_start_minute"))
+                .put("quietEndMinute", rs.getInt("quiet_end_minute"))
+                .put("maxPerWeek", rs.getInt("max_per_week")),
+                client ? new Object[] {subject} : new Object[] {subject, audience});
     }
 
     private Optional<ObjectNode> profile(String subject) {
@@ -136,21 +144,24 @@ public class LocalRecords {
     }
 
     /**
-     * The person's consents. The time of the act is the latest change in the history; a permission without one is sent
-     * without a time, so that it never overrides a restriction.
+     * The person's consents in every audience. The time of the act is the latest change in the history of that
+     * audience; a permission without one is sent without a time, so that it never overrides a restriction.
      */
     public List<Choice> consents(String subject, String subjectHash) {
         return db.sql("""
-                SELECT c.channel, c.granted, c.updated_at, (SELECT max(e.created_at) FROM mkt_consent_event e
-                    WHERE e.subject_hash = ? AND e.channel = c.channel AND e.granted = c.granted) AS act_at
-                FROM mkt_consent c WHERE c.subject = ? ORDER BY c.channel""").param(subjectHash).param(subject)
+                SELECT c.audience, c.channel, c.granted, c.updated_at, (SELECT max(e.created_at) FROM mkt_consent_event e
+                    WHERE e.subject_hash = ? AND e.audience = c.audience AND e.channel = c.channel
+                      AND e.granted = c.granted) AS act_at
+                FROM (SELECT subject, 'CLIENT' AS audience, channel, granted, updated_at FROM mkt_consent
+                      UNION ALL SELECT subject, audience, channel, granted, updated_at FROM mkt_audience_consent) c
+                WHERE c.subject = ? ORDER BY c.audience, c.channel""").param(subjectHash).param(subject)
                 .query((rs, i) -> {
                     boolean allowed = rs.getBoolean("granted");
                     OffsetDateTime at = rs.getObject("act_at", OffsetDateTime.class);
                     if (at == null && !allowed) {
                         at = rs.getObject("updated_at", OffsetDateTime.class);
                     }
-                    return new Choice(subject, "CLIENT", rs.getString("channel"), allowed, at);
+                    return new Choice(subject, rs.getString("audience"), rs.getString("channel"), allowed, at);
                 }).list();
     }
 

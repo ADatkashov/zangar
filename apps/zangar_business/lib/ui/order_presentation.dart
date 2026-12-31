@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -45,15 +47,60 @@ String? cancelCategoryLabel(Strings s, Order order) {
   return '${s['cancelCategoryTitle']}: $label';
 }
 
-/// Countdown to the server decision deadline (B1), computed at build time and refreshed whenever
-/// the list reloads (pull-to-refresh / tab switch). Display only: the server auto-declines past
+/// Rebuilds [builder] every second until [deadline] passes, so a countdown on screen keeps moving.
+class DeadlineTicker extends StatefulWidget {
+  const DeadlineTicker({super.key, required this.deadline, required this.builder});
+  final DateTime deadline;
+  final WidgetBuilder builder;
+
+  @override
+  State<DeadlineTicker> createState() => _DeadlineTickerState();
+}
+
+class _DeadlineTickerState extends State<DeadlineTicker> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _start();
+  }
+
+  @override
+  void didUpdateWidget(DeadlineTicker old) {
+    super.didUpdateWidget(old);
+    if (old.deadline != widget.deadline) _start();
+  }
+
+  void _start() {
+    _timer?.cancel();
+    if (!widget.deadline.isAfter(CityTime.now())) return;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!widget.deadline.isAfter(CityTime.now())) timer.cancel();
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context);
+}
+
+/// Countdown to the server decision deadline (B1). Display only: the server auto-declines past
 /// the deadline regardless of this label.
 class DecisionDeadlineLabel extends StatelessWidget {
   const DecisionDeadlineLabel({super.key, required this.deadline});
   final DateTime deadline;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => DeadlineTicker(deadline: deadline, builder: _label);
+
+  Widget _label(BuildContext context) {
     final s = Strings.of(context);
     final remaining = deadline.difference(CityTime.now());
     final expired = remaining.isNegative || remaining == Duration.zero;

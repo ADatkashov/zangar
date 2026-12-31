@@ -3,6 +3,7 @@
 
   validate   registry entries point at real Dart symbols; apps do not redeclare shared widgets; the design package has
              no new hard-coded styles
+  drift      warn when an app gained hard-coded styles since the baseline
   report     unmapped components and hard-coded style counts per app and package (information only)
 """
 import argparse
@@ -21,6 +22,7 @@ PATTERNS = {
     "textStyle": re.compile(r"\bTextStyle\("),
     "radius": re.compile(r"\b(?:BorderRadius|Radius)\.circular\(\d"),
 }
+APP_BASELINE = "docs/design-system/registry/app-hardcode-baseline.json"
 GENERATED = "tokens.g.dart"
 NODE = re.compile(r"\d+:\d+")
 
@@ -98,9 +100,25 @@ def ratchet_errors(root):
     ]
 
 
+def app_counts(root):
+    return {app.name: hardcoded(app / "lib") for app in sorted(root.glob("apps/*")) if (app / "lib").is_dir()}
+
+
+def drift_warnings(root):
+    """Apps whose hard-coded colours, text styles or radii grew since the baseline. Warnings only: the app teams own
+    their code, so a design check must not fail their pull request."""
+    baseline = json.loads((root / APP_BASELINE).read_text(encoding="utf-8"))
+    return [
+        f"{app}: {key} literals grew from {baseline.get(app, {}).get(key, 0)} to {count}; use zangar_design tokens"
+        for app, counts in app_counts(root).items()
+        for key, count in counts.items()
+        if count > baseline.get(app, {}).get(key, 0)
+    ]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("validate", "report"))
+    parser.add_argument("command", choices=("validate", "report", "drift"))
     command = parser.parse_args(argv).command
     if command == "report":
         entries = json.loads((ROOT / REGISTRY).read_text(encoding="utf-8"))["components"]
@@ -110,6 +128,10 @@ def main(argv=None):
             counts = hardcoded(lib)
             if any(counts.values()):
                 print(f"{lib.parent.relative_to(ROOT)}: " + " ".join(f"{k}={v}" for k, v in counts.items()))
+        return 0
+    if command == "drift":
+        for line in drift_warnings(ROOT):
+            print(f"::warning::{line}")
         return 0
     data = json.loads((ROOT / REGISTRY).read_text(encoding="utf-8"))
     errors = registry_errors(data, ROOT) + duplicate_errors(ROOT) + ratchet_errors(ROOT)

@@ -7,7 +7,7 @@ Independent Spring Boot business backend for the Beauty product.
 - Runtime never migrates the database
 - JWT is validated locally against OIDC issuer/JWKS
 - OpenAPI contract: `api/openapi.yaml`
-- Schema: `src/main/resources/db/migration/` (`V1` baseline, `V2` Beauty core, `V3` appointments, `V4` reviews/completion, `V5` notification state, `V6` catalog media, `V7` push, `V8` multi-service visits, favorite salons, direct payment, `V9` specialist invites and account history, `V10` Control operators and audit log, `V11` moderation, `V12` `pro` role requests, `V13` partitioned history, `V15` city keys, `V20` client name and masked phone, `V21` specialist hours and breaks, `V22` visits entered by the salon)
+- Schema: `src/main/resources/db/migration/` (`V1` baseline, `V2` Beauty core, `V3` appointments, `V4` reviews/completion, `V5` notification state, `V6` catalog media, `V7` push, `V8` multi-service visits, favorite salons, direct payment, `V9` specialist invites and account history, `V10` Control operators and audit log, `V11` moderation, `V12` `pro` role requests, `V13` partitioned history, `V15` city keys, `V20` client name and masked phone, `V21` specialist hours and breaks, `V22` visits entered by the salon, `V25` salon promo codes)
 
 ## Run tests
 
@@ -71,6 +71,9 @@ The client and its least-privilege permissions are declared in `platform/identit
 - `GET /api/v1/partner/reports/finance`, `GET /api/v1/control/analytics`: figures from bookings and confirmed direct payments, no client identity.
 - `GET /api/v1/{consumer|partner|pro}/realtime/events`: cursor replay of appointment changes.
 
+## Salon promo codes (ADR-025)
+Behind the platform flag `beauty.promo_codes` (not seeded: off). A salon account creates, lists and deactivates its codes (`/api/v1/partner/promo-codes`); the client previews a code (`POST /api/v1/consumer/promo-quote`) and applies or removes it on the appointment (`PUT|DELETE /api/v1/consumer/appointments/{id}/promo`). The discount is funded by the salon (ZANGAR and shared funding are refused), lowers the direct-payment amount, is redeemed when the salon confirms the payment and released on cancel, decline, no-show or expiry. Codes apply to fixed prices only.
+
 ## Global data channel (ADR-025)
 Off by default and not activated anywhere. `ZANGAR_GLOBAL_ENABLED=true` needs `ZANGAR_PLATFORM_CORE_URL`,
 `ZANGAR_GLOBAL_TOKEN_URL`, `ZANGAR_GLOBAL_CLIENT_ID`, `ZANGAR_GLOBAL_CLIENT_SECRET` (an Identity client that
@@ -90,9 +93,10 @@ by default and each needing the channel (startup fails otherwise):
 - Events are queued in the business transaction (`global_outbox`, per shard). Projections live on the primary shard;
   of `identity-beauty` only push opt-outs, superseded installations, pending deletions and erasures are kept.
 - Deletion: `blocked` (`active_booking`, `business_member`, `operator_role`, `specialist_account`) or `cleared`; on the
-  account tombstone `beauty_erase_subject` removes devices, preferences, notification state, favorites, contact
-  snapshots, links and memberships on every shard, then `acknowledged`. Visits, payments, reviews and append-only
-  journals stay under the pseudonymous account id. Beauty never asks for a deletion: it has no such endpoint. The ids
+  account tombstone `beauty_erase_subject` removes devices, preferences, notification state, favorites, refused promo
+  code attempts, contact snapshots, links and memberships on every shard, then `acknowledged`. Visits, payments, promo
+  code redemptions, reviews and append-only journals stay under the pseudonymous account id; how long redemptions are
+  kept is an open retention decision. Beauty never asks for a deletion: it has no such endpoint. The ids
   of erasures carried out are kept in `global_erasure_log` and sent again after a platform restore
   (platform-core README, "Restore").
 - Backfill: raise `ZANGAR_GLOBAL_BACKFILL_GENERATION` above the stored one (0 = none). Paged, resumes after a crash.

@@ -15,12 +15,28 @@ public enum AutomationTrigger {
     BUSINESS_WITHOUT_SERVICES(SubjectType.PARTNER, "Business without an active service", null),
     BUSINESS_WITHOUT_SPECIALISTS(SubjectType.PARTNER, "Business without an active specialist", null),
     SPECIALIST_NOT_ACTIVATED(SubjectType.SPECIALIST, "Active specialist without a linked Pro account", null),
+    SPECIALIST_CONSENTED_NO_JOBS(SubjectType.PRO_USER, "Specialist gave Pro push consent and has no completed job", null),
+    BUSINESS_USER_WITHOUT_SERVICES(SubjectType.BUSINESS_USER,
+            "Business user gave Business push consent and the company has no active service", null),
     REGISTERED_NO_ORDER(SubjectType.CONSUMER, "Registered and has not ordered",
             "Registration is owned by Identity; this service records no registration date (use consented_no_order)"),
     BEAUTY_BOOKING_NOT_COMPLETED(SubjectType.CONSUMER, "Beauty booking not completed",
             "Beauty is a separate service with its own database; no event or contract brings this data here");
 
-    public enum SubjectType { CONSUMER, PARTNER, SPECIALIST }
+    public enum SubjectType {
+        CONSUMER(Audience.CLIENT), PARTNER(null), SPECIALIST(null), PRO_USER(Audience.PRO), BUSINESS_USER(Audience.BUSINESS);
+
+        private final Audience audience;
+
+        SubjectType(Audience audience) {
+            this.audience = audience;
+        }
+
+        /** The marketing audience whose accounts the subjects are; empty for companies and specialist records. */
+        public Optional<Audience> audience() {
+            return Optional.ofNullable(audience);
+        }
+    }
 
     private final SubjectType subject;
     private final String description;

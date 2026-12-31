@@ -8,6 +8,8 @@ import com.zangar.homeservices.notifications.infrastructure.NotificationOutboxRe
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import com.zangar.homeservices.operators.application.OperatorDirectory;
+import com.zangar.homeservices.operators.domain.OperatorPermission;
 import com.zangar.homeservices.shared.Shards;
 import java.util.HashMap;
 import java.util.concurrent.Executors;
@@ -29,7 +31,11 @@ public final class PushWorker {
     private final java.util.concurrent.ScheduledExecutorService executor =
             Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("home-push").factory());
 
-    public PushWorker(NotificationOutboxRepository outbox, PushProvider provider, MeterRegistry metrics) {
+    private final OperatorDirectory operators;
+
+    public PushWorker(NotificationOutboxRepository outbox, PushProvider provider, MeterRegistry metrics,
+                      OperatorDirectory operators) {
+        this.operators = operators;
         this.outbox = outbox;
         this.provider = provider;
         this.metrics = metrics;
@@ -77,6 +83,13 @@ public final class PushWorker {
         outbox.insertReminders();
     }
 
+    /** Checked at send time (ADR-016), so deactivation also stops pushes that are already queued. */
+    private boolean readsOrders(String subject) {
+        java.util.function.Supplier<Boolean> allowed = () -> operators.roleOf(subject)
+                .map(role -> role.allows(OperatorPermission.ORDERS_READ)).orElse(false);
+        return shards == null ? allowed.get() : shards.onPrimary(allowed);
+    }
+
     static long retrySeconds(int attempt) {
         long base = 60L << (attempt - 1);
         return base + ThreadLocalRandom.current().nextLong(base / 2);
@@ -88,6 +101,18 @@ public final class PushWorker {
         Recipient recipient = outbox.recipient(claim.id()).orElse(null);
         String status = "suppressed";
         if (recipient == null && outbox.discardOrphan(claim.id())) return true;
+        if (recipient != null && "control".equals(recipient.app())) {
+            try {
+                if (!readsOrders(recipient.subject())) {
+                    recipient = null; // deactivated or never assigned: the Keycloak role alone does not entitle to order data
+                }
+            } catch (RuntimeException unavailable) {
+                // Operators live on the primary shard: retry this row later without stopping the rest of the round.
+                metrics.counter("notifications.worker.errors").increment();
+                outbox.finish(claim, claim.attempt() == 7 ? "dead" : "queued", retrySeconds(claim.attempt()));
+                return true;
+            }
+        }
         if (recipient != null && PushTemplates.silent(PushTemplates.HOME,recipient.app(),recipient.action())) {
             recipient = null; // internal step, never shown to this audience
         }

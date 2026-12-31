@@ -21,6 +21,7 @@ final class AppointmentRows {
             a.consumer_cancel_reason, pt.address_text, pt.latitude, pt.longitude,
             pay.status AS payment_status, pay.method AS payment_method,
             a.client_name, a.client_phone_masked, a.client_contact_source, a.source,
+            promo.code AS promo_code, coalesce(used.discount_tenge, 0) AS discount_tenge,
             EXISTS (SELECT 1 FROM review r WHERE r.appointment_id = a.id) AS reviewed
             """;
 
@@ -30,6 +31,9 @@ final class AppointmentRows {
             LEFT JOIN appointment_payment pay ON pay.appointment_id = a.id
             LEFT JOIN specialist sp ON sp.id = a.specialist_id
             LEFT JOIN completion_confirmation cc ON cc.appointment_id = a.id
+            LEFT JOIN beauty_promo_redemption used
+                ON used.appointment_id = a.id AND used.status IN ('reserved', 'redeemed')
+            LEFT JOIN beauty_promo_code promo ON promo.id = used.promo_id
             """;
 
     static AppointmentView map(ResultSet rs, String language, boolean includeConsumerCancelReason) throws SQLException {
@@ -73,6 +77,9 @@ final class AppointmentRows {
                 contact ? rs.getString("client_name") : null,
                 contact ? rs.getString("client_phone_masked") : null,
                 contact ? rs.getString("client_contact_source") : null,
-                rs.getString("source"));
+                rs.getString("source"),
+                rs.getString("promo_code"),
+                rs.getInt("discount_tenge"),
+                rs.getInt("price_from_tenge") - rs.getInt("discount_tenge"));
     }
 }

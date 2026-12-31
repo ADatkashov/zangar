@@ -128,7 +128,9 @@ class MarketingPushTest extends IntegrationBase {
             assertThat(kk.content().title()).isEqualTo("Жеңілдік");
             assertThat(kk.content().body()).isEqualTo("Заказывайте уборку");
             assertThat(kk.content().category()).isEqualTo("zangar_marketing");
-            assertThat(kk.data()).containsEntry("domain", "marketing").containsEntry("campaignId", c.toString());
+            assertThat(kk.data()).containsEntry("domain", "marketing").containsEntry("campaignId", c.toString())
+                    // The apps drop a push without eventId and action, so a tap on it would do nothing.
+                    .containsEntry("app", "client").containsEntry("action", "campaign").containsEntry("eventId", "campaign:" + c);
             assertThat(SENT.stream().filter(x -> x.token().equals(token(okEn))).findFirst().orElseThrow().content().title()).isEqualTo("Discount");
             assertThat(tokens).doesNotContain(token(noConsent), token(quiet), token(capped), token(quietElsewhere));
             // At-most-once: a second dispatch reaches nobody it already handled. Deferred people stay deferred.

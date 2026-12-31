@@ -6,6 +6,7 @@ import '../jobs/models.dart';
 import 'pro_chrome.dart';
 import 'pro_kit.dart';
 import 'strings.dart';
+import 'estimate_unit.dart';
 
 /// Ref 41: preliminary estimate preview before sending - order facts (client,
 /// address, date), the works/materials composition with subtotals and the
@@ -308,7 +309,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              '${widget.lines[i].qty} ${widget.lines[i].unit}',
+                              '${widget.lines[i].qty} ${unitLabel(s, widget.lines[i].unit)}',
                               style: t.bodySmall?.copyWith(color: z.muted),
                             ),
                             Text(

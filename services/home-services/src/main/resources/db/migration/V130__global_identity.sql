@@ -73,10 +73,11 @@ CREATE TABLE global_reconciliation (
 
 -- The functions run with the owner's rights, so that reading them needs no grant while everything is off. With the
 -- tables empty every one of them answers "allowed".
-CREATE FUNCTION home_consent_allowed(p_subject text, p_channel text) RETURNS boolean
+-- The audience is CLIENT, PRO or BUSINESS: what was withdrawn or limited for one never applies to another.
+CREATE FUNCTION home_consent_allowed(p_subject text, p_audience text, p_channel text) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
     SELECT NOT EXISTS (SELECT 1 FROM public.global_restriction r WHERE r.subject = p_subject AND r.kind = 'marketing'
-        AND r.scope = 'CLIENT' AND r.name = p_channel)
+        AND r.scope = p_audience AND r.name = p_channel)
 $$;
 
 -- Marketing is held back while the person's deletion is pending, here or on the platform. Asked only while the
@@ -88,20 +89,21 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_te
 $$;
 
 -- The strictest weekly cap the platform published; 7 is the highest this service stores.
-CREATE FUNCTION home_marketing_cap(p_subject text) RETURNS integer
+CREATE FUNCTION home_marketing_cap(p_subject text, p_audience text) RETURNS integer
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
     SELECT coalesce(min(value), 7) FROM public.global_restriction
-    WHERE subject = p_subject AND kind = 'limit' AND scope = 'CLIENT'
+    WHERE subject = p_subject AND kind = 'limit' AND scope = p_audience
 $$;
 
 -- The quiet window the platform published, in minutes after local midnight; no row when it published none. It is applied
 -- beside the person's own window, never instead of it.
-CREATE FUNCTION home_marketing_quiet(p_subject text) RETURNS TABLE (start_minute integer, end_minute integer)
+CREATE FUNCTION home_marketing_quiet(p_subject text, p_audience text)
+RETURNS TABLE (start_minute integer, end_minute integer)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
     SELECT s.value, e.value FROM public.global_restriction s
     JOIN public.global_restriction e ON e.subject = s.subject AND e.kind = 'quiet' AND e.scope = s.scope
         AND e.name = 'quietEndMinute'
-    WHERE s.subject = p_subject AND s.kind = 'quiet' AND s.scope = 'CLIENT' AND s.name = 'quietStartMinute'
+    WHERE s.subject = p_subject AND s.kind = 'quiet' AND s.scope = p_audience AND s.name = 'quietStartMinute'
 $$;
 
 CREATE FUNCTION home_notification_allowed(p_subject text, p_app text, p_setting text) RETURNS boolean

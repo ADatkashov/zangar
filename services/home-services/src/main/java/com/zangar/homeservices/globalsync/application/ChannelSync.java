@@ -57,10 +57,10 @@ public class ChannelSync implements GlobalSync {
     }
 
     @Override
-    public void consent(String subject, String channel, boolean allowed) {
+    public void consent(String subject, String audience, String channel, boolean allowed) {
         if (switches.identity()) {
             guarded("CONSENT", () -> publishConsent(
-                    new LocalRecords.Choice(subject, "CLIENT", channel, allowed,
+                    new LocalRecords.Choice(subject, audience, channel, allowed,
                             java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC))));
         }
     }

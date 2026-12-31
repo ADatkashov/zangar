@@ -6,6 +6,7 @@ import '../orders/orders_api.dart';
 import 'estimate_detail_screen.dart';
 import 'strings.dart';
 import '../realtime/live_reload.dart';
+import 'price_format.dart';
 
 /// What the specialist proposed on site and what the customer decided. Read-only: the partner never changes a price here.
 class EstimatesSection extends StatefulWidget {
@@ -83,7 +84,7 @@ class _EstimatesSectionState extends State<EstimatesSection> with LiveReload<Est
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Expanded(child: Text(e.title, style: t.titleSmall)),
-                Text('${e.amountTenge} ₸', style: t.titleSmall),
+                Text(formatPrice(e.amountTenge), style: t.titleSmall),
               ]),
               const SizedBox(height: ZSpace.xs),
               Text(

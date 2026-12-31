@@ -136,7 +136,8 @@ public class ClientOrderService {
                 r.specialistName() == null ? null : PublicName.of(r.specialistName()),
                 r.reviewRating() == null ? null : new ReviewBrief(r.reviewRating(), Boolean.TRUE.equals(r.reviewPublished())), stages(r.status()),
                 "pending".equals(r.status()) ? OrdersRepository.iso(r.decisionDeadline()) : null, r.autoDeclined(),
-                r.paymentState(), r.unreadChatMessages());
+                r.paymentState(), r.unreadChatMessages(),
+                r.discountTenge());
     }
 
     // ---- detail -------------------------------------------------------------------------------------------------------

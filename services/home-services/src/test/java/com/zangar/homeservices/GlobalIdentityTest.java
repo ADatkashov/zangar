@@ -14,10 +14,18 @@ import com.zangar.homeservices.globalsync.application.Backfill;
 import com.zangar.homeservices.globalsync.application.ErasureWorker;
 import com.zangar.homeservices.globalsync.application.StreamPulls;
 import com.zangar.homeservices.marketing.application.ConsentService;
+import com.zangar.homeservices.marketing.application.MarketingEventService;
+import com.zangar.homeservices.marketing.domain.Audience;
+import com.zangar.homeservices.marketing.domain.SegmentRule;
+import com.zangar.homeservices.marketing.infrastructure.ConsentRepository;
+import com.zangar.homeservices.marketing.infrastructure.PushRepository;
+import com.zangar.homeservices.marketing.infrastructure.SegmentRepository;
 import com.zangar.homeservices.trust.infrastructure.CentralAuditRelay;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -65,6 +73,10 @@ class GlobalIdentityTest extends IntegrationBase {
     @Autowired ErasureWorker erasures;
     @Autowired Backfill backfill;
     @Autowired ConsentService consents;
+    @Autowired ConsentRepository consentRows;
+    @Autowired SegmentRepository segments;
+    @Autowired PushRepository pushes;
+    @Autowired MarketingEventService events;
     @Autowired ApplicationContext context;
     @MockitoBean IdentityAdminClient identities;
 
@@ -214,9 +226,9 @@ class GlobalIdentityTest extends IntegrationBase {
                 + "{\"quietStartMinute\":100,\"quietEndMinute\":200,\"maxPerWeek\":3}}}}");
         streams.pull();
 
-        assertThat(consents.quietMinutesLeft(subject, 60)).isEqualTo(140);
-        assertThat(consents.quietMinutesLeft(subject, 199)).isOne();
-        assertThat(consents.quietMinutesLeft(subject, 200)).isZero();
+        assertThat(consents.quietMinutesLeft(Audience.CLIENT, subject, 60)).isEqualTo(140);
+        assertThat(consents.quietMinutesLeft(Audience.CLIENT, subject, 199)).isOne();
+        assertThat(consents.quietMinutesLeft(Audience.CLIENT, subject, 200)).isZero();
         // What the person stored and sees here is untouched.
         assertThat(json(get("/api/v1/me/marketing/consent").with(client(subject))).get("quietEndMinute").asInt())
                 .isEqualTo(120);
@@ -224,11 +236,11 @@ class GlobalIdentityTest extends IntegrationBase {
         // Another limit chosen here says nothing about quiet hours.
         ok(put("/api/v1/me/marketing/consent").with(client(subject)).contentType("application/json")
                 .content("{\"maxPerWeek\":2}"));
-        assertThat(consents.quietMinutesLeft(subject, 150)).isEqualTo(50);
+        assertThat(consents.quietMinutesLeft(Audience.CLIENT, subject, 150)).isEqualTo(50);
         // A window chosen here is newer than the published one.
         ok(put("/api/v1/me/marketing/consent").with(client(subject)).contentType("application/json")
                 .content("{\"quietStartMinute\":0,\"quietEndMinute\":0}"));
-        assertThat(consents.quietMinutesLeft(subject, 150)).isZero();
+        assertThat(consents.quietMinutesLeft(Audience.CLIENT, subject, 150)).isZero();
 
         // The platform publishing no window removes what was copied.
         PLATFORM.publish("identity-home", "account", subject, "{\"marketing\":{\"CLIENT\":{\"delivery\":"
@@ -415,6 +427,180 @@ class GlobalIdentityTest extends IntegrationBase {
         assertThat(of("identity.profile.state", subject)).hasSize(1);
         assertThat(of("identity.consent.recorded", subject)).hasSize(1);
         assertThat(number("SELECT missing FROM global_reconciliation WHERE kind = 'PROFILE'")).isEqualTo(profiles);
+    }
+
+    private static RequestPostProcessor staff(String subject, String app, String role) {
+        return SecurityMockMvcRequestPostProcessors.jwt().jwt(j -> j.subject(subject).claim("azp", "zangar-" + app))
+                .authorities(new SimpleGrantedAuthority("ROLE_" + role));
+    }
+
+    private RequestPostProcessor as(Audience audience, String subject) {
+        return switch (audience) {
+            case CLIENT -> client(subject);
+            case PRO -> staff(subject, "pro", "pro");
+            case BUSINESS -> staff(subject, "business", "business");
+        };
+    }
+
+    private static String path(Audience audience) {
+        return switch (audience) {
+            case CLIENT -> "/api/v1/me/marketing/consent";
+            case PRO -> "/api/v1/pro/marketing/consent";
+            case BUSINESS -> "/api/v1/partner/marketing/consent";
+        };
+    }
+
+    private void choose(Audience audience, String subject, String body) throws Exception {
+        ok(put(path(audience)).with(as(audience, subject)).contentType("application/json").content(body));
+    }
+
+    private JsonNode shown(Audience audience, String subject) throws Exception {
+        return json(get(path(audience)).with(as(audience, subject)));
+    }
+
+    private boolean sendable(Audience audience, String subject) {
+        return consentRows.sendable(audience, subject, "push");
+    }
+
+    /** Who a marketing push of the audience would go to, out of these people. */
+    private List<String> reached(Audience audience, List<String> people) {
+        return segments.pushAudience(audience, new SegmentRule.Compiled("true", Map.of()), 1000, UUID.randomUUID())
+                .stream().filter(people::contains).toList();
+    }
+
+    private void member(Audience audience, String subject) {
+        jdbc.sql("INSERT INTO mkt_audience_member(subject, audience, direction) VALUES (?, ?, 'beauty')")
+                .params(subject, audience.name()).update();
+    }
+
+    @Test void consentAndPreferencesAreReportedPerAudience() throws Exception {
+        String subject = person("audiences");
+        choose(Audience.PRO, subject, "{\"push\":true,\"maxPerWeek\":2}");
+        choose(Audience.BUSINESS, subject, "{\"push\":true,\"maxPerWeek\":5}");
+        send();
+
+        assertThat(of("identity.consent.recorded", subject)).extracting(e -> e.get("payload").get("audience")
+                .asString()).containsExactlyInAnyOrder("PRO", "BUSINESS");
+        assertThat(of("identity.delivery_pref.state", subject)).extracting(e -> e.get("aggregateId").asString() + " "
+                + e.get("payload").get("audience").asString() + " " + e.get("payload").get("maxPerWeek").asInt())
+                .containsExactlyInAnyOrder(subject + ":PRO PRO 2", subject + ":BUSINESS BUSINESS 5");
+    }
+
+    @Test void aRestrictionOfOneAudienceNeverAppliesToAnother() throws Exception {
+        String subject = person("one-audience");
+        for (Audience audience : Audience.values()) {
+            choose(audience, subject, "{\"push\":true}");
+        }
+        member(Audience.PRO, subject);
+        member(Audience.BUSINESS, subject);
+        PLATFORM.publish("identity-home", "account", subject, "{\"marketing\":{\"PRO\":{\"push\":false},"
+                + "\"BUSINESS\":{\"delivery\":{\"maxPerWeek\":1,\"quietStartMinute\":700,\"quietEndMinute\":800}}}}");
+        streams.pull();
+
+        assertThat(sendable(Audience.CLIENT, subject)).isTrue();
+        assertThat(sendable(Audience.PRO, subject)).isFalse();
+        assertThat(sendable(Audience.BUSINESS, subject)).isTrue();
+        assertThat(shown(Audience.CLIENT, subject).get("push").asBoolean()).isTrue();
+        assertThat(shown(Audience.PRO, subject).get("push").asBoolean()).isFalse();
+        assertThat(shown(Audience.BUSINESS, subject).get("maxPerWeek").asInt()).isEqualTo(1);
+        assertThat(shown(Audience.CLIENT, subject).get("maxPerWeek").asInt()).isNotEqualTo(1);
+        assertThat(consents.quietMinutesLeft(Audience.BUSINESS, subject, 750)).isEqualTo(50);
+        assertThat(consents.quietMinutesLeft(Audience.CLIENT, subject, 750)).isZero();
+        assertThat(consents.quietMinutesLeft(Audience.PRO, subject, 750)).isZero();
+        assertThat(reached(Audience.PRO, List.of(subject))).isEmpty();
+        assertThat(reached(Audience.BUSINESS, List.of(subject))).containsExactly(subject);
+
+        // Allowing again as a specialist lifts that restriction and no other.
+        choose(Audience.PRO, subject, "{\"push\":true}");
+        assertThat(sendable(Audience.PRO, subject)).isTrue();
+        assertThat(reached(Audience.PRO, List.of(subject))).containsExactly(subject);
+        assertThat(number("SELECT count(*) FROM global_restriction WHERE subject = ? AND scope = 'BUSINESS'", subject))
+                .isEqualTo(3);
+        choose(Audience.BUSINESS, subject, "{\"maxPerWeek\":4,\"quietStartMinute\":0,\"quietEndMinute\":0}");
+        assertThat(number("SELECT count(*) FROM global_restriction WHERE subject = ?", subject)).isZero();
+    }
+
+    @Test void pushSwitchedOffOnThePlatformStopsThatAppsMarketing() throws Exception {
+        String subject = person("app-off");
+        choose(Audience.PRO, subject, "{\"push\":true}");
+        choose(Audience.BUSINESS, subject, "{\"push\":true}");
+        member(Audience.PRO, subject);
+        member(Audience.BUSINESS, subject);
+        PLATFORM.publish("identity-home", "account", subject, "{\"notifications\":{\"pro\":{\"push\":false}}}");
+        streams.pull();
+
+        assertThat(pushes.pushEnabled(Audience.PRO, subject)).isFalse();
+        assertThat(pushes.pushEnabled(Audience.BUSINESS, subject)).isTrue();
+        assertThat(reached(Audience.PRO, List.of(subject))).isEmpty();
+        assertThat(reached(Audience.BUSINESS, List.of(subject))).containsExactly(subject);
+    }
+
+    @Test void aPendingDeletionHoldsEveryAudience() throws Exception {
+        String subject = person("held-audiences");
+        choose(Audience.PRO, subject, "{\"push\":true}");
+        choose(Audience.BUSINESS, subject, "{\"push\":true}");
+        member(Audience.PRO, subject);
+        PLATFORM.publish("identity-home", "erasure", subject, "{\"subject\":\"" + subject + "\",\"state\":\"PENDING\"}");
+        streams.pull();
+
+        assertThat(sendable(Audience.PRO, subject)).isFalse();
+        assertThat(sendable(Audience.BUSINESS, subject)).isFalse();
+        assertThat(reached(Audience.PRO, List.of(subject))).isEmpty();
+        // The person's own view does not change.
+        assertThat(shown(Audience.PRO, subject).get("push").asBoolean()).isTrue();
+    }
+
+    @Test void theBackfillSendsEveryAudienceWithTheTimeOfItsOwnAct() {
+        String subject = person("existing-audiences");
+        jdbc.sql("INSERT INTO mkt_consent(subject, channel, granted) VALUES (?, 'push', true)").param(subject).update();
+        jdbc.sql("INSERT INTO mkt_audience_consent(subject, audience, channel, granted) VALUES (?, 'PRO', 'push', true), "
+                + "(?, 'BUSINESS', 'push', false)").params(subject, subject).update();
+        jdbc.sql("INSERT INTO mkt_audience_delivery_pref(subject, audience, quiet_start_minute, quiet_end_minute, "
+                + "max_per_week) VALUES (?, 'PRO', 0, 0, 3)").param(subject).update();
+        // A specialist's act, newer than anything this person did as a customer (who has no history at all).
+        jdbc.sql("INSERT INTO mkt_consent_event(subject_hash, audience, channel, granted, source) "
+                + "VALUES (?, 'PRO', 'push', true, 'app_settings')").param(events.hash(subject)).update();
+        jdbc.sql("DELETE FROM global_backfill").update();
+        jdbc.sql("DELETE FROM global_reconciliation").update();
+
+        backfill.run();
+        send();
+        Map<String, JsonNode> sent = of("identity.consent.recorded", subject).stream().map(e -> e.get("payload"))
+                .collect(Collectors.toMap(p -> p.get("audience").asString(), p -> p));
+        assertThat(sent).containsOnlyKeys("CLIENT", "PRO", "BUSINESS");
+        assertThat(sent.get("CLIENT").has("actAt")).as("no act of this audience is known").isFalse();
+        assertThat(sent.get("PRO").has("actAt")).isTrue();
+        assertThat(sent.get("BUSINESS").has("actAt")).as("a refusal carries the time of the row").isTrue();
+        assertThat(of("identity.delivery_pref.state", subject)).singleElement()
+                .satisfies(e -> assertThat(e.get("aggregateId").asString()).isEqualTo(subject + ":PRO"));
+
+        PLATFORM.missing = true;
+        PLATFORM.received.clear();
+        jdbc.sql("DELETE FROM global_reconciliation").update();
+        backfill.run();
+        send();
+        assertThat(of("identity.consent.recorded", subject)).hasSize(3);
+        assertThat(of("identity.delivery_pref.state", subject)).hasSize(1);
+    }
+
+    @Test void anErasedAccountLeavesNoMarketingRowsOfAnyAudience() throws Exception {
+        String subject = person("erased-audiences");
+        choose(Audience.PRO, subject, "{\"push\":true,\"maxPerWeek\":2}");
+        choose(Audience.BUSINESS, subject, "{\"push\":true}");
+        member(Audience.PRO, subject);
+        PLATFORM.publish("identity-home", "account", subject, "{\"marketing\":{\"PRO\":{\"push\":false}}}");
+        streams.pull();
+        PLATFORM.publish("identity-home", "account", subject, null);
+        streams.pull();
+        erasures.run();
+        send();
+
+        for (String table : List.of("mkt_audience_consent", "mkt_audience_delivery_pref", "mkt_audience_member",
+                "global_restriction")) {
+            assertThat(number("SELECT count(*) FROM " + table + " WHERE subject = ?", subject)).as(table).isZero();
+        }
+        assertThat(number("SELECT count(*) FROM global_outbox WHERE payload->>'subject' = ? AND delivered_at IS NULL",
+                subject)).isZero();
     }
 
     @Test void citiesAndCompaniesAreProjected() {

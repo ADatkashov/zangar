@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: ZANGAR Beauty API
-  version: 0.9.0
+  version: 0.10.0
   description: Independent Beauty catalog, salons, booking and direct payment. /api/v1/public reads need no account.
 servers:
 - url: /
@@ -3775,6 +3775,261 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /api/v1/partner/promo-codes:
+    get:
+      operationId: beautyPartnerPromoCodes
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromoCodeList'
+        '403':
+          description: not_a_partner or feature_disabled (cabinet)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    post:
+      operationId: beautyPartnerPromoCodeCreate
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromoCodeWrite'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromoCode'
+        '403':
+          description: feature_disabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: promo_code_exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: invalid_promo, invalid_period, invalid_funding or funding_unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/partner/promo-codes/{id}/deactivate:
+    post:
+      operationId: beautyPartnerPromoCodeDeactivate
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromoCode'
+        '404':
+          description: promo_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/consumer/promo-availability:
+    get:
+      operationId: beautyConsumerPromoAvailability
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromoAvailability'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/consumer/promo-quote:
+    post:
+      operationId: beautyConsumerPromoQuote
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromoQuoteRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromoQuote'
+        '403':
+          description: feature_disabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: service_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: promo_* rejection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: promo_rate_limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/consumer/appointments/{id}/promo:
+    put:
+      operationId: beautyConsumerPromoApply
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromoCodeEntry'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromoQuote'
+        '403':
+          description: feature_disabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: appointment_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: promo_already_applied, promo_order_paid or promo_payment_pending
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: promo_* rejection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: promo_rate_limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    delete:
+      operationId: beautyConsumerPromoRemove
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Removed
+        '404':
+          description: appointment_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: promo_order_paid or promo_payment_pending
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
 components:
   securitySchemes:
     bearerAuth:
@@ -4243,6 +4498,221 @@ components:
         bufferMinutes:
           type: integer
           format: int32
+    PromoCode:
+      type: object
+      required:
+      - id
+      - code
+      - kind
+      - value
+      - audienceRule
+      - minOrderTenge
+      - maxDiscountTenge
+      - startsAt
+      - endsAt
+      - totalLimit
+      - perUserLimit
+      - budgetTenge
+      - reservedTenge
+      - spentTenge
+      - funding
+      - active
+      - liveRedemptions
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        kind:
+          type: string
+          enum: [fixed, percent]
+        value:
+          type: integer
+          format: int64
+        audienceRule:
+          type: string
+          enum: [any, first_order, repeat_order]
+        minOrderTenge:
+          type: integer
+          format: int64
+        maxDiscountTenge:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        totalLimit:
+          type:
+          - integer
+          - 'null'
+          format: int32
+        perUserLimit:
+          type: integer
+          format: int32
+        budgetTenge:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        reservedTenge:
+          type: integer
+          format: int64
+        spentTenge:
+          type: integer
+          format: int64
+        funding:
+          type: string
+          enum: [business, zangar, shared]
+        active:
+          type: boolean
+        liveRedemptions:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+    PromoCodeList:
+      type: object
+      required:
+      - enabled
+      - items
+      properties:
+        enabled:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PromoCode'
+    PromoCodeWrite:
+      type: object
+      required:
+      - code
+      - kind
+      - value
+      - startsAt
+      - endsAt
+      properties:
+        code:
+          type: string
+          maxLength: 32
+        kind:
+          type: string
+        value:
+          type: integer
+          format: int64
+        audienceRule:
+          type:
+          - string
+          - 'null'
+        minOrderTenge:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        maxDiscountTenge:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        totalLimit:
+          type:
+          - integer
+          - 'null'
+          format: int32
+        perUserLimit:
+          type:
+          - integer
+          - 'null'
+          format: int32
+        budgetTenge:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        funding:
+          type:
+          - string
+          - 'null'
+    PromoAvailability:
+      type: object
+      required:
+      - enabled
+      properties:
+        enabled:
+          type: boolean
+    PromoQuoteRequest:
+      type: object
+      required:
+      - code
+      - serviceIds
+      properties:
+        code:
+          type: string
+          maxLength: 32
+        serviceIds:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            format: uuid
+    PromoCodeEntry:
+      type: object
+      required:
+      - code
+      properties:
+        code:
+          type: string
+          maxLength: 32
+    PromoQuote:
+      type: object
+      required:
+      - code
+      - kind
+      - orderAmountTenge
+      - discountTenge
+      - platformFundedTenge
+      - businessFundedTenge
+      - payableTenge
+      - funding
+      - indicative
+      properties:
+        code:
+          type: string
+        kind:
+          type: string
+        orderAmountTenge:
+          type: integer
+          format: int64
+        discountTenge:
+          type: integer
+          format: int64
+        platformFundedTenge:
+          type: integer
+          format: int64
+        businessFundedTenge:
+          type: integer
+          format: int64
+        payableTenge:
+          type: integer
+          format: int64
+        funding:
+          type: string
+        indicative:
+          type: boolean
     Appointment:
       type: object
       required:
@@ -4279,7 +4749,22 @@ components:
       - clientPhoneMasked
       - clientContactSource
       - source
+      - promoCode
+      - discountTenge
+      - payableTenge
       properties:
+        promoCode:
+          type:
+          - string
+          - 'null'
+          description: Salon promo code on this visit
+        discountTenge:
+          type: integer
+          format: int32
+        payableTenge:
+          type: integer
+          format: int32
+          description: priceFromTenge less the discount
         source:
           type: string
           enum:

@@ -49,21 +49,43 @@ class _SecurityCardState extends State<SecurityCard> {
     }
   }
 
+  /// Ending a session or removing a sign-in method cannot be undone, so it takes a second tap.
+  Future<void> _confirmAct(String question, Future<void> Function() run) async {
+    final s = Strings.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(s[question]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(s['cancel'])),
+          FilledButton(
+            key: const Key('sec-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(s['secRevoke']),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) await _act(run);
+  }
+
   Future<void> _act(Future<void> Function() run) async {
     setState(() => _busy = true);
     try {
       await run();
     } on ControlApiException catch (e) {
       // Removing a sign-in method needs a fresh sign-in: say so instead of silently doing nothing.
-      if (e.code == 'reauth_required' && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['secReauth'])));
-      }
+      _say(e.code == 'reauth_required' ? 'secReauth' : 'dirActionFailed');
     } catch (_) {
-      // Reload below surfaces the honest state either way.
+      _say('dirActionFailed');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
     if (mounted) _load();
+  }
+
+  void _say(String key) {
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)[key])));
   }
 
   @override
@@ -149,7 +171,7 @@ class _SecurityCardState extends State<SecurityCard> {
                           onPressed: _busy
                               ? null
                               : () =>
-                                    _act(() => widget.api.revokeSession(sn.id)),
+                                    _confirmAct('secRevokeAsk', () => widget.api.revokeSession(sn.id)),
                           child: Text(s['secRevoke']),
                         ),
                     ],
@@ -162,7 +184,7 @@ class _SecurityCardState extends State<SecurityCard> {
                   key: const Key('sec-revoke-all'),
                   onPressed: _busy
                       ? null
-                      : () => _act(widget.api.revokeOtherSessions),
+                      : () => _confirmAct('secRevokeAllAsk', widget.api.revokeOtherSessions),
                   child: Text(s['secRevokeAll']),
                 ),
               ),
@@ -193,9 +215,7 @@ class _SecurityCardState extends State<SecurityCard> {
                           tooltip: s['secRevoke'],
                           onPressed: _busy
                               ? null
-                              : () => _act(
-                                  () => widget.api.deleteCredential(c.id),
-                                ),
+                              : () => _confirmAct('secCredentialAsk', () => widget.api.deleteCredential(c.id)),
                           icon: const Icon(Icons.delete_outline, size: 19),
                         ),
                     ],

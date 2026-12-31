@@ -12,8 +12,8 @@ public interface GlobalSync {
     /** The record changed or is gone. Never fails the caller: a resync repairs what could not be queued. */
     void changed(Record record, Object id);
 
-    /** A marketing consent the person gave or withdrew just now. */
-    void consent(String subject, String channel, boolean allowed);
+    /** A marketing consent the person gave or withdrew just now, as this audience (CLIENT, PRO or BUSINESS). */
+    void consent(String subject, String audience, String channel, boolean allowed);
 
     /** A notification setting the person switched just now; {@code allowed} is the permissive value. */
     void preference(String subject, String app, String setting, boolean allowed);

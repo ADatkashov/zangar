@@ -42,6 +42,8 @@ typedef FunnelStage = ({String stage, int current, int reached, double? conversi
 typedef FunnelGroup = ({String key, int total, int lost});
 typedef Funnel = ({int total, int lost, List<FunnelStage> stages, Map<String, int> lostByReason, List<FunnelGroup> bySource, List<FunnelGroup> byCity});
 
+typedef RetentionPolicy = ({bool enabled, int days, String action, int dueNow, int removed});
+
 LeadRow _row(Map<String, dynamic> r) => (
   id: r['id'] as String,
   type: r['type'] as String,
@@ -98,6 +100,17 @@ class PartnerLeadsApi {
       'limit': '$limit',
     });
     return (total: opsInt(d['total']), items: [for (final r in opsRows(d['items'])) _row(r)]);
+  }
+
+  Future<RetentionPolicy> retention() async {
+    final d = await _http.object('GET', '/partner-leads/retention');
+    return (
+      enabled: d['unprocessedEnabled'] as bool,
+      days: opsInt(d['unprocessedDays']),
+      action: d['unprocessedAction'] as String,
+      dueNow: opsInt(d['dueNow']),
+      removed: opsInt(d['anonymisedTotal']) + opsInt(d['deletedTotal']),
+    );
   }
 
   Future<Funnel> funnel() async {

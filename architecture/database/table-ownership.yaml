@@ -15,6 +15,8 @@ databases:
     physical: zangar_home_services
   beauty_db:
     physical: zangar_beauty
+  tower_db:
+    physical: zangar_ai_tower (local only, ADR-026; not a product database)
   keycloak:
     physical: keycloak
     managed_by: Keycloak only
@@ -27,7 +29,142 @@ services:
     database: zangar_feature_flags
   platform-core:
     database: platform_db
+  ai-tower:
+    database: zangar_ai_tower
 tables:
+  ai-tower:
+    agent:
+      domain: ai_tower
+      module: com.zangar.aitower
+      current_schema: public
+      target_database: tower_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    principal:
+      domain: ai_tower
+      module: com.zangar.aitower
+      current_schema: public
+      target_database: tower_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    task:
+      domain: ai_tower
+      module: com.zangar.aitower
+      current_schema: public
+      target_database: tower_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [agent]
+      migration: stay
+    task_dependency:
+      domain: ai_tower
+      module: com.zangar.aitower
+      current_schema: public
+      target_database: tower_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [task]
+      migration: stay
+    run:
+      domain: ai_tower
+      module: com.zangar.aitower
+      current_schema: public
+      target_database: tower_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [task, agent, principal]
+      migration: stay
+    review:
+      domain: ai_tower
+      module: com.zangar.aitower
+      current_schema: public
+      target_database: tower_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [task, run]
+      migration: stay
+    approval:
+      domain: ai_tower
+      module: com.zangar.aitower
+      current_schema: public
+      target_database: tower_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [task]
+      migration: stay
+    control_state:
+      domain: ai_tower
+      module: com.zangar.aitower
+      current_schema: public
+      target_database: tower_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    message:
+      domain: ai_tower
+      module: com.zangar.aitower
+      current_schema: public
+      target_database: tower_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [task]
+      migration: stay
+    decision:
+      domain: ai_tower
+      module: com.zangar.aitower
+      current_schema: public
+      target_database: tower_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [task]
+      migration: stay
+    observation:
+      domain: ai_tower
+      module: com.zangar.aitower
+      current_schema: public
+      target_database: tower_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    audit_log:
+      domain: ai_tower
+      module: com.zangar.aitower
+      current_schema: public
+      target_database: tower_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
   home-services:
     account_deletion_request:
       domain: platform
@@ -761,6 +898,42 @@ tables:
       partition_key: none
       dependencies: []
       migration: move-to-platform
+    mkt_audience_consent:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      also_written_by: [account]
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    mkt_audience_delivery_pref:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      also_written_by: [account]
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
+    mkt_audience_member:
+      domain: platform
+      module: com.zangar.homeservices.marketing
+      also_written_by: [account]
+      current_schema: public
+      target_database: platform_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: move-to-platform
     mkt_consent:
       domain: platform
       module: com.zangar.homeservices.marketing
@@ -886,6 +1059,50 @@ tables:
       dependencies: []
       migration: stay
       note: local marketing toggle, not a copy of feature-flags; do not move to platform_db
+    mkt_deep_link:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_campaign, vertical]
+      migration: stay
+    mkt_deep_link_daily:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [mkt_deep_link]
+      migration: stay
+    mkt_provider_campaign:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+    mkt_provider_usage:
+      domain: home_services
+      module: com.zangar.homeservices.marketing
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
     mkt_followup_task:
       domain: home_services
       module: com.zangar.homeservices.marketing
@@ -1916,6 +2133,54 @@ tables:
       partition_key: none
       dependencies: [appointment_payment]
       migration: add-city-key
+    beauty_promo_code:
+      domain: beauty
+      module: com.zangar.beauty.promo
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: beauty_promo_code.partner_id -> partner.city
+      partition_key: none
+      dependencies: [partner]
+      migration: add-city-key
+    beauty_promo_redemption:
+      domain: beauty
+      module: com.zangar.beauty.promo
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: beauty_promo_redemption.appointment_id -> appointment_request.city
+      partition_key: none
+      dependencies: [appointment_request, beauty_promo_code]
+      migration: add-city-key
+    beauty_promo_ledger:
+      domain: beauty
+      module: com.zangar.beauty.promo
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: beauty_promo_ledger.redemption_id -> beauty_promo_redemption.city_id
+      partition_key: none
+      dependencies: [beauty_promo_redemption]
+      migration: add-city-key
+    beauty_promo_failure:
+      domain: beauty
+      module: com.zangar.beauty.promo
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      shard_key_source: none (short lived rate limit rows per consumer subject)
+      partition_key: none
+      dependencies: []
+      migration: stay
     appointment_request:
       domain: beauty
       module: com.zangar.beauty.appointment

@@ -215,6 +215,7 @@ void main() {
     final server = OpsServer();
     await _pump(t, server);
     await _tap(t, 'mkt-tab-8');
+    expect(find.byKey(const Key('lead-policy')), findsOneWidget);
     await _tap(t, 'lead-l1');
     expect(find.textContaining('+7 000 000 00 00'), findsOneWidget);
     await _tap(t, 'card-stage-change');

@@ -1,3 +1,5 @@
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -126,6 +128,7 @@ class _SpecialistProfileExtraState extends State<SpecialistProfileExtra> {
                 spacing: ZSpace.xs,
                 runSpacing: ZSpace.xs,
                 children: [
+                  if (AccessScope.can(context, Perm.catalogWrite))
                   OutlinedButton.icon(
                     key: const Key('spf-edit'),
                     style: inlineButton,
@@ -133,6 +136,7 @@ class _SpecialistProfileExtraState extends State<SpecialistProfileExtra> {
                     icon: const Icon(Icons.edit_outlined),
                     label: Text(w['spfEdit']),
                   ),
+                  if (AccessScope.can(context, Perm.catalogWrite))
                   OutlinedButton.icon(
                     key: const Key('spf-active'),
                     style: inlineButton,

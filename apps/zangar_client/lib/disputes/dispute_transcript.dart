@@ -249,9 +249,13 @@ class _TranscriptRow extends StatelessWidget {
         ? s['thYou']
         : pro
         ? s['thMaster']
+        : message.authorRole == 'business'
+        ? s['thBusiness']
         : s['thSupport'];
     final icon = message.mine || pro
         ? Icons.person_rounded
+        : message.authorRole == 'business'
+        ? Icons.storefront_rounded
         : Icons.support_agent_rounded;
     final time = dateTimeText(s, message.createdAt);
     return Semantics(

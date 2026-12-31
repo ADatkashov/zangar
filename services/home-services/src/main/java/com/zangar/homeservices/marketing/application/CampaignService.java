@@ -41,6 +41,7 @@ public class CampaignService {
     }
 
     private static void validate(CampaignInput in) {
+        CampaignRules.recipients(in.audience()); // refuses an unknown audience
         CampaignRules.validateContent(in.startsAt(), in.endsAt(), in.budgetTotalTenge(), in.budgetDailyTenge(), in.fundingSource(), in.partnerId());
     }
 

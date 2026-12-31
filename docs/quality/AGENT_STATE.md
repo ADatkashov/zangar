@@ -6,8 +6,8 @@ Automation. The identifier does not change between stages, sessions, branches or
 
 Task state lives in the "Quality" sections of `NEXT_TASK.md`; open defects in `quality/defects.yaml`.
 
-## Current (2026-12-30)
+## Current (2026-12-31)
 
-- PR #1093 (screen walkers: Pro reviews, Business call button, failure screenshot, DEV results): open, waiting for CI
-  and a green `main`.
-- After the merge: rerun `--verify-pro` and `--verify-business` on new APKs; find why Business today summary is skipped.
+- #1093 merged; Pro reviews and Business call confirmed on DEV.
+- Business today summary kills the CI emulator (QA-0026); step moved last (#1125). Company edit verified on DEV (run 52924864452).
+- Independent review of #1114 (AI Tower) sent to ZANGAR-ORCHESTRATOR; two regressions in `7c47c76` reported.

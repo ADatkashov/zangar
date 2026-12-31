@@ -214,6 +214,16 @@ class GlobalChannelApiTest {
         UUID installation = UUID.randomUUID();
         device(consumer, installation, token());
         booking(consumer, salon, "pending");
+        UUID promo = UUID.randomUUID();
+        jdbc.sql("INSERT INTO beauty_promo_code (id, partner_id, code, kind, value, starts_at, ends_at, created_by) "
+                + "VALUES (?, ?::uuid, 'WELCOME', 'fixed', 100, now(), now() + interval '1 day', ?)")
+                .params(promo, salon, member).update();
+        jdbc.sql("INSERT INTO beauty_promo_redemption (id, promo_id, appointment_id, consumer_subject, status, "
+                + "order_amount_tenge, discount_tenge, platform_funded_tenge, business_funded_tenge) "
+                + "SELECT gen_random_uuid(), ?, id, consumer_subject, 'reserved', 1000, 100, 0, 100 "
+                + "FROM appointment_request WHERE consumer_subject = ?").params(promo, consumer).update();
+        jdbc.sql("INSERT INTO beauty_promo_failure (subject, reason, created_at) VALUES (?, 'unknown', now()), "
+                + "('someone-else', 'unknown', now())").param(consumer).update();
 
         PLATFORM.publish("identity-beauty", "erasure", member, "{\"subject\":\"" + member + "\",\"state\":\"PENDING\"}");
         PLATFORM.publish("identity-beauty", "erasure", consumer,
@@ -251,6 +261,10 @@ class GlobalChannelApiTest {
         assertThat(count("appointment_request WHERE consumer_subject = '" + consumer
                 + "' AND client_name IS NOT NULL")).isZero();
         assertThat(count("global_erasure WHERE subject = '" + consumer + "'")).isZero();
+        assertThat(count("beauty_promo_failure WHERE subject = '" + consumer + "'")).isZero();
+        assertThat(count("beauty_promo_failure WHERE subject = 'someone-else'")).isOne();
+        // Kept under the pseudonymous id like payments; its retention period is not decided.
+        assertThat(count("beauty_promo_redemption WHERE consumer_subject = '" + consumer + "'")).isOne();
         erasure.work();
 
         // Erased although still a member, as after a restore: the membership goes and the profile follows.

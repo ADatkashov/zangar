@@ -854,8 +854,8 @@ BUSINESS_DISPUTES = {"Disputes", "Споры", "Даулар"}
 BUSINESS_ORDER_TITLES = ("Order №", "Заказ №", "Тапсырыс №")
 # Labels below are checked against the apps' localization by test_dev_login_capture.py.
 BUSINESS_HOME_TAB = {"Today", "Сегодня", "Бүгін"}
-BUSINESS_TODAY_LOADED = {"Details", "Подробнее", "Толығырақ"}  # the home section link, drawn once the data is in
-BUSINESS_TODAY_ENTRY = {"Analytics", "Аналитика", "Талдау"}  # the home quick action that opens the Today summary
+# The home "Today" section link: drawn once the data is in, it opens the Today summary without scrolling.
+BUSINESS_TODAY_LINK = {"Details ›", "Подробнее ›", "Толығырақ ›"}
 BUSINESS_ACTIVITY_CALENDAR = {"Busy calendar", "Календарь занятости", "Жұмыс күнтізбесі"}
 BUSINESS_COMPANY_EDIT = {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}
 PRO_SCHEDULE_TAB = {"Calendar", "Календарь", "Күнтізбе"}
@@ -880,6 +880,25 @@ def _swipe_until_found(package, match, description, attempts=8):
         adb("shell", "input", "swipe", "540", "1700", "540", "700", "400")
         time.sleep(1)
     raise RuntimeError(f"Timed out waiting for {description}")
+
+
+def _open_company_menu(package, attempts=3):
+    """The hub's header button opens a one-item menu; both are labelled "Edit company", so the item is told apart by its
+    bounds. A tap on the header is sometimes lost while the profile is still loading."""
+    button = wait_for(package, lambda tree: labelled(tree, BUSINESS_COMPANY_EDIT), "Business company edit button", 60)
+
+    def menu_item(tree):
+        others = [node for node in tree if node.get("bounds") != button.get("bounds")]
+        return labelled(others, BUSINESS_COMPANY_EDIT)
+
+    for attempt in range(1, attempts + 1):
+        tap(button)
+        try:
+            return wait_for(package, menu_item, "Business company edit menu item", 15)
+        except RuntimeError:
+            if attempt == attempts:
+                raise
+            print(f"Business company edit menu did not open (attempt {attempt} of {attempts})", flush=True)
 
 
 def capture_business_screens(package, output):
@@ -975,20 +994,6 @@ def _business_flow(package, output):
 
     adb("shell", "cmd", "uimode", "night", "no")
     time.sleep(5)
-    # Today summary (ref 14): the overview quick action pushes TodayScreen; best effort like the team steps.
-    with _optional_step(package, "today-summary", screen("today-summary-failure")):
-        _tap_tab(package, BUSINESS_HOME_TAB, lambda tree: labelled(tree, BUSINESS_TODAY_LOADED) is not None, "Business today summary")
-        tap(_swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_TODAY_ENTRY), "Business today summary button"))
-        time.sleep(2)
-        wait_for(
-            package,
-            lambda tree: labelled(tree, BUSINESS_TODAY_ORDERS) is not None,
-            "Business today summary screen",
-            60,
-        )
-        time.sleep(2)
-        capture_png(screen("today-summary"))
-        back()
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders")
     time.sleep(3)
     capture_png(screen("orders"))
@@ -1114,11 +1119,9 @@ def _business_flow(package, output):
         "Business profile",
     )
     time.sleep(2)
-    # The hub's header button opens a one-item menu, so "Edit company" is tapped twice; Save marks the form.
     with _optional_step(package, "company edit", screen("company-edit-failure")):
-        for part in ("button", "menu item"):
-            tap(wait_for(package, lambda tree: labelled(tree, BUSINESS_COMPANY_EDIT), "Business company edit " + part, 60))
-            time.sleep(2)
+        tap(_open_company_menu(package))
+        time.sleep(2)
         # Save sits below the fold: the form is its title plus an input.
         wait_for(package, lambda tree: editable(tree) is not None and labelled(tree, BUSINESS_COMPANY_EDIT) is not None, "Business company edit form", 60)
         time.sleep(2)
@@ -1175,6 +1178,25 @@ def _business_flow(package, output):
         back()  # dismiss the dialog
     except RuntimeError as error:
         print(f"Business call-through step skipped: {error}", flush=True)
+    # Today summary (ref 14): the overview section link pushes TodayScreen; best effort like the team steps.
+    # Last of all: opening it has killed the CI emulator (QA-0026), which must not cost the other screens.
+    for _ in range(3):
+        if labelled(nodes(package), BUSINESS_HOME_TAB) is not None:
+            break
+        back()
+    with _optional_step(package, "today-summary", screen("today-summary-failure")):
+        _tap_tab(package, BUSINESS_HOME_TAB, lambda tree: labelled(tree, BUSINESS_TODAY_LINK) is not None, "Business home")
+        tap(wait_for(package, lambda tree: labelled(tree, BUSINESS_TODAY_LINK), "Business today summary link", 30))
+        time.sleep(2)
+        wait_for(
+            package,
+            lambda tree: labelled(tree, BUSINESS_TODAY_ORDERS) is not None,
+            "Business today summary screen",
+            60,
+        )
+        time.sleep(2)
+        capture_png(screen("today-summary"))
+        back()
     print("Business screens captured (orders, order detail with history, company edit, disputes, services, service photos)", flush=True)
 
 
