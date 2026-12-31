@@ -60,6 +60,32 @@ class BusinessRolesApiTest extends IntegrationBase {
 
     @Test
     @org.springframework.transaction.annotation.Transactional
+    void legalAndContactDetailsFollowTheMemberRole() throws Exception {
+        JobFlow.Job job = new JobFlow(mvc).jobAtArrived(37);
+        UUID partner = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", job.business())
+                .query(UUID.class).single();
+        jdbc.sql("UPDATE partner SET address = 'Abaya 1', phone = '+77010000000' WHERE id = :p")
+                .param("p", partner).update();
+        member("role-manager-p", partner, "MANAGER");
+        member("role-staff-p", partner, "STAFF");
+        member("role-viewer-p", partner, "VIEWER");
+
+        for (String full : new String[] {job.business(), "role-manager-p"}) {
+            mvc.perform(get("/api/v1/partner/profile").with(BookingApiTest.as(full, "business")))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.address").value("Abaya 1")).andExpect(jsonPath("$.phone").value("+77010000000"));
+        }
+        for (String limited : new String[] {"role-staff-p", "role-viewer-p"}) {
+            mvc.perform(get("/api/v1/partner/profile").with(BookingApiTest.as(limited, "business")))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.status").exists())
+                    .andExpect(jsonPath("$.legalName").value(org.hamcrest.Matchers.nullValue()))
+                    .andExpect(jsonPath("$.address").value(org.hamcrest.Matchers.nullValue()))
+                    .andExpect(jsonPath("$.phone").value(org.hamcrest.Matchers.nullValue()));
+        }
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
     void offersAndScheduleFollowTheMemberRole() throws Exception {
         JobFlow.Job job = new JobFlow(mvc).jobAtArrived(35);
         UUID partner = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", job.business())
