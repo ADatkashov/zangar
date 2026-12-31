@@ -396,45 +396,24 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
     return V31Page(
       title: widget.orderNumber.isNotEmpty ? '${s['disputeSingular']} №${widget.orderNumber}' : s['disputesTitle'],
       backLabel: s['back'],
-      body: LayoutBuilder(
-        builder: (context, constraints) => Column(
-          children: [
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () => _load(silent: true),
-                child: ListView(
-                  key: const Key('dispute-detail'),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(v31Gutter, 8, v31Gutter, 16),
-                  children: [
-                    DisputeSummary(
-                      status: _status,
-                      serviceTitle: widget.serviceTitle,
-                      priceLabel: widget.priceLabel,
-                      reason: widget.reason,
-                      description: widget.description,
-                      createdAt: widget.createdAt,
-                      resolution: _resolution,
-                      resolvedAt: _resolvedAt,
-                    ),
-                    const SizedBox(height: 16),
-                    _thread(s),
-                    if (_frozen) ...[const SizedBox(height: 12), KeyedSubtree(key: const Key('dispute-closed-banner'), child: DisputeClosed(status: _status))],
-                  ],
-                ),
-              ),
-            ),
-            // Pinned, but never taller than most of the screen: large text scrolls inside it.
-            if (composer != null)
-              ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: constraints.maxHeight * .7),
-                child: SafeArea(
-                  top: false,
-                  child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(v31Gutter, 0, v31Gutter, 16), child: composer),
-                ),
-              ),
-          ],
-        ),
+      body: DisputeLayout(
+        onRefresh: () => _load(silent: true),
+        composer: composer,
+        children: [
+          DisputeSummary(
+            status: _status,
+            serviceTitle: widget.serviceTitle,
+            priceLabel: widget.priceLabel,
+            reason: widget.reason,
+            description: widget.description,
+            createdAt: widget.createdAt,
+            resolution: _resolution,
+            resolvedAt: _resolvedAt,
+          ),
+          const SizedBox(height: 16),
+          _thread(s),
+          if (_frozen) ...[const SizedBox(height: 12), KeyedSubtree(key: const Key('dispute-closed-banner'), child: DisputeClosed(status: _status))],
+        ],
       ),
     );
   }

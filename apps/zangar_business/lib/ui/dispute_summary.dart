@@ -97,3 +97,39 @@ class DisputeClosed extends StatelessWidget {
     );
   }
 }
+
+/// The page: the scrolling dispute with the reply form pinned under it. The form is never taller than most of the
+/// page, so with large text it scrolls inside itself.
+class DisputeLayout extends StatelessWidget {
+  const DisputeLayout({super.key, required this.children, required this.composer, required this.onRefresh});
+  final List<Widget> children;
+  final Widget? composer;
+  final Future<void> Function() onRefresh;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => Column(
+      children: [
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: onRefresh,
+            child: ListView(
+              key: const Key('dispute-detail'),
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(v31Gutter, 8, v31Gutter, 16),
+              children: children,
+            ),
+          ),
+        ),
+        if (composer != null)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight * .7),
+            child: SafeArea(
+              top: false,
+              child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(v31Gutter, 0, v31Gutter, 16), child: composer),
+            ),
+          ),
+      ],
+    ),
+  );
+}
