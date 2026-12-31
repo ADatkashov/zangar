@@ -12,7 +12,7 @@
 PR #1113: order integrity, photo confirmation outside transactions, assignment/deactivation race, review fixes. See `CHANGELOG.md`.
 
 ## Next
-1. Money: extra work must add to a fixed price (after PR #1094, which edits the same query); direct payments in team revenue.
+1. Money: direct payments in team and service revenue.
 2. QA-0021 rest: identity admin calls inside transactions.
 3. Estimate approval must name the revision the client saw (backend and Client).
 4. Append-only estimate history, QA-0012.

@@ -30,6 +30,7 @@ class EstimateApiTest extends IntegrationBase {
     static void properties(DynamicPropertyRegistry r) { props(r); }
 
     @Autowired MockMvc mvc;
+    @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
     private static String uid() { return BookingApiTest.uid(); }
 
     private JsonNode body(MvcResult r) throws Exception { return BookingApiTest.JSON.readTree(r.getResponse().getContentAsString()); }
@@ -102,6 +103,7 @@ class EstimateApiTest extends IntegrationBase {
         Job extraOnly = jobAtArrived(20), estimated = jobAtArrived(21); // the listed price is 8000
         for (Object[] c : new Object[][] {{extraOnly, "extra", 13000}, {estimated, "estimate", 5000}}) {
             Job j = (Job) c[0];
+            jdbc.sql("UPDATE booking_request SET price_type = 'fixed' WHERE id = :id").param("id", j.id()).update();
             String eid = body(propose(j, "{\"kind\":\"" + c[1] + "\",\"title\":\"Кабель\",\"amountTenge\":5000}", 201)).get("id").asString();
             mvc.perform(post("/api/v1/booking-requests/" + j.id() + "/estimates/" + eid + "/approve")
                     .with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isOk());
