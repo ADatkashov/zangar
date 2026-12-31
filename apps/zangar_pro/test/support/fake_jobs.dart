@@ -41,6 +41,7 @@ Job job(
 class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi {
   List<String> problemPhotoIds = [];
   Object? problemPhotosError;
+  Object? problemUrlError;
 
   @override
   Future<List<String>> problemPhotos(String jobId) async {
@@ -51,6 +52,7 @@ class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi {
   @override
   Future<String> problemPhotoUrl(String jobId, String photoId) async {
     calls.add('problem-url:$photoId');
+    if (problemUrlError != null) throw problemUrlError!;
     return 'https://storage.test/problem/$photoId';
   }
 

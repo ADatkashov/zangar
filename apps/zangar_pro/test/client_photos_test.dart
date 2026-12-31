@@ -52,4 +52,39 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('client-photo-a')), findsOneWidget);
   });
+
+  Future<void> reveal(WidgetTester t, Key key) async {
+    await t.scrollUntilVisible(find.byKey(key), 200, scrollable: find.byType(Scrollable).first);
+    await Scrollable.ensureVisible(t.element(find.byKey(key)), alignment: .5);
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('a zoomed photo pans instead of turning the page', (t) async {
+    await open(t, FakeApi([])..problemPhotoIds = ['a', 'b']);
+    await reveal(t, const Key('client-photo-a'));
+    await t.tap(find.byKey(const Key('client-photo-a')));
+    await t.pumpAndSettle();
+    final viewer = t.widget<InteractiveViewer>(find.byType(InteractiveViewer));
+    viewer.transformationController!.value = Matrix4.diagonal3Values(2.5, 2.5, 1);
+    await t.pump();
+    expect(t.widget<PageView>(find.byType(PageView)).physics, isA<NeverScrollableScrollPhysics>());
+    viewer.transformationController!.value = Matrix4.identity();
+    await t.pump();
+    expect(t.widget<PageView>(find.byType(PageView)).physics, isNull);
+  });
+
+  testWidgets('a thumbnail that failed asks again after the viewer closes', (t) async {
+    final api = FakeApi([])
+      ..problemPhotoIds = ['a']
+      ..problemUrlError = const JobsApiException(0, 'offline');
+    await open(t, api);
+    await reveal(t, const Key('client-photo-a'));
+    await t.tap(find.byKey(const Key('client-photo-a')));
+    await t.pumpAndSettle();
+    api.problemUrlError = null;
+    api.calls.clear();
+    await t.tap(find.byType(CloseButton));
+    await t.pumpAndSettle();
+    expect(api.calls, contains('problem-url:a'));
+  });
 }

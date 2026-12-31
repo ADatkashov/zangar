@@ -70,7 +70,7 @@ Missing contracts (need an owner or another agent):
 1. PR #1106 merged 2026-12-31 (`de512f2`).
 2. Client problem photos on the job (ref 21/24 screens): the customer's photos are listed and open full screen.
    Evidence: `design/verification/pro/ref21-client-photos.png`, `ref24-client-photos.png`, `test/client_photos_test.dart`;
-   local run 429 passed, 64 skipped. No owner reference shows the block (recorded deviation). Not DEV or device verified.
+   local run 431 passed, 64 skipped. No owner reference shows the block (recorded deviation). Not DEV or device verified.
 3. Specialist lifecycle integration test (accept to completion) against a fake API.
 4. Backend: personal hours in `/pro/schedule`, removal notification, call status limit.
 5. DEV verification of the Pro walker once new APKs exist.

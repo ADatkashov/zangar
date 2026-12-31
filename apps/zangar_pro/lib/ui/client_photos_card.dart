@@ -49,10 +49,15 @@ class _ClientPhotosCardState extends State<ClientPhotosCard> with AutomaticKeepA
   }
 
   /// One link per thumbnail, so a rebuild does not ask again; the viewer asks for a fresh one.
-  Future<String> _thumbLink(String id) => _links[id] ??= _api!.problemPhotoUrl(widget.jobId, id);
+  /// A failed request is forgotten, so the next rebuild asks again.
+  Future<String> _thumbLink(String id) =>
+      _links[id] ??= _api!.problemPhotoUrl(widget.jobId, id).onError<Object>((e, st) {
+        _links.remove(id);
+        Error.throwWithStackTrace(e, st);
+      });
 
-  void _open(int index) {
-    Navigator.of(context).push(
+  Future<void> _open(int index) async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
         builder: (_) => _ClientPhotoViewer(
@@ -62,6 +67,8 @@ class _ClientPhotosCardState extends State<ClientPhotosCard> with AutomaticKeepA
         ),
       ),
     );
+    // Thumbnails that failed (link or download) load again with fresh links.
+    if (mounted) setState(_links.clear);
   }
 
   @override
@@ -131,6 +138,7 @@ class _ClientPhotoViewer extends StatefulWidget {
 
 class _ClientPhotoViewerState extends State<_ClientPhotoViewer> {
   late final PageController _pages = PageController(initialPage: widget.start);
+  bool _zoomed = false; // a zoomed photo is panned, not swiped away
 
   @override
   void dispose() {
@@ -144,16 +152,26 @@ class _ClientPhotoViewerState extends State<_ClientPhotoViewer> {
       appBar: AppBar(title: Text(Strings.of(context)['clientPhotos'])),
       body: PageView.builder(
         controller: _pages,
+        physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+        onPageChanged: (_) => setState(() => _zoomed = false),
         itemCount: widget.count,
-        itemBuilder: (context, i) => _ClientPhotoPage(load: () => widget.load(i)),
+        itemBuilder: (context, i) => _ClientPhotoPage(
+          number: i + 1,
+          load: () => widget.load(i),
+          onZoom: (zoomed) {
+            if (zoomed != _zoomed) setState(() => _zoomed = zoomed);
+          },
+        ),
       ),
     );
   }
 }
 
 class _ClientPhotoPage extends StatefulWidget {
-  const _ClientPhotoPage({required this.load});
+  const _ClientPhotoPage({required this.number, required this.load, required this.onZoom});
+  final int number;
   final Future<String> Function() load;
+  final ValueChanged<bool> onZoom;
 
   @override
   State<_ClientPhotoPage> createState() => _ClientPhotoPageState();
@@ -161,6 +179,19 @@ class _ClientPhotoPage extends StatefulWidget {
 
 class _ClientPhotoPageState extends State<_ClientPhotoPage> {
   late Future<String> _link = widget.load();
+  final TransformationController _transform = TransformationController();
+
+  @override
+  void initState() {
+    super.initState();
+    _transform.addListener(() => widget.onZoom(_transform.value.getMaxScaleOnAxis() > 1.01));
+  }
+
+  @override
+  void dispose() {
+    _transform.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -181,11 +212,14 @@ class _ClientPhotoPageState extends State<_ClientPhotoPage> {
         final url = snap.data;
         if (url == null) return const Center(child: CircularProgressIndicator());
         return InteractiveViewer(
+          transformationController: _transform,
           child: Center(
             child: Image(
               key: const Key('client-photo-view'),
               image: PhotoThumb.image(url),
               fit: BoxFit.contain,
+              semanticLabel: s['a11yClientPhoto'].replaceAll('{n}', '${widget.number}'),
+              loadingBuilder: (context, child, progress) => progress == null ? child : const CircularProgressIndicator(),
               errorBuilder: (_, _, _) => failed(),
             ),
           ),
