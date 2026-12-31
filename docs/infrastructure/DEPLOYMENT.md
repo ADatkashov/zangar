@@ -27,16 +27,17 @@
 
 ## Релиз
 
-1. Перенести подписанный образ в реестр РК: `mirror-image.sh ghcr.io/…@sha256:… registry.yandexcloud.kz/<реестр>/<имя>`
+1. Перенести подписанный образ в реестр РК: `COSIGN_IDENTITY_REGEXP='^https://github.com/ADAtkashov/zangar/\.github/workflows/' mirror-image.sh ghcr.io/…@sha256:… registry.yandexcloud.kz/<реестр>/<имя>`
    (проверяет подпись cosign, копирует без пересборки, digest сохраняется).
 2. Миграции Flyway отдельным шагом; они expand-contract, поэтому откат образа безопасен.
 3. `rollout.sh <service> <образ@sha256:…> <узел>…` — по одному узлу; при отказе узла уже обновлённые возвращаются на
-   прежний образ. С `ZANGAR_LOCKBOX_SECRET_ID` и `YC_IAM_TOKEN` после успеха записывает `ZANGAR_IMAGE`, по которому
+   прежний образ (подпись проверяется только при копировании). С `ZANGAR_LOCKBOX_SECRET_ID` и свежим `YC_IAM_TOKEN` сначала проверяет, что секрет принадлежит этому сервису, а после успеха записывает `ZANGAR_IMAGE`, по которому
    `boot.sh` поднимает сервис на новом узле. Узел, созданный во время выкладки, получит ещё прежний образ.
 
-Из GitLab то же делает ручной job `infrastructure/gitlab/templates/release.gitlab-ci.yml` (выключен, пока не задан
-`RELEASE_ENABLED`). Bastion должен разрешать SSH с адреса, откуда идёт выкладка (`admin_cidrs`, для runner это
-внешний адрес NAT платформы). Такое разрешение нужно согласовать с ZANGAR-SECURITY и ZANGAR-CICD.
+Сейчас выкладка запускается с машины оператора из `admin_cidrs`. Ручной job
+`infrastructure/gitlab/templates/release.gitlab-ci.yml` выключен и не заработает без отдельного release runner с
+постоянным адресом: у обычных runners закрыт SSH, а адрес их NAT не постоянный. Такой runner и доступ к bastion нужно
+согласовать с ZANGAR-SECURITY и ZANGAR-CICD. После пересоздания узлов обновить `known_hosts`.
 
 ## Откат
 

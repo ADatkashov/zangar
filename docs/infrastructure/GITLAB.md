@@ -28,7 +28,7 @@ Push с hosted runners GitHub не пройдёт через `allowed_cidrs` (и
 стороне GitLab сам забирает ветки и теги (только исходящее соединение) по cron, например раз в 5 минут:
 `SOURCE_URL=https://github.com/ADAtkashov/zangar.git TARGET_URL=<проект в GitLab> ./mirror.sh`. Доступ к GitLab —
 project access token через git credential helper или deploy key, не в URL. Проект-зеркало: только этот токен может
-писать в защищённые ветки, и ему разрешён force push. Пустой источник ничего не стирает. Проверено на локальных
+писать в защищённые ветки, и ему разрешён force push. Пустой источник или источник, в `main` которого нет `main` зеркала, ничего не меняет. Проверено на локальных
 bare-репозиториях.
 
 ## Установка (после одобрения бюджета)

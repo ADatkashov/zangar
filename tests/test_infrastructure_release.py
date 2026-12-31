@@ -35,18 +35,21 @@ class RolloutTest(Sandbox):
         self.stub("ssh", f'''
 args=("$@")
 for i in "${{!args[@]}}"; do [[ ${{args[i]}} == deploy@* ]] && break; done
-host=${{args[i]#*@}}; command=${{args[i+3]}}; image=${{args[i+5]:-}}
+host=${{args[i]#*@}}; command=${{args[i+3]}}; image=${{args[i+5]:-}}; previous=${{args[i+6]:-}}
 [[ $host == gone ]] && exit 255
 case $command in
-  status) echo "current=$(cat "$STUB/$host" 2>/dev/null)";;
-  release) [[ $host == bad && $image == {NEW} ]] && exit 1; echo "$image" > "$STUB/$host";;
+  status) echo "current=$(cat "$STUB/$host" 2>/dev/null)"; echo "previous=$(cat "$STUB/$host.previous" 2>/dev/null)";;
+  restore) echo "$image" > "$STUB/$host"; echo "$previous" > "$STUB/$host.previous";;
+  release) [[ $host == bad ]] && exit 1
+    cp "$STUB/$host" "$STUB/$host.previous"; echo "$image" > "$STUB/$host"
+    [[ $host == dropped ]] && exit 255; exit 0;;
 esac
 ''')
 
     def rollout(self, *hosts):
         for host in hosts:
             (self.root / host).write_text(OLD + "\n")
-        return self.run_script(DEPLOY / "rollout.sh", "beauty", NEW, *hosts)
+        return self.run_script(DEPLOY / "rollout.sh", "beauty", NEW, *hosts, ZANGAR_SETTLE_SECONDS="0")
 
     def running(self, host):
         return (self.root / host).read_text().strip()
@@ -61,6 +64,13 @@ esac
         self.assertNotEqual(0, result.returncode)
         self.assertEqual([OLD, OLD, OLD], [self.running(h) for h in ("a1", "bad", "a3")])
 
+    def test_a_dropped_connection_after_the_release_is_noticed_and_undone(self):
+        (self.root / "a1.previous").write_text("older\n")
+        result = self.rollout("a1", "dropped")
+        self.assertNotEqual(0, result.returncode)
+        self.assertEqual([OLD, OLD], [self.running("a1"), self.running("dropped")])
+        self.assertNotEqual(NEW, (self.root / "a1.previous").read_text().strip(), "the rejected image is not kept")
+
     def test_an_unreachable_host_changes_nothing(self):
         result = self.rollout("a1", "gone")
         self.assertIn("nothing changed", result.stderr)
@@ -72,17 +82,19 @@ esac
 
 
 class RecordImageTest(Sandbox):
-    def record(self, keys_after):
-        version = lambda i, keys: json.dumps({"currentVersion": {"id": i, "payloadEntryKeys": keys}})
-        (self.root / "before").write_text(version("v1", ["DB_PASSWORD"]))
-        (self.root / "after").write_text(version("v2", keys_after))
+    def record(self, keys_after, service="beauty", note="release beauty sha256:" + "b" * 64):
+        version = lambda i, keys, text: json.dumps(
+            {"name": "zangar-prod-beauty", "currentVersion": {"id": i, "payloadEntryKeys": keys, "description": text}})
+        (self.root / "before").write_text(version("v1", ["DB_PASSWORD"], ""))
+        (self.root / "after").write_text(version("v2", keys_after, note))
         self.stub("curl", '''
 cat >/dev/null
 echo "$@" >> "$STUB/curl.log"
 if [[ "$*" == *:addVersion ]]; then touch "$STUB/added"; echo '{}'
 elif [[ -f $STUB/added ]]; then cat "$STUB/after"; else cat "$STUB/before"; fi
 ''')
-        return self.run_script(DEPLOY / "record-image.sh", "e6qsecret", NEW, YC_IAM_TOKEN="t0ken")
+        return self.run_script(DEPLOY / "record-image.sh", "record", "e6qsecret", service, NEW, YC_IAM_TOKEN="t0ken",
+                               ZANGAR_POLL_ATTEMPTS="1", ZANGAR_POLL_INTERVAL="0")
 
     def test_new_version_is_based_on_the_current_one(self):
         result = self.record(["DB_PASSWORD", "ZANGAR_IMAGE"])
@@ -91,10 +103,15 @@ elif [[ -f $STUB/added ]]; then cat "$STUB/after"; else cat "$STUB/before"; fi
         self.assertIn('"baseVersionId":"v1"', log)
         self.assertNotIn("t0ken", log, "the token must not be on the command line")
 
-    def test_lost_entries_are_an_error(self):
-        result = self.record(["ZANGAR_IMAGE"])
-        self.assertNotEqual(0, result.returncode)
-        self.assertIn("DB_PASSWORD", result.stderr)
+    def test_lost_entries_and_somebody_elses_version_are_errors(self):
+        self.assertIn("DB_PASSWORD", self.record(["ZANGAR_IMAGE"]).stderr)
+        (self.root / "added").unlink()
+        self.assertNotEqual(0, self.record(["DB_PASSWORD"], note="edited by hand").returncode)
+
+    def test_another_services_secret_is_refused(self):
+        result = self.record(["DB_PASSWORD"], service="home-services")
+        self.assertIn("does not belong", result.stderr)
+        self.assertFalse((self.root / "added").exists())
 
 
 class MirrorImageTest(Sandbox):
@@ -131,6 +148,11 @@ class GitMirrorTest(Sandbox):
         self.assertEqual({"refs/heads/main", "refs/heads/feature", "refs/tags/v1"}, self.refs(target))
         self.git("branch", "-D", "feature", cwd=source)
         self.assertEqual(0, self.run_script(script, SOURCE_URL=str(source), **env).returncode)
+        self.assertEqual({"refs/heads/main", "refs/tags/v1"}, self.refs(target))
+        unrelated = self.root / "unrelated"
+        self.git("init", "-q", "-b", "main", str(unrelated), cwd=self.root)
+        self.git("commit", "-q", "--allow-empty", "-m", "other", cwd=unrelated)
+        self.assertNotEqual(0, self.run_script(script, SOURCE_URL=str(unrelated), **env).returncode)
         self.assertEqual({"refs/heads/main", "refs/tags/v1"}, self.refs(target))
         self.assertNotEqual(0, self.run_script(script, SOURCE_URL=str(empty), **env).returncode)
         self.assertEqual({"refs/heads/main", "refs/tags/v1"}, self.refs(target))
