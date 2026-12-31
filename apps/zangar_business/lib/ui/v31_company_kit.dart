@@ -77,12 +77,13 @@ class V31Avatar extends StatelessWidget {
 
 /// An outlined figure card: caption, large value, optional hint.
 class V31Stat extends StatelessWidget {
-  const V31Stat({super.key, required this.label, required this.value, this.hint, this.valueColor, this.onTap});
+  const V31Stat({super.key, required this.label, required this.value, this.hint, this.valueColor, this.onTap, this.valueKey});
   final String label;
   final String value;
   final String? hint;
   final Color? valueColor;
   final VoidCallback? onTap;
+  final Key? valueKey;
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +103,7 @@ class V31Stat extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
-              child: Text(value, style: ZV31Text.headline.copyWith(color: valueColor ?? z.ink)),
+              child: Text(value, key: valueKey, style: ZV31Text.headline.copyWith(color: valueColor ?? z.ink)),
             ),
             if (hint != null) ...[const SizedBox(height: 2), Text(hint!, style: muted)],
           ]),

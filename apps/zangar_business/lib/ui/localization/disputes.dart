@@ -67,6 +67,8 @@ const disputesRu = <String, String>{
   'disputeFilter_resolved': 'Решённые',
   'disputeFilter_rejected': 'Отклонённые',
   'disputeFilter_cancelled': 'Отменённые',
+  'reviewsRating': '{n} из 5',
+  'reviewsCountWord': 'отзыв|отзыва|отзывов',
 };
 
 const disputesKk = <String, String>{
@@ -140,6 +142,8 @@ const disputesKk = <String, String>{
   'disputeFilter_resolved': 'Шешілген',
   'disputeFilter_rejected': 'Қабылданбаған',
   'disputeFilter_cancelled': 'Тоқтатылған',
+  'reviewsRating': '5-тен {n}',
+  'reviewsCountWord': 'пікір',
 };
 
 const disputesEn = <String, String>{
@@ -212,4 +216,6 @@ const disputesEn = <String, String>{
   'disputeFilter_resolved': 'Resolved',
   'disputeFilter_rejected': 'Rejected',
   'disputeFilter_cancelled': 'Cancelled',
+  'reviewsRating': '{n} of 5',
+  'reviewsCountWord': 'review|reviews',
 };

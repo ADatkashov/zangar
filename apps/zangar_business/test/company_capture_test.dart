@@ -16,6 +16,7 @@ import 'package:zangar_business/shell/profile_screen.dart';
 import 'package:zangar_business/ui/dispute_detail_screen.dart';
 import 'package:zangar_business/ui/disputes_screen.dart';
 import 'package:zangar_business/ui/orders_scope.dart';
+import 'package:zangar_business/ui/reviews_screen.dart';
 import 'package:zangar_business/ui/payment_period_sheet.dart';
 import 'package:zangar_business/ui/payment_settings_screen.dart';
 import 'package:zangar_business/ui/payment_sheets.dart';
@@ -23,6 +24,7 @@ import 'package:zangar_business/ui/payments_screen.dart';
 import 'package:zangar_design/zangar_design.dart' show Feed;
 
 import 'order_fixtures.dart' show FakeApi;
+import 'support/order_fixture.dart';
 import 'support/payments_server.dart';
 import 'support/shot.dart';
 
@@ -178,6 +180,18 @@ void main() {
         );
       });
     }
+
+    testWidgets('capture reviews$suffix', skip: !shotsEnabled, (t) async {
+      final orders = [
+        for (final (id, service, name) in [('r1', 'Замена смесителя', 'Алия Н.'), ('r2', 'Ремонт проводки', 'Марат Т.'), ('r3', 'Уборка квартиры', 'Динара С.')])
+          namedOrder(OrderStatus.completed, id, service, customerName: name),
+      ];
+      final api = FakeApi(orders)
+        ..feedbackById['r1'] = OrderFeedback(review: OrderReview(rating: 5, comment: 'Всё аккуратно.', createdAt: DateTime(2026, 12, 29)))
+        ..feedbackById['r2'] = OrderFeedback(review: OrderReview(rating: 5, comment: 'Быстро нашли причину.', createdAt: DateTime(2026, 12, 28)))
+        ..feedbackById['r3'] = OrderFeedback(review: OrderReview(rating: 3, comment: 'Окна пришлось переделывать.', createdAt: DateTime(2026, 12, 27)));
+      await captureScreen(t, 'bz-121$suffix', pushed(ReviewsScreen(api: api)), logical: _frame, mode: mode);
+    });
 
     testWidgets('capture settings$suffix', skip: !shotsEnabled, (t) async {
       await captureScreen(t, 'bz-132$suffix', pushed(AppSettingsScreen(settings: AppSettings(), onSignOut: () {})), logical: _frame, mode: mode);

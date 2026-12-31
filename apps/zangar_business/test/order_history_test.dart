@@ -27,7 +27,9 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('review-card-done1')), findsOneWidget);
     expect(find.byKey(const Key('review-card-done2')), findsOneWidget);
-    expect(find.text('4.0 / 5 · 2'), findsOneWidget);
+    // BZ-V3-121: the average and the count are two lines of one card.
+    expect(find.text('4,0'), findsOneWidget);
+    expect(find.text('2 отзыва'), findsOneWidget);
     expect(find.text('Отлично'), findsOneWidget);
     expect(api.calls, contains('feedback:done1'));
     expect(api.calls, isNot(contains('feedback:new')));
