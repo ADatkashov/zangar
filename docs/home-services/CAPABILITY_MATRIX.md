@@ -13,7 +13,7 @@ real-device or full cross-app acceptance has been done by this agent. Launch blo
 | Weekly schedules, double booking | PARTIAL | no vacations, holidays or dated exceptions; Asia/Almaty only |
 | Partner onboarding, roles, isolation | PARTIAL | no branches; invite and role screens missing in Business |
 | Estimates and extra work | PARTIAL | history of revisions is overwritten |
-| Direct Payment Mode | IMPLEMENTED | team revenue ignores direct payments |
+| Direct Payment Mode | IMPLEMENTED | company revenue counts confirmed direct payments |
 | Online payments | MOCK ONLY | no provider (owner) |
 | Reviews, moderation | PARTIAL | no company reply |
 | Disputes, support | PARTIAL | the company cannot read a specialist's problem text |
@@ -29,7 +29,7 @@ real-device or full cross-app acceptance has been done by this agent. Launch blo
 | H-05 | P1 | A non-fixed order completed without an estimate can never be paid (owner decision) |
 | H-06 | P1 | The client can approve a revised price it has not seen: `revision` is optional and the app does not send it |
 | QA-0021 | P1 | Database connection held during object storage calls |
-| H-08 | P2 | Team and service revenue do not count direct payments |
+| H-08 | P2 | Fixed: team revenue counts confirmed direct payments; service revenue uses the agreed amount |
 | H-09 | P2 | Estimate revisions overwrite the earlier price and its lines |
 | H-10 | P2 | Service zones are not enforced (owner decision) |
 | H-11 | P2 | Checkout shows Russian service titles to KK/EN users |
