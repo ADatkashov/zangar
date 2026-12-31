@@ -133,6 +133,20 @@ void main() {
     expect(find.byKey(const Key('notifications')), findsNothing, reason: 'still a single feed');
   });
 
+  testWidgets('the same job push again, with its job open, stacks nothing', (t) async {
+    final r = _Rig();
+    await r.boot(t, ProAuthPhase.signedIn);
+    r.push.onOpen!(_tap);
+    await t.pumpAndSettle();
+    r.push.onOpen!(_tap);
+    await t.pumpAndSettle();
+    await r.back(t);
+    await r.back(t);
+    expect(find.byKey(const Key('tab-home')), findsOneWidget);
+    expect(find.byKey(const Key('notifications')), findsNothing);
+    expect(r.exits, 0);
+  });
+
   testWidgets('a second tap while the feed is open does not stack a duplicate', (t) async {
     final r = _Rig();
     await r.boot(t, ProAuthPhase.signedIn);

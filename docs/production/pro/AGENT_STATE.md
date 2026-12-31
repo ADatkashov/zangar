@@ -70,7 +70,7 @@ Missing contracts (need an owner or another agent):
    Evidence: `design/verification/pro/ref21-client-photos.png`, `ref24-client-photos.png`, `test/client_photos_test.dart`;
    local run 431 passed, 64 skipped. No owner reference shows the block (recorded deviation). Not DEV or device verified.
 3. PR #1132 merged 2026-12-31 (`c029bb0`). Next PR: a later push opens its job while the feed is open, Beauty visit
-   buttons wait for the new state, location "last sent" shows city time. Local run 437 passed, 64 skipped.
+   buttons wait for the new state, location "last sent" shows city time. Local run 439 passed, 64 skipped.
    The accept-to-completion flow is already covered by `test/ui_test.dart`; a device `integration_test` is still missing.
 4. Backend: personal hours in `/pro/schedule`, removal notification, call status limit.
 5. DEV verification of the Pro walker once new APKs exist.

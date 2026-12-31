@@ -221,6 +221,9 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
     _phase = phase;
   }
 
+  /// The bookings named by the push-opened feeds still in the stack.
+  final _openFeeds = <String?>[];
+
   /// A tapped push carries ids only: open the notification feed; its cards open the job (resolved fresh from the server).
   void _openFromPush(PushMessage m) {
     if (m.domain == marketingPushDomain) return; // offers and news: opening the app is the whole action
@@ -245,11 +248,16 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
       return;
     }
     // A feed already on top is replaced, so it is read again and the job a later push names still opens.
+    // Buried under the job it opened, the same push (or the plain inbox link) stacks nothing.
+    final onTop = _topRoute(nav) == 'notifications';
+    final id = m.bookingId;
+    if (!onTop && (_openFeeds.contains(id) || (id == null && _openFeeds.isNotEmpty))) return;
     final feed = MaterialPageRoute<void>(
       settings: const RouteSettings(name: 'notifications'),
       builder: (_) => ProNotificationsScreen(load: widget.api.notifications, api: widget.api, markRead: widget.api.markNotificationsRead, openBookingId: m.bookingId),
     );
-    unawaited(_topRoute(nav) == 'notifications' ? nav.pushReplacement(feed) : nav.push(feed));
+    _openFeeds.add(id);
+    unawaited((onTop ? nav.pushReplacement(feed) : nav.push(feed)).whenComplete(() => _openFeeds.remove(id)));
   }
 
   static String? _topRoute(NavigatorState nav) {
