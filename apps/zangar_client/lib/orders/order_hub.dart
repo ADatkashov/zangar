@@ -52,7 +52,7 @@ class OrderStatusCard extends StatelessWidget {
     final stages = o.stages;
     final reached = stages.lastIndexWhere((e) => e.done || e.current);
     final shown = stages.indexWhere((e) => e.current);
-    final label = stages.isEmpty || reached < 0 ? null : s['hubStage_${stages[shown < 0 ? reached : shown].code}'];
+    final label = detail.dispute?.status == 'open' || stages.isEmpty || reached < 0 ? null : s['hubStage_${stages[shown < 0 ? reached : shown].code}'];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Card(
         child: Padding(

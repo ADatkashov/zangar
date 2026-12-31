@@ -5,7 +5,6 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../checkout/scope.dart';
-import '../orders/order_sheets.dart' show LavenderPill;
 import '../orders/orders_widgets.dart';
 import '../ui/strings.dart';
 import '../ui/unsaved_guard.dart';
@@ -197,7 +196,7 @@ class _ThreadViewState extends State<ThreadView> {
     final s = Strings.of(context);
     final ctl = _ctl!;
     return _keepingDraft(ctl, RealtimeRefresh(topics: const {RealtimeTopics.chat}, bookingId: _bookingId, onRefresh: () => ctl.load(silent: true), child: Scaffold(
-      key: const Key('thread-screen'), backgroundColor: ZHomeColors.of(context).page,
+      key: const Key('thread-screen'), backgroundColor: ZV31.of(context).bg,
       body: LayoutBuilder(
         builder: (context, box) {
           return ZHomeScale(
@@ -404,11 +403,14 @@ class _ThreadViewState extends State<ThreadView> {
                       _bottomBar(context, ctl),
                       if (widget.showCancelDispute && ctl.canPost)
                         Padding(
-                          padding: EdgeInsets.fromLTRB(u(45), 0, u(45), u(24)),
-                          child: LavenderPill(
-                            key: const Key('thread-cancel-dispute'),
-                            label: s['thCancelDispute'],
-                            onPressed: ctl.cancelling ? () {} : _cancelDispute,
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: TextButton(
+                              key: const Key('thread-cancel-dispute'),
+                              onPressed: ctl.cancelling ? null : _cancelDispute,
+                              child: Text(s['thCancelDispute'], textAlign: TextAlign.center),
+                            ),
                           ),
                         ),
                     ],
@@ -443,23 +445,20 @@ class _ThreadViewState extends State<ThreadView> {
 
   Widget _frozenBanner(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return Container(
+    final z = ZV31.of(context);
+    return SafeArea(
       key: const Key('thread-frozen'),
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(u(45), u(24), u(45), u(24)),
-      decoration: BoxDecoration(
-        color: c.navBar,
-        border: Border(top: BorderSide(color: c.cardBorder)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Text(
-          s['thSendFrozen'],
-          textAlign: TextAlign.center,
-          style: zHomeText(size: u(28), color: c.hint, height: 1.3),
-        ),
+      top: false,
+      child: Container(
+        width: double.infinity,
+        margin: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusControl)),
+        child: Row(children: [
+          Icon(Icons.lock_outline_rounded, size: 18, color: z.inkMuted),
+          const SizedBox(width: 10),
+          Expanded(child: Text(s['thSendFrozen'], style: ZV31Text.caption.copyWith(color: z.ink))),
+        ]),
       ),
     );
   }

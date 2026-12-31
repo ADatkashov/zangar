@@ -286,7 +286,7 @@ void main() {
       expect(find.text('Смеситель установлен, но протекает.'), findsOneWidget);
       expect(find.byKey(const Key('dispute-status')), findsOneWidget);
       expect(find.text('Спор принят, смотрим фото.'), findsOneWidget);
-      expect(find.text('Поддержка ZANGAR'), findsOneWidget);
+      expect(find.textContaining('Поддержка ZANGAR'), findsOneWidget);
       expect(find.byKey(const Key('thread-cancel-dispute')), findsOneWidget);
       expect(find.byKey(const Key('thread-input')), findsNothing); // ref 26: composer sits behind the button
       await tapKey(t, 'thread-add-message');
