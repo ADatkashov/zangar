@@ -713,7 +713,7 @@ void main() {
       await t.tap(find.byKey(const Key('checkout-back')));
       await pause(t);
       await tapKey(t, 'order-rate-c1');
-      await t.tap(find.byKey(const Key('star-5')));
+      await tapKey(t, 'star-5', settle: false);
       await t.pump();
       expect(t.takeException(), isNull);
     }

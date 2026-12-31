@@ -79,5 +79,8 @@ void main() {
     await t.tap(find.byKey(const Key('star-4')));
     await t.pump();
     await shotOf(t, key, 'review');
+    await t.tap(find.text('Отправить отзыв'));
+    await pause(t);
+    await shotOf(t, key, 'review-sent');
   });
 }
