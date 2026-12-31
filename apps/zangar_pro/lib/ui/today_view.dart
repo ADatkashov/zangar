@@ -147,7 +147,7 @@ class TodayView extends StatelessWidget {
   /// Without a job card the figures rest above the action, at the foot of the screen.
   Widget _foot(BuildContext context) {
     final action = _bottom(context);
-    if (_current != null) return action;
+    if (_current != null) return action!;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
