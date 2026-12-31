@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "platform", "identity", "tests"))
 import kc  # noqa: E402
 import dev_curated  # noqa: E402  (same directory as this script)
+import dev_marketing  # noqa: E402
 import dev_realtime  # noqa: E402
 import test_dev_smoke as ds  # noqa: E402  (reuses the admin edge-secret header + tolerant admin login)
 
@@ -301,6 +302,7 @@ def main():
         s, off = call("POST", f"/api/v1/partner/services/{oid0}/deactivate", p); expect(s == 200 and off["active"] is False, f"deactivate {s} {off}")
         s, on = call("POST", f"/api/v1/partner/services/{oid0}/activate", p); expect(s == 200 and on["active"] is True, f"activate {s} {on}")
         step("service-edit", id=oid0)
+        dev_marketing.run(call, step, {"client": a, "business": p, "pro": pt, "control": c}, sid, day)
         result["ok"] = True
     finally:
         for oid in my_offers:   # soft removal by ID, only what this run created (the runtime role has no DELETE)
