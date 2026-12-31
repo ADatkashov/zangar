@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/client_theme.dart';
+
 /// Metrics of the 2026-12-24 profile and settings references (852 px wide canvas) as logical pixels.
 double accountPx(BuildContext context, double referencePx) => referencePx * MediaQuery.sizeOf(context).width.clamp(320, 480) / 852;
 
@@ -12,16 +14,13 @@ Color accountCardColor(BuildContext context) {
   return Theme.of(context).brightness == Brightness.dark ? c.card : Color.alphaBlend(c.card.withValues(alpha: 0.6), const Color(0xFFF5F1FF));
 }
 
-final _lightV31 = zangarV31Theme(ZV31Family.client, Brightness.light);
-final _darkV31 = zangarV31Theme(ZV31Family.client, Brightness.dark);
-
 /// Puts a ported screen or block under the shared V3.1 theme (colours, Golos Text, shapes).
 class AccountTheme extends StatelessWidget {
   const AccountTheme({super.key, required this.builder});
   final WidgetBuilder builder;
 
   @override
-  Widget build(BuildContext context) => Theme(data: Theme.of(context).brightness == Brightness.dark ? _darkV31 : _lightV31, child: Builder(builder: builder));
+  Widget build(BuildContext context) => Theme(data: clientTheme(Theme.of(context).brightness), child: Builder(builder: builder));
 }
 
 /// V3.1 group of rows: a card without dividers, as the client frames draw it.
