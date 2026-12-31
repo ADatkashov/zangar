@@ -79,12 +79,13 @@ class ZHomeColors {
     bannerGradient: [ZTokenClientDark.bannerStart, ZTokenClientDark.bannerMiddle, ZTokenClientDark.bannerEnd],
   );
 
-  /// The V2 colours of the brightness; under a V3.1 theme (`zangarV31Theme`) its colours, so that screens ported to
-  /// V3.1 and screens not yet ported match. [primary] and the banner gradient stay V2.
+  /// The V2 colours of the brightness. With [zHomeFollowsV31] set, under a V3.1 theme (`zangarV31Theme`) its
+  /// colours, so that screens ported to V3.1 and screens not yet ported match. [primary] and the banner gradient
+  /// stay V2.
   static ZHomeColors of(BuildContext context) {
     final theme = Theme.of(context);
     final base = theme.brightness == Brightness.dark ? dark : light;
-    final z = theme.extension<ZV31>();
+    final z = zHomeFollowsV31 ? theme.extension<ZV31>() : null;
     if (z == null) return base;
     return ZHomeColors(
       page: z.bg,
@@ -136,6 +137,10 @@ extension ZHomeScaleContext on BuildContext {
   /// `context.hpx(48)` = 48 reference pixels at the current screen width.
   double hpx(double referencePx) => ZHomeScale.of(this).px(referencePx);
 }
+
+/// Whether [ZHomeColors.of] takes the colours of a V3.1 theme. An app sets it before `runApp`, together with its
+/// golden images; false leaves every screen as it was.
+bool zHomeFollowsV31 = false;
 
 /// The family of [zHomeText]. An app ported to V3.1 sets it to `zV31FontFamily` before `runApp`.
 String zHomeFontFamily = 'packages/zangar_design/Manrope';

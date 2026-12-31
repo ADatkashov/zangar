@@ -4,7 +4,8 @@ import 'package:zangar_design/zangar_design.dart';
 
 void main() {
   for (final brightness in Brightness.values) {
-    testWidgets('${brightness.name}: ZHomeColors follows a V3.1 theme and keeps V2 without one', (tester) async {
+    testWidgets('${brightness.name}: ZHomeColors follows a V3.1 theme only when asked to', (tester) async {
+      addTearDown(() => zHomeFollowsV31 = false);
       late ZHomeColors colors;
       late ZV31 v31;
       final probe = Builder(
@@ -21,6 +22,10 @@ void main() {
       );
       expect(colors, same(brightness == Brightness.dark ? ZHomeColors.dark : ZHomeColors.light));
       await tester.pumpWidget(const SizedBox()); // no theme animation from the V2 app
+      await tester.pumpWidget(MaterialApp(theme: zangarV31Theme(ZV31Family.client, brightness), home: probe));
+      expect(colors, same(brightness == Brightness.dark ? ZHomeColors.dark : ZHomeColors.light));
+      await tester.pumpWidget(const SizedBox());
+      zHomeFollowsV31 = true;
       await tester.pumpWidget(
         MaterialApp(
           theme: zangarV31Theme(ZV31Family.client, brightness),
