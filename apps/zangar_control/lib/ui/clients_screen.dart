@@ -8,7 +8,6 @@ import 'access_denied_screen.dart';
 import 'client_card/client_card_screen.dart';
 import 'clients_kpi.dart';
 import 'client_card/client_side_panel.dart';
-import 'localization/admin_strings.dart';
 import 'localization/people_loc.dart';
 import 'clients_table.dart';
 import 'people_v31.dart';
@@ -213,10 +212,10 @@ class _ClientsScreenState extends State<ClientsScreen> {
         : b.compareTo(a);
     visible.sort((a, b) {
       final order = switch (_sort) {
-        'cliThClient' => _name(
+        'cliThClient' => clientName(
           a,
           s,
-        ).toLowerCase().compareTo(_name(b, s).toLowerCase()),
+        ).toLowerCase().compareTo(clientName(b, s).toLowerCase()),
         'cliThOrders' => b.orders.compareTo(a.orders),
         'cliThFirst' => recent(a.firstOrderAt, b.firstOrderAt),
         _ => recent(a.lastOrderAt, b.lastOrderAt),
@@ -378,38 +377,11 @@ class _ClientsScreenState extends State<ClientsScreen> {
         ),
     ];
     final paged = matched > _size;
-    final footer = Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              paged
-                  ? '${_page * _size + 1}–${_page * _size + rows.length} / $matched'
-                  : '${s['ordersShown']}: ${rows.length}',
-              key: const Key('clients-shown'),
-              style: ZV31Text.caption.copyWith(color: z.inkMuted),
-            ),
-          ),
-          if (paged) ...[
-            IconButton(
-              key: const Key('clients-prev'),
-              tooltip: s['applicationPrevious'],
-              style: IconButton.styleFrom(backgroundColor: z.surfaceAlt, minimumSize: const Size(48, 48)),
-              onPressed: _page == 0 ? null : () => _change(() => _page--),
-              icon: const ZV31Icon(ZV31Glyph.arrowLeft, size: 20),
-            ),
-            const SizedBox(width: 8),
-            IconButton(
-              key: const Key('clients-next'),
-              tooltip: s['applicationNext'],
-              style: IconButton.styleFrom(backgroundColor: z.surfaceAlt, minimumSize: const Size(48, 48)),
-              onPressed: (_page + 1) * _size >= matched ? null : () => _change(() => _page++),
-              icon: const ZV31Icon(ZV31Glyph.chevronRight, size: 20),
-            ),
-          ],
-        ],
-      ),
+    final footer = ClientPager(
+      range: paged ? '${_page * _size + 1}–${_page * _size + rows.length} / $matched' : '${s['ordersShown']}: ${rows.length}',
+      paged: paged,
+      onPrevious: _page == 0 ? null : () => _change(() => _page--),
+      onNext: (_page + 1) * _size >= matched ? null : () => _change(() => _page++),
     );
     final table = ListView(
       key: const Key('clients-list'),
