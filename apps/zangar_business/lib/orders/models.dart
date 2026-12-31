@@ -337,6 +337,7 @@ class OrdersApiException implements Exception {
   bool get invalidState => status == 409 && code == 'invalid_state';
   bool get slotConflict => status == 409 && (code == 'slot_taken' || code == 'specialist_busy');
   bool get notFound => status == 404;
+  bool get estimateRequired => status == 409 && code == 'estimate_required';
   bool get hasLiveJobs => status == 409 && code == 'has_live_jobs';
 
   @override
