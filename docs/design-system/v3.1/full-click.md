@@ -58,15 +58,15 @@
 <!-- generated -->
 **Объём (решение владельца 2026-12-31): кликами проверяется только RU Light; остальные варианты — «проверено скриптом, не прокликано».**
 
-Сгенерировано 2026-12-31 10:36 UTC скриптом `qa-state/runner/report.py`.
+Сгенерировано 2026-12-31 11:07 UTC скриптом `qa-state/runner/report.py`.
 
 | Приложение | Вариант | Проверок в плане | PASS | FAIL | SKIPPED | NOT TESTED: проверить не удалось | NOT TESTED: ещё не запускалось | Выгрузка / прогон, UTC |
 |---|---|---|---|---|---|---|---|---|
 | Client | RU Light | 4312 | 3645 | 3 | 366 | 298 | 0 | 05:09 / 05:09–08:43 |
 | Business | RU Light | 1954 | 1661 | 13 | 236 | 31 | 13 | 05:29 / 08:29–21:27 |
 | Pro | RU Light | 2648 | 1480 | 3 | 62 | 1103 | 0 | 05:30 / 08:42–23:07 |
-| Control | RU Light | 9329 | 427 | 0 | 10 | 0 | 8892 | 05:47 / 10:26–23:03 |
-| **Итого RU Light (клики)** | | 18243 | 7213 | 19 | 674 | 1432 | 8905 | |
+| Control | RU Light | 9329 | 3602 | 0 | 11 | 0 | 5716 | 05:47 / 10:26–22:41 |
+| **Итого RU Light (клики)** | | 18243 | 10388 | 19 | 675 | 1432 | 5729 | |
 
 ### Остальные варианты: проверено скриптом, не прокликано
 
@@ -111,7 +111,7 @@
 |---|---|
 | layer is invisible with no variable binding | 332 |
 | no visible path into this frame, Back has no history | 215 |
-| fully covered by child hotspots | 119 |
+| fully covered by child hotspots | 120 |
 | flow entry frame: nothing to go back to | 7 |
 | navigates to itself: no observable effect | 1 |
 <!-- /generated -->
