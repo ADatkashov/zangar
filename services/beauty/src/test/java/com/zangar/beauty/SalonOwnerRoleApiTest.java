@@ -30,5 +30,12 @@ class SalonOwnerRoleApiTest extends BookingTestBase {
         assertThat(cabinet(salon.biz(), "zangar-business")).isEqualTo(200);
         assertThat(cabinet(salon.biz(), "zangar-client")).isEqualTo(403);
         assertThat(cabinet("stranger", "zangar-business")).isEqualTo(403);
+
+        jdbc.sql("UPDATE partner SET active = false WHERE id = ?::uuid").param(salon.id()).update();
+        assertThat(cabinet(salon.biz(), "zangar-business")).isEqualTo(403);
+
+        Salon other = salon("Removed member");
+        jdbc.sql("DELETE FROM partner_member WHERE subject = ?").param(other.biz()).update();
+        assertThat(cabinet(other.biz(), "zangar-business")).isEqualTo(403);
     }
 }
