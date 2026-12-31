@@ -125,8 +125,9 @@ public class DisputeThreads {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
             repo.markDisputePhotoUploaded(photoId, key);
+            if (repo.disputePhoto(photoId).isEmpty()) uploads.forget(key); // removed meanwhile
         }
-        return DisputeRepository.threadPhotoView(repo.disputePhoto(photoId).orElseThrow());
+        return DisputeRepository.threadPhotoView(repo.disputePhoto(photoId).orElseThrow(this::threadPhotoNotFound));
     }
 
     private UUID photoDispute(DisputeRepository.ThreadPhoto p) {

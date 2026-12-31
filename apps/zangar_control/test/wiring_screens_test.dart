@@ -243,6 +243,8 @@ void main() {
       expect(find.text('Установка розетки'), findsOneWidget);
       await t.tap(find.byKey(const Key('sps-toggle-of1-s1')));
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('action-confirm')));
+      await t.pumpAndSettle();
       expect(api.links.single, 's1:of1:false');
       await t.tap(find.text('Заявки на подключение'));
       await t.pumpAndSettle();

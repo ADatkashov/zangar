@@ -22,6 +22,7 @@ class _BeautyLoadState<T> extends State<BeautyLoad<T>> {
   BeautyException? _error;
   bool _loading = false;
   int _generation = 0;
+  Future<void>? _latest;
 
   @override
   void initState() {
@@ -36,19 +37,23 @@ class _BeautyLoadState<T> extends State<BeautyLoad<T>> {
     super.dispose();
   }
 
-  Future<void> _reload() async {
-    final generation = ++_generation;
+  /// Completes once the newest read has been applied, also when a later one overtook this one.
+  Future<void> _reload() => _latest = _read(++_generation);
+
+  Future<void> _read(int generation) async {
     if (_data == null) setState(() => _loading = true);
     try {
       final data = await widget.load();
-      if (!mounted || generation != _generation) return;
+      if (!mounted) return;
+      if (generation != _generation) return await _latest;
       setState(() {
         _data = data;
         _error = null;
         _loading = false;
       });
     } on Object catch (e) {
-      if (!mounted || generation != _generation) return;
+      if (!mounted) return;
+      if (generation != _generation) return await _latest;
       setState(() {
         _error = e is BeautyException ? e : const BeautyException('invalid_response');
         _loading = false;

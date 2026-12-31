@@ -129,3 +129,37 @@ updates:
     ignore:
       - dependency-name: eclipse-temurin
         update-types: [version-update:semver-major]
+  - package-ecosystem: gradle
+    directory: /services/platform-core
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: gradle
+    directory: /platform/global-data
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+  - package-ecosystem: docker
+    directory: /services/platform-core
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
+  - package-ecosystem: docker
+    directory: /services/ai-tower
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]
+  - package-ecosystem: docker
+    directory: /services/geography
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 2
+    labels: [dependencies]
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]

@@ -45,10 +45,8 @@ Overlap: PR #1094 (marketing) also edits `app.dart` and the Beauty strings (one 
 Pro app:
 - Cold-start push waits for device registration (`packages/zangar_push`, shared by all apps).
 - A tap on a local notification after the app was killed loses its target (same package).
-- A second Home Services push is ignored while the feed is already open somewhere in the stack.
 - Work stages and master comment endpoints exist and are not used.
 - Deactivated or restricted Beauty specialist: the workspace probe still treats it as "unknown".
-- Beauty visit buttons re-enable before the reload; location "sent at" uses the device time zone.
 
 Home Services backend:
 - A specialist removed from a job gets no notification (also Beauty).
@@ -71,7 +69,9 @@ Missing contracts (need an owner or another agent):
 2. Client problem photos on the job (ref 21/24 screens): the customer's photos are listed and open full screen.
    Evidence: `design/verification/pro/ref21-client-photos.png`, `ref24-client-photos.png`, `test/client_photos_test.dart`;
    local run 431 passed, 64 skipped. No owner reference shows the block (recorded deviation). Not DEV or device verified.
-3. Specialist lifecycle integration test (accept to completion) against a fake API.
+3. PR #1132 merged 2026-12-31 (`c029bb0`). Next PR: a later push opens its job while the feed is open, Beauty visit
+   buttons wait for the new state, location "last sent" shows city time. Local run 439 passed, 64 skipped.
+   The accept-to-completion flow is already covered by `test/ui_test.dart`; a device `integration_test` is still missing.
 4. Backend: personal hours in `/pro/schedule`, removal notification, call status limit.
 5. DEV verification of the Pro walker once new APKs exist.
 6. After V3.1 acceptance and the owner's permission: port the screens.

@@ -17,7 +17,7 @@ ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance
 
 ## Сделано и проверено локально (2026-12-30)
 
-- Terraform: 4 корня проходят `validate`; `terraform test` 11/11 (mock-провайдер); Trivy HIGH/CRITICAL 0 (правил для
+- Terraform: 4 корня проходят `validate`; `terraform test` 12/12 (mock-провайдер); Trivy HIGH/CRITICAL 0 (правил для
   Yandex у него мало). Реальный `plan` против облака не выполнялся: нет аккаунта.
 - `infrastructure/deploy`: unit-тесты и прогон на настоящем Docker (релиз, сломанный релиз с автовозвратом, откат).
 - GitLab: см. GITLAB.md, раздел «Проверено».
@@ -26,16 +26,20 @@ ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance
 ## Ожидает владельца
 
 1. Провайдер и юридическая проверка локализации (ADR-026).
-2. Бюджет: ~290 000 ₸/мес PROD; ~696 700 ₸/мес вместе со STAGE и GitLab.
+2. Бюджет: ~316 500 ₸/мес PROD (с узлом мониторинга); ~723 200 ₸/мес вместе со STAGE и GitLab.
 3. Домен. 4. Аккаунт Yandex Cloud KZ. 5. Нужен ли GitLab сейчас (GitHub для публичного репозитория бесплатен).
 6. Утверждение RPO/RTO и второй площадки.
+7. PROD-gate (ZANGAR-SECURITY): шифрование до узлов сделано в коде (DEPLOYMENT.md, «TLS до узлов»), но балансировщик
+   Yandex по документации не проверяет сертификаты узлов. ZANGAR-SECURITY считает это допустимым остаточным риском, принять его должен владелец
+   (`docs/security/PRODUCTION_READINESS.md`). Нужна также проверка в настоящем облаке.
 
 ## Зависимости
 
 - ZANGAR-CICD: переход pipeline, предупреждение `retry: when` в `example.gitlab-ci.yml`, изменение `terraform.yml`.
 - ZANGAR-DB: роли и grants на managed PostgreSQL Yandex, `btree_gist`, миграция данных и RPO/RTO.
 - ZANGAR-SECURITY: review security groups, IAM, Lockbox, GitLab hardening, закон 94-V.
-- ZANGAR-SRE: сбор метрик и логов с узлов (не настроен), алерты.
+- ZANGAR-SRE: задача сбора `node-*` в `prometheus.yml`, алерты, пересылка логов (согласовано 2026-12-31).
+- ZANGAR-SECURITY (ещё): клиент Keycloak `metrics-reader`, TLS на узлах приложений перед PROD.
 - ZANGAR-QA: приёмка на STAGE, нагрузочный тест для capacity.
 
 ## Блокеры
@@ -44,7 +48,8 @@ ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance
 
 ## Следующие шаги
 
-Без расходов: сбор метрик и логов узлов (вместе с ZANGAR-SRE, ждёт решения, куда их отправлять). Шаблоны
+Без расходов: клиент метрик и `oauth2` вместе с ZANGAR-SRE и
+ZANGAR-SECURITY (DEPLOYMENT.md, «Мониторинг»). Шаблоны
 `release.gitlab-ci.yml` и `terraform.gitlab-ci.yml` прошли CI Lint одноразового GitLab 19.7.0 без предупреждений; как
 настоящие jobs они не запускались. Остальное требует решений и расходов из раздела «Ожидает владельца», а job
 выкладки ещё и отдельного runner с постоянным адресом.
@@ -64,4 +69,6 @@ bastion; копии GitLab на загрузочном диске и без iden
 ## PR и тесты
 
 PR: #1111, #1122. Тесты: `tests/test_infrastructure_deploy.py`, `tests/test_infrastructure_release.py`, `tests/test_infrastructure_cost.py`,
+`tests/test_infrastructure_monitoring.py`,
+`tests/test_infrastructure_tls.py`,
 `infrastructure/terraform/cloud/modules/*/tests`.

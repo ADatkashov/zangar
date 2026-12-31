@@ -58,8 +58,8 @@ but the analysis does not see as an input (possible over-breadth; not proof by i
 | design-system.yml | design, docs/design-system, packages/zangar_design, scripts/design_apis.py, scripts/design_components.py, scripts/design_registry.py, scripts/design_tokens.py, scripts/test_design_components.py, scripts/test_design_registry.py, scripts/test_design_tokens.py, services/beauty, services/feature-flags, services/home-services | 0 | 154 |
 | feature-flags-image.yml | .dockerignore, platform/db-routing, services/feature-flags | 0 | 4 |
 | feature-flags.yml | .dockerignore, platform/db-routing, scripts/ci, services/feature-flags | 0 | 1 |
-| home-services-image.yml | .dockerignore, docs/database, platform/db-routing, services/home-services | 0 | 57 |
-| home-services.yml | .dockerignore, apps/zangar_business, docs/database, platform/db-routing, platform/identity, scripts/ci, services/feature-flags, services/home-services | 0 | 1 |
+| home-services-image.yml | .dockerignore, docs/database, platform/db-routing, platform/global-data, services/home-services | 0 | 57 |
+| home-services.yml | .dockerignore, apps/zangar_business, docs/database, platform/db-routing, platform/global-data, platform/identity, scripts/ci, services/feature-flags, services/home-services | 0 | 1 |
 | identity-extended.yml | .github/actions, platform/identity, scripts/ci, templates/spring-service | 0 | 0 |
 | identity-image.yml | platform/identity | 0 | 9 |
 | identity-spike.yml | spikes/identity, templates/spring-service | 0 | 1 |

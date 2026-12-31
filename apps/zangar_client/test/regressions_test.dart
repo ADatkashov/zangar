@@ -191,4 +191,26 @@ void main() {
     expect(find.byKey(const Key('appointment-page')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+
+  testWidgets('a feed signal during a slow payment claim does not throw its answer away', (t) async {
+    final beauty = SlowBeauty()
+      ..appointments = [appointment(status: 'completed', start: '2026-12-02T14:00:00+05:00')]
+      ..payment = {'appointmentId': 'a1', 'status': 'created', 'method': 'transfer', 'amountTenge': 6000, 'rejectionReason': null};
+    await start(t, beauty);
+    await tapKey(t, 'tab-requests');
+    await tapKey(t, 'orders-tab-completed');
+    await tapKey(t, 'beauty-order-a1');
+    await reveal(t, 'appointment-page', 'payment-claim');
+    beauty.hold = '/payment/claim';
+    await tapHeld(t, 'payment-claim');
+    beauty.signals = [
+      {'id': 9, 'topic': 'payment', 'action': 'update', 'appointmentId': 'a1', 'occurredAt': '2026-12-03T07:00:00+05:00'}
+    ];
+    await t.pump(const Duration(seconds: 21));
+    await t.pump(const Duration(seconds: 1));
+    beauty.release();
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('payment-processing')), findsOneWidget);
+    expect(beauty.count('POST', '/consumer/appointments/a1/payment/claim'), 1);
+  });
 }

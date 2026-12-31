@@ -20,6 +20,7 @@ class ReviewDisputeApiTest extends IntegrationBase {
     static void properties(DynamicPropertyRegistry r) { props(r); }
 
     @Autowired MockMvc mvc;
+    @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
     private static final String REVIEW = "{\"rating\":5,\"comment\":\"Быстро и аккуратно\"}";
     private static final String DISPUTE = "{\"reason\":\"quality\",\"description\":\"Розетка не работает\"}";
@@ -100,6 +101,8 @@ class ReviewDisputeApiTest extends IntegrationBase {
         mvc.perform(post("/api/v1/control/disputes/" + did + "/resolve").with(BookingApiTest.control()).contentType("application/json").content("{\"outcome\":\"maybe\",\"resolution\":\"x\"}")).andExpect(status().isBadRequest());
         mvc.perform(post("/api/v1/control/disputes/" + did + "/resolve").with(BookingApiTest.control()).contentType("application/json").content(res))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("resolved")).andExpect(jsonPath("$.resolution").value("Мастер вернётся бесплатно"));
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT count(*) FROM control_configuration_event WHERE action = 'dispute.resolved' AND resource_id = :id")
+                .param("id", did).query(Long.class).single()).isEqualTo(1);
         mvc.perform(post("/api/v1/control/disputes/" + did + "/resolve").with(BookingApiTest.control()).contentType("application/json").content(res))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
         mvc.perform(post("/api/v1/control/disputes/" + java.util.UUID.randomUUID() + "/resolve").with(BookingApiTest.control()).contentType("application/json").content(res)).andExpect(status().isNotFound());

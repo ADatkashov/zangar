@@ -32,7 +32,7 @@ CHANNEL = "platform/global-data"  # shared library: outbox, inbox and streams of
 # several, each with its own Flyway history table). `shards` = shard count per docs/database and Cluster.java.
 DATABASES = {
     "home-services": {
-        "service": "services/home-services", "modules": ["services/home-services", REGISTRY],
+        "service": "services/home-services", "modules": ["services/home-services", REGISTRY, CHANNEL],
         "database": "zangar_home_services", "migrator": "home_services_migrator", "app": "home_services_app",
         "bootstrap": "services/home-services/ops/bootstrap-role.sql",
         "ops": "services/home-services/src/main/resources/ops",
@@ -52,8 +52,8 @@ DATABASES = {
         "ops": "services/feature-flags/src/main/resources/ops",
         "check_grants": "services/feature-flags/src/main/resources/ops/check-runtime-grants.sql",
         "seed": "infrastructure/database-dr/seed/feature_flags.sql", "registry": True},
-    # The other owner of platform_db: schema `core` (ADR-025). The domain tables of CHANNEL are applied by no
-    # service yet; its library tests migrate them.
+    # The other owner of platform_db: schema `core` (ADR-025). Home Services creates the domain tables of CHANNEL in
+    # its own history (V120); the library's tests migrate them from the library.
     "platform-core": {
         "service": "services/platform-core", "modules": ["services/platform-core", CHANNEL],
         "database": "platform_db", "migrator": "platform_migrator", "app": "platform_core_app",

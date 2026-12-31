@@ -30,6 +30,7 @@ class FakeBeauty {
   bool withClient;
   bool empty;
   bool offline = false;
+  Future<void>? readGate;
   bool available = true;
 
   /// A salon promo code on every visit.
@@ -238,6 +239,7 @@ class FakeBeauty {
     final key = '${request.method} ${request.url.path}';
     log.add(request.url.hasQuery ? '$key?${request.url.query}' : key);
     if (offline) throw http.ClientException('offline');
+    if (request.method == 'GET' && readGate != null) await readGate;
     final refusal = refusals[key];
     if (refusal != null) return http.Response(jsonEncode({'code': refusal.$2}), refusal.$1);
     final body = _answer(request.method, request.url.path, request);
