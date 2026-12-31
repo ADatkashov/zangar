@@ -44,3 +44,17 @@ entries:
       Documentation fix only. A duplicate EstimateLine key made Estimate.lines inherit the document line schema.
       The server always returned JobDtos.EstimateLineView (kind service or material); no response changed.
     expires: 2027-01-31
+  - spec: services/home-services/api/openapi.yaml
+    rule: response-type-changed
+    location: "GET /api/v1/partner/team-stats response 200 body <TeamStatsView>.revenueTenge"
+    reason: >-
+      Null is sent only to roles without FINANCE_READ (VIEWER). OWNER and MANAGER get the same integer as before.
+      A Business build older than this change shows its load error on this one screen for a VIEWER.
+    expires: 2027-01-31
+  - spec: services/home-services/api/openapi.yaml
+    rule: response-type-changed
+    location: "GET /api/v1/partner/services/{id}/analytics response 200 body <ServiceAnalytics>.revenueTenge"
+    reason: >-
+      Null is sent only to roles without FINANCE_READ (VIEWER). OWNER and MANAGER get the same integer as before.
+      A Business build older than this change shows its load error on this one screen for a VIEWER.
+    expires: 2027-01-31
