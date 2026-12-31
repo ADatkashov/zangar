@@ -11,6 +11,8 @@ const geo=f=>{const s=Math.min(1,VW/f.w,VH/f.h);return {s,ox:(VW-f.w*s)/2,oy:(VH
 const shot=async f=>{const g=geo(f);return png(await pg.screenshot({clip:{x:Math.round(g.ox),y:Math.round(g.oy),width:Math.max(1,Math.round(g.W)),height:Math.max(1,Math.round(g.H))}}))};
 const mae=(a,b)=>{let t=0,n=0;for(let i=0;i<a.g.length;i+=3){t+=Math.abs(a.g[i]-b.g[i]);n++}return t/n};
 const ncc=(a,b)=>{let n=0,sa=0,sb=0,aa=0,bb=0,ab=0;for(let i=0;i<a.g.length;i+=3){const x=a.g[i],y=b.g[i];n++;sa+=x;sb+=y;aa+=x*x;bb+=y*y;ab+=x*y}const c=ab-sa*sb/n,va=aa-sa*sa/n,vb=bb-sb*sb/n;return va<1||vb<1?(mae(a,b)<8?1:0):c/Math.sqrt(va*vb)};
+// overlays with a transparent or scrim background: compare only the opaque panel of the destination frame
+const panel=(ref,img)=>{if(ref.g.length!==img.g.length)return null;const w=ref.w,h=ref.h,bg=ref.g[0];let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(Math.abs(ref.g[y*w+x]-bg)>12){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}const a=(x1-x0+1)*(y1-y0+1);if(x1<0||a>0.6*w*h||a<8000)return null;let t=0,n=0;for(let y=y0+4;y<=y1-4;y++)for(let x=x0+4;x<=x1-4;x++){t+=Math.abs(ref.g[y*w+x]-img.g[y*w+x]);n++}return n?t/n:null};
 async function stable(f,max=4000,gap=200){let p=await shot(f);const t=Date.now();while(Date.now()-t<max){await sleep(gap);const n=await shot(f);if(mae(p,n)<0.15)return n;p=n}return p}
 async function load(id){wheeled={};await pg.goto(URL_(id),{timeout:90000,waitUntil:'domcontentloaded'});let prev;for(let i=0;i<60;i++){await sleep(600);const s=await pg.screenshot();if(prev&&s.equals(prev)&&s.length>15000&&i>2)break;prev=s}vars={...DEF};entry(id);clean=true;opened=false;scr=false}
 async function jump(id){await pg.evaluate(u=>{history.pushState({},'',u);dispatchEvent(new PopStateEvent('popstate'))},URL_(id));const t=Date.now();while(cur()!==id&&Date.now()-t<3000)await sleep(50);if(cur()!==id){await sleep(500);await pg.evaluate(u=>{history.pushState({},'',u);dispatchEvent(new PopStateEvent('popstate'))},URL_(id));await sleep(800)}}
@@ -97,6 +99,7 @@ const extra=slow?1500:0;
  if(kind==='O'||kind==='W'){if(moved)return FL({r:'navigated instead of overlay',exp:dest,got:cur()});
    const same=after.g.length===ref.g.length;const n=same?ncc(after,ref):0,d=same?mae(after,ref):99;
    if(!c.scrolled&&mae(before,after)<0.4)return mae(before,ref)<1?NA('overlay identical to current screen: no observable effect'):FL({r:'overlay did not open',exp:dest});
+   const pm=panel(ref,after);if(!(n>0.9||d<3)&&pm!==null&&pm<2.5)return P({note:'opaque panel of the overlay matches the destination',panel:+pm.toFixed(2)});
    return n>0.9||d<3?P({ncc:+n.toFixed(2),mae:+d.toFixed(1)}):n>0.6?NT('overlay opened but content not confirmed as destination (ncc '+n.toFixed(2)+')'):FL({r:'overlay shown differs from destination',exp:dest,ncc:+n.toFixed(2)})}
  if(kind==='X'||kind==='B'){if(kind==='X'&&!inOv)return NA('Close outside an overlay');const want=kind==='X'?o.shots[0]:o.shots[o.shots.length-1];
    if(moved)return FL({r:'left the screen instead of closing the overlay',got:cur()});const d=mae(after,want);

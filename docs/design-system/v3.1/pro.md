@@ -330,3 +330,17 @@ Aigerim's two bookings in Business are now the only two Pro shows today:
 - This supersedes "KK Dark and EN Dark size specimens were not built" above for 150% and 200% only; 320, 360, 412 and
   tablet specimens are still not built for those two variants.
 - Checked by two screenshots per change at most; Presentation click-through NOT TESTED.
+
+### Block E done: full size specimens, static specimen rule, KK work-confirmation status (ZANGAR-FIGMA-PRO)
+- KK tag for the RU «Ждём подтверждения работ» state now reads «Жұмысты растауды күтуде» (`127:207928`, `471:335686`,
+  `1692:692636`, `1692:695007`); EN already read "Waiting for work confirmation". No identical string was found in Client
+  or Business, so the wording follows their «растауды күтуде» pattern.
+- Built the missing specimens: KK Dark and EN Dark 320 (`2537:829364`, `2537:835007`), 360 (`2537:829706`, `2537:835353`),
+  412 (`2537:829991`, `2537:835638`), tablet portrait (`2537:830276`, `2537:835923`); tablet landscape, which KK and EN
+  light also lacked: KK `2537:840615`, KK Dark `2537:842463`, EN `2537:843233`, EN Dark `2537:845081`.
+- Every variant now has 70 specimens: 10 key screens at 320, 360, 412, 150%, 200%, tablet portrait and landscape (420).
+- **Static specimens:** all prototype links were removed from specimen sections 18-29 (every variant, old and new). They
+  are layout checks, not flows. Sections 13-15 stay linked: all their frames are reachable from their flow starts or
+  from each other. Flow starts are unchanged (48). This supersedes the unreachable-specimen finding for `2378:*`.
+- Script: clipping and split-word flags on the new sections match those of their light or RU sources (scroll areas, map
+  labels and the 48 px "Online" label); no screen-by-screen visual check, only two screenshots.
