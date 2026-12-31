@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/booking_transport.dart';
+import '../home/home_http.dart';
 import '../ui/strings.dart';
 import 'order_photos.dart';
 import 'orders_widgets.dart';
@@ -15,16 +16,17 @@ abstract interface class ProblemPhotosApi {
   Future<String> problemPhotoUrl(String orderId, String photoId);
 }
 
-/// The API the history screen can use, or null for a backend without it.
-ProblemPhotosApi? problemPhotosApi(Object api) => api is ProblemPhotosApi ? api : null;
+/// The API the history screen can use, or null for a backend without it. The real backend is reached through the
+/// transport it already shares with its Home calls.
+ProblemPhotosApi? problemPhotosApi(Object api) => switch (api) {
+      ProblemPhotosApi own => own,
+      HomeDelegate backend => HttpProblemPhotos(backend.homeHttp.transport),
+      _ => null,
+    };
 
-/// The HTTP side of the order's photos.
-mixin OrderPhotosHttp implements ProblemPhotosApi {
-  BookingTransport get transport;
-
-  Future<String> photoViewUrl(String id, String photoId);
-
-  Future<String> workPhotoUrl(String orderId, String photoId) => photoViewUrl(orderId, photoId);
+class HttpProblemPhotos implements ProblemPhotosApi {
+  const HttpProblemPhotos(this.transport);
+  final BookingTransport transport;
 
   @override
   Future<List<String>> problemPhotoIds(String orderId) async {

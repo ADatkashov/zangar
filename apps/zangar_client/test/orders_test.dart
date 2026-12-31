@@ -289,6 +289,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 400));
       expect(find.byKey(const Key('photo-viewer')), findsOneWidget);
       expect(find.textContaining('2 из 2'), findsOneWidget);
+      expect(t.getCenter(find.byKey(const Key('photo-viewer-close'))).dy, lessThan(120)); // the header stays at the top
     });
 
     testWidgets('an order without problem photos draws no section; a failed list offers a retry', (t) async {

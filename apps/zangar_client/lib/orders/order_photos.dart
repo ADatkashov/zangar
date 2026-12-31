@@ -112,6 +112,7 @@ class _PhotoViewerState extends State<PhotoViewer> {
               Expanded(
                 child: Align(
                   alignment: Alignment.centerRight,
+                  heightFactor: 1,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                     decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
