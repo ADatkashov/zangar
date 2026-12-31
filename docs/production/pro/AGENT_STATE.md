@@ -105,6 +105,8 @@ Endpoints that exist and Pro still does not call: `/pro/jobs/{id}/work-report` (
 /pro/jobs/{id}/estimates/{estimateId}` (edit), `/pro/verifications`. Relayed by ZANGAR-ORCHESTRATOR: the owner chose that an order is
 completed only after the customer approved the final amount; Pro says so on a 409 `estimate_required` (backend not
 on DEV yet, timing to agree with Home Services).
+The V3.1 completion screens (`127:203187`) still allow completion without an approved amount: do not port them until
+ZANGAR-FIGMA sends new node ids.
 
 ## Next actions
 
