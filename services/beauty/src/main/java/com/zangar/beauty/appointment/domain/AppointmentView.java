@@ -49,4 +49,12 @@ public record AppointmentView(
                 addressText, latitude, longitude, paymentStatus, paymentMethod, reviewed, added,
                 clientName, clientPhoneMasked, clientContactSource, source);
     }
+
+    public AppointmentView withoutClientContact() {
+        return new AppointmentView(id, appointmentNumber, status, serviceId, serviceTitle, partnerId, partnerName, city,
+                specialistId, specialistName, priceType, priceFromTenge, currency, durationMinutes, bufferMinutes,
+                slotStart, slotEnd, version, createdAt, updatedAt, completionConfirmedAt, consumerCancelReason,
+                addressText, latitude, longitude, paymentStatus, paymentMethod, reviewed, items,
+                null, null, null, source);
+    }
 }

@@ -132,7 +132,8 @@ public final class PushWorker {
             JOIN appointment_request a ON a.id=o.appointment_id
             LEFT JOIN notification_preference p ON p.subject=d.subject AND p.app=d.app
             WHERE o.id=:id AND coalesce(p.push_enabled,true)
-              AND ((d.app='client' AND a.consumer_subject=d.subject)
+              AND ((d.app='client' AND a.consumer_subject=d.subject
+                    AND (o.action<>'decline' OR a.status='declined'))
                 OR (d.app='business' AND EXISTS (SELECT FROM partner_member m
                       WHERE m.subject=d.subject AND m.partner_id=a.partner_id))
                 OR (d.app='pro' AND EXISTS (SELECT FROM specialist s

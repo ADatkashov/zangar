@@ -90,6 +90,11 @@ class AppointmentTransitions {
         }
         writes.addEvent(locked.id(), actorRole, actorSubject, transition.action(), locked.status(), to,
                 setConsumerReason ? consumerReason : null);
+        if (transition.clearsSpecialist()) {
+            // The specialist no longer matches their own scope: answer from the salon's, without the client's contact.
+            return reads.requiredScoped(AppointmentScope.partner(locked.partnerId(), locked.id()), language, includeReason)
+                    .withoutClientContact();
+        }
         return reads.requiredScoped(scope, language, includeReason);
     }
 
