@@ -15,7 +15,7 @@ import 'history_section.dart';
 import 'order_accepted_screen.dart';
 import 'reschedule_screen.dart';
 import 'order_presentation.dart';
-import 'specialist_picker.dart';
+import 'order_dialogs.dart';
 import 'strings.dart';
 import 'order_bottom_bar.dart';
 import 'employee_profile_scope.dart';
@@ -158,15 +158,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
       final session = await widget.api.requestCall(_order.id);
       if (!mounted) return;
       setState(() => _busy = false);
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          key: const Key('call-session-dialog'),
-          title: Text(session.customerName ?? s['customer']),
-          content: Text('${s['callCustomer']}: ${session.mode} — ${s['callMockNote']}'),
-          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(s['close']))],
-        ),
-      );
+      await showCallSession(context, session, key: const Key('call-session-dialog'));
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -246,16 +238,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
     });
     Specialist? picked;
     try {
-      final specialists = await widget.api.specialists();
-      if (!mounted) return;
-      picked = await pickSpecialist(
-        context,
-        specialists,
-        assignedId: _order.specialistId,
-        api: widget.api,
-        slot: _order.slot,
-        order: _order,
-      );
+      picked = await chooseSpecialist(context, widget.api, _order);
     } catch (_) {
       if (mounted) setState(() => _message = s['actionFailed']);
     } finally {
@@ -349,21 +332,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
         onAssign: _pick,
         onReschedule: _reschedule,
         onCancel: _cancel,
-        extras: [
-          OrderWorkBlock.stages(_work, false),
-          if (_order.specialistId != null) ...[
-            const SizedBox(height: ZSpace.md),
-            Builder(builder: _photos),
-            OrderWorkBlock.comment(_work, false),
-            const SizedBox(height: ZSpace.md),
-            EstimatesSection(
-              key: ValueKey('estimates-${_order.id}-${_order.status.name}'),
-              orderId: _order.id,
-              api: widget.api,
-              order: _order,
-            ),
-          ],
-        ],
+        work: _work,
       ),
     );
   }

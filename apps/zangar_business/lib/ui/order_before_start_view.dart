@@ -5,13 +5,17 @@ import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'estimates_section.dart';
 import 'order_history_screen.dart';
+import 'order_inline_photos.dart';
+import 'order_work_blocks.dart';
+import 'work_report_controller.dart';
 import 'order_presentation.dart';
 import 'order_problem_photos.dart';
 import 'strings.dart';
 
 /// V3.1 order before the work starts: «Без мастера» (BZ-V3-033) and «Назначен» (BZ-V3-034). The map lives behind the
-/// address row. [extras] are the order's other real blocks (work stages, photos, estimate) the mocks do not draw.
+/// address row. Work stages, photos and the estimate, which the mocks do not draw, stay below the master.
 class OrderBeforeStartView extends StatelessWidget {
   const OrderBeforeStartView({
     super.key,
@@ -21,7 +25,7 @@ class OrderBeforeStartView extends StatelessWidget {
     required this.assignedAt,
     required this.message,
     required this.callMessage,
-    required this.extras,
+    required this.work,
     required this.onCall,
     required this.onSpecialist,
     required this.onAssign,
@@ -35,7 +39,7 @@ class OrderBeforeStartView extends StatelessWidget {
   final DateTime? assignedAt;
   final String? message;
   final String? callMessage;
-  final List<Widget> extras;
+  final WorkReportController? work;
   final VoidCallback onCall;
 
   /// Opens the assigned specialist; null while there is nothing to open.
@@ -116,7 +120,14 @@ class OrderBeforeStartView extends StatelessWidget {
                 ),
               if (_assigned) ..._comment(s, z, note),
               OrderProblemPhotos(key: ValueKey('problem-${order.id}'), api: api, order: order),
-              ...extras,
+              OrderWorkBlock.stages(work, false),
+              if (_assigned) ...[
+                const SizedBox(height: 16),
+                OrderInlinePhotos(key: ValueKey('photos-${order.id}'), api: api, order: order),
+                OrderWorkBlock.comment(work, false),
+                const SizedBox(height: 16),
+                EstimatesSection(key: ValueKey('estimates-${order.id}-${order.status.name}'), orderId: order.id, api: api, order: order),
+              ],
               const SizedBox(height: 8),
               _row(
                 z,
