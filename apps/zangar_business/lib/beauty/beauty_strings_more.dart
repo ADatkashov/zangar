@@ -161,3 +161,55 @@ const beautyStringsBackend = <String, List<String>>{
   'e_feature_disabled': ['Функция временно отключена.', 'Функция уақытша өшірулі.', 'This feature is switched off for now.'],
   'e_rate_limited': ['Слишком много запросов. Повторите позже.', 'Сұраныс тым көп. Кейінірек қайталаңыз.', 'Too many requests. Try again later.'],
 };
+
+/// Promo codes of the salon.
+const beautyStringsPromo = <String, List<String>>{
+  'promos': ['Промокоды', 'Промокодтар', 'Promo codes'],
+  'mPromos': ['Скидки за счёт салона', 'Салон есебінен жеңілдік', 'Discounts funded by the salon'],
+  'promoNew': ['Новый промокод', 'Жаңа промокод', 'New promo code'],
+  'promoNone': ['Промокодов пока нет', 'Әзірге промокод жоқ', 'No promo codes yet'],
+  'promoOff': [
+    'Промокоды сейчас отключены: новые создать и применить нельзя.',
+    'Промокодтар қазір өшірулі: жаңасын жасауға да, қолдануға да болмайды.',
+    'Promo codes are switched off: none can be created or applied.'
+  ],
+  'promoFundedNote': [
+    'Скидку оплачивает салон: клиент платит меньше на её сумму.',
+    'Жеңілдікті салон төлейді: клиент соған аз төлейді.',
+    'The salon pays for the discount: the client pays that much less.'
+  ],
+  'promoCode': ['Код', 'Код', 'Code'],
+  'promoCodeHint': ['Латинские буквы, цифры, - и _', 'Латын әріптері, сандар, - және _', 'Latin letters, digits, - and _'],
+  'promoFixed': ['Сумма, ₸', 'Сома, ₸', 'Amount, ₸'],
+  'promoPercent': ['Процент', 'Пайыз', 'Percent'],
+  'promoValue': ['Размер скидки', 'Жеңілдік мөлшері', 'Discount'],
+  'promoAny': ['Все клиенты', 'Барлық клиент', 'All clients'],
+  'promoFirst': ['Первый визит', 'Алғашқы келу', 'First visit'],
+  'promoRepeat': ['Повторный визит', 'Қайта келу', 'Repeat visit'],
+  'promoStarts': ['Начало', 'Басталуы', 'Starts'],
+  'promoEnds': ['Последний день', 'Соңғы күні', 'Last day'],
+  'promoMinOrder': ['Минимальная сумма, ₸', 'Ең төменгі сома, ₸', 'Minimum amount, ₸'],
+  'promoMaxDiscount': ['Максимальная скидка, ₸', 'Ең көп жеңілдік, ₸', 'Maximum discount, ₸'],
+  'promoTotalLimit': ['Всего применений', 'Барлық қолдану саны', 'Total uses'],
+  'promoPerUser': ['На одного клиента', 'Бір клиентке', 'Per client'],
+  'promoBudget': ['Бюджет скидок, ₸', 'Жеңілдік бюджеті, ₸', 'Discount budget, ₸'],
+  'promoOptional': ['необязательно', 'міндетті емес', 'optional'],
+  'promoCreate': ['Создать', 'Жасау', 'Create'],
+  'promoActive': ['Действует', 'Белсенді', 'Active'],
+  'promoStopped': ['Отключён', 'Өшірілген', 'Deactivated'],
+  'promoEnded': ['Завершён', 'Аяқталған', 'Ended'],
+  'promoStop': ['Отключить', 'Өшіру', 'Deactivate'],
+  'promoStopAsk': [
+    'Новые клиенты не смогут применить код. Уже применённые скидки сохранятся.',
+    'Жаңа клиенттер кодты қолдана алмайды. Қолданылған жеңілдіктер сақталады.',
+    'No one else can apply the code. Discounts already applied stay.'
+  ],
+  'promoUses': ['Применений: {n}', 'Қолданылды: {n}', 'Uses: {n}'],
+  'promoGiven': ['Скидок на {s}', 'Жеңілдік {s}', 'Discounts {s}'],
+  'promoUntil': ['до {d}', '{d} дейін', 'until {d}'],
+  'discount': ['Скидка', 'Жеңілдік', 'Discount'],
+  'toPay': ['К оплате', 'Төлеуге', 'To pay'],
+  'e_promo_code_exists': ['Такой код у салона уже есть.', 'Салонда мұндай код бар.', 'The salon already has this code.'],
+  'e_invalid_promo': ['Проверьте код, размер скидки и ограничения.', 'Кодты, жеңілдік мөлшерін және шектеулерді тексеріңіз.', 'Check the code, discount and limits.'],
+  'e_invalid_period': ['Проверьте даты действия.', 'Жарамдылық күндерін тексеріңіз.', 'Check the dates.'],
+};

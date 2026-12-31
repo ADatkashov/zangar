@@ -20,7 +20,8 @@ public final class AutomationConditions {
 
     /** @throws IllegalArgumentException with an operator-safe reason when the rule is not valid */
     public static SegmentRule.Compiled compile(AutomationTrigger.SubjectType subject, JsonNode rule) {
-        if (subject == AutomationTrigger.SubjectType.CONSUMER) return SegmentRule.compile(rule);
+        var audience = subject.audience();
+        if (audience.isPresent()) return SegmentRule.compile(audience.get(), rule);
         Set<String> fields = subject == AutomationTrigger.SubjectType.PARTNER ? PARTNER_FIELDS : SPECIALIST_FIELDS;
         if (rule == null || !rule.isObject() || rule.size() != 1 || !rule.has("all") || !rule.get("all").isArray()) {
             throw new IllegalArgumentException("Rule must be {\"all\": [conditions]}");

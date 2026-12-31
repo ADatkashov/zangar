@@ -121,6 +121,16 @@ void main() {
   });
 
   group('order payment', () {
+    testWidgets('a promo discount is shown and the confirmed amount is the discounted one', (t) async {
+      final server = PaymentsServer(amount: 13500)..discount = 1500;
+      await _pump(t, _order(server));
+      expect(find.byKey(const Key('pay-discount')), findsOneWidget);
+      expect(find.text('Скидка по промокоду SALE10'), findsOneWidget);
+      expect(find.text(formatPrice(15000)), findsWidgets);
+      await _tap(t, 'pay-confirm');
+      expect(find.descendant(of: find.byKey(const Key('pay-confirm-sheet')), matching: find.text(formatPrice(13500))), findsOneWidget);
+    });
+
     testWidgets('confirm needs the sheet with amount and method, then shows "confirmed by the business"', (t) async {
       final server = PaymentsServer();
       await _pump(t, _order(server));

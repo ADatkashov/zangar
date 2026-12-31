@@ -1,8 +1,8 @@
 /// Colours of the approved Client mock-ups that several screens share and `zangar_design` has no token for.
 library;
 
-import 'package:flutter/painting.dart';
-import 'package:zangar_design/zangar_design.dart' show ZV2;
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 /// Error text, borders and destructive actions.
 const refDanger = Color(0xFFD92D20);
@@ -21,3 +21,6 @@ const refCtaGradient = [ZV2.primary, ZV2.primary];
 
 /// Icon tiles of the welcome screen.
 const refTileGradient = [Color(0xFF8B5CF6), refViolet];
+
+/// Text on a filled accent chip. The dark theme's accent is light, so white would be unreadable there.
+Color onAccent(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? ZHomeColors.of(context).page : Colors.white;

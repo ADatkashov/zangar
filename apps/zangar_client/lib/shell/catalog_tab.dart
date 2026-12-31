@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../marketing/growth_api.dart';
+import '../marketing/search_reporter.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../verticals/direction_closed.dart';
@@ -56,10 +58,31 @@ class _CatalogTabState extends State<CatalogTab> {
   final _search = TextEditingController();
   final _scroll = ScrollController();
   final _searchFocus = FocusNode();
+  final _viewedCategories = <String>{};
+  final _searches = SearchReporter();
+  // Kept for [dispose], where the context can no longer be read.
+  GrowthApi? _growth;
+
+  void _viewCategory(String? id) => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || id == null) return;
+        final growth = signedInGrowthOf(context);
+        final key = 'cv:$id:${marketingDay()}';
+        if (growth != null && _viewedCategories.add(key)) reportMarketingEvent(growth, 'category_viewed', dedupeKey: key, props: {'category': id});
+      });
+
+  void _observeSearch() {
+    final total = _catalog.total;
+    if (_catalog.loading || _catalog.error != null || total == null) return;
+    _growth = signedInGrowthOf(context);
+    _searches.observe(_catalog.query, total, category: _catalog.category);
+  }
+
+  void _reportSearch() => _searches.flush(signedInGrowthOf(context));
 
   @override
   void initState() {
     super.initState();
+    _catalog.addListener(_observeSearch);
     final request = widget.request;
     if (request != null) _apply(request);
     _scroll.addListener(() {
@@ -87,6 +110,7 @@ class _CatalogTabState extends State<CatalogTab> {
     _search.text = request.query;
     if (_scroll.hasClients) _scroll.jumpTo(0);
     _catalog.apply(category: request.category, query: request.query);
+    _viewCategory(request.category);
     if (request.focusSearch) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _searchFocus.requestFocus();
@@ -101,10 +125,11 @@ class _CatalogTabState extends State<CatalogTab> {
     });
   }
 
-  void _clear() { _search.clear(); _searchChanged(''); }
+  void _clear() { _reportSearch(); _search.clear(); _searchChanged(''); }
 
   /// Ref 31: the full-screen search (Services/Masters/Companies) with the current query carried over.
   void _openSearch() {
+    _searches.discard(); // the full-screen search reports it
     final api = CheckoutScope.of(context).api;
     final searchApi = api is SearchApi ? api as SearchApi : const NotConnectedSearchApi();
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SearchScreen(api: searchApi, initialQuery: _search.text, city: widget.city)));
@@ -119,10 +144,12 @@ class _CatalogTabState extends State<CatalogTab> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
     _searchFocus.unfocus(); // a focused field would pop the keyboard back up when a details screen above is closed
     _catalog.select(id);
+    _viewCategory(id);
   }
 
   @override
   void dispose() {
+    _searches.flush(_growth);
     _search.dispose();
     _searchFocus.dispose();
     _scroll.dispose();
@@ -164,7 +191,10 @@ class _CatalogTabState extends State<CatalogTab> {
                   title: s['verticalHome'],
                   backKey: const Key('catalog-back'),
                   backLabel: s['back'],
-                  onBack: widget.onBack,
+                  onBack: () {
+                    _reportSearch();
+                    widget.onBack();
+                  },
                   trailing: IconButton(
                     key: const Key('catalog-favorites-open'),
                     tooltip: s['homeFavorite'],
@@ -369,7 +399,10 @@ class _CatalogTabState extends State<CatalogTab> {
                       ),
               onTap: widget.onOpenService == null
                   ? null
-                  : () => widget.onOpenService!(item.id, _catalog.resolvedCity),
+                  : () {
+                      _reportSearch();
+                      widget.onOpenService!(item.id, _catalog.resolvedCity);
+                    },
             ),
           );
         }

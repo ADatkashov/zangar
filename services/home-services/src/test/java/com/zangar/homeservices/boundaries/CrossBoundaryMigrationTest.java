@@ -39,7 +39,7 @@ class CrossBoundaryMigrationTest {
             "notification_device", "notification_outbox", "partner_member", "support_request", "thread_photo");
     static final String ID = "00000001-0000-0000-0000-0000000000";
     static final String NEWER_MARKETING_TABLES =
-            ".*mkt_(budget|ad_spend|spend|emergency|partner_|competitor|market_|automation|followup|content_|ai_agent_).*";
+            ".*mkt_(budget|ad_spend|spend|emergency|partner_|competitor|market_|automation|followup|content_|ai_agent_|audience_|provider_|deep_link).*";
 
     /** Every removed reference holds a real value; the city-key seed covers orders, devices, disputes and deliveries. */
     static final String REFERENCES = """

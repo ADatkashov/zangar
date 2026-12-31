@@ -20,7 +20,7 @@ public class PaymentIntentRepository {
     static final String VIEW_COLUMNS = """
             pi.id, pi.order_id, b.order_number, pi.status, pi.amount_tenge, 0 AS commission_tenge,
             pi.refunded_tenge, pi.provider, pi.currency, pi.created_at, pi.mode, pi.method, pi.instructions,
-            pi.claimed_at, pi.confirmed_at, pi.confirmed_by_role, pi.rejected_at, pi.rejection_reason, p.name AS partner_name,
+            pi.discount_tenge, pi.promo_code, pi.claimed_at, pi.confirmed_at, pi.confirmed_by_role, pi.rejected_at, pi.rejection_reason, p.name AS partner_name,
             (SELECT count(*) FROM payment_return r WHERE r.intent_id = pi.id AND r.state IN ('requested','sent','rejected')) AS open_returns
             """;
     static final String VIEW_FROM = " " + """
@@ -44,7 +44,8 @@ public class PaymentIntentRepository {
                 rs.getString("status"), rs.getInt("amount_tenge"), rs.getInt("commission_tenge"), rs.getInt("refunded_tenge"),
                 rs.getString("provider"), rs.getString("currency"), iso(rs, "created_at"), rs.getString("mode"), rs.getString("method"),
                 rs.getString("instructions"), iso(rs, "claimed_at"), iso(rs, "confirmed_at"), rs.getString("confirmed_by_role"),
-                iso(rs, "rejected_at"), rs.getString("rejection_reason"), rs.getString("partner_name"), rs.getInt("open_returns"));
+                iso(rs, "rejected_at"), rs.getString("rejection_reason"), rs.getString("partner_name"), rs.getInt("open_returns"),
+                rs.getInt("discount_tenge"), rs.getString("promo_code"));
     }
 
     private static IntentRow raw(ResultSet rs, int n) throws SQLException {
@@ -119,25 +120,27 @@ public class PaymentIntentRepository {
 
     /** Commission terms are snapshot on the row: later rule changes never rewrite history. */
     public void insertOnline(PaymentProvider.IntentDraft draft, String provider, String providerRef, String key, int bps,
-                             UUID partner, Long revision) {
+                             UUID partner, Long revision, int discount, String promoCode) {
         jdbc.sql("""
                             INSERT INTO payment_intent(id, order_id, consumer_subject, provider, provider_ref, amount_tenge,
-                                                       commission_tenge, status, idempotency_key, pricing_model, commission_bps, settlement_partner_id, commission_revision)
-                            VALUES (:id, :order, :c, :provider, :ref, :amount, :commission, 'created', :key, 2, :bps, :partner, :revision)
+                                                       commission_tenge, status, idempotency_key, pricing_model, commission_bps, settlement_partner_id, commission_revision, discount_tenge, promo_code)
+                            VALUES (:id, :order, :c, :provider, :ref, :amount, :commission, 'created', :key, 2, :bps, :partner, :revision, :discount, :code)
                             """)
                 .param("id", draft.intentId()).param("order", draft.orderId()).param("c", draft.consumerSubject()).param("provider", provider)
                 .param("ref", providerRef).param("amount", draft.amountTenge()).param("commission", draft.commissionTenge()).param("bps", bps).param("revision", revision)
-                .param("partner", partner).param("key", key).update();
+                .param("partner", partner).param("key", key).param("discount", discount).param("code", promoCode).update();
     }
 
     public void insertDirect(UUID id, OrderMoney order, String key, String method, String instructions) {
         jdbc.sql("""
                         INSERT INTO payment_intent(id, order_id, consumer_subject, provider, amount_tenge, commission_tenge, status,
-                                                   idempotency_key, pricing_model, commission_bps, settlement_partner_id, mode, method, instructions)
-                        VALUES (:id, :order, :c, 'direct', :amount, 0, 'created', :key, 2, 0, :partner, 'direct', :method, :instructions)
+                                                   idempotency_key, pricing_model, commission_bps, settlement_partner_id, mode, method, instructions,
+                                                   discount_tenge, promo_code)
+                        VALUES (:id, :order, :c, 'direct', :amount, 0, 'created', :key, 2, 0, :partner, 'direct', :method, :instructions, :discount, :code)
                         """)
                 .param("id", id).param("order", order.orderId()).param("c", order.consumer()).param("amount", order.amount())
-                .param("key", key).param("partner", order.partnerId()).param("method", method).param("instructions", instructions).update();
+                .param("key", key).param("partner", order.partnerId()).param("method", method).param("instructions", instructions)
+                .param("discount", order.discount()).param("code", order.promoCode()).update();
     }
 
     public void changeMethod(UUID id, String method, String instructions) {

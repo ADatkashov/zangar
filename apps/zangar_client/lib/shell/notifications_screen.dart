@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../marketing/growth_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/models.dart';
@@ -47,6 +48,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _open(AppNotification n) async {
+    reportMarketingEvent(signedInGrowthOf(context), 'notification_opened',
+        dedupeKey: marketingEventKey('no'), props: {'category': _paymentActions.contains(n.action) ? 'payment' : 'order'});
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderHistoryScreen(orderId: n.bookingId)));
   }
 

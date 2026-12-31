@@ -29,6 +29,11 @@ class MarketingCenterTest extends IntegrationBase {
 
     private static final String BASE = "/api/v1/control/marketing";
     @Autowired MockMvc mvc;
+    @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
+
+    @org.junit.jupiter.api.BeforeEach void promosWithZangarMoney() {
+        promoFlags(jdbc, true);
+    }
 
     private JsonNode body(MvcResult r) throws Exception { return BookingApiTest.JSON.readTree(r.getResponse().getContentAsString()); }
 

@@ -13,8 +13,10 @@ import org.springframework.stereotype.Repository;
 /** Direct payment records. Writers lock the appointment row first, so actions on one visit never interleave. */
 @Repository
 public class PaymentRepository {
-    private static final String CONTEXT = "SELECT id, consumer_subject, status, price_from_tenge, price_type "
-            + "FROM appointment_request WHERE id = :id ";
+    /** The amount due is the price of the visit less a promo discount applied to it. */
+    private static final String CONTEXT = "SELECT id, consumer_subject, status, price_type, price_from_tenge - coalesce(("
+            + "SELECT r.discount_tenge FROM beauty_promo_redemption r WHERE r.appointment_id = appointment_request.id "
+            + "AND r.status IN ('reserved', 'redeemed')), 0) AS due_tenge FROM appointment_request WHERE id = :id ";
 
     private final JdbcClient jdbc;
 
@@ -31,11 +33,16 @@ public class PaymentRepository {
     }
 
     private Optional<PaymentContext> context(String audience, Object owner, UUID appointmentId, boolean lock) {
-        return jdbc.sql(CONTEXT + audience + (lock ? " FOR NO KEY UPDATE" : ""))
+        if (lock) {
+            // A separate statement: the discount read below must see what was committed while waiting for the lock.
+            jdbc.sql("SELECT 1 FROM appointment_request WHERE id = :id " + audience + " FOR NO KEY UPDATE")
+                    .param("id", appointmentId).param("owner", owner).query((rs, i) -> 0).list();
+        }
+        return jdbc.sql(CONTEXT + audience)
                 .param("id", appointmentId)
                 .param("owner", owner)
                 .query((rs, i) -> new PaymentContext(rs.getObject("id", UUID.class), rs.getString("consumer_subject"),
-                        rs.getString("status"), rs.getInt("price_from_tenge"), rs.getString("price_type")))
+                        rs.getString("status"), rs.getInt("due_tenge"), rs.getString("price_type")))
                 .optional();
     }
 

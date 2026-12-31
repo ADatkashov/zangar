@@ -1,3 +1,4 @@
+import 'package:zangar_client/orders/problem_photos.dart';
 import 'dart:async';
 
 import 'package:zangar_client/booking/http_backend.dart' show BookingApiException;
@@ -50,7 +51,22 @@ class FakeOrder {
 BookingStatus _s(String s) => orderStatus(s);
 
 /// In-memory implementation of the orders contract with the same rules the real server applies (tabs, search, paging, actions per status).
-class FakeOrdersApi implements OrdersApi {
+class FakeOrdersApi implements OrdersApi, ProblemPhotosApi {
+  var problemPhotos = <String>[];
+  Object? problemPhotosError;
+
+  @override
+  Future<List<String>> problemPhotoIds(String orderId) async {
+    if (problemPhotosError != null) throw problemPhotosError!;
+    return problemPhotos;
+  }
+
+  @override
+  Future<String> problemPhotoUrl(String orderId, String photoId) async {
+    photoViews.add('problem-$photoId');
+    return 'https://files.invalid/$photoId';
+  }
+
   FakeOrdersApi([List<FakeOrder>? orders]) : orders_ = orders ?? [];
   final List<FakeOrder> orders_;
 
@@ -176,7 +192,7 @@ class FakeOrdersApi implements OrdersApi {
       completionConfirmedAt: o.confirmed ? DateTime(2026, 12, 7, 17) : null,
       dispute: o.disputeOpen ? const OrderDispute(id: 'd1', reason: 'quality', status: 'open') : null,
       photos: o.photos,
-      problemPhotoCount: 0,
+      problemPhotoCount: problemPhotos.length,
     );
   }
 

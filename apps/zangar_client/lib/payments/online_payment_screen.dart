@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import '../marketing/growth_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
@@ -13,7 +14,9 @@ import 'payment_history_screen.dart';
 import 'secure_payment_card.dart';
 import 'payment_methods_screen.dart';
 import 'payment_widgets.dart';
+import 'payment_breakdown_card.dart';
 import 'payments_api.dart';
+import 'promo_code_card.dart';
 
 /// The `online` mode of [PaymentScreen] (a real PSP later, the mock in DEV/TEST): pay for a
 /// completed, completion-confirmed order (owner decision: payment happens after confirmation). Amounts come from the server intent; in DEV the provider is the mock.
@@ -49,8 +52,10 @@ class OnlinePaymentScreen extends StatefulWidget {
 
 class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
   PaymentIntent? _intent;
+  PaymentOptions? _options;
   List<PaymentMethod> _methods = const [];
   String? _selectedMethodId;
+  bool _methodReported = false;
   bool _loading = true;
   bool _busy = false;
   bool _loadFailed = false;
@@ -73,8 +78,10 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
     try {
       final methods = await widget.api.methods();
       final intent = await widget.api.orderPayment(widget.orderId);
+      final options = await _readOptions();
       if (!mounted) return;
       setState(() {
+        _options = options;
         _methods = methods;
         _intent = intent;
         _selectedMethodId = _defaultMethodId(methods);
@@ -89,6 +96,40 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
     }
   }
 
+  /// Only needed for the promo code and the discounted price; the screen works without it.
+  Future<PaymentOptions?> _readOptions() async {
+    if (widget.api is! PromoApi) return null;
+    try {
+      return await widget.api.paymentOptions(widget.orderId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The server cancels an unsent payment when the discount changes, so a new one needs a new key.
+  Future<void> _promoChanged() async {
+    final options = await _readOptions();
+    if (!mounted) return;
+    setState(() {
+      _options = options;
+      _key = _newKey();
+    });
+    await _refresh(silent: true);
+  }
+
+  /// What is to be paid: a live payment keeps its amount, otherwise the server's current one.
+  int get _amount {
+    final i = _intent;
+    if (i != null && i.status != 'failed' && i.status != 'cancelled') return i.amountTenge;
+    return _options?.amountTenge ?? widget.amountTenge;
+  }
+
+  int get _discount {
+    final i = _intent;
+    if (i != null && i.status != 'failed' && i.status != 'cancelled') return i.discountTenge;
+    return _options?.discountTenge ?? 0;
+  }
+
   String? _defaultMethodId(List<PaymentMethod> methods) {
     for (final m in methods) {
       if (m.isDefault) return m.id;
@@ -98,12 +139,13 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
 
   Future<void> _pay() async {
     if (_busy) return;
+    final growth = signedInGrowthOf(context);
     setState(() {
       _busy = true;
       _actionFailed = false;
     });
     try {
-      final displayed = _intent?.amountTenge ?? widget.amountTenge;
+      final displayed = _amount;
       var intent = _intent;
       if (intent == null || intent.status == 'failed' || intent.status == 'cancelled') {
         if (intent != null) _key = _newKey();
@@ -120,6 +162,11 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
         return;
       }
       intent = await widget.api.confirm(intent.id, _selectedMethodId);
+      // The kind only: never the saved method's id, brand or digits.
+      if (!_methodReported) {
+        _methodReported = true;
+        reportMarketingEvent(growth, 'payment_method_selected', dedupeKey: marketingEventKey('pm'), props: {'method': 'card'});
+      }
       if (!mounted) return;
       setState(() => _intent = intent);
     } catch (_) {
@@ -216,8 +263,9 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
                                     imageUrl: widget.imageUrl,
                                   ),
                                   SizedBox(height: u(28)),
-                                  _breakdownCard(s),
+                                  PaymentBreakdownCard(amount: _amount, discount: _discount),
                                   SizedBox(height: u(32)),
+                                  ..._promoSection(),
                                   ..._statusSection(s),
                                   if (_actionFailed) ...[
                                     SizedBox(height: u(24)),
@@ -247,40 +295,12 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
     ));
   }
 
-  Widget _breakdownCard(Strings s) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final amount = _intent?.amountTenge ?? widget.amountTenge;
-    return Container(
-      padding: EdgeInsets.all(u(30)),
-      decoration: paymentCardDecoration(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _row(s['payServiceCost'], formatPrice(amount)),
-          SizedBox(height: u(20)),
-          Divider(height: 1, color: c.cardBorder),
-          SizedBox(height: u(20)),
-          Row(
-            children: [
-              Expanded(child: Text(s['payTotal'], style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.ink, height: 1.25))),
-              Text(formatPrice(amount), style: zHomeText(size: u(31), weight: FontWeight.w800, color: c.accent, height: 1.25)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _row(String label, String value) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return Row(
-      children: [
-        Expanded(child: Text(label, style: zHomeText(size: u(29), color: c.ink, height: 1.25))),
-        Text(value, style: zHomeText(size: u(29), weight: FontWeight.w600, color: c.ink, height: 1.25)),
-      ],
-    );
+  List<Widget> _promoSection() {
+    final Object api = widget.api;
+    final options = _options;
+    final open = _intent == null || const {'created', 'failed', 'cancelled'}.contains(_intent!.status);
+    if (api is! PromoApi || !open || !PromoCodeCard.visible(options)) return const [];
+    return [PromoCodeCard(api: api, orderId: widget.orderId, options: options!, onChanged: _promoChanged), SizedBox(height: context.hpx(32))];
   }
 
   List<Widget> _statusSection(Strings s) {
@@ -349,7 +369,7 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
       ];
     }
     // No intent yet, or a fresh 'created' one: choose a method and pay.
-    final amount = _intent?.amountTenge ?? widget.amountTenge;
+    final amount = _amount;
     return [
       Text(s['payChooseMethod'], style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink)),
       SizedBox(height: u(20)),

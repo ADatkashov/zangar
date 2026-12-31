@@ -1,20 +1,22 @@
 # ZANGAR-BUSINESS — agent state
 
-Updated 2026-12-30. Scope: ZANGAR Business app (`apps/zangar_business`) and the backend it needs. Until Design V3.1 is
+Updated 2026-12-31. Scope: ZANGAR Business app (`apps/zangar_business`) and the backend it needs. Until Design V3.1 is
 accepted: audit, backend readiness, tests, architecture and existing defects only; no new mock-ups. No own design system.
 Beauty stays off in PROD; no PROD operations without permission.
 
 ## Current work
 
-Branch `claude/kind-mayer-uor83j`, draft PR #1107:
+Merged: #1107 (`5230c91`) - open orders survive the list cap; role limits for STAFF and VIEWER.
 
-- Home: open orders are no longer cut by the 200-row cap; STAFF are filtered before it.
-- Home: STAFF notification feed and push (filtered at delivery, no migration) cover only assigned bookings.
-- Business: order decisions, team, weekly hours, company profile and dispute replies are hidden from roles the server refuses.
+Branch `claude/kind-mayer-uor83j`, next PR - app defects from backlog item 7:
 
-Local evidence: Business `flutter analyze` clean, 368 passed, 209 skipped (capture tests). Home Services full test run
-passed. An independent agent review of the diff found three role gaps in the app (fixed) and item 8 below (open).
-Nothing deployed or DEV verified.
+- the order decision countdown ticks every second (queue and incoming order);
+- a Beauty answer the app cannot read ends in an error state instead of an endless skeleton;
+- unread reviews and failed refreshes are reported on both review screens;
+- completed rows of the order history use dark-theme surfaces;
+- estimate and finance amounts are grouped like other prices.
+
+Local evidence: Business `flutter analyze` clean, 372 passed, 209 skipped (capture tests). Nothing DEV or device verified.
 
 ## Audit backlog (2026-12-30, static reading; verify before fixing)
 
@@ -26,8 +28,8 @@ Defects, in order:
 4. Home: a restricted specialist can still be assigned; a deactivated specialist keeps the linked STAFF access.
 5. Beauty: no member roles and no member removal (with ZANGAR-BEAUTY and ZANGAR-SECURITY).
 6. Home: invite delivery is mock only and the `prod` profile refuses to start with it.
-7. App: dark-theme row in order history; payment times in phone time zone; unformatted amounts; countdown does not
-   tick; silent refresh failures; Beauty loader can hang on a parsing error; incomplete reviews list without warning.
+7. App: payment times are shown in the phone time zone (payments files belong to #1094; after it merges). Silent
+   refresh failures on screens other than reviews are not yet checked.
 8. Home: a STAFF member assigned to a booking can see its earlier notification events as already read (one event-id cursor).
 9. Service creation has no idempotency key. The Pro job list has the same cap ordering as the fixed partner list.
 
@@ -47,4 +49,4 @@ member invitation UI for managers/staff/viewers, workload planning; Beauty dispu
 
 ## Next
 
-Merge #1107 after green `ci-gate` and review; then backlog items 1, 3, 4 and 7.
+Merge the app-defect PR after green `ci-gate` and review; then backlog items 3, 4 and 1.

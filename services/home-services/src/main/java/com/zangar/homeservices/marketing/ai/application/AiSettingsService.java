@@ -2,10 +2,10 @@ package com.zangar.homeservices.marketing.ai.application;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import com.zangar.homeservices.marketing.ai.domain.AiBudget;
+import com.zangar.homeservices.marketing.ai.domain.AiPricing;
 import com.zangar.homeservices.marketing.ai.domain.AiProvider;
 import com.zangar.homeservices.web.ApiException;
 import org.springframework.stereotype.Service;
@@ -18,11 +18,12 @@ import com.zangar.homeservices.marketing.ai.infrastructure.AiAssistantRepository
 /** The owner's AI limits and this month's usage. */
 @Service
 public class AiSettingsService {
-    private static final Map<String, AiBudget.Price> PRICES = Map.of("mock-1", new AiBudget.Price(0, 0));
-
     private final AiAssistantRepository repository;
 
-    AiSettingsService(AiAssistantRepository repository) {
+    private final AiPricing pricing;
+
+    AiSettingsService(AiAssistantRepository repository, AiPricing pricing) {
+        this.pricing = pricing;
         this.repository = repository;
     }
 
@@ -47,7 +48,7 @@ public class AiSettingsService {
 
     /** Appends the usage of one stored run. */
     public void recordUsage(UUID runId, AiProvider.Result r) {
-        long cost = AiBudget.costFor(PRICES, r.model(), r.inputTokens(), r.outputTokens());
+        long cost = AiBudget.costFor(pricing.prices(), r.model(), r.inputTokens(), r.outputTokens());
         repository.insertUsage(runId, r.provider(), r.model(), r.inputTokens(), r.outputTokens(), cost);
     }
 

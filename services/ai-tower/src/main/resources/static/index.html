@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZANGAR AI Tower</title>
+<link rel="stylesheet" href="app.css"></head>
+<body>
+<header><h1>ZANGAR AI Tower</h1><span id="updated">NOT CONNECTED</span><button id="stop" hidden></button></header>
+<form id="login"><label>Токен владельца <input type="password" id="token" autocomplete="off"></label><button>Войти</button></form>
+<main id="app" hidden>
+  <p id="error" role="alert"></p>
+  <section id="cards" aria-label="Показатели"></section>
+  <section><h2>Башня</h2><div id="tower"></div>
+    <p class="hint">Зелёный — подтверждённое выполнение под живым lease. Синий — подключён и свободен. Серый — не подключён или состояние неизвестно. Жёлтый — приостановлен.</p></section>
+  <section><h2>Новая задача</h2>
+    <form id="create"><input id="title" placeholder="Название" required><textarea id="description" placeholder="Описание"></textarea>
+      <textarea id="acceptance" placeholder="Acceptance criteria"></textarea><select id="assignee"></select>
+      <select id="priority"><option value="2">Обычный</option><option value="1">Высокий</option><option value="0">Критический</option></select>
+      <button>Создать</button></form></section>
+  <section><h2>Согласования</h2><ul id="approvals"></ul></section>
+  <section><h2>Вопросы и решения</h2><ul id="decisions"></ul></section>
+  <section><h2>Задачи</h2><ul id="tasks"></ul></section>
+  <section><h2>GitHub (наблюдения)</h2><ul id="observations"></ul></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

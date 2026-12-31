@@ -9,5 +9,5 @@ Task state lives in the "Quality" sections of `NEXT_TASK.md`; open defects in `q
 ## Current (2026-12-31)
 
 - #1093 merged; Pro reviews and Business call confirmed on DEV.
-- Walker fixes for Business today summary and company edit: verify on DEV after merge.
+- Business today summary kills the CI emulator (QA-0026); step moved last (#1125). Company edit verified on DEV (run 52924864452).
 - Independent review of #1114 (AI Tower) sent to ZANGAR-ORCHESTRATOR; two regressions in `7c47c76` reported.

@@ -66,7 +66,7 @@ public class SealedUploads {
 
     private void acquireSlot() {
         try {
-            if (slots.tryAcquire(1, TimeUnit.SECONDS)) return; // the caller holds a database connection: fail early
+            if (slots.tryAcquire(1, TimeUnit.SECONDS)) return; // fail early rather than queue request threads behind a slow copy
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

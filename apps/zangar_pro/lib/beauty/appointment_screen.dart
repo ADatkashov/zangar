@@ -26,7 +26,15 @@ class _BeautyAppointmentScreenState extends State<BeautyAppointmentScreen> {
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    // A push or an action elsewhere may have changed this visit: read it again.
+    widget.beauty.changes.addListener(_changes.bump);
+  }
+
+  @override
   void dispose() {
+    widget.beauty.changes.removeListener(_changes.bump);
     _changes.dispose();
     super.dispose();
   }
@@ -61,9 +69,7 @@ class _BeautyAppointmentScreenState extends State<BeautyAppointmentScreen> {
     if (done && action == 'decline') {
       messenger.showSnackBar(SnackBar(content: Text(s['declined'])));
       Navigator.of(context).pop();
-      return;
     }
-    _changes.bump();
   }
 
   Future<bool> _confirm(BuildContext context, String title, String body, String action, {bool danger = false}) async {
@@ -188,11 +194,19 @@ class _Summary extends StatelessWidget {
             children: [
               Expanded(child: Text(s['cost'], style: muted)),
               Text(
-                price(s, v.priceFrom, v.price),
+                price(s, v.priceFrom, v.payable),
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: z.ink),
               ),
             ],
           ),
+          if (v.discount > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              s['promoDiscount'].replaceAll('{d}', price(s, false, v.discount)).replaceAll('{c}', v.promoCode ?? ''),
+              key: const Key('visit-discount'),
+              style: muted,
+            ),
+          ],
           if (data.client != null) ...[line, _client(s, z, data.client!)],
         ],
       ),

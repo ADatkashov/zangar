@@ -1,14 +1,18 @@
 package com.zangar.homeservices.marketing.application;
 
 import com.zangar.homeservices.web.ApiException;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
+import com.zangar.homeservices.marketing.application.SegmentModels.AudienceCount;
 import com.zangar.homeservices.marketing.application.SegmentModels.Estimate;
 import com.zangar.homeservices.marketing.application.SegmentModels.SegmentView;
+import com.zangar.homeservices.marketing.domain.Audience;
 import com.zangar.homeservices.marketing.domain.SegmentRule;
 import com.zangar.homeservices.marketing.infrastructure.SegmentRepository;
 
@@ -27,10 +31,10 @@ public class SegmentService {
     }
 
     @Transactional
-    public SegmentView create(String actor, String name, JsonNode rule) {
-        compileOrReject(rule);
+    public SegmentView create(String actor, Audience audience, String name, JsonNode rule) {
+        compileOrReject(audience, rule);
         UUID id = UUID.randomUUID();
-        repository.insert(id, name.strip(), rule.toString(), actor);
+        repository.insert(id, audience, name.strip(), rule.toString(), actor);
         return view(id);
     }
 
@@ -50,33 +54,49 @@ public class SegmentService {
 
     @Transactional(readOnly = true)
     public Estimate estimate(UUID id) {
-        return estimateRule(id, view(id).rule());
+        SegmentView s = view(id);
+        return estimateRule(id, s.audience(), s.rule());
     }
 
     /** Estimate of an unsaved rule, for the editor. */
     @Transactional(readOnly = true)
-    public Estimate preview(JsonNode rule) {
-        return estimateRule(null, rule);
+    public Estimate preview(Audience audience, JsonNode rule) {
+        return estimateRule(null, audience, rule);
     }
 
-    private Estimate estimateRule(UUID id, JsonNode rule) {
-        SegmentRule.Compiled c = compileOrReject(rule);
-        long size = repository.size(c);
-        long reachable = repository.pushReachable(c);
+    /** Counts of every audience as a whole; a group below {@link #MIN_COHORT} is withheld. */
+    @Transactional(readOnly = true)
+    public List<AudienceCount> audiences() {
+        SegmentRule.Compiled all = new SegmentRule.Compiled("TRUE", Map.of());
+        return Arrays.stream(Audience.values()).map(a -> {
+            long people = repository.size(a, all);
+            if (people < MIN_COHORT) return new AudienceCount(a, null, null, null, MIN_COHORT);
+            return new AudienceCount(a, people, shown(repository.pushReachable(a, all)), shown(repository.withDevice(a, all)), MIN_COHORT);
+        }).toList();
+    }
+
+    private static Long shown(long n) {
+        return n < MIN_COHORT ? null : n;
+    }
+
+    private Estimate estimateRule(UUID id, Audience audience, JsonNode rule) {
+        SegmentRule.Compiled c = compileOrReject(audience, rule);
+        long size = repository.size(audience, c);
+        long reachable = repository.pushReachable(audience, c);
         if (size < MIN_COHORT) return new Estimate(id, null, null, true, MIN_COHORT);
-        return new Estimate(id, size, reachable < MIN_COHORT ? null : reachable, false, MIN_COHORT);
+        return new Estimate(id, size, shown(reachable), false, MIN_COHORT);
     }
 
-    /** Server-internal: subjects of a segment who consented to push. Never exposed through an endpoint. */
+    /** Server-internal: subjects of a segment who consented to push as its audience. Never exposed through an endpoint. */
     List<String> pushAudience(UUID id, int limit, UUID excludeHandledInCampaign) {
         SegmentView s = view(id);
         if (!s.active()) return List.of();
-        return repository.pushAudience(compileOrReject(s.rule()), limit, excludeHandledInCampaign);
+        return repository.pushAudience(s.audience(), compileOrReject(s.audience(), s.rule()), limit, excludeHandledInCampaign);
     }
 
-    private static SegmentRule.Compiled compileOrReject(JsonNode rule) {
+    private static SegmentRule.Compiled compileOrReject(Audience audience, JsonNode rule) {
         try {
-            return SegmentRule.compile(rule);
+            return SegmentRule.compile(audience, rule);
         } catch (IllegalArgumentException e) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_segment_rule", e.getMessage());
         }

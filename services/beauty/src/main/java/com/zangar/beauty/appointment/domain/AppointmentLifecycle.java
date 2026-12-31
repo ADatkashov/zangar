@@ -31,9 +31,13 @@ public final class AppointmentLifecycle {
         if (!RESCHEDULABLE.contains(status)) throw invalidState();
     }
 
-    /** An accepted visit returns to assigned so the specialist accepts the new time. */
-    public static String statusAfterReschedule(String status) {
-        return "accepted".equals(status) ? "assigned" : status;
+    /**
+     * An accepted visit returns to assigned so the specialist accepts the new time. A confirmed visit that the move
+     * gives a specialist becomes assigned, as on confirmation: specialists do not see confirmed visits.
+     */
+    public static String statusAfterReschedule(String status, boolean hasSpecialist) {
+        if ("accepted".equals(status)) return "assigned";
+        return "confirmed".equals(status) && hasSpecialist ? "assigned" : status;
     }
 
     public static void requireCompleted(String status) {

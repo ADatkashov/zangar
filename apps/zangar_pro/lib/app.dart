@@ -10,6 +10,7 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'package:zangar_push/zangar_push.dart';
+import 'package:zangar_workspaces/zangar_workspaces.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'auth/pro_auth.dart';
@@ -158,6 +159,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
   /// A tapped push that arrived while signed out is opened right after sign-in (the original action).
   PushMessage? _pendingPush;
   bool _notificationsOpen = false;
+  VoidCallback? _cancelLoadWait;
 
   late final Passkeys _passkeys = widget.passkeys ?? SessionPasskeys(widget.auth.session);
 
@@ -209,6 +211,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
         WidgetsBinding.instance.addPostFrameCallback((_) => _openFromPush(pending));
       }
     } else if (phase != ProAuthPhase.signedIn && _phase == ProAuthPhase.signedIn) {
+      _cancelLoadWait?.call(); // a link of this account must not open for the next one
       // Signed out or expired: no pushed screen (job, form, notifications) may stay above the sign-in page.
       WidgetsBinding.instance.addPostFrameCallback((_) => _navigator.currentState?.popUntil((r) => r.isFirst));
       unawaited(widget.chat?.clear()); // private messages never stay for the next account
@@ -221,6 +224,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
 
   /// A tapped push carries ids only: open the notification feed; its cards open the job (resolved fresh from the server).
   void _openFromPush(PushMessage m) {
+    if (m.domain == marketingPushDomain) return; // offers and news: opening the app is the whole action
     if (widget.auth.phase != ProAuthPhase.signedIn) {
       _pendingPush = m;
       return;
@@ -229,6 +233,12 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
     if (nav == null) return;
     final beauty = widget.beauty;
     if (m.domain == 'beauty' && beauty != null) return _openBeauty(nav, beauty, m.targetId);
+    // The inbox shortcut or link names no domain: show the feed of the workspace the specialist is in.
+    final workspaces = _workspaces?.controller;
+    if (m.eventId == 'link' && m.bookingId == null && beauty != null && workspaces != null) {
+      if (workspaces.status == WorkspaceStatus.loading) return _openWhenLoaded(workspaces, m);
+      if (workspaces.current.domain == WorkspaceDomain.beauty) return _openBeauty(nav, beauty, null);
+    }
     final chat = widget.chat;
     final jobId = m.bookingId;
     if (m.action == orderMessageAction && jobId != null && chat != null) {
@@ -245,15 +255,38 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
         .whenComplete(() => _notificationsOpen = false);
   }
 
-  /// A Beauty push names the visit; it is read fresh from the server.
+  void _openWhenLoaded(WorkspaceController workspaces, PushMessage m) {
+    _cancelLoadWait?.call(); // only the latest tap opens
+    void listener() {
+      if (workspaces.status == WorkspaceStatus.loading) return;
+      _cancelLoadWait?.call();
+      _openFromPush(m);
+    }
+
+    workspaces.addListener(listener);
+    _cancelLoadWait = () {
+      workspaces.removeListener(listener);
+      _cancelLoadWait = null;
+    };
+  }
+
+  /// A Beauty push names the visit; it is read fresh from the server. It opens above whatever is open, so a
+  /// half-written form stays underneath.
   void _openBeauty(NavigatorState nav, BeautyWorkspace beauty, String? visit) {
-    nav.popUntil((r) => r.isFirst);
+    beauty.changes.bump();
+    final name = 'beauty:${visit ?? 'feed'}';
+    String? top;
+    nav.popUntil((r) {
+      top = r.settings.name;
+      return true; // only looks at the top route, pops nothing
+    });
+    if (top == name) return; // already on screen
     unawaited(nav.push(MaterialPageRoute<void>(
+      settings: RouteSettings(name: name),
       builder: (_) => visit == null
           ? BeautyNotificationsScreen(beauty: beauty)
           : BeautyAppointmentScreen(beauty: beauty, id: visit),
     )));
-    beauty.changes.bump();
   }
 
   Widget _homeServices() => ProShell(

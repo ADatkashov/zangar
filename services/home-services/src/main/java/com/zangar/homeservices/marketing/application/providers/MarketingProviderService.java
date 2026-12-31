@@ -4,10 +4,12 @@ import com.zangar.homeservices.marketing.application.MarketingMetrics;
 import com.zangar.homeservices.marketing.application.control.MarketingAuditService;
 import com.zangar.homeservices.marketing.application.providers.ProviderModels.DryRun;
 import com.zangar.homeservices.marketing.application.providers.ProviderModels.DryRunInput;
+import com.zangar.homeservices.marketing.application.providers.ProviderModels.IntegrationView;
 import com.zangar.homeservices.marketing.application.providers.ProviderModels.MessageDryRun;
 import com.zangar.homeservices.marketing.application.providers.ProviderModels.ProviderView;
 import com.zangar.homeservices.marketing.domain.SpendRules.Blocker;
 import com.zangar.homeservices.marketing.domain.providers.AdProvider;
+import com.zangar.homeservices.marketing.domain.providers.IntegrationCatalog;
 import com.zangar.homeservices.marketing.domain.providers.MessageProvider;
 import com.zangar.homeservices.marketing.domain.providers.ProviderStatus;
 import com.zangar.homeservices.web.ApiException;
@@ -28,10 +30,12 @@ public class MarketingProviderService {
     private final MarketingMessageService messageRules;
     private final MarketingAuditService audit;
     private final MarketingMetrics metrics;
+    private final List<IntegrationCatalog> catalogs;
 
     MarketingProviderService(List<AdProvider> ads, List<MessageProvider> messages, AdDryRunService adDryRuns,
                              MarketingMessageService messageRules, MarketingAuditService audit,
-                             MarketingMetrics metrics) {
+                             MarketingMetrics metrics, List<IntegrationCatalog> catalogs) {
+        this.catalogs = catalogs;
         this.ads = ads;
         this.messages = messages;
         this.adDryRuns = adDryRuns;
@@ -44,6 +48,13 @@ public class MarketingProviderService {
         Stream<ProviderView> adViews = ads.stream().map(p -> view(p.key(), "ads", p.displayName(), p.status()));
         Stream<ProviderView> messageViews = messages.stream().map(p -> view(p.key(), "message", p.displayName(), p.status()));
         return Stream.concat(adViews, messageViews).sorted(Comparator.comparing(ProviderView::kind).thenComparing(ProviderView::key)).toList();
+    }
+
+    /** Every external integration, including AI, with what it still needs. */
+    public List<IntegrationView> integrations() {
+        return catalogs.stream().flatMap(c -> c.integrations().stream())
+                .map(i -> new IntegrationView(i.key(), i.kind(), i.configuration(), i.enabled(), i.missingSettings()))
+                .sorted(Comparator.comparing(IntegrationView::kind).thenComparing(IntegrationView::key)).toList();
     }
 
     /** Nothing is sent or spent. */

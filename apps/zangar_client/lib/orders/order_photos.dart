@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/strings.dart';
 import 'orders_api.dart';
 import 'orders_models.dart';
+import '../ui/ref_colors.dart';
 
 /// Where a photo's address comes from: the master's work photo of the order, or a photo of the customer's published review.
 typedef PhotoUrlLoader = Future<String> Function();
@@ -108,11 +109,16 @@ class _PhotoViewerState extends State<PhotoViewer> {
             padding: const EdgeInsets.all(8),
             child: Row(children: [
               IconButton(key: const Key('photo-viewer-close'), tooltip: s['orViewerClose'], onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30)),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
-                child: Text('${p[_index].caption} · ${s['orViewerOf'].replaceAll('{i}', '${_index + 1}').replaceAll('{n}', '${p.length}')}', key: const Key('photo-viewer-count'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  heightFactor: 1,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
+                    child: Text('${p[_index].caption} · ${s['orViewerOf'].replaceAll('{i}', '${_index + 1}').replaceAll('{n}', '${p.length}')}', key: const Key('photo-viewer-count'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  ),
+                ),
               ),
               const SizedBox(width: 8),
             ]),
@@ -237,7 +243,7 @@ class _WorkPhotoGalleryState extends State<WorkPhotoGallery> {
                   constraints: BoxConstraints(minHeight: u(80)),
                   padding: EdgeInsets.symmetric(horizontal: u(32), vertical: u(10)),
                   decoration: BoxDecoration(color: k == kind ? c.accent : c.card, border: k == kind ? null : Border.all(color: c.cardBorder), borderRadius: BorderRadius.circular(u(40))),
-                  child: Text('${_label(s, k)} · ${widget.photos.where((p) => p.kind == k).length}', style: zHomeText(size: u(28), weight: FontWeight.w800, color: k == kind ? Colors.white : c.ink)),
+                  child: Text('${_label(s, k)} · ${widget.photos.where((p) => p.kind == k).length}', style: zHomeText(size: u(28), weight: FontWeight.w800, color: k == kind ? onAccent(context) : c.ink)),
                 ),
               ),
             ),

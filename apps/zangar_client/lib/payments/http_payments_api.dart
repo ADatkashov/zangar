@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import '../booking/booking_transport.dart';
 import 'payments_api.dart';
 
-class HttpPaymentsApi implements PaymentsApi {
+class HttpPaymentsApi implements PaymentsApi, PromoApi {
   const HttpPaymentsApi(this.transport);
 
   final BookingTransport transport;
@@ -93,6 +93,19 @@ class HttpPaymentsApi implements PaymentsApi {
       r.body = jsonEncode(body);
     }
     return r;
+  }
+
+  @override
+  Future<void> applyPromo(String orderId, String code, String idempotencyKey) async {
+    await transport.json(() => _post('/api/v1/me/marketing/orders/$orderId/promo', {'code': code})..headers['Idempotency-Key'] = idempotencyKey);
+  }
+
+  @override
+  Future<void> removePromo(String orderId) async {
+    await transport.json(
+      () => http.Request('DELETE', transport.uri('/api/v1/me/marketing/orders/$orderId/promo'))..headers['Accept'] = 'application/json',
+      ok: const {200, 204},
+    );
   }
 
   @override

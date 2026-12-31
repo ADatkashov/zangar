@@ -21,6 +21,9 @@ zangar:
     deadline-sweeper-enabled: false
   fraud:
     evaluation-enabled: false
+  marketing:
+    partner-retention:
+      scheduled: false
   security:
     issuer: unused
     audience: unused

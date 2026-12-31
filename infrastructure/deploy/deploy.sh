@@ -2,6 +2,7 @@
 # Release or roll back one service on one host. Usage:
 #   deploy.sh release <service> <repository@sha256:digest>
 #   deploy.sh rollback <service>
+#   deploy.sh restore <service> <image> [previous]   (rollout.sh: undo a release, keeping the earlier rollback target)
 #   deploy.sh status <service>
 # A release that does not become healthy is replaced by the previous image before the script exits non-zero.
 # Run it host by host behind the load balancer; the health check takes the restarting host out of rotation.
@@ -17,7 +18,7 @@ die() { echo "deploy: $*" >&2; exit 1; }
 
 command_name=${1:-}
 service=${2:-}
-[[ $command_name =~ ^(release|rollback|status)$ ]] || die "usage: deploy.sh release|rollback|status <service> [image@sha256:...]"
+[[ $command_name =~ ^(release|rollback|restore|status)$ ]] || die "usage: deploy.sh release|rollback|status <service> [image@sha256:...]"
 [[ $service =~ ^[a-z][a-z0-9-]*$ ]] || die "invalid service name"
 
 read -r _ host_port container_port health_path memory < <(grep -E "^${service}[[:space:]]" "$here/services.conf") \
@@ -60,7 +61,7 @@ healthy() {
 }
 
 current=$(read_state "$current_file")
-if [[ $command_name == release ]]; then
+if [[ $command_name == release || $command_name == restore ]]; then
   target=${3:-}
   [[ $target =~ ^[a-z0-9./_:-]+@sha256:[0-9a-f]{64}$ ]] || die "release needs an immutable image: repository@sha256:<64 hex>"
 else
@@ -77,7 +78,10 @@ fi
 docker pull "$target" >/dev/null || die "cannot pull $target; $service left unchanged"
 
 if start "$target" && healthy; then
-  if [[ -n $current && $current != "$target" ]]; then echo "$current" >"$previous_file"; fi
+  if [[ $command_name == restore ]]; then
+    # The rejected image must not become the rollback target.
+    if [[ -n ${4:-} ]]; then echo "$4" >"$previous_file"; else rm -f "$previous_file"; fi
+  elif [[ -n $current && $current != "$target" ]]; then echo "$current" >"$previous_file"; fi
   echo "$target" >"$current_file"
   echo "deploy: $service is healthy on $target"
   exit 0

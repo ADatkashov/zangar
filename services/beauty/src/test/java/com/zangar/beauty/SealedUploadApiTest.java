@@ -39,10 +39,12 @@ class SealedUploadApiTest extends BookingTestBase {
                 .content("{" + spec + "}")).get("revision").asString();
         String key = "catalog/services/" + serviceId + "/" + revision;
         STORAGE.objects.put(key, photo);
+        STORAGE.wroteInTransaction = true;
         for (int i = 0; i < 2; i++) {
             mvc.perform(post(url + "/confirm").with(as(salon.biz(), "business")).contentType("application/json")
                     .content("{" + spec + ",\"revision\":\"" + revision + "\"}")).andExpect(status().isNoContent());
         }
+        assertThat(STORAGE.wroteInTransaction).isFalse();
         assertThat(jdbc.sql("SELECT image_key FROM service_offer_image").query(String.class).list())
                 .containsExactly(key + ".clean");
         assertThat(STORAGE.objects).containsKey(key + ".clean").doesNotContainKey(key);

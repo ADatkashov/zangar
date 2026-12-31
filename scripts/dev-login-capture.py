@@ -994,20 +994,6 @@ def _business_flow(package, output):
 
     adb("shell", "cmd", "uimode", "night", "no")
     time.sleep(5)
-    # Today summary (ref 14): the overview section link pushes TodayScreen; best effort like the team steps.
-    with _optional_step(package, "today-summary", screen("today-summary-failure")):
-        _tap_tab(package, BUSINESS_HOME_TAB, lambda tree: labelled(tree, BUSINESS_TODAY_LINK) is not None, "Business home")
-        tap(wait_for(package, lambda tree: labelled(tree, BUSINESS_TODAY_LINK), "Business today summary link", 30))
-        time.sleep(2)
-        wait_for(
-            package,
-            lambda tree: labelled(tree, BUSINESS_TODAY_ORDERS) is not None,
-            "Business today summary screen",
-            60,
-        )
-        time.sleep(2)
-        capture_png(screen("today-summary"))
-        back()
     _tap_tab(package, BUSINESS_ORDERS_TAB, orders_ready, "Business orders")
     time.sleep(3)
     capture_png(screen("orders"))
@@ -1192,6 +1178,25 @@ def _business_flow(package, output):
         back()  # dismiss the dialog
     except RuntimeError as error:
         print(f"Business call-through step skipped: {error}", flush=True)
+    # Today summary (ref 14): the overview section link pushes TodayScreen; best effort like the team steps.
+    # Last of all: opening it has killed the CI emulator (QA-0026), which must not cost the other screens.
+    for _ in range(3):
+        if labelled(nodes(package), BUSINESS_HOME_TAB) is not None:
+            break
+        back()
+    with _optional_step(package, "today-summary", screen("today-summary-failure")):
+        _tap_tab(package, BUSINESS_HOME_TAB, lambda tree: labelled(tree, BUSINESS_TODAY_LINK) is not None, "Business home")
+        tap(wait_for(package, lambda tree: labelled(tree, BUSINESS_TODAY_LINK), "Business today summary link", 30))
+        time.sleep(2)
+        wait_for(
+            package,
+            lambda tree: labelled(tree, BUSINESS_TODAY_ORDERS) is not None,
+            "Business today summary screen",
+            60,
+        )
+        time.sleep(2)
+        capture_png(screen("today-summary"))
+        back()
     print("Business screens captured (orders, order detail with history, company edit, disputes, services, service photos)", flush=True)
 
 

@@ -61,7 +61,7 @@ class _SupportAppealsScreenState extends State<SupportAppealsScreen> {
           children: [
             Text(
               label,
-              style: zHomeText(size: u(28), weight: FontWeight.w700, color: selected ? Colors.white : c.ink),
+              style: zHomeText(size: u(28), weight: FontWeight.w700, color: selected ? onAccent(context) : c.ink),
             ),
             if (count != null) ...[
               SizedBox(width: u(12)),

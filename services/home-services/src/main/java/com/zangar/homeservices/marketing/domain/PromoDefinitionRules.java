@@ -17,6 +17,26 @@ public final class PromoDefinitionRules {
     public record Current(String kind, long value, String audience, String service, long minOrder, OffsetDateTime starts,
                           boolean stackable, long reserved, long spent, boolean active, long used, long redemptions) {}
 
+    /** The stored value of a funding source; accepts the public names BUSINESS, ZANGAR and SHARED too. */
+    public static String fundingCode(String funding, boolean hasPartner) {
+        if (funding == null) return hasPartner ? "partner" : "platform";
+        return switch (funding) {
+            case "BUSINESS" -> "partner";
+            case "ZANGAR" -> "platform";
+            case "SHARED" -> "shared";
+            default -> funding;
+        };
+    }
+
+    /** The public name of a stored funding source. */
+    public static String fundingSource(String code) {
+        return switch (code) {
+            case "partner" -> "BUSINESS";
+            case "platform" -> "ZANGAR";
+            default -> "SHARED";
+        };
+    }
+
     /** Platform share of the discount in basis points for a funding source. */
     public static int platformShareBps(String funding, Integer requestedShareBps) {
         return switch (funding) {

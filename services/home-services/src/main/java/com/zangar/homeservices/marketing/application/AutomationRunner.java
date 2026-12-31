@@ -1,5 +1,6 @@
 package com.zangar.homeservices.marketing.application;
 
+import com.zangar.homeservices.marketing.domain.AutomationTrigger;
 import com.zangar.homeservices.web.ApiException;
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -132,7 +133,8 @@ public class AutomationRunner {
             tally.tasks++;
             return;
         }
-        var sent = push.sendOne(action.campaignId(), job.subjectRef());
+        var audience = AutomationTrigger.of(definition.trigger()).orElseThrow().subject().audience().orElseThrow();
+        var sent = push.sendOne(action.campaignId(), job.subjectRef(), audience);
         String outcome = sent.outcome().name().toLowerCase(java.util.Locale.ROOT);
         switch (sent.outcome()) {
             case SENT -> {

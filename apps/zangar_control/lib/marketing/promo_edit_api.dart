@@ -56,6 +56,14 @@ class PromoEdit {
   };
 }
 
+/// Who can fund a code. While ZANGAR funding is switched off every new code belongs to a partner company.
+abstract class PromoPartnerSource {
+  Future<List<({String id, String name})>> fundingPartners();
+
+  /// A code funded by [partnerId] that applies to that company's services only.
+  Future<Map<String, dynamic>> createFor(String partnerId, String code, PromoEdit edit);
+}
+
 abstract class PromoEditApi {
   /// The promo as the server returns it (same shape as the promo list row).
   Future<Map<String, dynamic>> get(String id);
@@ -70,7 +78,7 @@ abstract class PromoEditApi {
   Future<Map<String, dynamic>> create(String code, PromoEdit edit);
 }
 
-class HttpPromoEditApi implements PromoEditApi {
+class HttpPromoEditApi implements PromoEditApi, PromoPartnerSource {
   HttpPromoEditApi({
     required this.baseUrl,
     required this.send,
@@ -117,6 +125,22 @@ class HttpPromoEditApi implements PromoEditApi {
       (await _call('POST', '/api/v1/control/marketing/promos', {
             'code': code,
             ...edit.toJson(),
+          }))!
+          as Map<String, dynamic>;
+
+  @override
+  Future<List<({String id, String name})>> fundingPartners() async => [
+    for (final j in (await _call('GET', '/api/v1/control/partners'))! as List<dynamic>)
+      (id: (j as Map<String, dynamic>)['id'] as String, name: j['name'] as String),
+  ];
+
+  @override
+  Future<Map<String, dynamic>> createFor(String partnerId, String code, PromoEdit edit) async =>
+      (await _call('POST', '/api/v1/control/marketing/promos', {
+            'code': code,
+            ...edit.toJson(),
+            'funding': 'BUSINESS',
+            'partnerId': partnerId,
           }))!
           as Map<String, dynamic>;
 }

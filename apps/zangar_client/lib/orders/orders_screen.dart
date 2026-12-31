@@ -175,8 +175,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
     ));
   }
 
-  OrderCounts _counts(OrdersController c, VerticalRegistry registry) => OrderCounts(
-      c.counts.active + registry.modules.fold(0, (n, m) => n + m.activeOrders), c.counts.completed, c.counts.cancelled);
+  OrderCounts _counts(OrdersController c, VerticalRegistry registry) {
+    // Other directions count the visits they have loaded.
+    int of(OrdersTab tab) => verticalOrders(context, registry, tab, null).length;
+    return OrderCounts(c.counts.active + registry.modules.fold(0, (n, m) => n + m.activeOrders),
+        c.counts.completed + of(OrdersTab.completed), c.counts.cancelled + of(OrdersTab.cancelled));
+  }
 
   Widget _body(BuildContext context, OrdersController c, Strings s) {
     final u = context.hpx;
