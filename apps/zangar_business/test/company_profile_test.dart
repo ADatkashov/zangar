@@ -9,6 +9,7 @@ import 'package:zangar_business/shell/company_edit_screen.dart';
 import 'package:zangar_business/shell/company_profile.dart';
 import 'package:zangar_business/shell/profile_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_push/zangar_push.dart';
 
 const _application = {
   'id': 'app-1',
@@ -30,6 +31,11 @@ const _application = {
   'hasLogo': false,
   'corrections': [],
 };
+
+class _NoTransport implements PushTransport {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 const _setup = {
   'cities': [
@@ -145,6 +151,37 @@ void main() {
     final profile = await loadCompanyProfile(_api(failPartnerProfile: true), 'ru');
     expect(profile.tradeName, 'Fixture Almaty');
     expect(profile.citySlug, 'almaty');
+  });
+
+  testWidgets('company hub: offers and news row appears only with push and opens the consent screen', (t) async {
+    await _pumpProfile(t, (_) async => _profile());
+    expect(find.byKey(const Key('open-marketing-consent')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    final paths = <String>[];
+    PushService.active = PushService(
+      app: PushApp.business,
+      transport: _NoTransport(),
+      storage: MemoryPushStorage(),
+      locale: () => 'ru',
+      enabled: false,
+      api: PushApi(
+        baseUrl: 'https://api.test',
+        send: (build) async {
+          paths.add(build().url.path);
+          return http.Response('{"push":false,"quietStartMinute":1260,"quietEndMinute":540,"maxPerWeek":3}', 200);
+        },
+      ),
+    );
+    addTearDown(() => PushService.active = null);
+    await _pumpProfile(t, (_) async => _profile());
+    final row = find.byKey(const Key('open-marketing-consent'));
+    await t.scrollUntilVisible(row, 200, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(row);
+    await t.pumpAndSettle();
+    await t.tap(row);
+    await t.pumpAndSettle();
+    expect(t.widget<SwitchListTile>(find.byKey(const Key('marketing-push-switch'))).value, isFalse);
+    expect(paths, ['/api/v1/partner/marketing/consent']);
   });
 
   testWidgets('company hub: the edit button opens the callback with the loaded profile', (t) async {

@@ -13,4 +13,10 @@ public final class BeautyFlags {
      * Seeded on by the platform service (an unknown key is off), which also evaluates it for guests without a token.
      */
     public static final String DIRECTION = "beauty.enabled";
+
+    /**
+     * Salon promo codes (ADR-025). Not seeded anywhere, so it is off until Control switches it on. Off: no new codes, quotes
+     * or applications; codes already applied stay honoured and can be removed.
+     */
+    public static final String PROMO_CODES = "beauty.promo_codes";
 }

@@ -28,7 +28,7 @@ Future<void> openOrderPayment(BuildContext context, PaymentsApi api, OrderCardDa
       api: api,
       orderId: card.id,
       orderNumber: card.orderNumber,
-      amountTenge: card.finalPrice ?? 0,
+      amountTenge: (card.finalPrice ?? card.discountTenge) - card.discountTenge,
       serviceTitle: card.serviceTitle,
       serviceCategory: card.category,
       slotLabel: whenLabel(s, card.slot, minutes, DateTime(now.year, now.month, now.day)),

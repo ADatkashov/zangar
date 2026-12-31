@@ -196,7 +196,14 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
         if (m.action == orderMessageAction) widget.chat?.poke();
       };
       push.suppressForeground = (m) => widget.chat?.suppresses(m.action, m.bookingId) ?? false;
-      push.onOpen = _openFromPush;
+      push.onOpen = (m) {
+        // Only the direction code of the push; never its ids or text.
+        final category = m.domain;
+        reportMarketingEvent(growthApiFrom(widget.api), 'push_opened', dedupeKey: marketingEventKey('po'), props: {
+          if (category != null && RegExp(r'^[a-z_]{1,32}$').hasMatch(category)) 'category': category,
+        });
+        _openFromPush(m);
+      };
     }
     widget.controller.addListener(_onAuth);
     _onAuth();
@@ -221,7 +228,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   void _openFromPush(PushMessage m) {
     _notifications.load();
     final nav = _navigator.currentState;
-    if (nav == null) return;
+    if (nav == null || m.domain == marketingPushDomain) return; // offers and news: opening the app is the whole action
     if (_verticals.openPush(nav, m)) return _refreshVerticals();
     final id = m.bookingId;
     final chat = widget.chat;
@@ -272,6 +279,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
       _notifications.load();
       _refreshVerticals();
       _reportAppOpen();
+      _reportLogin();
       unawaited(widget.push?.signedIn());
       // One offer at a time: the biometric lock first, then the passkey.
       unawaited(maybeOfferAppLock(widget.lock, _navigator).then((_) => maybeOfferPasskey(_passkeys, _navigator)));
@@ -297,6 +305,13 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
     if (_openReported) return;
     _openReported = true;
     reportMarketingEvent(growthApiFrom(widget.api), 'app_open', dedupeKey: 'open:${DateTime.now().microsecondsSinceEpoch}');
+  }
+
+  /// Only after the customer signed in just now: restoring a stored session is not a login.
+  void _reportLogin() {
+    final method = widget.controller.takeSignInMethod();
+    if (method == null) return;
+    reportMarketingEvent(growthApiFrom(widget.api), 'login_completed', dedupeKey: marketingEventKey('login'), props: {'method': method});
   }
 
   @override

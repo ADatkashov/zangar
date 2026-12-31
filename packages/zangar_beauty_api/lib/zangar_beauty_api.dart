@@ -9,3 +9,4 @@ export 'src/partner_api.dart';
 export 'src/pro_api.dart';
 export 'src/salon.dart';
 export 'src/reports.dart';
+export 'src/promo.dart';

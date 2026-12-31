@@ -17,7 +17,7 @@ final class AutomationDefinitions {
     private AutomationDefinitions() {}
 
     static String actionType(AutomationTrigger trigger) {
-        return trigger.subject() == AutomationTrigger.SubjectType.CONSUMER ? "push" : "task";
+        return trigger.subject().audience().isPresent() ? "push" : "task";
     }
 
     /** Refuses anything invalid; the result is the evaluation at {@code now}. */

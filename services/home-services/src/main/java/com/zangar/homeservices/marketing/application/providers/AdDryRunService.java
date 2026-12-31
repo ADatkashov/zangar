@@ -51,7 +51,7 @@ public class AdDryRunService {
         }
     }
 
-    private static DraftSource source(CampaignView c) {
+    static DraftSource source(CampaignView c) {
         return new DraftSource(c.id(), c.name(), c.cities(), c.budgetTotalTenge(),
                 PushCreative.text(c.creative(), "title", DEFAULT_LOCALE).orElse(null),
                 PushCreative.text(c.creative(), "body", DEFAULT_LOCALE).orElse(null),

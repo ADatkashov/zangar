@@ -224,6 +224,7 @@ class _ProAppState extends State<ProApp> with WidgetsBindingObserver {
 
   /// A tapped push carries ids only: open the notification feed; its cards open the job (resolved fresh from the server).
   void _openFromPush(PushMessage m) {
+    if (m.domain == marketingPushDomain) return; // offers and news: opening the app is the whole action
     if (widget.auth.phase != ProAuthPhase.signedIn) {
       _pendingPush = m;
       return;

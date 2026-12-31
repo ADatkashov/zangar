@@ -23,6 +23,8 @@ Off means: no public catalog or home feed, no new order or reschedule by client 
 
 Unlike Beauty, Home Services is a live core service and only an explicit answer closes it: with `FEATURE_FLAGS_URL` unset, or the flag service unreachable before its first answer, it stays **open**; during a later outage it keeps the last answer. So a restart while the flag service is unreachable reopens a switched-off direction until the service answers. Answers and failed attempts are reused for `FEATURE_FLAGS_CACHE_TTL` (5 s); a sleeping free-tier flag service delays one request per TTL by up to 3 s.
 
+`beauty.promo_codes` (salon promo codes, ADR-025) is not seeded and therefore off. Switch it on with the same `PUT /api/v1/control/feature-flags/beauty.promo_codes`; switching it off stops new codes and new applications, reservations already made are still honoured. Do not switch it on in PROD without the owner.
+
 ## Booking rules
 
 | variable | default | meaning |

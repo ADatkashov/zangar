@@ -1,7 +1,8 @@
 # Marketing providers: assessment and setup
 
 Rule: MVP uses first-party analytics + FCM. A provider is enabled only with owner-approved credentials; without them the interface has
-a DEV adapter that labels its output `mock` and never imitates real provider data. Secrets live in the protected GitHub/Render
+a DEV adapter that labels its output `mock` and never imitates real provider data. The table below is the assessment; the
+adapters built since are listed at the end. Secrets live in the protected GitHub/Render
 environments, never in Git. Flag `marketing.external_providers` stays off until then.
 
 | Provider | Purpose | Cost | Limits / privacy | Credentials | Flutter | Backend | Testable without account | Decision |
@@ -15,5 +16,19 @@ environments, never in Git. Flag `marketing.external_providers` stays off until 
 | Google Ads / Meta Ads / TikTok Ads | Paid acquisition | media spend | policy review, conversion API needs hashed PII + consent | ad accounts, tokens | n/a (campaign mgmt is server/console) | cost import jobs | sandbox accounts | **P3**, owner approval and budget first |
 | SMS / e-mail | Marketing messages | per message | consent + opt-out mandatory; KZ SMS see platform/identity docs | provider keys | n/a | sender adapters | mock | **after consent store** |
 
-Adapter contract (future): `AdProvider { id(); costReport(from,to); conversionPostback(event) }` returning data flagged `mock|sandbox|live`.
-Required env vars appear only when a provider is added; none exist today.
+## Implemented adapters (all off by default)
+`GET /api/v1/control/marketing/integrations` lists each one as `not_configured`, `disabled` or `configured` with the missing variable
+names. A missing key never stops the service: the offline mock stays and a warning names the variables of an enabled integration.
+
+| Integration | Setup |
+|---|---|
+| SMS (Mobizon) | [INTEGRATION_SMS.md](INTEGRATION_SMS.md) |
+| E-mail (SendGrid) | [INTEGRATION_EMAIL.md](INTEGRATION_EMAIL.md) |
+| WhatsApp (Cloud API) | [INTEGRATION_WHATSAPP.md](INTEGRATION_WHATSAPP.md) |
+| Google Ads | [INTEGRATION_GOOGLE_ADS.md](INTEGRATION_GOOGLE_ADS.md) |
+| Meta Ads | [INTEGRATION_META_ADS.md](INTEGRATION_META_ADS.md) |
+| TikTok Ads | [INTEGRATION_TIKTOK_ADS.md](INTEGRATION_TIKTOK_ADS.md) |
+| Yandex Direct | [INTEGRATION_YANDEX_DIRECT.md](INTEGRATION_YANDEX_DIRECT.md) |
+| OpenAI / Anthropic / Gemini | [INTEGRATION_AI.md](INTEGRATION_AI.md), [OpenAI](INTEGRATION_OPENAI.md), [Anthropic](INTEGRATION_ANTHROPIC.md), [Gemini](INTEGRATION_GEMINI.md) |
+
+The environment variables are read by the service; passing them into DEV/PROD (Terraform, protected secrets) is not done.

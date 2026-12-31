@@ -28,7 +28,7 @@ class Total {
 }
 
 /// Totals of the appointments whose visit date is in the range. Money is only what the salon confirmed
-/// (`succeeded`, where the confirmed amount always equals the booked price) or still has to check.
+/// (`succeeded`, where the confirmed amount always equals the price less any promo discount) or still has to check.
 class MoneyStats {
   MoneyStats(Iterable<Appointment> all, this.range) {
     for (final a in all) {
@@ -47,14 +47,14 @@ class MoneyStats {
       }
       if (a.status == 'completed') completed++;
       if (const {'processing', 'succeeded', 'disputed'}.contains(a.paymentStatus)) payments.add(a);
-      if (a.paymentStatus == 'processing') toCheck += a.price;
+      if (a.paymentStatus == 'processing') toCheck += a.payable;
       if (a.paymentStatus != 'succeeded') continue;
-      paid += a.price;
+      paid += a.payable;
       paidCount++;
-      master?.paid += a.price;
-      service.paid += a.price;
+      master?.paid += a.payable;
+      service.paid += a.payable;
       final method = a.paymentMethod;
-      if (method != null) byMethod[method] = (byMethod[method] ?? 0) + a.price;
+      if (method != null) byMethod[method] = (byMethod[method] ?? 0) + a.payable;
     }
     payments.sort((a, b) => b.start.compareTo(a.start));
   }
@@ -95,7 +95,7 @@ class MoneyStats {
       var sum = 0;
       for (final a in payments) {
         final date = DateUtils.dateOnly(a.start);
-        if (a.paymentStatus == 'succeeded' && !date.isBefore(from) && !date.isAfter(to)) sum += a.price;
+        if (a.paymentStatus == 'succeeded' && !date.isBefore(from) && !date.isAfter(to)) sum += a.payable;
       }
       result.add((from, to, sum));
       from = next;

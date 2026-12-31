@@ -194,11 +194,19 @@ class _Summary extends StatelessWidget {
             children: [
               Expanded(child: Text(s['cost'], style: muted)),
               Text(
-                price(s, v.priceFrom, v.price),
+                price(s, v.priceFrom, v.payable),
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: z.ink),
               ),
             ],
           ),
+          if (v.discount > 0) ...[
+            const SizedBox(height: 4),
+            Text(
+              s['promoDiscount'].replaceAll('{d}', price(s, false, v.discount)).replaceAll('{c}', v.promoCode ?? ''),
+              key: const Key('visit-discount'),
+              style: muted,
+            ),
+          ],
           if (data.client != null) ...[line, _client(s, z, data.client!)],
         ],
       ),

@@ -1,5 +1,7 @@
 package com.zangar.homeservices.marketing.infrastructure;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -10,23 +12,12 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.ObjectMapper;
 import com.zangar.homeservices.marketing.application.SegmentModels.SegmentView;
+import com.zangar.homeservices.marketing.domain.Audience;
 import com.zangar.homeservices.marketing.domain.SegmentRule;
 
 /** Stored segments and the audience queries over real customer data. */
 @Repository
 public class SegmentRepository {
-    private static final String UNIVERSE = """
-            WITH u AS (
-                SELECT s.subject, coalesce(o.n, 0) AS orders_completed, p.city,
-                       CASE WHEN o.last_at IS NULL THEN NULL
-                            ELSE floor(extract(epoch FROM (now() - o.last_at)) / 86400)::int END AS days_since_last_order
-                FROM (SELECT subject FROM user_profile UNION SELECT consumer_subject FROM booking_request) s
-                LEFT JOIN user_profile p ON p.subject = s.subject
-                LEFT JOIN (SELECT consumer_subject, count(*) AS n, max(slot_start) AS last_at
-                           FROM booking_request WHERE status = 'completed' GROUP BY consumer_subject) o ON o.consumer_subject = s.subject
-            )
-            """;
-
     private final JdbcClient jdbc;
     private final ObjectMapper mapper;
 
@@ -35,44 +26,55 @@ public class SegmentRepository {
         this.mapper = mapper;
     }
 
-    public void insert(UUID id, String name, String rule, String actor) {
-        jdbc.sql("INSERT INTO mkt_segment (id, name, rule, created_by) VALUES (:id, :n, CAST(:r AS jsonb), :a)")
-                .param("id", id).param("n", name).param("r", rule).param("a", actor).update();
+    public void insert(UUID id, Audience audience, String name, String rule, String actor) {
+        jdbc.sql("INSERT INTO mkt_segment (id, audience, name, rule, created_by) VALUES (:id, :aud, :n, CAST(:r AS jsonb), :a)")
+                .param("id", id).param("aud", audience.name()).param("n", name).param("r", rule).param("a", actor).update();
     }
 
     public Optional<SegmentView> find(UUID id) {
-        return jdbc.sql("SELECT id, name, rule::text, active, created_at FROM mkt_segment WHERE id = :id").param("id", id)
-                .query((rs, n) -> map(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4), rs.getObject(5, OffsetDateTime.class)))
-                .optional();
+        return jdbc.sql("SELECT id, name, rule::text, active, created_at, audience FROM mkt_segment WHERE id = :id").param("id", id)
+                .query((rs, n) -> map(rs)).optional();
     }
 
     public List<SegmentView> list() {
-        return jdbc.sql("SELECT id, name, rule::text, active, created_at FROM mkt_segment ORDER BY created_at DESC LIMIT 200")
-                .query((rs, n) -> map(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4), rs.getObject(5, OffsetDateTime.class))).list();
+        return jdbc.sql("SELECT id, name, rule::text, active, created_at, audience FROM mkt_segment ORDER BY created_at DESC LIMIT 200")
+                .query((rs, n) -> map(rs)).list();
     }
 
     public int deactivate(UUID id) {
         return jdbc.sql("UPDATE mkt_segment SET active = false, updated_at = current_timestamp WHERE id = :id").param("id", id).update();
     }
 
-    public long size(SegmentRule.Compiled c) {
-        Map<String, Object> params = new HashMap<>(c.params());
-        return jdbc.sql(UNIVERSE + "SELECT count(*) FROM u WHERE " + c.where()).params(params).query(Long.class).single();
+    public long size(Audience audience, SegmentRule.Compiled c) {
+        return count(audience, c, "");
     }
 
-    public long pushReachable(SegmentRule.Compiled c) {
-        Map<String, Object> params = new HashMap<>(c.params());
-        return jdbc.sql(UNIVERSE + "SELECT count(*) FROM u WHERE " + c.where()
-                + " AND EXISTS (SELECT 1 FROM mkt_consent k WHERE k.subject = u.subject AND k.channel = 'push' AND k.granted)")
-                .params(params).query(Long.class).single();
+    /** Of the segment, who agreed to marketing push as this audience and has push switched on. */
+    public long pushReachable(Audience audience, SegmentRule.Compiled c) {
+        return count(audience, c, " AND " + AudienceQueries.consented(audience) + " AND " + AudienceQueries.pushOn(audience));
     }
 
-    public List<String> pushAudience(SegmentRule.Compiled c, int limit, UUID excludeHandledInCampaign) {
-        return jdbc.sql(UNIVERSE + "SELECT u.subject FROM u WHERE " + c.where()
-                + " AND EXISTS (SELECT 1 FROM mkt_consent k WHERE k.subject = u.subject AND k.channel = 'push' AND k.granted)"
+    /** Of the reachable, who has a device registered by this audience's app. */
+    public long withDevice(Audience audience, SegmentRule.Compiled c) {
+        return count(audience, c, " AND " + AudienceQueries.consented(audience) + " AND " + AudienceQueries.pushOn(audience)
+                + " AND EXISTS (SELECT 1 FROM notification_device d WHERE d.subject = u.subject AND d.app = '" + audience.app() + "')");
+    }
+
+    private long count(Audience audience, SegmentRule.Compiled c, String also) {
+        return jdbc.sql(universe(audience) + "SELECT count(DISTINCT u.subject) FROM u WHERE (" + c.where() + ")" + also)
+                .params(new HashMap<>(c.params())).query(Long.class).single();
+    }
+
+    public List<String> pushAudience(Audience audience, SegmentRule.Compiled c, int limit, UUID excludeHandledInCampaign) {
+        return jdbc.sql(universe(audience) + "SELECT DISTINCT u.subject FROM u WHERE (" + c.where() + ")"
+                + " AND " + AudienceQueries.consented(audience) + " AND " + AudienceQueries.pushOn(audience)
                 + " AND NOT EXISTS (SELECT 1 FROM mkt_push_send x WHERE x.campaign_id = :xcampaign AND x.subject = u.subject)"
                 + " ORDER BY u.subject LIMIT " + Math.min(Math.max(limit, 0), 100_000))
                 .params(withExclusion(c.params(), excludeHandledInCampaign)).query(String.class).list();
+    }
+
+    private static String universe(Audience audience) {
+        return "WITH u AS (" + AudienceQueries.people(audience) + ") ";
     }
 
     private static Map<String, Object> withExclusion(Map<String, Object> params, UUID campaign) {
@@ -81,7 +83,8 @@ public class SegmentRepository {
         return all;
     }
 
-    private SegmentView map(UUID id, String name, String rule, boolean active, OffsetDateTime at) {
-        return new SegmentView(id, name, mapper.readTree(rule), active, at.toString());
+    private SegmentView map(ResultSet rs) throws SQLException {
+        return new SegmentView(rs.getObject(1, UUID.class), rs.getString(2), mapper.readTree(rs.getString(3)), rs.getBoolean(4),
+                rs.getObject(5, OffsetDateTime.class).toString(), Audience.valueOf(rs.getString(6)));
     }
 }

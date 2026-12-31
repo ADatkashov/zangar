@@ -1,6 +1,7 @@
 package com.zangar.homeservices.marketing.application;
 
 import com.zangar.homeservices.booking.domain.OrderClosed;
+import com.zangar.homeservices.booking.domain.OrderPriceChanged;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -19,5 +20,11 @@ public class MarketingOrderHooks {
     @EventListener
     void onOrderClosed(OrderClosed event) {
         promos.releaseOrder(event.orderId());
+    }
+
+    /** Same transaction as the approval, so the discount never lags behind the order value. */
+    @EventListener
+    void onOrderPriceChanged(OrderPriceChanged event) {
+        promos.reprice(event.orderId());
     }
 }

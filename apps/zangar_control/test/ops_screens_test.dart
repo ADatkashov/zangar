@@ -48,6 +48,8 @@ FinancePayment row({
   confirmedByRole: confirmedByRole,
   confirmedAt: confirmedByRole == null ? null : _at,
   openReturns: openReturns,
+  discountTenge: 0,
+  promoCode: null,
 );
 
 class FakeFinance implements FinanceApi {

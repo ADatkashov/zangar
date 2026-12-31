@@ -25,7 +25,8 @@ public class ControlPaymentRepository {
     private static final String PAYMENT_COLS = "SELECT pi.id, pi.order_id, b.order_number, o.title, b.partner_id, p.name, pi.status, pi.provider,"
             + " pi.amount_tenge, pi.commission_tenge, pi.refunded_tenge, pi.currency, pi.created_at, pi.mode, pi.method,"
             + " pi.confirmed_by_role, pi.confirmed_at,"
-            + " (SELECT count(*) FROM payment_return r WHERE r.intent_id = pi.id AND r.state IN ('requested','sent','rejected'))";
+            + " (SELECT count(*) FROM payment_return r WHERE r.intent_id = pi.id AND r.state IN ('requested','sent','rejected')),"
+            + " pi.discount_tenge, pi.promo_code";
 
     /** Filters of the payment list; a null field does not filter. */
     public record Filter(String status, String provider, UUID partnerId, FinanceQuery.Range range, String q, String mode, String method) {}
@@ -42,7 +43,7 @@ public class ControlPaymentRepository {
         return new PaymentRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
                 rs.getObject(5, UUID.class), rs.getString(6), rs.getString(7), rs.getString(8), rs.getInt(9), rs.getInt(10),
                 rs.getInt(11), rs.getString(12), iso(rs, 13), rs.getString(14), rs.getString(15),
-                rs.getString(16), iso(rs, 17), rs.getInt(18));
+                rs.getString(16), iso(rs, 17), rs.getInt(18), rs.getInt(19), rs.getString(20));
     }
 
     private JdbcClient.StatementSpec filtered(String sql, Filter f) {

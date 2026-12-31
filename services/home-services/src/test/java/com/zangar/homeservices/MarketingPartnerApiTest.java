@@ -126,6 +126,36 @@ class MarketingPartnerApiTest extends IntegrationBase {
         assertThat(call(get(LEADS + "/" + current), null, 200).get("lead").get("contactPhone").asString()).isEqualTo(PHONE);
     }
 
+    @Test void unprocessedLeadsAreAnonymisedAfterNinetyDaysOnceAndAudited() throws Exception {
+        String stale = create();
+        String contacted = create();
+        String moved = create();
+        String recent = create();
+        call(post(LEADS + "/" + contacted + "/contacts"), "{\"channel\":\"phone\",\"outcome\":\"reached\"}", 200);
+        stage(moved, "CONTACTED", 200);
+        stage(moved, "LOST", 200);
+        stage(moved, "NEW_LEAD", 200);
+        jdbc.sql("UPDATE mkt_partner_lead SET created_at = now() - interval '91 days' WHERE id IN (:a::uuid, :b::uuid, :c::uuid)")
+                .param("a", stale).param("b", contacted).param("c", moved).update();
+        jdbc.sql("UPDATE mkt_partner_lead SET created_at = now() - interval '89 days' WHERE id = :id::uuid").param("id", recent).update();
+        JsonNode before = call(get(LEADS + "/retention"), null, 200);
+        assertThat(before.get("preliminary").asBoolean()).isTrue();
+        assertThat(before.get("unprocessedDays").asInt()).isEqualTo(90);
+        assertThat(before.get("unprocessedAction").asString()).isEqualTo("anonymise");
+        assertThat(before.get("dueNow").asInt()).isEqualTo(1);
+        sweeper.sweep();
+        sweeper.sweep();
+        assertThat(call(get(LEADS + "/" + stale), null, 200).get("lead").get("contactPhone").isNull()).isTrue();
+        for (String kept : List.of(contacted, moved, recent)) {
+            assertThat(call(get(LEADS + "/" + kept), null, 200).get("lead").get("contactPhone").asString()).isEqualTo(PHONE);
+        }
+        assertThat(jdbc.sql("SELECT count(*) FROM control_configuration_event WHERE resource_id = :id "
+                + "AND actor_subject = 'system:retention'").param("id", stale).query(Long.class).single()).isEqualTo(1);
+        JsonNode after = call(get(LEADS + "/retention"), null, 200);
+        assertThat(after.get("dueNow").asInt()).isZero();
+        assertThat(after.get("anonymisedTotal").asInt()).isGreaterThanOrEqualTo(1);
+    }
+
     @Test void stageHistoryIsAppendOnlyAndTransitionsAreGuarded() throws Exception {
         String id = create();
         stage(id, "INTERESTED", 200);

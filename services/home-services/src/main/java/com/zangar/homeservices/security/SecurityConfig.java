@@ -63,6 +63,9 @@ public class SecurityConfig {
                 .requestMatchers(org.springframework.http.HttpMethod.GET,
                         "/api/v1/me/home", "/api/v1/me/home/sections/*", "/api/v1/me/catalog/**", "/api/v1/me/geo/**",
                         "/api/v1/services", "/api/v1/services/*", "/api/v1/categories", "/api/v1/verticals").permitAll()
+                // Marketing deep links: resolved and counted before anyone has signed in; no personal data.
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/links/*").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/links/*/events").permitAll()
                 // Signed PSP webhooks: no JWT exists for a provider callback; HMAC verification inside
                 // the handler is the authentication. Permitted for this path only.
                 .requestMatchers("/api/v1/payments/webhooks/**").permitAll()

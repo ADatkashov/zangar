@@ -20,6 +20,7 @@ import 'package:zangar_push/zangar_push.dart';
 import 'package:zangar_workspaces/zangar_workspaces.dart';
 
 import 'beauty_fake.dart';
+import 'package:zangar_business/beauty/beauty_kit.dart' show money;
 
 Future<void> _pump(WidgetTester t, Widget home) async {
   t.view.physicalSize = const Size(800, 1900);
@@ -243,6 +244,45 @@ void main() {
     await _tap(t, 'segment-3');
     await _tap(t, 'period-apply');
     expect(find.byKey(const Key('paid-total')), findsOneWidget);
+  });
+
+  testWidgets('the salon creates a promo code and switches it off', (t) async {
+    final f = FakeBeauty();
+    await _pump(t, _shell(f));
+    await _tap(t, 'beauty-tab-more');
+    await _tap(t, 'more-promos');
+    await _tap(t, 'add-promo');
+    await t.enterText(find.byKey(const Key('promo-code')), 'SPRING');
+    await _tap(t, 'promo-percent');
+    await t.enterText(find.byKey(const Key('promo-value')), '10');
+    await t.pumpAndSettle();
+    await _tap(t, 'promo-save');
+    final sent = f.bodies['POST /partner/promo-codes'] as Map;
+    expect([sent['code'], sent['kind'], sent['value'], sent['audienceRule']], ['SPRING', 'percent', 10, 'any']);
+    expect(sent.containsKey('funding'), isFalse);
+    expect(find.text('SPRING · −10%'), findsOneWidget);
+    await _tap(t, 'stop-SPRING');
+    await t.tap(find.text('Отключить').last);
+    await t.pumpAndSettle();
+    expect(f.log, contains('POST /partner/promo-codes/pc-SPRING/deactivate'));
+    expect(find.text('Отключён'), findsOneWidget);
+  });
+
+  testWidgets('a discounted visit shows what the client has to pay', (t) async {
+    final opening = ValueNotifier<String?>(null);
+    await _pump(t, _shell(FakeBeauty()..discount = 2000, opening: opening));
+    opening.value = '4';
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('booking-discount')), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('booking-payable'))).data, money(10000));
+  });
+
+  testWidgets('switched off promo codes are listed but not created', (t) async {
+    final f = FakeBeauty()..promoEnabled = false;
+    await _pump(t, _shell(f));
+    await _tap(t, 'beauty-tab-more');
+    await _tap(t, 'more-promos');
+    expect(find.byKey(const Key('add-promo')), findsNothing);
   });
 
   testWidgets('the bell counts unread events; reading them all clears it; a tapped push opens its booking', (t) async {

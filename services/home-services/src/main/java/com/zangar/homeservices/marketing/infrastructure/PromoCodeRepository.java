@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.zangar.homeservices.marketing.domain.PromoDefinitionRules;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import com.zangar.homeservices.marketing.application.PromoModels.PromoInput;
@@ -67,7 +68,7 @@ public class PromoCodeRepository {
                 rs.getObject(11, OffsetDateTime.class).toString(), rs.getObject(12, OffsetDateTime.class).toString(),
                 (Integer) rs.getObject(13), rs.getInt(14), (Long) rs.getObject(15), rs.getLong(16), rs.getLong(17),
                 rs.getString(18), rs.getInt(19), rs.getBoolean(20), rs.getBoolean(21), rs.getLong(22),
-                rs.getObject(23, UUID.class), rs.getObject(24, OffsetDateTime.class).toString());
+                rs.getObject(23, UUID.class), rs.getObject(24, OffsetDateTime.class).toString(), PromoDefinitionRules.fundingSource(rs.getString(18)));
     }
 
     /** Returns the number of codes deactivated (0 when unknown or not the partner's own). */
