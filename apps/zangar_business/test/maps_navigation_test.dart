@@ -116,6 +116,7 @@ void main() {
     await _tap(t, find.byKey(const Key('order-address')));
     await _tap(t, find.byKey(const Key('maps-app-dgis')));
     expect(links.opened.single.toString(), 'dgis://2gis.ru/geo/76.889709,43.238949');
+    expect(find.byKey(const Key('map-route')), findsOneWidget);
   });
 
   testWidgets('order screen offers both actions and keeps the in-app map', (t) async {

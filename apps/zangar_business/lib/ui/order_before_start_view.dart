@@ -28,6 +28,7 @@ class OrderBeforeStartView extends StatelessWidget {
     required this.work,
     required this.onCall,
     required this.onSpecialist,
+    required this.onCallSpecialist,
     required this.onAssign,
     required this.onReschedule,
     required this.onCancel,
@@ -44,6 +45,7 @@ class OrderBeforeStartView extends StatelessWidget {
 
   /// Opens the assigned specialist; null while there is nothing to open.
   final VoidCallback? onSpecialist;
+  final VoidCallback? onCallSpecialist;
   final VoidCallback onAssign;
   final VoidCallback onReschedule;
   final VoidCallback onCancel;
@@ -62,7 +64,7 @@ class OrderBeforeStartView extends StatelessWidget {
     final canAssign = access.canDecideOrders && order.canAssign && !busy;
     return Scaffold(
       body: SafeArea(
-        bottom: false,
+        bottom: !access.canDecideOrders,
         child: Column(children: [
           ZV31AppBar.back(title: s['incomingHeader'], backLabel: s['back'], onBack: () => Navigator.of(context).maybePop()),
           Expanded(
@@ -92,7 +94,7 @@ class OrderBeforeStartView extends StatelessWidget {
               if (_assigned) ..._progress(s, z),
               const SizedBox(height: 8),
               if (order.customerName != null) ...[_customerRow(context, s, z, access), Divider(height: 1, color: z.divider)],
-              _row(z, key: const Key('order-address'), leading: _tile(z, Icons.location_on_outlined), title: order.street.trim().isEmpty ? s['address'] : orderAddress(s, order), subtitle: s['openOnMapHint'], onTap: _mapAction(context, s)),
+              _row(z, key: const Key('order-address'), leading: _tile(z, Icons.location_on_outlined), title: order.street.trim().isEmpty ? s['address'] : orderAddress(s, order), subtitle: s['openOnMapHint'], onTap: _mapAction(context, s, MapAction.show), action: _routeButton(context, s, z)),
               if (!_assigned) ..._comment(s, z, note),
               const SizedBox(height: 16),
               Semantics(header: true, child: Text(s['specialist'], style: ZV31Text.subtitle.copyWith(color: z.ink))),
@@ -107,6 +109,9 @@ class OrderBeforeStartView extends StatelessWidget {
                     title: order.specialistName ?? s['specialist'],
                     subtitle: assignedAt == null ? null : s['assignedAt'].replaceAll('{t}', _clock(assignedAt!)),
                     onTap: onSpecialist,
+                    action: onCallSpecialist == null
+                        ? null
+                        : IconButton(key: const Key('order-call-specialist'), tooltip: s['callCustomer'], onPressed: busy ? null : onCallSpecialist, icon: Icon(Icons.call_outlined, color: z.primary)),
                   ),
                 )
               else
@@ -210,8 +215,10 @@ class OrderBeforeStartView extends StatelessWidget {
     return CircleAvatar(radius: 20, backgroundColor: z.primarySoft, child: Text(initials, style: ZV31Text.bodyStrong.copyWith(color: z.onPrimarySoft)));
   }
 
-  Widget _row(ZV31 z, {required Key key, required Widget leading, required String title, Key? titleKey, String? subtitle, VoidCallback? onTap}) => MergeSemantics(
-    child: InkWell(
+  /// A row with its own [action] button next to it; the button stays a separate control for screen readers.
+  Widget _row(ZV31 z, {required Key key, required Widget leading, required String title, Key? titleKey, String? subtitle, VoidCallback? onTap, Widget? action}) {
+    final row = MergeSemantics(
+      child: InkWell(
       key: key,
       onTap: onTap,
       child: Padding(
@@ -229,19 +236,26 @@ class OrderBeforeStartView extends StatelessWidget {
         ]),
       ),
     ),
-  );
+    );
+    return action == null ? row : Row(children: [Expanded(child: row), action]);
+  }
+
+  Widget? _routeButton(BuildContext context, Strings s, ZV31 z) {
+    if (MapDestination.tryParse(order.latitude, order.longitude) == null) return null;
+    return IconButton(key: const Key('map-route'), tooltip: s['buildRoute'], onPressed: _mapAction(context, s, MapAction.route), icon: Icon(Icons.directions_outlined, color: z.primary));
+  }
 
   /// Null when there is neither a point nor an address: the row then offers nothing.
-  VoidCallback? _mapAction(BuildContext context, Strings s) {
+  VoidCallback? _mapAction(BuildContext context, Strings s, MapAction action) {
     final point = MapDestination.tryParse(order.latitude, order.longitude);
     final address = order.street.trim().isEmpty ? null : orderAddress(s, order);
     if (point == null && address == null) return null;
-    return () => openInMaps(context, action: MapAction.show, destination: point, address: address);
+    return () => openInMaps(context, action: action, destination: point, address: address);
   }
 
   Widget _actions(BuildContext context, Strings s) {
-    Widget label(String text) => Text(text, maxLines: 1, overflow: TextOverflow.ellipsis);
-    final secondary = OutlinedButton.styleFrom(foregroundColor: ZV31.of(context).ink);
+    Widget label(String text) => Text(text, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis);
+    final secondary = OutlinedButton.styleFrom(foregroundColor: ZV31.of(context).ink, padding: const EdgeInsets.symmetric(horizontal: 8));
     final reschedule = OutlinedButton(key: const Key('action-reschedule'), style: secondary, onPressed: busy || !order.canReschedule ? null : onReschedule, child: label(s['reschedule']));
     return SafeArea(
       child: Padding(
