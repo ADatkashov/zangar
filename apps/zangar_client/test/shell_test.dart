@@ -238,7 +238,7 @@ void main() {
       await t.tap(saved.first);
       await pause(t);
       expect(find.text('ул. Абая 10'), findsWidgets);
-      expect(t.widget<TextField>(find.widgetWithText(TextField, 'Кв. / офис')).controller!.text, '5');
+      expect(t.widget<TextField>(find.byKey(const Key('address-apartment'))).controller!.text, '5');
     });
 
     testWidgets('settings: theme and language apply immediately', (t) async {

@@ -64,9 +64,9 @@ void main() {
       map.pan(43.2389, 76.8897);
       await t.pump(const Duration(milliseconds: 700));
       await pause(t);
-      await t.enterText(find.widgetWithText(TextField, 'Подъезд'), '2');
-      await t.enterText(find.widgetWithText(TextField, 'Этаж'), '5');
-      await t.enterText(find.widgetWithText(TextField, 'Кв. / офис'), '12');
+      await t.enterText(find.byKey(const Key('address-entrance')), '2');
+      await t.enterText(find.byKey(const Key('address-floor')), '5');
+      await t.enterText(find.byKey(const Key('address-apartment')), '12');
       FocusManager.instance.primaryFocus?.unfocus();
       await shot('address');
 

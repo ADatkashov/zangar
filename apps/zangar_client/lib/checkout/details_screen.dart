@@ -3,15 +3,17 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/models.dart';
 import '../booking/scope.dart';
+import '../service_details/strings_details.dart' show groupedNumber, ratingLabel;
 import '../service_area.dart';
 import '../shell/scope.dart';
-import '../ui/components.dart';
+import '../ui/components.dart' show SkeletonBlock;
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDay, formatTime, weekdayShort;
 import 'address_screen.dart';
 import 'checkout_common.dart';
 import 'checkout_controller.dart';
 import 'checkout_routes.dart';
+import 'checkout_widgets.dart';
 import 'photo_io.dart';
 import 'scope.dart';
 
@@ -96,31 +98,6 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
     Navigator.of(context).push(MaterialPageRoute<void>(settings: const RouteSettings(name: checkoutAddressRoute), builder: (_) => CheckoutAddressScreen(controller: c)));
   }
 
-  Future<void> _addPhoto() async {
-    final s = Strings.of(context);
-    final source = await showModalBottomSheet<PhotoSource>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(key: const Key('photo-gallery'), leading: const Icon(Icons.photo_library_outlined), title: Text(s['coFromGallery']), onTap: () => Navigator.pop(ctx, PhotoSource.gallery)),
-          ListTile(key: const Key('photo-camera'), leading: const Icon(Icons.photo_camera_outlined), title: Text(s['coFromCamera']), onTap: () => Navigator.pop(ctx, PhotoSource.camera)),
-        ]),
-      ),
-    );
-    if (source != null) await _c!.addPhoto(source);
-  }
-
-  Future<void> _pickTime() async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
-      builder: (_) => _TimeSheet(controller: _c!),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -128,88 +105,48 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
-        final u = context.hpx;
+        final z = ZV31.of(context);
         final offer = c.offer;
         final problem = c.showErrors ? c.detailsProblem : null;
-        final timeError = c.showErrors && c.slot == null ? s['coTimeRequired'] : (c.submitState == SubmitState.slotTaken ? s['coSlotTaken'] : null);
-        return CheckoutStepFrame(
+        final rating = offer.rating == null || (offer.reviews ?? 0) == 0 ? null : '${ratingLabel(s.lang, offer.rating!)} (${groupedNumber(offer.reviews!)})';
+        final full = c.photos.length >= maxPhotos;
+        return CheckoutPage(
           pageKey: const Key('checkout-details'),
-          step: 1,
-          bar: ZCheckoutBar(label: s['coNext'], onPressed: c.restore == LoadState.loading ? null : _next),
+          title: s['coTitle'],
+          bar: CheckoutPriceBar(
+            price: priceLabel(s, offer.priceType, offer.priceFromTenge),
+            caption: c.slot == null ? s['coPickTime'] : whenLabel(s, c.slot!, offer.slotMinutes, c.today),
+            label: s['coNext'],
+            onPressed: c.restore == LoadState.loading ? null : _next,
+          ),
           children: [
-            if (c.restore == LoadState.failed) ...[CheckoutNote(s['coOffline'], action: s['coRetry'], onAction: c.start), SizedBox(height: u(20))],
-            ZCheckoutServiceCard(
-              title: offer.title,
-              price: priceLabel(s, offer.priceType, offer.priceFromTenge),
-              rating: serviceRating(s, offer),
-              image: networkImage(offer.photoUrl),
-            ),
-            ZCheckoutSectionTitle(top: 22, s['coDateTime']),
-            // Reference: two side-by-side pills (date | time), both opening the same picker sheet.
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: u(37)),
-              child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: ZPickerField(
-                    key: const Key('checkout-date'),
-                    icon: Icons.calendar_month_outlined,
-                    text: c.slot == null ? s['coPickDate'] : dateLabel(s, c.slot!, c.today),
-                    placeholder: c.slot == null,
-                    onTap: _pickTime,
-                  ),
-                ),
-                SizedBox(width: u(24)),
-                Expanded(
-                  child: ZPickerField(
-                    key: const Key('checkout-time'),
-                    icon: Icons.schedule_outlined,
-                    text: c.slot == null ? s['coPickTime'] : timeRangeLabel(c.slot!, offer.slotMinutes),
-                    placeholder: c.slot == null,
-                    onTap: _pickTime,
-                    errorText: timeError,
-                  ),
-                ),
-              ],
-            )),
-            ZCheckoutSectionTitle(top: 22, s['coDescription']),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: u(37)),
-              child: ZCheckoutTextArea(
-                controller: _text,
-                maxLength: maxDescription,
-                minLines: 2,
-                hint: s['coDescriptionHint'],
-                onChanged: c.setDescription,
+            if (c.restore == LoadState.failed) CheckoutNote(s['coOffline'], action: s['coRetry'], onAction: c.start),
+            if (c.submitState == SubmitState.slotTaken) CheckoutBanner(title: s['coSlotTakenTitle'], body: s['coSlotTaken']),
+            CheckoutServiceRow(title: offer.title, master: offer.masterName, price: priceLabel(s, offer.priceType, offer.priceFromTenge), rating: rating, image: networkImage(offer.photoUrl)),
+            _TimePicker(controller: c),
+            if (c.showErrors && c.slot == null) CheckoutNote(s['coTimeRequired']),
+            CheckoutSection(s['coDescription']),
+            CheckoutDescription(controller: _text, maxLength: maxDescription, hint: s['coDescriptionHint'], onChanged: c.setDescription),
+            CheckoutSection(s['coPhotos'], hint: s['coOptional']),
+            if (c.photos.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final p in c.photos) CheckoutPhoto(key: ValueKey('photo-${p.localId}'), photo: p, onRemove: () => c.removePhoto(p), onRetry: () => c.retryPhoto(p)),
+                ]),
               ),
-            ),
-            ZCheckoutSectionTitle(top: 22, s['coPhotos'], hint: s['coOptional']),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: u(37)),
-              child: Wrap(spacing: u(18), runSpacing: u(18), children: [
-                for (final p in c.photos)
-                  ZPhotoTile(
-                    key: ValueKey('photo-${p.localId}'),
-                    tileWidth: 210,
-                    tileHeight: 150,
-                    image: p.bytes != null ? Image.memory(p.bytes!, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: _brokenImage) : Image.network(p.url!, fit: BoxFit.cover, errorBuilder: _brokenImage),
-                    uploading: p.state == PhotoState.uploading,
-                    failed: p.state == PhotoState.failed,
-                    onRemove: () => c.removePhoto(p),
-                    removeLabel: s['coRemovePhoto'],
-                    onRetry: () => c.retryPhoto(p),
-                    retryLabel: s['coRetryPhoto'],
-                  ),
-                if (c.photos.length < maxPhotos) ZAddPhotoTile(label: s['coAddPhoto'], tileWidth: 262, tileHeight: 150, onTap: _addPhoto),
+            if (!full)
+              Row(key: const Key('add-photo'), children: [
+                Expanded(child: CheckoutPhotoSource(key: const Key('photo-camera'), label: s['coCamera'], onTap: () => c.addPhoto(PhotoSource.camera))),
+                const SizedBox(width: 12),
+                Expanded(child: CheckoutPhotoSource(key: const Key('photo-gallery'), label: s['coGallery'], onTap: () => c.addPhoto(PhotoSource.gallery))),
               ]),
-            ),
             if (problem == 'coPhotoFailed' || problem == 'coPhotosWait') CheckoutNote(s[problem!]),
-            ZCheckoutSectionTitle(top: 22, s['coExtra']),
-            ZCheckoutCard(children: [
-              ZSwitchRow(key: const Key('urgent-row'), icon: Icons.verified_user_outlined, title: s['coUrgent'], subtitle: s['coUrgentSub'], value: c.urgent, onChanged: c.setUrgent),
-              ZSwitchRow(key: const Key('materials-row'), icon: Icons.build_outlined, title: s['coMaterials'], subtitle: s['coMaterialsSub'], value: c.materialsNeeded, onChanged: c.setMaterials),
-            ]),
+            CheckoutSection(s['coExtra']),
+            CheckoutToggle(key: const Key('urgent-row'), title: s['coUrgent'], subtitle: s['coUrgentSub'], value: c.urgent, onChanged: c.setUrgent),
+            const SizedBox(height: 8),
+            CheckoutToggle(key: const Key('materials-row'), title: s['coMaterials'], subtitle: s['coMaterialsSub'], value: c.materialsNeeded, onChanged: c.setMaterials),
+            Divider(color: z.divider, height: 16),
           ],
         );
       },
@@ -217,85 +154,137 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
   }
 }
 
-Widget _brokenImage(BuildContext context, Object error, StackTrace? stack) => const Center(child: Icon(Icons.broken_image_outlined));
-
-/// Day strip + the server's free slots of that day. A busy slot stays visible, marked.
-class _TimeSheet extends StatelessWidget {
-  const _TimeSheet({required this.controller});
+/// Day strip and the server's free slots of that day, inline. A busy slot stays visible, marked.
+class _TimePicker extends StatelessWidget {
+  const _TimePicker({required this.controller});
   final CheckoutController controller;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    return ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) {
-        final c = controller;
-        final today = c.today;
-        final days = [for (var i = 0; i < bookingWindowDays; i++) DateTime(today.year, today.month, today.day + i)];
-        final inStrip = days.contains(c.day);
-        return SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.lg),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-            Text(s['coTimeSheetTitle'], style: t.titleLarge),
-            const SizedBox(height: ZSpace.md),
-            SizedBox(
-              height: MediaQuery.textScalerOf(context).scale(76) + 8,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: days.length + 1,
-                separatorBuilder: (_, _) => const SizedBox(width: ZSpace.sm),
-                itemBuilder: (_, i) {
-                  if (i == days.length) {
-                    return IconButton.outlined(
-                      key: const Key('day-calendar'),
-                      tooltip: s['coPickDate'],
-                      icon: Icon(Icons.calendar_month_outlined, color: inStrip ? null : Theme.of(context).colorScheme.primary),
-                      onPressed: () async {
-                        final d = await showDatePicker(context: context, initialDate: c.day, firstDate: today, lastDate: DateTime(today.year, today.month, today.day + 90));
-                        if (d != null) c.pickDay(d);
-                      },
-                    );
-                  }
-                  final d = days[i];
-                  return DayChip(key: Key('day-$i'), weekday: weekdayShort(s.lang, d), day: '${d.day}', selected: d == c.day, onTap: () => c.pickDay(d));
-                },
+    final z = ZV31.of(context);
+    final c = controller;
+    final today = c.today;
+    final days = [for (var i = 0; i < bookingWindowDays; i++) DateTime(today.year, today.month, today.day + i)];
+    final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      CheckoutSection(
+        s['coDateTime'],
+        titleKey: const Key('checkout-time'),
+        action: s['coPickDate'],
+        actionKey: const Key('day-calendar'),
+        onAction: () async {
+          final d = await showDatePicker(context: context, initialDate: c.day, firstDate: today, lastDate: DateTime(today.year, today.month, today.day + 90));
+          if (d != null) c.pickDay(d);
+        },
+      ),
+      const SizedBox(height: 4),
+      LayoutBuilder(
+        key: const Key('checkout-date'),
+        builder: (context, box) {
+          // Six days fill the row, as drawn; a longer window or large text scrolls.
+          final width = ((box.maxWidth - 5 * 3) / 6).clamp(48.0 * scale, 72.0 * scale);
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (var i = 0; i < days.length; i++)
+                Padding(
+                  padding: EdgeInsets.only(left: i == 0 ? 0 : 3),
+                  child: _Choice(
+                    key: Key('day-$i'),
+                    selected: days[i] == c.day,
+                    radius: z.radiusControl,
+                    width: width,
+                    minHeight: 68,
+                    onTap: () => c.pickDay(days[i]),
+                    builder: (ink) => [
+                      Text(weekdayShort(s.lang, days[i]), style: ZV31Text.caption.copyWith(color: ink)),
+                      Text('${days[i].day}', style: ZV31Text.section.copyWith(color: ink)),
+                    ],
+                  ),
+                ),
+            ]),
+          );
+        },
+      ),
+      if (!days.contains(c.day)) Padding(padding: const EdgeInsets.only(top: 8), child: Text(formatDay(s.lang, c.day), style: ZV31Text.subtitle.copyWith(color: z.ink))),
+      const SizedBox(height: 8),
+      switch (c.slotsState) {
+        LoadState.idle || LoadState.loading => const Row(key: Key('slots-loading'), children: [Expanded(child: SkeletonBlock(height: 48)), SizedBox(width: 10), Expanded(child: SkeletonBlock(height: 48)), SizedBox(width: 10), Expanded(child: SkeletonBlock(height: 48))]),
+        LoadState.failed => CheckoutNote(s['coSlotsFailed'], key: const Key('slots-error'), action: s['coRetry'], onAction: c.loadSlots),
+        LoadState.ready => c.slots.isEmpty
+            ? Padding(
+                key: const Key('slots-empty'),
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Column(children: [
+                  CircleAvatar(radius: 40, backgroundColor: z.primarySoft, child: Icon(Icons.calendar_today_outlined, color: z.onPrimarySoft, size: 32)),
+                  const SizedBox(height: 12),
+                  Text(s['coNoSlotsTitle'], textAlign: TextAlign.center, style: ZV31Text.section.copyWith(color: z.ink)),
+                  const SizedBox(height: 4),
+                  Text(s['coNoSlots'], textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+                ]),
+              )
+            : LayoutBuilder(builder: (context, box) {
+                final columns = scale > 1.3 ? (box.maxWidth < 360 && scale > 1.7 ? 2 : 3) : 4;
+                final width = (box.maxWidth - (columns - 1) * 10) / columns;
+                return Wrap(spacing: 10, runSpacing: 10, children: [
+                  for (final sl in c.slots)
+                    _Choice(
+                      key: Key('slot-${formatTime(sl.start)}'),
+                      selected: sl.start == c.slot && sl.available,
+                      radius: z.radiusFull,
+                      width: width,
+                      minHeight: 48,
+                      onTap: sl.available ? () => c.pickSlot(sl.start) : null,
+                      builder: (ink) => [
+                        Text(formatTime(sl.start), style: ZV31Text.bodyStrong.copyWith(color: ink, decoration: sl.available ? null : TextDecoration.lineThrough)),
+                        if (!sl.available) Text(s['coSlotBusy'], style: ZV31Text.micro.copyWith(color: ink)),
+                      ],
+                    ),
+                ]);
+              }),
+      },
+    ]);
+  }
+}
+
+/// `V3/DayChip` and `V3/TimeSlot`: outlined, filled with the primary when chosen, greyed when not available.
+class _Choice extends StatelessWidget {
+  const _Choice({super.key, required this.selected, required this.radius, required this.width, required this.minHeight, required this.onTap, required this.builder});
+  final bool selected;
+  final double radius;
+  final double width;
+  final double minHeight;
+  final VoidCallback? onTap;
+  final List<Widget> Function(Color ink) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    final off = onTap == null;
+    final ink = selected ? z.onPrimary : (off ? z.inkMuted : z.ink);
+    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius), side: selected || off ? BorderSide.none : BorderSide(color: z.controlBorder));
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        enabled: !off,
+        child: Material(
+          color: selected ? z.primary : (off ? z.disabledBg : z.surface),
+          shape: shape,
+          child: InkWell(
+            customBorder: shape,
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: width, maxWidth: width, minHeight: minHeight),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: builder(ink)),
               ),
             ),
-            if (!inStrip) Padding(padding: const EdgeInsets.only(top: ZSpace.sm), child: Text(formatDay(s.lang, c.day), style: t.titleMedium)),
-            const SizedBox(height: ZSpace.md),
-            switch (c.slotsState) {
-              LoadState.idle || LoadState.loading => const Row(key: Key('slots-loading'), children: [SkeletonBlock(width: 90, height: 56), SizedBox(width: 8), SkeletonBlock(width: 90, height: 56), SizedBox(width: 8), SkeletonBlock(width: 90, height: 56)]),
-              LoadState.failed => StateMessage(key: const Key('slots-error'), icon: Icons.wifi_off, title: s['coSlotsFailed'], body: s['coOffline'], actionLabel: s['coRetry'], onAction: c.loadSlots),
-              LoadState.ready => c.slots.isEmpty
-                  ? Text(s['coNoSlots'], key: const Key('slots-empty'))
-                  : LayoutBuilder(builder: (context, box) {
-                      final w = (box.maxWidth - 2 * ZSpace.sm) / 3;
-                      return Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.sm, children: [
-                        for (final sl in c.slots)
-                          SizedBox(
-                            width: w,
-                            child: TimeSlotChip(
-                              key: Key('slot-${formatTime(sl.start)}'),
-                              label: formatTime(sl.start),
-                              selected: sl.start == c.slot && sl.available,
-                              available: sl.available,
-                              busyLabel: s['coSlotBusy'],
-                              onTap: sl.available
-                                  ? () {
-                                      c.pickSlot(sl.start);
-                                      Navigator.of(context).pop();
-                                    }
-                                  : null,
-                            ),
-                          ),
-                      ]);
-                    }),
-            },
-          ]),
-        );
-      },
+          ),
+        ),
+      ),
     );
   }
 }
