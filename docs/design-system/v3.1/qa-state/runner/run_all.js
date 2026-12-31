@@ -69,9 +69,15 @@ const extra=slow?1500:0;
  const dirtyVars=vars&&Object.keys(DEF).some(k=>vars[k]!==DEF[k]);
  if(slow||req.length||dirtyVars||!clean){const c=chain(f,DEF);await load(c&&c.length?c[0].f.id:f.id)}
  const v=vars;
- for(const [k,val] of req){if(String(v[k])===val)continue;const list=(setters[k+'='+val]||[]).filter(e=>visible(e.h,v)&&e.h.hid!=='clip'&&e.h.t==='c'&&resolve(e.h,v).includes('V:'+k+'='+val)&&chain(e.f,v)!==null).sort((a,b)=>simple(a)-simple(b));
-   let done=false;for(const e of list.slice(0,3)){const o=await open(e.f,v,slow);if(o.err)continue;const p=point(e.f,e.h);if(!p)continue;const acts=resolve(e.h,v);await click(e.f,e.h,p,slow);await sleep(900+extra);applyV(acts,v);opened=true;done=true;break}
-   if(!done)return NT(`state ${k}=${val} has no reachable setter hotspot`)}
+ // a state may need earlier states first (order status machine): satisfy the setter's own conditions, then click it
+ const reach=async(k,val,seen)=>{if(String(v[k])===val)return true;const key=k+'='+val;if(seen.has(key)||seen.size>12)return false;const nx=new Set(seen).add(key);
+   const list=[...(setters[key]||[])].filter(e=>e.h.hid!=='clip'&&e.h.t==='c'&&chain(e.f,v)!==null).sort((a,b)=>simple(a)-simple(b));let tried=0;
+   for(const e of list){const x=e.h.a.map(parse).find(x=>x.a==='V:'+key);const need=x&&x.c&&x.c!=='else'?x.c.split('&').map(c=>c.match(/^EQU\((.+?),(.*)\)$/)).filter(Boolean):[];
+     let ok=true;for(const m of need)if(!await reach(m[1],m[2],nx)){ok=false;break}
+     if(!ok||!visible(e.h,v)||!resolve(e.h,v).includes('V:'+key))continue;if(++tried>3)break;
+     const o=await open(e.f,v,slow);if(o.err)continue;const p=point(e.f,e.h);if(!p)continue;const acts=resolve(e.h,v);const c=await click(e.f,e.h,p,slow);if(c.off)continue;await sleep(900+extra);applyV(acts,v);opened=true;return true}
+   return false};
+ for(const [k,val] of req)if(!await reach(k,val,new Set()))return NT(`state ${k}=${val} has no reachable setter hotspot`);
  if(!visible(h,v))return NT('hidden in this state');
  const acts=resolve(h,v);if(!acts.length)return NA('no action in this state (condition false)');
  const nav=acts.find(a=>!a.startsWith('V:'));const kind=nav?nav[0]:'V';const dest=nav&&nav.length>2?nav.slice(2).split('@')[0]:'';
@@ -99,7 +105,10 @@ const extra=slow?1500:0;
  if(kind==='O'||kind==='W'){if(moved)return FL({r:'navigated instead of overlay',exp:dest,got:cur()});
    const same=after.g.length===ref.g.length;const n=same?ncc(after,ref):0,d=same?mae(after,ref):99;
    if(!c.scrolled&&mae(before,after)<0.4)return mae(before,ref)<1?NA('overlay identical to current screen: no observable effect'):FL({r:'overlay did not open',exp:dest});
-   const pm=panel(ref,after);if(!(n>0.9||d<3)&&pm!==null&&pm<2.5)return P({note:'opaque panel of the overlay matches the destination',panel:+pm.toFixed(2)});
+   let pm=panel(ref,after);
+   // destination shorter than the screen under it: find where its opaque panel sits
+   if(!(n>0.9||d<3)&&pm===null&&ref.w===after.w&&after.h>ref.h){for(let off=0;off<=after.h-ref.h;off+=1){const q=panel(ref,{w:ref.w,h:ref.h,g:after.g.slice(off*ref.w,(off+ref.h)*ref.w)});if(q!==null&&(pm===null||q<pm)){pm=q;if(q<1)break}}}
+   if(!(n>0.9||d<3)&&pm!==null&&pm<2.5)return P({note:'opaque panel of the overlay matches the destination',panel:+pm.toFixed(2)});
    return n>0.9||d<3?P({ncc:+n.toFixed(2),mae:+d.toFixed(1)}):n>0.6?NT('overlay opened but content not confirmed as destination (ncc '+n.toFixed(2)+')'):FL({r:'overlay shown differs from destination',exp:dest,ncc:+n.toFixed(2)})}
  if(kind==='X'||kind==='B'){if(kind==='X'&&!inOv)return NA('Close outside an overlay');const want=kind==='X'?o.shots[0]:o.shots[o.shots.length-1];
    if(moved)return FL({r:'left the screen instead of closing the overlay',got:cur()});const d=mae(after,want);
