@@ -18,6 +18,10 @@ if [[ -n $secret ]]; then
     install -m 0400 -o "$uid" -g "${ZANGAR_PROMETHEUS_GID:-$uid}" /dev/stdin "$stack/credentials/metrics-client-secret"
 fi
 
+# The CA that signed the hosts' certificates, for Prometheus to verify them.
+ca=$(sed -n "s/^TLS_CA_B64=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
+[[ -z $ca ]] || base64 -d <<<"$ca" | install -m 0444 /dev/stdin "$stack/credentials/app-ca.crt"
+
 # Compose reads the secret file itself: its quoting is not shell quoting. --force-recreate: the configs are bind
 # mounted files, and a container keeps the old file after a release replaced it.
 ENVIRONMENT=$environment docker compose --env-file "$env_dir/monitoring.env" --project-directory "$stack" \

@@ -31,4 +31,4 @@ write_files:
       WantedBy=docker.service
 runcmd:
   - systemctl enable --now docker zangar-metadata-guard
-  - /opt/zangar/boot.sh%{ for service in services }%{ if contains(keys(secrets), service) } ${service}=${secrets[service]}%{ endif }%{ endfor }
+  - /opt/zangar/boot.sh%{ for service in services }%{ if contains(keys(secrets), service) } ${service}=${secrets[service]}%{ endif }%{ endfor } tls=${tls}

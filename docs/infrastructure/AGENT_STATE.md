@@ -29,9 +29,9 @@ ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance
 2. Бюджет: ~316 500 ₸/мес PROD (с узлом мониторинга); ~723 200 ₸/мес вместе со STAGE и GitLab.
 3. Домен. 4. Аккаунт Yandex Cloud KZ. 5. Нужен ли GitLab сейчас (GitHub для публичного репозитория бесплатен).
 6. Утверждение RPO/RTO и второй площадки.
-7. PROD-gate (ZANGAR-SECURITY): TLS заканчивается на балансировщике, и токены пользователей и персональные данные идут
-   до приложения открытым HTTP внутри VPC. Нужен TLS до узла (работа без расходов, ещё не сделана) или явное решение
-   владельца принять риск.
+7. PROD-gate (ZANGAR-SECURITY): шифрование до узлов сделано в коде (DEPLOYMENT.md, «TLS до узлов»), но балансировщик
+   Yandex по документации не проверяет сертификаты узлов. ZANGAR-SECURITY считает это допустимым остаточным риском, принять его должен владелец
+   (`docs/security/PRODUCTION_READINESS.md`). Нужна также проверка в настоящем облаке.
 
 ## Зависимости
 
@@ -48,7 +48,7 @@ ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance
 
 ## Следующие шаги
 
-Без расходов: TLS от балансировщика до узлов (PROD-gate); клиент метрик и `oauth2` вместе с ZANGAR-SRE и
+Без расходов: клиент метрик и `oauth2` вместе с ZANGAR-SRE и
 ZANGAR-SECURITY (DEPLOYMENT.md, «Мониторинг»). Шаблоны
 `release.gitlab-ci.yml` и `terraform.gitlab-ci.yml` прошли CI Lint одноразового GitLab 19.7.0 без предупреждений; как
 настоящие jobs они не запускались. Остальное требует решений и расходов из раздела «Ожидает владельца», а job
@@ -70,4 +70,5 @@ bastion; копии GitLab на загрузочном диске и без iden
 
 PR: #1111, #1122. Тесты: `tests/test_infrastructure_deploy.py`, `tests/test_infrastructure_release.py`, `tests/test_infrastructure_cost.py`,
 `tests/test_infrastructure_monitoring.py`,
+`tests/test_infrastructure_tls.py`,
 `infrastructure/terraform/cloud/modules/*/tests`.

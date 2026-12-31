@@ -82,6 +82,9 @@ locals {
     keycloak             = { owner = "keycloak_migrator", apps = ["keycloak_app"] }
   }
 
+  # The TLS proxy on every host (infrastructure/deploy/tls-proxy.sh): what the load balancer and monitoring reach.
+  tls_ports = { for s, p in local.ports : s => p + 1000 }
+
   app_services      = ["home-services", "beauty", "feature-flags", "platform-core"]
   identity_services = ["identity"]
 }
@@ -113,13 +116,18 @@ module "network" {
   zone          = var.zone
   cidr_prefix   = var.cidr_prefix
   admin_cidrs   = var.admin_cidrs
-  service_ports = [for s in concat(local.app_services, local.identity_services) : local.ports[s]]
+  service_ports = [for s in concat(local.app_services, local.identity_services) : local.tls_ports[s]]
 }
 
 # Empty containers only. Values are added out of band (console or `yc lockbox secret add-version`), never here.
 resource "yandex_lockbox_secret" "service" {
   for_each            = toset(concat(local.app_services, local.identity_services))
   name                = "${local.name}-${each.key}"
+  deletion_protection = local.prod
+}
+
+resource "yandex_lockbox_secret" "tls" {
+  name                = "${local.name}-tls"
   deletion_protection = local.prod
 }
 
@@ -140,6 +148,7 @@ module "apps" {
   ssh_public_key    = var.ssh_public_key
   image_id          = var.image_id
   wait_for_services = var.wait_for_services
+  tls_secret_id     = yandex_lockbox_secret.tls.id
 }
 
 # Identity keeps its own hosts: its failure and release are independent of the business services (ADR-007).
@@ -160,6 +169,7 @@ module "identity" {
   ssh_public_key    = var.ssh_public_key
   image_id          = var.image_id
   wait_for_services = var.wait_for_services
+  tls_secret_id     = yandex_lockbox_secret.tls.id
 }
 
 resource "yandex_lockbox_secret" "monitoring" {
@@ -219,25 +229,25 @@ module "edge" {
   certificate_id    = var.certificate_id
   routes = {
     identity = {
-      host            = "id", port = local.ports["identity"], health_path = "/health/ready"
+      host            = "id", port = local.tls_ports["identity"], health_path = "/health/ready"
       target_group_id = module.identity.target_group_id
       prefixes        = ["/realms/", "/resources/"]
       hidden_prefixes = ["/realms/master"]
     }
     feature-flags = {
-      host            = "flags", port = local.ports["feature-flags"], health_path = "/actuator/health/readiness"
+      host            = "flags", port = local.tls_ports["feature-flags"], health_path = "/actuator/health/readiness"
       target_group_id = module.apps.target_group_id
       prefixes        = ["/"]
       hidden_prefixes = ["/actuator", "/v3/api-docs", "/swagger-ui"]
     }
     home-services = {
-      host            = "home", port = local.ports["home-services"], health_path = "/actuator/health/readiness"
+      host            = "home", port = local.tls_ports["home-services"], health_path = "/actuator/health/readiness"
       target_group_id = module.apps.target_group_id
       prefixes        = ["/"]
       hidden_prefixes = ["/actuator", "/v3/api-docs", "/swagger-ui"]
     }
     beauty = {
-      host            = "beauty", port = local.ports["beauty"], health_path = "/actuator/health/readiness"
+      host            = "beauty", port = local.tls_ports["beauty"], health_path = "/actuator/health/readiness"
       target_group_id = module.apps.target_group_id
       prefixes        = ["/"]
       hidden_prefixes = ["/actuator", "/v3/api-docs", "/swagger-ui"]
