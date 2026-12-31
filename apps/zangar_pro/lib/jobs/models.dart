@@ -144,6 +144,9 @@ class JobsApiException implements Exception {
   bool get offline => status == 0 && code == 'offline';
   bool get invalidState => status == 409 && code == 'invalid_state';
   bool get estimatePending => status == 409 && code == 'estimate_pending';
+
+  /// A job without a fixed price cannot be completed before the customer approved an estimate.
+  bool get estimateRequired => status == 409 && code == 'estimate_required';
   bool get notFound => status == 404;
   bool get storageUnavailable => status == 503;
   bool get photoLimit => status == 409 && code == 'photo_limit';

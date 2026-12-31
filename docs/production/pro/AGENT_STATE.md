@@ -102,8 +102,9 @@ session on closed jobs, `account_restricted` on payment endpoints, one basis for
 skipped for now; the structured reschedule decision comes later, with Business.
 
 Endpoints that exist and Pro still does not call: `/pro/jobs/{id}/work-report` (stages, master comment), `PUT
-/pro/jobs/{id}/estimates/{estimateId}` (edit), `/pro/verifications`. A 409 `estimate_required` on completion was announced, then
-parked until the owner decides: nothing in the app depends on it.
+/pro/jobs/{id}/estimates/{estimateId}` (edit), `/pro/verifications`. Relayed by ZANGAR-ORCHESTRATOR: the owner chose that an order is
+completed only after the customer approved the final amount; Pro says so on a 409 `estimate_required` (backend not
+on DEV yet, timing to agree with Home Services).
 
 ## Next actions
 

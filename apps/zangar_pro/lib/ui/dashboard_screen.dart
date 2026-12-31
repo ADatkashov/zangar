@@ -243,6 +243,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     } on JobsApiException catch (e) {
       final key = e.estimatePending
           ? 'pricePending'
+          : e.estimateRequired
+          ? 'priceRequired'
           : e.invalidState || e.notFound
           ? 'actionStale'
           : 'actionFailed';

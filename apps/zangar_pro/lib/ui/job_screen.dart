@@ -181,11 +181,11 @@ class _JobScreenState extends State<JobScreen> {
   Future<void> _handleActionError(JobsApiException e) async {
     final s = Strings.of(context);
     if (!mounted) return;
-    if (e.estimatePending) {
+    if (e.estimatePending || e.estimateRequired) {
       _loadEstimates();
       setState(() {
         _busy = false;
-        _message = s['pricePending'];
+        _message = s[e.estimatePending ? 'pricePending' : 'priceRequired'];
       });
       return;
     }

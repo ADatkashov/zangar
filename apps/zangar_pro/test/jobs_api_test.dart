@@ -241,6 +241,17 @@ void main() {
     ]);
   });
 
+  test('estimate_required is distinguished from invalid_state', () async {
+    await expectLater(
+      api((r) async => json({'code': 'estimate_required'}, 409)).act('j1', JobAction.complete),
+      throwsA(
+        isA<JobsApiException>()
+            .having((e) => e.estimateRequired, 'required', true)
+            .having((e) => e.invalidState, 'invalidState', false),
+      ),
+    );
+  });
+
   test('estimate_pending is distinguished from invalid_state', () async {
     await expectLater(
       api((r) async => json({'code': 'estimate_pending'}, 409))
