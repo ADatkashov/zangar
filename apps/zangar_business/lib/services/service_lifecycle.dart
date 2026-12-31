@@ -57,7 +57,8 @@ class ServiceAnalytics {
   final int completed;
   final int cancelled;
   final int declined;
-  final int revenueTenge;
+  /// Null when the role may not see money.
+  final int? revenueTenge;
   final List<ServiceDailyPoint> daily;
 
   static ServiceAnalytics fromJson(Map<String, dynamic> j) => ServiceAnalytics(
@@ -68,7 +69,7 @@ class ServiceAnalytics {
     completed: (j['completed'] as num).toInt(),
     cancelled: (j['cancelled'] as num).toInt(),
     declined: (j['declined'] as num).toInt(),
-    revenueTenge: (j['revenueTenge'] as num).toInt(),
+    revenueTenge: (j['revenueTenge'] as num?)?.toInt(),
     daily: [
       for (final d in (j['daily'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
         ServiceDailyPoint(date: d['date'] as String, views: (d['views'] as num).toInt(), orders: (d['orders'] as num).toInt()),

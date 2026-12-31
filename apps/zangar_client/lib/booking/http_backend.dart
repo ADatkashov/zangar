@@ -442,8 +442,8 @@ class HttpBackend with PaymentsDelegate, HomeDelegate implements ServiceCatalog,
   }
 
   @override
-  Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve}) async {
-    final json = await _json(() => http.Request('POST', _u('/api/v1/booking-requests/$id/estimates/$priceId/${approve ? 'approve' : 'reject'}'))
+  Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve, int? revision}) async {
+    final json = await _json(() => http.Request('POST', _u('/api/v1/booking-requests/$id/estimates/$priceId/${approve ? 'approve' : 'reject'}', revisionQuery(revision)))
       ..headers['Accept'] = 'application/json') as Map<String, dynamic>;
     return _price(json);
   }
@@ -542,7 +542,7 @@ class HttpBackend with PaymentsDelegate, HomeDelegate implements ServiceCatalog,
         kind: j['kind'] == 'extra' ? PriceKind.extra : PriceKind.estimate,
         title: j['title'] as String,
         amountTenge: (j['amountTenge'] as num).toInt(),
-        note: j['note'] as String?,
+        note: j['note'] as String?, revision: j['revision'] as int?,
         status: switch (j['status']) {
           'approved' => PriceStatus.approved,
           'rejected' => PriceStatus.rejected,

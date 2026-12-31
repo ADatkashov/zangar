@@ -33,7 +33,7 @@ Future<void> pumpWidgetUnder(WidgetTester t, Widget home, {String lang = 'ru', B
   await t.pumpAndSettle();
 }
 
-ServiceAnalytics analyticsOf({int days = 30, int views = 246, int orders = 12}) => ServiceAnalytics(
+ServiceAnalytics analyticsOf({int days = 30, int views = 246, int orders = 12, int? revenue = 96000}) => ServiceAnalytics(
   serviceId: 'o1',
   days: days,
   views: views,
@@ -41,7 +41,7 @@ ServiceAnalytics analyticsOf({int days = 30, int views = 246, int orders = 12}) 
   completed: 9,
   cancelled: 1,
   declined: 2,
-  revenueTenge: 96000,
+  revenueTenge: revenue,
   daily: [
     for (var i = 0; i < 7; i++) ServiceDailyPoint(date: '2026-12-0${i + 1}', views: i * 8, orders: i % 2),
   ],
@@ -227,6 +227,13 @@ void main() {
     await pumpWidgetUnder(t, ServiceStatusScreen(api: api, offer: offer()));
     expect(find.descendant(of: find.byKey(const Key('svc-status-views')), matching: find.text('—')), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('stats screen without money shows a dash, not zero', (t) async {
+    final api = FakeServices([offer()])..analyticsData = analyticsOf(revenue: null);
+    await pumpWidgetUnder(t, ServiceStatsScreen(api: api, offer: offer(), categoryName: 'Электрика'));
+    expect(find.descendant(of: find.byKey(const Key('svc-stats-revenue')), matching: find.text('—')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('svc-stats-orders')), matching: find.text('12')), findsOneWidget);
   });
 
   testWidgets('stats screen: real numbers, 7/30/90 period filter reloads, error retries', (t) async {

@@ -6,7 +6,7 @@ Prints one DEV_HS_SMOKE_RESULT json line. Users created here are deleted at the 
 exist and hold the grant: device fixtures + operator grant).
 Env: SID RENDER_API_KEY HS_URL KC_URL KC_REALM=zangar-dev KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET (as in the Identity DEV smoke)."""
 import uuid
-import base64, datetime as dt, json, os, secrets, sys, time, urllib.error, urllib.request
+import datetime as dt, json, os, secrets, sys, time, urllib.error, urllib.request
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "platform", "identity", "tests"))
@@ -18,16 +18,6 @@ import test_dev_smoke as ds  # noqa: E402  (reuses the admin edge-secret header 
 HS = os.environ["HS_URL"].rstrip("/")
 ZONE = ZoneInfo("Asia/Almaty")
 result = {"steps": []}
-
-
-# A real 8x8 grey JPEG without metadata: the server cleans confirmed photos, so arbitrary bytes are refused and this comes back unchanged.
-TINY_JPEG = base64.b64decode(
-    "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19i"
-    "Z2hnPk1xeXBkeFxlZ2P/wAALCAAIAAgBAREA/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUF"
-    "BAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVW"
-    "V1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi"
-    "4+Tl5ufo6erx8vP09fb3+Pn6/9oACAEBAAA/ACv/2Q=="
-)
 
 
 def step(name, **kw):
@@ -58,6 +48,13 @@ def put_object(url, data, content_type):
             return r.status
     except urllib.error.HTTPError as e:
         return e.code
+
+
+def synthetic_jpeg():
+    """A structurally valid JPEG without metadata, so the server's cleaning keeps it byte for byte."""
+    jfif = b"\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    scan = secrets.token_bytes(300).replace(b"\xff", b"\x00")  # no 0xFF: nothing that reads as a marker
+    return b"\xff\xd8" + jfif + b"\xff\xda\x00\x02" + scan + b"\xff\xd9"
 
 
 def photo_round_trip(jid, pro_token, consumer_token, partner_token, reservation, jpeg):
@@ -95,7 +92,7 @@ def client_account(token, reviewed_order, other_token):
     s, rv = call("GET", "/api/v1/me/reviews", token); expect(s == 200 and any(x["orderId"] == reviewed_order and x["rating"] == 5 for x in rv["items"]), f"own reviews {s} {rv}")
     s, rv = call("GET", "/api/v1/me/reviews", other_token); expect(s == 200 and rv["items"] == [], f"another user must not see the review {s}")
 
-    jpeg = TINY_JPEG
+    jpeg = synthetic_jpeg()
     s, up = call("POST", "/api/v1/me/profile/avatar", token, {"contentType": "image/jpeg", "sizeBytes": len(jpeg)})
     if s == 503 and os.environ.get("HS_EXPECT_PHOTOS") != "1":
         step("avatar", storage="not_configured")
@@ -233,7 +230,7 @@ def main():
             if then: then(jid)
         s, est = call("POST", f"/api/v1/pro/jobs/{jid}/estimates", pt, {"kind": "extra", "title": "Smoke extra work", "amountTenge": 5000}); expect(s in (200, 201), f"estimate {s} {est}")
         s, ap = call("POST", f"/api/v1/booking-requests/{jid}/estimates/{est['id']}/approve", a); expect(s == 200 and ap["status"] == "approved", f"approve {s} {ap}")
-        jpeg = TINY_JPEG
+        jpeg = synthetic_jpeg()
         s, ph = call("POST", f"/api/v1/pro/jobs/{jid}/photos", pt, {"kind": "before", "contentType": "image/jpeg", "sizeBytes": len(jpeg)})
         photo_status = s
         expect(s in (200, 201, 503), f"photo upload request must succeed or be honestly refused (no storage), got {s} {ph}")

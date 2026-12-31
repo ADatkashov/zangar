@@ -10,6 +10,7 @@ from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree
 
+import dev_beauty_chain
 import dev_cross_app
 
 FIXTURE_NUMBERS = {
@@ -2017,6 +2018,9 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (whole home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
+CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS}
+
+
 def run_chain_step(step, package, output, number):
     """One cross-app step (dev_cross_app) with its screenshots; failures leave a labelled screen behind."""
     def shot(name):
@@ -2031,7 +2035,7 @@ def run_chain_step(step, package, output, number):
         raise
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False, business_locale=None, verify_notification_settings=False, verify_control=False, verify_control_sections=False, client_tour=None, order_number=None, verify_business_dispatch=False, verify_client_result=False):
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False, business_locale=None, verify_notification_settings=False, verify_control=False, verify_control_sections=False, client_tour=None, order_number=None, chain_step=None):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not verify_guest and not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -2183,9 +2187,8 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_pro_lifecycle(package, output, order_number)
             return
 
-        if verify_business_dispatch or verify_client_result:
-            step = dev_cross_app.business_dispatch if verify_business_dispatch else dev_cross_app.client_result
-            run_chain_step(step, package, output, order_number)
+        if chain_step:
+            run_chain_step(CHAIN_STEPS[chain_step][1], package, output, order_number)
             return
 
         if verify_control_sections:
@@ -2288,17 +2291,14 @@ if __name__ == "__main__":
     parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
     parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
     parser.add_argument("--client-tour", choices=("home", "orders", "profile", "settings", "account", "sessions", "support", "photo", "recovery"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
-    parser.add_argument("--verify-business-dispatch", action="store_true", help="Business role, chain step: confirm the ORDER_NUMBER order and assign the DEV specialist")
-    parser.add_argument("--verify-client-result", action="store_true", help="Client role, chain step: the ORDER_NUMBER order is listed as completed")
+    parser.add_argument("--chain-step", choices=tuple(CHAIN_STEPS), help="Cross-app step on the ORDER_NUMBER order or visit (dev_cross_app, dev_beauty_chain)")
     args = parser.parse_args()
     # Taken from the environment so a dispatch input never becomes part of a shell command line.
     number = os.environ.get("ORDER_NUMBER", "").strip() or None
-    if number or args.verify_business_dispatch or args.verify_client_result:
+    if number or (args.chain_step and CHAIN_STEPS[args.chain_step][2]):
         number = dev_cross_app.order_number(number)
-    if args.verify_business_dispatch and args.role != "business":
-        parser.error("--verify-business-dispatch needs the business role")
-    if args.verify_client_result and args.role != "client":
-        parser.error("--verify-client-result needs the client role")
+    if args.chain_step and args.role != CHAIN_STEPS[args.chain_step][0]:
+        parser.error(f"--chain-step {args.chain_step} needs the {CHAIN_STEPS[args.chain_step][0]} role")
     if args.client_tour and (args.role != "client" or args.verify_guest or args.verify_new_screens or args.verify_checkout or args.verify_catalog):
         parser.error("--client-tour requires the Client role and a separate capture")
     if args.verify_business and (args.role != "business" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_pro_lifecycle or args.verify_new_screens):
@@ -2326,7 +2326,7 @@ if __name__ == "__main__":
     if args.verify_new_screens and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle or args.verify_guest):
         parser.error("--verify-new-screens requires the Client role and a separate capture")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest, business_locale=args.business_locale, verify_notification_settings=args.verify_notification_settings, verify_control=args.verify_control, verify_control_sections=args.verify_control_sections, client_tour=args.client_tour, order_number=number, verify_business_dispatch=args.verify_business_dispatch, verify_client_result=args.verify_client_result)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest, business_locale=args.business_locale, verify_notification_settings=args.verify_notification_settings, verify_control=args.verify_control, verify_control_sections=args.verify_control_sections, client_tour=args.client_tour, order_number=number, chain_step=args.chain_step)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):

@@ -1,5 +1,6 @@
 package com.zangar.beauty;
 
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -18,9 +19,24 @@ public class TestFeatureFlags {
     /** Keys switched off on their own. */
     static final Set<String> DISABLED = ConcurrentHashMap.newKeySet();
 
+    /** Keys the flag service gives no answer for. */
+    static final Set<String> UNKNOWN = ConcurrentHashMap.newKeySet();
+
     @Bean
     @Primary
     FeatureFlagProvider testFeatureFlags() {
-        return (key, bearerToken) -> ENABLED.get() && !DISABLED.contains(key);
+        return new FeatureFlagProvider() {
+            @Override
+            public boolean isEnabled(String key, String bearerToken) {
+                return state(key, bearerToken).orElse(false);
+            }
+
+            @Override
+            public Optional<Boolean> state(String key, String bearerToken) {
+                return UNKNOWN.contains(key)
+                        ? Optional.empty()
+                        : Optional.of(ENABLED.get() && !DISABLED.contains(key));
+            }
+        };
     }
 }
