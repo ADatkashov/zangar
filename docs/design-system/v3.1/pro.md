@@ -344,3 +344,6 @@ Aigerim's two bookings in Business are now the only two Pro shows today:
   from each other. Flow starts are unchanged (48). This supersedes the unreachable-specimen finding for `2378:*`.
 - Script: clipping and split-word flags on the new sections match those of their light or RU sources (scroll areas, map
   labels and the 48 px "Online" label); no screen-by-screen visual check, only two screenshots.
+
+- P3 fixed (ZANGAR-FIGMA-PRO): the price «add line» sheet ran 8 px below the frame. Moved to the bottom edge in `127:203071`,
+  `127:205376`, `127:207681`, `127:209985`, `1692:692389`, `1692:705330`; KK checked by screenshot (`127:207681`).
