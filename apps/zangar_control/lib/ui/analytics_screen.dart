@@ -170,6 +170,15 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
             ],
           ),
           const Divider(height: 1),
+          if (_sample.incomplete)
+            Padding(
+              key: const Key('ana-incomplete'),
+              padding: const EdgeInsets.all(ZSpace.md),
+              child: Text(
+                s['anaPartial'],
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           Expanded(
             child: _loading && orders == null
                 ? ListView(

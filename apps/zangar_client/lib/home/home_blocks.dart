@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import '../marketing/growth_api.dart';
+import '../marketing/seen_probe.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../checkout/details_screen.dart' show openCheckout;
@@ -73,6 +75,13 @@ class _OfferPages extends StatefulWidget {
 }
 
 class _OfferPagesState extends State<_OfferPages> {
+  final _seen = <String>{};
+
+  void _viewed(String id) {
+    if (!mounted || !_seen.add(id)) return;
+    reportMarketingEvent(signedInGrowthOf(context), 'promotion_viewed', dedupeKey: 'pv:$id:${marketingDay()}', props: {'promo': id});
+  }
+
   int _page = 0;
 
   @override
@@ -90,15 +99,21 @@ class _OfferPagesState extends State<_OfferPages> {
             onPageChanged: (i) => setState(() => _page = i),
             itemBuilder: (context, i) {
               final o = offers[i];
-              return ZOfferBanner(
+              return SeenProbe(
+                key: ValueKey('seen-${o.id}'),
+                onSeen: () => _viewed(o.id),
+                child: ZOfferBanner(
                 key: Key('offer-${o.id}'),
                 headline: s['homeOfferHeadline'].replaceFirst('{percent}', '${o.percent}'),
                 subtitle: o.subtitle ?? s['homeOfferFor'].replaceFirst('{title}', o.serviceTitle),
                 cta: s['homeOfferMore'],
                 badge: '−${o.percent}%',
                 image: homePhoto(o.imageUrl, logicalWidth: 160),
-                onTap: () => openHomeService(context, o.serviceId),
-              );
+                onTap: () {
+                  reportMarketingEvent(signedInGrowthOf(context), 'promotion_clicked', dedupeKey: marketingEventKey('pc'), props: {'promo': o.id});
+                  openHomeService(context, o.serviceId);
+                },
+              ));
             },
           ),
         ),

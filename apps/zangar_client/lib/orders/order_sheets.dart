@@ -529,8 +529,8 @@ class _RescheduleOrderScreenState extends State<RescheduleOrderScreen> {
                                           width: u(120),
                                           decoration: BoxDecoration(color: sel ? c.accent : c.card, border: sel ? null : Border.all(color: c.cardBorder), borderRadius: BorderRadius.circular(u(30))),
                                           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                            Text(weekdayShort(s.lang, d), style: zHomeText(size: u(26), color: sel ? Colors.white : c.hint)),
-                                            Text('${d.day}', style: zHomeText(size: u(40), weight: FontWeight.w800, color: sel ? Colors.white : c.ink)),
+                                            Text(weekdayShort(s.lang, d), style: zHomeText(size: u(26), color: sel ? onAccent(context) : c.hint)),
+                                            Text('${d.day}', style: zHomeText(size: u(40), weight: FontWeight.w800, color: sel ? onAccent(context) : c.ink)),
                                           ]),
                                         ),
                                       ),

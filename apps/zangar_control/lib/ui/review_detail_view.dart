@@ -90,7 +90,7 @@ class ReviewDetailBody extends StatelessWidget {
 
   final ControlReviewDetail detail;
   final bool busy;
-  final VoidCallback onToggle;
+  final VoidCallback? onToggle;
   final Future<String> Function(String reviewId, String photoId) photoViewUrl;
 
   @override
@@ -225,6 +225,7 @@ class ReviewDetailBody extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: ZSpace.md),
+              if (onToggle != null)
               OutlinedButton.icon(
                 key: const Key('rv-toggle'),
                 onPressed: busy ? null : onToggle,

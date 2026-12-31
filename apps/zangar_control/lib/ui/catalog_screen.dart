@@ -393,7 +393,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   Widget _featuredButton(Strings s, CatalogService c) {
-    return IconButton(
+    return !ControlAccess.canEditCatalog(widget.access) ? const SizedBox.shrink() : IconButton(
       key: Key('service-featured-${c.id}'),
       tooltip: s['catFeatured'],
       onPressed: _busy.contains(c.id) ? null : () => _toggleFeatured(c),
@@ -458,7 +458,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
           key: const Key('categories-list'),
           padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.md),
           children: [
-            Align(alignment: Alignment.centerRight, child: add),
+            if (ControlAccess.canEditCatalog(widget.access)) Align(alignment: Alignment.centerRight, child: add),
             const SizedBox(height: ZSpace.sm),
             if (_loading && _categories.isEmpty)
               for (var i = 0; i < 3; i++)
@@ -466,14 +466,14 @@ class _CatalogScreenState extends State<CatalogScreen> {
             else if (_categories.isEmpty)
               ZEmptyState(key: const Key('cat-categories-empty'), title: s['dirCategoriesEmpty'])
             else if (wide)
-              CatalogCategoriesTable(categories: _categories, services: _services ?? const [], onEdit: _editCategory)
+              CatalogCategoriesTable(categories: _categories, services: _services ?? const [], onEdit: ControlAccess.canEditCatalog(widget.access) ? _editCategory : null)
             else
               for (final c in _categories)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: ZCard(
                     key: Key('category-${c.id}'),
-                    onTap: () => _editCategory(c),
+                    onTap: ControlAccess.canEditCatalog(widget.access) ? () => _editCategory(c) : null,
                     child: Row(
                       children: [
                         Expanded(

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import '../marketing/growth_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
@@ -14,6 +15,7 @@ import 'payment_history_screen.dart';
 import 'payment_kinds.dart';
 import 'payment_widgets.dart';
 import 'payments_api.dart';
+import 'promo_code_card.dart';
 
 /// Direct Payment Mode (reference 09 adapted): the client pays the business partner outside ZANGAR,
 /// reports it, and the order counts as paid only after the business confirms. Amounts are the server's.
@@ -123,7 +125,19 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
     }
   }
 
-  void _choose(String kind) => _act(() => widget.api.chooseMethod(widget.orderId, kind, _keys.putIfAbsent(kind, _newKey)));
+  final _reportedKinds = <String>{};
+
+  void _choose(String kind) {
+    final growth = signedInGrowthOf(context);
+    _act(() async {
+      final p = await widget.api.chooseMethod(widget.orderId, kind, _keys.putIfAbsent(kind, _newKey));
+      if (_reportedKinds.add(kind)) {
+        reportMarketingEvent(growth, 'payment_method_selected',
+            dedupeKey: marketingEventKey('pm'), props: {'method': paymentKinds.contains(kind) ? kind : 'other'});
+      }
+      return p;
+    });
+  }
 
   Future<void> _claim(PaymentIntent p) async {
     final s = Strings.of(context);
@@ -141,6 +155,12 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
       ),
     );
     if (yes == true && mounted) await _act(() => widget.api.claim(p.id));
+  }
+
+  /// The server cancels an open payment when the discount changes, so a new one needs a new key.
+  Future<void> _promoChanged() async {
+    _keys.clear();
+    await _load(silent: true);
   }
 
   Future<void> _open(Widget screen) async {
@@ -183,6 +203,8 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
     final live = _live;
     final amount = live?.amountTenge ?? options.amountTenge ?? widget.amountTenge;
     final partner = live?.partnerName ?? options.partnerName;
+    final discount = live?.discountTenge ?? options.discountTenge;
+    final Object api = widget.api;
     final gap = SizedBox(height: u(28));
     return [
       PaymentServiceCard(
@@ -196,7 +218,8 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
       gap,
       PaymentCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          PaymentRow(s['payServiceCost'], formatPrice(amount)),
+          PaymentRow(s['payServiceCost'], formatPrice(amount + discount)),
+          if (discount > 0) ...[SizedBox(height: u(16)), PaymentRow(s['prDiscount'], '−${formatPrice(discount)}', key: const Key('pay-discount'))],
           SizedBox(height: u(16)),
           PaymentRow(s['dpCommission'], formatPrice(live?.commissionTenge ?? 0)),
           Divider(height: u(40), color: ZHomeColors.of(context).cardBorder),
@@ -205,6 +228,11 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
         ]),
       ),
       gap,
+      // A payment that is moving or has moved keeps its amount; only an unpaid one can take a code.
+      if (api is PromoApi && (live == null || live.status == 'created') && PromoCodeCard.visible(options)) ...[
+        PromoCodeCard(api: api, orderId: widget.orderId, options: options, onChanged: _promoChanged),
+        gap,
+      ],
       ..._status(context, live, amount),
       if (_errorKey != null) ...[
         SizedBox(height: u(20)),

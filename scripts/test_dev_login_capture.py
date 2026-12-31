@@ -1,3 +1,4 @@
+import inspect
 import re
 import os
 import runpy
@@ -120,8 +121,6 @@ class DeviceCaptureTest(unittest.TestCase):
         for app, key, constant in (
             ("zangar_business", "v2Today", "BUSINESS_HOME_TAB"),
             ("zangar_pro", "reviewsEmptyTitle", "PRO_REVIEWS_EMPTY"),
-            ("zangar_business", "qaAnalytics", "BUSINESS_TODAY_ENTRY"),
-            ("zangar_business", "detailsMore", "BUSINESS_TODAY_LOADED"),
             ("zangar_pro", "scheduleWeek", "PRO_SCHEDULE_READY"),
             ("zangar_business", "tabProfile", "PROFILE_TAB"),
             ("zangar_business", "employeeActivityTitle", "BUSINESS_ACTIVITY_CALENDAR"),
@@ -130,6 +129,11 @@ class DeviceCaptureTest(unittest.TestCase):
         ):
             with self.subTest(key=key):
                 self.assertEqual(shipped(app, key), capture_script[constant])
+        # The home section link is drawn with a chevron after its caption; a bare caption never matches.
+        section = (apps / "zangar_business" / "lib" / "ui" / "overview_sections.dart").read_text(encoding="utf-8")
+        self.assertIn("Text('$action ›')", section)
+        links = {f"{text} ›" for text in shipped("zangar_business", "detailsMore")}
+        self.assertEqual(links, capture_script["BUSINESS_TODAY_LINK"])
         ratings = shipped("zangar_pro", "a11yRating")
         self.assertEqual(len(ratings), 3)
         for template in ratings:
@@ -381,6 +385,41 @@ class ProSubScreenCaptureTest(unittest.TestCase):
                 self.assertEqual(taps, ["Отзывы клиентов"])
                 self.assertEqual(shots, ["reviews"])
                 self.assertEqual(keys, ["KEYCODE_BACK"])
+
+
+class BusinessFlowOrderTest(unittest.TestCase):
+    def test_today_summary_runs_after_every_other_capture(self):
+        """Opening it has killed the CI emulator (QA-0026): anything after it would be lost."""
+        flow = inspect.getsource(capture_script["_business_flow"])
+        tail = flow[flow.index('capture_png(screen("today-summary"))'):]
+        self.assertEqual(1, tail.count("capture_png("), "only the summary itself is captured from here on")
+
+
+class CompanyMenuTest(unittest.TestCase):
+    BUTTON = {"content-desc": "Edit company", "bounds": "[922,160][1027,265]"}
+    ITEM = {"content-desc": "Edit company", "bounds": "[500,160][1060,290]"}
+
+    def open_menu(self, trees):
+        open_company_menu = capture_script["_open_company_menu"]
+        taps = []
+
+        def wait_for(_package, match, description, _seconds):
+            found = match(trees.pop(0))
+            if found is None:
+                raise RuntimeError(f"Timed out waiting for {description}")
+            return found
+
+        with patch.dict(open_company_menu.__globals__, {"wait_for": wait_for, "tap": taps.append}), patch("builtins.print"):
+            return open_company_menu("pkg"), taps
+
+    def test_a_lost_tap_is_repeated_and_the_header_is_not_taken_for_the_item(self):
+        item, taps = self.open_menu([[self.BUTTON], [self.BUTTON], [self.ITEM]])
+        self.assertEqual(self.ITEM, item)
+        self.assertEqual([self.BUTTON, self.BUTTON], taps)
+
+    def test_a_menu_that_never_opens_still_fails(self):
+        with self.assertRaisesRegex(RuntimeError, "menu item"):
+            self.open_menu([[self.BUTTON]] * 4)
 
 
 class HomeScrollTest(unittest.TestCase):

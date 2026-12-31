@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'adaptive.dart';
 import 'tokens.dart';
 
 /// Full-area message used for empty, error and offline states. Texts are passed in by the app (localised there).
@@ -147,5 +148,70 @@ class ZOfflineState extends StatelessWidget {
     message: message,
     actionLabel: retryLabel,
     onAction: onRetry,
+  );
+}
+
+/// Content is being fetched. The spinner is replaced by a static icon when the user asked for less motion.
+class ZLoadingState extends StatelessWidget {
+  const ZLoadingState({super.key, required this.label});
+
+  /// Read by screen readers, for example "Loading orders". Localised by the app.
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(ZSpace.lg),
+      child: Semantics(
+        container: true,
+        liveRegion: true,
+        label: label,
+        child: ExcludeSemantics(
+          child: ZReducedMotion.of(context)
+              ? Icon(Icons.hourglass_empty, size: 32, color: ZangarColors.of(context).muted)
+              : const CircularProgressIndicator(),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The signed-in user may not see this. No retry: repeating the request cannot change the answer.
+class ZPermissionDeniedState extends StatelessWidget {
+  const ZPermissionDeniedState({super.key, required this.title, this.message, this.actionLabel, this.onAction});
+  final String title;
+  final String? message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  @override
+  Widget build(BuildContext context) => ZStateView(
+    icon: Icons.lock_outline,
+    title: title,
+    message: message,
+    actionLabel: actionLabel,
+    onAction: onAction,
+  );
+}
+
+/// The session ended and the user has to sign in again. Keeping the intended destination is the app's job.
+class ZSessionExpiredState extends StatelessWidget {
+  const ZSessionExpiredState({
+    super.key,
+    required this.title,
+    this.message,
+    required this.signInLabel,
+    required this.onSignIn,
+  });
+  final String title;
+  final String? message;
+  final String signInLabel;
+  final VoidCallback onSignIn;
+  @override
+  Widget build(BuildContext context) => ZStateView(
+    icon: Icons.history_toggle_off,
+    title: title,
+    message: message,
+    actionLabel: signInLabel,
+    onAction: onSignIn,
   );
 }

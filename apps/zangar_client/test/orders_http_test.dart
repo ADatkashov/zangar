@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:zangar_client/booking/http_backend.dart';
 import 'package:zangar_client/orders/orders_models.dart';
+import 'package:zangar_client/orders/problem_photos.dart';
 
 /// Contract-level test of the orders calls: the wire format of services/home-services/api/openapi.yaml 1.23.0.
 void main() {
@@ -125,6 +126,16 @@ void main() {
     expect(jsonDecode(seen.last.body), {'contentType': 'image/png', 'sizeBytes': 100});
     await b.deleteReviewPhoto('p9');
     expect(await b.reviewPhotoUrl('o1', 'p9'), 'https://storage.test/get');
+  });
+
+  test('the customer\'s problem photos: only uploaded ones are listed; the view URL is asked per photo', () async {
+    answers['GET /api/v1/booking-requests/o1/problem-photos'] = ok([
+      {'id': 'a', 'status': 'uploaded'},
+      {'id': 'b', 'status': 'pending'},
+    ]);
+    answers['GET /api/v1/booking-requests/o1/problem-photos/a/view'] = ok({'url': 'https://storage.test/a'});
+    expect(await problemPhotosApi(backend())!.problemPhotoIds('o1'), ['a']);
+    expect(await problemPhotosApi(backend())!.problemPhotoUrl('o1', 'a'), 'https://storage.test/a');
   });
 
   test('the estimate document and the documents list map the server\'s states', () async {

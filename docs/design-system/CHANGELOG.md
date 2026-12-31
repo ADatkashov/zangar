@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 (2026-12-30, ZANGAR-FLUTTER-DS)
+- Tokens: `semantic.breakpoint` (600, 840, 1200, 1600). No existing value changed; no app screen changed.
+- `ZWindowClass`, `ZContentWidth`, `ZReducedMotion`, `ZLoadingState`, `ZPermissionDeniedState`, `ZSessionExpiredState`,
+  `zTenge`. New, not used by any product screen yet.
+- `ZShimmer` (preliminary), app drift warnings, component readiness and coordination documents.
+- Date and time text (`zWeekdayShort`, `zDayMonth`, `zClock`) with CLDR words for ru, kk and en.
+- Component showcase (`packages/zangar_design/example`) and its matrix tests.
+- V3.1 readiness: `registry/readiness.json`, `registry/figma-v31.json`, `IMPLEMENTATION_READINESS.md`.
+
 ## Unreleased (2026-12-30)
 - Figma: real Light and Dark variable modes (the `... / Dark` collections are removed); Pro and Business colours synced.
 - Figma: app pages and direction sections; page names of the design system start with `00 — `.

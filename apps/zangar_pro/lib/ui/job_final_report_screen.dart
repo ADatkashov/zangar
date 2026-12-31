@@ -7,6 +7,7 @@ import 'pro_chrome.dart';
 import 'job_status.dart' show statusLabel;
 import 'pro_kit.dart';
 import 'strings.dart';
+import 'estimate_unit.dart';
 import 'report_order_header.dart';
 import 'report_photos.dart';
 import 'job_completion_screen.dart';
@@ -208,7 +209,7 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
                       const SizedBox(width: 8),
                       Expanded(child: Text(l.title, style: t.bodySmall)),
                       Text(
-                        '${l.qty} ${l.unit}',
+                        '${l.qty} ${unitLabel(s, l.unit)}',
                         style: t.bodySmall?.copyWith(color: z.muted),
                       ),
                     ],
@@ -326,7 +327,7 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
                       SizedBox(
                         width: 48,
                         child: Text(
-                          '${l.qty} ${l.unit}',
+                          '${l.qty} ${unitLabel(s, l.unit)}',
                           textAlign: TextAlign.end,
                           style: t.bodySmall?.copyWith(color: z.muted),
                         ),

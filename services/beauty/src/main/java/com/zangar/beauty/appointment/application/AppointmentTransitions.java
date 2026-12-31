@@ -11,11 +11,13 @@ import com.zangar.beauty.appointment.infrastructure.AppointmentReadRepository;
 import com.zangar.beauty.appointment.infrastructure.AppointmentScope;
 import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
 import com.zangar.beauty.catalog.domain.Languages;
+import com.zangar.beauty.promo.application.PromoService;
 import com.zangar.beauty.web.ApiException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -25,12 +27,17 @@ import org.springframework.stereotype.Component;
  */
 @Component
 class AppointmentTransitions {
+    private static final Set<String> NO_VISIT = Set.of("cancelled", "declined", "no_show");
+
+    private final PromoService promos;
     private final ConsumerCalendar calendar;
     private final AppointmentReadRepository reads;
     private final AppointmentWriteRepository writes;
     private final SlotsService slots;
 
-    AppointmentTransitions(AppointmentReadRepository reads, AppointmentWriteRepository writes, SlotsService slots, ConsumerCalendar calendar) {
+    AppointmentTransitions(AppointmentReadRepository reads, AppointmentWriteRepository writes, SlotsService slots,
+                           ConsumerCalendar calendar, PromoService promos) {
+        this.promos = promos;
         this.calendar = calendar;
         this.reads = reads;
         this.writes = writes;
@@ -50,7 +57,7 @@ class AppointmentTransitions {
         ZoneId zone = slots.rescheduleZone(locked.partnerId(), locked.items().stream().map(AppointmentItem::serviceId).toList());
         int occupied = locked.durationMinutes() + locked.bufferMinutes();
         slots.validateSlot(new SlotQuery(locked.partnerId(), zone, occupied, finalSpecialist, locked.id()), newSlot, lead);
-        String to = AppointmentLifecycle.statusAfterReschedule(locked.status());
+        String to = AppointmentLifecycle.statusAfterReschedule(locked.status(), finalSpecialist != null);
         calendar.claimMove(locked.id(), newSlot, newSlot.plusSeconds(occupied * 60L));
         OffsetDateTime requested = newSlot.atOffset(ZoneOffset.UTC);
         if (writes.reschedule(scope, requested, requested.plusMinutes(occupied), finalSpecialist, locked.version(),
@@ -90,6 +97,13 @@ class AppointmentTransitions {
         }
         writes.addEvent(locked.id(), actorRole, actorSubject, transition.action(), locked.status(), to,
                 setConsumerReason ? consumerReason : null);
+        // A visit that will not happen gives its promo code back.
+        if (NO_VISIT.contains(to)) promos.releaseReservation(locked.id());
+        if (transition.clearsSpecialist()) {
+            // The specialist no longer matches their own scope: answer from the salon's, without the client's contact.
+            return reads.requiredScoped(AppointmentScope.partner(locked.partnerId(), locked.id()), language, includeReason)
+                    .withoutClientContact();
+        }
         return reads.requiredScoped(scope, language, includeReason);
     }
 

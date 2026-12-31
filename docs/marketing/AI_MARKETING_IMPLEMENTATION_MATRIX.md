@@ -19,9 +19,9 @@ Statuses are evidence-based. "Backend (mock)" = works end to end against the off
 | Campaign draft assistant | Backend (mock) | endpoint `…/ai/plan` |
 | Approval Center / immutable approvals | Backend | V47 + `AiApprovalService`; action `launch_campaign` only; policy re-checked at request/approve/execute; autopilot execution not implemented; no UI |
 | Creative Studio / asset storage | Not started | |
-| Advertising provider gateway | Not started | |
+| Advertising provider gateway | Backend (mock) | provider port with mock adapters and dry runs, see [MARKETING_IMPLEMENTATION_MATRIX.md](MARKETING_IMPLEMENTATION_MATRIX.md) |
 | Media buyer | Not started | |
-| Market intelligence, forecast, analytics, CRM, SEO/GEO | Not started | |
+| AI for market intelligence, forecast, analytics, CRM, SEO/GEO | Not started | the non-AI market records, analytics and partner CRM are in the marketing matrix |
 | Business / Client / Pro AI | Not started | |
 | Internal ZANGAR Ads | Not started | |
 | Control "AI Marketing Center" UI | Partial | agent list, draft task, stored tasks with draft review and conversion; no settings, usage, plan or approvals screens. No owner reference |

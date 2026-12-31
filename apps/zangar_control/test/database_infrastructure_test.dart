@@ -248,7 +248,7 @@ void main() {
     ('ctrl-db-infrastructure-unconnected-dark', ThemeMode.dark, 'kk', () => _api(status: {'/shard-registry': (503, 'registry_not_configured')})),
   ]) {
     testWidgets('capture $name', skip: !shotsEnabled, (t) async {
-      final access = makeAccess(admin: FakeAdmin(perms: const {...allAdminPerms, 'ORDERS_READ'}));
+      final access = makeAccess(admin: FakeAdmin(perms: const {...allAdminPerms}));
       await captureScreen(
         t,
         name,

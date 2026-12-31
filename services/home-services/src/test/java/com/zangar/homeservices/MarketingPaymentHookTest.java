@@ -38,6 +38,10 @@ class MarketingPaymentHookTest extends IntegrationBase {
                 .contentType("application/json").content("{\"enabled\":" + on + "}")).andExpect(status().isOk());
     }
 
+    private void platformFunding(boolean on) {
+        jdbc.sql("UPDATE mkt_feature_flag SET enabled = :on WHERE flag_key = 'marketing.platform_funding'").param("on", on).update();
+    }
+
     private JobFlow.Job completedConfirmed(int day) throws Exception {
         JobFlow.Job j = new JobFlow(mvc).jobAtArrived(day);
         mvc.perform(post("/api/v1/pro/jobs/" + j.id() + "/start").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isOk());
@@ -70,31 +74,50 @@ class MarketingPaymentHookTest extends IntegrationBase {
         return jdbc.sql("SELECT status FROM mkt_referral WHERE referee_subject = :s").param("s", referee).query(String.class).single();
     }
 
-    /** The discount is not taken off the payment (matrix 4.3a), so a paid order gives its reservation back. */
-    @Test void payingAnOrderReleasesItsPromoReservationAndClosesItForNewCodes() throws Exception {
+    /** The discount is charged, spent with the payment, and returned by a full refund; commission is on what was paid. */
+    @Test void anOnlinePaymentChargesTheDiscountedAmountAndAFullRefundReturnsTheDiscount() throws Exception {
+        promoFlags(jdbc, false);
         String code = "PAID" + BookingApiTest.uid().replace("-", "").toUpperCase();
         java.time.OffsetDateTime now = java.time.OffsetDateTime.now();
-        mvc.perform(post("/api/v1/control/marketing/promos").with(BookingApiTest.control()).contentType("application/json")
+        JobFlow.Job j = completedConfirmed(27);
+        mvc.perform(post("/api/v1/partner/marketing/promos").with(BookingApiTest.as(j.business(), "business")).contentType("application/json")
                 .content("{\"code\":\"" + code + "\",\"kind\":\"percent\",\"value\":10,\"startsAt\":\"" + now.minusHours(1)
                         + "\",\"endsAt\":\"" + now.plusDays(1) + "\"}")).andExpect(status().isCreated());
-        JobFlow.Job j = completedConfirmed(27);
         String url = "/api/v1/me/marketing/orders/" + j.id() + "/promo";
         String apply = "{\"code\":\"" + code + "\"}";
         mvc.perform(post(url).with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content(apply)).andExpect(status().isOk());
 
-        pay(j, "promo-1");
+        pay(j, "promo-" + code);
 
-        assertThat(jdbc.sql("SELECT status FROM mkt_promo_redemption WHERE order_id = :o").param("o", j.id()).query(String.class).single())
-                .isEqualTo("released");
-        assertThat(jdbc.sql("SELECT reserved_tenge || ':' || spent_tenge FROM mkt_promo_code WHERE code = :c").param("c", code)
-                .query(String.class).single()).isEqualTo("0:0");
+        UUID intent = jdbc.sql("SELECT id FROM payment_intent WHERE order_id = :o AND status = 'succeeded'").param("o", j.id()).query(UUID.class).single();
+        assertThat(jdbc.sql("SELECT amount_tenge || ':' || discount_tenge || ':' || commission_tenge FROM payment_intent WHERE id = :i")
+                .param("i", intent).query(String.class).single()).isEqualTo("13500:1500:1350");
+        assertThat(promoState(j, code)).isEqualTo("redeemed:0:1500");
         mvc.perform(post(url).with(BookingApiTest.as(j.client(), "consumer")).contentType("application/json").content(apply))
                 .andExpect(status().is(422)).andExpect(jsonPath("$.code").value("promo_order_paid"));
+        refund(intent, 500);
+        assertThat(promoState(j, code)).isEqualTo("redeemed:0:1500");
+        refund(intent, 13000);
+        assertThat(promoState(j, code)).isEqualTo("reversed:0:0");
+    }
+
+    private String promoState(JobFlow.Job j, String code) {
+        return jdbc.sql("""
+                SELECT r.status || ':' || p.reserved_tenge || ':' || p.spent_tenge FROM mkt_promo_redemption r
+                JOIN mkt_promo_code p ON p.id = r.promo_id WHERE r.order_id = :o AND p.code = :c""")
+                .param("o", j.id()).param("c", code).query(String.class).single();
+    }
+
+    private void refund(UUID intent, int amount) throws Exception {
+        mvc.perform(post("/api/v1/control/payments/" + intent + "/refund").with(BookingApiTest.control())
+                .header("Idempotency-Key", UUID.randomUUID().toString()).contentType("application/json")
+                .content("{\"amountTenge\":" + amount + ",\"reason\":\"Возврат клиенту\"}")).andExpect(status().is2xxSuccessful());
     }
 
     @Test void successfulPaymentRewardsReferralWhenEnabled() throws Exception {
         flag(true);
         try {
+            platformFunding(true);
             mvc.perform(put("/api/v1/control/marketing/referral/program").with(BookingApiTest.control()).contentType("application/json").content(
                     "{\"referrerRewardTenge\":1000,\"refereeRewardTenge\":500,\"minOrderTenge\":1000,\"maxRewardedPerReferrer\":5,\"rewardValidDays\":30}"))
                     .andExpect(status().isOk());
@@ -106,6 +129,7 @@ class MarketingPaymentHookTest extends IntegrationBase {
             assertThat(jdbc.sql("SELECT count(*) FROM mkt_referral_reward r JOIN mkt_referral f ON f.id = r.referral_id WHERE f.referee_subject = :s")
                     .param("s", referee).query(Long.class).single()).isEqualTo(2L);
         } finally {
+            platformFunding(false);
             flag(false);
         }
     }

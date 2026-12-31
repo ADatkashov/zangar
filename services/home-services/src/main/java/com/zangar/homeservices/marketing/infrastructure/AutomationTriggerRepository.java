@@ -58,9 +58,10 @@ public class AutomationTriggerRepository {
     public Counts count(Query q, UUID automationId) {
         Map<String, Object> params = params(q);
         params.put("a", automationId);
-        String consented = q.trigger().subject() == AutomationTrigger.SubjectType.CONSUMER
-                ? "count(DISTINCT c.ref) FILTER (WHERE EXISTS (SELECT 1 FROM mkt_consent k WHERE k.subject = c.ref AND k.channel = 'push' AND k.granted))"
-                : "0";
+        String consented = q.trigger().subject().audience()
+                .map(a -> "count(DISTINCT c.ref) FILTER (WHERE EXISTS (SELECT 1 FROM (SELECT c.ref AS subject) u WHERE "
+                        + AudienceQueries.consented(a) + "))")
+                .orElse("0");
         return jdbc.sql("SELECT count(DISTINCT c.ref), count(DISTINCT c.ref) FILTER (WHERE EXISTS (SELECT 1 FROM mkt_automation_job j "
                         + "WHERE j.automation_id = CAST(:a AS uuid) AND j.subject_ref = c.ref AND j.occurrence_key = c.occ)), " + consented + " "
                         + from(q) + WINDOW)
@@ -91,6 +92,8 @@ public class AutomationTriggerRepository {
                               WHERE s.id::text = c.ref AND o.active) AS partner_active_services,
                            (SELECT count(*) FROM booking_request b JOIN specialist s ON s.partner_id = b.partner_id
                               WHERE s.id::text = c.ref AND b.status = 'completed') AS partner_completed_orders""";
+            case PRO_USER, BUSINESS_USER -> "SELECT * FROM (" + AudienceQueries.people(q.trigger().subject().audience().orElseThrow())
+                    + ") a WHERE a.subject = c.ref";
         };
         return "FROM (" + candidates(q.trigger()) + ") c CROSS JOIN LATERAL (" + attributes + ") u WHERE (" + q.conditions().where() + ")";
     }
@@ -125,6 +128,16 @@ public class AutomationTriggerRepository {
             case SPECIALIST_NOT_ACTIVATED -> """
                     SELECT s.id::text AS ref, 'not_activated' AS occ, s.created_at AS anchor FROM specialist s
                     WHERE s.active AND s.subject IS NULL""";
+            case SPECIALIST_CONSENTED_NO_JOBS -> """
+                    SELECT k.subject AS ref, 'no_jobs' AS occ, k.updated_at AS anchor FROM mkt_audience_consent k
+                    WHERE k.audience = 'PRO' AND k.channel = 'push' AND k.granted
+                      AND EXISTS (SELECT 1 FROM specialist s WHERE s.subject = k.subject AND s.active AND NOT s.restricted
+                                    AND NOT EXISTS (SELECT 1 FROM booking_request b WHERE b.specialist_id = s.id AND b.status = 'completed'))""";
+            case BUSINESS_USER_WITHOUT_SERVICES -> """
+                    SELECT k.subject AS ref, 'without_services' AS occ, k.updated_at AS anchor FROM mkt_audience_consent k
+                    WHERE k.audience = 'BUSINESS' AND k.channel = 'push' AND k.granted
+                      AND EXISTS (SELECT 1 FROM partner_member pm WHERE pm.subject = k.subject
+                                    AND NOT EXISTS (SELECT 1 FROM service_offer o WHERE o.partner_id = pm.partner_id AND o.active))""";
             case REGISTERED_NO_ORDER, BEAUTY_BOOKING_NOT_COMPLETED -> throw new IllegalStateException("No data for " + trigger.code());
         };
     }

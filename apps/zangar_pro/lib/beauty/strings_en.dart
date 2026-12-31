@@ -1,4 +1,5 @@
 const beautyProEn = <String, String>{
+  'promoDiscount': 'Salon discount {d} · code {c}',
   'inviteTitle': 'I have a salon code',
   'inviteHint': 'Enter the one-time code the salon gave you. Your phone number must match the one you sign in with.',
   'inviteCode': 'Invitation code',
@@ -163,6 +164,9 @@ const beautyProEn = <String, String>{
   'errorTitle': 'Could not load',
   'offlineTitle': 'No connection',
   'offlineBody': 'Check your internet connection and try again.',
+  'err_has_active_bookings': 'You have upcoming bookings. You cannot go unavailable until they are closed.',
+  'err_specialist_deactivated': 'The salon has turned off your specialist profile.',
+  'err_account_restricted': 'Access to this account is restricted.',
   'err_generic': 'Something went wrong. Please try again.',
   'err_offline': 'No connection to the server.',
   'err_stale_version': 'The appointment has changed. The data is refreshed.',

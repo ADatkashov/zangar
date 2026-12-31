@@ -82,7 +82,12 @@ public class AutomationService {
         VersionView version = repository.version(id, draft).orElseThrow();
         if (fourEyes && version.createdBy().equals(actor)) throw conflict("The author of a draft cannot publish it");
         AutomationDefinitions.query(version.definition(), now());
-        if (version.definition().action().campaignId() != null) push.requireAutomationCampaign(version.definition().action().campaignId());
+        var action = version.definition().action();
+        if (action.campaignId() != null) {
+            // Publishing validated the trigger, and an account trigger is the only kind with a push action.
+            var audience = AutomationTrigger.of(version.definition().trigger()).orElseThrow().subject().audience().orElseThrow();
+            push.requireAutomationCampaign(action.campaignId(), audience);
+        }
         repository.publish(id, draft, actor);
         return detail(id);
     }
@@ -126,11 +131,11 @@ public class AutomationService {
         Query q = AutomationDefinitions.query(definition, now());
         var counts = triggers.count(q, id);
         String action = AutomationDefinitions.actionType(q.trigger());
-        boolean consumer = q.trigger().subject() == AutomationTrigger.SubjectType.CONSUMER;
-        int min = consumer ? SegmentService.MIN_COHORT : 0;
+        boolean people = q.trigger().subject().audience().isPresent();
+        int min = people ? SegmentService.MIN_COHORT : 0;
         if (counts.matched() < min) return new Preview(null, null, null, true, min, action);
         return new Preview(counts.matched(), hide(counts.alreadyEnrolled(), counts.matched(), min),
-                consumer ? hide(counts.pushConsented(), counts.matched(), min) : null, false, min, action);
+                people ? hide(counts.pushConsented(), counts.matched(), min) : null, false, min, action);
     }
 
     /** Withheld when the part, or the rest of the matched group, describes fewer than {@code min} people. */

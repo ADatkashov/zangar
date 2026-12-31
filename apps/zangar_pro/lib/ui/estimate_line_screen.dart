@@ -6,6 +6,7 @@ import '../jobs/models.dart';
 import 'price_formatting.dart';
 import 'pro_kit.dart';
 import 'pro_unsaved_guard.dart';
+import 'estimate_unit.dart';
 import 'strings.dart';
 
 /// Result popped by [EstimateLineScreen] when the master deletes the position.
@@ -70,13 +71,6 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
       EstimateLine(kind: _kind, title: title, qty: qty!, unit: _unit, unitPriceTenge: price!, id: widget.initial?.id),
     );
   }
-
-  String _unitLabel(Strings s, String u) => switch (u) {
-    unitService => s['unit_service'],
-    unitMetre => s['unit_m'],
-    unitSet => s['unit_set'],
-    _ => s['unit_pcs'],
-  };
 
   Widget _totalBar(BuildContext context, Strings s) {
     final z = ZangarColors.of(context);
@@ -201,7 +195,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
       onSelected: (v) => setState(() => _unit = v),
       position: PopupMenuPosition.under,
       itemBuilder: (_) => [
-        for (final u in estimateUnits) PopupMenuItem(value: u, child: Text(_unitLabel(s, u))),
+        for (final u in estimateUnits) PopupMenuItem(value: u, child: Text(unitLabel(s, u))),
       ],
       child: ProFieldBox(
         height: _editing ? 43 : 45,
@@ -210,7 +204,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
           children: [
             Expanded(
               child: Text(
-                _unitLabel(s, unitValue),
+                unitLabel(s, unitValue),
                 style: TextStyle(fontSize: _editing ? 17 : 19, color: z.ink, height: 1.2),
               ),
             ),
@@ -275,7 +269,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
       SizedBox(height: _editing ? 12 : 26),
       ProFieldLabel(
         _editing
-            ? '${s['lineUnitCostOne']} ${_unitLabel(s, unitValue)}.'
+            ? '${s['lineUnitCostOne']} ${unitLabel(s, unitValue)}.'
             : s['lineUnitCost'],
         required: true,
         size: _editing ? 15.5 : 17,

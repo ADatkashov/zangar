@@ -41,6 +41,8 @@ again (`no_longer_applies`).
 | `specialist_not_activated` | active specialist without linked account | specialist created | once | task |
 | `registered_no_order` | **unavailable**: Identity owns registration | | | |
 | `beauty_booking_not_completed` | **unavailable**: separate service and database | | | |
+| `specialist_consented_no_jobs` | Pro push consent, specialist without a completed job | Pro consent last changed | once | push (Pro campaign) |
+| `business_user_without_services` | Business push consent, company without an active service | Business consent last changed | once | push (Business campaign) |
 
 Conditions are a whitelist (no SQL from input). Consumers: the segment fields `orders_completed`, `days_since_last_order`,
 `city`. Businesses: `active_services`, `active_specialists`, `completed_orders`. Specialists: `partner_active_services`,

@@ -113,8 +113,10 @@ public class ClientReviewService {
         return new ReviewPhotoUpload(ReviewPhotoRepository.view(photos.photo(id).orElseThrow()), target.url(), target.expiresAt().toString());
     }
 
-    /** Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent. */
-    @Transactional
+    /**
+     * Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent.
+     * Not transactional: copying the image must not hold a pooled connection; the one write is conditional on `requested`.
+     */
     public ReviewPhotoView confirmPhoto(String owner, UUID id) {
         var p = photos.ownPhoto(owner, id).orElseThrow(ClientReviewService::photoNotFound);
         if (!"uploaded".equals(p.status())) {

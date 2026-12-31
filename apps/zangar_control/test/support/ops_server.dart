@@ -53,6 +53,17 @@ class OpsServer {
       case 'GET /dashboard':
         return _dashboard;
     }
+    if (path == '/audiences') {
+      return empty ? const [] : [
+        {'audience': 'CLIENT', 'people': 120, 'consented': 40, 'withDevice': 30, 'minCohort': 10},
+        {'audience': 'PRO', 'people': 25, 'consented': null, 'withDevice': null, 'minCohort': 10},
+        {'audience': 'BUSINESS', 'people': null, 'consented': null, 'withDevice': null, 'minCohort': 10},
+      ];
+    }
+    if (path == '/segments') {
+      return empty ? const [] : [{'id': 'seg-pro', 'name': 'Pro segment', 'active': true, 'audience': 'PRO'}];
+    }
+    if (path == '/segments/seg-pro/estimate') return {'size': 15, 'pushReachable': null, 'minCohort': 10};
     if (path == '/budgets') return empty ? _report(const [], const []) : _report(_lines, [_lines[1]]);
     if (path == '/spend') return empty ? const [] : _spend;
     if (path == '/budgets/journal') return empty ? const [] : _journal;
@@ -68,6 +79,9 @@ class OpsServer {
       return {'automation': _automation, 'versions': _versions};
     }
     if (path == '/partner-leads/funnel') return _funnel;
+    if (path == '/partner-leads/retention') {
+      return {'unprocessedEnabled': true, 'unprocessedDays': 90, 'unprocessedAction': 'anonymise', 'dueNow': 1, 'anonymisedTotal': 2, 'deletedTotal': 0};
+    }
     if (path == '/partner-leads') return {'total': empty ? 0 : 2, 'items': empty ? const [] : [_lead, _lead2]};
     if (path.startsWith('/partner-leads/')) return _detail;
     if (path == '/market/competitors') return empty ? const [] : _competitors;

@@ -43,10 +43,14 @@ public class OrderPaymentQueries {
         boolean startable = order.blockedReason() == null && modes.direct()
                 && (payment == null || List.of("cancelled", "failed").contains(payment.status()));
         boolean canConfirm = authorised && !order.consumer().equals(actor) && !order.paid() && (open || startable);
-        Integer amount = payment != null && (open || order.paid()) ? Integer.valueOf(payment.amountTenge()) : order.amount();
+        boolean fromPayment = payment != null && (open || order.paid());
+        Integer amount = fromPayment ? Integer.valueOf(payment.amountTenge()) : order.amount();
+        int discount = fromPayment ? payment.discountTenge() : order.discount();
+        String promoCode = fromPayment ? payment.promoCode() : order.promoCode();
         var methods = settings.enabledMethods(order.partnerId()).stream().map(MethodOption::kind).toList();
         return new OrderPayment(modes.mode(), orderId, amount, order.blockedReason() == null, canConfirm, methods, payment,
                 withHistory ? returns.ofOrder(orderId) : List.of(),
-                withHistory && payment != null ? events.history(payment.id()) : List.of());
+                withHistory && payment != null ? events.history(payment.id()) : List.of(),
+                amount == null ? null : amount + discount, discount, promoCode);
     }
 }

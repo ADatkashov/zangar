@@ -41,6 +41,12 @@ abstract class IntegrationBase {
         }
     }
 
+    /** Promo codes are off until an operator turns them on; ZANGAR money is a second flag, off unless a test needs it. */
+    static void promoFlags(org.springframework.jdbc.core.simple.JdbcClient jdbc, boolean zangarFunding) {
+        jdbc.sql("UPDATE mkt_feature_flag SET enabled = true WHERE flag_key = 'marketing.promo_codes'").update();
+        jdbc.sql("UPDATE mkt_feature_flag SET enabled = :on WHERE flag_key = 'marketing.platform_funding'").param("on", zangarFunding).update();
+    }
+
     static void props(DynamicPropertyRegistry r) {
         r.add("DB_URL", IntegrationBase::dbUrl);
         // BookingApiTest.control() signs in as "ctl": the operator every flow test uses, with every permission (ADR-016).

@@ -123,6 +123,13 @@ public class ContentRepository {
                 .param("to", f.scheduledTo(), Types.DATE);
     }
 
+    /** Approved or scheduled items of these types, at most 500, by name. */
+    public List<ContentItem> approved(List<String> types) {
+        return jdbc.sql(SELECT_ITEM + " WHERE i.status IN ('approved', 'scheduled') "
+                        + "AND i.content_type = ANY (string_to_array(:types, ',')) ORDER BY v.name, i.id LIMIT 500")
+                .param("types", String.join(",", types)).query((rs, n) -> item(rs)).list();
+    }
+
     public ControlPage<ContentVersion> versions(UUID id, int limit, int offset) {
         long total = jdbc.sql("SELECT count(*) FROM mkt_content_version WHERE item_id = :id").param("id", id).query(Long.class).single();
         List<ContentVersion> items = jdbc.sql("""

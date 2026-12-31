@@ -248,6 +248,7 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
   /// Not signed in yet (cold start, expired session): the tap is kept and replayed once the cabinet is up, so sign-in returns to the
   /// original action. Repeated taps never stack screens: the stack is reset to the shell first, so Back lands on Home.
   void _openFromPush(PushMessage m) {
+    if (m.domain == marketingPushDomain) return; // offers and news: opening the app is the whole action
     if (widget.auth.phase != BizAuthPhase.signedIn) {
       _pendingPush = m;
       return;

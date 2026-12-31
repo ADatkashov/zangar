@@ -12,6 +12,12 @@ public record NotificationAudience(String app, String scopeSql, Object scopeValu
         return new NotificationAudience("business", "b.partner_id = :v", p, "e.actor_role <> 'business' AND e.action NOT IN ('photo_requested','photo_uploaded')");
     }
 
+    /** ADR 015: STAFF reads only the bookings of the linked specialist; a null specialist matches nothing. */
+    public static NotificationAudience partnerAssigned(UUID specialist) {
+        return new NotificationAudience("business", "b.specialist_id = :v", specialist == null ? new UUID(0, 0) : specialist,
+                partner(null).actorSql());
+    }
+
     public static NotificationAudience pro(UUID sp) {
         return new NotificationAudience("pro", "b.specialist_id = :v", sp, "e.actor_role <> 'pro' AND e.action IN ('assign','reschedule','cancel','estimate_approved','estimate_rejected',"
                 + "'completion_confirmed','review','dispute_opened','dispute_resolved','dispute_rejected')");

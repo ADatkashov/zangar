@@ -5,33 +5,11 @@ import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
 import '../net/control_timeouts.dart';
 part 'direct_finance_api.dart';
+part 'finance_payment.dart';
 
 /// Control finance (slots 061-066) over `/api/v1/control/finance`. Amounts are integer tenge. Payouts are ledger accruals, not
 /// bank transfers: the service stores no paid-out state. Refunds need an explicit reason and a client-generated UUID key (reuse
 /// the same key when retrying the same submit; a new key for a new decision).
-typedef FinancePayment = ({
-  String intentId,
-  String orderId,
-  String orderNumber,
-  String serviceTitle,
-  String partnerId,
-  String partnerName,
-  String status,
-  String provider,
-  int amountTenge,
-  int commissionTenge,
-  int refundedTenge,
-  String currency,
-  DateTime createdAt,
-  /// `direct` (the client pays the business; nothing passes through ZANGAR) or `online`. Stored per payment.
-  String mode,
-  String? method,
-  /// `business` or `specialist`: a person's statement, never a bank verification.
-  String? confirmedByRole,
-  DateTime? confirmedAt,
-  int openReturns,
-});
-
 typedef FinanceSummary = ({
   int payments,
   int capturedTenge,
@@ -182,28 +160,6 @@ abstract class FinanceApi implements DirectFinanceApi {
 
 String _day(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
-FinancePayment parseFinancePayment(Map<String, dynamic> j) => (
-  intentId: j['intentId'] as String,
-  orderId: j['orderId'] as String,
-  orderNumber: j['orderNumber'] as String,
-  serviceTitle: j['serviceTitle'] as String,
-  partnerId: j['partnerId'] as String,
-  partnerName: j['partnerName'] as String,
-  status: j['status'] as String,
-  provider: j['provider'] as String,
-  amountTenge: j['amountTenge'] as int,
-  commissionTenge: j['commissionTenge'] as int,
-  refundedTenge: j['refundedTenge'] as int,
-  currency: j['currency'] as String,
-  createdAt: DateTime.parse(j['createdAt'] as String),
-  // Older servers have no modes: everything they recorded went through the provider.
-  mode: (j['mode'] as String?) ?? 'online',
-  method: j['method'] as String?,
-  confirmedByRole: j['confirmedByRole'] as String?,
-  confirmedAt: _time(j['confirmedAt']),
-  openReturns: (j['openReturns'] as int?) ?? 0,
-);
 
 FinanceRefund parseFinanceRefund(Map<String, dynamic> j) => (
   eventId: j['eventId'] as String,

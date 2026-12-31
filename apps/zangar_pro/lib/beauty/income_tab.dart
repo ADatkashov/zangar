@@ -61,7 +61,7 @@ class BeautyIncomeTab extends StatelessWidget {
             key: Key('operation-${v.id}'),
             icon: Icons.receipt_long_outlined,
             title: v.fullTitle,
-            subtitle: '${price(s, false, v.price)} · ${formatDayLong(s.lang, v.start)}',
+            subtitle: '${price(s, false, v.payable)} · ${formatDayLong(s.lang, v.start)}',
             onTap: () => openVisit(context, beauty, v.id),
           ),
         const SizedBox(height: 4),

@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.zangar.homeservices.marketing.application.PromoModels.PromoInput;
 import com.zangar.homeservices.marketing.application.PromoModels.PromoView;
 import com.zangar.homeservices.marketing.application.PromoModels.RedemptionView;
+import com.zangar.homeservices.marketing.domain.MarketingFeatures;
 import com.zangar.homeservices.marketing.domain.PromoDefinitionRules;
 import com.zangar.homeservices.marketing.domain.PromoEligibility;
 import com.zangar.homeservices.marketing.infrastructure.PromoCodeRepository;
@@ -20,15 +21,21 @@ import com.zangar.homeservices.marketing.infrastructure.PromoCodeRepository;
 public class PromoCodeService {
     private final PromoCodeRepository repository;
 
-    PromoCodeService(PromoCodeRepository repository) {
+    private final MarketingFlags flags;
+
+    PromoCodeService(PromoCodeRepository repository, MarketingFlags flags) {
         this.repository = repository;
+        this.flags = flags;
     }
 
     @Transactional
     public PromoView create(String actor, PromoInput in) {
         String code = PromoEligibility.normalizeCode(in.code());
-        String funding = in.funding() == null ? (in.partnerId() == null ? "platform" : "partner") : in.funding();
+        String funding = PromoDefinitionRules.fundingCode(in.funding(), in.partnerId() != null);
         int share = PromoDefinitionRules.platformShareBps(funding, in.platformShareBps());
+        if (share > 0 && !flags.enabled(MarketingFeatures.PLATFORM_FUNDING)) {
+            throw PromoDefinitionRules.unprocessable("promo_funding_disabled", "Only discounts funded by the business are available");
+        }
         PromoDefinitionRules.requirePeriod(in.startsAt(), in.endsAt());
         UUID id = UUID.randomUUID();
         try {
