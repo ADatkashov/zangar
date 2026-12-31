@@ -291,7 +291,9 @@ void _registerV31Captures() {
   shot('bz102', (a) => ServiceStatsScreen(api: a, offer: a.items.first, categoryName: 'Сантехника'));
   shot('bz103', (a) => ServiceCategoriesScreen(api: a));
   shot('bz104', (a) => ServiceCategoriesScreen(api: a), then: (t) => _tapKey(t, 'category-c1'));
-  shot('bz105', (a) => ServicePhotosScreen(api: a, serviceId: 's1'));
+  shot('bz105', (a) => ServicePhotosScreen(api: a, serviceId: 's1'), then: (t) async {
+    await t.tap(find.byTooltip('Удалить').first);
+  });
   shot('bz107', (a) => ServiceWizardScreen(api: a), api: () => _v31Services()..companyCity = null, then: (t) async {
     await wizard(t, 3);
     await _tapKey(t, 'svc-city');

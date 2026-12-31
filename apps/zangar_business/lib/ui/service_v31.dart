@@ -8,8 +8,9 @@ import 'v31_work_theme.dart';
 
 /// The V3.1 frame of the pushed service screens: back bar, scrolling body, optional pinned actions.
 class ServicePage extends StatelessWidget {
-  const ServicePage({super.key, required this.title, required this.builder, this.bottom, this.actions});
+  const ServicePage({super.key, required this.title, required this.builder, this.bottom, this.actions, this.titleKey});
   final String title;
+  final Key? titleKey;
   final WidgetBuilder builder;
   final WidgetBuilder? bottom;
   final List<ZV31IconButton> Function(BuildContext)? actions;
@@ -20,11 +21,14 @@ class ServicePage extends StatelessWidget {
       builder: (context) => Scaffold(
         body: Column(
           children: [
-            ZV31AppBar.back(
-              title: title,
-              backLabel: Strings.of(context)['back'],
-              onBack: () => Navigator.maybePop(context),
-              actions: actions?.call(context) ?? const [],
+            KeyedSubtree(
+              key: titleKey,
+              child: ZV31AppBar.back(
+                title: title,
+                backLabel: Strings.of(context)['back'],
+                onBack: () => Navigator.maybePop(context),
+                actions: actions?.call(context) ?? const [],
+              ),
             ),
             Expanded(child: Builder(builder: builder)),
             if (bottom != null)

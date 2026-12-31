@@ -91,6 +91,7 @@ const serviceLifecycleRu = <String, String>{
   'svcToArchive': 'В архив',
   'svcStatsOpenRow': 'Открыть статистику',
   'svcToArchiveHint': 'История и отзывы сохранятся',
+  'svcCategoriesTitle': 'Категории',
 };
 
 const serviceLifecycleKk = <String, String>{
@@ -186,6 +187,7 @@ const serviceLifecycleKk = <String, String>{
   'svcToArchive': 'Мұрағатқа',
   'svcStatsOpenRow': 'Статистиканы ашу',
   'svcToArchiveHint': 'Тарих пен пікірлер сақталады',
+  'svcCategoriesTitle': 'Санаттар',
 };
 
 const serviceLifecycleEn = <String, String>{
@@ -281,4 +283,5 @@ const serviceLifecycleEn = <String, String>{
   'svcToArchive': 'To archive',
   'svcStatsOpenRow': 'Open statistics',
   'svcToArchiveHint': 'History and reviews are kept',
+  'svcCategoriesTitle': 'Categories',
 };

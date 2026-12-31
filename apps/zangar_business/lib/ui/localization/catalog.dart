@@ -95,7 +95,7 @@ const catalogRu = <String, String>{
   'svcInCategory': 'Услуги в категории',
   'svcInactiveShort': 'Неактивна',
   'svcCategories': 'Категории услуг',
-  'svcCategorySearch': 'Поиск категории',
+  'svcCategorySearch': 'Найти категорию',
   'svcNoCategoryGroup': 'Без категории',
   'svcCategoriesEmptyTitle': 'Категорий пока нет',
   'svcCategoriesEmptyBody': 'Категории каталога появятся здесь.',

@@ -293,7 +293,7 @@ void main() {
     await t.tap(find.byKey(const Key('category-c1')));
     await t.pumpAndSettle();
 
-    expect(t.widget<Text>(find.byKey(const Key('category-title'))).data, 'Электрика');
+    expect(find.descendant(of: find.byKey(const Key('category-title')), matching: find.text('Электрика')), findsOneWidget); // BZ-V3-104: the bar title
     expect(find.byKey(const Key('category-service-o1')), findsOneWidget);
     expect(find.byKey(const Key('category-service-o2')), findsOneWidget);
 
