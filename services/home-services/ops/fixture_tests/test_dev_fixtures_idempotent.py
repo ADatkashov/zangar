@@ -13,6 +13,7 @@ class FakeApi:
     def __init__(self):
         self.partner = None
         self.specialists, self.offers, self.orders, self.disputes = [], [], [], []
+        self.estimates = []
         self.writes = []
 
     def call(self, method, path, token, data=None, *, statuses=(200,), key=None):
@@ -51,6 +52,14 @@ class FakeApi:
             o = self._order(parts[2])
             o["status"] = "confirmed" if parts[-1] == "confirm" else "assigned"
             return 200, {"status": o["status"]}
+        if parts[0] == "booking-requests" and len(parts) > 2 and parts[2] == "estimates":
+            if m == "GET":
+                return 200, [e for e in self.estimates if e["bookingId"] == parts[1]]
+            self.estimates[int(parts[3][3:])]["status"] = "approved"
+            return 200, self.estimates[int(parts[3][3:])]
+        if m == "POST" and parts[0] == "pro" and parts[-1] == "estimates":
+            self.estimates.append({"id": f"est{len(self.estimates)}", "bookingId": parts[2], "kind": d["kind"], "status": "proposed"})
+            return 201, self.estimates[-1]
         if m == "POST" and parts[0] == "pro":
             o = self._order(parts[2])
             o["status"] = {"accept": "accepted", "depart": "en_route", "arrive": "arrived", "start": "in_progress", "complete": "completed"}[parts[-1]]
@@ -74,6 +83,7 @@ class Idempotent(unittest.TestCase):
         api = FakeApi()
         sp1, jobs1 = run(api)
         self.assertEqual([o["status"] for o in api.orders], ["pending", "assigned", "completed"])
+        self.assertEqual([(e["kind"], e["status"]) for e in api.estimates], [("estimate", "approved")])
         self.assertEqual(len(api.disputes), 1)
         api.writes.clear()
         sp2, jobs2 = run(api)

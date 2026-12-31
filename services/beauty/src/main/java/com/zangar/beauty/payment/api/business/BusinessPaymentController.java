@@ -5,6 +5,7 @@ import com.zangar.beauty.payment.application.PartnerPaymentService;
 import com.zangar.beauty.payment.domain.PaymentView;
 import com.zangar.beauty.security.TenantAccess;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -32,6 +33,8 @@ public class BusinessPaymentController {
 
     public record ConfirmWrite(@NotNull @Min(0) Integer amountTenge, String method) {}
 
+    public record FinalPriceWrite(@NotNull @Min(0) @Max(100_000_000) Integer amountTenge) {}
+
     public record RejectWrite(@NotBlank @Size(max = 300) String reason) {}
 
     @GetMapping("/api/v1/partner/appointments/{id}/payment")
@@ -44,6 +47,12 @@ public class BusinessPaymentController {
     @PreAuthorize("hasAuthority('ROLE_business')")
     PaymentView confirm(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ConfirmWrite body) {
         return payments.confirm(tenants.partnerOf(jwt).id(), jwt.getSubject(), id, body.amountTenge(), body.method());
+    }
+
+    @PostMapping("/api/v1/partner/appointments/{id}/final-price")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    PaymentView finalPrice(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody FinalPriceWrite body) {
+        return payments.proposeFinalPrice(tenants.partnerOf(jwt).id(), jwt.getSubject(), id, body.amountTenge());
     }
 
     @PostMapping("/api/v1/partner/appointments/{id}/payment/reject")

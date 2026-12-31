@@ -18,6 +18,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -82,6 +83,12 @@ class PhotoApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.length()").value(1));
         mvc.perform(get("/api/v1/control/booking-requests/" + j.id() + "/events").with(BookingApiTest.control()))
                 .andExpect(jsonPath("$[?(@.action=='photo_requested')]").isNotEmpty()).andExpect(jsonPath("$[?(@.action=='photo_uploaded')]").isNotEmpty());
+        // a wrong photo can be removed while the job is open, and only once
+        String one = "/api/v1/pro/jobs/" + j.id() + "/photos/" + pid;
+        mvc.perform(delete(one).with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isNoContent());
+        mvc.perform(delete(one).with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("photo_not_found"));
+        mvc.perform(get("/api/v1/booking-requests/" + j.id() + "/photos").with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test void problemPhotosAreClosedToRestrictedAndDeactivatedSpecialists() throws Exception {

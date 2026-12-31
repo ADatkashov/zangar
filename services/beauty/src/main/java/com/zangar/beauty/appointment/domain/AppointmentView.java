@@ -44,8 +44,12 @@ public record AppointmentView(
         /** The salon promo code on this visit, if any, and what it takes off {@code priceFromTenge}. */
         String promoCode,
         int discountTenge,
-        /** What is due to the salon: {@code priceFromTenge} less the discount. */
-        int payableTenge) {
+        /** What is due to the salon: the last accepted final amount, else {@code priceFromTenge}, less the discount. */
+        int payableTenge,
+        /** The salon's final amount for a "from" price and the client's answer to it; null until proposed. */
+        Integer finalPriceTenge,
+        String finalPriceStatus,
+        Integer agreedPriceTenge) {
 
     public AppointmentView withItems(List<AppointmentItem> added) {
         return new AppointmentView(id, appointmentNumber, status, serviceId, serviceTitle, partnerId, partnerName, city,
@@ -53,7 +57,7 @@ public record AppointmentView(
                 slotStart, slotEnd, version, createdAt, updatedAt, completionConfirmedAt, consumerCancelReason,
                 addressText, latitude, longitude, paymentStatus, paymentMethod, reviewed, added,
                 clientName, clientPhoneMasked, clientContactSource, source,
-                promoCode, discountTenge, payableTenge);
+                promoCode, discountTenge, payableTenge, finalPriceTenge, finalPriceStatus, agreedPriceTenge);
     }
 
     public AppointmentView withoutClientContact() {
@@ -62,6 +66,6 @@ public record AppointmentView(
                 slotStart, slotEnd, version, createdAt, updatedAt, completionConfirmedAt, consumerCancelReason,
                 addressText, latitude, longitude, paymentStatus, paymentMethod, reviewed, items,
                 null, null, null, source,
-                promoCode, discountTenge, payableTenge);
+                promoCode, discountTenge, payableTenge, finalPriceTenge, finalPriceStatus, agreedPriceTenge);
     }
 }

@@ -53,6 +53,16 @@ on:
         required: false
         type: string
         default: ""
+      platform_core_free:
+        description: "dev only: plan the FREE Render service for platform-core (uses shared free instance hours). Off = an existing one is left as it is."
+        required: false
+        type: boolean
+        default: false
+      platform_core_image_tag:
+        description: "dev only: initial image tag of platform-core, sha-<commit> from Platform Core Image (required when creating it)"
+        required: false
+        type: string
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -123,24 +133,33 @@ jobs:
           BEAUTY_TAG: ${{ inputs.beauty_image_tag }}
           FLAGS_FREE: ${{ inputs.environment == 'dev' && inputs.feature_flags_free }}
           FLAGS_TAG: ${{ inputs.feature_flags_image_tag }}
+          CORE_FREE: ${{ inputs.environment == 'dev' && inputs.platform_core_free }}
+          CORE_TAG: ${{ inputs.platform_core_image_tag }}
           HS_CRED: ${{ startsWith(vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID, 'rgc-') && (vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID) || '' }}
           HS_CRED_INVALID: ${{ (vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID || '') != '' && !startsWith(vars.HOME_SERVICES_REGISTRY_CREDENTIAL_ID || vars.IDENTITY_REGISTRY_CREDENTIAL_ID, 'rgc-') }}
         run: |
           . "$GITHUB_WORKSPACE/.github/dev.env"
           if [ "${{ inputs.environment }}" = dev ]; then
-            if [ "$HS_FREE" = true ] || [ "$BEAUTY_FREE" = true ] || [ "$FLAGS_FREE" = true ]; then
+            if [ "$HS_FREE" = true ] || [ "$BEAUTY_FREE" = true ] || [ "$FLAGS_FREE" = true ] || [ "$CORE_FREE" = true ]; then
               if [ "$HS_CRED_INVALID" = true ] || { [ -n "$HS_CRED" ] && [[ ! "$HS_CRED" =~ ^rgc-[[:alnum:]]+$ ]]; }; then
                 echo "::error::HOME_SERVICES_REGISTRY_CREDENTIAL_ID (or its Identity fallback) must be a Render registry credential ID"
                 exit 1
               fi
               [ -z "$HS_CRED" ] || export TF_VAR_registry_credential_id="$HS_CRED"
-              echo "FREE Render service plan (applyable). Home Services: $HS_FREE, Beauty: $BEAUTY_FREE, Feature Flags: $FLAGS_FREE. Registry credential: ${HS_CRED:+configured}" >> "$GITHUB_STEP_SUMMARY"
+              echo "FREE Render service plan (applyable). Home Services: $HS_FREE, Beauty: $BEAUTY_FREE, Feature Flags: $FLAGS_FREE, platform-core: $CORE_FREE. Registry credential: ${HS_CRED:+configured}" >> "$GITHUB_STEP_SUMMARY"
             fi
             export TF_VAR_oidc_issuer="$IDENTITY_ISSUER"
             # Services already in the state stay in the plan whatever the inputs say: an input that is off never proposes a destroy.
             state=$(terraform state list)
             TF_VAR_deployed_backends=$(python3 "$GITHUB_WORKSPACE/infrastructure/scripts/terraform_dev_scope.py" backends <<< "$state")
             export TF_VAR_deployed_backends
+          fi
+          # A service already in the state stays in the plan whatever the inputs say: otherwise a plain run proposes to destroy it.
+          if [ "${{ inputs.environment }}" = identity-dev ] && [ -z "$V_DEPLOY" ]; then
+            state=$(terraform state list)
+            if grep -q '^module\.render\[0\]\.' <<< "$state"; then
+              V_DEPLOY=true; V_PLAN=${V_PLAN:-free}; V_IMAGE=${V_IMAGE:-ghcr.io/adatkashov/zangar-identity}; V_HOST=${V_HOST:-$IDENTITY_ORIGIN}
+            fi
           fi
           if [ "$CREATE_FREE" = true ] && [ "$WHAT_IF" != true ]; then
             [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_.-]{1,128}$ ]]
@@ -178,6 +197,7 @@ jobs:
           HS_FREE: ${{ inputs.home_services_free }}
           BEAUTY_FREE: ${{ inputs.beauty_free }}
           FLAGS_FREE: ${{ inputs.feature_flags_free }}
+          CORE_FREE: ${{ inputs.platform_core_free }}
         run: |
           terraform show -json tfplan > /tmp/plan-scope.json
           rc=0; result=$(python3 "$GITHUB_WORKSPACE/infrastructure/scripts/terraform_dev_scope.py" guard /tmp/plan-scope.json) || rc=$?

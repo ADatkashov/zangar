@@ -2214,6 +2214,86 @@
     "client"
    ],
    "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "State",
+   "category": "Feedback",
+   "figmaNodeId": "127:102059",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31State",
+     "file": "packages/zangar_design/lib/src/v31_states.dart"
+    },
+    {
+     "symbol": "ZV31Skeleton",
+     "file": "packages/zangar_design/lib/src/v31_states.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "business",
+    "pro",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "StageBar",
+   "category": "Data display",
+   "figmaNodeId": "127:100346",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31StageBar",
+     "file": "packages/zangar_design/lib/src/v31_states.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "business",
+    "pro",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "Dialog",
+   "category": "Overlays",
+   "figmaNodeId": "127:100489",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31Dialog",
+     "file": "packages/zangar_design/lib/src/v31_states.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "business",
+    "pro",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "SheetHeader",
+   "category": "Overlays",
+   "figmaNodeId": "127:102047",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31SheetHeader",
+     "file": "packages/zangar_design/lib/src/v31_states.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "business",
+    "pro",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
   }
  ]
 }

@@ -26,8 +26,8 @@ real-device or full cross-app acceptance has been done by this agent. Launch blo
 | ID | Priority | Defect |
 |---|---|---|
 | H-04 | P1 | Fixed: approved extra work is added to a fixed price (`shared/OrderAmount`) |
-| H-05 | P1 | A non-fixed order completed without an estimate can never be paid (owner decision) |
-| H-06 | P1 | The client can approve a revised price it has not seen: `revision` is optional and the app does not send it |
+| H-05 | P1 | Fixed: a non-fixed order is completed only with an approved estimate (`estimate_required`, owner decision 2026-12-31); DEV proof pending |
+| H-06 | P1 | Fixed: a revised price is decided only with the revision the client saw |
 | QA-0021 | P1 | Database connection held during object storage calls |
 | H-08 | P2 | Fixed: team revenue counts confirmed direct payments; service revenue uses the agreed amount |
 | H-09 | P2 | Estimate revisions overwrite the earlier price and its lines |

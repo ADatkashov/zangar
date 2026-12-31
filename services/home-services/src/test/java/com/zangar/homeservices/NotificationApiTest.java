@@ -112,8 +112,9 @@ class NotificationApiTest extends IntegrationBase {
         mvc.perform(post("/api/v1/booking-requests/" + j.id() + "/confirm-completion").with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isOk());
         mvc.perform(get("/api/v1/partner/notifications").with(BookingApiTest.as(j.business(), "business")))
                 .andExpect(jsonPath("$.items[?(@.bookingId=='" + j.id() + "' && @.action=='completion_confirmed')]").isNotEmpty());
-        mvc.perform(get("/api/v1/pro/notifications").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(jsonPath("$.unread").value(1))
-                .andExpect(jsonPath("$.items[0].action").value("completion_confirmed"));
+        mvc.perform(get("/api/v1/pro/notifications").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(jsonPath("$.unread").value(2))
+                .andExpect(jsonPath("$.items[0].action").value("completion_confirmed"))
+                .andExpect(jsonPath("$.items[1].action").value("estimate_approved"));
     }
 
     @Test void workingRoleFeedsRequireTheirRoleAndALinkedAccount() throws Exception {

@@ -8,6 +8,7 @@ import 'package:zangar_control/settings/platform_settings_api.dart';
 import 'package:zangar_control/ui/settings/integrations_screen.dart';
 import 'package:zangar_control/ui/settings/maintenance_screen.dart';
 import 'package:zangar_control/ui/settings/notification_settings_screen.dart';
+import 'package:zangar_control/ui/settings/order_policy_screen.dart';
 import 'package:zangar_control/ui/settings/platform_settings_card.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -44,6 +45,17 @@ class _Api implements PlatformSettingsApi {
       {'key': 'push', 'status': 'connected', 'provider': 'fcm', 'todayCount': null, 'lastActivityAt': null, 'note': null},
     ],
   };
+
+  Map<String, dynamic> policy = {'decisionWindowMinutes': 60, 'minLeadMinutes': 120, 'version': 3, 'updatedAt': '2026-12-20T10:00:00Z', 'journal': <dynamic>[]};
+
+  @override
+  Future<Map<String, dynamic>> orderPolicy() async => policy;
+
+  @override
+  Future<Map<String, dynamic>> setOrderPolicy({required int decisionWindowMinutes, required int minLeadMinutes, required int version}) async {
+    calls.add('policy:$decisionWindowMinutes:$minLeadMinutes:$version');
+    return policy = {...policy, 'decisionWindowMinutes': decisionWindowMinutes, 'minLeadMinutes': minLeadMinutes, 'version': version + 1};
+  }
 
   @override
   Future<Map<String, dynamic>> maintenance() async => state;
@@ -94,7 +106,7 @@ Future<void> _open(WidgetTester t, Widget home, {ControlAccess? access}) async {
 
 void main() {
   testWidgets('profile card: every entry opens its settings screen', (t) async {
-    final screens = {'notifications': NotificationSettingsScreen, 'integrations': IntegrationsScreen, 'maintenance': MaintenanceScreen};
+    final screens = {'notifications': NotificationSettingsScreen, 'orderPolicy': OrderPolicyScreen, 'integrations': IntegrationsScreen, 'maintenance': MaintenanceScreen};
     for (final MapEntry(key: entry, value: screen) in screens.entries) {
       await _open(t, Scaffold(body: PlatformSettingsCard(api: _Api())));
       await t.tap(find.byKey(Key('set-open-$entry')));
@@ -102,6 +114,33 @@ void main() {
       expect(find.byType(screen), findsOneWidget, reason: entry);
       await t.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('order rules: values out of range are refused, a change carries the version read', (t) async {
+    final api = _Api();
+    final admin = ControlAccess(admin: FakeAdmin(perms: {Perm.ordersRead, Perm.adminsManage}));
+    await admin.load();
+    await _open(t, OrderPolicyScreen(api: api), access: admin);
+    FilledButton save() => t.widget<FilledButton>(find.byKey(const Key('op-save')));
+    expect(save().onPressed, isNull);
+    await t.enterText(find.byKey(const Key('op-window')), '5');
+    await t.pump();
+    expect(save().onPressed, isNull);
+    expect(find.text('Allowed 15–240'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('op-window')), '90');
+    await t.pump();
+    await t.tap(find.byKey(const Key('op-save')));
+    await t.pumpAndSettle();
+    expect(api.calls, ['policy:90:120:3']);
+    expect(save().onPressed, isNull);
+  });
+
+  testWidgets('order rules: read only without ADMINS_MANAGE', (t) async {
+    final reader = ControlAccess(admin: FakeAdmin(perms: {Perm.ordersRead}));
+    await reader.load();
+    await _open(t, OrderPolicyScreen(api: _Api()), access: reader);
+    expect(find.byKey(const Key('op-save')), findsNothing);
+    expect(t.widget<TextField>(find.byKey(const Key('op-window'))).enabled, isFalse);
   });
 
   testWidgets('notifications: server data, filters and pager go to the API; no toggles', (t) async {

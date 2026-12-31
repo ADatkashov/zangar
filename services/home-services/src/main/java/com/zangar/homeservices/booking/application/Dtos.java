@@ -71,7 +71,8 @@ public final class Dtos {
                                      String customerName, int slotMinutes) {}
 
     /** One partner-visible history entry of a booking: the action and who acted (role only, never a subject). */
-    public record PartnerEventView(String action, String fromStatus, String toStatus, String actorRole, String at, String reason) {}
+    public record PartnerEventView(String action, String fromStatus, String toStatus, String actorRole, String at, String reason,
+                                   String requestedSlot, String problemReason) {}
 
     public record Reschedule(@NotNull OffsetDateTime slot) {}
 
@@ -103,7 +104,7 @@ public final class Dtos {
                              String note, int version, String orderNumber, boolean urgent, boolean materialsNeeded,
                              int problemPhotoCount, Double latitude, Double longitude, String cancelReasonCategory,
                              String customerName, String slotEnd, String startedAt, String acceptedAt, String enRouteAt,
-                             String arrivedAt) {}
+                             String arrivedAt, Long agreedAmountTenge, Long paidTenge, String paidAt) {}
 
     /**
      * A platform-mediated call session (B2). {@code mode} is the provider's honesty label: {@code mock} on

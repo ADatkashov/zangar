@@ -11,12 +11,16 @@ import com.zangar.homeservices.specialists.application.SpecialistDirectory;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
+import com.zangar.homeservices.web.ApiException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class BookingCallService {
+    private static final Set<String> CLOSED_TO_CALLS = Set.of("completed", "declined", "cancelled");
     private final BookingAccess access;
     private final PartnerAccess partners;
     private final BookingRepository repo;
@@ -42,6 +46,7 @@ public class BookingCallService {
     @Transactional
     public CallSessionView requestCall(String subject, UUID id) {
         PartnerBookingView view = access.writableBooking(subject, id);
+        requireLive(view.status());
         return openCallSession(partners.linkedPartner(subject), id, subject, view.customerName());
     }
 
@@ -50,8 +55,16 @@ public class BookingCallService {
     public CallSessionView requestProCall(String subject, UUID id) {
         UUID specialistId = specialistAccess.specialist(subject);
         ProJobView view = repo.proJob(specialistId, id).orElseThrow(BookingAccess::notFound);
+        requireLive(view.status());
         UUID partner = specialists.partnerOf(specialistId);
         return openCallSession(partner, id, subject, view.customerName());
+    }
+
+    /** A finished or cancelled order gives no new connection to the customer. */
+    private static void requireLive(String status) {
+        if (CLOSED_TO_CALLS.contains(status)) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "The order is closed; a call is no longer available");
+        }
     }
 
     private CallSessionView openCallSession(UUID partner, UUID id, String initiatedBy, String customerName) {

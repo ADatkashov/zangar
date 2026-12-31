@@ -1855,7 +1855,7 @@ paths:
       responses:
         '200': {description: "Rescheduled", content: {application/json: {schema: {$ref: '#/components/schemas/BookingRequest'}}}}
         '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
-        '409': {description: "invalid_state | slot_taken | specialist_busy | no_specialist_available"}
+        '409': {description: "invalid_state | slot_taken | specialist_busy | no_specialist_available | specialist_unavailable (the assigned specialist is restricted or deactivated)"}
         '422': {description: "invalid_slot"}
   /api/v1/booking-requests/{id}/events:
     get:
@@ -1890,7 +1890,7 @@ paths:
         '400': {description: "validation (reason missing or longer than 240 characters)"}
         '403': {description: "not_a_partner | insufficient_role"}
         '404': {description: "booking_not_found (also for another tenant's request)"}
-        '409': {description: "invalid_state | estimate_pending"}
+        '409': {description: "invalid_state | estimate_pending | estimate_required (no fixed price and no approved estimate)"}
   /api/v1/partner/booking-requests/{id}/reschedule:
     post:
       operationId: partnerRescheduleBookingRequest
@@ -1902,7 +1902,7 @@ paths:
       responses:
         '200': {description: "Rescheduled", content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
         '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
-        '409': {description: "invalid_state | slot_taken | specialist_busy | no_specialist_available"}
+        '409': {description: "invalid_state | slot_taken | specialist_busy | no_specialist_available | specialist_unavailable (the assigned specialist is restricted or deactivated)"}
         '422': {description: "invalid_slot"}
   /api/v1/partner/booking-requests/{id}/call:
     post:
@@ -1913,6 +1913,7 @@ paths:
         '200': {description: Call session (an existing still-valid session for this booking is reused), content: {application/json: {schema: {$ref: '#/components/schemas/CallSession'}}}}
         '403': {description: not_a_partner}
         '404': {description: "booking_not_found (also for another tenant's request)"}
+        '409': {description: "invalid_state (the order is completed or cancelled)"}
   /api/v1/partner/booking-requests/{id}/cancel:
     post:
       operationId: partnerCancelBookingRequest
@@ -2040,7 +2041,7 @@ paths:
         '200': {description: "in_progress -> completed", content: {application/json: {schema: {$ref: '#/components/schemas/ProJob'}}}}
         '403': {description: "not_a_specialist"}
         '404': {description: "booking_not_found (also for another specialist's job)"}
-        '409': {description: "invalid_state | estimate_pending (the customer has not decided on a proposed price)"}
+        '409': {description: "invalid_state | estimate_pending (the customer has not decided on a proposed price) | estimate_required (no fixed price and no approved estimate)"}
   /api/v1/pro/jobs/{id}/call:
     post:
       operationId: proRequestCall
@@ -2050,6 +2051,7 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/CallSession'}}}}
         '403': {description: "not_a_specialist"}
         '404': {description: "booking_not_found (also for another specialist's job)"}
+        '409': {description: "invalid_state (the order is completed or cancelled)"}
   /api/v1/control/partners/{id}/specialists:
     get:
       operationId: controlListPartnerSpecialists
@@ -2923,7 +2925,7 @@ paths:
         '200': {description: Rescheduled or idempotent replay, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
         '400': {description: invalid_idempotency_key}
         '404': {description: booking_not_found}
-        '409': {description: invalid_state | slot_taken | idempotency_conflict}
+        '409': {description: invalid_state | slot_taken | specialist_unavailable | idempotency_conflict}
         '422': {description: invalid_reason | slot unavailable}
   /api/v1/control/booking-requests/{id}/communications:
     get:
@@ -2996,7 +2998,7 @@ paths:
       parameters:
         - {$ref: '#/components/parameters/Id'}
         - {$ref: '#/components/parameters/EstimateId'}
-        - {name: revision, in: query, required: false, schema: {type: integer, minimum: 1}, description: 'The estimate revision the customer saw; 409 estimate_revised when the price changed since'}
+        - {name: revision, in: query, required: false, schema: {type: integer, minimum: 1}, description: 'The estimate revision the customer saw; 409 estimate_revised when the price changed since. Omitted means revision 1, so a revised price cannot be decided without it'}
       responses:
         '200': {description: "approved", content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
         '404': {description: "booking_not_found | estimate_not_found"}
@@ -3007,7 +3009,7 @@ paths:
       parameters:
         - {$ref: '#/components/parameters/Id'}
         - {$ref: '#/components/parameters/EstimateId'}
-        - {name: revision, in: query, required: false, schema: {type: integer, minimum: 1}, description: 'The estimate revision the customer saw; 409 estimate_revised when the price changed since'}
+        - {name: revision, in: query, required: false, schema: {type: integer, minimum: 1}, description: 'The estimate revision the customer saw; 409 estimate_revised when the price changed since. Omitted means revision 1, so a revised price cannot be decided without it'}
       responses:
         '200': {description: "rejected", content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
         '404': {description: "booking_not_found | estimate_not_found"}
@@ -3157,6 +3159,16 @@ paths:
         '404': {description: "booking_not_found (also for another specialist's job)"}
         '409': {description: "invalid_state | photo_limit"}
         '503': {description: "storage_not_configured"}
+  /api/v1/pro/jobs/{id}/photos/{photoId}:
+    delete:
+      operationId: proDeletePhoto
+      summary: Removes the specialist's own work photo while the job still takes photos (arrived, in_progress)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '204': {description: removed}
+        '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
+        '404': {description: "booking_not_found | photo_not_found"}
+        '409': {description: invalid_state}
   /api/v1/pro/jobs/{id}/photos/{photoId}/confirm:
     post:
       operationId: confirmPhoto
@@ -4452,9 +4464,9 @@ paths:
   /api/v1/pro/schedule:
     get:
       operationId: getProSchedule
-      summary: The employing partner's working schedule (read-only for the specialist; an empty list means every day within each offer's hours)
+      summary: The employing partner's working schedule (read-only for the specialist; an empty list means every day within each offer's hours) and the specialist's own weekly hours
       responses:
-        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/Schedule'}}}}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ProSchedule'}}}}
         '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
   /api/v1/pro/disputes:
     get:
@@ -8716,6 +8728,8 @@ components:
         actorRole: {type: string, enum: [consumer, business, pro, control, system]}
         at: {type: string, format: date-time}
         reason: {type: [string, 'null'], enum: [client_request, master_busy, materials_needed, other, null], description: "Structured reason of a business reschedule; null for other events"}
+        requestedSlot: {type: [string, 'null'], description: "The time the specialist asked for (reschedule_requested); null for other events"}
+        problemReason: {type: [string, 'null'], description: "Reason code of the specialist's problem report (problem_reported); null for other events"}
     ServiceStats:
       type: object
       required: [serviceId, ordersTotal, completedOrders, activeOrders, cancelledOrders, declinedOrders]
@@ -8904,11 +8918,20 @@ components:
       type: object
       required: [days]
       properties: {days: {type: array, maxItems: 7, items: {$ref: '#/components/schemas/ScheduleDay'}}}
+    ProSchedule:
+      type: object
+      required: [days, ownDays]
+      properties:
+        days: {type: array, description: "The company's working days", items: {$ref: '#/components/schemas/ScheduleDay'}}
+        ownDays: {type: array, description: "The specialist's own weekly hours set by the company; empty: no personal limit", items: {$ref: '#/components/schemas/ScheduleDay'}}
     ProJob:
       type: object
       description: A job as the specialist sees it. No consumer identity.
       required: [id, status, serviceTitle, slot, street, apartment, version]
       properties:
+        agreedAmountTenge: {type: [integer, 'null'], description: "Price the customer agreed to before discounts: approved estimate and extras, or a fixed listed price; null while none is agreed"}
+        paidTenge: {type: [integer, 'null'], description: "Confirmed payments of the order minus refunds; null while nothing is confirmed"}
+        paidAt: {type: [string, 'null'], format: date-time, description: "When the latest payment was confirmed; null while nothing is confirmed"}
         id: {type: string, format: uuid}
         status: {type: string, description: "A Status, or `declined` in the response of the decline action"}
         serviceTitle: {type: string}

@@ -62,6 +62,9 @@ public final class SpecialistDtos {
     /** An empty list means no schedule: every day within each offer's own hours. */
     public record Schedule(@NotNull @Size(max = 7) List<@jakarta.validation.Valid ScheduleDay> days) {}
 
+    /** What the specialist sees: the company's working days and their own weekly hours. Empty own days: no personal limit. */
+    public record ProSchedule(List<ScheduleDay> days, List<ScheduleDay> ownDays) {}
+
     /**
      * The calling specialist's own profile: the company is named by the server (never chosen by the client),
      * {@code ratingAvg} is the mean of Control-published reviews on the specialist's completed jobs (null without any).

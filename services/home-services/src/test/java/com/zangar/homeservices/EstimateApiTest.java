@@ -114,6 +114,31 @@ class EstimateApiTest extends IntegrationBase {
         }
     }
 
+    @Test void anOrderWithoutAFixedPriceIsCompletedOnlyAfterTheCustomerApprovedTheFinalAmount() throws Exception {
+        Job j = jobAtArrived(30);
+        pro(j.pro(), "start", j.id(), 200);
+        String complete = "/api/v1/pro/jobs/" + j.id() + "/complete";
+        mvc.perform(post(complete).with(BookingApiTest.as(j.pro(), "pro")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("estimate_required"));
+        mvc.perform(post("/api/v1/partner/booking-requests/" + j.id() + "/complete").with(BookingApiTest.as(j.business(), "business"))
+                .contentType("application/json").content("{\"reason\":\"Мастер закончил\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("estimate_required"));
+        // extra work alone is not a price for an order without a fixed one
+        String extra = body(propose(j, "{\"kind\":\"extra\",\"title\":\"Кабель\",\"amountTenge\":5000}", 201)).get("id").asString();
+        mvc.perform(post("/api/v1/booking-requests/" + j.id() + "/estimates/" + extra + "/approve")
+                .with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isOk());
+        mvc.perform(post(complete).with(BookingApiTest.as(j.pro(), "pro")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("estimate_required"));
+        // a rejected amount can be proposed again
+        String rejected = body(propose(j, EST, 201)).get("id").asString();
+        mvc.perform(post("/api/v1/booking-requests/" + j.id() + "/estimates/" + rejected + "/reject")
+                .with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isOk());
+        mvc.perform(post(complete).with(BookingApiTest.as(j.pro(), "pro")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("estimate_required"));
+        JobFlow.agreePrice(mvc, j.pro(), j.client(), j.id());
+        pro(j.pro(), "complete", j.id(), 200);
+    }
+
     @Test void onlyOneOpenProposalAndWithdrawFreesIt() throws Exception {
         Job j = jobAtArrived(11);
         UUID eid = UUID.fromString(body(propose(j, EST, 201)).get("id").asString());
@@ -145,6 +170,7 @@ class EstimateApiTest extends IntegrationBase {
         propose(j, "{\"kind\":\"gift\",\"title\":\"x\",\"amountTenge\":100}", 400);
         propose(j, "{\"kind\":\"estimate\",\"title\":\"\",\"amountTenge\":100}", 400);
         pro(j.pro(), "start", j.id(), 200);
+        JobFlow.agreePrice(mvc, j.pro(), j.client(), j.id());
         pro(j.pro(), "complete", j.id(), 200);
         propose(j, EST, 409);                                 // not after completion
     }

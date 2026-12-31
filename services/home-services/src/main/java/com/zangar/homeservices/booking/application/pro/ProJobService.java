@@ -57,8 +57,13 @@ public class ProJobService {
             case "start" -> transitions.move(scope, id, "pro", subject, action, Set.of("arrived"), "in_progress", BookingLifecycle.KEEP, "Arrive first");
             case "complete" -> {
                 repo.lockBooking(id);
-                if (repo.proJob(sp, id).isPresent() && estimates.hasOpenEstimate(id)) {
+                // only for a job of this specialist in progress: anything else keeps its own answer below
+                var job = repo.proJob(sp, id);
+                if (job.isPresent() && estimates.hasOpenEstimate(id)) {
                     throw new ApiException(HttpStatus.CONFLICT, "estimate_pending", "The customer has not decided on the proposed price yet");
+                }
+                if (job.isPresent() && "in_progress".equals(job.get().status()) && estimates.awaitsEstimate(id)) {
+                    throw new ApiException(HttpStatus.CONFLICT, "estimate_required", "The customer has to approve an estimate before the job is completed");
                 }
                 transitions.move(scope, id, "pro", subject, action, Set.of("in_progress"), "completed", BookingLifecycle.KEEP, "The work has not started");
             }
@@ -67,7 +72,8 @@ public class ProJobService {
                 transitions.move(scope, id, "pro", subject, action, Set.of("assigned", "accepted"), "confirmed", BookingLifecycle.CLEAR, "The job can no longer be declined", declineDetail);
                 // the job left this specialist: report what it became for them, not a lookup that is now out of scope
                 return new ProJobView(before.id(), "declined", before.serviceTitle(), before.slot(), before.street(), before.apartment(), before.note(), before.version() + 1,
-                        before.orderNumber(), before.urgent(), before.materialsNeeded(), before.problemPhotoCount(), before.latitude(), before.longitude(), before.cancelReasonCategory(), before.customerName(), before.slotEnd(), before.startedAt(), before.acceptedAt(), before.enRouteAt(), before.arrivedAt());
+                        before.orderNumber(), before.urgent(), before.materialsNeeded(), before.problemPhotoCount(), before.latitude(), before.longitude(), before.cancelReasonCategory(), before.customerName(), before.slotEnd(), before.startedAt(), before.acceptedAt(), before.enRouteAt(), before.arrivedAt(),
+                        before.agreedAmountTenge(), before.paidTenge(), before.paidAt());
             }
             default -> throw new IllegalArgumentException(action);
         }

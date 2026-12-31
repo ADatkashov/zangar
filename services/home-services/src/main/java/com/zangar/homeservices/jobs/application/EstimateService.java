@@ -129,7 +129,8 @@ public class EstimateService {
     public EstimateView decideEstimate(String consumer, UUID id, UUID estimateId, boolean approve, Integer expectedRevision) {
         BookingView b = bookings.consumerBooking(consumer, id).orElseThrow(BookingAccess::notFound);
         if (!repo.decideEstimate(consumer, id, estimateId, approve ? "approved" : "rejected", expectedRevision)) {
-            if (expectedRevision != null && repo.openRevision(id, estimateId).filter(r -> !r.equals(expectedRevision)).isPresent()) {
+            int seen = expectedRevision == null ? 1 : expectedRevision;
+            if (repo.openRevision(id, estimateId).filter(r -> r != seen).isPresent()) {
                 throw new ApiException(HttpStatus.CONFLICT, "estimate_revised", "The price was revised; review the new version");
             }
             throw estimateConflict(id, estimateId);

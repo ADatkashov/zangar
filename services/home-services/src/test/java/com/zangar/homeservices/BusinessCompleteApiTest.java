@@ -32,6 +32,7 @@ class BusinessCompleteApiTest extends IntegrationBase {
     private JobFlow.Job inProgress(int day) throws Exception {
         JobFlow.Job job = new JobFlow(mvc).jobAtArrived(day);
         mvc.perform(post("/api/v1/pro/jobs/" + job.id() + "/start").with(BookingApiTest.as(job.pro(), "pro"))).andExpect(status().isOk());
+        JobFlow.agreePrice(mvc, job.pro(), job.client(), job.id());
         return job;
     }
 
