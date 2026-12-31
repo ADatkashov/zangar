@@ -319,6 +319,8 @@ void main() {
       await pause(t);
       await tapKey(t, 'menu-support');
       await tapKey(t, 'support-appeals');
+      await t.tap(find.byKey(const Key('appeals-filter-closed')));
+      await pause(t);
       await tapKey(t, 'support-request-s1');
 
       expect(find.byKey(const Key('thread-screen')), findsOneWidget);

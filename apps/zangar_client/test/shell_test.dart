@@ -287,7 +287,7 @@ void main() {
       await t.tap(find.byKey(const Key('faq-faqCancelQ')));
       await pause(t);
       expect(find.textContaining('Пока мастер не начал работу'), findsOneWidget);
-      await t.tap(find.byKey(const Key('checkout-back')));
+      await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)).last);
       await pause(t);
       await t.tap(find.byKey(const Key('support-create')));
       await pause(t);

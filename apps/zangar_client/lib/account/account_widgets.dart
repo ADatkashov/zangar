@@ -110,12 +110,21 @@ class AccountHeader extends StatelessWidget {
   final String backLabel;
 
   @override
-  Widget build(BuildContext context) => AccountTheme(builder: (_) => ZV31AppBar.back(title: title, backLabel: backLabel, onBack: () => Navigator.of(context).maybePop()));
+  Widget build(BuildContext context) => AccountTheme(
+        // The title has one line's room between the two 48 dp sides: past this scale a long word would break.
+        builder: (_) => MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.4,
+          child: ZV31AppBar.back(title: title, backLabel: backLabel, onBack: () => Navigator.of(context).maybePop()),
+        ),
+      );
 }
 
 /// Page frame of the account screens: header and a scrolling body.
 class AccountPage extends StatelessWidget {
-  const AccountPage({super.key, required this.title, required this.backLabel, required this.children, this.listKey});
+  const AccountPage({super.key, required this.title, required this.backLabel, required this.children, this.listKey, this.footer});
+
+  /// Pinned under the scrolling body (a form's send button).
+  final Widget? footer;
   final String title;
   final String backLabel;
   final List<Widget> children;
@@ -127,6 +136,7 @@ class AccountPage extends StatelessWidget {
           body: Column(children: [
             AccountHeader(title: title, backLabel: backLabel),
             Expanded(child: ListView(key: listKey, padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: children)),
+            if (footer case final below?) SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 16), child: SizedBox(width: double.infinity, child: below))),
           ]),
         ),
       );

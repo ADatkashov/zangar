@@ -103,30 +103,32 @@ class _RestrictionSectionState extends State<RestrictionSection> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final body = zHomeText(size: u(28), color: c.ink, height: 1.35);
-    return Column(children: [
-      for (final r in _items)
-        Container(
-          key: Key('restriction-${r.id}'),
-          width: double.infinity,
-          margin: EdgeInsets.only(bottom: u(24)),
-          padding: EdgeInsets.all(u(28)),
-          decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(24)), border: Border.all(color: accountDanger)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s['restrictOrders'], style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.25)),
-            if (r.note != null) Text(r.note!, style: body),
-            if (r.expiresAt case final until?) Text(s['restrictUntil'].replaceAll('{date}', formatDayShort(s.lang, until.toLocal())), style: body),
-            if (r.appealStatus == 'pending') Text(s['restrictPending'], style: body),
-            if (r.appealStatus == 'rejected') Text([s['restrictRejected'], ?r.decision].join(' · '), style: body),
-            if (r.canAppeal) TextButton(key: Key('restriction-appeal-${r.id}'), onPressed: () => _appeal(r), child: Text(s['restrictAppeal'])),
-          ]),
-        ),
-    ]);
-  }
+  Widget build(BuildContext context) => AccountTheme(builder: (context) {
+        final s = Strings.of(context);
+        final z = ZV31.of(context);
+        final body = ZV31Text.body.copyWith(color: z.ink);
+        return Column(children: [
+          for (final r in _items)
+            Card(
+              key: Key('restriction-${r.id}'),
+              margin: const EdgeInsets.only(bottom: 12),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(s['restrictOrders'], style: ZV31Text.subtitle.copyWith(color: z.dangerFg)),
+                    if (r.note != null) Text(r.note!, style: body),
+                    if (r.expiresAt case final until?) Text(s['restrictUntil'].replaceAll('{date}', formatDayShort(s.lang, until.toLocal())), style: body),
+                    if (r.appealStatus == 'pending') Text(s['restrictPending'], style: body),
+                    if (r.appealStatus == 'rejected') Text([s['restrictRejected'], ?r.decision].join(' · '), style: body),
+                    if (r.canAppeal) TextButton(key: Key('restriction-appeal-${r.id}'), onPressed: () => _appeal(r), child: Text(s['restrictAppeal'])),
+                  ]),
+                ),
+              ),
+            ),
+        ]);
+      });
 }
 
 /// The text of an appeal. A repeat or an ended restriction is told as such by the list it returns to.

@@ -55,7 +55,7 @@ void main() {
       locale: const Locale('ru'),
       supportedLocales: const [Locale('ru')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: Scaffold(body: ZHomeScale(unit: 0.5, child: RestrictionSection(api: api))),
+      home: Scaffold(body: RestrictionSection(api: api)),
     ));
     await t.pumpAndSettle();
     expect(find.text('Три отмены подряд'), findsOneWidget);

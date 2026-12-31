@@ -16,6 +16,7 @@ current tokens until they are ported.
 | Orders · active, done, cancelled | `127:104109`, `127:104120`, `127:104130` | `orders/orders_screen.dart`, `orders/orders_widgets.dart` | `design_shots_test.dart` P1 `07-orders`, `test/goldens/orders-*.png` |
 | Notifications | `127:104337` | `shell/notifications_screen.dart`, `verticals/notice_row.dart` | `design_shots_test.dart` P7 `18-notifications` |
 | Settings | `127:104349` | `shell/settings_screen.dart` | `design_shots_test.dart` P7 `34-settings`, `account_shots_test.dart` `settings`, `settings-dark` |
+| Support · hub, create, my tickets, FAQ | `127:104528`, `127:104537`, `127:104551`, `127:104578` | `shell/support_*.dart` | `design_shots_test.dart` P7 `41-support-hub`, `42-create-appeal`, `43-my-appeals`, `45-faq` |
 
 Each was compared by eye with the Figma screenshot over two rounds, on host captures, not on a device. The row, group
 and back bar are the same widgets on the other account screens (privacy, notification settings, my reviews, referral),
@@ -39,6 +40,12 @@ which changed with them and are not yet compared with their own frames.
 | Orders | date | "7 декабря, 14:00", not "Сегодня" or a weekday | no relative-date formatter yet |
 | Orders | pending order | one more line with the time left for the answer | a real server deadline the frames do not show |
 | Orders | direction filter | chips above the cards once another direction has visits | Beauty visits share the list |
+| Support · my tickets | row | the message and the reply stay under the status; no order number | the request has no order number; the reply was already shown here |
+| Support · my tickets | status words | "Открыто", "Закрыто" | the existing wording |
+| Support · create | attachments | photo tiles under the title, not one row | the tiles show upload state, retry and removal |
+| Support · create | note on replies, counter | kept | phone notifications are not sent; the server limits the length |
+| Support · FAQ | call to action | a button without the tinted box | minor |
+| Support · thread | whole screen | not ported yet | shared with disputes, ported with them |
 
 The V3.1 card has no order number, photo, category or progress steps: the number is read out by screen readers and
 shown in the order itself, and the progress stays in the order history. The count of active orders is read out, not drawn.
