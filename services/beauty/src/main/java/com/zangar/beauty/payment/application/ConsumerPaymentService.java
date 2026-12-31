@@ -1,6 +1,6 @@
 package com.zangar.beauty.payment.application;
 
-import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
+import com.zangar.beauty.appointment.application.VisitHistory;
 import com.zangar.beauty.promo.application.PromoService;
 import com.zangar.beauty.payment.domain.PaymentContext;
 import com.zangar.beauty.payment.domain.PaymentRules;
@@ -18,9 +18,9 @@ public class ConsumerPaymentService {
     private final PaymentRepository payments;
 
     private final PromoService promos;
-    private final AppointmentWriteRepository events;
+    private final VisitHistory events;
 
-    ConsumerPaymentService(PaymentRepository payments, PromoService promos, AppointmentWriteRepository events) {
+    ConsumerPaymentService(PaymentRepository payments, PromoService promos, VisitHistory events) {
         this.promos = promos;
         this.events = events;
         this.payments = payments;
@@ -77,8 +77,7 @@ public class ConsumerPaymentService {
         PaymentRules.requireFinalPriceOpen(context.appointmentStatus(), current.status());
         payments.setFinalPrice(appointmentId, amountTenge, decision);
         promos.reprice(appointmentId);
-        events.addEvent(appointmentId, "consumer", consumer, accept ? "price_accept" : "price_decline",
-                context.appointmentStatus(), context.appointmentStatus(), null);
+        events.note(appointmentId, "consumer", consumer, accept ? "price_accept" : "price_decline", context.appointmentStatus());
         return payments.view(context(consumer, appointmentId, false));
     }
 

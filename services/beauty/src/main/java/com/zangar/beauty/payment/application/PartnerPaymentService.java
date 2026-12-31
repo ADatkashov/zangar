@@ -1,6 +1,6 @@
 package com.zangar.beauty.payment.application;
 
-import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
+import com.zangar.beauty.appointment.application.VisitHistory;
 import com.zangar.beauty.payment.domain.PaymentContext;
 import com.zangar.beauty.payment.domain.PaymentRules;
 import com.zangar.beauty.payment.domain.PaymentView;
@@ -17,9 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class PartnerPaymentService {
     private final PaymentRepository payments;
     private final PromoService promos;
-    private final AppointmentWriteRepository events;
+    private final VisitHistory events;
 
-    PartnerPaymentService(PaymentRepository payments, PromoService promos, AppointmentWriteRepository events) {
+    PartnerPaymentService(PaymentRepository payments, PromoService promos, VisitHistory events) {
         this.events = events;
         this.promos = promos;
         this.payments = payments;
@@ -81,8 +81,7 @@ public class PartnerPaymentService {
         PaymentRules.requireFinalPriceOpen(context.appointmentStatus(), current.status());
         payments.setFinalPrice(appointmentId, amountTenge, "proposed");
         promos.reprice(appointmentId);
-        events.addEvent(appointmentId, "business", subject, "price_propose",
-                context.appointmentStatus(), context.appointmentStatus(), null);
+        events.note(appointmentId, "business", subject, "price_propose", context.appointmentStatus());
         return payments.view(context(partnerId, appointmentId, false));
     }
 
