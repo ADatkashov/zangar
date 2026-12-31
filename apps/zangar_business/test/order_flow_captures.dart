@@ -1,12 +1,14 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/orders/order_completion_api.dart';
 import 'package:zangar_business/ui/complete_order_screen.dart';
 import 'package:zangar_business/ui/order_history_screen.dart';
 import 'package:zangar_business/orders/work_report.dart';
+import 'package:zangar_business/payments/payment_models.dart';
+import 'package:zangar_business/payments/payments_api.dart';
 import 'package:zangar_business/ui/estimate_detail_screen.dart';
 import 'package:zangar_business/ui/estimate_edit_screen.dart';
 import 'package:zangar_business/ui/decline_screen.dart';
@@ -79,7 +81,7 @@ void registerOrderFlowCaptures() {
           key: const Key('open-request'),
           behavior: HitTestBehavior.opaque,
           onTap: () => Navigator.of(context).push(PageRouteBuilder<void>(pageBuilder: (_, _, _) => IncomingOrderScreen(api: a, order: a.orders.single))),
-          child: const SizedBox.expand(),
+          child: const Scaffold(body: SizedBox.expand()),
         ),
       ),
       logical: _logical,
@@ -182,7 +184,7 @@ class _DoneApi extends _WorkApi implements OrderCompletionApi {
   Future<List<OrderEvent>> events(String id) async {
     OrderEvent e(String action, int h, int m, [String role = 'partner']) =>
         OrderEvent(action: action, fromStatus: null, toStatus: '', actorRole: role, at: CityTime.now().copyWith(hour: h, minute: m));
-    return [e('create', 11, 2, 'customer'), e('confirm', 11, 8), e('assign', 11, 8), e('estimate_approved', 14, 20, 'customer'), e('reschedule', 14, 25)];
+    return [e('create', 11, 2, 'customer'), e('confirm', 11, 8), e('assign', 11, 8), e('estimate_approved', 14, 20, 'customer'), e('start', 14, 5), e('reschedule', 14, 25)];
   }
 }
 
@@ -193,5 +195,52 @@ void registerOrderReportCaptures() {
     await captureScreen(t, 'v31_055', OrderPhotosScreen(api: a, order: o), logical: _logical);
     await captureScreen(t, 'v31_056', CompleteOrderScreen(api: a, order: o), logical: _logical);
     await captureScreen(t, 'v31_057', OrderHistoryScreen(api: a, order: o), logical: _logical);
+  });
+}
+
+class _Payments implements PaymentsApi {
+  @override
+  Future<OrderPayment> orderPayment(String id) async => OrderPayment(
+    mode: 'direct',
+    orderId: id,
+    amountTenge: 9500,
+    canConfirm: true,
+    methods: const ['kaspi_qr'],
+    payment: Payment(id: 'pm1', orderId: id, status: 'processing', amountTenge: 9500, method: 'kaspi_qr', claimedAt: CityTime.now()),
+  );
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _PaidApi extends _DoneApi implements PaymentsProvider {
+  _PaidApi(super.orders);
+  @override
+  PaymentsApi get payments => _Payments();
+}
+
+void registerOrderStatusCaptures() {
+  testWidgets('capture order states', skip: !shotsEnabled, (t) async {
+    Future<void> shot(String name, FakeApi api) =>
+        captureScreen(t, name, OrderScreen(key: UniqueKey(), api: api, order: api.orders.single), logical: _logical);
+    const approved = OrderEstimate(id: 'e1', extra: false, title: 'Замена смесителя', amountTenge: 9500, status: EstimateStatus.approved);
+    await shot(
+      'v31_035',
+      _DoneApi([flowOrder(OrderStatus.inProgress, master: 'sp1')])..estimateData = [approved],
+    );
+    await shot(
+      'v31_037',
+      _PaidApi([flowOrder(OrderStatus.completed, master: 'sp1')])
+        ..estimateData = [approved]
+        ..feedbackData = OrderFeedback(review: OrderReview(rating: 5, comment: '', createdAt: CityTime.now())),
+    );
+    await shot(
+      'v31_058',
+      FakeApi([flowOrder(OrderStatus.cancelled)], team: _team)
+        ..eventData = [
+          OrderEvent(action: 'create', toStatus: 'pending', actorRole: 'consumer', at: CityTime.now().copyWith(hour: 9, minute: 12)),
+          OrderEvent(action: 'cancel', toStatus: 'cancelled', actorRole: 'consumer', at: CityTime.now().copyWith(hour: 12, minute: 40)),
+        ],
+    );
+    await shot('v31_033', FakeApi([flowOrder(OrderStatus.confirmed)], team: _team));
   });
 }

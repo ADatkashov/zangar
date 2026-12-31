@@ -77,6 +77,13 @@ Future<void> host(WidgetTester t, Widget home, {String lang = 'ru', ThemeMode mo
   await t.pumpAndSettle();
 }
 
+/// BZ-V3-035: the stages and the comment are behind their row.
+Future<void> openWork(WidgetTester t) async {
+  await t.ensureVisible(find.byKey(const Key('order-work-open')));
+  await t.tap(find.byKey(const Key('order-work-open')));
+  await t.pumpAndSettle();
+}
+
 final _est = OrderEstimate(
   id: 'e1', extra: false, title: 'Замена смесителя', amountTenge: 18000, status: EstimateStatus.proposed, createdAt: DateTime(2026, 12, 8, 14, 32),
   lines: const [
@@ -94,6 +101,7 @@ void main() {
         WorkStage(id: 's3', position: 3, title: 'Фотоотчёт', status: StageStatus.pending),
       ];
     await host(t, OrderScreen(order: _order(OrderStatus.inProgress), api: api));
+    await openWork(t);
     expect(find.text('Этапы работ'), findsOneWidget);
     expect(find.text('1 из 3'), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('stage-action-s2')));
@@ -114,6 +122,7 @@ void main() {
   testWidgets('a stage and the master comment can be written while the order is executed', (t) async {
     final api = WorkFake([_order(OrderStatus.arrived)]);
     await host(t, OrderScreen(order: _order(OrderStatus.arrived), api: api));
+    await openWork(t);
     expect(find.byKey(const Key('work-stages-empty')), findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('work-stage-add')));
     await t.pump();
@@ -139,6 +148,7 @@ void main() {
       ..stages = const [WorkStage(id: 's1', position: 1, title: 'Выезд на адрес', status: StageStatus.done)]
       ..note = const MasterNote(comment: 'Всё готово', byBusiness: false);
     await host(t, OrderScreen(order: _order(OrderStatus.completed), api: api));
+    await openWork(t);
     expect(find.text('Выезд на адрес'), findsOneWidget);
     expect(find.byKey(const Key('work-stage-add')), findsNothing);
     await t.scrollUntilVisible(find.byKey(const Key('master-comment-card')), 300);
@@ -149,6 +159,7 @@ void main() {
   testWidgets('an empty report on a completed order hides both blocks (no invented content)', (t) async {
     final api = WorkFake([_order(OrderStatus.completed)]);
     await host(t, OrderScreen(order: _order(OrderStatus.completed), api: api));
+    expect(find.byKey(const Key('order-work-open')), findsNothing);
     expect(find.byKey(const Key('work-stages-card')), findsNothing);
     expect(find.byKey(const Key('master-comment-card')), findsNothing);
   });
@@ -158,6 +169,7 @@ void main() {
       ..failStatus = 403
       ..stages = const [WorkStage(id: 's1', position: 1, title: 'Диагностика', status: StageStatus.pending)];
     await host(t, OrderScreen(order: _order(OrderStatus.inProgress), api: api), lang: 'en');
+    await openWork(t);
     await t.ensureVisible(find.byKey(const Key('stage-action-s1')));
     await t.pump();
     await t.tap(find.byKey(const Key('stage-action-s1')));
@@ -242,7 +254,9 @@ void main() {
           WorkStage(id: 's1', position: 1, title: 'Выезд на адрес', status: StageStatus.done),
           WorkStage(id: 's2', position: 2, title: 'Выполнение работ', status: StageStatus.inProgress),
         ];
+      await t.pumpWidget(const SizedBox());
       await host(t, OrderScreen(order: _order(OrderStatus.inProgress), api: api), lang: lang, mode: ThemeMode.dark);
+      await openWork(t);
       expect(find.byKey(const Key('work-stages-card')), findsOneWidget);
       expect(t.takeException(), isNull);
     }

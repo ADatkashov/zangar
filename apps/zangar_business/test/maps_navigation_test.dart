@@ -133,7 +133,7 @@ void main() {
     final links = _Links();
     await _pumpOrder(t, _order(OrderStatus.arrived, latitude: null, longitude: null), links);
     expect(find.byKey(const Key('map-route')), findsNothing);
-    await _tap(t, find.byKey(const Key('map-show')));
+    await _tap(t, find.byKey(const Key('order-address'))); // no point, no map: the address row offers the copy
     expect(find.byKey(const Key('maps-copy-address')), findsOneWidget);
     expect(find.byKey(const Key('maps-app-dgis')), findsNothing);
     expect(links.opened, isEmpty);

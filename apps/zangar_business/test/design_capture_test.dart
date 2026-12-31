@@ -12,6 +12,7 @@ void main() {
   registerOrderFormCaptures();
   registerOrderEstimateCaptures();
   registerOrderReportCaptures();
+  registerOrderStatusCaptures();
   registerTeamCaptures();
   registerServicesCaptures();
   registerSignInCaptures();

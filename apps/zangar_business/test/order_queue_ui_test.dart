@@ -203,7 +203,7 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, contains('decline:o1:other:Все заняты'));
     expect(find.text('Отклонён'), findsOneWidget);
-    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back') || (w is ZV31IconButton && w.glyph == ZV31Glyph.arrowLeft)));
     await t.pumpAndSettle();
     await openCard(t, 'o2');
     await t.pumpAndSettle();

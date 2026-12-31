@@ -3,25 +3,28 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import 'closed_order_summary.dart';
+import 'closed_order_row.dart';
 import 'closed_order_timeline.dart';
 import 'estimates_section.dart';
 import 'order_cancellation_card.dart';
-import 'order_comment_card.dart';
+import 'order_rows.dart';
 import 'price_format.dart';
 import 'strings.dart';
 import '../realtime/live_reload.dart';
 
-/// Cancelled and declined orders: they did no work, so they get the ref-30 presentation.
+/// Cancelled and declined orders: they did no work, so they get their own presentation.
 bool isClosedWithoutWork(Order order) => order.status == OrderStatus.cancelled || order.status == OrderStatus.declined;
 
-/// Ref 30: summary, closing facts, chronology, then the rows that open the rest of the order.
+/// BZ-V3-058: closing facts, contact, chronology, then the rows that open the rest of the order.
 class ClosedOrderBody extends StatefulWidget {
-  const ClosedOrderBody({super.key, required this.order, required this.api, required this.details});
+  const ClosedOrderBody({super.key, required this.order, required this.api, required this.contact, required this.details});
+
+  /// The customer and address rows between the reason and the chronology.
+  final List<Widget> contact;
   final Order order;
   final OrdersApi api;
 
-  /// Address, executor and work blocks shown under «Order details».
+  /// Executor, map and work blocks shown under «Order details».
   final List<Widget> details;
 
   @override
@@ -96,10 +99,9 @@ class _ClosedOrderBodyState extends State<ClosedOrderBody> with LiveReload<Close
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ClosedOrderSummary(order: order),
-        const SizedBox(height: ZSpace.sm),
         OrderCancellationCard(order: order, events: _events ?? const [], loading: _events == null && !_failed),
-        const SizedBox(height: ZSpace.sm),
+        const SizedBox(height: 8),
+        ...widget.contact,
         ClosedOrderTimeline(order: order, events: _events, failed: _failed, onRetry: _loadEvents),
         ..._section('details', Icons.description_outlined, s['closedDetailsRow'], () => widget.details),
         if (amount != null)
@@ -107,7 +109,7 @@ class _ClosedOrderBodyState extends State<ClosedOrderBody> with LiveReload<Close
             EstimatesSection(orderId: order.id, api: widget.api, order: order),
           ]),
         if (note.isNotEmpty)
-          ..._section('comments', Icons.chat_bubble_outline, s['closedCommentsRow'], () => [OrderCommentCard(note: note)]),
+          ..._section('comments', Icons.chat_bubble_outline, s['closedCommentsRow'], () => [OrderNote(note)]),
       ],
     );
   }

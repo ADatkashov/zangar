@@ -41,9 +41,10 @@ class OrderBottomBar extends StatelessWidget {
     final s = Strings.of(context);
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (access.canDecideOrders) ..._decisions(s),
             OrderCompleteButton(api: api, order: order, busy: busy, guard: guard),

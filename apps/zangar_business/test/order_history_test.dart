@@ -75,7 +75,7 @@ void main() {
     expect(find.byKey(const Key('order-price')), findsOneWidget);
     expect(find.byKey(const Key('order-cancelled-by')), findsOneWidget);
     expect(find.text('Отменён клиентом'), findsWidgets);
-    expect(find.text('Хронология заказа'), findsOneWidget); // ref 30: inline on a cancelled order
+    expect(find.text('Ход заказа'), findsOneWidget); // BZ-V3-058: inline on a cancelled order
     expect(find.byKey(const Key('history-timeline-0')), findsOneWidget);
     expect(find.textContaining('Клиент'), findsWidgets);
     expect(api.calls, contains('events:cx'));
@@ -108,7 +108,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-decision-deadline')), findsOneWidget);
     await t.tap(
-      find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')),
+      find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back') || (w is ZV31IconButton && w.glyph == ZV31Glyph.arrowLeft)),
     ); // detail -> back to the decision, which still waits
     await t.pumpAndSettle();
     expect(find.byKey(const Key('incoming-accept')), findsOneWidget);
