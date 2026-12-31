@@ -23,7 +23,8 @@ checksum() { [[ -f $1 ]] && [[ $(sha256sum "$1" | cut -d' ' -f1) == "$sha256" ]]
 if ! checksum "$dir/agent.jar"; then
   tmp=$(mktemp "$dir/.agent.XXXXXX")
   trap 'rm -f "$tmp"' EXIT
-  curl -fsSL --retry 5 --retry-delay "${ZANGAR_RETRY_DELAY:-10}" -m 300 -o "$tmp" "$url" || die "cannot download the agent"
+  # Bounded: services wait for this at boot.
+  curl -fsSL --retry 3 --retry-delay "${ZANGAR_RETRY_DELAY:-10}" --retry-max-time 60 --connect-timeout 10 -m 60 -o "$tmp" "$url" || die "cannot download the agent"
   checksum "$tmp" || die "the downloaded agent does not have the pinned SHA-256"
   chmod 0644 "$tmp"
   mv "$tmp" "$dir/agent.jar"

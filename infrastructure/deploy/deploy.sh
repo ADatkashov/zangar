@@ -48,15 +48,16 @@ files=(-f "$here/compose.yaml")
 otel_dir=${ZANGAR_OTEL_DIR:-/var/lib/zangar/otel}
 telemetry_value() { sed -n "s/^$1=//p" "$env_dir/telemetry.env" 2>/dev/null || true; }
 monitoring_ip=$(telemetry_value ZANGAR_MONITORING_IP)
+telemetry=()
 if [[ $service != identity && -n $monitoring_ip && -r $otel_dir/agent.jar && -r $otel_dir/ca.crt ]]; then
-  files+=(-f "$here/compose.telemetry.yaml")
+  telemetry=(-f "$here/compose.telemetry.yaml")
 fi
 host_ip=${ZANGAR_HOST_IP:-$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')}
 
 start() { # image
   IMAGE=$1 ENV_FILE=$env_file HOST_PORT=$host_port CONTAINER_PORT=$container_port MEM_LIMIT=$memory \
     ZANGAR_HOST_IP=$host_ip ZANGAR_SERVICE=$service ZANGAR_OTEL_DIR=$otel_dir ZANGAR_MONITORING_IP=$monitoring_ip \
-    ZANGAR_ENVIRONMENT="$(telemetry_value ZANGAR_ENVIRONMENT)" docker compose -p "zangar-$service" "${files[@]}" up -d --remove-orphans
+    ZANGAR_ENVIRONMENT="$(telemetry_value ZANGAR_ENVIRONMENT)" docker compose -p "zangar-$service" "${files[@]}" "${telemetry[@]}" up -d --remove-orphans
 }
 
 healthy() {
@@ -66,6 +67,15 @@ healthy() {
     sleep "$health_interval"
   done
   return 1
+}
+
+# Brings a service back: should the agent be what keeps it from starting, it starts without telemetry.
+recover() { # image
+  start "$1" && healthy && return 0
+  ((${#telemetry[@]})) || return 1
+  echo "deploy: retrying $service without telemetry" >&2
+  telemetry=()
+  start "$1" && healthy
 }
 
 current=$(read_state "$current_file")
@@ -97,9 +107,15 @@ fi
 
 echo "deploy: $service did not become healthy on $target" >&2
 if [[ -n $current && $current != "$target" ]]; then
-  if start "$current" && healthy; then
+  if recover "$current"; then
     die "restored the previous image $current"
   fi
   die "RESTORE FAILED: $service is down, previous image $current did not become healthy"
+fi
+# A new host has nothing to restore: the image itself, without telemetry, is better than no service.
+if ((${#telemetry[@]})) && telemetry=() && start "$target" && healthy; then
+  echo "$target" >"$current_file"
+  echo "deploy: $service is healthy on $target WITHOUT telemetry" >&2
+  exit 0
 fi
 die "no earlier release to restore"

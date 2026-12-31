@@ -40,11 +40,12 @@ while (($#)); do if [[ $1 == -o ]]; then out=$2; fi; shift; done
         path.write_text("#!/usr/bin/env bash\nset -eu\n" + body)
         path.chmod(0o755)
 
-    def run_script(self, *args, digest=hashlib.sha256(b"agent").hexdigest()):
+    def run_script(self, *args, health_timeout="3", digest=hashlib.sha256(b"agent").hexdigest()):
         return subprocess.run(["bash", str(self.host / args[0]), *args[1:]], capture_output=True, text=True, env={
             **os.environ, "PATH": f"{self.root / 'bin'}:{os.environ['PATH']}", "STUB": str(self.root),
             "ZANGAR_ENV_DIR": str(self.root), "ZANGAR_STATE_DIR": str(self.root / "state"),
-            "ZANGAR_OTEL_DIR": str(self.otel), "ZANGAR_OTEL_AGENT_SHA256": digest, "ZANGAR_HOST_IP": "10.0.1.5"})
+            "ZANGAR_OTEL_DIR": str(self.otel), "ZANGAR_OTEL_AGENT_SHA256": digest, "ZANGAR_HOST_IP": "10.0.1.5",
+            "ZANGAR_HEALTH_TIMEOUT": health_timeout, "ZANGAR_HEALTH_INTERVAL": "1"})
 
     def release(self, service):
         (self.root / "docker.log").unlink(missing_ok=True)
@@ -61,6 +62,21 @@ while (($#)); do if [[ $1 == -o ]]; then out=$2; fi; shift; done
         self.assertNotIn("telemetry", self.release("identity"))
         (self.root / "telemetry.env").write_text("ZANGAR_MONITORING_IP=\nZANGAR_ENVIRONMENT=dev\n")
         self.assertNotIn("telemetry", self.release("beauty"))
+
+    def test_a_service_the_agent_breaks_comes_back_without_it(self):
+        self.assertEqual(0, self.run_script("otel-agent.sh").returncode)
+        # Healthy only when the last start had no telemetry overlay.
+        self.stub("curl", '! tail -n 1 "$STUB/docker.log" | grep -q telemetry')
+        self.stub("docker", 'case "$*" in compose*) echo "$*" >> "$STUB/docker.log";; esac\n')
+        result = self.run_script("deploy.sh", "release", "beauty", IMAGE)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("WITHOUT telemetry", result.stderr)
+        second = IMAGE.replace("a" * 64, "b" * 64)
+        self.stub("curl", 'last=$(tail -n 1 "$STUB/docker.log"); [[ $last != *telemetry* && $(tail -n 1 "$STUB/image") == *aaaa ]]')
+        self.stub("docker", 'case "$*" in compose*) echo "$*" >> "$STUB/docker.log"; echo "$IMAGE" >> "$STUB/image";; esac\n')
+        result = self.run_script("deploy.sh", "release", "beauty", second)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("restored the previous image", result.stderr)
 
     def test_a_wrong_download_is_not_installed(self):
         result = self.run_script("otel-agent.sh", digest="0" * 64)
