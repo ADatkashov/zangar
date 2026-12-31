@@ -1,0 +1,62 @@
+# DEV acceptance: Home Services and Beauty
+
+"DEV is complete" means every row below is PASS on live DEV with synthetic data. ZANGAR-QA keeps this list and
+judges it; a FAIL goes to the owning agent. PROD is out of scope.
+
+Status: `PASS` (ran on DEV, evidence given), `FAIL` (ran, the product did not do it), `NOT RUN` (the check exists,
+no result yet), `NO CHECK` (nothing exercises it on DEV yet: it is a gap, not a pass), `BLOCKED` (needs a decision).
+Method: `API` = DEV smoke against the services, `UI` = the apps on the Android emulator. An API pass does not say
+that a screen offers the action. `PARTIAL` means some of it passed. Numbers in "Evidence" are GitHub Actions run ids, dated 2026-12-31 unless said.
+
+## Home Services
+
+| ID | Scenario | Apps | Method | Status | Evidence | Owner if it fails |
+|---|---|---|---|---|---|---|
+| H01 | Sign in with phone and SMS code | all four | UI, API | PASS | UI sign-ins of the H19 runs; identity smoke 53016590823 | SECURITY |
+| H02 | Client finds a service and places an order | Client | UI | PASS | 53016580926, order Z-100129 (run red: the emulator died after the order was placed) | CLIENT |
+| H03 | Company accepts the order and assigns a specialist | Business | UI | NOT RUN | Last full chain 2026-12-30 (Z-100111). Today the walker could not press "Accept order" (53018973095, 53019827328) | BUSINESS |
+| H04 | Specialist accepts, travels, arrives, works, completes | Pro | UI | NOT RUN | Last pass 2026-12-30 (Z-100111) | PRO |
+| H05 | Client sees the order as completed | Client | UI | NOT RUN | Last pass 2026-12-30 (Z-100111) | CLIENT |
+| H06 | Price estimate, client's confirmation of completion, review | Client, Pro | API | PASS | 53015699435, 53018183690 | HOME-SERVICES |
+| H07 | Company cancels; the client sees it | Business, Client | UI | PASS | 52988796679, 52989328471 (Z-100122) | BUSINESS, CLIENT |
+| H08 | Client cancels; company and specialist see it | Client | UI | NO CHECK | | CLIENT |
+| H09 | Order is rescheduled | Client, Business | UI | NO CHECK | | CLIENT, BUSINESS |
+| H10 | Company declines a new order | Business | UI | NO CHECK | | BUSINESS |
+| H11 | Specialist refuses; company assigns another | Pro, Business | UI | NO CHECK | | PRO, BUSINESS |
+| H12 | Dispute is opened and resolved | Client, Control | API | PASS | 53015699435, 53018183690 | HOME-SERVICES, CONTROL |
+| H13 | A taken time slot cannot be booked again | Client | API | PASS | 53015699435, 53018183690 | HOME-SERVICES |
+| H14 | Live updates reach the right roles and nobody else | all four | API | PASS | 53015699435, 53018183690 | HOME-SERVICES |
+| H15 | Work photos upload and read back | Pro | API | PASS | 53015699435, 53018183690 | HOME-SERVICES |
+| H16 | Notifications, addresses, profile, avatar, sessions, support, account deletion | Client | API | PASS | 53015699435, 53018183690 | HOME-SERVICES |
+| H17 | Company registers, is rejected, resubmits and is activated | Business, Control | API | PASS | 53018183690 | BUSINESS, CONTROL |
+| H18 | Promo code and marketing consent | all four | API | PASS | 53015699435, 53018183690 | GROWTH |
+| H19 | Main screens of each app open with DEV data | all four | UI | PARTIAL | Client 53016580926, Pro 53016583414, Control 53016588106. Business 53016585746: employee profile, services and today summary not reached | each app's agent |
+
+## Beauty
+
+| ID | Scenario | Apps | Method | Status | Evidence | Owner if it fails |
+|---|---|---|---|---|---|---|
+| B01 | Service is up, direction enabled, public catalogue answers, private paths refuse | - | API | PASS | 53018166688 | BEAUTY |
+| B02 | Client books, salon confirms, client cancels | Client, Business | API | PASS | 53020416230 | BEAUTY |
+| B03 | Salon adds a walk-in, specialist performs it, salon sees it completed | Business, Pro | UI | NOT RUN | 52992504286 reached the choice of time; no slot was left that day | BEAUTY, BUSINESS, PRO |
+| B04 | Client books a salon in the Client app | Client | UI | BLOCKED | The "beauty" entry of the Home Services catalogue is off on DEV; switching it on is the owner's decision | CLIENT, BEAUTY |
+| B05 | Visit is rescheduled | Client, Business | - | NO CHECK | | BEAUTY |
+| B06 | Client reviews a completed visit | Client | - | NO CHECK | | BEAUTY |
+| B07 | Direct payment: client claims, salon confirms | Client, Business | - | NO CHECK | | BEAUTY |
+| B08 | "From" price: client confirms the final amount | Client, Business | - | NO CHECK | | BEAUTY |
+| B09 | Favourite salons, notifications, live updates | Client, Business, Pro | - | NO CHECK | | BEAUTY |
+| B10 | Operator manages salons and admins | Control | - | NO CHECK | | CONTROL, BEAUTY |
+
+## How to run
+
+The cross-app chains are in [README.md](README.md#cross-app-ui-e2e-on-dev). API checks:
+`home-services-dev-smoke.yml` (with `business_onboarding` for H17), `beauty-dev-smoke.yml`, `beauty-dev-demo.yml`.
+Keycloak allows 5 SMS per phone per hour, so runs are dispatched one after another.
+
+## Seen on the way, to be checked by the owning agent
+
+- Business, "Edit company" of a verified company shows empty "Public name" and "Phone" (run 53016585746): BUSINESS.
+- Business analytics shows revenue 0 ₸ with 8 completed orders (same run). Check again once the backend of #1158 is
+  deployed and the app is built after it: HOME-SERVICES.
+- A company cancellation reads "Причина не указана" for the client and "Cancelled by company" for the company
+  (runs 52988796679, 52989328471): CLIENT, BUSINESS.

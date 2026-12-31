@@ -61,14 +61,28 @@ def _open_business_order(ui, package, number):
     ui["tap_at"](find_scrolling(ui, package, number, "the order in the Business queue"), 0.5, 0.2)
     # The matched title is the classification: a second dump may come back empty and lose it.
     titles = {title + number for title in ui["BUSINESS_ORDER_TITLES"]} | NEW_ORDER
-    return ui["wait_for"](package, lambda tree: ui["labelled"](tree, titles), "Business order details", 60)
+
+    def match(tree):
+        title = ui["labelled"](tree, titles)
+        return None if title is None else (title, lowest(ui, tree, ACCEPT_SHEET))
+
+    return ui["wait_for"](package, match, "Business order details", 60)
+
+
+def _accept(ui, package, button):
+    """Tap the button seen together with the title: the countdown of a new order makes later dumps come back empty."""
+    if button is None:
+        _press(ui, package, ACCEPT_SHEET, "accept the new order")
+        return
+    ui["tap"](button)
+    time.sleep(2)
 
 
 def business_cancel(ui, package, number, shot):
     """The company cancels the client's order; a pending one is accepted first, only then can it be cancelled."""
-    title = _open_business_order(ui, package, number)
+    title, accept = _open_business_order(ui, package, number)
     if ui["labelled"]([title], NEW_ORDER) is not None:
-        _press(ui, package, ACCEPT_SHEET, "accept the new order")
+        _accept(ui, package, accept)
         _open_business_order(ui, package, number)
     shot("1-before-cancel")
     _press(ui, package, CANCEL, "cancel the order")
@@ -85,10 +99,10 @@ def business_dispatch(ui, package, number, shot):
     def open_order():
         return _open_business_order(ui, package, number)
 
-    title = open_order()
+    title, accept = open_order()
     shot("1-order")
     if ui["labelled"]([title], NEW_ORDER) is not None:
-        _press(ui, package, ACCEPT_SHEET, "accept the new order")
+        _accept(ui, package, accept)
         shot("2-accepted")
         open_order()
     ui["wait_for"](package, lambda tree: ui["labelled"](tree, CONFIRM | ASSIGN | REPLACE), "Business order actions", 60)
