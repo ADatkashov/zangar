@@ -21,6 +21,8 @@ Verify the state below against `main`, open PRs and CI before relying on it.
 
 ## Not done
 
+- B15 is fixed in code (an unanswered flag is `503 direction_unavailable`, not `403 feature_disabled`); DEV still runs
+  the previous image.
 - Signed-in check of Beauty screens in the four apps: `scripts/dev-login-capture.py` has no Beauty steps.
 - The Home Services vertical `beauty` is off on DEV (V85 seeds it off). Not switched on: no owner decision names it.
 - Business app screen for the specialist-service link (API: `GET/PUT /api/v1/partner/services/{id}/specialists`).
@@ -29,9 +31,8 @@ Verify the state below against `main`, open PRs and CI before relying on it.
 
 1. Final amount for "from" prices (B3; owner question on client confirmation).
 2. `business` role for a salon owner and account deletion reaching Beauty (B5, B6; with Identity).
-3. Closed cabinet while the flag service sleeps (B15).
-4. Signed-in four-app checks with ZANGAR-QA and the app owners.
-5. Refresh [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md), a snapshot of 2026-12-29.
+3. Signed-in four-app checks with ZANGAR-QA and the app owners.
+4. Refresh [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md), a snapshot of 2026-12-29.
 
 For app owners: ZANGAR-BUSINESS — `HttpMembershipProbe` does not treat `403 feature_disabled` as non-member (inferred,
 not reproduced). Owner question: are branches/chains and iOS push part of the launch scope?
