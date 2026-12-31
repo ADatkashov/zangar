@@ -288,10 +288,10 @@ Owner decisions needed: promo discount settlement, partner-lead retention period
 
 ## ZANGAR-CLIENT: audit fixes (2026-12-31, branch `claude/elegant-ptolemy-rzicjw`)
 
-Batch 1 merged (#1108). Batch 2: own Beauty review and live updates of an open Beauty visit (564 passed, 46 skipped;
-not run on a device or DEV). Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`. Account
-deletion still ignores Beauty and must be fixed before execution is switched on. Next action: merge batch 2, then
-review disputes, support, chat, payments and profile.
+Merged: batch 1 (#1108) and batch 2 (#1134: own Beauty review, live updates of an open Beauty visit). Batch 3 (support,
+saved address, dispute and payment history defects; 577 passed, 46 skipped; not run on a device or DEV) is in its own
+PR. Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`. Account deletion still ignores
+Beauty and must be fixed before execution is switched on. Next action: merge batch 3, then the open client items.
 
 ## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 

@@ -18,6 +18,8 @@ class FakeSupport implements SupportApi {
   final List<({String id, List<String> photoIds})> created = [];
   bool offline = false;
   bool limit = false;
+  /// The request is stored but its answer never arrives.
+  bool loseAnswer = false;
 
   @override
   Future<List<SupportRequest>> listSupportRequests() async {
@@ -31,7 +33,10 @@ class FakeSupport implements SupportApi {
     if (limit) throw const SupportLimitReached();
     created.add((id: id, photoIds: List.of(photoIds)));
     final r = SupportRequest(id: id, category: category, message: message, answered: false, createdAt: DateTime(2026, 12, 7, 10));
-    stored.insert(0, r);
+    stored
+      ..removeWhere((s) => s.id == id)
+      ..insert(0, r);
+    if (loseAnswer) throw Exception('timeout');
     return r;
   }
 }
@@ -53,6 +58,25 @@ void main() {
     expect(api.stored.length, 1);
     c.clear();
     expect(c.items, isEmpty);
+  });
+
+  test('a repeat after a lost answer keeps the id; a changed message gets its own', () async {
+    final api = FakeSupport()..loseAnswer = true;
+    final c = SupportCenter(remote: api);
+    expect(await c.send(SupportCategory.app, 'Не открывается экран'), SupportSend.failed);
+    api.loseAnswer = false;
+    expect(await c.send(SupportCategory.app, 'Не открывается экран'), SupportSend.sent);
+    expect(api.stored, hasLength(1));
+    expect(await c.send(SupportCategory.app, 'Не открывается экран'), SupportSend.sent); // sent again on purpose: a new one
+    expect(await c.send(SupportCategory.app, 'Другой вопрос'), SupportSend.sent);
+    expect(api.stored, hasLength(3));
+    // Once the list shows the unanswered one, the same words make a new appeal.
+    api.loseAnswer = true;
+    await c.send(SupportCategory.app, 'Третий вопрос');
+    api.loseAnswer = false;
+    await c.load();
+    await c.send(SupportCategory.app, 'Третий вопрос');
+    expect(api.stored, hasLength(5));
   });
 
   test('HttpBackend speaks the documented wire format, including the 422 limit', () async {

@@ -4,8 +4,6 @@ import '../booking/models.dart';
 import '../booking/scope.dart';
 import '../checkout/checkout_common.dart' show dateLabel, networkImage, timeRangeLabel;
 import '../service_area.dart';
-import '../shell/scope.dart';
-import '../shell/support_center.dart';
 import '../ui/components.dart' show TimeSlotChip;
 import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
@@ -15,7 +13,7 @@ import 'orders_widgets.dart';
 /// Result of the manage sheet.
 enum ManageChoice { reschedule, cancel }
 
-Future<T?> _sheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
+Future<T?> showOrderSheet<T>(BuildContext context, WidgetBuilder builder) => showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -29,7 +27,7 @@ Future<T?> _sheet<T>(BuildContext context, WidgetBuilder builder) => showModalBo
 
 /// "Изменить или отменить заказ": only the actions the server allows for the order's current status.
 /// The choices open the full-screen pages of refs 14/15 (a sheet only chooses the path).
-Future<ManageChoice?> showManageSheet(BuildContext context, OrderActions actions) => _sheet<ManageChoice>(context, (context) {
+Future<ManageChoice?> showManageSheet(BuildContext context, OrderActions actions) => showOrderSheet<ManageChoice>(context, (context) {
       final s = Strings.of(context);
       final u = context.hpx;
       final c = ZHomeColors.of(context);
@@ -624,80 +622,6 @@ class _RescheduleOrderScreenState extends State<RescheduleOrderScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Fallback of "Связаться с мастером" when the order chat is not configured: a support request about this order.
-Future<bool> showContactSheet(BuildContext context, OrderCardData order) async {
-  final sent = await _sheet<bool>(context, (context) => _ContactSheet(order: order));
-  return sent ?? false;
-}
-
-class _ContactSheet extends StatefulWidget {
-  const _ContactSheet({required this.order});
-  final OrderCardData order;
-  @override
-  State<_ContactSheet> createState() => _ContactSheetState();
-}
-
-class _ContactSheetState extends State<_ContactSheet> {
-  final _text = TextEditingController();
-  bool _sending = false;
-  String? _error;
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  Future<void> _send() async {
-    final s = Strings.of(context);
-    final nav = Navigator.of(context);
-    setState(() {
-      _sending = true;
-      _error = null;
-    });
-    final body = '${s['orNumber'].replaceAll('{n}', widget.order.orderNumber)}: ${_text.text.trim()}';
-    final r = await ShellScope.of(context).support.send(SupportCategory.order, body);
-    if (!mounted) return;
-    if (r == SupportSend.sent && _text.text.trim().length >= 5) {
-      nav.pop(true);
-      return;
-    }
-    setState(() {
-      _sending = false;
-      _error = r == SupportSend.tooShort || _text.text.trim().length < 5 ? s['orContactTooShort'] : s['orActionFailed'];
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(u(50), 0, u(50), u(30)),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(s['orContactTitle'], style: zHomeText(size: u(42), weight: FontWeight.w800, color: c.ink)),
-          SizedBox(height: u(12)),
-          Text(s['orContactBody'], key: const Key('contact-body'), style: zHomeText(size: u(30), color: c.hint, height: 1.35)),
-          SizedBox(height: u(24)),
-          TextField(
-            key: const Key('contact-text'),
-            controller: _text,
-            maxLength: SupportCenter.maxLength - 40,
-            minLines: 3,
-            maxLines: 5,
-            textCapitalization: TextCapitalization.sentences,
-            style: zHomeText(size: u(30), color: c.ink),
-            decoration: InputDecoration(hintText: s['orContactHint'], hintStyle: zHomeText(size: u(28), color: c.hint), errorText: _error, filled: true, fillColor: c.field, border: OutlineInputBorder(borderRadius: BorderRadius.circular(u(28)), borderSide: BorderSide.none)),
-          ),
-          SizedBox(height: u(20)),
-          GradientPill(key: const Key('contact-send'), label: s['orContactSupport'], busy: _sending, onPressed: _send),
-        ]),
       ),
     );
   }
