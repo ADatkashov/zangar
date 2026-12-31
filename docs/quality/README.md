@@ -61,6 +61,8 @@ One order goes through the three apps in the Android emulator against live DEV. 
 |---|---|---|---|
 | 1 | client | `verify_checkout` | places the order and logs `Order placed with number Z-…` |
 | 2 | business | `chain_step: business-dispatch`, `order_number` | confirms it and assigns the DEV specialist |
+| 3a | pro | `chain_step: pro-estimate`, `order_number` | accept, depart, arrive, propose the final amount (orders priced "from") |
+| 3b | client | `chain_step: client-approve`, `order_number` | approves the amount |
 | 3 | pro | `verify_pro_lifecycle`, `order_number` | accept, depart, arrive, start, complete |
 | 4 | client | `chain_step: client-result`, `order_number` | the order is under completed orders |
 

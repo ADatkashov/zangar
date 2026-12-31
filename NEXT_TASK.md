@@ -1,5 +1,9 @@
 # Next task
 
+## ZANGAR-FIGMA: Design V3.1 QA and acceptance (2026-12-30, branch `claude/sharp-galileo-snb2u9`, draft PR #1101)
+
+Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not accepted**. Owner decision 2026-12-31: click only RU Light; other variants are script-checked and labelled as not clicked. RU Light click run finished 2026-12-31: 16253 PASS of 18287, 14 FAIL (explained), 1288 not tested. P1 found against the owner final-amount decisions (completion without approved amount) fixed in Figma Pro/Business/Client. DEV capture comparison: docs/design-system/v3.1/app-conformance.md. Next: compare each app with V3.1 from real DEV captures and give app owners the differences. State, open tasks and how to resume: `docs/design-system/v3.1/qa-state/AGENT_STATE.md`. No Flutter or backend changes until the owner accepts V3.1.
+
 ## ZANGAR-HOME-SERVICES: order integrity (2026-12-31, branch `claude/vigilant-cannon-3b760s`)
 
 Backend audit done; fixed overlapping specialist jobs, unchecked reschedule, partner-typed ratings, unorderable
@@ -377,11 +381,12 @@ Owner decisions needed: promo discount settlement, partner-lead retention period
 
 ## ZANGAR-CLIENT: audit fixes (2026-12-31, branch `claude/elegant-ptolemy-rzicjw`)
 
-Merged: batch 1 (#1108), batch 2 (#1134), batch 3 (#1155) and the price revision fix (#1166, `72312ca`). Next PR:
-batch 4 fixes and Figma V3.1 Profile, Settings and My orders (581 passed, 46 skipped; not run on a device or DEV).
+Merged: batch 1 (#1108), batch 2 (#1134), batch 3 (#1155), the price revision fix (#1166) and batch 4 with V3.1
+Profile, Settings and My orders (#1174, `e91a97b`). Next PR: V3.1 Notifications and the shared V3.1 theme and
+components on the account screens (582 passed, 46 skipped; not run on a device or DEV).
 Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`, port matrix `V31_PORT.md`. Account
 deletion still ignores Beauty and must be fixed before execution is switched on. Next action: merge that PR, then the
-next V3.1 frames and the shared V3.1 components of ZANGAR-FLUTTER-DS.
+next V3.1 frames, My orders on the V3.1 theme and the shared tab bar.
 
 ## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 
@@ -1311,16 +1316,16 @@ anonymous calls, deep link association files are 404 until signing data is confi
 V25) was migrated and deployed by the Beauty session. Smoke run 52978879716 failed because the script uploaded bytes that
 are no longer a readable image; fixed in #1170, rerun 52985656449 passed on `a6756274`.
 
-Not verified: signed-in marketing flows (promo application, consent, audiences, campaigns) on DEV and on a device; the flags
-for them are off.
+DEV verified (2026-12-31): Home Services DEV is on V131 (ZANGAR-DB). Smoke 53030689663 on `e94dc6e8` passed the marketing
+checks: consents of three audiences, a business promo code on a Direct Payment order, a 0 KZT campaign whose launch is
+refused, content that its author cannot approve, a synthetic partner lead, a deep link and a mock AI draft. Nothing was sent
+or spent.
 
-DEV smoke 53015699435 (`ce359306`) passed the marketing checks: consents of client, specialist and business, and a business
-promo code on a Direct Payment order (quote, apply twice, discount on the order, one reservation, release).
+Not verified: marketing screens of the four apps against DEV and on a device; Beauty promo code on DEV.
 
-Next: run the Control checks of the DEV smoke (`ops/dev_marketing_center.py`); alerts; design comparison for the new screens; Beauty
-promo administration in Control; referral invitations. The Neon DEV project has 10 of 10 branches: the owner decides which
-old ones to delete before the next rehearsal.
-External: provider accounts, deep link domain and signing data, legal review.
+Next: Beauty promo code step in the Beauty smoke (with ZANGAR-BEAUTY); app screens against DEV; referral invitations for
+companies and specialists; Beauty promo administration in Control; WhatsApp consent. The Neon DEV project has 10 of 10
+branches: deleting an old restore point needs the owner.
 
 ## ZANGAR-FLUTTER-DS: V3.1 foundations, porting allowed (2026-12-31)
 

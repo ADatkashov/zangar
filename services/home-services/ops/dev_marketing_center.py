@@ -55,7 +55,8 @@ def _content_and_lead(call, step, control):
     _expect(archived["externallyPublished"] is False, f"nothing may be published {archived}")
     lead = _ok(call, control, "POST", "/partner-leads", {
         "type": "company", "direction": "home-services", "city": "almaty", "source": "other",
-        "contactName": "DEV smoke synthetic lead", "consentNote": "Synthetic record of the DEV smoke"}, status=201)["lead"]
+        "organisationName": "DEV smoke synthetic company", "contactName": "DEV smoke synthetic lead",
+        "contactEmail": "dev-smoke@example.com", "consentNote": "Synthetic record of the DEV smoke"}, status=201)["lead"]
     erased = _ok(call, control, "POST", f"/partner-leads/{lead['id']}/erase")["lead"]
     _expect(erased["erasedAt"], f"the lead must be erased {erased}")
     step("marketing_content_lead", self_approval_refused=True, lead_erased=True)

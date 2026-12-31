@@ -11,6 +11,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 import dev_beauty_chain
+import dev_estimate_chain
 import dev_cross_app
 
 FIXTURE_NUMBERS = {
@@ -22,7 +23,7 @@ FIXTURE_NUMBERS = {
 HOME_LABELS = {
     "client": {"Home", "Главная", "Басты"},
     "business": {"Overview", "Обзор", "Шолу", "Requests", "Заявки", "Өтінімдер", "Home", "Главная", "Басты бет", "Orders", "Заказы", "Тапсырыстар"},
-    "pro": {"Jobs", "Задания", "Тапсырмалар", "Главная", "Home", "Басты бет", "Басты", "Заказы", "Orders", "Тапсырыстар", "Расписание", "Кесте", "Schedule"},
+    "pro": {"Jobs", "Задания", "Тапсырмалар", "Сегодня", "Today", "Бүгін", "Заказы", "Orders", "Тапсырыстар", "Расписание", "Кесте", "Schedule"},
     "control": {"Overview", "Обзор", "Шолу", "Orders", "Заказы", "Тапсырыстар"},
 }
 PROFILE = {"Profile", "Профиль"}
@@ -562,7 +563,7 @@ def capture_pro_lifecycle(package, output, number=None):
 # Markers of the optional read-only Pro sub-screens (apps/zangar_pro strings: jobDetails*, reviewsTitle,
 # ratingAvgLabel, reviewsEmptyTitle). The reviews title equals the profile row label, so the loaded
 # reviews screen is recognised by its own content instead.
-PRO_HOME_TAB = {"Главная", "Home", "Басты бет", "Басты"}
+PRO_HOME_TAB = {"Сегодня", "Today", "Бүгін"}
 PRO_PROFILE_TOP = {"Мои данные", "My data", "Менің деректерім"}
 PRO_REVIEWS_ROW = {"Отзывы клиентов", "Customer reviews", "Клиенттер пікірлері"}
 PRO_REVIEWS_EMPTY = {"Пока нет отзывов", "No reviews yet", "Әзірге пікір жоқ"}
@@ -667,7 +668,7 @@ def capture_pro_screens(package, output):
         )
         time.sleep(3)
         capture_png(screen("profile", dark))
-        _tap_tab(package, {"Главная", "Home", "Басты бет", "Басты"}, None, "Pro home")
+        _tap_tab(package, PRO_HOME_TAB, None, "Pro home")
 
     adb("shell", "cmd", "uimode", "night", "no")
     time.sleep(10)  # dashboard content comes from the API: let it load before the picture
@@ -2057,7 +2058,7 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (whole home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
-CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS}
+CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS}
 
 
 def run_chain_step(step, package, output, number):
@@ -2201,9 +2202,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         if role in ("client", "pro"):
             # The pre-OTP OCR expects English. Switch only after the signed-in screen is visible.
             adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
+            home = {"Главная"} if role == "client" else PRO_HOME_TAB - {"Today", "Бүгін"}
             wait_for(
                 package,
-                lambda tree: labelled(tree, {"Главная"}) is not None and labelled(tree, {"Профиль"}) is not None,
+                lambda tree: labelled(tree, home) is not None and labelled(tree, {"Профиль"}) is not None,
                 "Russian navigation",
             )
         if role == "business" and business_locale:
