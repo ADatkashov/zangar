@@ -21,15 +21,16 @@ double _contrast(Color a, Color b) {
 }
 
 void main() {
-  test('business themes use the Design V2 accent #4C32BF (light) with AA text pairs', () {
+  test('business themes use the V3.1 work accent with AA text pairs', () {
     final light = businessLightTheme();
     final dark = businessDarkTheme();
-    expect(light.colorScheme.primary, const Color(0xFF4C32BF));
-    expect(light.extension<ZangarColors>()!.primary, const Color(0xFF4C32BF));
-    expect(light.extension<ZangarColors>()!.confirmed.fg, const Color(0xFF4C32BF));
+    final accent = zangarV31Theme(ZV31Family.work, Brightness.light).extension<ZV31>()!.primary;
+    expect(light.colorScheme.primary, accent);
+    expect(light.extension<ZangarColors>()!.primary, accent);
+    expect(light.extension<ZangarColors>()!.confirmed.fg, light.extension<ZV31>()!.onPrimarySoft);
     expect(_contrast(light.colorScheme.primary, light.colorScheme.surface), greaterThanOrEqualTo(4.5));
     expect(_contrast(light.colorScheme.onPrimaryContainer, light.colorScheme.primaryContainer), greaterThanOrEqualTo(4.5));
-    expect(dark.colorScheme.primary, const Color(0xFFC4B5FD));
+    expect(dark.colorScheme.primary, zangarV31Theme(ZV31Family.work, Brightness.dark).extension<ZV31>()!.primary);
     expect(_contrast(dark.colorScheme.primary, dark.scaffoldBackgroundColor), greaterThanOrEqualTo(4.5));
     expect(_contrast(dark.colorScheme.onPrimaryContainer, dark.colorScheme.primaryContainer), greaterThanOrEqualTo(4.5));
   });

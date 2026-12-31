@@ -148,6 +148,7 @@ void main() {
   testWidgets('a completed visit confirms the received amount or rejects with a reason', (t) async {
     final f = FakeBeauty();
     await _pump(t, BookingScreen(api: f.api, id: '4'));
+    await t.scrollUntilVisible(find.textContaining('Очень понравилось'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Очень понравилось'), findsOneWidget);
     await _tap(t, find.byKey(const Key('payment-reject')));
     await t.enterText(find.byKey(const Key('prompt-field')), 'Деньги не пришли');
