@@ -1110,6 +1110,12 @@ loading / no access / session expired states, `zTenge`, component showcase with 
 so nothing was ported. State and next action: `docs/design-system/ZANGAR-FLUTTER-DS.md`. App agents: P1 findings for
 your apps are in `docs/design-system/APPS_AUDIT.md`.
 
+## AI Tower (ZANGAR-ORCHESTRATOR): first working increment (2026-12-30, branch `claude/lucid-knuth-r70c5x`)
+
+Local agent management platform `services/ai-tower` with a Claude Code runner (ADR-026); piloted with real headless runs.
+Not deployed, existing agent chats untouched, not complete.
+Recovery of agent chats after limit stops: `docs/ai-tower/RECOVERY.md` (not yet observed on a real stop). State and next step: `docs/ai-tower/AGENT_STATE.md`.
+
 ## ZANGAR-PRO: specialist app audit and first defect fixes (2026-12-30, PR #1106)
 
 The specialist job list lost new assignments after 200 jobs (`GET /api/v1/pro/jobs`), a cancelled photo upload was
