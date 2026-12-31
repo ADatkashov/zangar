@@ -187,6 +187,8 @@ void main() {
     await _pump(t, SpecialistScreen(api: f.api, id: 'm3'));
     await _tap(t, find.byKey(const Key('make-invite')));
     expect(find.text('ZB-4821-KM'), findsOneWidget);
+    Navigator.of(t.element(find.byKey(const Key('invite-code')))).pop();
+    await t.pumpAndSettle();
     await _tap(t, find.byKey(const Key('available')));
     expect(f.bodies['PUT /partner/specialists/m3/availability'], {'available': true});
     f.refusals['POST /partner/specialists/m3/time-off'] = (409, 'has_active_bookings');

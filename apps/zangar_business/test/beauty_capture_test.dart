@@ -7,6 +7,7 @@ import 'package:zangar_business/beauty/hours_screen.dart';
 import 'package:zangar_business/beauty/reviews_screen.dart';
 import 'package:zangar_business/beauty/salon_screen.dart';
 import 'package:zangar_business/beauty/services_screen.dart';
+import 'package:zangar_business/beauty/new_specialist_screen.dart';
 import 'package:zangar_business/beauty/specialist_screen.dart';
 import 'package:zangar_business/beauty/time_off_screen.dart';
 import 'package:zangar_business/beauty/specialist_schedule_screen.dart';
@@ -91,6 +92,9 @@ void main() {
     'master-schedule': ((f) => SpecialistScheduleScreen(api: f.api, specialist: _master), ['own-day-2', 'add-break-2']),
     'salon': ((f) => SalonScreen(api: f.api), []),
     'hours': ((f) => HoursScreen(api: f.api), []),
+    'new-specialist': ((f) => NewSpecialistScreen(api: f.api), []),
+    'invite': ((f) => SpecialistScreen(api: f.api, id: 'm3'), ['make-invite']),
+    'absence-sheet': ((f) => TimeOffScreen(api: f.api, specialist: _master), ['add-time-off']),
     'reviews': ((f) => ReviewsScreen(api: f.api), []),
   };
 

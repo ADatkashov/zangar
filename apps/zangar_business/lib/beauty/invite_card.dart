@@ -19,19 +19,19 @@ class InviteCard extends StatefulWidget {
 }
 
 class _InviteCardState extends State<InviteCard> {
-  Invite? _invite;
   bool _busy = false;
 
+  /// The code opens on its own screen; the specialist is re-read after it closes.
   Future<void> _issue() async {
     setState(() => _busy = true);
     Invite? invite;
     await beautyRun(context, () async => invite = await widget.api.invite(widget.specialist.id));
-    if (mounted) {
-      setState(() {
-        _invite = invite;
-        _busy = false;
-      });
-    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (invite == null) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => InviteScreen(api: widget.api, specialistId: widget.specialist.id, invite: invite!)));
+    widget.changed();
   }
 
   Future<void> _revoke() async {
@@ -49,39 +49,69 @@ class _InviteCardState extends State<InviteCard> {
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
     final m = widget.specialist;
-    final t = Theme.of(context).textTheme;
-    final invite = _invite;
     if (m.linked) {
       return OutlinedButton(key: const Key('unlink'), onPressed: _unlink, child: Text(s['unlink']));
     }
-    return BizCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(s['inviteCode'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: ZSpace.sm),
-        if (invite != null) ...[
-          SelectableText(invite.code,
-              key: const Key('invite-code'),
-              textAlign: TextAlign.center,
-              style: t.headlineMedium?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 2)),
-          Text('${s['validUntil']} ${day(context, invite.expiresAt)}, ${clock(invite.expiresAt)}', textAlign: TextAlign.center),
-          const SizedBox(height: ZSpace.sm),
-          Text(s['codeHint'], style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
-          TextButton.icon(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: invite.code));
-              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['copied'])));
-            },
-            icon: const Icon(Icons.copy),
-            label: Text(s['copy']),
-          ),
-        ] else ...[
-          if (m.invited) ...[
-            Text('${s['validUntil']} ${day(context, m.inviteExpiresAt!)}'),
-            const SizedBox(height: ZSpace.sm),
-          ],
-          FilledButton(key: const Key('make-invite'), onPressed: _busy ? null : _issue, child: Text(s['makeCode'])),
-        ],
-        if (invite != null || m.invited) TextButton(key: const Key('revoke-invite'), onPressed: _revoke, child: Text(s['revoke'])),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
+      if (m.invited)
+        Text('${s['validUntil']} ${day(context, m.inviteExpiresAt!)}',
+            textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
+      FilledButton(key: const Key('make-invite'), onPressed: _busy ? null : _issue, child: Text(s['makeCode'])),
+      if (m.invited) TextButton(key: const Key('revoke-invite'), onPressed: _revoke, child: Text(s['revoke'])),
+    ]);
+  }
+}
+
+/// The single-use code. It is returned once, so it lives only as long as this screen.
+class InviteScreen extends StatelessWidget {
+  const InviteScreen({super.key, required this.api, required this.specialistId, required this.invite});
+  final BeautyApi api;
+  final String specialistId;
+  final Invite invite;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = BeautyStrings.of(context);
+    final z = ZV31.of(context);
+    return BeautyPage(
+      title: s['invitation'],
+      bottom: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
+        FilledButton(
+          key: const Key('copy-invite'),
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: invite.code));
+            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['copied'])));
+          },
+          child: Text(s['copy']),
+        ),
+        TextButton(
+          key: const Key('revoke-invite'),
+          onPressed: () async {
+            if (await beautyRun(context, () => api.revokeInvite(specialistId)) && context.mounted) {
+              Navigator.of(context).pop();
+            }
+          },
+          child: Text(s['revoke']),
+        ),
+      ]),
+      body: BeautyList(children: [
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusCard)),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+            SelectableText(invite.code,
+                key: const Key('invite-code'),
+                textAlign: TextAlign.center,
+                style: ZV31Text.headline.copyWith(color: z.ink)),
+            Text(s['codeOnce'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+          ]),
+        ),
+        Text(s['codeHint'], style: ZV31Text.body.copyWith(color: z.ink)),
+        Row(children: [
+          Expanded(child: Text(s['validUntil'], style: ZV31Text.body.copyWith(color: z.inkMuted))),
+          Text('${day(context, invite.expiresAt)}, ${clock(invite.expiresAt)}',
+              style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+        ]),
       ]),
     );
   }
