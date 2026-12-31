@@ -10,7 +10,7 @@ for f in glob.glob('results/*.jsonl'):
     for l in open(f):
         r=json.loads(l); res[tag][r['k']]=r
 hm=lambda t:datetime.datetime.fromtimestamp(t,datetime.UTC).strftime('%H:%M')
-rows=[];tot=collections.Counter();fails=collections.defaultdict(list);skips=collections.Counter()
+rows=[];other=[];SC=json.load(open('results/script_variants.json'));tot=collections.Counter();fails=collections.defaultdict(list);skips=collections.Counter()
 for app,pid in APPS:
     for vn,v in VARS:
         if v is None: rows.append(f'| {app} | {vn} | не выгружен | — | — | — | — | — | — |'); continue
@@ -24,13 +24,21 @@ for app,pid in APPS:
             if not r: c['RUN']+=1; continue
             c[r['st']]+=1
             if r['st']=='FAIL': fails[(app,r['r'])].append((vn,r))
-            if r['st']=='NA': skips[r['r']]+=1
+            if r['st']=='NA' and v=='R': skips[r['r']]+=1
+        if v!='R':
+            s_=SC[f'{app} {vn}']
+            other.append(f"| {app} | {vn} | проверено скриптом, не прокликано | {s_['hotspots']} | {s_['match']} | {s_['differs']} | {s_['cross_or_missing']} | {c['PASS']} / {c['FAIL']} |")
+            for k_ in list(fails): fails[k_]=[x for x in fails[k_] if x[0]=='RU Light']
+            for k_ in [k_ for k_,x in fails.items() if not x]: del fails[k_]
+            continue
         at=[r['at'] for t in tags for r in res[t].values()]
         rows.append(f"| {app} | {vn} | {len(keys)} | {c['PASS']} | {c['FAIL']} | {c['NA']} | {c['NT']} | {c['RUN']} | {hm(max(plan[t]['exported'] for t in tags))} / {(min(at)[:5]+'–'+max(at)[:5]) if at else '—'} |")
         tot.update(c);tot['ALL']+=len(keys)
-out=[f"Сгенерировано {datetime.datetime.now(datetime.UTC):%Y-%m-%d %H:%M} UTC скриптом `qa-state/runner/report.py`.",'',
+out=['**Объём (решение владельца 2026-12-31): кликами проверяется только RU Light; остальные варианты — «проверено скриптом, не прокликано».**','',f"Сгенерировано {datetime.datetime.now(datetime.UTC):%Y-%m-%d %H:%M} UTC скриптом `qa-state/runner/report.py`.",'',
 '| Приложение | Вариант | Проверок в плане | PASS | FAIL | SKIPPED | NOT TESTED: проверить не удалось | NOT TESTED: ещё не запускалось | Выгрузка / прогон, UTC |','|---|---|---|---|---|---|---|---|---|']+rows+[
-f"| **Итого по выгруженному** | | {tot['ALL']} | {tot['PASS']} | {tot['FAIL']} | {tot['NA']} | {tot['NT']} | {tot['RUN']} | |",'',
+f"| **Итого RU Light (клики)** | | {tot['ALL']} | {tot['PASS']} | {tot['FAIL']} | {tot['NA']} | {tot['NT']} | {tot['RUN']} | |",'','### Остальные варианты: проверено скриптом, не прокликано','',
+'Скрипт (`qa-state/runner/verify_variants.py`) проверяет, что переходы каждой области нажатия остаются внутри варианта, и сравнивает набор действий с RU Light. Он не проверяет, что экран открывается и выглядит верно. Переходы переключателя языка в другой вариант входят в столбец «ведут вне варианта».','',
+'| Приложение | Вариант | Отметка | Областей нажатия | Совпали с RU Light | Отличаются | Ведут вне варианта | Ранее прокликано PASS / FAIL |','|---|---|---|---|---|---|---|---|']+other+['',
 '### FAIL по видам (предварительно, до разбора)','']
 if not fails: out.append('Пока нет.')
 else:
