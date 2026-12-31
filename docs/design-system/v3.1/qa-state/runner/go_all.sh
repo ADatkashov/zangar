@@ -10,11 +10,12 @@ phase(){ name=$1; files=$2; [ -z "$files" ] && return; [ -f logs/stop_all ] && r
  echo "end $name $(date -u +%T)" >> logs/all.log; bash /home/user/zangar/docs/design-system/v3.1/qa-state/checkpoint.sh; }
 d=data
 while [ ! -f logs/stop_all ]; do
+ before=$(cat results/*.jsonl 2>/dev/null | wc -l)
  export OVERLAYS=1; phase client-overlays "$(have $d/127-102716_R.json $d/127-102716_D.json $d/127-102716_K.json $d/127-102716_KD.json $d/127-102716_E.json $d/127-102716_ED.json)"; unset OVERLAYS
  phase ru-light "$(have $d/127-102716_R.json $d/127-140442_R.json $d/127-202323_R.json)"
  rest=""; for v in D K KD E ED; do rest="$rest$(have $d/127-102716_$v.json $d/127-140442_$v.json $d/127-202323_$v.json)"; done
  phase other-variants "$rest"
   [ -f logs/control_ready ] && phase control "$(have $d/127-245566_R.json $d/127-245566_D.json $d/127-245566_K.json $d/127-245566_KD.json $d/127-245566_E.json $d/127-245566_ED.json)"
- sleep 60
+ [ "$(cat results/*.jsonl 2>/dev/null | wc -l)" = "$before" ] && break
 done
 echo ALL DONE >> logs/all.log
