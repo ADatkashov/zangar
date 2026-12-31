@@ -1,6 +1,14 @@
+import http.client
 import io
+import os
+import subprocess
+import tempfile
 import unittest
 from contextlib import redirect_stderr
+from pathlib import Path
+from unittest import mock
+
+import yaml
 
 from scripts.reliability import dev_check
 
@@ -45,6 +53,24 @@ class DevReliabilityCheckTest(unittest.TestCase):
             self.assertFalse(dev_check.notify([self.check(0)], env, send))
         self.assertEqual(1, len(sent))
         self.assertNotIn("secret", errors.getvalue())
+
+    def test_a_broken_response_is_a_failure_not_a_crash(self):
+        with mock.patch("urllib.request.urlopen", side_effect=http.client.IncompleteRead(b"")):
+            self.assertEqual(0, dev_check.fetch("https://x.example", 1)[0])
+
+    def test_the_workflow_step_passes_the_dev_urls_to_the_check(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = yaml.safe_load((root / ".github/workflows/dev-reliability.yml").read_text())
+        step = workflow["jobs"]["check"]["steps"][-1]
+        with tempfile.TemporaryDirectory() as directory:
+            stub = Path(directory) / "python3"
+            stub.write_text('#!/bin/sh\necho "$HOME_SERVICES_URL $CONTROL_URL"\n')
+            stub.chmod(0o755)
+            env = {"PATH": f"{directory}:{os.environ['PATH']}", **{name: "" for name in step["env"]},
+                   "CONTROL_URL": "https://override.example"}
+            out = subprocess.run(["bash", "-c", step["run"]], cwd=root, env=env, check=True,
+                                 capture_output=True, text=True).stdout
+        self.assertIn("https://zangar-dev-home-services.onrender.com https://override.example", out)
 
 
 if __name__ == "__main__":

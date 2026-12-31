@@ -6,6 +6,7 @@ Per service: the first request (includes waking a sleeping Render Free instance)
 left on its TLS certificate. Exit code 1 if a service does not answer 200 or its certificate is about to expire.
 With TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID set, a failure is also sent to Telegram.
 """
+import http.client
 import json
 import os
 import socket
@@ -41,7 +42,7 @@ def fetch(url, timeout):
             status = response.status
     except urllib.error.HTTPError as error:
         status = error.code
-    except (OSError, ValueError):
+    except (OSError, ValueError, http.client.HTTPException):
         status = 0
     return status, time.monotonic() - started
 
