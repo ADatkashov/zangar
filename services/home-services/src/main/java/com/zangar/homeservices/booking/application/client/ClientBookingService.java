@@ -95,12 +95,23 @@ public class ClientBookingService {
             }
             log.info("booking rejected: slot already taken");
             throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The slot is no longer available");
+        } catch (ApiException e) {
+            if ("booking_limit_reached".equals(e.code())) policy.bookingRefused(consumer);
+            throw e;
         }
     }
 
     private Created createIn(String consumer, String key, CreateBooking req) {
         var existing = repo.byIdempotency(consumer, key);
         if (existing.isPresent()) return replayOf(existing.get(), req);
+        try {
+            policy.requireMayBook(consumer); // after the replay: a retry of a created order is never refused
+        } catch (ApiException e) {
+            // The first attempt may have committed while this retry waited for it inside the gate.
+            var first = repo.byIdempotency(consumer, key);
+            if (first.isPresent()) return replayOf(first.get(), req);
+            throw e;
+        }
 
         Offer offer = repo.offerForBooking(req.serviceId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));

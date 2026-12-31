@@ -33,7 +33,9 @@ class CompanyIdentityTest extends ModuleTest {
     void fixtures() {
         for (String name : List.of("home", "beauty")) {
             JdbcTemplate db = domain(name);
-            db.execute("TRUNCATE partner CASCADE");
+            // A fixture reset, not application behaviour: the cascade reaches Home's append-only histories, whose
+            // guards refuse TRUNCATE. One statement, so the setting and the truncate share a connection.
+            db.execute("SET session_replication_role = replica; TRUNCATE partner CASCADE; SET session_replication_role = origin");
             UUID own = name.equals("home") ? HOME_ID : BEAUTY_ID;
             for (UUID id : List.of(own, SHARED_ID)) {
                 db.update("INSERT INTO partner (id, name, city) VALUES (?, ?, 'almaty')", id, NAME);

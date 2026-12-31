@@ -163,6 +163,12 @@ class ReadCopyTest {
                     "SELECT home_replica_apply('partner', '{}'::jsonb, NULL)"))
                     .hasStackTraceContaining("not a read copy");
 
+            // Nor can an export be complete there or on the copy, so neither hands out a partial one.
+            for (MockMvc instance : List.of(mvc, there)) {
+                instance.perform(post("/api/v1/me/data-export").with(client(moving.consumer())))
+                        .andExpect(status().isServiceUnavailable());
+            }
+
             // Erasing an account cannot see or reach the second shard, so it waits.
             String leaving = "c-" + UUID.randomUUID();
             ok(mvc, profile(leaving, "Leaving"));

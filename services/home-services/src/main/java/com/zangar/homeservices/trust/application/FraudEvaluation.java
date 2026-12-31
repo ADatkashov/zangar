@@ -1,5 +1,6 @@
 package com.zangar.homeservices.trust.application;
 
+import com.zangar.homeservices.account.application.ErasedAccounts;
 import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.trust.application.TrustDtos.RuleView;
 import com.zangar.homeservices.trust.domain.RuleMode;
@@ -14,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Evaluates the rules in force. It only records: a signal (at most one per rule version and subject within the window)
- * and, for MANUAL_REVIEW, a case for a human. Nobody is ever blocked or restricted here.
+ * and, for MANUAL_REVIEW and ENFORCE, a case for a human. Nobody is ever blocked or restricted here.
  */
 @Service
 public class FraudEvaluation {
@@ -23,8 +24,10 @@ public class FraudEvaluation {
     private final FraudRepository fraud;
     private final SecurityEvents events;
     private final Clock clock;
+    private final ErasedAccounts erased;
 
-    FraudEvaluation(FraudRepository fraud, SecurityEvents events, Clock clock) {
+    FraudEvaluation(FraudRepository fraud, SecurityEvents events, Clock clock, ErasedAccounts erased) {
+        this.erased = erased;
         this.fraud = fraud;
         this.events = events;
         this.clock = clock;
@@ -46,12 +49,13 @@ public class FraudEvaluation {
         OffsetDateTime since = now.minusMinutes(rule.windowMinutes());
         int signals = 0;
         for (var o : fraud.observe(rule.key(), rule.threshold(), since)) {
-            if (fraud.signalled(rule, o.subject(), since)) continue;
+            // Orders of a deleted account stay as business records; nothing new is recorded about it.
+            if (erased.erased(o.subject()) || fraud.signalled(rule, o.subject(), since)) continue;
             String explanation = "Rule " + rule.key() + " v" + rule.version() + ": observed " + o.observed() + " within "
                     + rule.windowMinutes() + " minutes, threshold " + rule.threshold();
-            long signal = fraud.insertSignal(rule, o, explanation, now);
+            long signal = fraud.insertSignal(rule, o, explanation, fraud.facts(rule.key(), o.subject(), since), now);
             signals++;
-            if (RuleMode.MANUAL_REVIEW.name().equals(rule.mode())) openCase(rule, o.subject(), signal, explanation, now);
+            if (!RuleMode.MONITOR_ONLY.name().equals(rule.mode())) openCase(rule, o.subject(), signal, explanation, now);
         }
         return signals;
     }

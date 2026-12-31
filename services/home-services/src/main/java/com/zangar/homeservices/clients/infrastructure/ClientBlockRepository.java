@@ -14,7 +14,11 @@ public class ClientBlockRepository {
     }
 
     public boolean isBlocked(String subject) {
-        return db.sql("SELECT EXISTS (SELECT 1 FROM control_client_block WHERE subject = :s)").param("s", subject).query(Boolean.class).single();
+        return db.sql("""
+                SELECT EXISTS (SELECT 1 FROM control_client_block WHERE subject = :s)
+                  AND NOT EXISTS (SELECT 1 FROM account_restriction WHERE subject_type = 'client' AND subject_id = :s
+                                  AND lifted_at IS NULL AND expires_at <= clock_timestamp())""")
+                .param("s", subject).query(Boolean.class).single();
     }
 
     public boolean isKnownClient(String subject) {

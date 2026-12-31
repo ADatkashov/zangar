@@ -275,6 +275,7 @@ void main() {
     final api = await _open(t, tab: 'fraud');
     await _tap(t, 'case-case-1');
     expect(find.byKey(const Key('signal-0')), findsOneWidget);
+    expect(find.textContaining('GET /api/v1/partner/me'), findsOneWidget);
     expect(find.byKey(const Key('case-history-0')), findsOneWidget);
     await _tap(t, 'case-false-positive');
     await _confirm(t, 'тестовый аккаунт');
@@ -284,6 +285,23 @@ void main() {
 
   testWidgets('rules: history and a new version', (t) async {
     final api = await _open(t, tab: 'rules');
+    // ENFORCE is offered only for the rule whose refusal the server implements.
+    await _tap(t, 'rule-change-client_booking_burst');
+    await t.tap(find.byKey(const Key('rule-mode')));
+    await t.pumpAndSettle();
+    expect(find.text('Отклонять действие'), findsWidgets);
+    await t.tapAt(const Offset(1, 1));
+    await t.pumpAndSettle();
+    await t.tapAt(const Offset(1, 1));
+    await t.pumpAndSettle();
+    await _tap(t, 'rule-change-repeated_access_denied');
+    await t.tap(find.byKey(const Key('rule-mode')));
+    await t.pumpAndSettle();
+    expect(find.text('Отклонять действие'), findsNothing);
+    await t.tapAt(const Offset(1, 1));
+    await t.pumpAndSettle();
+    await t.tapAt(const Offset(1, 1));
+    await t.pumpAndSettle();
     await _tap(t, 'rule-history-client_booking_burst');
     expect(find.byKey(const Key('rule-versions')), findsOneWidget);
     await _tap(t, 'trust-back');

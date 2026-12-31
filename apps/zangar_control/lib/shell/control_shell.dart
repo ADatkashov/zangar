@@ -168,6 +168,8 @@ class _ControlShellState extends State<ControlShell> {
           hasNotifications: widget.orders is ControlNotificationsApi,
           hasSecurity: widget.accountSecurity != null,
           showTrust: ControlBackends.maybeOf(context)?.trust != null && (widget.access?.can(TrustPerm.read) ?? false),
+          showRestrictions: ControlBackends.maybeOf(context)?.restrictions != null &&
+              ((widget.access?.can(Perm.clientsBlock) ?? false) || (widget.access?.can(Perm.catalogWrite) ?? false)),
         );
 
   /// Applied once the permissions are known: while they load, or after a failed load (shown with a retry), the menu

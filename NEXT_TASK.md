@@ -1153,6 +1153,47 @@ object key and removes the uploaded original; no migration or API change. Local 
 in-memory storage only; not deployed, not run against a real bucket. Open: the same for Beauty catalog media (owner of
 `services/beauty`), a separately approved clean-up of already stored photos and of originals that were never confirmed.
 
+## Security & Trust: restrictions and appeals (V121, 2026-12-30)
+
+Local branch, not pushed or deployed. Client and specialist restrictions have a mandatory reason, optional explanation
+and expiry, history, security events and one appeal each; Control has the list and appeal decisions. A client block
+refuses new orders, a specialist restriction refuses the Pro workspace. Deploy API and Control together: restricting
+and lifting a specialist now require a reason. Merge after #1094 (V106-V119) so Flyway versions stay in order. Still
+open: restricted-party screens in Pro/Client (API only), company restrictions (do not exist), behaviour across a city
+move on several shards, DEV verification.
+
+## Trust & Verification center (2026-12-30)
+
+Branch work, not pushed or deployed: Home Services API and `V122__verification_center.sql`, Control tab in Security &
+Trust. Local tests only. `V122` must merge after #1094 (V106-V119) and the `V121` branch; recheck
+`city_move_catalog()` composition after them. Next: Business and Pro submission screens, private storage check on DEV,
+owner decisions on document retention and on how specialist or business accounts are deleted.
+
+Open gap (ZANGAR-SECURITY): account deletion never completes for a linked specialist, company member or operator and no
+manual step exists, so their verification documents are not erased. Abandoned drafts keep unconfirmed uploads.
+
+## Privacy basics (2026-12-30)
+
+Home Services only, V123, API only, local tests, not pushed or deployed: `POST /api/v1/me/data-export` (own data as
+JSON, 3 per day, recorded as a security event) and `GET /api/v1/me/legal` with `POST /api/v1/me/legal/acceptances`
+(append-only version records, erased with the account; nothing requires one). The version names default to
+`draft-2026-12-23`, the date of the draft texts in the apps (`ZANGAR_LEGAL_TERMS_VERSION`, `..._PRIVACY_VERSION`);
+change them when the texts change. Open: Client entry points, Beauty and Identity data in the export.
+The export also lists the person's restrictions, restriction appeals and verification requests and appeals, without
+staff data or files. On several shards a restriction of a specialist who moved city without an appeal can be missed.
+
+## ZANGAR-SECURITY-FRAUD: anti-fraud slice (V124, 2026-12-31)
+
+Local commit only, not pushed or deployed. Adds `ENFORCE` for `client_booking_burst` alone (refuses a new order; off by
+default), signal facts, the monitor-only `client_dispute_burst` rule, and erasure of signals and cases with the account.
+Deploy API and Control together. Flyway `V124` must merge after V121-V123. Next: a Client app text for
+`booking_limit_reached`, DEV verification, thresholds from monitor data.
+
+### ZANGAR-SECURITY: anti-fraud limits known before ENFORCE is used
+- Signals and cases of accounts deleted before V124 (or by an old instance during rollout) stay; removing them is a data operation that needs the owner's approval.
+- The Client app shows a generic error for booking_limit_reached.
+- Apply runtime grants before the new code serves, or account deletion fails on the fraud tables.
+
 ## ZANGAR-FLUTTER-DS: shared Flutter foundation for Design V3.1 (2026-12-30)
 
 Added to `zangar_design` (additive, no screen changed): breakpoint tokens 1.1.0, window classes, reduced motion,

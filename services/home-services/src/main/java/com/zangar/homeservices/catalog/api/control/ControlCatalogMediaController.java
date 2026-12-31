@@ -74,7 +74,7 @@ private static final String MARKETING_WRITE = "hasAuthority('ROLE_control') and 
     @PutMapping("/control/specialists/{id}/restriction")
     @PreAuthorize(CATALOG_WRITE)
     ResponseEntity<Void> restrict(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody Restriction body) {
-        service.restrict(actor, id, body.restricted());
+        service.restrict(actor, id, body);
         return ResponseEntity.noContent().build();
     }
 }

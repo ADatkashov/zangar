@@ -1,4 +1,3 @@
-import 'confirm_action.dart';
 import '../admin/access_scope.dart';
 import '../admin/access.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +15,7 @@ import 'specialist_profile_extra.dart';
 import 'orders_screen.dart'
     show OrderDetailScreen, orderStatusKind, orderStatusLabel;
 import 'specialist_list_views.dart';
+import 'restrictions/restrict_dialog.dart';
 import 'strings.dart';
 import '../realtime/live.dart';
 
@@ -96,9 +96,13 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
 
   Future<void> _setRestricted(bool v) async {
     final s = Strings.of(context);
-    if (v && !await confirmAction(context, question: s['spRestrictAsk'], detail: _g.name, action: s['spRestrict'])) return;
-    if (!mounted) return;
-    await _run(() => widget.api.setSpecialistRestricted(_g.id, v), () => _g.copyWith(restricted: v));
+    final terms = await askSpecialistRestriction(context,
+        restrict: v, title: s['specialistRestrict'], body: s['specialistRestrictBody']);
+    if (terms == null || !mounted) return;
+    await _run(
+      () => widget.api.setSpecialistRestricted(_g.id, v, terms),
+      () => _g.copyWith(restricted: v),
+    );
   }
 
   Future<void> _link() {

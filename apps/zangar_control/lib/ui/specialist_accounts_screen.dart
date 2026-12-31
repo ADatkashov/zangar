@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../disputes/models.dart';
 import '../partners/partners_api.dart';
 import '../shell/unsaved_guard.dart';
+import 'restrictions/restrict_dialog.dart';
 import 'strings.dart';
 
 class SpecialistAccountsScreen extends StatefulWidget {
@@ -58,25 +59,11 @@ class _SpecialistAccountsScreenState extends State<SpecialistAccountsScreen> {
 
   Future<void> _toggleRestricted(Specialist specialist) async {
     final s = Strings.of(context);
-    if (!specialist.restricted) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(s['specialistRestrict']),
-          content: Text(s['specialistRestrictBody']),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(s['cancel'])),
-            FilledButton(
-              key: const Key('restrict-confirm'),
-              onPressed: () => Navigator.of(context).pop(true),
-              child: Text(s['specialistRestrict']),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true) return;
-    }
-    await _runAction(specialist, () => widget.api.setSpecialistRestricted(specialist.id, !specialist.restricted));
+    final restrict = !specialist.restricted;
+    final terms = await askSpecialistRestriction(context,
+        restrict: restrict, title: s['specialistRestrict'], body: s['specialistRestrictBody']);
+    if (terms == null || !mounted) return;
+    await _runAction(specialist, () => widget.api.setSpecialistRestricted(specialist.id, restrict, terms));
   }
 
   Future<void> _link(Partner partner, Specialist specialist) async {

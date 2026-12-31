@@ -84,6 +84,8 @@ const adminRu = <String, String>{
   'act.client.feedback_viewed': 'Просмотр отзывов и споров клиента',
   'act.client.blocked': 'Клиент заблокирован',
   'act.client.unblocked': 'Клиент разблокирован',
+  'act.client.appeal_accepted': 'Апелляция клиента удовлетворена',
+  'act.client.appeal_rejected': 'Апелляция клиента отклонена',
   'adSessionsTitle': 'Активные сессии недоступны',
   'adSecurityTitle': 'События безопасности недоступны',
   'adAbsentBody': 'Недоступно из этого сервиса: сессии и события входа администраторов хранятся в Keycloak, а доступ к его административному контуру этому сервису не выдан (ADR-016). Данные не подменяются.',
