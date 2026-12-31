@@ -455,12 +455,6 @@ void registerJobsCaptures() {
     );
     await captureScreen(
       t,
-      'pro28',
-      JobScreen(job: rich(JobStatus.accepted), api: tripApi()),
-      settle: (_) => openAction('action-depart'),
-    );
-    await captureScreen(
-      t,
       'pro30',
       JobScreen(job: rich(JobStatus.enRoute), api: tripApi()),
       settle: (_) => openAction('action-arrive'),
@@ -484,7 +478,6 @@ void registerJobsCaptures() {
     ]) {
       for (final (name, status, trigger) in [
         ('pro23', JobStatus.assigned, 'action-decline'),
-        ('pro28', JobStatus.accepted, 'action-depart'),
         ('pro30', JobStatus.enRoute, 'action-arrive'),
       ]) {
         await captureScreen(
