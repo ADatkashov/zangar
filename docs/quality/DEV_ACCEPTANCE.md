@@ -60,7 +60,7 @@ same here.
 
 The cross-app chains are in [README.md](README.md#cross-app-ui-e2e-on-dev). API checks:
 `home-services-dev-smoke.yml` (with `business_onboarding` for H17), `beauty-dev-smoke.yml`, `beauty-dev-demo.yml`.
-Keycloak allows 5 SMS per phone per hour, so runs are dispatched one after another.
+Keycloak allows the synthetic DEV numbers 50 SMS per phone per hour; runs are dispatched one after another.
 
 ## Seen on the way, to be checked by the owning agent
 

@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** Base limit: 5 SMS per phone per hour. Elevation: dev/local, synthetic numbers, bounded in time, and it ends by itself. */
+/** Base limit: 5 SMS per phone per hour; 50 for synthetic numbers on DEV; a bounded elevation on local. */
 class OtpSendLimitTest {
     private static final String SYNTHETIC = "+77019990001";
     private static final String REAL = "+77011234567";
@@ -37,22 +37,30 @@ class OtpSendLimitTest {
         assertEquals(5, OtpConfig.defaults().sendsPerPhonePerHour());
         assertEquals(5, OtpConfig.from(Map.of("otp.rate.phone.hour", "50")).sendsPerPhonePerHour());
         assertEquals(2, OtpConfig.from(Map.of("otp.rate.phone.hour", "2")).sendsPerPhonePerHour());
-        assertEquals(5, sends(service("dev"), SYNTHETIC, OtpConfig.from(Map.of("otp.resend.cooldown", "0", "otp.rate.phone.hour", "50"))));
+        assertEquals(5, sends(service("dev"), REAL, OtpConfig.from(Map.of("otp.resend.cooldown", "0", "otp.rate.phone.hour", "50"))));
     }
 
-    @Test void elevationAppliesToSyntheticNumbersOnDevAndLocalOnly() {
-        assertEquals(20, sends(service("dev"), SYNTHETIC, elevated(3600)));
+    @Test void aSyntheticNumberOnDevAlwaysHasFiftyAndNothingElseDoes() {
+        OtpConfig plain = OtpConfig.from(Map.of("otp.resend.cooldown", "0", "otp.rate.ip.hour", "1000"));
+        assertEquals(50, sends(service("dev"), SYNTHETIC, plain));
+        assertEquals(5, sends(service("dev"), REAL, plain), "a real subscriber keeps the base limit on DEV too");
+        for (String env : new String[]{"local", "prod", "test", "", null}) {
+            assertEquals(5, sends(service(env), SYNTHETIC, plain), "env " + env);
+        }
+    }
+
+    @Test void elevationAppliesToSyntheticNumbersOnLocalOnly() {
         assertEquals(20, sends(service("local"), SYNTHETIC, elevated(3600)));
-        assertEquals(5, sends(service("dev"), REAL, elevated(3600)), "a real subscriber keeps the base limit on DEV too");
+        assertEquals(5, sends(service("local"), REAL, elevated(3600)));
         for (String env : new String[]{"prod", "test", "", null}) {
             assertEquals(5, sends(service(env), SYNTHETIC, elevated(3600)), "env " + env);
         }
     }
 
     @Test void elevationEndsByItselfAndCannotBeOpenEnded() {
-        assertEquals(5, sends(service("dev"), SYNTHETIC, elevated(0)), "expired");
-        assertEquals(5, sends(service("dev"), SYNTHETIC, elevated(OtpConfig.MAX_ELEVATION_SECONDS + 1)), "too far ahead");
-        OtpService s = service("dev");
+        assertEquals(5, sends(service("local"), SYNTHETIC, elevated(0)), "expired");
+        assertEquals(5, sends(service("local"), SYNTHETIC, elevated(OtpConfig.MAX_ELEVATION_SECONDS + 1)), "too far ahead");
+        OtpService s = service("local");
         OtpConfig cfg = elevated(600);
         for (int i = 0; i < 5; i++) assertEquals(OtpService.SendResult.SENT, s.issue(SYNTHETIC, "ip", cfg, true, OtpMessages.Language.EN));
         clock.advanceSeconds(601);
