@@ -195,6 +195,7 @@ GET /api/v1/me/home/sections/{key} city
 GET /api/v1/me/catalog/masters/{id} id:specialist:id
 PUT /api/v1/partner/booking-requests/{id}/estimates/{estimateId} company
 GET /api/v1/partner/booking-requests/{id}/estimates company
+POST /api/v1/partner/booking-requests/{id}/estimates company
 GET /api/v1/partner/booking-requests/{id}/photos company
 GET /api/v1/partner/booking-requests/{id}/photos/{photoId}/view company
 GET /api/v1/partner/booking-requests/{id}/work-report company
