@@ -4,9 +4,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../account/account_api.dart';
 import '../account/account_scope.dart';
 import '../account/reviews_screen.dart' show shortDate;
+import '../account/account_widgets.dart';
 import '../payments/payment_config.dart';
-import '../shell/preference_widgets.dart' show settingsHeader;
-import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 
 /// Delete account: files a real deletion request (`/api/v1/me/account-deletion`) after an explicit confirmation.
@@ -22,7 +21,6 @@ class DeleteAccountScreen extends StatefulWidget {
 }
 
 class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
-  static const _danger = refDanger;
   bool _understood = false;
   bool _busy = false;
   bool _started = false;
@@ -65,7 +63,7 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
         content: Text(s['accDelConfirmBody']),
         actions: [
           TextButton(key: const Key('delete-dialog-cancel'), onPressed: () => Navigator.of(context).pop(false), child: Text(s['cancel'])),
-          FilledButton(key: const Key('delete-dialog-confirm'), style: FilledButton.styleFrom(backgroundColor: _danger, foregroundColor: Colors.white), onPressed: () => Navigator.of(context).pop(true), child: Text(s['delSubmit'])),
+          FilledButton(key: const Key('delete-dialog-confirm'), style: FilledButton.styleFrom(backgroundColor: accountDanger, foregroundColor: Colors.white), onPressed: () => Navigator.of(context).pop(true), child: Text(s['delSubmit'])),
         ],
       ),
     );
@@ -78,141 +76,76 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
         return const DeletionStatus();
       });
 
-  Widget _card(ZHomeColors c, Widget child) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Material(
-          color: c.card,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: c.cardBorder.withValues(alpha: 0.55))),
-          child: Padding(padding: const EdgeInsets.all(16), child: child),
-        ),
-      );
+  Widget _form(Strings s) => AccountTheme(builder: (context) {
+        final z = ZV31.of(context);
+        final muted = ZV31Text.body.copyWith(color: z.inkMuted);
+        // The list of what goes reads as one sentence; saved cards are named only when the app can save them.
+        String sentence(bool cards) {
+          final items = [s['delProfile'], s['delHistory'], if (cards) s['delPayments'], s['delSettings']];
+          return '${s['delBody']} ${items.map((i) => i[0].toLowerCase() + i.substring(1)).join(', ')}.';
+        }
 
-  Widget _item(ZHomeColors c, IconData icon, String label, {bool divider = true}) => Column(children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(color: c.tile, shape: BoxShape.circle),
-              child: Icon(icon, size: 20, color: c.accent),
-            ),
-            const SizedBox(width: 14),
-            Expanded(child: Text(label, style: zHomeText(size: 15, color: c.ink, height: 1.3))),
-          ]),
-        ),
-        if (divider) Divider(height: 1, indent: 52, color: c.cardBorder),
-      ]);
-
-  Widget _question(Strings s, ZHomeColors c) => Container(
-        margin: const EdgeInsets.only(bottom: 14),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: _danger.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(18)),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          CircleAvatar(radius: 28, backgroundColor: _danger.withValues(alpha: 0.12), child: const Icon(Icons.delete_outline_rounded, size: 30, color: _danger)),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s['delQuestion'], style: zHomeText(size: 18, weight: FontWeight.w800, color: c.ink, height: 1.3)),
-              const SizedBox(height: 6),
-              Text(s['delBody'], style: zHomeText(size: 14, color: c.hint, height: 1.4)),
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(s['delQuestion'], style: ZV31Text.title.copyWith(color: z.ink)),
+          const SizedBox(height: 10),
+          PaymentConfigBuilder(api: paymentsApiOf(context), builder: (context, config) => Text(sentence(config.savedCards), style: muted)),
+          const SizedBox(height: 10),
+          Text(s['delKeep'], style: muted),
+          const SizedBox(height: 10),
+          InkWell(
+            onTap: () => setState(() => _understood = !_understood),
+            child: Row(children: [
+              Checkbox(key: const Key('delete-understand'), value: _understood, onChanged: (v) => setState(() => _understood = v ?? false), semanticLabel: s['delUnderstand']),
+              const SizedBox(width: 8),
+              Expanded(child: ExcludeSemantics(child: Text(s['delUnderstand'], style: ZV31Text.body.copyWith(color: z.ink)))),
             ]),
           ),
-        ]),
-      );
-
-  List<Widget> _form(Strings s, ZHomeColors c) => [
-        _question(s, c),
-        _card(
-          c,
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            _item(c, Icons.person_outline_rounded, s['delProfile']),
-            _item(c, Icons.layers_outlined, s['delHistory']),
-            PaymentConfigBuilder(
-              api: paymentsApiOf(context),
-              builder: (context, config) => config.savedCards ? _item(c, Icons.credit_card_rounded, s['delPayments']) : const SizedBox.shrink(),
-            ),
-            _item(c, Icons.notifications_none_rounded, s['delSettings'], divider: false),
-            const SizedBox(height: 8),
-            Text(s['delKeep'], style: zHomeText(size: 13, color: c.hint, height: 1.4)),
-          ]),
-        ),
-        _card(
-          c,
-          CheckboxListTile(
-            key: const Key('delete-understand'),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: _understood,
-            onChanged: (v) => setState(() => _understood = v ?? false),
-            title: Text(s['delUnderstand'], style: zHomeText(size: 14, color: c.ink, height: 1.35)),
-          ),
-        ),
-        if (_error != null) _errorText(s),
-        FilledButton.icon(
-          key: const Key('delete-submit'),
-          style: FilledButton.styleFrom(backgroundColor: _danger, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(52), shape: const StadiumBorder()),
-          onPressed: _understood && !_busy ? _submit : null,
-          icon: const Icon(Icons.delete_outline_rounded),
-          label: Text(s['delSubmit'], textAlign: TextAlign.center),
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          key: const Key('delete-cancel'),
-          style: TextButton.styleFrom(backgroundColor: c.tile, foregroundColor: c.accent, minimumSize: const Size.fromHeight(52), shape: const StadiumBorder()),
-          onPressed: () => Navigator.of(context).maybePop(),
-          child: Text(s['delCancel']),
-        ),
-      ];
+          if (_error != null) _errorText(s),
+        ]);
+      });
 
   Widget _errorText(Strings s) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Text(s[_error!], key: const Key('delete-failed'), style: zHomeText(size: 13, color: _danger)),
+        padding: const EdgeInsets.only(top: 12),
+        child: Text(s[_error!], key: const Key('delete-failed'), style: ZV31Text.caption.copyWith(color: accountDanger)),
       );
 
-  List<Widget> _pending(Strings s, ZHomeColors c) => [
-        _card(c, Text(s['accDelPending'].replaceFirst('{date}', shortDate(_status.scheduledFor!)), key: const Key('delete-sent'), style: zHomeText(size: 16, color: c.ink, height: 1.45))),
-        if (_error != null) _errorText(s),
-        OutlinedButton(
-          key: const Key('delete-cancel-request'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const StadiumBorder()),
-          onPressed: _busy ? null : _cancelRequest,
-          child: Text(s['accDelCancelRequest']),
-        ),
-        const SizedBox(height: 8),
-        FilledButton(
-          key: const Key('delete-done'),
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52), shape: const StadiumBorder()),
-          onPressed: () => Navigator.of(context).maybePop(),
-          child: Text(s['delDone']),
-        ),
-      ];
+  Widget _pending(Strings s) => AccountTheme(builder: (context) {
+        final z = ZV31.of(context);
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(s['accDelPending'].replaceFirst('{date}', shortDate(_status.scheduledFor!)), key: const Key('delete-sent'), style: ZV31Text.body.copyWith(color: z.ink)))),
+          if (_error != null) _errorText(s),
+        ]);
+      });
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
-    return Scaffold(
-      backgroundColor: c.page,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) => ZHomeScale(
-            unit: ZHomeScale.unitFor(box.maxWidth),
-            child: Builder(
-              builder: (context) => Column(children: [
-                settingsHeader(context, s['delTitle']),
-                Expanded(
-                  child: ListView(
-                    key: const Key('delete-account'),
-                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-                    children: _status.pending ? _pending(s, c) : _form(s, c),
-                  ),
+    final pending = _status.scheduledFor != null;
+    void close() => Navigator.of(context).maybePop();
+    return AccountPage(
+      listKey: const Key('delete-account'),
+      title: s['delTitle'],
+      backLabel: s['detailsBack'],
+      footer: AccountTheme(builder: (context) {
+        final z = ZV31.of(context);
+        return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: pending
+            ? [
+                OutlinedButton(key: const Key('delete-cancel-request'), onPressed: _busy ? null : _cancelRequest, child: Text(s['accDelCancelRequest'])),
+                const SizedBox(height: 8),
+                FilledButton(key: const Key('delete-done'), onPressed: close, child: Text(s['delDone'])),
+              ]
+            : [
+                FilledButton(
+                  key: const Key('delete-submit'),
+                  style: FilledButton.styleFrom(backgroundColor: z.dangerBg, foregroundColor: z.dangerFg),
+                  onPressed: _understood && !_busy ? _submit : null,
+                  child: Text(s['delSubmit'], textAlign: TextAlign.center),
                 ),
-              ]),
-            ),
-          ),
-        ),
-      ),
+                const SizedBox(height: 8),
+                TextButton(key: const Key('delete-cancel'), onPressed: close, child: Text(s['delCancel'])),
+              ]);
+      }),
+      children: [pending ? _pending(s) : _form(s)],
     );
   }
 }
