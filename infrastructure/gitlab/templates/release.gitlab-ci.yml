@@ -1,0 +1,25 @@
+# Manual release of one already built and signed image to one environment in Kazakhstan.
+# Include from the root pipeline:  include: [{local: infrastructure/gitlab/templates/release.gitlab-ci.yml}]
+# Start from "Run pipeline" with: RELEASE_SERVICE, RELEASE_IMAGE (registry.yandexcloud.kz/...@sha256:...),
+# RELEASE_ENVIRONMENT, RELEASE_HOSTS (space separated). Protected, environment-scoped variables: SSH_PRIVATE_KEY
+# (File), SSH_KNOWN_HOSTS (File), ZANGAR_SSH_OPTS, ZANGAR_LOCKBOX_SECRET_ID, YC_IAM_TOKEN.
+# Copying the image into the registry is infrastructure/deploy/mirror-image.sh. While GitHub owns deploy
+# authority, leave RELEASE_ENABLED unset.
+release:
+  stage: gate
+  image: alpine:3.22
+  resource_group: release-$RELEASE_ENVIRONMENT-$RELEASE_SERVICE
+  interruptible: false
+  environment:
+    name: $RELEASE_ENVIRONMENT
+  before_script:
+    - apk add --no-cache bash curl jq openssh-client
+    - eval "$(ssh-agent -s)"
+    - chmod 600 "$SSH_PRIVATE_KEY" && ssh-add "$SSH_PRIVATE_KEY"
+    # Host keys are pinned: no trust on first use.
+    - mkdir -p ~/.ssh && cp "$SSH_KNOWN_HOSTS" ~/.ssh/known_hosts
+  script:
+    - infrastructure/deploy/rollout.sh "$RELEASE_SERVICE" "$RELEASE_IMAGE" $RELEASE_HOSTS
+  rules:
+    - if: $CI_COMMIT_REF_PROTECTED == "true" && $CI_PIPELINE_SOURCE == "web" && $RELEASE_SERVICE && $RELEASE_ENABLED == "true"
+      when: manual
