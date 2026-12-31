@@ -124,7 +124,7 @@ def ensure_salon(owner):
 
 def ensure_catalog(owner):
     ok("PUT", "/api/v1/partner/schedule", owner,
-       {"days": [{"weekday": day, "startTime": "09:00", "endTime": "21:00"} for day in range(1, 8)]})
+       {"days": [{"weekday": day, "startTime": "09:00", "endTime": "21:00"} for day in range(1, 8)]}, statuses=(204,))
     have = {s["name"] for s in ok("GET", "/api/v1/partner/specialists", owner)}
     for name in SPECIALISTS:
         if name not in have:
