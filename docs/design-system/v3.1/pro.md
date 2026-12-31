@@ -353,3 +353,6 @@ Aigerim's two bookings in Business are now the only two Pro shows today:
 bottom sheet drawn above the tab bar; nothing is clipped (layout read of all three, screenshot of `127:203535`). The runner
 appears to take the tab bar top (764) as the visible limit even when a sheet covers it. Figma unchanged; other variants not
 re-inspected. These clicks stay to be re-run by the runner owner.
+- `127:211927` tab «Сегодня» with stage `arrived` (ZANGAR-FIGMA-PRO): not a defect. The runner screenshot shows the Figma
+  player still loading ("This is taking some time… Reload"), so the click did not reach the prototype. The reaction is
+  correct (`arrived` goes to `127:202410`, the same as on the main profile screen). Figma unchanged; re-run the click.

@@ -326,3 +326,8 @@ All 8 are runner artifacts; no Figma change. Cause: the runner built history fro
 - Runner fix needed: exclude specimen frames (200 %, 1024) from openers, and treat overlay frames that nothing opens as unreachable.
 - P3 (open): in the 200 % specimens the filter dropdowns that open from them are drawn at 100 % size and float away from their chip.
 - Only RU Light was clicked; the other five variants were not clicked for these frames.
+
+## P2: 200 % history frame `3690:785737` (fixed 2026-12-31)
+
+Table cells kept a fixed 52 px height, so date and address overlapped, and the 800 px frame clipped the 900 px side panel. Fixed in all 200 % sections: table cells, rows and headers grow with their text (780 cells), 18 desktop frames that were shorter than 900 px are now at least 900 px, and the history frames have a 16 px gap above «Ограничить». History frames (RU L, RU D, KK, EN, KK D, EN D): `3690:785737`, `3690:809828`, then the four listed by the variant map (`3690:816658`, `3690:820543`, `3690:826473`, `3690:830358`). Script after the fix over 242 frames of the 200 % sections: no child outside its auto-layout container, no desktop frame under 900 px. Viewed: `3690:785737` only. Not clicked in Presentation.
+- Also found while viewing `3690:826473`: the old sample house number 42 was still in 88 KK/EN address texts (for example `127:265326`, `127:271343`, `127:277394`, `171:328251`, `645:535943`); all replaced with 24 (sample-data.md X-2).
