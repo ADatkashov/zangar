@@ -70,6 +70,10 @@ attempt 2 signed in and captured 16 screens including `company-edit`, then the e
 partner columns, so the DEV fixture company most likely has no profile (not checked in the database). The call dialog
 shows the raw provider mode (QA-0027, Business). Next action: check Today summary on a real Android phone.
 
+Independent retest of fixed defects (ZANGAR-QA): 14 moved to VERIFIED. New guards for QA-0018, QA-0019 and QA-0020
+(Java, Pro and Control tests), each shown to fail with its fix reverted. Open: QA-0004..0006, 0012, 0015 (NEW),
+QA-0021..0027 (TRIAGED, owning streams). Next: final report of the quality platform task.
+
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
 
 Owner accepted the six global database decisions. Added `platform/global-data` (outbox, inbox, state streams,
