@@ -128,7 +128,8 @@ smoke. Открытый P1 (QA-0021) не даст подняться выше �
 3. Решить, нужна ли проверка на реальных устройствах Android и iOS.
 
 ## Не сделано из задания
-- UI E2E для Beauty и негативные сценарии Home Services через UI.
+- UI E2E для Beauty и негативные сценарии Home Services через UI. Позже 2026-12-31 прошла отмена заказа компанией
+  (Z-100122, см. `README.md`); остальное не пройдено.
 - `integration_test` в приложениях; visual regression с эталонами; Quality Center внутри Control.
 - Fault injection; замеры скорости приложений; iOS и физические устройства.
 - Из перечня документов созданы только `README`, `QUALITY_AUDIT`, `PERFORMANCE`, `SCREEN_COVERAGE` и этот отчёт.

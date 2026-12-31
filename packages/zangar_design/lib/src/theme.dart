@@ -54,8 +54,10 @@ ThemeData _build(ZangarColors z, Brightness brightness, bool bundledFonts) {
     fontWeight: w,
     color: z.ink,
   );
+  // Manrope lacks ӘҒҚҢҰ and ₸: every style needs the Inter fallback, not only the ones restyled below.
   final body = base.textTheme.apply(
     fontFamily: bodyFamily,
+    fontFamilyFallback: fallback,
     bodyColor: z.ink,
     displayColor: z.ink,
   );

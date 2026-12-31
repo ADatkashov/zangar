@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,12 +23,24 @@ class FeatureFlagGateTest extends BookingTestBase {
     void resetFlag() {
         TestFeatureFlags.ENABLED.set(true);
         TestFeatureFlags.DISABLED.clear();
+        TestFeatureFlags.UNKNOWN.clear();
     }
 
     @Test
     void enabledFlagLetsPartnerApiThrough() throws Exception {
         Salon salon = salon("Flag Salon");
         ok(get("/api/v1/partner/me").with(as(salon.biz(), "business")));
+    }
+
+    @Test
+    void unansweredFlagIsReportedAsUnavailableNotSwitchedOff() throws Exception {
+        Salon salon = salon("Flag Salon");
+        TestFeatureFlags.UNKNOWN.add("beauty.partner_cabinet");
+
+        mvc.perform(get("/api/v1/partner/me").with(as(salon.biz(), "business")))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(header().string("Retry-After", "30"))
+                .andExpect(jsonPath("$.code").value("direction_unavailable"));
     }
 
     @Test

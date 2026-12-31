@@ -51,6 +51,13 @@ defects and owner decisions: `docs/production/control/AGENT_STATE.md`. Menu sect
 Merged as #1109 (`151c8c2`). Analytics now says when data is partial. Next action: the open defects listed in the agent
 state file.
 
+## Beauty stream (ZANGAR-BEAUTY): DEV on Beauty V26, demo and QA fixtures (2026-12-31)
+
+Merged #1142 (specialist-service link), #1163, #1165. DEV Beauty migrated and deployed (V25, V26; runs 52974784177,
+52975182634, smoke 52975915795); demo 52976042238 passed with a masked phone and created the QA fixtures. Not done:
+Beauty screens signed in on the four apps; vertical `beauty` stays off on DEV. B15 fixed in code, not deployed. Next: B3, B5, B6 — details in
+`docs/beauty/AGENT_STATE_ZANGAR-BEAUTY.md`.
+
 ## Beauty stream (ZANGAR-BEAUTY): DEV migrations up to Home V105 / registry V6 (2026-12-30)
 
 Agent state: `docs/beauty/AGENT_STATE_ZANGAR-BEAUTY.md`.
@@ -1240,3 +1247,9 @@ Next: rerun Home Services DEV smoke; DEV scenario for promo codes; alerts; desig
 promo administration in Control; referral invitations. The Neon DEV project has 10 of 10 branches: the owner decides which
 old ones to delete before the next rehearsal.
 External: provider accounts, deep link domain and signing data, legal review.
+
+## ZANGAR-FLUTTER-DS: V3.1 foundations, porting allowed (2026-12-31)
+
+The owner allowed every app agent to port its V3.1 screens before acceptance. `zangar_design` has the foundations
+(`zangarV31Theme`, tokens 1.2.0, Golos Text): see "Porting V3.1" in `docs/design-system/COORDINATION.md`. No screen
+is changed. Next: shared V3.1 components the app agents request.

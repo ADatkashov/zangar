@@ -10,6 +10,7 @@ from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree
 
+import dev_beauty_chain
 import dev_cross_app
 
 FIXTURE_NUMBERS = {
@@ -2017,6 +2018,9 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (whole home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
+CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS}
+
+
 def run_chain_step(step, package, output, number):
     """One cross-app step (dev_cross_app) with its screenshots; failures leave a labelled screen behind."""
     def shot(name):
@@ -2184,7 +2188,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             return
 
         if chain_step:
-            run_chain_step(dev_cross_app.STEPS[chain_step][1], package, output, order_number)
+            run_chain_step(CHAIN_STEPS[chain_step][1], package, output, order_number)
             return
 
         if verify_control_sections:
@@ -2287,14 +2291,14 @@ if __name__ == "__main__":
     parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
     parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
     parser.add_argument("--client-tour", choices=("home", "orders", "profile", "settings", "account", "sessions", "support", "photo", "recovery"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
-    parser.add_argument("--chain-step", choices=tuple(dev_cross_app.STEPS), help="Cross-app step on the ORDER_NUMBER order (dev_cross_app.STEPS)")
+    parser.add_argument("--chain-step", choices=tuple(CHAIN_STEPS), help="Cross-app step on the ORDER_NUMBER order or visit (dev_cross_app, dev_beauty_chain)")
     args = parser.parse_args()
     # Taken from the environment so a dispatch input never becomes part of a shell command line.
     number = os.environ.get("ORDER_NUMBER", "").strip() or None
-    if number or args.chain_step:
+    if number or (args.chain_step and CHAIN_STEPS[args.chain_step][2]):
         number = dev_cross_app.order_number(number)
-    if args.chain_step and args.role != dev_cross_app.STEPS[args.chain_step][0]:
-        parser.error(f"--chain-step {args.chain_step} needs the {dev_cross_app.STEPS[args.chain_step][0]} role")
+    if args.chain_step and args.role != CHAIN_STEPS[args.chain_step][0]:
+        parser.error(f"--chain-step {args.chain_step} needs the {CHAIN_STEPS[args.chain_step][0]} role")
     if args.client_tour and (args.role != "client" or args.verify_guest or args.verify_new_screens or args.verify_checkout or args.verify_catalog):
         parser.error("--client-tour requires the Client role and a separate capture")
     if args.verify_business and (args.role != "business" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_pro_lifecycle or args.verify_new_screens):
