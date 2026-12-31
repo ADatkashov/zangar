@@ -1311,16 +1311,16 @@ anonymous calls, deep link association files are 404 until signing data is confi
 V25) was migrated and deployed by the Beauty session. Smoke run 52978879716 failed because the script uploaded bytes that
 are no longer a readable image; fixed in #1170, rerun 52985656449 passed on `a6756274`.
 
-Not verified: signed-in marketing flows (promo application, consent, audiences, campaigns) on DEV and on a device; the flags
-for them are off.
+DEV verified (2026-12-31): Home Services DEV is on V131 (ZANGAR-DB). Smoke 53030689663 on `e94dc6e8` passed the marketing
+checks: consents of three audiences, a business promo code on a Direct Payment order, a 0 KZT campaign whose launch is
+refused, content that its author cannot approve, a synthetic partner lead, a deep link and a mock AI draft. Nothing was sent
+or spent.
 
-DEV smoke 53015699435 (`ce359306`) passed the marketing checks: consents of client, specialist and business, and a business
-promo code on a Direct Payment order (quote, apply twice, discount on the order, one reservation, release).
+Not verified: marketing screens of the four apps against DEV and on a device; Beauty promo code on DEV.
 
-Next: run the Control checks of the DEV smoke (`ops/dev_marketing_center.py`); alerts; design comparison for the new screens; Beauty
-promo administration in Control; referral invitations. The Neon DEV project has 10 of 10 branches: the owner decides which
-old ones to delete before the next rehearsal.
-External: provider accounts, deep link domain and signing data, legal review.
+Next: Beauty promo code step in the Beauty smoke (with ZANGAR-BEAUTY); app screens against DEV; referral invitations for
+companies and specialists; Beauty promo administration in Control; WhatsApp consent. The Neon DEV project has 10 of 10
+branches: deleting an old restore point needs the owner.
 
 ## ZANGAR-FLUTTER-DS: V3.1 foundations, porting allowed (2026-12-31)
 
