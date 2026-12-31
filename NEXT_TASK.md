@@ -1101,3 +1101,11 @@ Home Services now copies each confirmed upload (and the company logo) without lo
 object key and removes the uploaded original; no migration or API change. Local tests with synthetic images and an
 in-memory storage only; not deployed, not run against a real bucket. Open: the same for Beauty catalog media (owner of
 `services/beauty`), a separately approved clean-up of already stored photos and of originals that were never confirmed.
+
+## ZANGAR-FLUTTER-DS: shared Flutter foundation for Design V3.1 (2026-12-30)
+
+Added to `zangar_design` (additive, no screen changed): breakpoint tokens 1.1.0, window classes, reduced motion,
+loading / no access / session expired states, `zTenge`, component showcase with a matrix test; readiness registry
+(`docs/design-system/registry/readiness.json`, checked in CI), apps audit and port plan. No block of V3.1 is accepted,
+so nothing was ported. State and next action: `docs/design-system/ZANGAR-FLUTTER-DS.md`. App agents: P1 findings for
+your apps are in `docs/design-system/APPS_AUDIT.md`.
