@@ -8728,6 +8728,8 @@ components:
         actorRole: {type: string, enum: [consumer, business, pro, control, system]}
         at: {type: string, format: date-time}
         reason: {type: [string, 'null'], enum: [client_request, master_busy, materials_needed, other, null], description: "Structured reason of a business reschedule; null for other events"}
+        requestedSlot: {type: [string, 'null'], description: "The time the specialist asked for (reschedule_requested); null for other events"}
+        problemReason: {type: [string, 'null'], description: "Reason code of the specialist's problem report (problem_reported); null for other events"}
     ServiceStats:
       type: object
       required: [serviceId, ordersTotal, completedOrders, activeOrders, cancelledOrders, declinedOrders]

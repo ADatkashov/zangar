@@ -334,6 +334,12 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.bookingId").value(id.toString()));
         mvc.perform(get("/api/v1/control/booking-requests/" + id + "/events").with(BookingApiTest.control()))
                 .andExpect(jsonPath("$[?(@.action=='problem_reported')]").isNotEmpty());
+        // the company sees what its specialist asked for, without any subject
+        mvc.perform(get("/api/v1/partner/booking-requests/" + id + "/events").with(BookingApiTest.as(t.business(), "business")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.action=='reschedule_requested')].requestedSlot").isNotEmpty())
+                .andExpect(jsonPath("$[?(@.action=='problem_reported')].problemReason").value("materials"))
+                .andExpect(jsonPath("$[?(@.action=='problem_reported')].requestedSlot").value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())));
         // attaching a foreign job to a support request is indistinguishable from a missing one
         mvc.perform(put("/api/v1/pro/support-requests/" + UUID.randomUUID()).with(BookingApiTest.as(other.pro(), "pro")).contentType("application/json")
                 .content("{\"category\":\"order\",\"bookingId\":\"" + id + "\",\"message\":\"Чужой заказ\"}"))
