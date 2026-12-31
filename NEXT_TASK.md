@@ -1238,12 +1238,12 @@ DEV (2026-12-31): Home Services is on `5469c56e`, schema V120. Rehearsal run 529
 `restore-point-pre-v106-2026-12-31`, migrate run 52977977210, deploy run 52978261883. Health is 200, marketing endpoints refuse
 anonymous calls, deep link association files are 404 until signing data is configured. Beauty DEV (V26, includes promo codes
 V25) was migrated and deployed by the Beauty session. Smoke run 52978879716 failed because the script uploaded bytes that
-are no longer a readable image; fixed in the script, rerun after merge.
+are no longer a readable image; fixed in #1170, rerun 52985656449 passed on `a6756274`.
 
 Not verified: signed-in marketing flows (promo application, consent, audiences, campaigns) on DEV and on a device; the flags
 for them are off.
 
-Next: rerun Home Services DEV smoke; DEV scenario for promo codes; alerts; design comparison for the new screens; Beauty
+Next: run the marketing checks of the DEV smoke (`ops/dev_marketing.py`: consents, business promo code); alerts; design comparison for the new screens; Beauty
 promo administration in Control; referral invitations. The Neon DEV project has 10 of 10 branches: the owner decides which
 old ones to delete before the next rehearsal.
 External: provider accounts, deep link domain and signing data, legal review.
