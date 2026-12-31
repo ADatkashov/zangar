@@ -361,11 +361,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Future<void> _openAvailability(ProMe me) async {
-    final updated = await Navigator.of(context).push<ProMe>(
-      MaterialPageRoute(
-        builder: (_) => AvailabilityScreen(api: widget.api, initialAvailable: me.available),
-      ),
-    );
+    final updated = await openAvailability(context, api: widget.api, available: me.available);
     if (updated != null && mounted) setState(() => _me = updated);
   }
 

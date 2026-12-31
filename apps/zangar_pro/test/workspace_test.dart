@@ -287,7 +287,7 @@ void main() {
   });
 
   testWidgets(
-    'schedule day view ends at add-available-time; week view carries company hours and the switch',
+    'schedule day view lists the day, its week row opens it, company hours are behind the notice',
     (t) async {
       final now = CityTime.now();
       final api = FakeApi([
@@ -297,20 +297,28 @@ void main() {
           slot: DateTime(now.year, now.month, now.day, 11),
         ),
       ]);
+      api.scheduleData.add(const ProScheduleDay(weekday: 1, start: '09:00', end: '18:00'));
       await pumpScreen(t, api, ScheduleScreen(api: api));
       expect(find.byKey(const Key('schedule-job-s1')), findsOneWidget);
       expect(find.byKey(const Key('work-schedule-note')), findsNothing);
-      expect(find.byKey(const Key('availability-switch')), findsNothing);
+      expect(find.byType(Switch), findsNothing);
       await t.tap(find.byKey(const Key('schedule-mode-week')));
       await t.pumpAndSettle();
-      await t.scrollUntilVisible(find.byKey(const Key('availability-switch')), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.byKey(const Key('schedule-job-s1')), findsNothing);
+      expect(find.byType(Switch), findsNothing);
+      await t.tap(find.byKey(Key('schedule-day-${now.day}-${now.month}')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('schedule-job-s1')), findsOneWidget);
+      await t.ensureVisible(find.byKey(const Key('open-work-schedule')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('open-work-schedule')));
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('work-schedule-note')), findsOneWidget);
-      expect(find.byKey(const Key('availability-switch')), findsOneWidget);
     },
   );
 
   testWidgets(
-    'schedule month view: tapping a day with a job lists it; company schedule is read-only data',
+    'schedule month view: tapping a day with a job lists it',
     (t) async {
       final now = CityTime.now();
       final api = FakeApi([
@@ -320,15 +328,9 @@ void main() {
           slot: DateTime(now.year, now.month, now.day, 11),
         ),
       ]);
-      api.scheduleData.add(
-        const ProScheduleDay(weekday: 1, start: '09:00', end: '18:00'),
-      );
       await pumpScreen(t, api, ScheduleScreen(api: api));
       await t.tap(find.byKey(const Key('schedule-mode-month')));
       await t.pumpAndSettle();
-      await t.scrollUntilVisible(find.byKey(const Key('company-schedule')), 200, scrollable: find.byType(Scrollable).first);
-      expect(find.text('09:00–18:00'), findsOneWidget);
-      await t.scrollUntilVisible(find.byKey(const Key('month-range')), -200, scrollable: find.byType(Scrollable).first);
       expect(find.byKey(const Key('month-range')), findsOneWidget);
       await t.ensureVisible(
         find.byKey(Key('schedule-month-day-${now.day}-${now.month}')),
@@ -342,6 +344,37 @@ void main() {
       expect(find.byKey(const Key('schedule-job-m1')), findsOneWidget);
     },
   );
+
+  testWidgets('history searches the own orders by number, narrows by status and filters', (t) async {
+    final now = CityTime.now();
+    final api = FakeApi([
+      job(JobStatus.assigned, id: 'h1', orderNumber: 'Z-100201', slot: DateTime(now.year, now.month, now.day, 11)),
+      job(JobStatus.completed, id: 'h2', orderNumber: 'Z-100202', slot: DateTime(now.year, now.month, now.day - 3, 9)),
+    ]);
+    await pumpScreen(t, api, ScheduleScreen(api: api));
+    await t.ensureVisible(find.byKey(const Key('schedule-history')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('schedule-history')));
+    await t.pumpAndSettle();
+    final open = find.byKey(const Key('history-job-h1'));
+    final done = find.byKey(const Key('history-job-h2'));
+    expect((open.evaluate().length, done.evaluate().length), (1, 1));
+    await t.enterText(find.byType(TextField), '100202');
+    await t.pumpAndSettle();
+    expect((open.evaluate().length, done.evaluate().length), (0, 1));
+    await t.enterText(find.byType(TextField), '');
+    await t.tap(find.byKey(const Key('history-status-active')));
+    await t.pumpAndSettle();
+    expect((open.evaluate().length, done.evaluate().length), (1, 0));
+    await t.tap(find.byKey(const Key('history-status-all')));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Фильтр'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('filter-period-today')));
+    await t.tap(find.byKey(const Key('filter-apply')));
+    await t.pumpAndSettle();
+    expect((open.evaluate().length, done.evaluate().length), (1, 0));
+  });
 
   testWidgets(
     'job map: with a customer point it renders a map, without one it says so honestly',
@@ -401,6 +434,37 @@ void main() {
       expect(find.byType(KundeMapView), findsNothing);
     },
   );
+
+  testWidgets('history searches the own orders by number, narrows by status and filters', (t) async {
+    final now = CityTime.now();
+    final api = FakeApi([
+      job(JobStatus.assigned, id: 'h1', orderNumber: 'Z-100201', slot: DateTime(now.year, now.month, now.day, 11)),
+      job(JobStatus.completed, id: 'h2', orderNumber: 'Z-100202', slot: DateTime(now.year, now.month, now.day - 3, 9)),
+    ]);
+    await pumpScreen(t, api, ScheduleScreen(api: api));
+    await t.ensureVisible(find.byKey(const Key('schedule-history')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('schedule-history')));
+    await t.pumpAndSettle();
+    final open = find.byKey(const Key('history-job-h1'));
+    final done = find.byKey(const Key('history-job-h2'));
+    expect((open.evaluate().length, done.evaluate().length), (1, 1));
+    await t.enterText(find.byType(TextField), '100202');
+    await t.pumpAndSettle();
+    expect((open.evaluate().length, done.evaluate().length), (0, 1));
+    await t.enterText(find.byType(TextField), '');
+    await t.tap(find.byKey(const Key('history-status-active')));
+    await t.pumpAndSettle();
+    expect((open.evaluate().length, done.evaluate().length), (1, 0));
+    await t.tap(find.byKey(const Key('history-status-all')));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Фильтр'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('filter-period-today')));
+    await t.tap(find.byKey(const Key('filter-apply')));
+    await t.pumpAndSettle();
+    expect((open.evaluate().length, done.evaluate().length), (1, 0));
+  });
 
   testWidgets(
     'job map: real route shows the distance chip and copy-address; layout holds at 320dp / 200% in RU, KK and EN',

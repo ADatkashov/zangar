@@ -484,15 +484,6 @@ void registerCompletionCaptures() {
       settle: (t) async {
         await t.pumpAndSettle();
         await tab(t, 'tab-schedule');
-        await t.tap(find.byKey(const Key('schedule-mode-week')));
-        await t.pumpAndSettle();
-        for (var i = 0; i < 8; i++) {
-          if (find.byKey(const Key('company-schedule')).evaluate().isNotEmpty) {
-            break;
-          }
-          await t.drag(find.byType(Scrollable).first, const Offset(0, -250));
-          await t.pumpAndSettle();
-        }
         await t.ensureVisible(find.byKey(const Key('open-work-schedule')));
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('open-work-schedule')));
@@ -517,20 +508,20 @@ void registerCompletionCaptures() {
     await captureScreen(
       t,
       'pro60',
-      AvailabilityScreen(api: api, initialAvailable: true, management: true),
+      AvailabilityScreen(api: api, initialAvailable: true),
       logical: const Size(369, 800),
     );
     await captureScreen(
       t,
       'pro60_320',
-      AvailabilityScreen(api: api, initialAvailable: true, management: true),
+      AvailabilityScreen(api: api, initialAvailable: true),
       logical: const Size(320, 800),
       textScale: 1.5,
     );
     await captureScreen(
       t,
       'pro60_dark',
-      AvailabilityScreen(api: api, initialAvailable: true, management: true),
+      AvailabilityScreen(api: api, initialAvailable: true),
       logical: const Size(369, 800),
       mode: ThemeMode.dark,
     );

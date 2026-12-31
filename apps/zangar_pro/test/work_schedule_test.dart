@@ -22,46 +22,43 @@ void main() {
     expect(workIntervals(d), ['09:00 – 18:00', '10:00 – 16:00']);
   });
 
-  testWidgets('availability shows read-only company days and intervals', (t) async {
+  testWidgets('availability sheet states its scope and leaves the company hours to their screen', (t) async {
     final api = FakeApi([])..scheduleData.addAll(_days([1, 2, 3, 4, 5]));
     await t.pumpWidget(
       MaterialApp(
         locale: const Locale('ru'),
+        supportedLocales: const [Locale('ru')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: AvailabilityScreen(api: api, initialAvailable: true),
       ),
     );
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('work-day-chips')), findsOneWidget);
-    expect(find.byKey(const Key('work-intervals')), findsOneWidget);
-    expect(find.text('09:00 – 18:00'), findsOneWidget);
+    expect(find.text('Влияет на новые назначения в рамках графика компании.'), findsOneWidget);
+    expect(find.text('Уже принятые заказы остаются за вами.'), findsOneWidget);
+    expect(find.textContaining('09:00'), findsNothing);
+    expect(api.calls, isEmpty);
   });
 
-  testWidgets('availability hides the blocks when the company schedule is empty', (t) async {
-    await t.pumpWidget(
-      MaterialApp(
-        locale: const Locale('ru'),
-        home: AvailabilityScreen(api: FakeApi([]), initialAvailable: true),
-      ),
-    );
+  testWidgets('a failed save stays in the sheet, says so and keeps the choice', (t) async {
+    final api = _RefusingApi();
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: AvailabilityScreen(api: api, initialAvailable: true))));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('work-day-chips')), findsNothing);
+    await t.tap(find.byKey(const Key('availability-screen-switch')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('availability-save')));
+    await t.pumpAndSettle();
+    expect(find.text('Could not save'), findsOneWidget);
+    expect(t.widget<Switch>(find.byKey(const Key('availability-screen-switch'))).value, isFalse);
   });
 
-  testWidgets('work schedule screen shows hours, after-hours block and tabs', (t) async {
-    final days = _days([1, 2, 3, 4, 5, 6, 7]);
+  testWidgets('work schedule screen lists every weekday read-only', (t) async {
+    final days = [..._days([1, 2, 3, 4]), ..._days([6], '10:00', '16:00')];
     final api = FakeApi([])..scheduleData.addAll(days);
-    String? mode = 'unset';
     await t.pumpWidget(
       MaterialApp(
         home: Builder(
           builder: (c) => TextButton(
-            onPressed: () async => mode = await openWorkScheduleScreen(
-              c,
-              api: api,
-              me: api.meData,
-              days: days,
-              onMeChanged: (_) {},
-            ),
+            onPressed: () => openWorkScheduleScreen(c, api: api, me: api.meData, days: days, onMeChanged: (_) {}),
             child: const Text('open'),
           ),
         ),
@@ -69,16 +66,15 @@ void main() {
     );
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('work-block-hours')), findsOneWidget);
-    expect(find.text('18:00 – 24:00'), findsOneWidget);
-    await t.tap(find.byKey(const Key('schedule-mode-availability')));
+    expect(find.text('Monday'), findsOneWidget);
+    expect(find.text('09:00–18:00'), findsNWidgets(4));
+    expect(find.text('10:00–16:00'), findsOneWidget);
+    expect(find.text('Closed'), findsNWidgets(2));
+    expect(find.byKey(const Key('work-schedule-note')), findsOneWidget);
+    expect(find.byType(Switch), findsNothing);
+    await t.tap(find.byTooltip('Back'));
     await t.pumpAndSettle();
-    expect(find.text('Manage availability'), findsOneWidget);
-    await t.tap(find.byKey(const Key('availability-back')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('schedule-mode-calendar')));
-    await t.pumpAndSettle();
-    expect(mode, 'month');
+    expect(find.byType(WorkScheduleScreen), findsNothing);
   });
 
   testWidgets('work schedule screen is honest when the schedule did not load', (t) async {
@@ -90,6 +86,13 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.byKey(const Key('work-schedule-empty')), findsOneWidget);
-    expect(find.byKey(const Key('work-block-hours')), findsNothing);
+    expect(find.text('Monday'), findsNothing);
   });
+}
+
+class _RefusingApi extends FakeApi {
+  _RefusingApi() : super([]);
+
+  @override
+  Future<ProMe> setAvailability(bool available) async => throw const JobsApiException(502, 'http_502');
 }

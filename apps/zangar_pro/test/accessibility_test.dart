@@ -5,7 +5,6 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-import 'package:zangar_pro/ui/schedule_format.dart' show monthName;
 import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/shell/profile_company_screen.dart';
@@ -357,11 +356,11 @@ void main() {
         );
       await _pump(t, Scaffold(body: ScheduleScreen(api: api)));
       // Design V2: the screen title is in the app header, the screen starts at its mode switch.
-      _expectOrder(_spoken(t), ['Day', 'Week', 'Month', monthName('en', CityTime.now().month), 'Bookings for']);
-      expect(find.byTooltip('Previous day'), findsOneWidget);
-      expect(find.byTooltip('Next day'), findsOneWidget);
-      // Time first, then the card of that job.
-      _expectOrder(_spoken(t), ['08:00', 'Z-10432', '10:00', 'Z-10453']);
+      _expectOrder(_spoken(t), ['Day', 'Week', 'Month', '4 jobs']);
+      expect(find.byTooltip('Previous week'), findsOneWidget);
+      expect(find.byTooltip('Next week'), findsOneWidget);
+      // Each row starts with its time; earliest first.
+      _expectOrder(_spoken(t), ['08:00 · ', '10:00 · ', '14:00 · ', '16:00 · ']);
 
       await t.tap(find.byKey(const Key('schedule-mode-week')));
       await t.pumpAndSettle();
@@ -483,7 +482,7 @@ void main() {
       );
       expect(
         t.getSemantics(find.byKey(const Key('availability-back'))).label,
-        'Back',
+        'Close',
       );
       expect(
         t.getSemantics(find.byKey(const Key('availability-screen-switch'))).label,
