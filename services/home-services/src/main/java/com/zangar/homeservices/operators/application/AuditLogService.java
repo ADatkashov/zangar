@@ -33,7 +33,7 @@ public class AuditLogService {
     }
 
     public AuditPage page(String actor, String action, String targetType, String targetId, String from, String to, int limit, int offset) {
-        if (limit < 1 || limit > 100 || offset < 0 || (targetType != null && !targetType.matches("operator|client|order|incident|fraud_case|risk_rule"))
+        if (limit < 1 || limit > 100 || offset < 0 || (targetType != null && !targetType.matches("operator|client|order|incident|fraud_case|risk_rule|security_policy"))
                 || (action != null && !action.matches("[a-z]+\\.[a-z_]+")) || size(actor) || size(targetId)) {
             throw invalid();
         }

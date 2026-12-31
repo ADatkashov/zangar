@@ -258,7 +258,8 @@ BEGIN
   END IF;
 
   FOREACH target IN ARRAY ARRAY['security_event','security_incident_event','risk_rule','risk_signal','fraud_case_event',
-                                'security_incident','fraud_case']::regclass[] LOOP
+                                'security_incident','fraud_case',
+                                'security_policy_version','security_policy_decision']::regclass[] LOOP
     IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
        OR has_any_column_privilege(app,target,'UPDATE') <> (target IN ('security_incident'::regclass, 'fraud_case'::regclass))
        OR has_table_privilege(app,target,'DELETE')

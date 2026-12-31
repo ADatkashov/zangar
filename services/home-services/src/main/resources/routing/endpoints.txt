@@ -572,6 +572,10 @@ GET /api/v1/control/security/summary primary
 GET /api/v1/control/security/roles primary
 GET /api/v1/control/security/deletion-requests primary
 GET /api/v1/control/security/events primary
+GET /api/v1/control/security/policies primary
+GET /api/v1/control/security/policies/{key} primary
+POST /api/v1/control/security/policies/{key}/versions primary
+POST /api/v1/control/security/policies/{key}/versions/{version}/decision primary
 GET /api/v1/control/security/fraud-cases primary
 GET /api/v1/control/security/fraud-cases/{id} primary
 POST /api/v1/control/security/fraud-cases/{id}/decision primary

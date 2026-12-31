@@ -6,6 +6,7 @@ import '../disputes/disputes_api.dart';
 import '../net/control_timeouts.dart';
 import 'trust_access_models.dart';
 import 'trust_models.dart';
+import 'trust_policy_models.dart';
 
 /// Security & Trust endpoints of Control. Reads need SECURITY_READ, changes SECURITY_MANAGE.
 abstract interface class TrustApi {
@@ -29,6 +30,11 @@ abstract interface class TrustApi {
   Future<List<RiskRule>> rules();
   Future<List<RiskRule>> ruleHistory(String key);
   Future<RiskRule> changeRule(String key, {required String mode, required int threshold, required int windowMinutes, required String reason, required int version});
+
+  Future<List<PolicySummary>> policies();
+  Future<PolicyDetail> policy(String key);
+  Future<PolicyDetail> draftPolicy(String key, {required int basedOn, required String reason, String? title, String? body, int? restoredFrom});
+  Future<PolicyDetail> decidePolicy(String key, int version, {required String decision, required String reason});
 }
 
 class HttpTrustApi implements TrustApi {
@@ -148,5 +154,30 @@ class HttpTrustApi implements TrustApi {
           '/rules/${Uri.encodeComponent(key)}',
           body: {'mode': mode, 'threshold': threshold, 'windowMinutes': windowMinutes, 'reason': reason, 'version': version},
         ),
+      );
+
+  String _policy(String key) => '/policies/${Uri.encodeComponent(key)}';
+
+  @override
+  Future<List<PolicySummary>> policies() async =>
+      [for (final p in ((await _call('GET', '/policies'))! as List).cast<Json>()) PolicySummary.fromJson(p)];
+
+  @override
+  Future<PolicyDetail> policy(String key) async => PolicyDetail.fromJson(await _object('GET', _policy(key)));
+
+  @override
+  Future<PolicyDetail> draftPolicy(String key, {required int basedOn, required String reason, String? title, String? body, int? restoredFrom}) async =>
+      PolicyDetail.fromJson(
+        await _object(
+          'POST',
+          '${_policy(key)}/versions',
+          body: {'basedOn': basedOn, 'reason': reason, 'title': ?title, 'body': ?body, 'restoredFrom': ?restoredFrom},
+        ),
+      );
+
+  @override
+  Future<PolicyDetail> decidePolicy(String key, int version, {required String decision, required String reason}) async =>
+      PolicyDetail.fromJson(
+        await _object('POST', '${_policy(key)}/versions/$version/decision', body: {'decision': decision, 'reason': reason}),
       );
 }

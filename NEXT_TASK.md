@@ -1319,3 +1319,11 @@ is changed. Next: shared V3.1 components the app agents request.
 
 Update 2026-12-31: foundations merged (#1160, `1e6dcfd0`). In review: `ZV31NavBar`, `ZV31AppBar` (root, back),
 `ZV31ListRow`/`ZV31ListGroup`, line icons. Next: StatusTag, order and service cards, price bar, Search, Segmented, Avatar.
+
+## ZANGAR-SECURITY: versioned security policies (V131, 2026-12-31)
+
+Control, Security & Trust, Policies: versions per policy, approval by another operator, restore of an earlier text,
+audit and security events. Records only: nothing enforces the texts and none is written. Home Services tests 832 (0
+failed, 1 skipped) and Control tests pass locally; not DEV verified. Merge after #1148 (V130). Note:
+`scripts/db_inventory.py` refuses to regenerate on `main` because `dependencies` of `run`, `review` (ai-tower) and
+`specialist_service` (beauty) are not sorted in `table-ownership.yaml`; generated here with a temporary sort.
