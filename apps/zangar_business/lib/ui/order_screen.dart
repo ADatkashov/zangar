@@ -191,10 +191,10 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
       });
     } on OrdersApiException catch (e) {
       if (!mounted) return;
-      if (e.slotConflict || e.estimateRequired) {
+      if (e.slotConflict || e.code == 'estimate_required') {
         setState(() {
           _busy = false;
-          _message = s[e.estimateRequired ? 'estimateRequired' : 'slotConflict'];
+          _message = s[e.slotConflict ? 'slotConflict' : 'estimateRequired'];
         });
         return;
       }
