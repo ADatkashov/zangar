@@ -168,6 +168,8 @@ void main() {
     await openProfile(t);
     expect(find.byKey(const Key('signed-in')), findsOneWidget);
 
+    await t.ensureVisible(find.byKey(const Key('menu-settings')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('menu-settings')));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('settings-logout')), 200, scrollable: find.descendant(of: find.byKey(const Key('settings')), matching: find.byType(Scrollable)).first);

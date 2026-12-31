@@ -369,10 +369,11 @@ Owner decisions needed: promo discount settlement, partner-lead retention period
 
 ## ZANGAR-CLIENT: audit fixes (2026-12-31, branch `claude/elegant-ptolemy-rzicjw`)
 
-Merged: batch 1 (#1108) and batch 2 (#1134: own Beauty review, live updates of an open Beauty visit). Batch 3 (support,
-saved address, dispute and payment history defects; 577 passed, 46 skipped; not run on a device or DEV) is in its own
-PR. Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`. Account deletion still ignores
-Beauty and must be fixed before execution is switched on. Next action: merge batch 3, then the open client items.
+Merged: batch 1 (#1108), batch 2 (#1134), batch 3 (#1155) and the price revision fix (#1166, `72312ca`). Next PR:
+batch 4 fixes and Figma V3.1 Profile, Settings and My orders (581 passed, 46 skipped; not run on a device or DEV).
+Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`, port matrix `V31_PORT.md`. Account
+deletion still ignores Beauty and must be fixed before execution is switched on. Next action: merge that PR, then the
+next V3.1 frames and the shared V3.1 components of ZANGAR-FLUTTER-DS.
 
 ## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 

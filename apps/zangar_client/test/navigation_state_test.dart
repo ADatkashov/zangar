@@ -55,7 +55,7 @@ void main() {
       await _tabTo(t, 'tab-requests');
       await tapKey(t, 'orders-tab-completed');
       final ordersList = find.byWidgetPredicate((w) => w is ListView && w.scrollDirection == Axis.vertical).last;
-      t.state<ScrollableState>(find.descendant(of: ordersList, matching: find.byType(Scrollable)).first).position.jumpTo(250);
+      t.state<ScrollableState>(find.descendant(of: ordersList, matching: find.byType(Scrollable)).first).position.jumpTo(400);
       await t.pump();
       final ordersOffset = _offset(t, ordersList);
       expect(ordersOffset, greaterThan(100));
