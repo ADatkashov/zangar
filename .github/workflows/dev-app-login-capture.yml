@@ -91,9 +91,9 @@ on:
         default: false
 
       chain_step:
-        description: Cross-app chain step on the order_number order - Business confirms and assigns it or cancels it; Client then lists it as completed or cancelled
+        description: Cross-app chain step on the order_number order or Beauty visit (scripts/dev_cross_app.py, scripts/dev_beauty_chain.py)
         type: choice
-        options: [none, business-dispatch, business-cancel, client-result, client-cancelled]
+        options: [none, business-dispatch, business-cancel, client-result, client-cancelled, beauty-walk-in, beauty-perform, beauty-result]
         default: none
       order_number:
         description: Cross-app chain - order number printed by verify_checkout (Z-100123); also selects the job for verify_pro_lifecycle
