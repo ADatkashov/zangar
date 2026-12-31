@@ -4,80 +4,64 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../beauty_kit.dart';
 import '../beauty_strings.dart';
+import '../booking_row.dart';
+import 'free_windows.dart';
 
-/// The day as a timeline of bookings and breaks, earliest first.
+/// The day under the lanes: bookings, absences and free windows, earliest first.
 class Agenda extends StatelessWidget {
-  const Agenda({super.key, required this.visits, required this.away, required this.open});
+  const Agenda({super.key, required this.api, required this.visits, required this.away, required this.free,
+      required this.reload, required this.openFree});
+  final BeautyApi api;
   final List<Appointment> visits;
   final List<(String, TimeOff)> away;
-  final ValueChanged<Appointment> open;
+  final List<(Specialist, Span)> free;
+  final Future<void> Function() reload;
+  final void Function(Specialist, Span) openFree;
 
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    final z = ZangarColors.of(context);
-    final t = Theme.of(context).textTheme;
-    final muted = t.bodySmall?.copyWith(color: z.muted);
+    Widget line(DateTime at, String title, String subtitle, {Key? key, VoidCallback? onTap}) {
+      final z = ZV31.of(context);
+      return InkWell(
+        key: key,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 60),
+              child: Text(clock(at), style: ZV31Text.subtitle.copyWith(color: z.ink)),
+            ),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                Text(subtitle, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+              ]),
+            ),
+          ]),
+        ),
+      );
+    }
+
     final entries = <(DateTime, Widget)>[
       for (final v in visits)
-        (
-          v.start,
-          _Entry(
-            key: Key('agenda-${v.id}'),
-            accent: beautyAccentLine,
-            onTap: () => open(v),
-            children: [
-              Text(v.fullTitle, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              Text([?v.clientName, v.specialistName ?? s['noMaster']].join(' · '), style: muted),
-              const SizedBox(height: 6),
-              BizChip(s['s_${v.status}'], statusColors(context, v.status)),
-            ],
-          )
-        ),
+        (v.start, KeyedSubtree(key: Key('agenda-${v.id}'), child: BookingRow(api: api, visit: v, reload: reload))),
       for (final (name, off) in away)
         (
           off.from,
-          _Entry(
-            key: Key('away-${off.id}'),
-            accent: z.muted,
-            children: [
-              Text(off.reason ?? s['absence'], style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              Text('$name · ${clock(off.from)}–${clock(off.to)}', style: muted),
-            ],
-          )
+          line(off.from, off.reason ?? s['absence'], '$name · ${clock(off.from)}–${clock(off.to)}', key: Key('away-${off.id}'))
+        ),
+      for (final (master, span) in free)
+        (
+          span.from,
+          line(span.from, s['freeWindow'], '${master.name} · ${clock(span.from)}–${clock(span.to)}',
+              key: Key('free-${master.id}-${clock(span.from)}'), onTap: () => openFree(master, span))
         ),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
-    if (entries.isEmpty) return SizedBox(height: 200, child: ZEmptyState(title: s['noBookings']));
-    return Column(children: [
-      for (final (at, entry) in entries)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 48, child: Padding(padding: const EdgeInsets.only(top: 12), child: Text(clock(at), style: muted))),
-            Expanded(child: entry),
-          ]),
-        ),
-    ]);
+    if (entries.isEmpty) {
+      return Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Text(s['noBookings'], textAlign: TextAlign.center));
+    }
+    return SalonDivided([for (final (_, entry) in entries) entry]);
   }
-}
-
-class _Entry extends StatelessWidget {
-  const _Entry({super.key, required this.accent, required this.children, this.onTap});
-  final Color accent;
-  final List<Widget> children;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => BizCard(
-        padding: EdgeInsets.zero,
-        child: InkWell(
-          onTap: onTap,
-          child: Container(
-            width: double.infinity,
-            decoration: BoxDecoration(border: Border(left: BorderSide(color: accent, width: 3))),
-            padding: const EdgeInsets.all(13),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
-          ),
-        ),
-      );
 }

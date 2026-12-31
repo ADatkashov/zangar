@@ -202,14 +202,13 @@ void main() {
     if (tomorrow.weekday != 1) {
       await _tap(t, 'week-day-${tomorrow.weekday - 1}');
       expect(find.byKey(const Key('agenda-1')), findsOneWidget);
-      await _tap(t, 'calendar-view');
-      await _tap(t, 'view-masters');
       expect(find.byKey(const Key('block-1')), findsOneWidget);
       expect(find.byKey(const Key('column-m1')), findsOneWidget);
     } else {
       await _tap(t, 'calendar-next');
     }
-    await _tap(t, 'calendar-view');
+    await _tap(t, 'view-week');
+    expect(find.byKey(const Key('week-row-1')), findsOneWidget);
     await _tap(t, 'view-month');
     expect(find.byKey(Key('month-${today.month}-${today.day}')), findsOneWidget);
     await _tap(t, 'block-time');

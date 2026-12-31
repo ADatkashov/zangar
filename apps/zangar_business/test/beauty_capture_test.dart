@@ -42,15 +42,19 @@ void main() {
   Future<void> Function(WidgetTester) taps(List<String> keys) => (t) async {
         await t.pumpAndSettle();
         for (final k in keys) {
-          await t.ensureVisible(find.byKey(Key(k)));
+          final target = k == 'free-first'
+              ? find.byWidgetPredicate((w) => '${w.key}'.startsWith("[<'free-m")).first
+              : find.byKey(Key(k));
+          await t.ensureVisible(target);
           await t.pumpAndSettle();
-          await t.tap(find.byKey(Key(k)));
+          await t.tap(target);
           await t.pumpAndSettle();
         }
       };
 
   final shots = <String, (Widget Function(FakeBeauty), List<String>)>{
     'home': (shell, []),
+    'home-today': ((f) => shell(f..firstDay = 0), []),
     'bookings': (shell, ['beauty-tab-bookings']),
     'booking-new': ((f) => BookingScreen(api: f.api, id: '1'), []),
     'booking-payment': ((f) => BookingScreen(api: f.api, id: '4'), []),
@@ -72,9 +76,11 @@ void main() {
     'specialist': ((f) => SpecialistScreen(api: f.api, id: 'm2'), []),
     'time-off': ((f) => TimeOffScreen(api: f.api, specialist: _master), []),
     'calendar': (shell, ['beauty-tab-calendar', _tomorrow]),
-    'calendar-masters': (shell, ['beauty-tab-calendar', _tomorrow, 'calendar-view', 'view-masters']),
-    'calendar-month': (shell, ['beauty-tab-calendar', 'calendar-view', 'view-month']),
+    'calendar-today': ((f) => shell(f..firstDay = 0), ['beauty-tab-calendar']),
+    'calendar-week': (shell, ['beauty-tab-calendar', 'view-week']),
+    'calendar-month': (shell, ['beauty-tab-calendar', 'view-month']),
     'block-time': (shell, ['beauty-tab-calendar', 'block-time']),
+    'free-window': ((f) => shell(f..firstDay = 0), ['beauty-tab-calendar', 'free-first']),
     'filters': (shell, ['beauty-tab-bookings', 'calendar-filters']),
     'finance': (shell, ['beauty-tab-more', 'more-finance']),
     'analytics': (shell, ['beauty-tab-more', 'more-analytics']),
@@ -92,7 +98,7 @@ void main() {
     for (final MapEntry(key: name, value: (screen, keys)) in shots.entries) {
       testWidgets('capture $name ${mode.name}', (t) async {
         await beautySelected();
-        await captureScreen(t, '$name--${mode.name}', keys.firstOrNull?.startsWith('beauty-tab') == true || name == 'home' ? screen(_fake()) : _pushed(screen(_fake())), logical: _phone, mode: mode, settle: taps(keys));
+        await captureScreen(t, '$name--${mode.name}', keys.firstOrNull?.startsWith('beauty-tab') == true || name.startsWith('home') ? screen(_fake()) : _pushed(screen(_fake())), logical: _phone, mode: mode, settle: taps(keys));
       }, skip: !shotsEnabled);
     }
   }
