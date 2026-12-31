@@ -121,6 +121,19 @@ class OrderIntegrityApiTest extends IntegrationBase {
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("no_specialist_available"));
     }
 
+    @Test void aMovedPendingOrderKeepsItsDecisionWindowAndNeverOutlivesTheVisit() throws Exception {
+        Company c = company();
+        String consumer = "c-" + BookingApiTest.uid();
+        UUID id = order(offer(c, 60), BookingApiTest.slot(29, 9), consumer);
+        // as if the visit had been close enough to cap the deadline below the normal window
+        jdbc.sql("UPDATE booking_request SET decision_deadline_at = created_at + interval '1 minute' WHERE id = :id").param("id", id).update();
+        reschedule(id, consumer, BookingApiTest.slot(29, 11)).andExpect(status().isOk());
+        assertThat(jdbc.sql("""
+                SELECT decision_deadline_at = LEAST(slot_start, created_at + make_interval(mins =>
+                    (SELECT decision_window_minutes FROM control_order_policy WHERE id = 1)))
+                FROM booking_request WHERE id = :id""").param("id", id).query(Boolean.class).single()).isTrue();
+    }
+
     @Test void theAutomaticDeclineSurvivesTheRefusedLateDecision() throws Exception {
         Company c = company();
         UUID id = order(offer(c, 60), BookingApiTest.slot(25, 9), "c-" + BookingApiTest.uid());
@@ -138,6 +151,7 @@ class OrderIntegrityApiTest extends IntegrationBase {
         UUID offer = offer(c, 60);
         jdbc.sql("UPDATE service_offer SET category_id = :cat WHERE id = :id").param("cat", category).param("id", offer).update();
         jdbc.sql("UPDATE service_category SET active = false WHERE id = :id").param("id", category).update();
+        mvc.perform(get("/api/v1/me/catalog/services/" + offer).with(BookingApiTest.as("c-catalog", "consumer"))).andExpect(status().isNotFound());
         mvc.perform(get("/api/v1/services").param("city", CITY)).andExpect(jsonPath("$[*].id").value(not(hasItem(offer.toString()))));
         create(offer, BookingApiTest.slot(26, 9), "c-" + BookingApiTest.uid(), "k-" + BookingApiTest.uid()).andExpect(status().isNotFound());
         jdbc.sql("UPDATE service_category SET active = true WHERE id = :id").param("id", category).update();
@@ -155,6 +169,20 @@ class OrderIntegrityApiTest extends IntegrationBase {
                 .contentType("application/json").content(offerBody(60, ",\"rating\":5,\"reviews\":10000"))).andExpect(status().isCreated()));
         mvc.perform(get("/api/v1/services/" + created.get("id").asString())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.master.reviews").value(0)).andExpect(jsonPath("$.master.rating").doesNotExist());
+    }
+
+    @Test void whenOpenOrdersExceedTheListTheSoonestOnesStay() throws Exception {
+        Company c = company();
+        UUID id = order(offer(c, 60), BookingApiTest.slot(27, 9), "c-" + BookingApiTest.uid());
+        jdbc.sql("""
+                INSERT INTO booking_request
+                SELECT (jsonb_populate_record(b, jsonb_build_object('id', gen_random_uuid(),
+                          'slot_start', b.slot_start + (g || ' days')::interval, 'order_number', 'F-' || left(b.id::text, 8) || g,
+                          'idempotency_key', b.idempotency_key || '+' || g))).*
+                FROM booking_request b, generate_series(1, 200) g WHERE b.id = :id""").param("id", id).update();
+        mvc.perform(get("/api/v1/partner/booking-requests").with(BookingApiTest.as(c.business(), "business")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(200))
+                .andExpect(jsonPath("$[*].id").value(hasItem(id.toString())));
     }
 
     @Test void aNewOrderStaysInTheCompanyListBehindALongHistory() throws Exception {

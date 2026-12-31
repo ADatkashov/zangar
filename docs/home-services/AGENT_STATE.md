@@ -6,16 +6,17 @@
 | Role | Home Services business direction: domain rules, backend, API contracts, cross-app integration |
 | Branch | `claude/vigilant-cannon-3b760s` |
 | Stage | 1 (audit) done for the backend and app wiring; stage 2 (critical defects) in progress |
-| Updated | 2026-12-30 |
+| Updated | 2026-12-31 |
 
 ## Now
-Batch 1: scheduling integrity, trustworthy rating, orderable catalogue, order list cut-off. See `CHANGELOG.md`.
+PR #1113: order integrity, photo confirmation outside transactions, assignment/deactivation race, review fixes. See `CHANGELOG.md`.
 
 ## Next
 1. Money: extra work must add to a fixed price (after PR #1094, which edits the same query); direct payments in team revenue.
-2. QA-0021: no pooled connection during object storage calls.
+2. QA-0021 rest: identity admin calls inside transactions.
 3. Estimate approval must name the revision the client saw (backend and Client).
-4. Append-only estimate history, audit of the legacy dispute resolve, QA-0012.
+4. Append-only estimate history, QA-0012.
+5. Favourites show unorderable services; a moved order can keep a restricted specialist; create-request replay after a move does not compare the time.
 
 ## Dependencies on other agents
 | Agent / PR | Needed |

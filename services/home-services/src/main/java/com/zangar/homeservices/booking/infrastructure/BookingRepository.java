@@ -162,10 +162,12 @@ public class BookingRepository {
                 v.decisionDeadline(), v.cancelReasonCategory(), r.customerName(), r.slotMinutes());
     }
 
-    /** At most 200 orders: open ones are kept before the newest history, then shown urgent first and in slot order. */
+    /** At most 200 orders: open ones are kept (urgent, then soonest) before the newest history, then shown urgent first and in slot order. */
     public List<PartnerBookingView> partnerBookings(UUID partnerId, String status) {
         var rows = jdbc.sql(BOOKING_SELECT + " WHERE b.partner_id = :p AND (CAST(:s AS text) IS NULL OR b.status = :s) "
-                        + "ORDER BY b.status IN ('completed','cancelled','declined'), b.slot_start DESC, b.id LIMIT 200")
+                        + "ORDER BY b.status IN ('completed','cancelled','declined'), "
+                        + "b.status NOT IN ('completed','cancelled','declined') AND b.urgent DESC, "
+                        + "CASE WHEN b.status NOT IN ('completed','cancelled','declined') THEN b.slot_start END, b.slot_start DESC, b.id LIMIT 200")
                 .param("p", partnerId).param("s", status).query(BookingRepository::bookingRow).list().stream()
                 .sorted(Comparator.comparing((Row r) -> !r.view().urgent())
                         .thenComparing(r -> OffsetDateTime.parse(r.view().slot()).toInstant())
@@ -209,7 +211,11 @@ public class BookingRepository {
 
     public boolean reschedule(BookingScope scope, UUID id, Collection<String> from, String to, Instant slot) {
         return jdbc.sql("""
-                UPDATE booking_request SET slot_start = :slot, status = :to, version = version + 1, updated_at = current_timestamp
+                UPDATE booking_request SET slot_start = :slot, status = :to, version = version + 1, updated_at = current_timestamp,
+                    -- a pending request keeps its full window after a move and is still declined at the visit time at the latest
+                    decision_deadline_at = CASE WHEN status = 'pending' AND decision_deadline_at IS NOT NULL THEN LEAST(:slot, GREATEST(
+                        decision_deadline_at, created_at + make_interval(mins =>
+                            (SELECT decision_window_minutes FROM control_order_policy WHERE id = 1)))) ELSE decision_deadline_at END
                 WHERE id = :id AND status IN (:from)""" + SCOPE_SQL)
                 .param("slot", slot.atOffset(java.time.ZoneOffset.UTC)).param("to", to).param("id", id).param("from", from)
                 .param("sp", scope.partnerId()).param("sc", scope.consumer()).param("ss", scope.specialistId()).update() == 1;

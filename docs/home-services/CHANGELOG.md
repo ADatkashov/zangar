@@ -6,6 +6,14 @@
 - An assignment that races a deactivation of the same specialist no longer leaves the order with them.
 - A dispute closed through the direct Control endpoint is written to the operator audit log.
 
+## 2026-12-31, review follow-up
+- Beyond 200 open orders the company keeps the urgent and soonest ones.
+- Moving a pending order keeps its full decision window, and the deadline still never passes the visit.
+- The service details page hides a service of a switched-off category.
+
+Still open: replaying a create request after the order was moved does not compare the requested time; favourites still list
+unapproved or switched-off services; a moved order can keep a specialist whom Control has restricted.
+
 ## 2026-12-30, batch 1: order integrity
 - A specialist can no longer be given two jobs that overlap in time.
 - Moving an order checks the assigned specialist's hours and other jobs; repeating the same move changes nothing.
