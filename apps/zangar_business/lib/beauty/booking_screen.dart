@@ -58,75 +58,61 @@ class _BookingScreenState extends State<BookingScreen> {
       body: BeautyLoad<_Booking>(
         key: ValueKey(_revision),
         load: _load,
-        builder: (context, data, _) => _content(context, s, data),
+        builder: (context, data, _) => Column(children: [
+          Expanded(child: _content(context, s, data)),
+          SafeArea(
+            top: false,
+            minimum: const EdgeInsets.only(bottom: 4),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: BookingActions(api: widget.api, visit: data.visit, changed: _changed),
+            ),
+          ),
+        ]),
       ),
     );
   }
 
   Widget _content(BuildContext context, BeautyStrings s, _Booking data) {
     final v = data.visit;
-    final t = Theme.of(context).textTheme;
-    final muted = ZangarColors.of(context).muted;
+    final z = ZV31.of(context);
+    final muted = ZV31Text.body.copyWith(color: z.inkMuted);
+    final strong = ZV31Text.title.copyWith(color: z.ink);
+    final when = DateUtils.isSameDay(v.start, CityTime.now()) ? s['today'] : day(context, v.start);
+    Widget line(String label, Widget value) =>
+        Row(children: [Expanded(child: Text(label, style: muted)), const SizedBox(width: 8), value]);
     return BeautyList(children: [
-      BizCard(
-        padding: const EdgeInsets.all(ZSpace.md),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            BizChip(s['s_${v.status}'], statusColors(context, v.status)),
-            Expanded(
-              child: Text('${day(context, v.start)} · ${clock(v.start)}',
-                  textAlign: TextAlign.end, style: t.bodySmall?.copyWith(color: muted)),
-            ),
-          ]),
-          const SizedBox(height: ZSpace.sm),
-          Text(v.fullTitle, style: t.titleLarge?.copyWith(fontSize: 23, fontWeight: FontWeight.w800)),
-          Text('${v.number} · ${clock(v.start)}–${clock(v.end)} · ${v.minutes} ${s['min']}',
-              style: t.bodyMedium?.copyWith(color: muted)),
-          const Divider(height: ZSpace.lg),
-          Row(children: [
-            Expanded(child: Text(s['price'], style: t.bodyMedium?.copyWith(color: muted))),
-            Text(visitPrice(s, v.priceFrom && v.agreedPrice == null, v.agreedPrice ?? v.price),
-                key: const Key('booking-price'), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          ]),
-          if (v.discount > 0) ...[
-            const SizedBox(height: ZSpace.sm),
-            Row(children: [
-              Expanded(child: Text('${s['discount']} · ${v.promoCode}', style: t.bodyMedium?.copyWith(color: muted))),
-              Text('−${money(v.discount)}', key: const Key('booking-discount')),
-            ]),
-            const SizedBox(height: ZSpace.sm),
-            Row(children: [
-              Expanded(child: Text(s['toPay'], style: t.bodyMedium?.copyWith(color: muted))),
-              Text(money(v.payable), key: const Key('booking-payable'), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-            ]),
-          ],
-          const Divider(height: ZSpace.lg),
-          BookingPerson(v),
-        ]),
-      ),
-      BizRows(children: [
-        for (final item in v.items)
-          BizRow(
-            icon: Icons.content_cut,
-            title: item.title,
-            subtitle: '${item.minutes} ${s['min']}${item.buffer > 0 ? ' + ${item.buffer} ${s['min']} ${s['buffer']}' : ''}',
-            trailing: Text(visitPrice(s, item.priceFrom, item.price), style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-          ),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: Align(alignment: Alignment.centerLeft, child: salonTag(context, v.status))),
+        Text('№${v.number}', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
       ]),
+      Text(v.fullTitle, style: ZV31Text.section.copyWith(color: z.ink)),
+      line(
+          '$when ${clock(v.start)}–${clock(v.end)}',
+          Text(visitPrice(s, v.priceFrom && v.agreedPrice == null, v.agreedPrice ?? v.price),
+              key: const Key('booking-price'), style: strong)),
+      if (v.discount > 0) ...[
+        line('${s['discount']} · ${v.promoCode}',
+            Text('−${money(v.discount)}', key: const Key('booking-discount'), style: muted)),
+        line(s['toPay'], Text(money(v.payable), key: const Key('booking-payable'), style: strong)),
+      ],
+      BookingPerson(v),
+      for (final item in v.items)
+        line(
+            '${item.title} · ${item.minutes} ${s['min']}${item.buffer > 0 ? ' + ${item.buffer} ${s['min']} ${s['buffer']}' : ''}',
+            Text(visitPrice(s, item.priceFrom, item.price), style: ZV31Text.bodyStrong.copyWith(color: z.ink))),
       if (v.cancelReason != null) BizNote('${s['clientReason']}: ${v.cancelReason}'),
       if (data.finalPrices && hasFinalPrice(v)) FinalPriceCard(api: widget.api, visit: v, changed: _changed),
       if (data.payment != null) BookingPayment(api: widget.api, visit: v, payment: data.payment!, changed: _changed),
       if (data.review != null)
-        BizRows(children: [
-          BizRow(
-            icon: Icons.star_outline,
-            title: '${s['review']}: ${'★' * data.review!.rating}',
-            subtitle: data.review!.comment,
-          ),
-        ]),
-      if (v.status == 'pending') BizNote(s['confirmAssigns']),
-      BookingActions(api: widget.api, visit: v, changed: _changed),
-      if (bookingSteps.contains(v.status)) ...[SectionTitle(s['progress']), BookingProgress(v.status)],
+        ZV31ListRow(
+          icon: ZV31Glyph.star,
+          title: '${s['review']}: ${data.review!.rating} ${s['ofFive']}',
+          subtitle: data.review!.comment,
+          showChevron: false,
+        ),
+      if (v.status == 'pending') Text(s['confirmAssigns'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+      if (const {'confirmed', 'assigned', 'accepted', 'in_progress'}.contains(v.status)) BookingProgress(v.status),
     ]);
   }
 }

@@ -137,6 +137,12 @@ const beautyStringsV2 = <String, List<String>>{
 
 /// Visits entered by the salon, specialist hours and server reports.
 const beautyStringsBackend = <String, List<String>>{
+  'ofFive': ['из 5', '/ 5', 'of 5'],
+  'changeMaster': ['Сменить мастера', 'Шеберді ауыстыру', 'Change specialist'],
+  'keepDecline': ['Не отклонять', 'Қабылдамау керек емес', 'Do not decline'],
+  'keepCancel': ['Не отменять', 'Болдырмау керек емес', 'Do not cancel it'],
+  'noShowMark': ['Отметить', 'Белгілеу', 'Mark'],
+  'visitsOnDay': ['в этот день', 'осы күні', 'that day'],
   'newVisit': ['Новая запись', 'Жаңа жазба', 'New visit'],
   'saveVisit': ['Сохранить запись', 'Жазбаны сақтау', 'Save the visit'],
   'visitNote': [

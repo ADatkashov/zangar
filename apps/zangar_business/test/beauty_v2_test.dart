@@ -117,8 +117,8 @@ void main() {
     f.withClient = true;
     await _pump(t, BookingScreen(key: UniqueKey(), api: f.api, id: '1'));
     expect(find.text('Алия Т.'), findsOneWidget);
-    expect(find.text('+7 7** *** 12 34'), findsOneWidget);
-    expect(find.text('Ход работы'), findsOneWidget);
+    expect(find.textContaining('+7 7** *** 12 34'), findsOneWidget);
+    expect(find.text('Ход работы'), findsNothing, reason: 'a pending request has no progress yet');
   });
 
   testWidgets('a walk-in visit is sent with the chosen service, start, name and an idempotency key', (t) async {

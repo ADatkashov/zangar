@@ -47,36 +47,33 @@ class FinalPriceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
     final state = _state;
-    final colors = switch (state) {
-      'accepted' => z.success,
-      'waiting' => z.pending,
-      'declined' => statusColors(context, 'disputed'),
-      _ => z.neutral,
+    final tone = switch (state) {
+      'accepted' => ZV31Tone.success,
+      'waiting' => ZV31Tone.warning,
+      'declined' => ZV31Tone.danger,
+      _ => ZV31Tone.neutral,
     };
     final note = switch (state) {
       'declined' when !_open(visit) => s['fpNoteClosed'],
       _ => s['fpNote_$state'],
     };
     Widget line(String label, int amount, String key) => Padding(
-          padding: const EdgeInsets.only(top: ZSpace.sm),
+          padding: const EdgeInsets.only(top: 8),
           child: Row(children: [
-            Expanded(child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted))),
-            Text(money(amount), key: Key(key), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            Expanded(child: Text(label, style: ZV31Text.body.copyWith(color: z.inkMuted))),
+            Text(money(amount), key: Key(key), style: ZV31Text.title.copyWith(color: z.ink)),
           ]),
         );
     return Column(key: const Key('final-price'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      BizCard(
-        padding: const EdgeInsets.all(ZSpace.md),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(s['finalPrice'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          if (state != 'none') ...[const SizedBox(height: ZSpace.sm), BizChip(s['fp_$state'], colors)],
-          if (visit.finalPrice != null && state != 'accepted') line(s['fpSent'], visit.finalPrice!, 'final-price-sent'),
-          if (visit.agreedPrice != null) line(s['fpAgreed'], visit.agreedPrice!, 'final-price-agreed'),
-        ]),
-      ),
+      Text(s['finalPrice'], style: ZV31Text.section.copyWith(color: z.ink)),
+      if (state != 'none') ...[
+        const SizedBox(height: 8),
+        Align(alignment: Alignment.centerLeft, child: ZV31StatusTag(s['fp_$state'], tone: tone)),
+      ],
+      if (visit.finalPrice != null && state != 'accepted') line(s['fpSent'], visit.finalPrice!, 'final-price-sent'),
+      if (visit.agreedPrice != null) line(s['fpAgreed'], visit.agreedPrice!, 'final-price-agreed'),
       const SizedBox(height: 10),
       BizNote(note.replaceAll('{amount}', money(_inForce(visit))), warning: state == 'declined'),
       if (_open(visit)) ...[
