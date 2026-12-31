@@ -67,11 +67,11 @@ PROD. Stage 5 is not finished: decisions needed before a cutover are listed in `
 Local runs, no failures: db-routing 58, Home 718 (1 skipped), Beauty 203, feature-flags 36, python 456 (6 skipped),
 migrations check and architecture, layering, hardcode and complexity scripts. Next action: push, CI, review.
 
-## CI/CD platform (2026-12-30, ZANGAR-CICD)
+## CI/CD platform (2026-12-31, ZANGAR-CICD)
 
-Agent state and open items: `docs/ci-cd/AGENT_STATE.md`. Merged: #1039, #1055, #1071, #1083, #1086, #1087, #1090,
-#1096, #1098, #1099; Dependabot #1041, #1043, #1044, #1045, #1049. #1048 needs its iOS
-builds. `main` is not protected until the owner imports `.github/rulesets/main.json`.
+Agent state and open items: `docs/ci-cd/AGENT_STATE.md`. Dependabot now watches every Java service and library under
+`services/` and `platform/`. #1048 waits for the owner's `@dependabot rebase`. `main` is not protected until the owner
+imports `.github/rulesets/main.json`.
 
 ## Database platform: stage 8 metrics and alerts (2026-12-30, branch `db-metrics`, local, not pushed)
 
