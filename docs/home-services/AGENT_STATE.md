@@ -35,3 +35,5 @@ PR #1113: order integrity, photo confirmation outside transactions, assignment/d
 ## Environment notes
 Tests run locally with Docker (`dockerd`) and Testcontainers. Maven Central may answer 429; a local Gradle init
 script pointing at a public mirror works and is not committed.
+
+Waiting on ZANGAR-CLIENT: send `revision` when approving or rejecting an estimate (H-06); make it mandatory after that ships.

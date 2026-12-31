@@ -253,6 +253,18 @@ def main():
         def idle():
             return queued("home_db") == 0 and queued("beauty_db") == 0
 
+        def caught_up():
+            """Both domains sent everything and applied their identity stream up to its head."""
+            if not idle():
+                return False
+            for database, stream in (("home_db", "identity-home"), ("beauty_db", "identity-beauty")):
+                head = number("platform_db", f"SELECT head FROM core.global_stream WHERE stream = '{stream}'")
+                position = number(database, "SELECT coalesce(max(position), 0) FROM global_cursor "
+                                  f"WHERE stream = '{stream}'")
+                if position < head:
+                    return False
+            return True
+
         def restart(service, **env):
             service.stop()
             service.start(**env)
@@ -386,6 +398,9 @@ def main():
             "platform_db", "SELECT count(*) FROM core.identity_choice WHERE subject = '" + person
             + "' AND kind = 'consent' AND NOT allowed") >= 1 and idle(), 60)
         step("an opt-out made in Beauty applies in Home and one made in Home applies in Beauty")
+
+        # A snapshot still on its way would write the restrictions back after they are dropped below.
+        wait("both domains caught up with the platform", caught_up, 60)
 
         # Resync: drop what was received and read the streams again.
         psql("home_db", "DELETE FROM global_restriction")

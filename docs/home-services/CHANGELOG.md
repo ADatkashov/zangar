@@ -1,5 +1,8 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2026-12-31, favourites
+- Favourites list only services that can be ordered now; a hidden one stays saved and returns when it can.
+
 ## 2026-12-31, company revenue
 - Team revenue includes directly received payments the company confirmed, net of returns, next to online settlement legs.
 - Service analytics revenue is the agreed order amount less the promo discount, not the listed starting price.

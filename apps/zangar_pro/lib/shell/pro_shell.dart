@@ -248,17 +248,17 @@ class _HomeBrand extends StatelessWidget {
           Semantics(
             label: 'ZANGAR PRO',
             child: ExcludeSemantics(
-              child: Text.rich(
-                TextSpan(
-                  text: 'ZANGAR ',
-                  style: TextStyle(color: z.ink, letterSpacing: 1.4),
-                  children: [
-                    TextSpan(
-                      text: 'Pro',
-                      style: TextStyle(color: z.primary, letterSpacing: 0, fontSize: 17),
-                    ),
-                  ],
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('ZANGAR', style: TextStyle(color: z.ink, fontWeight: FontWeight.w800, fontSize: 20)),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                    decoration: BoxDecoration(color: z.primary, borderRadius: BorderRadius.circular(999)),
+                    child: Text('PRO', style: TextStyle(color: z.onPrimary, fontWeight: FontWeight.w800, fontSize: 12)),
+                  ),
+                ],
               ),
             ),
           ),

@@ -409,7 +409,7 @@ void registerJobsCaptures() {
     );
   });
 
-  testWidgets('capture confirm screens 22 28 30 32', skip: !shotsEnabled, (
+  testWidgets('capture confirm screens 30 32 and decline', skip: !shotsEnabled, (
     t,
   ) async {
     Job rich(JobStatus st) => Job(
@@ -449,18 +449,6 @@ void registerJobsCaptures() {
 
     await captureScreen(
       t,
-      'pro22',
-      JobScreen(job: rich(JobStatus.assigned), api: tripApi()),
-      settle: (_) => openAction('action-accept'),
-    );
-    await captureScreen(
-      t,
-      'pro28',
-      JobScreen(job: rich(JobStatus.accepted), api: tripApi()),
-      settle: (_) => openAction('action-depart'),
-    );
-    await captureScreen(
-      t,
       'pro30',
       JobScreen(job: rich(JobStatus.enRoute), api: tripApi()),
       settle: (_) => openAction('action-arrive'),
@@ -484,7 +472,6 @@ void registerJobsCaptures() {
     ]) {
       for (final (name, status, trigger) in [
         ('pro23', JobStatus.assigned, 'action-decline'),
-        ('pro28', JobStatus.accepted, 'action-depart'),
         ('pro30', JobStatus.enRoute, 'action-arrive'),
       ]) {
         await captureScreen(

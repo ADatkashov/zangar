@@ -203,23 +203,23 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('job-address')), findsOneWidget);
       expect(find.text('Абая 10, 25'), findsOneWidget);
-      // Design V2 shows the steps from the first one.
-      expect(find.byKey(const Key('job-progress')), findsOneWidget);
       for (final (key, label) in [
         ('action-accept', 'Принят'),
         ('action-depart', 'В пути'),
         ('action-arrive', 'На месте'),
         ('action-start', 'В работе'),
       ]) {
-        await t.tap(find.byKey(Key(key)));
+        // On an accepted job the step is slid; its tap alternative confirms in a dialog.
+        final slid = key == 'action-depart';
+        await t.tap(find.byKey(Key(slid ? 'slide-alternative' : key)));
         await t.pumpAndSettle();
-        expect(
-          find.byKey(const Key('action-confirm')),
-          findsOneWidget,
-          reason: 'confirm dialog for $key',
-        );
-        await t.tap(find.byKey(const Key('action-confirm')));
-        await t.pumpAndSettle();
+        // Accept is one press, as on «Today»; the later steps still ask.
+        if (key != 'action-accept') {
+          final confirm = find.byKey(Key(slid ? 'slide-confirm' : 'action-confirm'));
+          expect(confirm, findsOneWidget, reason: 'confirmation for $key');
+          await t.tap(confirm);
+          await t.pumpAndSettle();
+        }
         // The status pill of the V2 summary names the state.
         final pill = find.descendant(of: find.byKey(const Key('job-status')), matching: find.byType(Text));
         expect(t.widget<Text>(pill).data, label);
@@ -257,10 +257,8 @@ void main() {
     await t.tap(find.byKey(const Key('job-j1')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-accept')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('action-confirm')));
     await t.pump();
-    await t.tap(find.byKey(const Key('action-confirm')), warnIfMissed: false);
+    await t.tap(find.byKey(const Key('action-accept')), warnIfMissed: false);
     await t.pump();
     expect(api.calls, ['accept:j1']);
     api.gate!.complete();
@@ -277,7 +275,7 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('action-decline')));
       await t.pumpAndSettle();
-      expect(find.text('Отказаться от заказа?'), findsOneWidget);
+      expect(find.text('Причина отказа'), findsOneWidget);
       await t.tap(find.byKey(const Key('decline-back')));
       await t.pumpAndSettle();
       expect(api.calls, isEmpty);
@@ -287,8 +285,6 @@ void main() {
         t.widget<FilledButton>(find.byKey(const Key('decline-confirm'))).onPressed,
         isNull,
       ); // a reason is required (ref 23)
-      await t.tap(find.byKey(const Key('decline-reason-field')));
-      await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('decline-reason-busy')));
       await t.pumpAndSettle();
       await t.enterText(find.byKey(const Key('decline-comment')), 'Все заняты');
@@ -310,8 +306,6 @@ void main() {
       await t.pumpAndSettle();
       api.stale = true;
       await t.tap(find.byKey(const Key('action-accept')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('action-confirm')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('job-message')), findsOneWidget);
       expect(
@@ -349,7 +343,9 @@ void main() {
         await t.tap(find.byKey(const Key('job-j1')));
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: lang);
-        expect(find.byKey(const Key('action-depart')), findsOneWidget);
+        await t.scrollUntilVisible(find.byKey(const Key('slide-action')), 200, scrollable: find.byType(Scrollable).last);
+        expect(t.takeException(), isNull, reason: lang);
+        expect(find.byKey(const Key('slide-action')), findsOneWidget);
       }
     },
   );

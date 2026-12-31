@@ -6,7 +6,8 @@ verticals) and the backend behaviour it depends on. Every report starts with the
 
 ## Rules in force
 
-- Until Design V3.1 is accepted and the owner allows the port: audit, preparation, tests and defect fixes only.
+- On 2026-12-31 the owner allowed porting the Pro screens from Figma V3.1 now, without waiting for mockup acceptance.
+  Shared tokens, fonts and components stay with ZANGAR-FLUTTER-DS.
 - Shared design system only; shared contracts are agreed with their owners (ZANGAR-FIGMA, -FLUTTER-DS, -CLIENT,
   -BUSINESS, -BEAUTY, -QA).
 - Merge only with green required CI and review. No Beauty in PROD, no production operations, no paid resources.
@@ -40,11 +41,40 @@ Overlap: PR #1094 (marketing) also edits `app.dart` and the Beauty strings (one 
   an init script pointing at Google's Maven Central mirror (not committed).
 - Not verified: DEV, a real device, iOS, visual captures.
 
+## V3.1 port (from 2026-12-31)
+
+| Screen (Figma page «V3.1 — Pro», RU Light) | State | Evidence |
+|---|---|---|
+| Today: stages `127:202325`–`127:202450`, new assignment `127:202559`, unavailable `127:203593`, empty `127:204344` | ported | `today_test.dart`, local captures `pro10`, `pro13`, `pro14` of `design_shots_test.dart` |
+
+Deviations of Today: no Golos Text and work colour mode (not in `zangar_design` yet); no Z mark (logo not approved);
+bell keeps its tinted button; no «Срочно» tag (the job has no urgency) and no «Этапы и комментарий» row (unused
+endpoints); no client photo thumbnails on a new assignment; the master greeting is gone, as in the mockup. Not checked
+on a device or DEV.
+
+Job details of an accepted job (`127:202813`): ported; captures `v31_job_accepted*`, `maps_test.dart`, `ui_test.dart`.
+Deviations: the chat stays a row with its unread badge instead of the card button; client photos keep their titled
+card; no «Срочно» tag (no urgency in the job); the calendar entry stays where the platform offers it. A job of another day also
+shows its date, and the materials flag keeps its line. The depart confirm screen (ref 28) is no longer reached; its
+branch in `job_action_screen.dart` is to be removed with the other job states. 
+New assignment (`127:202765`) and decline (`127:202659`): ported; captures `v31_job_assigned*`, `v31_job_decline*`.
+Accept is one press, as on «Today». Deviations: the call button stays on the address row (the map screen has no client
+card without coordinates); reschedule and problem stay as text buttons; the route is one tap deeper, on the map screen.
+Left to remove with the other job states: the unreachable accept and depart branches of `job_action_screen.dart`.
+Cancelled (`127:202736`) and no longer assigned (`127:202747`): ported; captures `v31_job_cancelled`,
+`v31_job_gone`. Deviations: a cancelled order offers no map or client screen, as in the mockup; the drawing on the
+second state is a plain icon (no approved asset).
+
+En route, arrived and in progress have no job screen of their own in V3.1 (they are stages of «Today»), so those
+job states keep their current layout. Next: price (`127:203034`), then finish and money (`127:203187`).
+
+Fonts: Manrope (owned by ZANGAR-FLUTTER-DS) lacks Kazakh ғ қ ң ұ ә; reported to the coordinator on 2026-12-31. From
+the code (not checked on a device): Pro uses the theme without `bundledFonts`, so the brand fonts likely do not resolve
+on devices; move Pro to `bundledFonts: true` in its own change after the fallback fix in `zangar_design`.
+
 ## Open findings (from the audit, not fixed yet)
 
 Pro app:
-- Cold-start push waits for device registration (`packages/zangar_push`, shared by all apps).
-- A tap on a local notification after the app was killed loses its target (same package).
 - Work stages and master comment endpoints exist and are not used.
 - Deactivated or restricted Beauty specialist on a new install: the workspace probe answers "unknown", so the Home
   Services "not linked" screen shows with a retry banner. A remembered Beauty workspace now says why and offers sign-out.
@@ -64,6 +94,25 @@ Missing contracts (need an owner or another agent):
 - Beauty chat, photos, estimates, payments, location: no API (ZANGAR-BEAUTY).
 - No `integration_test` in the app (QA gap G-04).
 
+## Home Services answer on the missing contracts (2026-12-31)
+
+Taken by ZANGAR-HOME-SERVICES (backend, shapes follow with each PR): time off (after the DB migration V130), work
+photo delete, weekly hours in `/pro/schedule`, removal notification (HS only; Beauty is ZANGAR-BEAUTY's), no call
+session on closed jobs, `account_restricted` on payment endpoints, one basis for Today and Income. Payout history is
+skipped for now; the structured reschedule decision comes later, with Business.
+
+Endpoints that exist and Pro still does not call: `/pro/jobs/{id}/work-report` (stages, master comment), `PUT
+/pro/jobs/{id}/estimates/{estimateId}` (edit), `/pro/verifications`. Relayed by ZANGAR-ORCHESTRATOR: the owner chose that an order is
+completed only after the customer approved the final amount; Pro says so on a 409 `estimate_required` (backend not
+on DEV yet, timing to agree with Home Services).
+The V3.1 completion screens (`127:203187`) still allow completion without an approved amount: do not port them until
+ZANGAR-FIGMA sends new node ids.
+
+## Merged 2026-12-31
+
+#1162 (`0d8f28b1`, Today and accepted job screens, push cold-start taps) and #1198 (`12b1948d`, DEV walker; merge
+approved by the owner). Neither is verified on a DEV device yet.
+
 ## Next actions
 
 1. PR #1106 merged 2026-12-31 (`de512f2`).
@@ -75,4 +124,4 @@ Missing contracts (need an owner or another agent):
    The accept-to-completion flow is already covered by `test/ui_test.dart`; a device `integration_test` is still missing.
 4. Backend: personal hours in `/pro/schedule`, removal notification, call status limit.
 5. DEV verification of the Pro walker once new APKs exist.
-6. After V3.1 acceptance and the owner's permission: port the screens.
+6. Port the remaining V3.1 screens: job details, orders, schedule, income, profile; Beauty screens last.

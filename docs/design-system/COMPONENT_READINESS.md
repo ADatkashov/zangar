@@ -5,7 +5,7 @@ exact component name only; `—` means no such name, not that the design lacks i
 accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme styling through
 `zangarLightTheme` counts as named only where the theme builder is.
 
-121 registry components, 58 with a Flutter symbol, 63 without.
+125 registry components, 63 with a Flutter symbol, 62 without.
 
 | Component | Category | Flutter | V3.1 node | Showcase | Golden |
 |---|---|---|---|---|---|
@@ -25,7 +25,7 @@ accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme
 | Slider | Selection controls | missing | — | no | no |
 | StatusBadge | Feedback | ZStatusBadge | — | yes | yes |
 | Badge | Feedback | missing | — | no | no |
-| Avatar | Feedback | missing | 127:100205 | no | no |
+| Avatar | Feedback | ZV31Avatar | 127:100205 | no | no |
 | Divider | Feedback | zangarLightTheme<br>zangarDarkTheme | 127:101953 | yes | yes |
 | Tooltip | Feedback | missing | 471:265827 | no | no |
 | Progress | Feedback | missing | — | no | no |
@@ -59,11 +59,11 @@ accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme
 | Timeline | Scheduling | ZNextSteps | — | no | no |
 | Price | Domain | zTenge | — | no | no |
 | Rating | Domain | ZServiceRating | 127:99640 | no | no |
-| ServiceCard | Domain | ZPopularCard<br>ZCheckoutServiceCard<br>ZServiceInfoCard | 127:102012 | no | no |
+| ServiceCard | Domain | ZPopularCard<br>ZCheckoutServiceCard<br>ZServiceInfoCard<br>ZV31ServiceCard | 127:102012 | no | no |
 | SpecialistCard | Domain | ZMasterCard<br>ZNearbyMasterCard | — | no | no |
 | CompanyCard | Domain | missing | — | no | no |
 | OrderStatus | Domain | ZStatusBadge | — | yes | yes |
-| OrderCard | Domain | ZOrderResultCard<br>ZRepeatCard | 127:100241 | no | no |
+| OrderCard | Domain | ZOrderResultCard<br>ZRepeatCard<br>ZV31OrderCard | 127:100241 | no | no |
 | BookingCard | Domain | missing | — | no | no |
 | OrderTimeline | Domain | missing | — | no | no |
 | AddressCard | Domain | missing | — | no | no |
@@ -130,3 +130,7 @@ accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme
 | StateView | States | ZLoadingState<br>ZPermissionDeniedState<br>ZSessionExpiredState<br>ZStateView<br>ZEmptyState<br>ZErrorState<br>ZOfflineState<br>ZSkeleton | — | yes | yes |
 | NavBar/Client | Navigation | ZV31NavBar | 127:99706 | no | no |
 | ListRow | Lists | ZV31ListRow<br>ZV31ListGroup | 127:100212 | no | no |
+| StatusTag | Data display | ZV31StatusTag | 127:99624 | no | no |
+| Search | Inputs | ZV31Search | 127:99527 | no | no |
+| Segmented | Inputs | ZV31Segmented | 127:99591 | no | no |
+| PriceBar | Navigation | ZV31PriceBar | 127:102021 | no | no |

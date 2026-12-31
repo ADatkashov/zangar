@@ -8,7 +8,6 @@ import 'job_summary_head.dart';
 import 'pro_chrome.dart';
 import 'strings.dart';
 import 'job_cards.dart';
-import 'job_cancellation_card.dart';
 
 class JobDetailsCard extends StatelessWidget {
   const JobDetailsCard({
@@ -137,13 +136,11 @@ class JobDetailsCard extends StatelessWidget {
         const SizedBox(height: 8),
         // An accepted order keeps its one-tap route in the address row above.
         JobMapButtons(job: job, showRoute: false),
-        if (job.status == JobStatus.cancelled && job.cancelReasonCategory != null)
-          JobCancelReason(category: job.cancelReasonCategory!),
         if (job.customerName != null) ...[
           const SizedBox(height: 8),
                     _customerCard(context, s, z, dark),
         ],
-        if (job.status != JobStatus.cancelled && job.note != null && job.note!.trim().isNotEmpty) ...[
+        if (job.note != null && job.note!.trim().isNotEmpty) ...[
           const SizedBox(height: 8),
           JobSubCard(
             child: Row(
@@ -179,7 +176,7 @@ class JobDetailsCard extends StatelessWidget {
             ),
           ),
         ],
-        if (job.status != JobStatus.cancelled && job.materialsNeeded) ...[
+        if (job.materialsNeeded) ...[
           const SizedBox(height: 8),
           JobSubCard(
             child: Row(
@@ -239,8 +236,7 @@ class _AddressTrailing extends StatelessWidget {
         icon: Icon(Icons.directions_outlined, color: z.primary),
       );
     }
-    final icon = job.status == JobStatus.cancelled ? Icons.map_outlined : Icons.chevron_right;
-    return Icon(icon, color: z.muted, size: 26);
+    return Icon(Icons.chevron_right, color: z.muted, size: 26);
   }
 }
 

@@ -101,19 +101,21 @@ class _NavigatorRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = ZHomeColors.of(context);
+    return AccountTheme(builder: (context) {
+    final z = ZV31.of(context);
     return ListTileTheme.merge(
-      iconColor: c.ink,
+      iconColor: z.ink,
       // A two-line ListTile with small text shrinks to its content, ignoring any minimum height: the padding
       // keeps the row at the height of its neighbours.
       minVerticalPadding: 12,
       horizontalTitleGap: 12,
-      titleTextStyle: zHomeText(size: 16, weight: FontWeight.w600, color: c.ink, height: 22 / 16),
-      subtitleTextStyle: zHomeText(size: 13, weight: FontWeight.w400, color: c.hint, height: 18 / 13),
+      titleTextStyle: ZV31Text.subtitle.copyWith(color: z.ink),
+      subtitleTextStyle: ZV31Text.caption.copyWith(color: z.inkMuted),
       child: NavigatorPreferenceTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        leading: AccountGlyph(icon: Icons.navigation_outlined, color: c.ink),
+        leading: AccountGlyph(icon: Icons.navigation_outlined, color: z.ink),
       ),
     );
+    });
   }
 }

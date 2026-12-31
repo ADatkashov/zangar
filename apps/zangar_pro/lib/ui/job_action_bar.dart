@@ -2,9 +2,38 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
-import 'assigned_job_card.dart';
+import 'job_cancellation_card.dart';
 import 'strings.dart';
 import 'pro_palette.dart';
+import 'slide_action.dart';
+
+/// What sits at the foot of the job screen; nothing when there is nothing to do or say.
+Widget? jobBottomBar({
+  required Job job,
+  required bool busy,
+  required String? message,
+  required ValueChanged<JobAction> onAction,
+  required VoidCallback onDecline,
+  required ValueChanged<JobAction> onSlide,
+}) {
+  if (job.status == JobStatus.cancelled) return const JobBackToOrdersButton();
+  if (job.nextActions.isEmpty && message == null) return null;
+  return JobActionBar(
+    job: job,
+    busy: busy,
+    message: message,
+    onAction: onAction,
+    onDecline: onDecline,
+    onSlide: onSlide,
+  );
+}
+
+/// Two or three stacked actions are tall: with large text or a short screen they scroll with the content.
+bool jobBarScrolls(BuildContext context, Job job) =>
+    (job.status == JobStatus.assigned || job.status == JobStatus.accepted) && footScrolls(context);
+
+bool footScrolls(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) > 13 || MediaQuery.sizeOf(context).height < 560;
 
 class JobActionBar extends StatelessWidget {
   const JobActionBar({
@@ -14,7 +43,9 @@ class JobActionBar extends StatelessWidget {
     required this.message,
     required this.onAction,
     required this.onDecline,
+    required this.onSlide,
   });
+  final ValueChanged<JobAction> onSlide;
   final Job job;
   final bool busy;
   final String? message;
@@ -37,8 +68,23 @@ class JobActionBar extends StatelessWidget {
           children: [
             if (message != null) _message(context, actions.isEmpty),
             if (job.status == JobStatus.assigned)
-              AssignedActions(busy: busy, onAccept: () => onAction(JobAction.accept), onDecline: onDecline)
-            else if (actions.isNotEmpty) ...[
+              AssignedActions(busy: busy, onAccept: () => onSlide(JobAction.accept), onDecline: onDecline)
+            else if (job.status == JobStatus.accepted && next != null) ...[
+              SlideAction(
+                key: ValueKey('job-slide-${job.id}-${next.name}'),
+                label: s[next.name],
+                tapLabel: s['todaySlideAlternative'],
+                cancelLabel: s['close'],
+                onConfirmed: busy ? null : () => onSlide(next),
+              ),
+              if (canDecline)
+                TextButton(
+                  key: const Key('action-decline'),
+                  onPressed: busy ? null : onDecline,
+                  style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                  child: Text(s['jobDeclineOrder'], textAlign: TextAlign.center),
+                ),
+            ] else if (actions.isNotEmpty) ...[
               if (next != null) _primary(context, next, s),
               if (next != null && canDecline) const SizedBox(height: ZSpace.xs),
               if (canDecline)
@@ -100,6 +146,43 @@ class JobActionBar extends StatelessWidget {
           Flexible(child: Text(busy ? '…' : s[_labels[next] ?? next.name], textAlign: TextAlign.center)),
         ],
       ),
+    );
+  }
+}
+
+/// Accept and decline under a fresh assignment. Accept is sent at once, as on «Today».
+class AssignedActions extends StatelessWidget {
+  const AssignedActions({super.key, required this.busy, required this.onAccept, required this.onDecline});
+  final bool busy;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton(
+          key: const Key('action-accept'),
+          onPressed: busy ? null : onAccept,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(56),
+            backgroundColor: ProPalette.action,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          child: Text(busy ? '…' : s['accept'], textAlign: TextAlign.center),
+        ),
+        const SizedBox(height: ZSpace.xs),
+        TextButton(
+          key: const Key('action-decline'),
+          onPressed: busy ? null : onDecline,
+          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          child: Text(s['decline'], textAlign: TextAlign.center),
+        ),
+      ],
     );
   }
 }

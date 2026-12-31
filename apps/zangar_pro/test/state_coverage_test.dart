@@ -320,8 +320,6 @@ void main() {
       if (!keepJob) api.jobs = [];
       await t.tap(find.byKey(const Key('action-accept')));
       await settle(t);
-      await t.tap(find.byKey(const Key('action-confirm')));
-      await settle(t);
       return api;
     }
 

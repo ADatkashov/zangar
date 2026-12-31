@@ -11,6 +11,7 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 import dev_beauty_chain
+import dev_estimate_chain
 import dev_cross_app
 
 FIXTURE_NUMBERS = {
@@ -22,7 +23,7 @@ FIXTURE_NUMBERS = {
 HOME_LABELS = {
     "client": {"Home", "Главная", "Басты"},
     "business": {"Overview", "Обзор", "Шолу", "Requests", "Заявки", "Өтінімдер", "Home", "Главная", "Басты бет", "Orders", "Заказы", "Тапсырыстар"},
-    "pro": {"Jobs", "Задания", "Тапсырмалар", "Главная", "Home", "Басты бет", "Басты", "Заказы", "Orders", "Тапсырыстар", "Расписание", "Кесте", "Schedule"},
+    "pro": {"Jobs", "Задания", "Тапсырмалар", "Сегодня", "Today", "Бүгін", "Заказы", "Orders", "Тапсырыстар", "Расписание", "Кесте", "Schedule"},
     "control": {"Overview", "Обзор", "Шолу", "Orders", "Заказы", "Тапсырыстар"},
 }
 PROFILE = {"Profile", "Профиль"}
@@ -376,7 +377,17 @@ def _tap_tab(package, labels, ready, description, seconds=90):
         wait_for(package, ready, description + " screen", seconds)
 
 
-PRO_ACTION_LABELS = {"Принять заказ", "Начать выезд", "Я на месте", "Начать выполнение работ", "Завершить работы"}
+# Job screen titles: the fixed ones, and «order number N» of an accepted or assigned job.
+PRO_JOB_TITLES = {
+    "Детали заказа", "Детали нового заказа", "Order details", "New job details",
+    "Тапсырыс мәліметтері", "Жаңа тапсырыс мәліметтері",
+    "Активный заказ", "Active order", "Белсенді тапсырыс",
+}
+PRO_NUMBER_TITLE = re.compile(r"(?:Заказ|Order|Тапсырыс) №\S+")
+PRO_ACTION_LABELS = {"Принять заказ", "Выезжаю", "Я на месте", "Начать выполнение работ", "Завершить работы"}
+PRO_ACCEPT_LABEL = {"Принять заказ"}  # sent at once; older builds ask to confirm
+# A slide control ignores a plain tap; this button under it marks the screen as having one.
+PRO_SLIDE_ALTERNATIVE = {"Нажать вместо свайпа"}
 # The confirmation screen of each step names its own button (apps/zangar_pro strings); "Подтвердить" is the dialog fallback.
 PRO_CONFIRM_LABELS = {
     "Принять заказ", "Подтвердить выезд", "Подтвердить прибытие", "Начать выполнение работ", "Подтвердить завершение",
@@ -393,6 +404,21 @@ def pro_primary_action(tree):
     return labelled(tree, PRO_ACTION_LABELS)
 
 
+def pro_slide(package, node):
+    """Drag the slide control's thumb from its start to the far end."""
+    x1, y = _bounds_point(node.get("bounds", ""), 0.08, 0.5)
+    x2, _ = _bounds_point(node.get("bounds", ""), 0.97, 0.5)
+    adb("shell", "input", "swipe", str(x1), str(y), str(x2), str(y), "600")
+
+
+def pro_job_screen(tree):
+    """The title of an open job screen: a fixed one, or the order number."""
+    fixed = labelled(tree, PRO_JOB_TITLES)
+    if fixed is not None:
+        return fixed
+    return next((node for node in tree for a in ("text", "content-desc") if PRO_NUMBER_TITLE.fullmatch(node.get(a) or "")), None)
+
+
 def pro_first_job(tree):
     """The first fixture job card still to be worked on (titles carry the '· DEV' marker): a finished or cancelled one
     cannot be driven through the lifecycle, so it is taken only when there is nothing else.
@@ -406,9 +432,6 @@ def pro_first_job(tree):
 # Titles of the map screen (ru): a new job shows the customer's address map, a started one the plain map.
 PRO_MAP_TITLES = {"Адрес на карте", "Адрес клиента на карте"}
 
-
-# Job screen titles (ru); the old "Задание" title no longer exists in the app.
-PRO_JOB_TITLES = {"Детали заказа", "Детали нового заказа"}
 
 
 def _pro_map_detour(package, screen):
@@ -439,7 +462,7 @@ def _pro_map_detour(package, screen):
     else:
         print("Pro E2E map detour: map screen did not appear, continuing from the job screen", flush=True)
         capture_png(screen("e2e-debug-map"))
-    wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro E2E back to job", 60)
+    wait_for(package, pro_job_screen, "Pro E2E back to job", 60)
 
 
 def capture_pro_lifecycle(package, output, number=None):
@@ -480,7 +503,7 @@ def capture_pro_lifecycle(package, output, number=None):
         raise
     tap_at(job, 0.5, 0.2)  # the top of the card: a new job carries its action button at the bottom
     time.sleep(2)
-    wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro E2E job screen", 90)
+    wait_for(package, pro_job_screen, "Pro E2E job screen", 90)
     capture_png(screen("e2e-job"))
     if number:
         wait_for(package, lambda tree: containing(tree, number), "Pro E2E chain order number", 30)
@@ -497,6 +520,19 @@ def capture_pro_lifecycle(package, output, number=None):
         if _any_text_startswith(tree, PRO_ESTIMATE_PENDING_PREFIX) is not None:
             raise RuntimeError("Pro E2E blocked: an open estimate awaits the customer on this fixture job")
         action = wait_for(package, lambda t: pro_primary_action(t), f"Pro E2E step {step} action", 90)
+        sliding = labelled(nodes(package), PRO_SLIDE_ALTERNATIVE) is not None
+        if sliding or labelled([action], PRO_ACCEPT_LABEL) is not None:
+            if sliding:
+                pro_slide(package, action)
+            else:
+                tap(action)
+                time.sleep(2)
+                confirm = labelled(nodes(package), PRO_CONFIRM_LABELS)
+                if confirm is not None:
+                    tap(confirm)
+            time.sleep(4)
+            capture_png(screen(f"e2e-step-{step}"))
+            continue
         tap(action)
         time.sleep(2)
         try:
@@ -527,12 +563,8 @@ def capture_pro_lifecycle(package, output, number=None):
 # Markers of the optional read-only Pro sub-screens (apps/zangar_pro strings: jobDetails*, reviewsTitle,
 # ratingAvgLabel, reviewsEmptyTitle). The reviews title equals the profile row label, so the loaded
 # reviews screen is recognised by its own content instead.
-PRO_HOME_TAB = {"Главная", "Home", "Басты бет", "Басты"}
+PRO_HOME_TAB = {"Сегодня", "Today", "Бүгін"}
 PRO_PROFILE_TOP = {"Мои данные", "My data", "Менің деректерім"}
-PRO_JOB_TITLES = {
-    "Детали заказа", "Детали нового заказа", "Order details", "New job details",
-    "Тапсырыс мәліметтері", "Жаңа тапсырыс мәліметтері",
-}
 PRO_REVIEWS_ROW = {"Отзывы клиентов", "Customer reviews", "Клиенттер пікірлері"}
 PRO_REVIEWS_EMPTY = {"Пока нет отзывов", "No reviews yet", "Әзірге пікір жоқ"}
 # With reviews the rating header is one accessibility label (the app's a11yRating); its captions are excluded.
@@ -554,7 +586,7 @@ def capture_pro_job(package, screen, dark):
     try:
         tap(wait_for(package, pro_first_job, "Pro first order card", 30))
         time.sleep(2)
-        wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro job details", 60)
+        wait_for(package, pro_job_screen, "Pro job details", 60)
         time.sleep(3)
         capture_png(screen("job", dark))
         adb("shell", "input", "swipe", "540", "1700", "540", "600", "400")
@@ -636,7 +668,7 @@ def capture_pro_screens(package, output):
         )
         time.sleep(3)
         capture_png(screen("profile", dark))
-        _tap_tab(package, {"Главная", "Home", "Басты бет", "Басты"}, None, "Pro home")
+        _tap_tab(package, PRO_HOME_TAB, None, "Pro home")
 
     adb("shell", "cmd", "uimode", "night", "no")
     time.sleep(10)  # dashboard content comes from the API: let it load before the picture
@@ -854,12 +886,13 @@ BUSINESS_DISPUTES = {"Disputes", "Споры", "Даулар"}
 # The order card is titled with its number; in execution or cancelled it is the subtitle under another title.
 BUSINESS_ORDER_TITLES = ("Order №", "Заказ №", "Тапсырыс №")
 # Labels below are checked against the apps' localization by test_dev_login_capture.py.
+CLIENT_SERVICES_TAB = {"Сервисы"}
 BUSINESS_HOME_TAB = {"Today", "Сегодня", "Бүгін"}
 # The home "Today" section link: drawn once the data is in, it opens the Today summary without scrolling.
 BUSINESS_TODAY_LINK = {"Details ›", "Подробнее ›", "Толығырақ ›"}
 BUSINESS_ACTIVITY_CALENDAR = {"Busy calendar", "Календарь занятости", "Жұмыс күнтізбесі"}
 BUSINESS_COMPANY_EDIT = {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}
-PRO_SCHEDULE_TAB = {"Calendar", "Календарь", "Күнтізбе"}
+PRO_SCHEDULE_TAB = {"Schedule", "Расписание", "Кесте"}
 PRO_SCHEDULE_READY = {"Week", "Неделя", "Апта"}  # the day/week/month switch is on the screen in every mode
 BUSINESS_MONDAY = {"Monday", "Понедельник", "Дүйсенбі"}  # the weekly editor spells weekdays out
 # An icon-only button: Android 9+ reports its tooltip where uiautomator cannot read it, so it is found by id.
@@ -1221,7 +1254,7 @@ def verify_client_favorites(package):
         # Every fresh launch re-raises the Android 13+ notification prompt, late (runs 51015104628, 51017197958);
         # the app tree is not empty behind it, so wait_for would never decline it: check on every poll instead.
         def services_or_decline(tree):
-            tab = labelled(tree, {"Услуги"})
+            tab = labelled(tree, CLIENT_SERVICES_TAB)
             if tab is None:
                 dismiss_notification_permission()
             return tab
@@ -1283,7 +1316,7 @@ def capture_client_new_screens(package, output):
 
     adb("shell", "cmd", "uimode", "night", "no")
     # --- Search (ref 31): catalog search submit opens the full-screen search carrying the query. ---
-    tap(wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab", 90))
+    tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 90))
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
     tap(wait_for(package, editable, "catalog search field"))
     enter("faucet")  # ASCII only through adb: matches the English titles of the seeded services
@@ -1432,7 +1465,7 @@ def category_services_shown(package, name):
 
 def capture_client_catalog(package, output):
     """The universal catalog: chips -> concrete services per category, search results, details and back with the state kept."""
-    tap(wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab"))
+    tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab"))
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
     swipe_chips(nodes(package), "right")  # remembers the chip row height while "Все" is visible
     time.sleep(4)
@@ -1537,7 +1570,7 @@ def payable_completed_card(tree):
 def capture_client_details(package, output):
     """Open the seeded faucet service from Home, check the real details screen and capture it in light and dark."""
     # Home no longer lists services (Batch B redesign): open them from the Services tab, plumbing category.
-    tap(wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab", 90))
+    tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 90))
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
     time.sleep(3)
     tap(wait_for(package, lambda tree: tightest(tree, "Сантехника"), "plumbing category", 60))
@@ -1985,7 +2018,8 @@ def _capture_client_guest_inner(package, output):
     time.sleep(8)  # public home content loads from the API (free tier may need to wake first)
     shot("home")
     scroll_home(package, shot, "home")
-    tap_text("Услуги", "Services tab")
+    tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 60))
+    time.sleep(2)
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "guest catalog", 160)
     time.sleep(4)
     shot("catalog")
@@ -2026,7 +2060,7 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (whole home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
-CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS}
+CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS}
 
 
 def run_chain_step(step, package, output, number):
@@ -2170,9 +2204,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         if role in ("client", "pro"):
             # The pre-OTP OCR expects English. Switch only after the signed-in screen is visible.
             adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
+            home = {"Главная"} if role == "client" else PRO_HOME_TAB - {"Today", "Бүгін"}
             wait_for(
                 package,
-                lambda tree: labelled(tree, {"Главная"}) is not None and labelled(tree, {"Профиль"}) is not None,
+                lambda tree: labelled(tree, home) is not None and labelled(tree, {"Профиль"}) is not None,
                 "Russian navigation",
             )
         if role == "business" and business_locale:
