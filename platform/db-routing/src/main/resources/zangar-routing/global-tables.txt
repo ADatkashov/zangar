@@ -31,6 +31,8 @@ home risk_rule personal
 home risk_signal personal
 home security_incident personal
 home security_incident_event personal
+home security_policy_decision personal
+home security_policy_version personal
 home user_address personal
 home user_avatar personal
 home user_profile personal

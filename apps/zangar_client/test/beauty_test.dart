@@ -214,7 +214,7 @@ void main() {
     await start(t, beauty, orders: FakeOrdersApi([]));
     await tapKey(t, 'tab-requests');
     expect(find.byKey(const Key('beauty-order-a1')), findsOneWidget);
-    expect(find.byKey(const Key('orders-active-count')), findsOneWidget);
+    expect(find.bySemanticsLabel('Активные, 1'), findsOneWidget);
     await tapKey(t, 'orders-filter-home_services');
     expect(find.byKey(const Key('beauty-order-a1')), findsNothing);
     expect(find.byKey(const Key('orders-empty')), findsOneWidget);

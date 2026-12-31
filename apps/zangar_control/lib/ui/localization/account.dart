@@ -1,5 +1,10 @@
 const accountRu = <String, String>{
   'tabQueue': 'Споры',
+  'navQueues': 'Очереди',
+  'navRecords': 'Записи',
+  'navStorefront': 'Витрина',
+  'navMoneyData': 'Деньги и данные',
+  'navPlatform': 'Платформа',
   'tabOverview': 'Главная',
   'tabClients': 'Клиенты',
   'setSubtitle': 'Интерфейс панели, сеанс, справочники и состояние сервиса',
@@ -78,6 +83,11 @@ const accountRu = <String, String>{
 
 const accountKk = <String, String>{
   'tabQueue': 'Даулар',
+  'navQueues': 'Кезектер',
+  'navRecords': 'Жазбалар',
+  'navStorefront': 'Витрина',
+  'navMoneyData': 'Ақша және деректер',
+  'navPlatform': 'Платформа',
   'tabOverview': 'Басты',
   'tabClients': 'Клиенттер',
   'setSubtitle': 'Панель интерфейсі, сеанс, анықтамалықтар және сервис күйі',
@@ -157,6 +167,11 @@ const accountKk = <String, String>{
 
 const accountEn = <String, String>{
   'tabQueue': 'Disputes',
+  'navQueues': 'Queues',
+  'navRecords': 'Records',
+  'navStorefront': 'Storefront',
+  'navMoneyData': 'Money and data',
+  'navPlatform': 'Platform',
   'tabOverview': 'Home',
   'tabClients': 'Clients',
   'setSubtitle': 'Panel interface, session, dictionaries and service status',

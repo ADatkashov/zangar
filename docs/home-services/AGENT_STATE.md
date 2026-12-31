@@ -12,7 +12,7 @@
 PR #1113: order integrity, photo confirmation outside transactions, assignment/deactivation race, review fixes. See `CHANGELOG.md`.
 
 ## Next
-1. Money: direct payments in team and service revenue.
+1. Money: estimate revision approval (H-06, needs the Client app to send `revision`).
 2. QA-0021 rest: identity admin calls inside transactions.
 3. Estimate approval must name the revision the client saw (backend and Client).
 4. Append-only estimate history, QA-0012.
@@ -35,3 +35,5 @@ PR #1113: order integrity, photo confirmation outside transactions, assignment/d
 ## Environment notes
 Tests run locally with Docker (`dockerd`) and Testcontainers. Maven Central may answer 429; a local Gradle init
 script pointing at a public mirror works and is not committed.
+
+Waiting on ZANGAR-CLIENT: send `revision` when approving or rejecting an estimate (H-06); make it mandatory after that ships.

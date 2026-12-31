@@ -326,6 +326,14 @@ void main() {
       expect(find.text('Здравствуйте! Мастер назначен.'), findsOneWidget);
       expect(find.byKey(const Key('thread-input')), findsOneWidget);
 
+      await t.enterText(find.byKey(const Key('thread-input')), 'Недописанный ответ');
+      await t.pump();
+      await t.binding.handlePopRoute();
+      await pause(t);
+      expect(find.byKey(const Key('unsaved-dialog')), findsOneWidget);
+      await tapKey(t, 'unsaved-stay');
+      expect(find.text('Недописанный ответ'), findsOneWidget);
+
       await t.enterText(find.byKey(const Key('thread-input')), 'Мастер ещё не приехал');
       await tapKey(t, 'thread-send');
       expect(find.text('Мастер ещё не приехал'), findsOneWidget);

@@ -211,14 +211,13 @@ void main() {
         ('action-arrive', 'На месте'),
         ('action-start', 'В работе'),
       ]) {
-        await t.tap(find.byKey(Key(key)));
+        // On an accepted job the step is slid; its tap alternative confirms in a dialog.
+        final slid = key == 'action-depart';
+        await t.tap(find.byKey(Key(slid ? 'slide-alternative' : key)));
         await t.pumpAndSettle();
-        expect(
-          find.byKey(const Key('action-confirm')),
-          findsOneWidget,
-          reason: 'confirm dialog for $key',
-        );
-        await t.tap(find.byKey(const Key('action-confirm')));
+        final confirm = find.byKey(Key(slid ? 'slide-confirm' : 'action-confirm'));
+        expect(confirm, findsOneWidget, reason: 'confirmation for $key');
+        await t.tap(confirm);
         await t.pumpAndSettle();
         // The status pill of the V2 summary names the state.
         final pill = find.descendant(of: find.byKey(const Key('job-status')), matching: find.byType(Text));
@@ -349,7 +348,9 @@ void main() {
         await t.tap(find.byKey(const Key('job-j1')));
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: lang);
-        expect(find.byKey(const Key('action-depart')), findsOneWidget);
+        await t.scrollUntilVisible(find.byKey(const Key('slide-action')), 200, scrollable: find.byType(Scrollable).last);
+        expect(t.takeException(), isNull, reason: lang);
+        expect(find.byKey(const Key('slide-action')), findsOneWidget);
       }
     },
   );

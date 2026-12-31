@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
@@ -15,7 +16,11 @@ class AvailabilityCard extends StatefulWidget {
     required this.onChanged,
     this.onOpenSettings,
     this.caption,
+    this.compact = false,
   });
+
+  /// The one-line V3.1 form of the Today screen: the state word and the switch.
+  final bool compact;
 
   /// Who and where, under the state line.
   final Widget? caption;
@@ -65,9 +70,41 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
     }
   }
 
+  Widget _compact(BuildContext context, Strings s) {
+    final z = ZangarColors.of(context);
+    return Row(
+      key: const Key('availability-card'),
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        Flexible(
+          child: InkWell(
+            key: const Key('availability-open'),
+            onTap: widget.onOpenSettings,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Center(
+                widthFactor: 1,
+                child: Text(
+                  s[_available ? 'todayOnline' : 'todayBreak'],
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: z.ink),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Semantics(
+          label: s['availableForOrders'],
+          child: Switch(key: const Key('availability-switch'), value: _available, onChanged: _busy ? null : _toggle),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    if (widget.compact) return _compact(context, s);
     const white = Colors.white;
     final soft = TextStyle(fontSize: 12.5, height: 1.3, color: white.withValues(alpha: 0.95));
     final toggle = Semantics(

@@ -412,6 +412,8 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /security/fraud-cases/{id}
                     GET /security/rules
                     GET /security/rules/{key}/history
+                    GET /security/policies
+                    GET /security/policies/{key}
                     """},
             {"SECURITY_MANAGE", """
                     POST /security/incidents
@@ -420,6 +422,8 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     POST /security/incidents/{id}/status
                     POST /security/fraud-cases/{id}/decision
                     PUT /security/rules/{key}
+                    POST /security/policies/{key}/versions
+                    POST /security/policies/{key}/versions/{version}/decision
                     """},
             {"VERIFICATION_READ", """
                     GET /verifications
@@ -571,6 +575,8 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("PUT /security/incidents/{id}/severity", "{\"severity\":\"P2\",\"reason\":\"matrix check\",\"version\":1}");
         b.put("POST /security/incidents/{id}/status", "{\"status\":\"TRIAGED\",\"reason\":\"matrix check\",\"version\":1}");
         b.put("POST /security/fraud-cases/{id}/decision", "{\"decision\":\"CONFIRMED\",\"reason\":\"matrix check\"}");
+        b.put("POST /security/policies/{key}/versions", "{\"basedOn\":0,\"title\":\"m\",\"body\":\"m\",\"reason\":\"matrix check\"}");
+        b.put("POST /security/policies/{key}/versions/{version}/decision", "{\"decision\":\"REJECTED\",\"reason\":\"matrix check\"}");
         b.put("PUT /security/rules/{key}", "{\"mode\":\"MONITOR_ONLY\",\"threshold\":5,\"windowMinutes\":60,\"reason\":\"matrix check\",\"version\":1}");
         return b;
     }
@@ -641,7 +647,7 @@ class ControlPermissionMatrixTest extends IntegrationBase {
     private int status(String op, RequestPostProcessor who) throws Exception {
         String[] parts = op.split(" ");
         String path = PREFIX + parts[1].replace("/notifications/{id}", "/notifications/1").replace("{slug}", "nowhere").replace("{code}", "nothing").replace("{key}", "nothing")
-                .replace("{action}", "pause").replaceAll("\\{[A-Za-z]+}", ID);
+                .replace("{action}", "pause").replace("{version}", "1").replaceAll("\\{[A-Za-z]+}", ID);
         var r = request(HttpMethod.valueOf(parts[0]), path + QUERIES.getOrDefault(op, "")).with(who)
                 .header("Idempotency-Key", UUID.randomUUID().toString());
         if (BODIES.containsKey(op)) r.contentType("application/json").content(BODIES.get(op));

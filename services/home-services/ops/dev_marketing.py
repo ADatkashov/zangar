@@ -3,6 +3,8 @@ Direct Payment order. Promo codes are switched on for the run and put back to wh
 import datetime as dt
 import secrets
 
+import dev_marketing_center
+
 PROMO_FLAG = "marketing.promo_codes"
 
 
@@ -32,19 +34,22 @@ def _consents(call, step, tokens):
     step("marketing_consents", audiences=sorted(paths))
 
 
-def _flag(call, control):
+def _flag(call, control, key):
     s, flags = call("GET", "/api/v1/control/marketing/flags", control)
     _expect(s == 200, f"marketing flags {s} {flags}")
-    return any(f["key"] == PROMO_FLAG and f["enabled"] for f in flags)
+    return any(f["key"] == key and f["enabled"] for f in flags)
 
 
-def _set_flag(call, control, enabled):
-    s, body = call("PUT", f"/api/v1/control/marketing/flags/{PROMO_FLAG}", control, {"enabled": enabled})
-    _expect(s == 200 and body["enabled"] is enabled, f"set {PROMO_FLAG}={enabled} {s} {body}")
+def _set_flag(call, control, key, enabled):
+    s, body = call("PUT", f"/api/v1/control/marketing/flags/{key}", control, {"enabled": enabled})
+    _expect(s == 200 and body["enabled"] is enabled, f"set {key}={enabled} {s} {body}")
 
 
 def _promo(call, step, tokens, service_id, day):
     client, business = tokens["client"], tokens["business"]
+    # A code applies only to an agreed price: a "from" offer has none until an estimate is approved, a fixed one has it at once.
+    s, body = call("PUT", f"/api/v1/partner/services/{service_id}/content", business, {"priceType": "fixed", "works": []})
+    _expect(s in (200, 204), f"fixed price for the promo offer {s} {body}")
     s, slots = call("GET", f"/api/v1/services/{service_id}/slots?date={day}", client)
     free = [x["start"] for x in slots if x["available"]] if s == 200 else []
     _expect(free, f"no free slot for the promo order {s} {slots}")
@@ -58,6 +63,7 @@ def _promo(call, step, tokens, service_id, day):
     try:
         s, quote = call("POST", "/api/v1/me/marketing/promo/quote", client, {"code": code, "serviceId": service_id})
         _expect(s == 200 and quote["discountTenge"] == quote["orderAmountTenge"] // 10, f"quote {s} {quote}")
+        _expect(quote["indicative"] is False, f"a fixed price gives a final discount {quote}")
         _expect(quote["platformFundedTenge"] == 0 and quote["partnerFundedTenge"] == quote["discountTenge"],
                 f"the business funds the whole discount {quote}")
         s, order = call("POST", "/api/v1/booking-requests", client,
@@ -89,12 +95,13 @@ def run(call, step, tokens, service_id, day):
     """``tokens``: client, business, pro and control access tokens of this smoke run."""
     _consents(call, step, tokens)
     control = tokens["control"]
-    before = _flag(call, control)
-    _set_flag(call, control, True)
+    before = _flag(call, control, PROMO_FLAG)
+    _set_flag(call, control, PROMO_FLAG, True)
     try:
         _promo(call, step, tokens, service_id, day)
     finally:
-        _set_flag(call, control, before)
+        _set_flag(call, control, PROMO_FLAG, before)
     if not before:
         s, body = call("POST", "/api/v1/me/marketing/promo/quote", tokens["client"], {"code": "SMOKEOFF", "serviceId": service_id})
         _expect(s == 404 and body["code"] == "feature_disabled", f"promo codes must be off again {s} {body}")
+    dev_marketing_center.run(call, step, control, _flag, _set_flag)

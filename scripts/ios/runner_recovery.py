@@ -19,9 +19,10 @@ WORKFLOW = ".github/workflows/ios.yml"
 GATE_WORKFLOW = "ios-testflight-dev.yml"
 GATE_JOB = "Green main gate"
 NOT_ACQUIRED = "was not acquired by Runner of type hosted"
-# Attempts of one run, the original included: shortages outlasted three attempts on main several times.
-MAX_ATTEMPTS = 4
-BACKOFF = 600  # times the number of the attempt that just failed
+# Attempts of one run, the original included: shortages outlasted three attempts on main several times,
+# and four on 2026-12-31 (a pull request whose fifth attempt had to be started by hand).
+MAX_ATTEMPTS = 6
+BACKOFF = 600  # times the number of the attempt that just failed, at most 3
 INTERVAL = 60
 TIMEOUT = 170 * 60
 PASSED = ("success", "skipped")
@@ -126,7 +127,7 @@ def recover(github, repo, run_id, sleep=time.sleep, now=time.monotonic):
             print(f"::notice::no automatic re-run: {reason}")
             return 0
         attempt = run["run_attempt"]
-        sleep(BACKOFF * attempt)
+        sleep(BACKOFF * min(attempt, 3))
         if stale(github, repo, run):  # pushed to or closed during the pause
             print("::notice::no automatic re-run: the pull request has moved on or is closed")
             return 0

@@ -6,9 +6,17 @@ Backend audit done; fixed overlapping specialist jobs, unchecked reschedule, par
 services in the catalogue, photo confirmation inside transactions and an
 assignment/deactivation race. PR #1113, merged f240ba52, no migration. State, open defects and owner decisions:
 `docs/home-services/`. Follow-up PR: approved extra work adds to a fixed price (792+ tests locally; not tested on DEV).
-Next: direct payments in revenue, estimate revision approval. New Home migrations start at V131, after ZANGAR-DB.
+Revenue now counts direct payments (follow-up PR). Next: estimate revision approval. New Home migrations start at V131, after ZANGAR-DB.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
+
+## Database platform: stage 5 merged, Home rehearsed (2026-12-31, ZANGAR-DB)
+
+All stage 5 code is in `main` (#1148, `0a0b2f32`), off by default; the entries below that say "not pushed" are history. Home
+V121-V124 and V130 passed a rehearsal on a Neon copy of DEV (run 53007761754); DEV stays on V120.
+Next: ZANGAR-BEAUTY rehearses Beauty V40/V41 after #1183; the DEV apply needs a free Neon branch (owner decision).
+The channel end-to-end script now waits until both domains have applied their identity stream before it drops
+restrictions (race seen on #1182).
 
 ## Database platform: stage 5, global channel per marketing audience (2026-12-31, branch `s5-audience`, local, not pushed, ZANGAR-DB-AUDIENCE)
 
@@ -369,10 +377,11 @@ Owner decisions needed: promo discount settlement, partner-lead retention period
 
 ## ZANGAR-CLIENT: audit fixes (2026-12-31, branch `claude/elegant-ptolemy-rzicjw`)
 
-Merged: batch 1 (#1108) and batch 2 (#1134: own Beauty review, live updates of an open Beauty visit). Batch 3 (support,
-saved address, dispute and payment history defects; 577 passed, 46 skipped; not run on a device or DEV) is in its own
-PR. Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`. Account deletion still ignores
-Beauty and must be fixed before execution is switched on. Next action: merge batch 3, then the open client items.
+Merged: batch 1 (#1108), batch 2 (#1134), batch 3 (#1155) and the price revision fix (#1166, `72312ca`). Next PR:
+batch 4 fixes and Figma V3.1 Profile, Settings and My orders (581 passed, 46 skipped; not run on a device or DEV).
+Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`, port matrix `V31_PORT.md`. Account
+deletion still ignores Beauty and must be fixed before execution is switched on. Next action: merge that PR, then the
+next V3.1 frames and the shared V3.1 components of ZANGAR-FLUTTER-DS.
 
 ## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 
@@ -1305,7 +1314,10 @@ are no longer a readable image; fixed in #1170, rerun 52985656449 passed on `a67
 Not verified: signed-in marketing flows (promo application, consent, audiences, campaigns) on DEV and on a device; the flags
 for them are off.
 
-Next: run the marketing checks of the DEV smoke (`ops/dev_marketing.py`: consents, business promo code); alerts; design comparison for the new screens; Beauty
+DEV smoke 53015699435 (`ce359306`) passed the marketing checks: consents of client, specialist and business, and a business
+promo code on a Direct Payment order (quote, apply twice, discount on the order, one reservation, release).
+
+Next: run the Control checks of the DEV smoke (`ops/dev_marketing_center.py`); alerts; design comparison for the new screens; Beauty
 promo administration in Control; referral invitations. The Neon DEV project has 10 of 10 branches: the owner decides which
 old ones to delete before the next rehearsal.
 External: provider accounts, deep link domain and signing data, legal review.
@@ -1321,3 +1333,11 @@ Update 2026-12-31: foundations merged (#1160, `1e6dcfd0`). In review: `ZV31NavBa
 
 Update 2026-12-31: #1180 merged (`4b94eaa5`). In review: StatusTag, Search, Segmented, Avatar, ServiceCard, OrderCard,
 PriceBar. Next: what the app agents request.
+
+## ZANGAR-SECURITY: versioned security policies (V131, 2026-12-31)
+
+Control, Security & Trust, Policies: versions per policy, approval by another operator, restore of an earlier text,
+audit and security events. Records only: nothing enforces the texts and none is written. Home Services tests 832 (0
+failed, 1 skipped) and Control tests pass locally; not DEV verified. Merge after #1148 (V130). Note:
+`scripts/db_inventory.py` refuses to regenerate on `main` because `dependencies` of `run`, `review` (ai-tower) and
+`specialist_service` (beauty) are not sorted in `table-ownership.yaml`; generated here with a temporary sort.

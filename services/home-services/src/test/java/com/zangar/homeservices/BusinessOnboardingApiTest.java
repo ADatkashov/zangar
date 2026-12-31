@@ -130,6 +130,10 @@ class BusinessOnboardingApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$[7].status").value("ACTIVE"));
         assertThat(jdbc.sql("SELECT count(*) FROM business_application_event WHERE application_id = :id")
                 .param("id", UUID.fromString(id)).query(Integer.class).single()).isEqualTo(8);
+        // Every accepted decision is in the operator audit log; refused ones leave no record.
+        assertThat(jdbc.sql("SELECT action FROM control_configuration_event WHERE resource_id = :id ORDER BY id")
+                .param("id", id).query(String.class).list()).containsExactly("business_application.start",
+                        "business_application.reject", "business_application.start", "business_application.approve");
     }
 
     private void fillDraft(String applicant) throws Exception {

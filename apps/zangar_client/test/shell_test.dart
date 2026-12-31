@@ -310,7 +310,7 @@ void main() {
       for (final menu in ['menu-addresses', 'menu-settings', 'menu-support']) {
         t.state<ScrollableState>(find.descendant(of: find.byKey(const Key('profile-list')), matching: find.byType(Scrollable)).first).position.jumpTo(0);
         await t.pump();
-        if (menu != 'menu-settings') await t.scrollUntilVisible(find.byKey(Key(menu)), 80, scrollable: find.descendant(of: find.byKey(const Key('profile-list')), matching: find.byType(Scrollable)).first);
+        await t.scrollUntilVisible(find.byKey(Key(menu)), 80, scrollable: find.descendant(of: find.byKey(const Key('profile-list')), matching: find.byType(Scrollable)).first);
         await t.ensureVisible(find.byKey(Key(menu)));
         await t.pumpAndSettle();
         await t.tap(find.byKey(Key(menu)));
