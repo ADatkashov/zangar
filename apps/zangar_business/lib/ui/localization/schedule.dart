@@ -148,7 +148,7 @@ const scheduleEn = <String, String>{
   'rescheduleReason_materials_needed': 'Additional materials are needed',
   'rescheduleReason_other': 'Other reason',
   'slotConflict': 'The specialist is busy at that time. Choose another.',
-  'estimateRequired': 'This order has no fixed price: the customer must approve the specialist's estimate before completion.',
+  'estimateRequired': 'This order has no fixed price: the customer must approve an estimate from the specialist before completion.',
   'todayTitle': 'Today summary',
   'todayKeyMetrics': 'Key metrics',
   'todayAvgCheck': 'Average check',
