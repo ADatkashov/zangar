@@ -61,6 +61,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
   late int _tab = _center == null ? 1 : 0; // 0 dashboard, 1 banners, 2 promos, 3 campaigns, 4 mailings
   late final PromoEditApi? _promoEdit = widget.promoEdit ?? (_center == null ? null : derivePromoEdit(_center));
   int _promoRevision = 0;
+  int _campaignRevision = 0;
   late final MarketingOps? _ops = MarketingOps.of(_center);
   int _opsRevision = 0;
   bool get _bannersTab => _center == null || _tab == 1;
@@ -73,6 +74,11 @@ class _MarketingScreenState extends State<MarketingScreen> {
       await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => PromoCardScreen(api: api, id: id)));
     }
     if (mounted) setState(() => _promoRevision++);
+  }
+
+  Future<void> _openCampaign(MktCampaignRow? row) async {
+    await openCampaign(context, _ops!, row);
+    if (mounted) setState(() => _campaignRevision++);
   }
 
   Widget _tabs() {
@@ -88,11 +94,29 @@ class _MarketingScreenState extends State<MarketingScreen> {
   Widget _centerBody() => _tab >= firstOpsTab && opsTabsFor(context, _ops).containsKey(_tab)
       ? KeyedSubtree(key: ValueKey('ops-$_tab-$_opsRevision'), child: opsTabBody(_ops!, _tab))
       : switch (_tab >= firstOpsTab ? 0 : _tab) {
-    0 => MarketingDashboardView(key: const Key('mkt-dashboard'), api: _center!),
-    2 => MarketingPromosView(key: const Key('mkt-promos'), api: _center!, onOpen: _promoEdit == null ? null : _openPromo, revision: _promoRevision),
-    3 => MarketingCampaignsView(key: const Key('mkt-campaigns'), api: _center!, onSpendGate: spendGateOpener(context, _ops)),
-    _ => MarketingMailingsView(key: const Key('mkt-mailings'), api: _center!),
-  };
+          0 => MarketingDashboardView(
+            key: const Key('mkt-dashboard'),
+            api: _center!,
+          ),
+          2 => MarketingPromosView(
+            key: const Key('mkt-promos'),
+            api: _center!,
+            onOpen: _promoEdit == null ? null : _openPromo,
+            revision: _promoRevision,
+          ),
+          3 => MarketingCampaignsView(
+            key: const Key('mkt-campaigns'),
+            api: _center!,
+            revision: _campaignRevision,
+            onOpen: _ops != null && AccessScope.can(context, Perm.marketingRead)
+                ? _openCampaign
+                : null,
+          ),
+          _ => MarketingMailingsView(
+            key: const Key('mkt-mailings'),
+            api: _center!,
+          ),
+        };
 
   @override
   void initState() {
@@ -137,7 +161,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
       };
 
   Future<void> _edit(ControlBanner? b) async {
-    final saved = await pushFormPage(context, BannerForm(api: widget.api, banner: b));
+    final saved = await pushFormPage(context, BannerForm(api: widget.api, banner: b, options: _ops?.options));
     if (saved == true && mounted) _load();
   }
 
@@ -145,7 +169,14 @@ class _MarketingScreenState extends State<MarketingScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final all = _items;
-    final canCreatePromo = _tab == 2 && _promoEdit != null && AccessScope.can(context, Perm.marketingWrite);
+    final canCreatePromo =
+        _tab == 2 &&
+        _promoEdit != null &&
+        AccessScope.can(context, Perm.marketingWrite);
+    final canCreateCampaign =
+        _tab == 3 &&
+        _ops != null &&
+        AccessScope.can(context, Perm.marketingWrite);
     final q = _query.trim().toLowerCase();
     final visible = [
       for (final b in all ?? const <ControlBanner>[])
@@ -176,7 +207,15 @@ class _MarketingScreenState extends State<MarketingScreen> {
                   onPressed: () => _openPromo(null),
                   icon: const Icon(Icons.add),
                 )
-              else if (!_bannersTab || !AccessScope.can(context, Perm.marketingWrite))
+              else if (canCreateCampaign)
+                IconButton.filled(
+                  key: const Key('mkt-create-campaign'),
+                  tooltip: Loc.of(context)['mk.camp.create'],
+                  onPressed: () => _openCampaign(null),
+                  icon: const Icon(Icons.add),
+                )
+              else if (!_bannersTab ||
+                  !AccessScope.can(context, Perm.marketingWrite))
                 const SizedBox.shrink()
               else if (MediaQuery.sizeOf(context).width < 700)
                 IconButton.filled(

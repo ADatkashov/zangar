@@ -20,6 +20,7 @@ enum ControlSection {
   reviews('tab-reviews', 'tabReviews', Icons.star_outline, Icons.star),
   disputesSupport('tab-disputes-support', 'tabDisputesSupport', Icons.support_agent_outlined, Icons.support_agent),
   admins('tab-admins', 'tabAdmins', Icons.admin_panel_settings_outlined, Icons.admin_panel_settings),
+  restrictions('tab-restrictions', 'tabRestrictions', Icons.gavel_outlined, Icons.gavel),
   securityTrust('tab-trust', 'tabTrust', Icons.gpp_good_outlined, Icons.gpp_good),
   infrastructure(
     'tab-infrastructure',
@@ -43,7 +44,7 @@ enum ControlSection {
   static const primaryMobile = [overview, orders, moderation, clients];
 
   /// Whether the operator may read what the section shows (ADR-016); any one of the listed permissions opens it.
-  /// Empty: the section is open to every operator, or decides for itself (audit, administrators, trust).
+  /// Empty: the section is open to every operator, or decides for itself (audit, administrators, restrictions, trust).
   List<String> get readPermissions => switch (this) {
     overview || orders || moderation || business || specialists || catalog || homeScreen || analytics ||
     geography || reviews || notifications => const [Perm.ordersRead],
@@ -51,7 +52,7 @@ enum ControlSection {
     clients => const [Perm.clientsRead],
     finance => const [Perm.financeRead],
     marketing => const [Perm.marketingRead],
-    admins || securityTrust || infrastructure || flags || audit || settings || security => const [],
+    admins || restrictions || securityTrust || infrastructure || flags || audit || settings || security => const [],
   };
 
   /// Menu visibility only. Each screen still enforces its own access policy.
@@ -65,6 +66,7 @@ enum ControlSection {
     bool hasSecurity = false,
     bool showInfrastructure = false,
     bool showTrust = false,
+    bool showRestrictions = false,
   }) => switch (this) {
     ControlSection.moderation => hasModeration,
     ControlSection.audit => hasAudit,
@@ -77,6 +79,7 @@ enum ControlSection {
     ControlSection.admins => showAdmins,
     ControlSection.infrastructure => showInfrastructure,
     ControlSection.securityTrust => showTrust,
+    ControlSection.restrictions => showRestrictions,
     _ => true,
   };
 }

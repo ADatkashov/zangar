@@ -18,12 +18,27 @@ class OpsHttp {
   final AuthorizedSend send;
   final Duration timeout;
 
-  Future<Object?> call(String method, String path, {Map<String, String> query = const {}, Object? body}) {
+  Future<Object?> call(
+    String method,
+    String path, {
+    Map<String, String> query = const {},
+    Object? body,
+  }) =>
+      root(method, '/api/v1/control/marketing$path', query: query, body: body);
+
+  /// A request outside the marketing prefix (public catalog reads and the vertical settings) on the same service.
+  Future<Object?> root(
+    String method,
+    String path, {
+    Map<String, String> query = const {},
+    Object? body,
+  }) {
     final params = {
       for (final e in query.entries)
         if (e.value.trim().isNotEmpty) e.key: e.value.trim(),
     };
-    final uri = Uri.parse('$baseUrl/api/v1/control/marketing$path').replace(queryParameters: params.isEmpty ? null : params);
+    final uri = Uri.parse('$baseUrl$path')
+        .replace(queryParameters: params.isEmpty ? null : params);
     return controlJson(send, timeout, () {
       final r = http.Request(method, uri)..headers['Accept'] = 'application/json';
       if (body != null) {

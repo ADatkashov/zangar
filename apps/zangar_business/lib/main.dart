@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:zangar_observability/zangar_observability.dart' as obs;
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
+import 'package:zangar_device/zangar_device.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_push/zangar_push.dart';
 
@@ -66,13 +68,21 @@ Future<void> main() async {
   final api = CompletableOrdersApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send), readSelfId: () => session.userId);
   final onboarding = OnboardingApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send));
   final services = HttpServicesApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send), companyCity: () async => (await onboarding.partnerProfile())['city'] as String?);
+  // A partner sign-up link is usually opened before sign-in: a guest's requests then go without a token.
+  final anonymous = http.Client();
+  final links = DeepLinkApi(
+    baseUrl: AppConfig.homeServicesUrl,
+    send: (build) async => auth.phase == BizAuthPhase.signedIn
+        ? diag.instrument(session.send)(build)
+        : http.Response.fromStream(await anonymous.send(build())),
+  );
   // Biometric lock (optional): while locked, the stored session is not used.
   final lock = AppLock(session: session, store: store);
   await lock.start();
   final beauty = AppConfig.beautyUrl.isEmpty
       ? null
       : BeautyWorkspace.http(beautyUrl: AppConfig.beautyUrl, homeServicesUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send), store: store, onboarding: onboarding, push: beautyPush);
-  runApp(BusinessApp(beauty: beauty, realtime: businessRealtime(session), lock: lock, auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push, access: HttpPartnerAccessApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send))));
+  runApp(BusinessApp(links: links, beauty: beauty, realtime: businessRealtime(session), lock: lock, auth: auth, api: api, services: services, settings: settings, onboarding: onboarding, push: push, access: HttpPartnerAccessApi(baseUrl: AppConfig.homeServicesUrl, send: diag.instrument(session.send))));
   // Paint the welcome frame before a fast keystore read can replace the route.
   await WidgetsBinding.instance.endOfFrame;
   await lock.whenUnlocked();

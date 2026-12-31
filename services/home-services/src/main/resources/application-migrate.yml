@@ -20,6 +20,10 @@ zangar:
     enabled: false
   booking:
     deadline-sweeper-enabled: false
+  restrictions:
+    expiry-enabled: false
+  verification:
+    expiry-sweeper-enabled: false
   fraud:
     evaluation-enabled: false
   marketing:

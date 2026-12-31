@@ -57,7 +57,7 @@ class PartnerServiceEditApiTest extends IntegrationBase {
         mvc.perform(put("/api/v1/partner/services/" + id).with(BookingApiTest.as(biz, "business")).contentType("application/json").content(body(9500, "09:00", "13:00", 60)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.priceFrom").value(9500)).andExpect(jsonPath("$.title").value("Электрик плюс"))
                 .andExpect(jsonPath("$.included.length()").value(2)).andExpect(jsonPath("$.city").value("almaty"))
-                .andExpect(jsonPath("$.master.rating").value(4.8)).andExpect(jsonPath("$.active").value(true));
+                .andExpect(jsonPath("$.master.rating").doesNotExist()).andExpect(jsonPath("$.active").value(true));
         // The customer catalog shows the new price at once.
         mvc.perform(get("/api/v1/services/" + id).with(BookingApiTest.as("c-" + UUID.randomUUID(), "consumer"))).andExpect(status().isOk()).andExpect(jsonPath("$.priceFrom").value(9500));
         // Without a booking the schedule may change.

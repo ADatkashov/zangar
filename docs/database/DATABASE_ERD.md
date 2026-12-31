@@ -11,8 +11,8 @@ columns are shown; a box without columns belongs to another module.
 | cross-shard | global or replicated on one side, not on the other: blocker | 0 |
 | replica-required | parent is another database but replicated: needs a local replica | 6 |
 | colocation-risk | both shard-local, city derived from different roots: needs an invariant | 6 |
-| local | stays a database foreign key | 150 |
-| total |  | 162 |
+| local | stays a database foreign key | 169 |
+| total |  | 181 |
 
 **Blockers (cross-database + cross-shard): 0.**
 
@@ -65,6 +65,80 @@ Validated by the application; orphans are reported by `cross_boundary_orphans()`
 | home-services | support_request | booking_request |
 | home-services | thread_photo | dispute |
 | home-services | thread_photo | dispute_message |
+
+## ai-tower
+
+### ai-tower: aitower
+
+```mermaid
+erDiagram
+    agent {
+        text id PK
+        text manager_id FK
+    }
+    agent |o--o{ agent : "manager_id"
+    approval {
+        uuid id PK
+        uuid task_id FK
+    }
+    task ||--o{ approval : "task_id"
+    audit_log {
+        bigint id PK
+    }
+    control_state {
+        boolean id PK
+    }
+    decision {
+        uuid id PK
+        uuid task_id FK
+    }
+    task |o--o{ decision : "task_id"
+    message {
+        uuid id PK
+        uuid task_id FK
+        uuid reply_to FK
+    }
+    message |o--o{ message : "reply_to"
+    task |o--o{ message : "task_id"
+    observation {
+        text subject PK
+        text source PK
+        text kind PK
+        text ref PK
+    }
+    principal {
+        uuid id PK
+    }
+    review {
+        uuid id PK
+        uuid task_id FK
+        uuid run_id FK
+    }
+    run |o--o{ review : "run_id"
+    task ||--o{ review : "task_id"
+    run {
+        uuid id PK
+        uuid task_id FK
+        text agent_id FK
+        uuid principal_id FK
+    }
+    agent ||--o{ run : "agent_id"
+    principal ||--o{ run : "principal_id"
+    task ||--o{ run : "task_id"
+    task {
+        uuid id PK
+        text assignee_id FK
+        uuid parent_id FK
+    }
+    agent |o--o{ task : "assignee_id"
+    task |o--o{ task : "parent_id"
+    task_dependency {
+        uuid task_id PK, FK
+        uuid depends_on_id PK, FK
+    }
+    task ||--o{ task_dependency : "depends_on_id"
+    task ||--o{ task_dependency : "task_id"
+```
 
 ## beauty
 
@@ -309,8 +383,16 @@ erDiagram
 
 ```mermaid
 erDiagram
+    account_data_export {
+        bigint id PK
+    }
     account_deletion_request {
         text subject PK
+    }
+    legal_acceptance {
+        text subject PK
+        text document PK
+        text version PK
     }
 ```
 
@@ -1024,6 +1106,20 @@ erDiagram
     }
 ```
 
+### home-services: restrictions
+
+```mermaid
+erDiagram
+    account_restriction {
+        uuid id PK
+    }
+    restriction_appeal {
+        uuid id PK
+        uuid restriction_id FK
+    }
+    account_restriction ||--o| restriction_appeal : "restriction_id"
+```
+
 ### home-services: reviews
 
 ```mermaid
@@ -1188,6 +1284,29 @@ erDiagram
     security_incident ||--o{ security_incident_event : "incident_id"
 ```
 
+### home-services: verification
+
+```mermaid
+erDiagram
+    verification_document {
+        uuid id PK
+        uuid request_id FK
+    }
+    verification_request ||--o{ verification_document : "request_id"
+    verification_event {
+        bigint id PK
+        uuid request_id FK
+    }
+    verification_request ||--o{ verification_event : "request_id"
+    verification_request {
+        uuid id PK
+        uuid partner_id FK
+        uuid previous_id FK
+    }
+    partner ||--o{ verification_request : "partner_id"
+    verification_request |o--o{ verification_request : "previous_id"
+```
+
 ### home-services: verticals
 
 ```mermaid
@@ -1209,5 +1328,16 @@ erDiagram
 erDiagram
     control_configuration_event {
         bigint id PK
+    }
+```
+
+## platform-core
+
+### platform-core: reference
+
+```mermaid
+erDiagram
+    reference_item {
+        text item_id PK
     }
 ```

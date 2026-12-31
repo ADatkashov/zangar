@@ -73,6 +73,8 @@ class SupportCenter extends ChangeNotifier {
         _items = items;
         _failed = false;
         _loaded = true;
+        // The list shows that the unanswered attempt arrived: the same words sent later are a new appeal.
+        if (_items.any((r) => r.id == _unsent?.$2)) _unsent = null;
       } on Object {
         if (session != _session) return;
         _failed = true;
@@ -82,14 +84,21 @@ class SupportCenter extends ChangeNotifier {
     notifyListeners();
   }
 
+  (String, String)? _unsent;
+
   /// [requestId] lets the caller reserve thread photos against the id before creation (same id is then used here).
   Future<SupportSend> send(SupportCategory category, String message, {String? requestId, List<String> photoIds = const []}) async {
     final text = message.trim();
     if (text.length < minLength || text.length > maxLength) return SupportSend.tooShort;
     final remote = _remote;
     if (remote == null) return SupportSend.failed;
+    // A repeat of an attempt whose answer was lost goes under the same id, so the server keeps one appeal.
+    final what = '${category.name}\n$text';
+    final id = requestId ?? (_unsent?.$1 == what ? _unsent!.$2 : AddressBook.newId());
+    if (requestId == null) _unsent = (what, id);
     try {
-      final created = await remote.createSupportRequest(requestId ?? AddressBook.newId(), category, text, photoIds: photoIds);
+      final created = await remote.createSupportRequest(id, category, text, photoIds: photoIds);
+      _unsent = null;
       _items = [created, ..._items.where((r) => r.id != created.id)];
     } on SupportLimitReached {
       return SupportSend.limit;
@@ -102,6 +111,7 @@ class SupportCenter extends ChangeNotifier {
 
   void clear() {
     _session++;
+    _unsent = null;
     _loading = false;
     _loaded = false;
     _items = const [];

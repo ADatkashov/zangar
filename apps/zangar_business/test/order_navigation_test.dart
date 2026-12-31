@@ -58,8 +58,8 @@ void main() {
       await t.pumpAndSettle();
       expect(api.calls, contains('confirm:in1'));
       expect(impacts.where((v) => v == 'HapticFeedbackType.mediumImpact'), hasLength(1));
-      // back in the queue the order is confirmed (assign button appears)
-      expect(find.byKey(const Key('queue-assign-in1')), findsOneWidget);
+      // back in the queue the order is confirmed and waits for a specialist
+      expect(find.text('Без мастера'), findsOneWidget);
     },
   );
 }

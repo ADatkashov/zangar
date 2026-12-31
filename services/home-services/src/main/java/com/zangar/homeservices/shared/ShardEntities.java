@@ -16,7 +16,7 @@ public class ShardEntities {
             row("review", "review"), row("zone", "geo_zone"), row("district", "geo_district"),
             row("orderphoto", "booking_photo"), row("reviewphoto", "review_photo"),
             row("homeoffer", "home_special_offer"), row("connection", "specialist_connection_request"),
-            row("complaint", "review_complaint"));
+            row("complaint", "review_complaint"), row("restriction", "account_restriction"));
 
     private final Shards shards;
 

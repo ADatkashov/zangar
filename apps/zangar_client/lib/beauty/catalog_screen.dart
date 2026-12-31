@@ -5,6 +5,8 @@ import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../auth/auth_guard.dart';
+import '../marketing/growth_api.dart';
+import '../marketing/search_reporter.dart';
 import '../shell/city_picker_screen.dart';
 import '../shell/scope.dart';
 import '../ui/strings.dart';
@@ -30,6 +32,9 @@ class _BeautyCatalogScreenState extends State<BeautyCatalogScreen> {
   late final CatalogController _c = CatalogController(widget.store.api, widget.store.location);
   final _scroll = ScrollController();
   final _search = TextEditingController();
+  final _searches = SearchReporter(service: beautyDirection);
+  final _viewedCategories = <String>{};
+  GrowthApi? _growth;
 
   @override
   void initState() {
@@ -37,11 +42,29 @@ class _BeautyCatalogScreenState extends State<BeautyCatalogScreen> {
     _scroll.addListener(() {
       if (_scroll.hasClients && _scroll.position.extentAfter < 600) unawaited(_c.loadMore());
     });
+    _c.addListener(() {
+      if (!_c.loading && _c.error == null) _searches.observe(_c.query, _c.total, category: _c.categoryId);
+    });
+  }
+
+  void _selectCategory(String? id) {
+    _c.setCategory(id);
+    if (id == null) return;
+    final key = 'cv:$id:${marketingDay()}';
+    if (_growth != null && _viewedCategories.add(key)) {
+      reportMarketingEvent(_growth, 'category_viewed', dedupeKey: key, props: {'category': id}, service: beautyDirection);
+    }
+  }
+
+  void _openSalon(String id) {
+    _searches.flush(_growth);
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SalonScreen(store: widget.store, salonId: id)));
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _growth = signedInGrowthOf(context);
     final home = ShellScope.of(context).home;
     unawaited(_c.open(Strings.of(context).lang, home.citySlug));
     if (AuthGuard.isSignedIn(context) && widget.store.favoriteSalons == null) unawaited(widget.store.loadFavorites());
@@ -49,6 +72,7 @@ class _BeautyCatalogScreenState extends State<BeautyCatalogScreen> {
 
   @override
   void dispose() {
+    _searches.flush(_growth);
     _c.dispose();
     _scroll.dispose();
     _search.dispose();
@@ -172,7 +196,7 @@ class _BeautyCatalogScreenState extends State<BeautyCatalogScreen> {
     final u = context.hpx;
     return [
       _searchRow(context),
-      CategoryTiles(categories: _c.categories, selected: _c.categoryId, onSelected: _c.setCategory),
+      CategoryTiles(categories: _c.categories, selected: _c.categoryId, onSelected: _selectCategory),
       SizedBox(height: u(24)),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -214,7 +238,7 @@ class _BeautyCatalogScreenState extends State<BeautyCatalogScreen> {
             salon: salon,
             favorite: widget.store.isFavorite(salon.id),
             onFavorite: () => _favorite(salon),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SalonScreen(store: widget.store, salonId: salon.id))),
+            onTap: () => _openSalon(salon.id),
           ),
         ),
       if (_c.loadingMore) const Center(child: CircularProgressIndicator()),

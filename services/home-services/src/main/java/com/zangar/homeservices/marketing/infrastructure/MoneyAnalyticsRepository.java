@@ -1,5 +1,6 @@
 package com.zangar.homeservices.marketing.infrastructure;
 
+import com.zangar.homeservices.shared.OrderAmount;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -28,8 +29,8 @@ public class MoneyAnalyticsRepository {
         return jdbc.sql("""
                 SELECT count(*), count(v.amount), coalesce(sum(v.amount), 0), count(DISTINCT b.consumer_subject)
                 FROM booking_request b
-                CROSS JOIN LATERAL (SELECT coalesce((SELECT sum(e.amount_tenge) FROM estimate e WHERE e.booking_id = b.id AND e.status = 'approved'),
-                                           CASE WHEN b.price_type = 'fixed' THEN b.price_from END) AS amount) v
+                CROSS JOIN LATERAL (SELECT """ + " " + OrderAmount.SQL + """
+                                    AS amount) v
                 WHERE b.created_at >= :f AND b.created_at < :t AND b.status NOT IN ('cancelled', 'declined')
                   AND (NOT :done OR b.status = 'completed')
                   AND (CAST(:city AS text) IS NULL OR b.city_id = city_id_of(CAST(:city AS text)))

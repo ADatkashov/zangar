@@ -15,6 +15,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -42,17 +43,19 @@ public class SalonBookingQueryService {
         Visit visit = visit(salonId, serviceIds);
         if (specialistId != null) slots.requireSpecialist(salonId, specialistId);
         Map<UUID, Instant> next = slots.nextFree(salonId, visit.zone(), visit.occupiedMinutes(),
-                specialistId == null ? List.of() : List.of(specialistId), specialistId == null);
+                specialistId == null ? List.of() : List.of(specialistId), specialistId == null, serviceIds);
         return new NextSlot(at(next.get(specialistId)));
     }
 
-    /** Every master of the salon can take every service: no service-to-specialist relation exists. */
+    /** The masters who perform every chosen service. */
     @Transactional(readOnly = true)
     public List<BookableMaster> masters(UUID salonId, List<UUID> serviceIds) {
         Visit visit = visit(salonId, serviceIds);
-        List<SalonDetail.Master> masters = details.masters(salonId);
+        Set<UUID> performing = slots.performing(salonId, serviceIds);
+        List<SalonDetail.Master> masters = details.masters(salonId).stream()
+                .filter(master -> performing == null || performing.contains(master.id())).toList();
         Map<UUID, Instant> next = slots.nextFree(salonId, visit.zone(), visit.occupiedMinutes(),
-                masters.stream().map(SalonDetail.Master::id).toList(), false);
+                masters.stream().map(SalonDetail.Master::id).toList(), false, serviceIds);
         Map<UUID, SalonDetailRepository.MasterRating> ratings = details.masterRatings(salonId);
         return masters.stream().map(master -> {
             var rating = ratings.get(master.id());

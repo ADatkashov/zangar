@@ -84,8 +84,11 @@ class FraudSignal {
       observed = j['observed'] as int,
       threshold = j['threshold'] as int,
       windowMinutes = j['windowMinutes'] as int,
+      facts = [...?(j['facts'] as List?)?.cast<String>()],
       createdAt = jsonTime(j['createdAt']);
 
+  /// What was counted, "time reference", newest first; empty for signals stored before V124.
+  final List<String> facts;
   final String ruleKey;
   final int ruleVersion;
   final int observed;
@@ -127,6 +130,7 @@ class RiskRule {
       windowMinutes = j['windowMinutes'] as int,
       reason = j['reason'] as String,
       changedBy = j['changedBy'] as String,
+      enforceable = j['enforceable'] as bool? ?? false,
       createdAt = jsonTime(j['createdAt']);
 
   final String key;
@@ -136,5 +140,8 @@ class RiskRule {
   final int windowMinutes;
   final String reason;
   final String changedBy;
+
+  /// The server accepts ENFORCE for this rule: it refuses one action.
+  final bool enforceable;
   final DateTime createdAt;
 }

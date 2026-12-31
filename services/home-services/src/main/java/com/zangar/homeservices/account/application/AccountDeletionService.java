@@ -1,6 +1,7 @@
 package com.zangar.homeservices.account.application;
 
 import com.zangar.homeservices.account.domain.IdentityAdminClient;
+import com.zangar.homeservices.account.domain.PersonalDataErasure;
 import com.zangar.homeservices.account.infrastructure.AccountDeletionRepository;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.operators.application.OperatorDirectory;
@@ -49,9 +50,11 @@ public class AccountDeletionService implements AccountErasure {
     private final Shards shards;
     private final SecurityEvents events;
     private final GlobalSync global;
+    private final List<PersonalDataErasure> erasures;
 
     public AccountDeletionService(AccountDeletionRepository requests, IdentityAdminClient identities, PhotoStorage storage, OperatorDirectory operators, Clock clock, Shards shards,
-                           @Value("${zangar.account-deletion.grace-days:30}") int graceDays, PlatformTransactionManager transactions, SecurityEvents events, GlobalSync global) {
+                           @Value("${zangar.account-deletion.grace-days:30}") int graceDays, PlatformTransactionManager transactions, SecurityEvents events, GlobalSync global,
+                           List<PersonalDataErasure> erasures) {
         if (graceDays < 0 || graceDays > 365) throw new IllegalStateException("zangar.account-deletion.grace-days must be 0..365");
         this.requests = requests;
         this.identities = identities;
@@ -60,6 +63,7 @@ public class AccountDeletionService implements AccountErasure {
         this.clock = clock;
         this.events = events;
         this.global = global;
+        this.erasures = erasures;
         this.grace = Duration.ofDays(graceDays);
         this.transaction = new TransactionTemplate(transactions);
         this.outside = new TransactionTemplate(transactions);
@@ -153,6 +157,7 @@ public class AccountDeletionService implements AccountErasure {
         }
         deleteUnattachedPhotos(subject);
         requests.purgeCityData(subject);
+        erasures.forEach(e -> e.erase(subject));
         requests.purgePersonData(subject);
         events.subjectErased(subject);
         global.personPurged(subject);

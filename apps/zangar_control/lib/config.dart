@@ -7,6 +7,9 @@ import 'package:zangar_identity/zangar_identity.dart';
 /// fails fast (empty issuer) or fails its API calls honestly (empty URL) instead of
 /// silently talking to DEV.
 class AppConfig {
+  /// City whose public catalog fills a picker when the operator chose none.
+  static const defaultCity = 'almaty'; // hardcode-ok: the one default, used only until the operator picks a city
+
   AppConfig._();
 
   static const issuer = String.fromEnvironment('ZANGAR_ISSUER');

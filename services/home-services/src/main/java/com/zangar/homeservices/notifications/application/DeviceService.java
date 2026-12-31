@@ -4,6 +4,7 @@ import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.shared.Shards;
 import com.zangar.homeservices.notifications.application.DeviceModels.Device;
 import com.zangar.homeservices.notifications.application.DeviceModels.Preferences;
+import com.zangar.homeservices.notifications.domain.AudienceDevices;
 import com.zangar.homeservices.notifications.infrastructure.DeviceRepository;
 import com.zangar.homeservices.web.ApiException;
 import java.util.UUID;
@@ -21,9 +22,11 @@ public class DeviceService {
     private final Shards shards;
 
     private final GlobalSync global;
+    private final AudienceDevices audienceDevices;
 
-    DeviceService(DeviceRepository devices, Shards shards, GlobalSync global) {
+    DeviceService(DeviceRepository devices, Shards shards, AudienceDevices audienceDevices, GlobalSync global) {
         this.global = global;
+        this.audienceDevices = audienceDevices;
         this.devices = devices;
         this.shards = shards;
     }
@@ -53,7 +56,8 @@ public class DeviceService {
 
     @Transactional
     public void register(Authentication auth, Device d) {
-        String subject = owner(auth, d.app(), true);
+        String subject = owner(auth, d.app(), false);
+        if (!audienceDevices.mayRegister(subject, d.app())) owner(auth, d.app(), true);
         if (d.installationId() == null || !("android".equals(d.platform()) || "ios".equals(d.platform())) || d.locale() == null
                 || !d.locale().matches("ru|kk|en") || d.token() == null || !d.token().matches("[A-Za-z0-9_:.\\-]{20,2048}"))
             throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_device", "Invalid device");

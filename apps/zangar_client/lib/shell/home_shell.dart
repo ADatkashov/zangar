@@ -38,6 +38,9 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     HomeNavigation.goHome.addListener(_toHome);
+    HomeNavigation.openCatalog.addListener(_toCategory);
+    // Asked before the shell existed (splash or welcome screen).
+    WidgetsBinding.instance.addPostFrameCallback((_) => _toCategory());
   }
 
   @override
@@ -69,12 +72,20 @@ class _HomeShellState extends State<HomeShell> {
     _home?.removeListener(_loadVerticals);
     _verticals?.dispose();
     HomeNavigation.goHome.removeListener(_toHome);
+    HomeNavigation.openCatalog.removeListener(_toCategory);
     super.dispose();
   }
 
   /// "На главную" from the order-placed screen.
   void _toHome() {
     if (mounted) _go(0);
+  }
+
+  void _toCategory() {
+    final category = HomeNavigation.openCatalog.value;
+    if (!mounted || category == null) return;
+    HomeNavigation.openCatalog.value = null;
+    _openCatalog(category: category);
   }
 
   /// The Services tab shows the hub, or the home services catalog inside it (the bottom bar stays).

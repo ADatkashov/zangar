@@ -38,3 +38,9 @@ payments/ledger code.
   and leads also read order drafts, reviews and business applications. The module still writes only its own `mkt_*` tables,
   except that account deletion erases a person's automation jobs.
 - Extraction into its own service stays the path once a second vertical is live; Beauty is not integrated yet.
+
+## Amendment 2026-12-30: Beauty members of the Pro and Business audiences
+- No service calls the other. The person's app, which already reads Beauty, names direction and city on the existing Home
+  Services consent endpoints; the row lives only while consent is on. No new identity or consent store.
+- This is a self-declared claim, acceptable for choosing offers only. A verified feed is left to the platform-core /
+  event decision; it replaces the claim without changing the tables' meaning (see docs/marketing/MARKETING_SECURITY.md).

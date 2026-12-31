@@ -52,6 +52,13 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
     });
   }
 
+  /// Says why a decision was refused: the slot was taken, or the request has already moved on.
+  String _failureKey(Object error) {
+    if (error is! OrdersApiException) return 'actionFailed';
+    if (error.slotConflict) return 'slotConflict';
+    return error.invalidState || error.notFound ? 'actionStale' : 'actionFailed';
+  }
+
   Future<void> _accept() async {
     if (_busy) return;
     final s = Strings.of(context);
@@ -68,11 +75,11 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
         _busy = false;
       });
       Navigator.pop(context, true);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = s['actionFailed'];
+          _error = s[_failureKey(e)];
         });
       }
     }
@@ -92,11 +99,11 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
       if (!mounted) return;
       ZHaptics.success();
       Navigator.pop(context, true);
-    } catch (_) {
+    } catch (e) {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = s['actionFailed'];
+          _error = s[_failureKey(e)];
         });
       }
     }

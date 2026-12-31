@@ -139,6 +139,15 @@ class PushService {
   /// Only the explicit device opt-in action may show the system prompt.
   Future<void> enableOnDevice() => _register(prompt: true);
 
+  /// The backend may now accept a registration it refused before, for example after the account joined an audience.
+  Future<void> registerAgain() async {
+    await _starting;
+    if (!_started) return;
+    _registeredToken = null;
+    if (_status == PushStatus.forbidden || _status == PushStatus.registered) _status = PushStatus.pending;
+    await _register();
+  }
+
   /// Retry hook for app resume / connectivity: registers again only when the previous attempt did not complete. Also picks
   /// up a change of the phone's language.
   Future<void> resume() async {

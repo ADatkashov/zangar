@@ -32,7 +32,9 @@ import 'shell/control_destination.dart';
 import 'shell/control_domain.dart';
 import 'orders/orders_page_api.dart';
 import 'reviews/review_insights_api.dart';
+import 'restrictions/restrictions_api.dart';
 import 'security_trust/trust_api.dart';
+import 'verification/verification_api.dart';
 import 'shell/control_backends.dart';
 import 'shell/control_shell.dart';
 import 'specialists/specialist_profile_api.dart';
@@ -43,7 +45,7 @@ import 'shell/splash.dart';
 import 'ui/sign_in_screen.dart';
 
 class ControlApp extends StatefulWidget {
-  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home, this.lock, this.realtime, this.domains = const [], this.flags, this.registry, this.trust});
+  const ControlApp({super.key, required this.auth, required this.api, required this.partners, required this.support, this.orders, this.catalog, this.settings, this.applications, this.reviews, this.banners, this.accountSecurity, this.access, this.push, this.ordersPage, this.specialistRequests, this.specialistProfile, this.reviewInsights, this.maps, this.home, this.lock, this.realtime, this.domains = const [], this.flags, this.registry, this.trust, this.restrictions, this.verification});
   final ControlAuth auth;
   final DisputesApi api;
   final PartnersApi partners;
@@ -73,6 +75,8 @@ class ControlApp extends StatefulWidget {
 
   /// Security & Trust endpoints; the section also needs the operator's SECURITY_READ.
   final TrustApi? trust;
+  final RestrictionsApi? restrictions;
+  final VerificationApi? verification;
 
   /// Firebase push for the Android build (null on web, in tests and in builds without Firebase options).
   final PushService? push;
@@ -225,7 +229,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
         listenable: Listenable.merge([auth, ?widget.access]),
         builder: (context, _) => switch (auth.phase) {
           ControlAuthPhase.restoring => const SplashScreen(),
-          ControlAuthPhase.signedIn => ControlBackends(trust: widget.trust, ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, home: widget.home, registry: widget.registry, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut, domains: widget.domains, flags: widget.flags)),
+          ControlAuthPhase.signedIn => ControlBackends(restrictions: widget.restrictions, trust: widget.trust, verification: widget.verification, ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, home: widget.home, registry: widget.registry, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut, domains: widget.domains, flags: widget.flags)),
           _ => SignInScreen(auth: auth, onLanguage: _settings.setLanguage),
         },
       ),

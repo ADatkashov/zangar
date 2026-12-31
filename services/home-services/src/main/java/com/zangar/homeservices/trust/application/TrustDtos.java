@@ -41,13 +41,13 @@ public final class TrustDtos {
     public record ChangeStatus(@NotNull String status, @NotBlank @Size(max = 500) String reason, @NotNull Integer version) {}
 
     public record RuleView(String key, int version, String mode, int threshold, int windowMinutes, String reason,
-                           String changedBy, String createdAt) {}
+                           String changedBy, String createdAt, boolean enforceable) {}
 
     public record ChangeRule(@NotNull String mode, @NotNull Integer threshold, @NotNull Integer windowMinutes,
                              @NotBlank @Size(max = 500) String reason, @NotNull Integer version) {}
 
     public record SignalView(long id, String ruleKey, int ruleVersion, int observed, int threshold, int windowMinutes,
-                             String explanation, String createdAt) {}
+                             String explanation, List<String> facts, String createdAt) {}
 
     public record CaseView(UUID id, String ruleKey, String subjectId, String status, String createdAt, String updatedAt) {}
 

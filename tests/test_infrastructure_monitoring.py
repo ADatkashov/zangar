@@ -59,11 +59,9 @@ if [[ $url == *pageToken=n2 ]]; then cat "$STUB/page2"; else cat "$STUB/page1"; 
                          {p.name for p in (self.root / "targets").iterdir()})
         self.assertNotIn("t0ken", (self.root / "curl.log").read_text())
 
-    def test_service_targets_are_explicit_and_carry_the_scheme(self):
-        self.assertEqual(0, self.generate(ZANGAR_METRICS_SCHEME="http").returncode)
-        self.assertEqual(["10.0.1.1:8082", "10.0.1.2:8082"], self.targets("beauty-cloud.json"))
-        labels = json.loads((self.root / "targets/home-cloud.json").read_text())[0]["labels"]
-        self.assertEqual("http", labels["__scheme__"])
+    def test_service_targets_are_explicit_and_use_the_tls_ports(self):
+        self.assertEqual(0, self.generate(ZANGAR_SERVICE_TARGETS="1").returncode)
+        self.assertEqual(["10.0.1.1:9082", "10.0.1.2:9082"], self.targets("beauty-cloud.json"))
 
     def test_an_api_error_keeps_the_previous_targets(self):
         old = self.root / "targets/node-apps-cloud.json"
@@ -94,7 +92,7 @@ class ReleaseTest(Sandbox):
         (here / "fetch-secrets.sh").write_text("#!/usr/bin/env bash\necho \"$*\" > \"$STUB/secret.log\"\n")
         (here / "fetch-secrets.sh").chmod(0o755)
         (self.root / "monitoring-secret-id").write_text("e6q1")
-        (self.root / "monitoring.env").write_text("METRICS_CLIENT_SECRET='a$b\\'c'\n")
+        (self.root / "monitoring.env").write_text("METRICS_CLIENT_SECRET='a$b\\'c'\nTLS_CA_B64='Q0E='\n")
         result = self.run_script(here / "monitoring-up.sh", "prod", ZANGAR_ENV_DIR=str(self.root),
                                  ZANGAR_STACK_DIR=str(self.root / "stack"),
                                  ZANGAR_PROMETHEUS_UID=str(os.getuid()), ZANGAR_PROMETHEUS_GID=str(os.getgid()))
@@ -106,6 +104,35 @@ class ReleaseTest(Sandbox):
         secret = self.root / "stack/infrastructure/observability/credentials/metrics-client-secret"
         self.assertEqual("a$b'c", secret.read_text())
         self.assertEqual(0o400, secret.stat().st_mode & 0o777)
+        self.assertEqual("CA", (secret.parent / "app-ca.crt").read_text())
+
+    def start_stack(self, secrets):
+        self.stub("docker", 'echo "$ALERTMANAGER_CONFIG" > "$STUB/alertmanager.log"\n')
+        self.stub("systemctl", 'exit 0\n')
+        here = self.root / "host"
+        here.mkdir(exist_ok=True)
+        (here / "monitoring-up.sh").write_text((DEPLOY / "monitoring-up.sh").read_text())
+        (here / "fetch-secrets.sh").write_text("#!/usr/bin/env bash\n")
+        (here / "fetch-secrets.sh").chmod(0o755)
+        (self.root / "monitoring-secret-id").write_text("e6q1")
+        (self.root / "monitoring.env").write_text(secrets)
+        stack = self.root / "stack/infrastructure/observability"
+        stack.mkdir(parents=True, exist_ok=True)
+        (stack / "alertmanager.telegram.yml").write_text("")
+        result = self.run_script(here / "monitoring-up.sh", "prod", ZANGAR_ENV_DIR=str(self.root),
+                                 ZANGAR_STACK_DIR=str(self.root / "stack"),
+                                 ZANGAR_PROMETHEUS_UID=str(os.getuid()), ZANGAR_PROMETHEUS_GID=str(os.getgid()))
+        self.assertEqual(0, result.returncode, result.stderr)
+        return (self.root / "alertmanager.log").read_text().strip(), stack / "credentials/alerting"
+
+    def test_telegram_is_selected_only_with_both_values(self):
+        config, files = self.start_stack("TELEGRAM_BOT_TOKEN='1:abc'\nTELEGRAM_CHAT_ID='-100'\n")
+        self.assertEqual("alertmanager.telegram.yml", config)
+        self.assertEqual("1:abc", (files / "telegram-bot-token").read_text())
+        self.assertEqual(0o400, (files / "telegram-chat-id").stat().st_mode & 0o777)
+        config, files = self.start_stack("TELEGRAM_BOT_TOKEN='1:abc'\nALERTMANAGER_CONFIG='alertmanager.telegram.yml'\n")
+        self.assertEqual("alertmanager.yml", config)
+        self.assertEqual([], list(files.iterdir()))
 
     def test_every_service_of_the_stack_restarts_with_the_host(self):
         def services(path):

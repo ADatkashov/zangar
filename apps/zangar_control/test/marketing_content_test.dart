@@ -78,8 +78,8 @@ void main() {
       expect(find.textContaining('ничего не публикуется'), findsWidgets);
       await _tap(t, 'content-status-approved');
       await _tap(t, 'content-filters');
-      await _enter(t, 'content-filter-city', 'test-city');
-      await _tap(t, 'content-filter-apply');
+      await _tap(t, 'content-filter-city');
+      await _tap(t, 'content-filter-city-option-test-city');
       expect(server.queries['GET /content'], {'status': 'approved', 'city': 'test-city', 'offset': '0', 'limit': '25'});
     });
 
@@ -126,7 +126,9 @@ void main() {
       await _tap(t, 'ops-submit');
       expect(find.text('Нужны и заголовок, и текст'), findsOneWidget);
       await _enter(t, 'content-kk-title', '');
-      await _enter(t, 'content-cities', 'test-city');
+      await _tap(t, 'content-cities');
+      await _tap(t, 'content-cities-option-test-city');
+      await _tap(t, 'content-cities-done');
       await _tap(t, 'ops-submit');
       expect(server.bodies['POST /content'], {
         'type': 'social_post',

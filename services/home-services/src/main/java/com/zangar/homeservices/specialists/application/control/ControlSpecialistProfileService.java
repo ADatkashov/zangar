@@ -5,6 +5,7 @@ import com.zangar.homeservices.specialists.application.ControlSpecialistProfileD
 import com.zangar.homeservices.specialists.infrastructure.SpecialistProfileRepository;
 import com.zangar.homeservices.web.ApiException;
 import com.zangar.homeservices.shared.ControlEventLog;
+import com.zangar.homeservices.specialists.application.SpecialistDirectory;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -15,8 +16,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class ControlSpecialistProfileService {
     private final SpecialistProfileRepository repo;
     private final ControlEventLog audit;
+    private final SpecialistDirectory directory;
 
-    ControlSpecialistProfileService(SpecialistProfileRepository repo, ControlEventLog audit) {
+    ControlSpecialistProfileService(SpecialistProfileRepository repo, ControlEventLog audit, SpecialistDirectory directory) {
+        this.directory = directory;
         this.repo = repo;
         this.audit = audit;
     }
@@ -46,6 +49,7 @@ public class ControlSpecialistProfileService {
     /** Deactivation is refused while the specialist still holds a live job; reactivation is always allowed. Idempotent. */
     @Transactional
     public Profile setActive(Jwt actor, UUID id, boolean active) {
+        if (!active) directory.lock(id); // before the row lock, the order an assignment takes them in
         Boolean current = repo.lockActive(id).orElseThrow(ControlSpecialistProfileService::notFound);
         if (current != active) {
             if (!active && repo.hasLiveJobs(id)) {

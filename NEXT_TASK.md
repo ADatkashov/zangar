@@ -1,5 +1,13 @@
 # Next task
 
+## ZANGAR-HOME-SERVICES: order integrity (2026-12-31, branch `claude/vigilant-cannon-3b760s`)
+
+Backend audit done; fixed overlapping specialist jobs, unchecked reschedule, partner-typed ratings, unorderable
+services in the catalogue, photo confirmation inside transactions and an
+assignment/deactivation race. PR #1113, merged f240ba52, no migration. State, open defects and owner decisions:
+`docs/home-services/`. Follow-up PR: approved extra work adds to a fixed price (792+ tests locally; not tested on DEV).
+Next: direct payments in revenue, estimate revision approval. New Home migrations start at V131, after ZANGAR-DB.
+
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
 ## Database platform: stage 5, global channel per marketing audience (2026-12-31, branch `s5-audience`, local, not pushed, ZANGAR-DB-AUDIENCE)
@@ -31,6 +39,9 @@ data of Kazakhstan users must be stored in Kazakhstan, so Render/Neon (Frankfurt
 decisions and next steps: `docs/infrastructure/AGENT_STATE.md`.
 An independent review of PR #1111 found first-deployment defects (database role names, lost hosts, registry access,
 Keycloak clustering, backups); they are fixed and checked locally, not on a cloud.
+2026-12-31: release scripts, a monitoring host, TLS from the load balancer to the hosts (#1122, #1141, #1149) and
+Telegram secret delivery; still nothing provisioned. Before PROD the owner decides on the unverified backend
+certificates (`docs/security/PRODUCTION_READINESS.md`); monitoring hosting options: `docs/infrastructure/COST_MODEL.md`.
 
 ## ZANGAR-CONTROL: first audit batch (2026-12-30, branch `claude/beautiful-bell-vb9imu`)
 
@@ -134,7 +145,8 @@ Beauty wiring, incidents and fraud in platform-core, removal from the domain jou
 
 Independent retest of fixed defects (ZANGAR-QA): 14 moved to VERIFIED. New guards for QA-0018, QA-0019 and QA-0020
 (Java, Pro and Control tests), each shown to fail with its fix reverted. Open: QA-0004..0006, 0012, 0015 (NEW),
-QA-0021..0027 (TRIAGED, owning streams). Next: final report of the quality platform task.
+QA-0021..0027 (TRIAGED, owning streams). Merged as `c930f582` (#1144). Final report: `docs/quality/FINAL_REPORT.md`; the task is not fully
+done, its last section lists the rest (Beauty UI E2E first). `main` is not protected on GitHub (owner action).
 
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
 
@@ -154,11 +166,11 @@ PROD. Stage 5 is not finished: decisions needed before a cutover are listed in `
 Local runs, no failures: db-routing 58, Home 718 (1 skipped), Beauty 203, feature-flags 36, python 456 (6 skipped),
 migrations check and architecture, layering, hardcode and complexity scripts. Next action: push, CI, review.
 
-## CI/CD platform (2026-12-30, ZANGAR-CICD)
+## CI/CD platform (2026-12-31, ZANGAR-CICD)
 
-Agent state and open items: `docs/ci-cd/AGENT_STATE.md`. Merged: #1039, #1055, #1071, #1083, #1086, #1087, #1090,
-#1096, #1098, #1099; Dependabot #1041, #1043, #1044, #1045, #1049. #1048 needs its iOS
-builds. `main` is not protected until the owner imports `.github/rulesets/main.json`.
+Agent state and open items: `docs/ci-cd/AGENT_STATE.md`. Dependabot now watches every Java service and library under
+`services/` and `platform/`. #1048 waits for the owner's `@dependabot rebase`. `main` is not protected until the owner
+imports `.github/rulesets/main.json`.
 
 ## Database platform: stage 8 metrics and alerts (2026-12-30, branch `db-metrics`, local, not pushed)
 
@@ -347,6 +359,13 @@ Next action: get CI green on PR #1034 and merge. Then wave 2: AI agent registry 
 providers, content management, deep links and app-side events, Client, Pro and Business screens, Control analytics screens.
 Owner decisions needed: promo discount settlement, partner-lead retention periods, data localisation before PROD
 (see `docs/marketing/launch/LEGAL_REVIEW.md`).
+
+## ZANGAR-CLIENT: audit fixes (2026-12-31, branch `claude/elegant-ptolemy-rzicjw`)
+
+Merged: batch 1 (#1108) and batch 2 (#1134: own Beauty review, live updates of an open Beauty visit). Batch 3 (support,
+saved address, dispute and payment history defects; 577 passed, 46 skipped; not run on a device or DEV) is in its own
+PR. Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`. Account deletion still ignores
+Beauty and must be fixed before execution is switched on. Next action: merge batch 3, then the open client items.
 
 ## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 
@@ -1196,6 +1215,47 @@ object key and removes the uploaded original; no migration or API change. Local 
 in-memory storage only; not deployed, not run against a real bucket. Open: the same for Beauty catalog media (owner of
 `services/beauty`), a separately approved clean-up of already stored photos and of originals that were never confirmed.
 
+## Security & Trust: restrictions and appeals (V121, 2026-12-30)
+
+Local branch, not pushed or deployed. Client and specialist restrictions have a mandatory reason, optional explanation
+and expiry, history, security events and one appeal each; Control has the list and appeal decisions. A client block
+refuses new orders, a specialist restriction refuses the Pro workspace. Deploy API and Control together: restricting
+and lifting a specialist now require a reason. Merge after #1094 (V106-V119) so Flyway versions stay in order. Still
+open: restricted-party screens in Pro/Client (API only), company restrictions (do not exist), behaviour across a city
+move on several shards, DEV verification.
+
+## Trust & Verification center (2026-12-30)
+
+Branch work, not pushed or deployed: Home Services API and `V122__verification_center.sql`, Control tab in Security &
+Trust. Local tests only. `V122` must merge after #1094 (V106-V119) and the `V121` branch; recheck
+`city_move_catalog()` composition after them. Next: Business and Pro submission screens, private storage check on DEV,
+owner decisions on document retention and on how specialist or business accounts are deleted.
+
+Open gap (ZANGAR-SECURITY): account deletion never completes for a linked specialist, company member or operator and no
+manual step exists, so their verification documents are not erased. Abandoned drafts keep unconfirmed uploads.
+
+## Privacy basics (2026-12-30)
+
+Home Services only, V123, API only, local tests, not pushed or deployed: `POST /api/v1/me/data-export` (own data as
+JSON, 3 per day, recorded as a security event) and `GET /api/v1/me/legal` with `POST /api/v1/me/legal/acceptances`
+(append-only version records, erased with the account; nothing requires one). The version names default to
+`draft-2026-12-23`, the date of the draft texts in the apps (`ZANGAR_LEGAL_TERMS_VERSION`, `..._PRIVACY_VERSION`);
+change them when the texts change. Open: Client entry points, Beauty and Identity data in the export.
+The export also lists the person's restrictions, restriction appeals and verification requests and appeals, without
+staff data or files. On several shards a restriction of a specialist who moved city without an appeal can be missed.
+
+## ZANGAR-SECURITY-FRAUD: anti-fraud slice (V124, 2026-12-31)
+
+Local commit only, not pushed or deployed. Adds `ENFORCE` for `client_booking_burst` alone (refuses a new order; off by
+default), signal facts, the monitor-only `client_dispute_burst` rule, and erasure of signals and cases with the account.
+Deploy API and Control together. Flyway `V124` must merge after V121-V123. Next: a Client app text for
+`booking_limit_reached`, DEV verification, thresholds from monitor data.
+
+### ZANGAR-SECURITY: anti-fraud limits known before ENFORCE is used
+- Signals and cases of accounts deleted before V124 (or by an old instance during rollout) stay; removing them is a data operation that needs the owner's approval.
+- The Client app shows a generic error for booking_limit_reached.
+- Apply runtime grants before the new code serves, or account deletion fails on the fraud tables.
+
 ## ZANGAR-FLUTTER-DS: shared Flutter foundation for Design V3.1 (2026-12-30)
 
 Added to `zangar_design` (additive, no screen changed): breakpoint tokens 1.1.0, window classes, reduced motion,
@@ -1216,3 +1276,23 @@ The specialist job list lost new assignments after 200 jobs (`GET /api/v1/pro/jo
 still confirmed, and offline, Beauty push, reschedule and localisation defects. Local runs, no failures: Pro 425 passed
 (64 skipped), Home Services 733 (1 skipped). Not DEV or device verified. Open findings and next actions:
 `docs/production/pro/AGENT_STATE.md`.
+
+## Customer business models (2026-12-31, documentation)
+
+Owner approved the customer value propositions for [Beauty](docs/strategy/BUSINESS_MODEL_BEAUTY.md) and [Home Services](docs/strategy/BUSINESS_MODEL_HOME-SERVICES.md). Document commits `685b01e8` and `8aae098f`. These are product acceptance targets, not implementation claims. No code, migrations, deployments or paid resources changed; no runtime tests run. Next: ZANGAR-ORCHESTRATOR and existing domain/app/QA agents use these documents to reconcile their current tasks and acceptance criteria, without duplicating work or changing the joint launch gate. Merge only after the required CI and review.
+
+## Marketing waves 5 and 6 (2026-12-31)
+
+Owner of this section: agent `ZANGAR-GROWTH` (Marketing, Growth & AI Automation); state: `docs/marketing/AGENT_STATE.md`.
+
+Wave 5 is merged (PR #1094, `9928446b`): business-funded promo codes in Home Services (V106) and Beauty (V25, ADR-025),
+separate Pro/Business marketing audiences (V111), 90-day lead retention (V116), provider adapters (V117-V118), deep link
+server part (V119), store text validation, Client marketing events, loyalty deferred (ADR-026).
+
+Wave 6 (next PR): Control screens for integrations, deep links, store export, AI settings, segments, campaigns and
+automation; deep link landing page, association files and Client/Business handling; Beauty members in the Pro/Business
+audiences. No migration. Status per area: `docs/marketing/MARKETING_IMPLEMENTATION_MATRIX.md`. Nothing is DEV verified.
+
+Next: DEV deploy and verification (coordinate with the Beauty and database sessions, restore point first; no Beauty PROD);
+alerts; design comparison for the new screens; Beauty promo administration in Control; referral invitations.
+External: provider accounts, deep link domain and signing data, legal review.

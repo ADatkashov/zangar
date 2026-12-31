@@ -44,6 +44,15 @@ BEGIN
   END IF;
 END
 $$;
+-- V26: which specialists perform a service; the list of one service is replaced as a whole.
+DO $$
+BEGIN
+  IF to_regclass('public.specialist_service') IS NOT NULL THEN
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON specialist_service TO %I',
+                   current_setting('zangar.grant_role'));
+  END IF;
+END
+$$;
 -- V25: salon promo codes. Skipped on a schema that predates them. The money register is insert-and-read only.
 DO $$
 BEGIN

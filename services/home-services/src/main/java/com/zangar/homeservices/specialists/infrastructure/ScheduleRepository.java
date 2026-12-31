@@ -72,7 +72,7 @@ public class ScheduleRepository {
         return jdbc.sql("""
                         SELECT EXISTS (
                           SELECT 1 FROM specialist s
-                          WHERE s.partner_id = :p AND s.active AND s.available
+                          WHERE s.partner_id = :p AND s.active AND s.available AND NOT s.restricted
                           AND (NOT EXISTS (SELECT 1 FROM specialist_schedule ss0 WHERE ss0.specialist_id = s.id)
                                OR EXISTS (SELECT 1 FROM specialist_schedule ss
                                           WHERE ss.specialist_id = s.id
@@ -86,6 +86,24 @@ public class ScheduleRepository {
                                             AND :start < b2.slot_start + (b2.slot_minutes || ' minutes')::interval))""")
                 .param("p", partnerId).param("start", start).param("end", end).param("mins", slotMinutes)
                 .param("x", excludeBooking == null ? new UUID(0, 0) : excludeBooking)
+                .query(Boolean.class).single();
+    }
+
+    /** Serialises everything that gives one specialist a time, until the transaction ends. */
+    public void lockSpecialist(UUID specialistId) {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))").param("k", "specialist:" + specialistId).query(Object.class).optional();
+    }
+
+    /** Whether a live job of the specialist, other than {@code excludeBooking}, overlaps [slotStart, +slotMinutes). */
+    public boolean specialistHasOverlap(UUID specialistId, Instant slotStart, int slotMinutes, UUID excludeBooking) {
+        return jdbc.sql("""
+                        SELECT EXISTS (SELECT 1 FROM booking_request
+                          WHERE specialist_id = :s AND id <> :x
+                            AND status IN ('assigned','accepted','en_route','arrived','in_progress')
+                            AND slot_start < :end AND :start < slot_start + (slot_minutes || ' minutes')::interval)""")
+                .param("s", specialistId).param("x", excludeBooking)
+                .param("start", slotStart.atOffset(java.time.ZoneOffset.UTC))
+                .param("end", slotStart.plusSeconds(slotMinutes * 60L).atOffset(java.time.ZoneOffset.UTC))
                 .query(Boolean.class).single();
     }
 

@@ -36,7 +36,8 @@ Current per-component state: `IMPLEMENTATION_STATUS.md`.
 | Appeals | NOT_STARTED | `MODERATION.md` |
 | Account deletion covering all services and tables | IN_PROGRESS | `DATA_PRIVACY.md`; owned by the Platform/Identity stream |
 | Operator list of account deletion requests; role overview | LOCALLY_VERIFIED | read only; not deployed |
-| Privacy request register beyond deletions, and data export | NOT_STARTED | |
+| Own data export and terms/privacy acceptance records (Home Services) | LOCALLY_VERIFIED | API only; not deployed; Beauty and Identity data not included |
+| Privacy request register beyond deletions | NOT_STARTED | |
 | Versioned security policies with approval and rollback | NOT_STARTED | `SECURITY_POLICIES.md` |
 
 ## 4. Fraud
@@ -45,10 +46,17 @@ Current per-component state: `IMPLEMENTATION_STATUS.md`.
 |---|---|
 | Tune monitor-only rules on real data | BLOCKED (no real traffic) |
 | More signals (accounts, SMS, reviews, referrals, payments) | NOT_STARTED |
-| Any automatic enforcement | NOT_STARTED; needs an owner decision, an appeal path and a rollback first |
+| Refusal of one action (booking limit, `ENFORCE`) | LOCALLY_VERIFIED; off by default, turning it on needs an owner decision |
 
 ## 5. Before a production launch
 
 Operator MFA, two-person approval for dangerous actions, city scoping of operators, shared or edge rate limiting, SAST
 and mobile testing in CI, external penetration test, incident runbook exercise, legal review. All NOT_STARTED except
 where `PRODUCTION_READINESS.md` says otherwise.
+
+## Anti-fraud: booking limit and erasure (V124, 2026-12-31)
+
+Local commit only, not pushed or deployed. Adds `ENFORCE` for `client_booking_burst` alone (refuses a new order; off by
+default), signal facts, the monitor-only `client_dispute_burst` rule, and erasure of signals and cases with the account.
+Deploy API and Control together. Flyway `V124` must merge after V121-V123. Next: a Client app text for
+`booking_limit_reached`, DEV verification, thresholds from monitor data.

@@ -71,6 +71,7 @@ public class ControlOrderActionService {
         var offer = bookings.offerForReschedule(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
         var slot = requested.toInstant();
         availability.requireAvailable(offer, slot, id);
+        availability.requireAssignedSpecialistFree(id, slot, offer.slotMinutes());
         String to = before.equals("accepted") ? "assigned" : before; // the specialist must confirm the new time
         try {
             if (!bookings.reschedule(ALL, id, RESCHEDULABLE, to, slot)) {

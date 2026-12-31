@@ -3,7 +3,8 @@
 Постоянный идентификатор: **ZANGAR-CLOUD** (не менять). Роль: Cloud Infrastructure & Self-Managed GitLab DevOps.
 Начинать каждый отчёт с идентификатора. Ветка: `claude/confident-heisenberg-tqfrmp`.
 
-PR #1111 (`62e46506`, `main-gate` зелёный) и #1122 (`8112be88`) слиты 2026-12-31.
+Слиты 2026-12-31: #1111 (`62e46506`), #1122 (`8112be88`), #1141 (`9f3f2053`, мониторинг), #1149 (`2b7eabf0`, TLS).
+Оповещения: Telegram, дежурит владелец (решение 2026-12-31); узел и бюджет не выбраны (COST_MODEL.md).
 
 ## Запреты без разрешения владельца
 
@@ -28,10 +29,11 @@ ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance
 1. Провайдер и юридическая проверка локализации (ADR-026).
 2. Бюджет: ~316 500 ₸/мес PROD (с узлом мониторинга); ~723 200 ₸/мес вместе со STAGE и GitLab.
 3. Домен. 4. Аккаунт Yandex Cloud KZ. 5. Нужен ли GitLab сейчас (GitHub для публичного репозитория бесплатен).
-6. Утверждение RPO/RTO и второй площадки.
-7. PROD-gate (ZANGAR-SECURITY): TLS заканчивается на балансировщике, и токены пользователей и персональные данные идут
-   до приложения открытым HTTP внутри VPC. Нужен TLS до узла (работа без расходов, ещё не сделана) или явное решение
-   владельца принять риск.
+6. Утверждение RPO/RTO и второй площадки. Также: где держать мониторинг и его бюджет; бот Telegram и значения в
+   Lockbox (DEPLOYMENT.md, «Оповещения в Telegram»).
+7. PROD-gate (ZANGAR-SECURITY): шифрование до узлов сделано в коде (DEPLOYMENT.md, «TLS до узлов»), но балансировщик
+   Yandex по документации не проверяет сертификаты узлов. ZANGAR-SECURITY считает это допустимым остаточным риском, принять его должен владелец
+   (`docs/security/PRODUCTION_READINESS.md`). Нужна также проверка в настоящем облаке.
 
 ## Зависимости
 
@@ -48,7 +50,7 @@ ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance
 
 ## Следующие шаги
 
-Без расходов: TLS от балансировщика до узлов (PROD-gate); клиент метрик и `oauth2` вместе с ZANGAR-SRE и
+Без расходов: клиент метрик и `oauth2` вместе с ZANGAR-SRE и
 ZANGAR-SECURITY (DEPLOYMENT.md, «Мониторинг»). Шаблоны
 `release.gitlab-ci.yml` и `terraform.gitlab-ci.yml` прошли CI Lint одноразового GitLab 19.7.0 без предупреждений; как
 настоящие jobs они не запускались. Остальное требует решений и расходов из раздела «Ожидает владельца», а job
@@ -68,6 +70,7 @@ bastion; копии GitLab на загрузочном диске и без iden
 
 ## PR и тесты
 
-PR: #1111, #1122. Тесты: `tests/test_infrastructure_deploy.py`, `tests/test_infrastructure_release.py`, `tests/test_infrastructure_cost.py`,
+PR: #1111, #1122, #1126, #1141, #1149. Тесты: `tests/test_infrastructure_deploy.py`, `tests/test_infrastructure_release.py`, `tests/test_infrastructure_cost.py`,
 `tests/test_infrastructure_monitoring.py`,
+`tests/test_infrastructure_tls.py`,
 `infrastructure/terraform/cloud/modules/*/tests`.

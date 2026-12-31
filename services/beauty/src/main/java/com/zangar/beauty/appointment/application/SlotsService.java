@@ -4,6 +4,7 @@ import com.zangar.beauty.appointment.domain.SlotQuery;
 import com.zangar.beauty.appointment.domain.WorkingWindow;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import com.zangar.beauty.appointment.domain.BookingPolicy;
 import com.zangar.beauty.appointment.domain.Interval;
 import com.zangar.beauty.appointment.domain.Occupancy;
@@ -73,6 +74,11 @@ public class SlotsService {
         }
     }
 
+    /** The only masters who may take all of these services, or null when every master may. */
+    public Set<UUID> performing(UUID partnerId, List<UUID> serviceIds) {
+        return occupancies.performing(partnerId, serviceIds);
+    }
+
     private List<Instant> grid(UUID partnerId, int occupiedMinutes, ZoneId zone, LocalDate date) {
         return repository.window(partnerId, date.getDayOfWeek().getValue())
                 .map(window -> BookingPolicy.grid(occupiedMinutes, zone, date, window))
@@ -90,7 +96,7 @@ public class SlotsService {
     public List<SlotView> slots(List<UUID> serviceIds, UUID specialistId, LocalDate date, boolean consumerLead) {
         Visit visit = loadVisit(serviceIds);
         if (specialistId != null) requireSpecialist(visit.partnerId(), specialistId);
-        return day(new SlotQuery(visit.partnerId(), visit.zone(), visit.occupiedMinutes(), specialistId, null), date,
+        return day(new SlotQuery(visit.partnerId(), visit.zone(), visit.occupiedMinutes(), specialistId, null, serviceIds), date,
                 consumerLead ? settings.minLead() : Duration.ZERO);
     }
 
@@ -106,10 +112,11 @@ public class SlotsService {
         Occupancy occupancy = occupancy(query.partnerId(),
                 interval(starts.getFirst(), query.occupiedMinutes()).start(),
                 interval(starts.getLast(), query.occupiedMinutes()).end(), query.excludeAppointmentId());
+        List<UUID> services = servicesOf(query);
         List<SlotView> out = new ArrayList<>();
         for (Instant start : starts) {
             boolean available = start.isAfter(earliest)
-                    && occupancy.canTake(interval(start, query.occupiedMinutes()), query.specialistId());
+                    && occupancy.canTake(interval(start, query.occupiedMinutes()), query.specialistId(), services);
             out.add(new SlotView(start.atOffset(ZoneOffset.UTC), available));
         }
         return out;
@@ -121,7 +128,7 @@ public class SlotsService {
      */
     @Transactional(readOnly = true)
     public Map<UUID, Instant> nextFree(UUID partnerId, ZoneId zone, int occupiedMinutes, List<UUID> specialistIds,
-                                       boolean includeAny) {
+                                       boolean includeAny, List<UUID> serviceIds) {
         Map<Integer, WorkingWindow> week = repository.weeks(List.of(partnerId)).getOrDefault(partnerId, Map.of());
         Map<UUID, Instant> found = new HashMap<>();
         List<UUID> open = new ArrayList<>(specialistIds);
@@ -139,7 +146,7 @@ public class SlotsService {
                 if (!start.isAfter(earliest)) continue;
                 Interval interval = interval(start, occupiedMinutes);
                 open.removeIf(master -> {
-                    if (!occupancy.canTake(interval, master)) return false;
+                    if (!occupancy.canTake(interval, master, serviceIds)) return false;
                     found.put(master, start);
                     return true;
                 });
@@ -160,8 +167,10 @@ public class SlotsService {
         }
         if (query.specialistId() != null) requireSpecialist(query.partnerId(), query.specialistId());
         Interval interval = interval(start, query.occupiedMinutes());
-        if (!occupancy(query.partnerId(), interval.start(), interval.end(), query.excludeAppointmentId())
-                .canTake(interval, query.specialistId())) {
+        Occupancy occupancy = occupancy(query.partnerId(), interval.start(), interval.end(), query.excludeAppointmentId());
+        List<UUID> services = servicesOf(query);
+        requirePerforms(occupancy, query.specialistId(), services);
+        if (!occupancy.canTake(interval, query.specialistId(), services)) {
             throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The slot is no longer available");
         }
     }
@@ -171,8 +180,23 @@ public class SlotsService {
                                         UUID excludeAppointmentId) {
         requireSpecialist(partnerId, specialistId);
         Interval interval = interval(start, occupiedMinutes);
-        if (!occupancy(partnerId, interval.start(), interval.end(), excludeAppointmentId).canTake(interval, specialistId)) {
+        Occupancy occupancy = occupancy(partnerId, interval.start(), interval.end(), excludeAppointmentId);
+        List<UUID> services = occupancies.servicesOf(excludeAppointmentId);
+        requirePerforms(occupancy, specialistId, services);
+        if (!occupancy.canTake(interval, specialistId, services)) {
             throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The specialist is already booked at this time");
+        }
+    }
+
+    private List<UUID> servicesOf(SlotQuery query) {
+        if (query.serviceIds() != null) return query.serviceIds();
+        return query.excludeAppointmentId() == null ? List.of() : occupancies.servicesOf(query.excludeAppointmentId());
+    }
+
+    private static void requirePerforms(Occupancy occupancy, UUID specialistId, List<UUID> services) {
+        if (specialistId != null && !occupancy.performs(specialistId, services)) {
+            throw new ApiException(HttpStatus.CONFLICT, "specialist_cannot_perform",
+                    "The specialist does not perform this service");
         }
     }
 

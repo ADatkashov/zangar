@@ -100,6 +100,15 @@ zangar:
   marketing-links:
     # Public host of the deep links, for example https://go.example.kz; empty until a domain exists.
     base-url: ${ZANGAR_DEEP_LINK_BASE_URL:}
+    # Store pages offered by the landing page of a link; only https addresses are shown.
+    android-store-url: ${ZANGAR_DEEP_LINK_ANDROID_STORE_URL:}
+    ios-store-url: ${ZANGAR_DEEP_LINK_IOS_STORE_URL:}
+    # App association of the client app. A file is served only when its values are set and well formed.
+    android-package: ${ZANGAR_DEEP_LINK_ANDROID_PACKAGE:}
+    # Comma-separated SHA-256 certificate fingerprints (Play App Signing key, upload key).
+    android-sha256: ${ZANGAR_DEEP_LINK_ANDROID_SHA256:}
+    # <Apple Team ID>.<bundle id>
+    ios-app-id: ${ZANGAR_DEEP_LINK_IOS_APP_ID:}
   integrations:
     # External providers (docs/marketing/INTEGRATION_*.md). All off by default; keys come only from the environment. A missing
     # setting leaves the offline mock in place and GET /control/marketing/integrations reports "not_configured".

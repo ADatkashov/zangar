@@ -18,7 +18,29 @@ if [[ -n $secret ]]; then
     install -m 0400 -o "$uid" -g "${ZANGAR_PROMETHEUS_GID:-$uid}" /dev/stdin "$stack/credentials/metrics-client-secret"
 fi
 
+# The CA that signed the hosts' certificates, for Prometheus to verify them.
+ca=$(sed -n "s/^TLS_CA_B64=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
+[[ -z $ca ]] || base64 -d <<<"$ca" | install -m 0444 /dev/stdin "$stack/credentials/app-ca.crt"
+
+# Telegram alerts (ZANGAR-SRE's receiver): only with both values and its config; otherwise alerts stay in Alertmanager.
+# The shell value wins over monitoring.env, so a half-filled secret cannot select the Telegram config.
+alerting=$stack/credentials/alerting
+alertmanager_config=alertmanager.yml
+mkdir -p "$alerting"
+chmod 0755 "$alerting"
+token=$(sed -n "s/^TELEGRAM_BOT_TOKEN=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
+chat=$(sed -n "s/^TELEGRAM_CHAT_ID=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
+if [[ -n $token && -n $chat && -f $stack/alertmanager.telegram.yml ]]; then
+  uid=${ZANGAR_PROMETHEUS_UID:-65534} # Alertmanager runs as the same user
+  printf '%s' "$token" | install -m 0400 -o "$uid" -g "${ZANGAR_PROMETHEUS_GID:-$uid}" /dev/stdin "$alerting/telegram-bot-token"
+  printf '%s' "$chat" | install -m 0400 -o "$uid" -g "${ZANGAR_PROMETHEUS_GID:-$uid}" /dev/stdin "$alerting/telegram-chat-id"
+  alertmanager_config=alertmanager.telegram.yml
+else
+  rm -f "$alerting/telegram-bot-token" "$alerting/telegram-chat-id"
+  echo "monitoring-up: Telegram is not configured; alerts are not sent anywhere" >&2
+fi
+
 # Compose reads the secret file itself: its quoting is not shell quoting. --force-recreate: the configs are bind
 # mounted files, and a container keeps the old file after a release replaced it.
-ENVIRONMENT=$environment docker compose --env-file "$env_dir/monitoring.env" --project-directory "$stack" \
+ALERTMANAGER_CONFIG=$alertmanager_config ENVIRONMENT=$environment docker compose --env-file "$env_dir/monitoring.env" --project-directory "$stack" \
   -f "$stack/compose.yaml" -f "$here/monitoring-compose.yaml" up -d --force-recreate

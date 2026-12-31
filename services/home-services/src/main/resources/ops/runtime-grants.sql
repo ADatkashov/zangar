@@ -171,12 +171,23 @@ GRANT SELECT, INSERT ON mkt_automation_run TO :runtime_role;
 -- Security & Trust (V96): events, timelines, rule versions and signals are append-only; incidents and fraud cases change state.
 GRANT SELECT, INSERT ON security_event, security_incident_event, risk_rule, risk_signal, fraud_case_event TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON security_incident, fraud_case TO :runtime_role;
+-- V124: signals and cases are removed only with the account they describe (the database checks it).
+GRANT DELETE ON risk_signal, fraud_case, fraud_case_event TO :runtime_role;
 -- Removing a company member ends their access; partner_member_audit keeps the history.
 GRANT DELETE ON partner_member TO :runtime_role;
 -- Content library and agent tasks (V104): items and tasks change state; content versions and events are append-only; nothing is deleted.
 GRANT SELECT, INSERT, UPDATE ON mkt_content_item, mkt_ai_agent_task TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_content_version, mkt_content_event TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_content_event_id_seq TO :runtime_role;
+-- Account restrictions and appeals (V121): each row changes once (ended, decided); nothing is deleted.
+GRANT SELECT, INSERT, UPDATE ON account_restriction, restriction_appeal TO :runtime_role;
+-- Verification (V122): documents can be removed while the request is a draft; the history is append-only.
+GRANT SELECT, INSERT, UPDATE ON verification_request TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON verification_document TO :runtime_role;
+GRANT SELECT, INSERT ON verification_event TO :runtime_role;
+GRANT UPDATE (reason, actor_subject) ON verification_event TO :runtime_role;
+-- Privacy (V123): acceptances and data exports are insert-only; executing an account deletion removes the person's rows.
+GRANT SELECT, INSERT, DELETE ON legal_acceptance, account_data_export TO :runtime_role;
 -- Retention of unprocessed partner leads with action=delete (V116): the history triggers still refuse every other delete.
 GRANT DELETE ON mkt_partner_lead, mkt_partner_stage_event, mkt_partner_contact_event TO :runtime_role;
 -- External provider spend counters and created network campaigns (V117, V118).

@@ -29,7 +29,7 @@ class BeautyProfileTab extends StatelessWidget {
   final VoidCallback openIncome;
 
   Future<_Profile> _load() async {
-    final (me, reviews) = await (beauty.api.me(), beauty.api.reviews()).wait;
+    final (me, reviews) = await beautyBoth(beauty.api.me(), beauty.api.reviews());
     return (me: me, reviews: reviews);
   }
 

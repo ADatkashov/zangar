@@ -66,6 +66,11 @@ public class SecurityConfig {
                 // Marketing deep links: resolved and counted before anyone has signed in; no personal data.
                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/links/*").permitAll()
                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/links/*/events").permitAll()
+                // The landing page of a link and the app association files: a browser or the OS asks, never signed in.
+                .requestMatchers(org.springframework.http.HttpMethod.GET, "/l/*",
+                        "/.well-known/assetlinks.json", "/.well-known/apple-app-site-association").permitAll()
+                .requestMatchers(org.springframework.http.HttpMethod.HEAD, "/l/*",
+                        "/.well-known/assetlinks.json", "/.well-known/apple-app-site-association").permitAll()
                 // Signed PSP webhooks: no JWT exists for a provider callback; HMAC verification inside
                 // the handler is the authentication. Permitted for this path only.
                 .requestMatchers("/api/v1/payments/webhooks/**").permitAll()
