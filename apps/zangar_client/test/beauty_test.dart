@@ -227,6 +227,31 @@ void main() {
     expect(find.byKey(const Key('appointment-review')), findsNothing);
   });
 
+  testWidgets('an open visit follows a change announced by the server feed, once per signal', (t) async {
+    final beauty = FakeBeauty()..appointments = [appointment(status: 'pending')];
+    await start(t, beauty);
+    await tapKey(t, 'tab-requests');
+    await tapKey(t, 'beauty-order-a1');
+    final reads = beauty.count('GET', '/consumer/appointments/a1');
+    Future<void> tick() async {
+      await t.pump(const Duration(seconds: 21));
+      await t.pumpAndSettle();
+    }
+
+    await tick();
+    expect(beauty.count('GET', '/consumer/appointments/a1'), reads); // nothing announced: the visit is not re-read
+    beauty
+      ..appointments = [appointment(status: 'cancelled')]
+      ..signals = [
+        {'id': 5, 'topic': 'appointment', 'action': 'cancel', 'appointmentId': 'a1', 'occurredAt': '2026-12-03T07:00:00+05:00'}
+      ];
+    await tick();
+    expect(beauty.count('GET', '/consumer/appointments/a1'), reads + 1);
+    expect(find.byKey(const Key('appointment-cancel')), findsNothing);
+    await tick(); // the server repeats recent events: no second read
+    expect(beauty.count('GET', '/consumer/appointments/a1'), reads + 1);
+  });
+
   testWidgets('a reviewed visit shows the client their own review and its moderation state', (t) async {
     final beauty = FakeBeauty()
       ..appointments = [appointment(status: 'completed', start: '2026-12-02T14:00:00+05:00', reviewed: true)]

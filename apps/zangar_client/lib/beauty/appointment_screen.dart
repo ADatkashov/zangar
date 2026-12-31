@@ -8,6 +8,7 @@ import '../ui/route_guard.dart';
 import '../ui/strings.dart';
 import 'appointment_actions.dart';
 import 'appointment_facts.dart';
+import 'appointment_feed.dart';
 import 'beauty_status.dart';
 import 'beauty_store.dart';
 import 'beauty_text.dart';
@@ -22,6 +23,10 @@ void openAppointment(NavigatorState navigator, BeautyStore store, String id, {bo
 /// One salon visit: where it stands, what was booked and what the client may do now.
 class AppointmentScreen extends StatefulWidget {
   const AppointmentScreen({super.key, required this.store, required this.id, this.created = false});
+
+  /// How often an open visit asks the server whether it changed.
+  static const pollInterval = Duration(seconds: 20);
+
   final BeautyStore store;
   final String id;
   final bool created;
@@ -36,15 +41,32 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
   String _lang = '';
   int _version = 0;
   bool _loading = false;
+  late final _feed = AppointmentFeed(widget.store.api);
+  Timer? _poll;
+  bool _polling = false;
 
   @override
   void initState() {
     super.initState();
     widget.store.addListener(_onStore);
+    unawaited(_feed.changed(widget.id));
+    _poll = Timer.periodic(AppointmentScreen.pollInterval, (_) => unawaited(_check()));
+  }
+
+  /// Only the visit on top, in a foreground app, asks.
+  Future<void> _check() async {
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (_polling || _loading || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    if (state != null && state != AppLifecycleState.resumed) return;
+    _polling = true;
+    final changed = await _feed.changed(widget.id);
+    _polling = false;
+    if (changed && mounted) await _changed();
   }
 
   @override
   void dispose() {
+    _poll?.cancel();
     widget.store.removeListener(_onStore);
     super.dispose();
   }

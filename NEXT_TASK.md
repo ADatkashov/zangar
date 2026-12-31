@@ -1115,3 +1115,10 @@ your apps are in `docs/design-system/APPS_AUDIT.md`.
 Local agent management platform `services/ai-tower` with a Claude Code runner (ADR-026); piloted with real headless runs.
 Not deployed, existing agent chats untouched, not complete.
 Recovery of agent chats after limit stops: `docs/ai-tower/RECOVERY.md` (not yet observed on a real stop). State and next step: `docs/ai-tower/AGENT_STATE.md`.
+
+## ZANGAR-CLIENT: audit fixes (2026-12-31, branch `claude/elegant-ptolemy-rzicjw`)
+
+Batch 1 merged (#1108). Batch 2: own Beauty review and live updates of an open Beauty visit (563 passed, 46 skipped;
+not run on a device or DEV). Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`. Account
+deletion still ignores Beauty and must be fixed before execution is switched on. Next action: merge batch 2, then
+review disputes, support, chat, payments and profile.

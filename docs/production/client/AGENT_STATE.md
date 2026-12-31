@@ -13,7 +13,8 @@ Start every report with the identifier. Subagents use it as a prefix.
 - Own branch, one pull request per group of related changes, merge only after required CI and review.
 
 ## Current task
-Fix the defects found by the audit of 2026-12-30: batch 1 and the problem photos of batch 2 (branch `claude/elegant-ptolemy-rzicjw`).
+Batch 2 of the audit fixes: own Beauty review, live updates of an open Beauty visit; then the areas the audit did
+not cover.
 
 ## Audit 2026-12-30 (main `169f703`, read from code, not run on a device)
 Baseline: `flutter analyze --fatal-infos` clean; 550 tests passed, 46 skipped.
@@ -37,8 +38,7 @@ Screen and status matrix: `SCREEN_STATUS_MATRIX.md` (46 screens of the V1 refere
 | Item | Note |
 |---|---|
 | Review lists of services and masters | API exists, no screen |
-| Own Beauty review | `ClientBeautyApi.review()` is never called |
-| Live updates for Beauty | `beautyConsumerRealtimeEvents` unused |
+| Live updates on the orders list and Home for Beauty | only the open visit asks the change feed |
 | Masters tab in favourites; unread chat and payment state on order cards | data exists |
 | Home and Services clamp text to 120 % | accessibility; needs a layout pass |
 | "Add to calendar" is offered on iOS 15-16, where the plugin refuses | |
@@ -57,16 +57,19 @@ A screen for a new area needs an owner reference or an accepted V3.1 block.
 - The order history shows the customer's own problem photos (full screen on tap). Reference 11 has no such block.
 - A long caption in the photo viewer no longer overflows the header.
 
+### Fixed in batch 2
+- A reviewed Beauty visit shows the client's own review and whether it is published.
+- An open Beauty visit asks `/consumer/realtime/events` every 20 s and reads itself again when something changed.
+
 ## Tests
-Batch 1: analyze clean; after the review fix 558 passed, 46 skipped.
-With the problem photos, before merging the newer main: 561 passed, 46 skipped.
+Batch 1 with the problem photos (merged): 561 passed, 46 skipped, CI green on `4b7b589`.
+Batch 2: analyze clean, 563 passed, 46 skipped.
 Not checked: devices, emulator and iOS build locally (CI builds both), DEV backend.
 
 ## Pull requests
-Batch 1: #1108. PR #1094 (marketing) edits some of the same client files.
+#1108 merged 2026-12-31 (`1d42584`). Batch 2: the next PR from the same branch.
 
 ## Next
-1. Merge batch 1 after CI and review.
-2. Own Beauty review, Beauty live updates (no new full screen needed).
-3. Review the areas the audit did not cover: disputes and support, chat, payments, profile screens.
-4. DEV verification with the existing login capture workflow after merge.
+1. Merge batch 2 after CI and review.
+2. Review disputes and support, chat, payments and profile screens.
+3. DEV verification with the existing login capture workflow.
