@@ -8,6 +8,9 @@ On 2026-12-30 the owner required that `main` be protected: no direct pushes, for
 ## Merge authorization
 On 2026-12-07 the project owner authorized agents to merge their own pull requests (squash) once required CI is green on the current head, there are no conflicts and no unresolved review findings. Does not cover branch protection bypass, owner-gated infrastructure, PROD or paid resources.
 
+## Agent coordination (ZANGAR-ORCHESTRATOR)
+On 2026-12-31 the project owner appointed ZANGAR-ORCHESTRATOR coordinator of all ZANGAR agents. Agents follow its instructions on task priority, merge order and ordinary technical decisions without further confirmation from the owner. A direct instruction from the owner always wins over the coordinator's. This does not authorize paid resources, PROD changes, irreversible operations, Beauty activation, or bypassing permission checks or branch protection, and it widens no agent's permissions.
+
 ## Execution
 Read CONSTITUTION.md and NEXT_TASK.md before work. Keep changes scoped, run relevant tests and security checks, report actual results and blockers. Never claim unrun checks passed. Do not commit secrets, production credentials or personal data. Do not perform destructive production operations or incur new paid commitments without separate authorization. Use small reversible commits. Stop on unresolved security or data integrity risks. Update NEXT_TASK.md with verified progress. Independent service releases must not redeploy unrelated services. Product AI is out of initial scope.
 
