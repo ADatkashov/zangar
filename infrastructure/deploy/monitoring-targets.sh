@@ -2,15 +2,13 @@
 # Writes Prometheus file_sd targets for the hosts of this environment's instance groups (run by a timer on the
 # monitoring host). A file is replaced only when the group was read completely, so an API error keeps the old targets.
 # Usage: monitoring-targets.sh <targets-dir>
-# Env: ZANGAR_GROUPS="apps=<instance-group-id> identity=<id>"; ZANGAR_METRICS_SCHEME=http|https adds the service
-# metrics targets. Unset (default): node targets only; plain HTTP would send the scrape token unencrypted.
+# Env: ZANGAR_GROUPS="apps=<instance-group-id> identity=<id>"; ZANGAR_SERVICE_TARGETS=1 adds the service metrics
+# targets (TLS ports of tls-proxy.sh). Off until prometheus.yml trusts the CA and can obtain a token.
 set -euo pipefail
 die() { echo "monitoring-targets: $*" >&2; exit 1; }
 
 out=${1:?targets directory}
 api=${ZANGAR_COMPUTE_URL:-https://compute.api.yandexcloud.kz}
-scheme=${ZANGAR_METRICS_SCHEME:-}
-[[ -z $scheme || $scheme == http || $scheme == https ]] || die "ZANGAR_METRICS_SCHEME must be http or https"
 [[ -n ${ZANGAR_GROUPS:-} ]] || die "ZANGAR_GROUPS is empty"
 
 token=$(curl -fsS -m 10 -H 'Metadata-Flavor: Google' \
@@ -49,9 +47,9 @@ for pair in $ZANGAR_GROUPS; do
     continue
   fi
   write "node-$group" 9100 "{\"group\": \"$group\"}" "$addresses"
-  if [[ $group == apps && -n $scheme ]]; then
-    for service in home:8081 beauty:8082 flags:8083 core:8084; do # ports: services.conf
-      write "${service%:*}" "${service#*:}" "{\"__scheme__\": \"$scheme\"}" "$addresses"
+  if [[ $group == apps && ${ZANGAR_SERVICE_TARGETS:-} == 1 ]]; then
+    for service in home:9081 beauty:9082 flags:9083 core:9084; do # ports: services.conf + 1000
+      write "${service%:*}" "${service#*:}" '{}' "$addresses"
     done
   fi
 done

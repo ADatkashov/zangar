@@ -25,6 +25,8 @@
 9. Smoke-тесты и проверки `docs/*/PRODUCTION_READINESS.md`.
 10. Когда всё здорово: `wait_for_services = true` — после этого обновление группы ждёт health checks новых узлов.
 
+Перед первым релизом нужен сертификат узлов (раздел «TLS до узлов»): без него проверки балансировщика не пройдут.
+
 ## Релиз
 
 1. Перенести подписанный образ в реестр РК: `COSIGN_IDENTITY_REGEXP='^https://github.com/ADAtkashov/zangar/\.github/workflows/' mirror-image.sh ghcr.io/…@sha256:… registry.yandexcloud.kz/<реестр>/<имя>`
@@ -50,6 +52,20 @@
 считает узел готовым сразу после SSH, поэтому до STAGE-проверки с `true` замену узлов делать только вручную и по одному.
 Это поведение проверено только тестами скриптов, не на реальном облаке.
 
+## TLS до узлов
+
+Балансировщик и узел мониторинга обращаются к сервисам только по TLS: на каждом узле `tls-proxy.sh` (nginx, уровень
+TCP) слушает порт сервиса + 1000 и передаёт на сам сервис. Открытые порты сервисов правилами сети не доступны.
+
+1. На машине оператора: `tls-certificates.sh <новый каталог>`. `ca.key` хранить вне сети.
+2. В секрет `zangar-<env>-tls` положить `TLS_CERT_B64` и `TLS_KEY_B64` (`base64 -w0 host.crt` и `host.key`), в
+   `zangar-<env>-monitoring` — `TLS_CA_B64` из `ca.crt`. `host.key` после этого удалить.
+3. Замена сертификата: обновить секрет, затем на каждом узле повторить `fetch-secrets.sh tls <id>` и
+   `tls-proxy.sh <сервисы>` или заменить узлы. За сроком (397 дней) автоматически никто не следит.
+
+Ограничение: по документации Yandex балансировщик не проверяет сертификаты узлов. TLS защищает от прослушивания, но
+не от подмены узла внутри VPC. Не проверено в настоящем облаке, включая проверки здоровья по TLS.
+
 ## Мониторинг
 
 Стек `infrastructure/observability` принадлежит ZANGAR-SRE; здесь только узел, сеть и доставка. Включается
@@ -57,14 +73,15 @@
 образы Docker и тома Prometheus и Grafana на отдельном диске, который переживает замену узла. Изменение
 cloud-init заменяет узел; после замены повторить шаг 2. Размер диска не измерен.
 
-1. Задать `GRAFANA_PASSWORD` в секрете `zangar-prod-monitoring` (позже и `METRICS_CLIENT_SECRET`: он пишется в
+1. Задать `GRAFANA_PASSWORD` и `TLS_CA_B64` в секрете `zangar-prod-monitoring` (позже и `METRICS_CLIENT_SECRET`: он пишется в
    `credentials/metrics-client-secret`, 0400, пользователь Prometheus).
 2. `monitoring-release.sh <адрес узла> prod` с `ZANGAR_SSH_OPTS` для перехода через bastion.
 3. Grafana слушает только `127.0.0.1:3000` узла: открывать SSH-туннелем.
 
 Таймер `zangar-monitoring-targets` раз в минуту пишет в `targets/` адреса узлов групп (`node-apps-cloud.json`,
 `node-identity-cloud.json`, порт 9100 `node_exporter`). Цели метрик сервисов (`home`, `beauty`, `flags`, `core`)
-по умолчанию не пишутся (`ZANGAR_METRICS_SCHEME`): нет ещё клиента Keycloak для токенов.
+по умолчанию не пишутся (`ZANGAR_SERVICE_TARGETS`): нет ещё клиента Keycloak для токенов, и `prometheus.yml` должен
+доверять CA (`ca_file: /run/credentials/app-ca.crt`, `server_name: app.zangar.internal`).
 
 Позиция ZANGAR-SECURITY (2026-12-31): до PROD HTTP внутри VPC для scrape допустим; для PROD нужен TLS на узлах
 приложений (частный CA, проверка сертификата включена). Отдельный service client только с `metrics-reader`, TTL 5 минут,

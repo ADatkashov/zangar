@@ -2,10 +2,15 @@
 # First boot of a host (new, autoscaled or recreated): fetch each service's secrets and start the image recorded in
 # its Lockbox entry ZANGAR_IMAGE. The release pipeline updates that entry after a release succeeds, so a replaced
 # host comes back with what was running. Usage: boot.sh <service>=<lockbox-secret-id>...
+# The pair tls=<id> is the certificate: it starts the TLS proxy for the listed services (tls-proxy.sh).
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 env_dir=${ZANGAR_ENV_DIR:-/etc/zangar}
 failed=0
+services=()
+for pair in "$@"; do
+  [[ ${pair%%=*} == tls ]] || services+=("${pair%%=*}")
+done
 for pair in "$@"; do
   service=${pair%%=*}
   fetched=0
@@ -16,6 +21,10 @@ for pair in "$@"; do
   if ((!fetched)); then
     echo "boot: no secrets for $service (not set yet, or Lockbox unreachable)"
     failed=1
+    continue
+  fi
+  if [[ $service == tls ]]; then
+    "$here/tls-proxy.sh" "${services[@]}" || failed=1
     continue
   fi
   image=$(sed -n "s/^ZANGAR_IMAGE='\(.*\)'$/\1/p" "$env_dir/$service.env")
