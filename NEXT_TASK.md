@@ -10,6 +10,14 @@ Next: direct payments in revenue, estimate revision approval. New Home migration
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
+## Database platform: stage 5 merged, Home rehearsed (2026-12-31, ZANGAR-DB)
+
+All stage 5 code is in `main` (#1148, `0a0b2f32`), off by default; the entries below that say "not pushed" are history. Home
+V121-V124 and V130 passed a rehearsal on a Neon copy of DEV (run 53007761754); DEV stays on V120.
+Next: ZANGAR-BEAUTY rehearses Beauty V40/V41 after #1183; the DEV apply needs a free Neon branch (owner decision).
+The channel end-to-end script now waits until both domains have applied their identity stream before it drops
+restrictions (race seen on #1182).
+
 ## Database platform: stage 5, global channel per marketing audience (2026-12-31, branch `s5-audience`, local, not pushed, ZANGAR-DB-AUDIENCE)
 
 #1094 (with main up to `c029bb05`) is merged into the stage 5 work. Home sends consents and delivery preferences of
