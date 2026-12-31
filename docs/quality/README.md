@@ -60,9 +60,12 @@ One order goes through the three apps in the Android emulator against live DEV. 
 | Step | role | inputs | Result |
 |---|---|---|---|
 | 1 | client | `verify_checkout` | places the order and logs `Order placed with number Z-…` |
-| 2 | business | `verify_business_dispatch`, `order_number` | confirms it and assigns the DEV specialist |
+| 2 | business | `chain_step: business-dispatch`, `order_number` | confirms it and assigns the DEV specialist |
 | 3 | pro | `verify_pro_lifecycle`, `order_number` | accept, depart, arrive, start, complete |
-| 4 | client | `verify_client_result`, `order_number` | the order is under completed orders |
+| 4 | client | `chain_step: client-result`, `order_number` | the order is under completed orders |
+
+Cancellation by the company (not yet run on DEV): step 1, then `chain_step: business-cancel` (role business; a pending
+order is accepted first), then `chain_step: client-cancelled` (role client), both with `order_number`.
 
 Run the steps one after another: each needs the state the previous one left. The data is synthetic; if the fixture
 business has no active offer, run `home-services-dev-device-fixtures.yml` first. Keycloak allows 5 SMS per phone per

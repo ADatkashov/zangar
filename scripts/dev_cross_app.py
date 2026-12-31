@@ -17,6 +17,11 @@ ASSIGN_AFTER_ACCEPT = {"Назначить исполнителя", "Assign exec
 ASSIGN = {"Назначить мастера", "Assign specialist", "Шебер тағайындау"}
 REPLACE = {"Заменить мастера", "Replace specialist", "Шеберді ауыстыру"}
 CLIENT_DONE_TAB = {"Завершённые"}
+CLIENT_CANCELLED_TAB = {"Отменённые"}
+CANCEL = {"Отменить заказ", "Cancel order", "Тапсырысты болдырмау"}
+CANCEL_QUESTION = {"Отменить заказ?", "Cancel this order?", "Тапсырысты болдырмау керек пе?"}
+CANCEL_CONFIRM = {"Отменить заказ", "Cancel order", "Болдырмау"}
+CANCELLED_ORDER = {"Отменённый заказ", "Cancelled order", "Болдырылған тапсырыс"}
 # The synthetic DEV specialist the Pro fixture phone signs in as (dev_device_fixtures.py).
 SPECIALIST = "Ерлан"
 
@@ -50,15 +55,35 @@ def _press(ui, package, labels, description, seconds=60):
     time.sleep(2)
 
 
+def _open_business_order(ui, package, number):
+    ui["_tap_tab"](package, ui["BUSINESS_ORDERS_TAB"], None, "Business orders")
+    time.sleep(6)
+    ui["tap_at"](find_scrolling(ui, package, number, "the order in the Business queue"), 0.5, 0.2)
+    # The matched title is the classification: a second dump may come back empty and lose it.
+    titles = {title + number for title in ui["BUSINESS_ORDER_TITLES"]} | NEW_ORDER
+    return ui["wait_for"](package, lambda tree: ui["labelled"](tree, titles), "Business order details", 60)
+
+
+def business_cancel(ui, package, number, shot):
+    """The company cancels the client's order; a pending one is accepted first, only then can it be cancelled."""
+    title = _open_business_order(ui, package, number)
+    if ui["labelled"]([title], NEW_ORDER) is not None:
+        _press(ui, package, ACCEPT_SHEET, "accept the new order")
+        _open_business_order(ui, package, number)
+    shot("1-before-cancel")
+    _press(ui, package, CANCEL, "cancel the order")
+    ui["wait_for"](package, lambda tree: ui["labelled"](tree, CANCEL_QUESTION), "the cancel question", 60)
+    shot("2-question")
+    _press(ui, package, CANCEL_CONFIRM, "confirm the cancellation")
+    ui["wait_for"](package, lambda tree: ui["labelled"](tree, CANCELLED_ORDER), "the cancelled order", 90)
+    shot("3-cancelled")
+    print(f"DEV chain: order {number} cancelled in Business", flush=True)
+
+
 def business_dispatch(ui, package, number, shot):
     """Confirm the client's order and assign the DEV specialist through the Business UI."""
     def open_order():
-        ui["_tap_tab"](package, ui["BUSINESS_ORDERS_TAB"], None, "Business orders")
-        time.sleep(6)
-        ui["tap_at"](find_scrolling(ui, package, number, "the order in the Business queue"), 0.5, 0.2)
-        # The matched title is the classification: a second dump may come back empty and lose it.
-        titles = {title + number for title in ui["BUSINESS_ORDER_TITLES"]} | NEW_ORDER
-        return ui["wait_for"](package, lambda tree: ui["labelled"](tree, titles), "Business order details", 60)
+        return _open_business_order(ui, package, number)
 
     title = open_order()
     shot("1-order")
@@ -84,11 +109,29 @@ def business_dispatch(ui, package, number, shot):
     print(f"DEV chain: order {number} confirmed and assigned in Business", flush=True)
 
 
+def _client_lists(ui, package, number, tab, state, shot):
+    ui["_tap_tab"](package, {"Заказы"}, None, "Client orders")
+    _press(ui, package, tab, f"{state} orders tab")
+    time.sleep(4)
+    find_scrolling(ui, package, number, f"the order among {state} ones")
+    shot(state)
+    print(f"DEV chain: order {number} is {state} in Client", flush=True)
+
+
 def client_result(ui, package, number, shot):
     """The finished order is listed among the client's completed orders."""
-    ui["_tap_tab"](package, {"Заказы"}, None, "Client orders")
-    _press(ui, package, CLIENT_DONE_TAB, "completed orders tab")
-    time.sleep(4)
-    find_scrolling(ui, package, number, "the order among completed ones")
-    shot("completed")
-    print(f"DEV chain: order {number} is completed in Client", flush=True)
+    _client_lists(ui, package, number, CLIENT_DONE_TAB, "completed", shot)
+
+
+def client_cancelled(ui, package, number, shot):
+    """The order the company cancelled is listed among the client's cancelled orders."""
+    _client_lists(ui, package, number, CLIENT_CANCELLED_TAB, "cancelled", shot)
+
+
+# Chain step name -> (the app it drives, what it does).
+STEPS = {
+    "business-dispatch": ("business", business_dispatch),
+    "business-cancel": ("business", business_cancel),
+    "client-result": ("client", client_result),
+    "client-cancelled": ("client", client_cancelled),
+}
