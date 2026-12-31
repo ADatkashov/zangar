@@ -38,8 +38,8 @@ Not ported yet (RU frames BZ-V3): 031, 035-039, 050-058, 200-205 (orders); 040-0
 
 DEV gaps passed on by ZANGAR-HOME-SERVICES (2026-12-31), open: partner invitations and member roles (a company cannot
 add staff); service KK/EN content, image and specialist links; partner verifications; support chat is not connected;
-events `reschedule_requested` and `problem_reported` show a generic label. A message for 409 `estimate_required` waits
-for the owner's decision on that guard (commit `4d3323ea`, reverted).
+events `reschedule_requested` and `problem_reported` show a generic label. Completion answering
+409 `estimate_required` says that the customer must approve the estimate first (owner's decision, 2026-12-31).
 
 Requested by ZANGAR-BEAUTY (after #1183 is on DEV): final price for `priceType=from`, specialists of a service, feed
 texts for price_accept/price_decline, check that the membership probe does not read 403 feature_disabled as "not a
