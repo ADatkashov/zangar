@@ -110,10 +110,10 @@ public class ControlCatalogMediaService {
     @Transactional
     public void restrict(Jwt actor, UUID id, CatalogFlags.Restriction command) {
         boolean restricted = command.restricted();
-        if (restricted && (command.reason() == null || command.reason().isBlank())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "reason_required", "A restriction needs a reason");
-        }
-        var terms = restricted ? new RestrictionDtos.Terms(command.reason(), command.partyNote(), command.expiresAt()) : null;
+        // Installed Control builds send no reason: the API accepts that and records that none was given.
+        boolean unexplained = command.reason() == null || command.reason().isBlank();
+        var terms = restricted ? new RestrictionDtos.Terms(unexplained ? RestrictionLedger.NOT_GIVEN : command.reason(),
+                command.partyNote(), command.expiresAt()) : null;
         ledger.lock(SubjectType.SPECIALIST, id.toString());
         boolean overdue = ledger.overdue(SubjectType.SPECIALIST, id.toString());
         boolean current = repo.restricted(id)

@@ -1020,7 +1020,7 @@ paths:
     put:
       operationId: setSpecialistRestriction
       summary: Temporarily restrict or unrestrict a specialist account (Control only; ref 8, ADR-011 — support stays available while restricted)
-      description: A reason is mandatory both ways. The optional expiry (future) ends the restriction automatically; partyNote is the only explanation the specialist can read. Repeating the current state changes nothing.
+      description: Control requires a reason both ways; the API accepts a request without one (older builds) and records not_given. The optional expiry (future) ends the restriction automatically; partyNote is the only explanation the specialist can read. Repeating the current state changes nothing.
       parameters: [{$ref: '#/components/parameters/Id'}]
       requestBody:
         required: true
@@ -1028,7 +1028,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [restricted, reason]
+              required: [restricted]
               properties:
                 restricted: {type: boolean}
                 reason: {type: string, maxLength: 500}

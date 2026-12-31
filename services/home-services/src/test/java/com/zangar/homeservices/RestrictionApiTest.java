@@ -139,14 +139,18 @@ class RestrictionApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.total").value(1));
     }
 
-    @Test void specialistRestrictionNeedsAReasonAndAnExpiryLiftsTheFlag() throws Exception {
+    @Test void specialistRestrictionRecordsItsReasonAndAnExpiryLiftsTheFlag() throws Exception {
         var job = new JobFlow(mvc).jobAtArrived(33);
         UUID specialist = jdbc.sql("SELECT specialist_id FROM booking_request WHERE consumer_subject = :s")
                 .param("s", job.client()).query(UUID.class).single();
         String pro = jdbc.sql("SELECT subject FROM specialist WHERE id = :i").param("i", specialist).query(String.class).single();
         String catalog = operator("catalog");
         String flag = "/api/v1/control/specialists/" + specialist + "/restriction";
-        send(put(flag), as(catalog), "{\"restricted\":true}").andExpect(status().isBadRequest());
+        // Installed Control builds send no reason: accepted and recorded as not given.
+        send(put(flag), as(catalog), "{\"restricted\":true}").andExpect(status().isNoContent());
+        mvc.perform(get(LIST).param("subjectId", specialist.toString()).param("state", "active").with(as(catalog)))
+                .andExpect(jsonPath("$.items[0].reason").value("not_given"));
+        send(put(flag), as(catalog), "{\"restricted\":false}").andExpect(status().isNoContent());
         send(put(flag), as(catalog), "{\"restricted\":true,\"reason\":\"check documents\",\"expiresAt\":\"" + later(2) + "\"}")
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/pro/jobs").with(BookingApiTest.as(pro, "pro")))
@@ -162,7 +166,7 @@ class RestrictionApiTest extends IntegrationBase {
         send(put(flag), as(catalog), "{\"restricted\":true,\"reason\":\"second\"}").andExpect(status().isNoContent());
         send(put(flag), as(catalog), "{\"restricted\":false,\"reason\":\"resolved\"}").andExpect(status().isNoContent());
         mvc.perform(get(LIST).param("subjectId", specialist.toString()).param("state", "ended").with(as(catalog)))
-                .andExpect(jsonPath("$.total").value(2)).andExpect(jsonPath("$.items[0].liftReason").value("resolved"));
+                .andExpect(jsonPath("$.total").value(3)).andExpect(jsonPath("$.items[0].liftReason").value("resolved"));
     }
 
     private long active(String subjectId) {
