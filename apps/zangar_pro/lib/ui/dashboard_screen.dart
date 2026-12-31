@@ -32,8 +32,12 @@ class DashboardScreen extends StatefulWidget {
     this.autoRefreshInterval,
     this.onRestrictedChanged,
     this.onFullScreenChanged,
+    this.onSignOut,
   });
   final JobsApi api;
+
+  /// The way out of an account state; null in test hosts.
+  final VoidCallback? onSignOut;
 
   /// Reports the ref-8 restricted state so the shell can replace the tab chrome with the
   /// full-screen restricted state; null in test hosts (the dashboard renders it inline).
@@ -307,16 +311,18 @@ class _DashboardScreenState extends State<DashboardScreen>
         return DashboardOfflineState(onRetry: _load);
       }
       if (e is JobsApiException && e.deactivated) {
-        return DashboardDeactivatedState(api: widget.api);
+        return DashboardDeactivatedState(api: widget.api, onSignOut: widget.onSignOut);
       }
       if (e is JobsApiException && e.notLinked) {
         return DashboardWaitingState(
           api: widget.api,
           onAcceptInvite: _acceptInvite,
+          onCheckAgain: _load,
+          onSignOut: widget.onSignOut,
         );
       }
       if (e is JobsApiException && e.restricted) {
-        return RestrictedState(api: widget.api, onRetry: _load);
+        return RestrictedState(api: widget.api, onRetry: _load, onSignOut: widget.onSignOut);
       }
       return DashboardErrorState(error: e, onRetry: _load);
     }

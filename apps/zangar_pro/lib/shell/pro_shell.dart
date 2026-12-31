@@ -105,6 +105,7 @@ class _ProShellState extends State<ProShell> {
         key: _dashEpoch == 0 ? const Key('tab-body-home') : Key('tab-body-home-$_dashEpoch'),
         api: widget.api,
         openJobs: () => _select(1),
+        onSignOut: widget.onSignOut,
         autoRefreshInterval: widget.autoRefreshInterval,
         onFullScreenChanged: (value) {
           if (mounted && _accountPage != value) setState(() => _accountPage = value);
@@ -153,6 +154,7 @@ class _ProShellState extends State<ProShell> {
           bottomNavigationBar: const _DomainFooter(),
           body: RestrictedState(
             api: widget.api,
+            onSignOut: widget.onSignOut,
             onRetry: () => setState(() {
               _restricted = false;
               _dashEpoch++;
