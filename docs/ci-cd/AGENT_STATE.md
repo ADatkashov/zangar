@@ -11,12 +11,14 @@ to their own agents.
 **On resume:** read `AGENTS.md`, this file and the "CI/CD platform" entry of `NEXT_TASK.md`, then check `main`, open
 pull requests and CI; the state written here can be out of date.
 
-## State on 2026-12-30
-- Merged: #1039, #1055, #1071, #1083, #1086, #1087, #1090, #1096, #1098, #1099, and Dependabot #1041, #1043, #1044,
-  #1045, #1049.
-- Open, Dependabot: #1048 (iOS jobs got no runner); #1040, #1042, #1051, #1052, #1053 are superseded by #1099 and
-  were still open.
+## State on 2026-12-31
+- Merged: #1039, #1055, #1071, #1083, #1086, #1087, #1090, #1096, #1098, #1099, #1105, and Dependabot #1041, #1043,
+  #1044, #1045, #1049. Dependabot #1040, #1042, #1051, #1052, #1053 were closed as superseded by #1099.
+- Open, Dependabot: #1048 (`test` in `zangar_identity`); it predates two required package workflows, so it needs the
+  owner's `@dependabot rebase`.
+- `platform-core` is still on `springdoc` 3.3.0; #1102 (database) carries 3.3.1.
 - Owner step: import `.github/rulesets/main.json` ([branch protection](BRANCH_PROTECTION.md)).
-- Not done: publish jobs can still fail on Maven Central 429 ([dependency cache](DEPENDENCY_CACHE.md)); the cause of
-  the Control emulator crash with Impeller is unknown ([Android](ANDROID_RELIABILITY.md)); a week of metrics for the
-  comparison with the baseline.
+- Not done: publish jobs can still fail on Maven Central 429 ([dependency cache](DEPENDENCY_CACHE.md)); macOS runners
+  are sometimes never assigned to the iOS builds on `main`, also after the recovery re-run; the cause of the Control
+  emulator crash with Impeller is unknown ([Android](ANDROID_RELIABILITY.md)); a week of metrics for the comparison
+  with the baseline.
