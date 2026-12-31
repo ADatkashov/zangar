@@ -194,7 +194,7 @@ APPS = {
     "apps/zangar_client/lib/checkout/checkout_controller.dart": [
         F(BOOKING, "CreateBooking.note"), J("booking/application/client/CheckoutService.java", r"MAX_PROBLEM_PHOTOS = (\d+)")],
     "apps/zangar_client/lib/checkout/address_screen.dart": [F(BOOKING, "CreateBooking.addressComment")],
-    "apps/zangar_client/lib/checkout/checkout_widgets.dart": [F(BOOKING, "CreateBooking.apartment")],
+    "apps/zangar_client/lib/checkout/checkout_fields.dart": [F(BOOKING, "CreateBooking.apartment")],
     "apps/zangar_client/lib/checkout/photo_io.dart": [photo_bytes],
     "apps/zangar_client/lib/marketing/referral_screen.dart": [F("marketing/api/client/ClientReferralController.java", "AttachBody.code")],
     "apps/zangar_client/lib/disputes/thread_controller.dart": [thread_photos, thread_body],
