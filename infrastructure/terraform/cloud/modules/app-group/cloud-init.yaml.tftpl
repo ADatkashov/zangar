@@ -8,7 +8,7 @@ users:
       - ${ssh_public_key}
 ssh_pwauth: false
 package_update: true
-packages: [docker.io, docker-compose-v2, curl, jq, unattended-upgrades]
+packages: [docker.io, docker-compose-v2, curl, jq, unattended-upgrades, prometheus-node-exporter]
 write_files:
 %{ for name, content in files ~}
   - path: /opt/zangar/${name}
@@ -31,4 +31,4 @@ write_files:
       WantedBy=docker.service
 runcmd:
   - systemctl enable --now docker zangar-metadata-guard
-  - /opt/zangar/boot.sh%{ for service in services }%{ if contains(keys(secrets), service) } ${service}=${secrets[service]}%{ endif }%{ endfor }
+  - /opt/zangar/boot.sh%{ for service in services }%{ if contains(keys(secrets), service) } ${service}=${secrets[service]}%{ endif }%{ endfor } tls=${tls}

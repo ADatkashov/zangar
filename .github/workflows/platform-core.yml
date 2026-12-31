@@ -2,9 +2,9 @@ name: Platform Core
 on:
   push:
     branches: [main]
-    paths: ['services/platform-core/**', '!services/platform-core/**/*.md', 'platform/global-data/**', 'services/feature-flags/src/main/resources/**', 'platform/db-routing/src/main/resources/**', 'infrastructure/scripts/beauty-bootstrap-role.sql', '.dockerignore', '.github/workflows/platform-core.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/platform-core/**', '!services/platform-core/**/*.md', 'platform/global-data/**', 'services/feature-flags/src/main/resources/**', 'services/home-services/src/main/resources/db/migration/**', 'services/beauty/src/main/resources/db/migration/**', 'platform/db-routing/src/main/resources/**', 'infrastructure/scripts/beauty-bootstrap-role.sql', '.dockerignore', '.github/workflows/platform-core.yml', 'scripts/ci/retry_infra.py']
   pull_request:
-    paths: ['services/platform-core/**', '!services/platform-core/**/*.md', 'platform/global-data/**', 'services/feature-flags/src/main/resources/**', 'platform/db-routing/src/main/resources/**', 'infrastructure/scripts/beauty-bootstrap-role.sql', '.dockerignore', '.github/workflows/platform-core.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/platform-core/**', '!services/platform-core/**/*.md', 'platform/global-data/**', 'services/feature-flags/src/main/resources/**', 'services/home-services/src/main/resources/db/migration/**', 'services/beauty/src/main/resources/db/migration/**', 'platform/db-routing/src/main/resources/**', 'infrastructure/scripts/beauty-bootstrap-role.sql', '.dockerignore', '.github/workflows/platform-core.yml', 'scripts/ci/retry_infra.py']
   workflow_dispatch:
 permissions:
   contents: read

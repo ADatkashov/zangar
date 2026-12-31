@@ -50,8 +50,24 @@ public class OfferCatalogRepository {
                 rs.getInt("visit_fee"), rs.getString("moderation_state"), List.of());
     }
 
+    /** The city and the category of the service are switched on (the same rule as ordering). */
+    private static final String ORDERABLE = """
+            EXISTS (SELECT 1 FROM city ci WHERE ci.slug = service_offer.city AND ci.active)
+              AND (service_offer.category_id IS NULL OR EXISTS (SELECT 1 FROM service_category sc
+                    WHERE sc.id = service_offer.category_id AND sc.active AND (sc.cities IS NULL OR service_offer.city = ANY(sc.cities))))""";
+
+    /** Rating and review count come from published reviews of completed orders, never from what a partner typed. */
+    private static final String PUBLISHED_RATING = """
+            (SELECT round(avg(r.rating), 1) FROM booking_request b JOIN review r ON r.booking_id = b.id
+               AND r.consumer_subject = b.consumer_subject AND r.published
+             WHERE b.offer_id = service_offer.id AND b.status = 'completed') AS rating,
+            (SELECT count(*)::int FROM booking_request b JOIN review r ON r.booking_id = b.id
+               AND r.consumer_subject = b.consumer_subject AND r.published
+             WHERE b.offer_id = service_offer.id AND b.status = 'completed') AS reviews,
+            """;
+
     private static final String OFFER_COLUMNS = "id, title, summary, price_from, currency, city, master_name, master_photo_url, "
-            + "rating, reviews, included, work_start, work_end, slot_minutes, active, category_id, archived_at, service_type, visit_fee, moderation_state, "
+            + PUBLISHED_RATING + "included, work_start, work_end, slot_minutes, active, category_id, archived_at, service_type, visit_fee, moderation_state, "
             + "coalesce((SELECT i.image_key FROM service_offer_image i WHERE i.offer_id = service_offer.id AND i.available ORDER BY i.sort_order, i.id LIMIT 1), image_key) AS cover_key";
 
     /** What a customer pays: the price after a running special offer. The partner's own views keep the base price. */
@@ -62,11 +78,11 @@ public class OfferCatalogRepository {
         jdbc.sql("""
                 INSERT INTO service_offer(id, partner_id, city, title, summary, price_from, master_name, master_photo_url,
                   rating, reviews, included, work_start, work_end, slot_minutes, category_id, service_type, visit_fee, moderation_state)
-                VALUES (:id, :partner, :city, :title, :summary, :price, :master, :photo, :rating, :reviews, :included,
+                VALUES (:id, :partner, :city, :title, :summary, :price, :master, :photo, NULL, 0, :included,
                   :ws, :we, :slot, :cat, :type, :fee, :mod)""")
                 .param("id", id).param("partner", partnerId).param("city", o.city()).param("title", o.title())
                 .param("summary", o.summary()).param("price", o.priceFrom()).param("master", o.masterName())
-                .param("photo", o.masterPhotoUrl()).param("rating", o.rating()).param("reviews", o.reviews() == null ? 0 : o.reviews())
+                .param("photo", o.masterPhotoUrl())
                 .param("included", o.included() == null ? "" : String.join("\n", o.included()))
                 .param("ws", hours.start())
                 .param("we", hours.end())
@@ -111,13 +127,13 @@ public class OfferCatalogRepository {
     }
 
     public List<ServiceView> activeOffers(String city, UUID category) {
-        return jdbc.sql("SELECT " + CUSTOMER_COLUMNS + " FROM service_offer WHERE active AND moderation_state = 'approved' AND city = :c AND (CAST(:cat AS uuid) IS NULL OR category_id = :cat) ORDER BY created_at, id LIMIT 100")
+        return jdbc.sql("SELECT " + CUSTOMER_COLUMNS + " FROM service_offer WHERE active AND moderation_state = 'approved' AND " + ORDERABLE + " AND city = :c AND (CAST(:cat AS uuid) IS NULL OR category_id = :cat) ORDER BY created_at, id LIMIT 100")
                 .withQueryTimeout(3) // Bound the shared query as well as the callers waiting on it.
                 .param("c", city).param("cat", category).query(this::offerRow).list();
     }
 
     public Optional<ServiceView> activeOffer(UUID id) {
-        return jdbc.sql("SELECT " + CUSTOMER_COLUMNS + " FROM service_offer WHERE active AND moderation_state = 'approved' AND id = :id").param("id", id)
+        return jdbc.sql("SELECT " + CUSTOMER_COLUMNS + " FROM service_offer WHERE active AND moderation_state = 'approved' AND " + ORDERABLE + " AND id = :id").param("id", id)
                 .query(this::offerRow).optional();
     }
 

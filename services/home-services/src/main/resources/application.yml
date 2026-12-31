@@ -45,6 +45,15 @@ zangar:
     primary-shard: ${ZANGAR_ROUTING_PRIMARY_SHARD:}
     # How often the shard that registered peers sends them its changes of company data.
     replication: ${ZANGAR_ROUTING_REPLICATION:PT2S}
+  global:
+    # Global data channel (ADR-025): security events are also queued for the central audit of platform-core and sent
+    # there. OFF by default: nothing is queued or sent. ON needs the platform URL and this service's own Identity client.
+    enabled: ${ZANGAR_GLOBAL_ENABLED:false}
+    url: ${ZANGAR_PLATFORM_CORE_URL:}
+    token-url: ${ZANGAR_GLOBAL_TOKEN_URL:}
+    client-id: ${ZANGAR_GLOBAL_CLIENT_ID:}
+    client-secret: ${ZANGAR_GLOBAL_CLIENT_SECRET:}
+    relay-interval: ${ZANGAR_GLOBAL_RELAY_INTERVAL:PT5S}
   feature-flags:
     # ADR-023: base URL of the feature-flags service for the direction switch `home_services.enabled`.
     # Unset or unreachable before the first answer: the direction stays open.

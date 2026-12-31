@@ -1,6 +1,6 @@
 # Quality platform
 
-The first layer of ZANGAR quality engineering. Gaps and their priority: [QUALITY_AUDIT.md](QUALITY_AUDIT.md).
+The first layer of ZANGAR quality engineering. Report: [FINAL_REPORT.md](FINAL_REPORT.md). Gaps and their priority: [QUALITY_AUDIT.md](QUALITY_AUDIT.md).
 
 ## Layers that exist
 

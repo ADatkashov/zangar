@@ -37,7 +37,8 @@ public class BookingRepository {
     public Optional<Offer> offerForBooking(UUID id) {
         return jdbc.sql("SELECT id, partner_id, title, slot_minutes, work_start, work_end, city, price_type, "
                         + "offer_price(id, price_type, price_from) AS price_from, currency, image_key "
-                        + "FROM service_offer WHERE active AND moderation_state = 'approved' AND id = :id")
+                        + "FROM service_offer WHERE active AND moderation_state = 'approved' AND id = :id"
+                        + " AND " + OfferAvailability.SQL)
                 .param("id", id).query(BookingRepository::bookingOfferRow).optional();
     }
 
@@ -61,6 +62,16 @@ public class BookingRepository {
     public Optional<CityBox> cityBox(String slug) {
         return jdbc.sql("SELECT south, west, north, east FROM city WHERE slug = :s AND south IS NOT NULL").param("s", slug)
                 .query((rs, n) -> new CityBox(rs.getDouble("south"), rs.getDouble("west"), rs.getDouble("north"), rs.getDouble("east"))).optional();
+    }
+
+    public Optional<UUID> assignedSpecialist(UUID bookingId) {
+        return jdbc.sql("SELECT specialist_id FROM booking_request WHERE id = :id AND specialist_id IS NOT NULL")
+                .param("id", bookingId).query(UUID.class).optional();
+    }
+
+    public boolean startsAt(UUID bookingId, Instant slot) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM booking_request WHERE id = :id AND slot_start = :s)")
+                .param("id", bookingId).param("s", slot.atOffset(java.time.ZoneOffset.UTC)).query(Boolean.class).single();
     }
 
     public Set<Instant> liveSlots(UUID offerId, Instant from, Instant to) {
@@ -201,7 +212,11 @@ public class BookingRepository {
 
     public boolean reschedule(BookingScope scope, UUID id, Collection<String> from, String to, Instant slot) {
         return jdbc.sql("""
-                UPDATE booking_request SET slot_start = :slot, status = :to, version = version + 1, updated_at = current_timestamp
+                UPDATE booking_request SET slot_start = :slot, status = :to, version = version + 1, updated_at = current_timestamp,
+                    -- a pending request keeps its full window after a move and is still declined at the visit time at the latest
+                    decision_deadline_at = CASE WHEN status = 'pending' AND decision_deadline_at IS NOT NULL THEN LEAST(:slot, GREATEST(
+                        decision_deadline_at, created_at + make_interval(mins =>
+                            (SELECT decision_window_minutes FROM control_order_policy WHERE id = 1)))) ELSE decision_deadline_at END
                 WHERE id = :id AND status IN (:from)""" + SCOPE_SQL)
                 .param("slot", slot.atOffset(java.time.ZoneOffset.UTC)).param("to", to).param("id", id).param("from", from)
                 .param("sp", scope.partnerId()).param("sc", scope.consumer()).param("ss", scope.specialistId()).update() == 1;

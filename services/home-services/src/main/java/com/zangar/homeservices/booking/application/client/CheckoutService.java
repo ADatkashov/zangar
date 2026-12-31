@@ -76,6 +76,7 @@ public class CheckoutService {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
             checkout.markProblemPhotoUploaded(id, key);
+            if (checkout.problemPhoto(id).isEmpty()) uploads.forget(key); // removed meanwhile
         }
         return OrderProblemPhotos.view(checkout.problemPhoto(id).orElseThrow(OrderProblemPhotos::photoNotFound));
     }

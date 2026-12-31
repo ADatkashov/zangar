@@ -8405,8 +8405,8 @@ components:
         priceFrom: {type: integer, minimum: 0}
         masterName: {type: string}
         masterPhotoUrl: {type: [string, 'null'], pattern: '^https://'}
-        rating: {type: [number, 'null'], minimum: 0, maximum: 5}
-        reviews: {type: [integer, 'null'], minimum: 0}
+        rating: {type: [number, 'null'], minimum: 0, maximum: 5, description: "Ignored: ratings come only from published reviews of completed orders"}
+        reviews: {type: [integer, 'null'], minimum: 0, description: "Ignored, like rating"}
         included: {type: array, maxItems: 12, items: {type: string}}
         workStart: {type: string, example: '09:00'}
         workEnd: {type: string, example: '20:00'}

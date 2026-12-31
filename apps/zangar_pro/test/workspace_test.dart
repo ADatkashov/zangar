@@ -551,4 +551,18 @@ void main() {
     expect(api.calls, contains('support-create:order'));
     expect(find.text('Не открывается заказ'), findsOneWidget);
   });
+
+  testWidgets('support: sending again after a lost answer keeps the request id', (t) async {
+    final api = FakeApi([])..loseSupportAnswer = true;
+    await pumpScreen(t, api, SupportScreen(api: api));
+    await t.tap(find.byKey(const Key('support-new')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('support-message')), 'Не открывается заказ');
+    await t.tap(find.byKey(const Key('support-send')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('support-send')));
+    await t.pumpAndSettle();
+    expect(api.supportIds, hasLength(2));
+    expect(api.supportIds.toSet(), hasLength(1));
+  });
 }

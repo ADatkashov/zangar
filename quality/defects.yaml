@@ -39,9 +39,9 @@ defects:
   steps: Client with 9 live bookings sends 5 parallel bookings to 5 other salons.
   expected: One 201, four 409 booking_limit_reached
   actual: 3 to 5 succeeded (12 to 14 live bookings); the salon lock does not span salons.
-  test: BookingConcurrencyApiTest
+  test: BookingConcurrencyApiTest.parallelBookingsAtDifferentSalonsCannotPassTheClientLimit
   owner: quality
-  status: FIXED
+  status: VERIFIED
 - id: QA-0003
   severity: P3
   application: client
@@ -52,9 +52,9 @@ defects:
   steps: Salon confirms while the client cancels the same pending visit.
   expected: History records confirmed>cancelled
   actual: History recorded pending>cancelled; the cancel window also used the stale status.
-  test: BookingConcurrencyApiTest
+  test: BookingConcurrencyApiTest.cancelRecordsTheStatusItReallyReplaced, cancelWindowAppliesToTheStatusAtTheTimeOfCancelling
   owner: quality
-  status: FIXED
+  status: VERIFIED
 - id: QA-0004
   severity: P3
   application: client
@@ -106,9 +106,9 @@ defects:
   steps: python scripts/api_contract.py --base 1cf3d8f5 --head 1cf3d8f5
   expected: Contract has no structural errors
   actual: Duplicate EstimateLine schema, undeclared path parameters, duplicate operationIds.
-  test: tests/test_api_contract.py
+  test: scripts/api_contract.py (api-contract.yml)
   owner: quality
-  status: FIXED
+  status: VERIFIED
 - id: QA-0008
   severity: P2
   application: business
@@ -119,9 +119,9 @@ defects:
   steps: Client reports a direct payment while the business confirms the same order.
   expected: Both succeed
   actual: 'Deadlock: confirm answered 500 and the payment stayed processing.'
-  test: DirectPaymentConcurrencyTest
+  test: DirectPaymentConcurrencyTest.confirmationQueuedBehindAClientClaimDoesNotDeadlock
   owner: quality
-  status: FIXED
+  status: VERIFIED
 - id: QA-0009
   severity: P3
   application: client
@@ -132,9 +132,9 @@ defects:
   steps: Client cancels a created payment while the business confirms.
   expected: The cancelled attempt is not revived
   actual: The cancelled intent ended succeeded.
-  test: DirectPaymentConcurrencyTest
+  test: DirectPaymentConcurrencyTest.confirmationQueuedBehindAPaymentCancelDoesNotReviveTheCancelledAttempt
   owner: quality
-  status: FIXED
+  status: VERIFIED
 - id: QA-0010
   severity: P3
   application: control
@@ -145,9 +145,9 @@ defects:
   steps: Two parallel Control refunds with one Idempotency-Key.
   expected: One audit row
   actual: Two audit rows; money moved once.
-  test: DirectPaymentConcurrencyTest
+  test: DirectPaymentConcurrencyTest.parallelRetriesOfOneControlRefundRequestOneReturn
   owner: quality
-  status: FIXED
+  status: VERIFIED
 - id: QA-0011
   severity: P3
   application: client
@@ -158,9 +158,9 @@ defects:
   steps: Business confirms while the client cancels a pending order.
   expected: History records confirmed>cancelled
   actual: History recorded pending>cancelled.
-  test: OrderLifecycleRaceTest
+  test: OrderLifecycleRaceTest.confirmQueuedBeforeCancelIsFollowedByTheCancel
   owner: quality
-  status: FIXED
+  status: VERIFIED
 - id: QA-0012
   severity: P3
   application: control
@@ -184,9 +184,9 @@ defects:
   steps: Business confirms a pending order while the client reschedules it.
   expected: The order stays confirmed with the new time
   actual: Both answered 200 and the order went back to pending.
-  test: OrderLifecycleRaceTest
+  test: OrderLifecycleRaceTest.rescheduleQueuedBehindAConfirmationKeepsTheOrderConfirmed
   owner: quality
-  status: FIXED
+  status: VERIFIED
 - id: QA-0014
   severity: P2
   application: control
@@ -201,7 +201,7 @@ defects:
     Release builds do not run the assertion.
   test: tests/test_flutter_set_state.py, apps/zangar_control/test/applications_screen_test.dart
   owner: quality
-  status: FIXED
+  status: VERIFIED
 - id: QA-0015
   severity: P3
   application: control
@@ -225,9 +225,9 @@ defects:
   steps: 'Cancel or pay an order while every pooled connection is in use (deterministic with a pool of one).'
   expected: 'The marketing event is written on the order transaction'
   actual: 'An after-commit transaction waited for a second connection, timed out and the event was dropped. Fixed for the analytics events; the payment hooks are QA-0024'
-  test: 'MarketingHookConnectionTest'
+  test: MarketingHookConnectionTest.theEventIsRecordedWhenTheRequestHoldsTheOnlyConnection
   owner: 'quality'
-  status: FIXED
+  status: VERIFIED
 - id: QA-0017
   severity: P1
   application: client
@@ -240,7 +240,7 @@ defects:
   actual: 'No timeout: the single-flight refresh held every later request of the app'
   test: 'packages/zangar_identity/test/token_timeout_test.dart'
   owner: 'quality'
-  status: FIXED
+  status: VERIFIED
 - id: QA-0018
   severity: P2
   application: backend
@@ -251,9 +251,9 @@ defects:
   steps: 'The identity JWKS endpoint accepts connections and does not answer (Home Services, Beauty, feature flags).'
   expected: 'Key fetch gives up'
   actual: 'The default client had no connect or read timeout'
-  test: 'JwkFetchTimeoutTest'
+  test: JwkFetchTimeoutTest (home-services, beauty, feature-flags)
   owner: 'quality'
-  status: FIXED
+  status: VERIFIED
 - id: QA-0019
   severity: P2
   application: backend
@@ -264,9 +264,9 @@ defects:
   steps: 'Close the client connection while a response is written (lab stage signed-catalog 5000).'
   expected: 'Not counted as a server error'
   actual: 'Logged as internal_error 500 (647 lines in one lab run)'
-  test: 'ClientGoneTest'
+  test: ClientGoneTest (home-services, beauty, feature-flags)
   owner: 'quality'
-  status: FIXED
+  status: VERIFIED
 - id: QA-0020
   severity: P2
   application: pro
@@ -277,9 +277,9 @@ defects:
   steps: 'Send a thread message or support request (Pro) or a dispute message (Control), lose the answer and send again.'
   expected: 'One message or ticket'
   actual: 'Each attempt got a new id, so the server stored a duplicate'
-  test: 'state_coverage_test.dart, disputes_api_test.dart'
+  test: state_coverage_test.dart, disputes_api_test.dart, workspace_test.dart (pro), ui_test.dart (control)
   owner: 'quality'
-  status: FIXED
+  status: VERIFIED
 - id: QA-0021
   severity: P1
   application: backend
@@ -289,10 +289,10 @@ defects:
   commit: 1ae12bd
   steps: 'Confirm photo uploads while object storage is slow.'
   expected: 'No pooled connection is held during a storage call'
-  actual: 'confirmUpload (HEAD and ranged GET) runs inside @Transactional in checkout, review, support, job, avatar, dispute and catalog services; some identity admin calls too. Found by code reading, not reproduced'
-  test: ''
+  actual: 'confirmUpload (HEAD and ranged GET) runs inside @Transactional in checkout, review, support, job, avatar, dispute and catalog services; some identity admin calls too. Found by code reading, not reproduced. Photo confirmations fixed; identity admin calls inside transactions not yet reviewed'
+  test: SealedUploadApiTest (the fake storage refuses content access inside a transaction)
   owner: 'backend'
-  status: TRIAGED
+  status: IN_PROGRESS
 - id: QA-0022
   severity: P2
   application: pro

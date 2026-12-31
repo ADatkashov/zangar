@@ -111,7 +111,7 @@ class BookingApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/services").param("city", city).with(as("c1", "consumer")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(id.toString())).andExpect(jsonPath("$[0].title").value("Электрик"))
-                .andExpect(jsonPath("$[0].master.name").value("Ерлан")).andExpect(jsonPath("$[0].master.rating").value(4.8))
+                .andExpect(jsonPath("$[0].master.name").value("Ерлан")).andExpect(jsonPath("$[0].master.rating").doesNotExist()) // a typed-in rating is ignored
                 .andExpect(jsonPath("$[0].included[1]").value("Выезд")).andExpect(jsonPath("$[0].hours.start").value("09:00"))
                 .andExpect(jsonPath("$[0].currency").value("KZT"));
         mvc.perform(get("/api/v1/services").param("city", "nowhere").with(as("c1", "consumer")))

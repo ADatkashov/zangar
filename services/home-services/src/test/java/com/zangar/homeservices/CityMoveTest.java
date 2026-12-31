@@ -219,10 +219,11 @@ class CityMoveTest {
         assertThat(first.queryForList("SELECT c.relname FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace "
                 + "AND c.relkind IN ('r', 'p') AND NOT c.relispartition AND c.relname NOT LIKE 'flyway%' "
                 + "EXCEPT SELECT table_name FROM city_move_catalog()", String.class)).isEmpty();
-        // The two security tables only note which city something concerned: Control's records, not city data.
+        // The two security tables only note which city something concerned: Control's records, not city data. The two
+        // outboxes carry the city of an event of this shard that is waiting to be sent.
         assertThat(first.queryForList("SELECT table_name FROM information_schema.columns WHERE "
                 + "table_schema = 'public' AND column_name = 'city_id' AND table_name NOT IN ('event_outbox', "
-                + "'route_fence', 'security_event', 'security_incident') AND table_name IN (SELECT table_name FROM city_move_catalog() "
+                + "'global_outbox', 'route_fence', 'security_event', 'security_incident') AND table_name IN (SELECT table_name FROM city_move_catalog() "
                 + "WHERE placement <> 'city')", String.class)).isEmpty();
     }
 

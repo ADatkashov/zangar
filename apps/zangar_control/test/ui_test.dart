@@ -22,6 +22,8 @@ class FakeApi implements DisputesApi {
   final calls = <String>[];
   var thread = <ThreadMessage>[];
   final sent = <String>[];
+  final sentIds = <String?>[];
+  bool loseSendAnswer = false;
 
   @override
   Future<List<Dispute>> list() async {
@@ -70,6 +72,11 @@ class FakeApi implements DisputesApi {
   @override
   Future<void> sendMessage(String disputeId, String body, {String? id}) async {
     sent.add(body);
+    sentIds.add(id);
+    if (loseSendAnswer) {
+      loseSendAnswer = false;
+      throw Exception('answer lost');
+    }
     thread = [
       ...thread,
       ThreadMessage(
@@ -216,4 +223,26 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
+  testWidgets('dispute chat: sending again after a lost answer keeps the message id', (t) async {
+    final api = FakeApi([dispute()])..loseSendAnswer = true;
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('dispute-d1')));
+    await t.pumpAndSettle();
+    final send = find.byKey(const Key('dispute-message-send'));
+    await t.ensureVisible(send);
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('dispute-message-input')), 'Пришлите фото');
+    await t.tap(send);
+    await t.pumpAndSettle();
+    await t.pump(const Duration(seconds: 5)); // the failure snackbar covers the button until it leaves
+    await t.pumpAndSettle();
+    await t.ensureVisible(send);
+    await t.pumpAndSettle();
+    await t.tap(send);
+    await t.pumpAndSettle();
+    expect(api.sentIds, hasLength(2));
+    expect(api.sentIds.first, isNotNull);
+    expect(api.sentIds.toSet(), hasLength(1));
+  });
 }
