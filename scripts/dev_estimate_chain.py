@@ -103,7 +103,11 @@ def client_approve(ui, package, number, shot):
     ui["_tap_tab"](package, {"Заказы"}, None, "Client orders")
     time.sleep(6)
     ui["tap_at"](chain.find_scrolling(ui, package, number, "the order in Client"), 0.5, 0.2)
-    _tap_scrolled(ui, package, REVIEW_ESTIMATE, "the estimate of the order")
+    review = _find(ui, package, REVIEW_ESTIMATE, "the estimate of the order")
+    if review is None:
+        raise RuntimeError("Timed out waiting for the estimate of the order")
+    ui["tap_at"](review, 0.15, 0.5)  # the button fills only the left of the card its node spans
+    time.sleep(2)
     shot("1-estimate")
     _tap_scrolled(ui, package, APPROVE, "approve the estimate")
     ui["wait_for"](package, lambda tree: ui["containing"](tree, APPROVED), "the approved estimate", 90)
