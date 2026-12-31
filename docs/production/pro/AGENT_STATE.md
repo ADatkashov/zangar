@@ -46,7 +46,6 @@ Pro app:
 - Cold-start push waits for device registration (`packages/zangar_push`, shared by all apps).
 - A tap on a local notification after the app was killed loses its target (same package).
 - A second Home Services push is ignored while the feed is already open somewhere in the stack.
-- Client problem photos (`/pro/jobs/{id}/problem-photos`) are never shown to the specialist.
 - Work stages and master comment endpoints exist and are not used.
 - Deactivated or restricted Beauty specialist: the workspace probe still treats it as "unknown".
 - Beauty visit buttons re-enable before the reload; location "sent at" uses the device time zone.
@@ -68,8 +67,10 @@ Missing contracts (need an owner or another agent):
 
 ## Next actions
 
-1. Get PR #1106 green and reviewed; merge.
-2. Show client problem photos on the job (existing endpoint, shared design system).
+1. PR #1106 merged 2026-12-31 (`de512f2`).
+2. Client problem photos on the job (ref 21/24 screens): the customer's photos are listed and open full screen.
+   Evidence: `design/verification/pro/ref21-client-photos.png`, `ref24-client-photos.png`, `test/client_photos_test.dart`;
+   local run 429 passed, 64 skipped. No owner reference shows the block (recorded deviation). Not DEV or device verified.
 3. Specialist lifecycle integration test (accept to completion) against a fake API.
 4. Backend: personal hours in `/pro/schedule`, removal notification, call status limit.
 5. DEV verification of the Pro walker once new APKs exist.
