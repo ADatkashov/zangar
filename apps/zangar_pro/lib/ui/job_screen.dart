@@ -258,8 +258,10 @@ class _JobScreenState extends State<JobScreen> {
       return;
     }
     if (action == JobAction.complete) {
+      setState(() => _busy = true); // a second tap must not stack a second report
       await _loadEstimates(); // the report shows the server's estimate/photo truth
       if (!mounted) return;
+      setState(() => _busy = false);
       final result = await Navigator.of(context).push<Object>(
         MaterialPageRoute<Object>(
           builder: (_) => JobFinalReportScreen(api: widget.api, job: _job, estimates: _estimates, photos: _photos),

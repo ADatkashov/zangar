@@ -14,7 +14,9 @@ import 'today_widgets.dart';
 
 /// Photo counts of the job on screen; null means unknown.
 class TodayPhotos {
-  const TodayPhotos({this.client, this.before, this.after});
+  /// The job these counts were read for.
+  final String? jobId;
+  const TodayPhotos({this.jobId, this.client, this.before, this.after});
   final int? client;
   final int? before;
   final int? after;
@@ -113,7 +115,8 @@ class TodayView extends StatelessWidget {
     final s = Strings.of(context);
     final job = _current;
     final fresh = _fresh;
-    final later = [if (!me.available && job == null) ?focus.current, ...focus.later];
+    // Off the line nothing may vanish: an unanswered assignment stays in the list.
+    final later = [if (!me.available && job == null) ?focus.current, if (!me.available) ?focus.fresh, ...focus.later];
     return [
       availability,
       if (!me.available) ..._offLine(s),
@@ -220,7 +223,7 @@ class TodayView extends StatelessWidget {
 
   Widget _quickActions(BuildContext context, Job job) {
     final s = Strings.of(context);
-    final client = photos.client;
+    final client = photos.jobId == job.id ? photos.client : null;
     return Row(
       children: [
         if (hasDestination(job)) ...[
@@ -249,7 +252,7 @@ class TodayView extends StatelessWidget {
   /// Price (in work) and the specialist's photos (on site); both live on the job screen.
   List<Widget> _workRows(BuildContext context, Job job) {
     final s = Strings.of(context);
-    final before = photos.before;
+    final before = photos.jobId == job.id ? photos.before : null;
     return [
       if (job.status == JobStatus.inProgress)
         TodayRow(
@@ -279,7 +282,7 @@ class TodayView extends StatelessWidget {
     if (current != null) {
       final action = current.nextActions.first;
       return SlideAction(
-        key: ValueKey('today-slide-${action.name}'),
+        key: ValueKey('today-slide-${current.id}-${action.name}'),
         label: s[action.name],
         tapLabel: s['todaySlideAlternative'],
         cancelLabel: s['close'],

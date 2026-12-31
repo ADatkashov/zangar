@@ -43,6 +43,26 @@ void main() {
       expect(f.current, isNull);
       expect(f.later.single.id, 'later');
     });
+
+    test('an assignment for a later day does not hide the job of today', () {
+      final f = focus([
+        job(JobStatus.accepted, id: 'old', slot: _today(10).subtract(const Duration(days: 1))),
+        job(JobStatus.accepted, id: 'today', slot: _today(10)),
+        job(JobStatus.assigned, id: 'week', slot: _today(10).add(const Duration(days: 7))),
+      ]);
+      expect(f.current?.id, 'today');
+      expect(f.fresh, isNull);
+      expect(f.later.first.id, 'week');
+    });
+  });
+
+  testWidgets('off the line a waiting assignment stays listed', (t) async {
+    final api = FakeApi([job(JobStatus.assigned, id: 'n', slot: _today(14))]);
+    await _show(t, api);
+    await t.tap(find.byKey(const Key('availability-switch')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('today-accept')), findsNothing);
+    expect(find.byKey(const Key('next-job-card')), findsOneWidget);
   });
 
   testWidgets('sliding to the end sends the next step once', (t) async {

@@ -79,7 +79,7 @@ void main() {
     storage = MemoryPushStorage();
     opened = [];
     foreground = [];
-    s = PushService(app: PushApp.client, transport: t, api: apiFor(calls), storage: storage, locale: () => 'kk', onOpen: opened.add, onForeground: foreground.add);
+    s = PushService(app: PushApp.client, transport: t, api: apiFor(calls), storage: storage, locale: () => 'kk', onOpen: opened.add, onForeground: foreground.add, afterFrame: () async {});
   });
 
   test('registers the device after sign-in with the app, a stable installation id, locale and token', () async {
@@ -257,6 +257,30 @@ void main() {
     expect(opened.map((m) => m.eventId), ['cold']);
     gate.complete('tok');
     await signingIn;
+  });
+
+  test('a kept tap waits for the signed-in screens and is dropped by a sign-out in between', () async {
+    final frames = <Completer<void>>[];
+    final waiting = PushService(app: PushApp.client, transport: t, api: apiFor(calls), storage: storage, locale: () => 'kk', onOpen: opened.add, afterFrame: () {
+      final frame = Completer<void>();
+      frames.add(frame);
+      return frame.future;
+    });
+    t.launch = msg('cold');
+    await waiting.start();
+    await waiting.signedIn();
+    expect(opened, isEmpty);
+    frames.single.complete();
+    await pumpEventQueue();
+    expect(opened.map((m) => m.eventId), ['cold']);
+    await waiting.beforeSignOut();
+    t.op.add(msg('again'));
+    await pumpEventQueue();
+    await waiting.signedIn();
+    await waiting.beforeSignOut();
+    frames.last.complete();
+    await pumpEventQueue();
+    expect(opened.map((m) => m.eventId), ['cold']);
   });
 
   test('a local notification payload gives back its target, and nothing else does', () {

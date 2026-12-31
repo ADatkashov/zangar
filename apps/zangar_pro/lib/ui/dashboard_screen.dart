@@ -72,6 +72,10 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   /// One step request at a time.
   bool _stepping = false;
+  bool _calling = false;
+
+  /// Only the newest reload is applied: an older answer must not undo a step that was just made.
+  int _generation = 0;
   Timer? _autoTimer;
 
   void _reportRestricted(bool value) {
@@ -136,12 +140,13 @@ class _DashboardScreenState extends State<DashboardScreen>
         _error = null;
       });
     }
+    final generation = ++_generation;
     try {
       final me = await widget.api.me();
       final jobs = await widget.api.list();
       final income = await _readIncomeToday(jobs);
       final photos = await _readPhotos(jobs);
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       _incomeToday = income;
       _photos = photos;
       _reportRestricted(false);
@@ -154,7 +159,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         if (wasWaiting) _justLinked = true;
       });
     } catch (e) {
-      if (!mounted || silent) return;
+      if (!mounted || silent || generation != _generation) return;
       showRefreshFailed(context, e, _me);
       _reportRestricted(e is JobsApiException && e.restricted);
       _reportFullScreen(e is JobsApiException && (e.deactivated || e.notLinked));
@@ -193,19 +198,21 @@ class _DashboardScreenState extends State<DashboardScreen>
     final focus = TodayFocus.from(DashboardDay.from(jobs, now), now);
     final job = focus.current ?? focus.fresh;
     if (job == null) return const TodayPhotos();
+    final id = job.id;
     final client = await problemPhotosOf(widget.api)
         ?.problemPhotos(job.id)
         .then<int?>((ids) => ids.length, onError: (_) => null);
-    if (job.status.index < JobStatus.arrived.index) return TodayPhotos(client: client);
+    if (job.status.index < JobStatus.arrived.index) return TodayPhotos(jobId: id, client: client);
     try {
       final done = (await widget.api.photos(job.id)).where((p) => p.status == PhotoStatus.uploaded);
       return TodayPhotos(
+        jobId: id,
         client: client,
         before: done.where((p) => p.kind == PhotoKind.before).length,
         after: done.where((p) => p.kind == PhotoKind.after).length,
       );
     } on Object {
-      return TodayPhotos(client: client);
+      return TodayPhotos(jobId: id, client: client);
     }
   }
 
@@ -252,8 +259,12 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Future<void> _call(Job job) async {
+    if (_calling) return;
+    _calling = true;
     final session = await widget.api.requestCall(job.id).then<CallSession?>((v) => v, onError: (_) => null);
-    if (mounted) await showJobCallDialog(context, session);
+    _calling = false;
+    // Not over a screen the specialist has opened in the meantime.
+    if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) await showJobCallDialog(context, session);
   }
 
   void _chat(ChatServices chat, Job job) => Navigator.of(context).push(

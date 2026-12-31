@@ -88,20 +88,18 @@ class _SlideActionState extends State<SlideAction> {
                     child: Stack(
                       alignment: AlignmentDirectional.centerStart,
                       children: [
-                        Positioned.fill(
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: _thumb + 4),
-                              child: Text(
-                                widget.label,
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                  color: enabled ? z.onPrimary : z.muted,
-                                ),
+                        // Not positioned: large text makes the track taller instead of being cut off.
+                        SizedBox(
+                          width: double.infinity,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: _thumb + 4),
+                            child: Text(
+                              widget.label,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: enabled ? z.onPrimary : z.muted,
                               ),
                             ),
                           ),

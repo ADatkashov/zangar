@@ -71,13 +71,18 @@ class TodayFocus {
     for (final status in onTheWay) {
       current ??= day.next.where((j) => j.status == status).firstOrNull;
     }
-    final fresh = current == null ? day.fresh.firstOrNull : null;
-    // An accepted job of a later day is not «now»: it gets no action until its day.
+    var fresh = current == null ? day.fresh.firstOrNull : null;
+    // An accepted job of a later day is not «now»: it gets no action until its day. Today's goes before a leftover.
+    final today = DateTime(now.year, now.month, now.day);
     final endOfToday = DateTime(now.year, now.month, now.day + 1);
-    if (fresh == null) {
-      current ??= day.next.where((j) => j.status == JobStatus.accepted && j.slot.isBefore(endOfToday)).firstOrNull;
-    }
-    final later = day.next.where((j) => j.id != current?.id && j.id != fresh?.id).take(2).toList();
+    final due = day.next.where((j) => j.status == JobStatus.accepted && j.slot.isBefore(endOfToday));
+    final accepted = due.where((j) => !j.slot.isBefore(today)).firstOrNull ?? due.firstOrNull;
+    // An assignment for a later day does not hide the job of today: it waits first in «what follows».
+    final waiting = fresh != null && accepted != null && !fresh.slot.isBefore(endOfToday) ? fresh : null;
+    if (waiting != null) fresh = null;
+    if (fresh == null) current ??= accepted;
+    final rest = day.next.where((j) => j.id != current?.id && j.id != fresh?.id && j.id != waiting?.id);
+    final later = [?waiting, ...rest].take(2).toList();
     return TodayFocus._(current, fresh, later);
   }
 
