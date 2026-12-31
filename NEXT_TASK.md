@@ -16,6 +16,10 @@ the owner agrees to delete them; QA-0001 is VERIFIED on DEV (2026-12-30 19:13 UT
 service asleep Beauty answered `503 direction_unavailable`, the flag service took 100 s to wake, then Beauty answered
 200); a future move of Almaty is blocked by 40 companies with another profile city.
 
+Audit 2026-12-30 (`docs/beauty/CAPABILITY_MATRIX.md`, no P0 found by code reading): fixed the specialist decline that
+always answered 404, and uploaded Beauty photos are now recorded as a copy without location and device metadata (not on
+DEV yet). Next: specialist-to-service link (migration after #1094), final amount for "from" prices.
+
 ## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
 
 On main `a17856c` against DEV, `--verify-pro` (run 52809319682) and `--verify-business` (run 52809323244) pass. Passing
@@ -43,14 +47,11 @@ PROD. Stage 5 is not finished: decisions needed before a cutover are listed in `
 Local runs, no failures: db-routing 58, Home 718 (1 skipped), Beauty 203, feature-flags 36, python 456 (6 skipped),
 migrations check and architecture, layering, hardcode and complexity scripts. Next action: push, CI, review.
 
-## CI/CD platform (2026-12-30, lead CI/CD session)
+## CI/CD platform (2026-12-30, ZANGAR-CICD)
 
-Merged: #1039, #1055, #1071, #1083, #1086, #1087. `ci-metrics` runs; job logs are readable on runners again; DEV APKs
-carry a verified release manifest. Open items: compare metrics with the baseline after a week of runs; Dependabot PRs wait
-for the owner's `@dependabot rebase` (#1048 also needs its iOS builds, #1044 a review of the setup-python major);
-Maven Central 429 can still fail a `main` image build after six attempts, and recovery deliberately does not re-run push
-image builds (they publish): re-run the failed job by hand, or cache the dependency layer; the Control emulator is still
-smoke-tested with Impeller off (cause unknown, `docs/ci-cd/ANDROID_RELIABILITY.md`); branch protection is the owner's step.
+Agent state and open items: `docs/ci-cd/AGENT_STATE.md`. Merged: #1039, #1055, #1071, #1083, #1086, #1087, #1090,
+#1096, #1098, #1099; Dependabot #1041, #1043, #1044, #1045, #1049. #1048 needs its iOS
+builds. `main` is not protected until the owner imports `.github/rulesets/main.json`.
 
 ## Database platform: stage 8 metrics and alerts (2026-12-30, branch `db-metrics`, local, not pushed)
 

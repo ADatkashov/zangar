@@ -17,15 +17,20 @@ Verify the state below against `main`, open PRs and CI before relying on it.
 
 ## In progress
 
-- #1100: rollout addendum, app checks, QA-0001, this file.
+- Stage 2, critical blockers from the 2026-12-30 audit ([CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md),
+  [CROSS_APP_MATRIX.md](CROSS_APP_MATRIX.md), [API_COVERAGE.md](API_COVERAGE.md)). Fixed: specialist decline (B1),
+  photo metadata (B4). Not deployed to DEV yet.
 
 ## Next
 
-1. A synthetic salon on DEV (services, specialist, schedule) through the public API; DEV has no salon, so the partner
-   cabinet and booking are unverified signed in.
-2. Signed-in Beauty check of the four apps.
-3. Sealing of Beauty photos (location and device metadata), named as a Beauty task by ZANGAR-SECURITY (#1103).
-4. Refresh [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md), a snapshot of 2026-12-29.
+1. Specialist-to-service link (B2; needs a Beauty migration after V25 of #1094, number agreed with ZANGAR-DB).
+2. Final amount for "from" prices (B3).
+3. `business` role for a salon owner and account deletion reaching Beauty (B5, B6; with Identity).
+4. A synthetic salon on DEV through the public API, then a signed-in check of the four apps.
+5. Refresh [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md), a snapshot of 2026-12-29.
+
+For app owners: ZANGAR-BUSINESS — `HttpMembershipProbe` does not treat `403 feature_disabled` as non-member (inferred,
+not reproduced). Owner question: are branches/chains and iOS push part of the launch scope?
 
 ## Dependencies
 
