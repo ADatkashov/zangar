@@ -15,7 +15,11 @@ class AnalyticsSample {
     this.totals = const {},
     this.categoryNames = const {},
     this.cityNames = const {},
+    this.incomplete = false,
   });
+
+  /// A secondary dataset failed to load, so zeros and missing names may not be real.
+  final bool incomplete;
 
   final List<ControlOrder>? orders;
   final List<ControlPayment> payments;
@@ -45,11 +49,12 @@ class AnalyticsSample {
   int? get refundsTenge => ledgerIncomplete ? _listRefunded : totals['refundsTenge'];
   int? get retainedTenge => ledgerIncomplete ? _listCaptured - _listRefunded : totals['retainedTenge'];
 
-  static Future<List<T>> _optional<T>(Future<List<T>> Function()? fetch) async {
+  static Future<List<T>> _optional<T>(Future<List<T>> Function()? fetch, void Function() failed) async {
     if (fetch == null) return const [];
     try {
       return await fetch();
     } catch (_) {
+      failed();
       return const [];
     }
   }
@@ -61,7 +66,9 @@ class AnalyticsSample {
     PartnersApi? partners,
   }) async {
     final orders = await api.list();
-    final payments = await _optional<ControlPayment>(() => api.payments());
+    var incomplete = false;
+    void failed() => incomplete = true;
+    final payments = await _optional<ControlPayment>(() => api.payments(), failed);
     var categories = const <String, String>{};
     var cities = const <String, String>{};
     if (catalog != null) {
@@ -71,22 +78,27 @@ class AnalyticsSample {
         final list = await catalog.cities(lang);
         cities = {for (final c in list) c.slug: c.name};
       } catch (_) {
+        failed();
         categories = const {};
         cities = const {};
       }
     }
+    final totals = await readTotals(api);
+    final clients = await _optional<ClientRow>(catalog?.clients, failed);
+    final services = await _optional<CatalogService>(catalog?.services, failed);
+    final companies = await _optional<Partner>(partners?.partners, failed);
+    final specialists = await _optional<GlobalSpecialist>(partners?.controlSpecialists, failed);
     return AnalyticsSample(
       orders: orders,
       payments: payments,
       categoryNames: categories,
       cityNames: cities,
-      totals: await readTotals(api),
-      clients: await _optional<ClientRow>(catalog?.clients),
-      services: await _optional<CatalogService>(catalog?.services),
-      partners: await _optional<Partner>(partners?.partners),
-      specialists: await _optional<GlobalSpecialist>(
-        partners?.controlSpecialists,
-      ),
+      totals: totals,
+      clients: clients,
+      services: services,
+      partners: companies,
+      specialists: specialists,
+      incomplete: incomplete,
     );
   }
 }
