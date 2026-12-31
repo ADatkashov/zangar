@@ -3,6 +3,7 @@ import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/ref_colors.dart';
+import '../ui/route_guard.dart';
 import '../ui/strings.dart';
 import 'beauty_store.dart';
 import 'beauty_text.dart';
@@ -34,6 +35,9 @@ class _BeautyReviewScreenState extends State<BeautyReviewScreen> {
     final s = Strings.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
+    void close() => closeRoute(navigator, route);
+
     setState(() => _busy = true);
     final comment = _comment.text.trim();
     try {
@@ -46,9 +50,9 @@ class _BeautyReviewScreenState extends State<BeautyReviewScreen> {
         comment: comment.isEmpty ? null : comment,
       );
       messenger.showSnackBar(SnackBar(content: Text(s['beReviewModeration'])));
-      navigator.pop();
+      close();
     } on BeautyException catch (e) {
-      if (e.code == 'review_exists') return navigator.pop();
+      if (e.code == 'review_exists') return close();
       messenger.showSnackBar(SnackBar(content: Text(errorText(s, e))));
       if (mounted) setState(() => _busy = false);
     }
