@@ -7,6 +7,7 @@ import 'package:zangar_pro/ui/availability_screen.dart';
 import 'package:zangar_pro/ui/notifications_screen.dart';
 import 'package:zangar_pro/ui/job_map_screen.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
+import 'package:zangar_pro/ui/job_decline_screen.dart';
 
 import 'shot.dart';
 import 'fake_jobs.dart' as ui show FakeApi, job;
@@ -182,6 +183,27 @@ void registerShellCaptures() {
     await captureScreen(t, 'v31_job_accepted', screen(), logical: const Size(390, 844));
     await captureScreen(t, 'v31_job_accepted_dark', screen(), logical: const Size(390, 844), mode: ThemeMode.dark);
     await captureScreen(t, 'v31_job_accepted_320', screen(), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'));
+  });
+
+  testWidgets('capture assigned job and decline', skip: !shotsEnabled, (t) async {
+    final now = CityTime.now();
+    final assigned = ui.job(
+      JobStatus.assigned,
+      slot: DateTime(now.year, now.month, now.day, 14),
+      slotEnd: DateTime(now.year, now.month, now.day, 15),
+      orderNumber: 'Z-100042',
+      customerName: 'Алия Н.',
+      note: 'Течёт под раковиной, перекрыли воду. Нужно сегодня.',
+    );
+    final api = ui.FakeApi([assigned]);
+    for (final (name, screen) in [
+      ('v31_job_assigned', () => JobScreen(job: assigned, api: api) as Widget),
+      ('v31_job_decline', () => JobDeclineScreen(api: api, job: assigned) as Widget),
+    ]) {
+      await captureScreen(t, name, screen(), logical: const Size(390, 844));
+      await captureScreen(t, '${name}_dark', screen(), logical: const Size(390, 844), mode: ThemeMode.dark);
+      await captureScreen(t, '${name}_320', screen(), logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'));
+    }
   });
 
   testWidgets('capture tabs', skip: !shotsEnabled, (t) async {

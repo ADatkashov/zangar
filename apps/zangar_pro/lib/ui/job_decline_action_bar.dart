@@ -3,8 +3,8 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'strings.dart';
 
-/// Bottom bar of the decline screen (ref 23): the red confirm button (muted until a reason is chosen, because the reason is required by
-/// the backend contract) and the outlined cancel button.
+/// Foot of the decline screen: the quiet red confirm (off until a reason is chosen, which the contract requires)
+/// and the way back.
 class DeclineActionBar extends StatelessWidget {
   const DeclineActionBar({
     super.key,
@@ -21,7 +21,6 @@ class DeclineActionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
-    final t = Theme.of(context).textTheme;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
@@ -33,35 +32,19 @@ class DeclineActionBar extends StatelessWidget {
               key: const Key('decline-confirm'),
               onPressed: busy || !canConfirm ? null : onConfirm,
               style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(54),
-                backgroundColor: z.danger,
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: z.danger.withValues(alpha: 0.4),
-                disabledForegroundColor: Colors.white.withValues(alpha: 0.9),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                textStyle: t.labelLarge?.copyWith(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
+                minimumSize: const Size.fromHeight(56),
+                backgroundColor: z.danger.withValues(alpha: 0.12),
+                foregroundColor: z.danger,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
-              child: Text(busy ? '…' : s['declineConfirmButton']),
+              child: Text(busy ? '…' : s['declineConfirmButton'], textAlign: TextAlign.center),
             ),
-            const SizedBox(height: ZSpace.sm),
-            OutlinedButton(
+            const SizedBox(height: ZSpace.xs),
+            TextButton(
               key: const Key('decline-back'),
               onPressed: busy ? null : () => Navigator.pop(context),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(50),
-                backgroundColor: z.card,
-                foregroundColor: z.ink,
-                side: BorderSide(color: z.outline.withValues(alpha: 0.8)),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: Text(s['cancelAction']),
+              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              child: Text(s['declineBack']),
             ),
           ],
         ),

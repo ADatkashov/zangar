@@ -41,6 +41,25 @@ class JobSecondaryActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    // Before the answer the screen is quiet (V3.1): the two entries stay, as plain text.
+    if (status == JobStatus.assigned) {
+      return Wrap(
+        alignment: WrapAlignment.center,
+        spacing: ZSpace.sm,
+        children: [
+          TextButton(
+            key: const Key('job-reschedule-request'),
+            onPressed: busy ? null : onReschedule,
+            child: Text(s['jobReschedule']),
+          ),
+          TextButton(
+            key: const Key('job-problem-report'),
+            onPressed: busy ? null : onProblem,
+            child: Text(s['jobProblemShort']),
+          ),
+        ],
+      );
+    }
     return ZCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
