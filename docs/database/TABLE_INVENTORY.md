@@ -196,7 +196,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | review_photo | reviews | home_db | shard-local | review_photo.review_id -> review; NULL while uploading: city must be given at upload | none | 10 | review | add-city-key |
 | review_reply | reviews | home_db | shard-local | review_reply.review_id -> review.booking_id -> booking_request -> service_offer.city | none | 7 | review | add-city-key |
 | risk_rule | trust | platform_db | global | - | none | 8 | - | move-to-platform |
-| risk_signal | trust | platform_db | global | - | none | 9 | risk_rule | move-to-platform |
+| risk_signal | trust | platform_db | global | - | none | 10 | risk_rule | move-to-platform |
 | security_event | trust | platform_db | global | - | none | 14 | - | move-to-platform |
 | security_incident | trust | platform_db | global | - | none | 11 | - | move-to-platform |
 | security_incident_event | trust | platform_db | global | - | none | 8 | security_incident | move-to-platform |

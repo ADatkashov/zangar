@@ -33,6 +33,7 @@ public class DataExportService {
             "Sign-in data held by the identity service other than current sessions, for example the phone number",
             "Data of other ZANGAR services, for example beauty appointments",
             "Security and audit logs, and records of work as a company member, specialist or operator",
+            "Anti-fraud signals and review cases about the account, and the operators' decisions on them",
             "Staff notes, internal restriction reasons and which staff member decided",
             "Verification documents, their descriptions and storage keys, and the step-by-step verification history",
             "Verification requests of a company that other people submitted",

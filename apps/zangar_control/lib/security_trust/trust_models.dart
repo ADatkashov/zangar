@@ -42,7 +42,7 @@ const incidentStatuses = ['OPEN', 'TRIAGED', 'CONTAINED', 'RESOLVED', 'CLOSED'];
 const incidentSeverities = ['P0', 'P1', 'P2', 'P3'];
 const incidentCategories = ['ACCESS', 'ACCOUNT', 'FRAUD', 'DATA', 'AVAILABILITY', 'OTHER'];
 const caseStatuses = ['OPEN', 'CONFIRMED', 'FALSE_POSITIVE'];
-const ruleModes = ['DISABLED', 'MONITOR_ONLY', 'MANUAL_REVIEW'];
+const ruleModes = ['DISABLED', 'MONITOR_ONLY', 'MANUAL_REVIEW', 'ENFORCE'];
 
 /// One step forward at a time; only a resolved incident can be reopened; a closed one never changes.
 List<String> nextIncidentStatuses(String status) => switch (status) {

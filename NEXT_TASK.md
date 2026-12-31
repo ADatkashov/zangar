@@ -1100,3 +1100,10 @@ JSON, 3 per day, recorded as a security event) and `GET /api/v1/me/legal` with `
 change them when the texts change. Open: Client entry points, Beauty and Identity data in the export.
 The export also lists the person's restrictions, restriction appeals and verification requests and appeals, without
 staff data or files. On several shards a restriction of a specialist who moved city without an appeal can be missed.
+
+## ZANGAR-SECURITY-FRAUD: anti-fraud slice (V124, 2026-12-31)
+
+Local commit only, not pushed or deployed. Adds `ENFORCE` for `client_booking_burst` alone (refuses a new order; off by
+default), signal facts, the monitor-only `client_dispute_burst` rule, and erasure of signals and cases with the account.
+Deploy API and Control together. Flyway `V124` must merge after V121-V123. Next: a Client app text for
+`booking_limit_reached`, DEV verification, thresholds from monitor data.

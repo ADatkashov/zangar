@@ -1,5 +1,6 @@
 package com.zangar.homeservices;
 
+import com.zangar.homeservices.account.domain.PersonalDataErasure;
 import com.zangar.homeservices.operators.domain.OperatorRole;
 import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.trust.application.FraudEvaluation;
@@ -10,6 +11,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -50,6 +52,7 @@ class SecurityTrustApiTest extends IntegrationBase {
     @Autowired SecurityEvents events;
     @Autowired FraudEvaluation evaluation;
     @Autowired PlatformTransactionManager transactions;
+    @Autowired @Qualifier("fraudErasure") PersonalDataErasure erasure;
 
     private long number(String sql) {
         return jdbc.sql(sql).query(Long.class).single();
@@ -282,7 +285,8 @@ class SecurityTrustApiTest extends IntegrationBase {
     }
 
     @Test void rulesSignalOnlyUntilAHumanReviewIsAskedFor() throws Exception {
-        assertThat(control(get(BASE + "/rules"), null, 200).size()).isEqualTo(3);
+        assertThat(control(get(BASE + "/rules"), null, 200).size()).isEqualTo(4);
+        assertThat(number("SELECT count(*) FROM risk_rule WHERE version = 1 AND mode <> 'MONITOR_ONLY'")).isZero();
         String key = BASE + "/rules/repeated_access_denied";
         control(put(key), rule("ENFORCE", 3, 1), 400);
         control(put(key), rule("MONITOR_ONLY", 1, 1), 400);
@@ -325,8 +329,8 @@ class SecurityTrustApiTest extends IntegrationBase {
     @Test void bookingAndCancellationRulesReadRealOrders() throws Exception {
         jdbc.sql("""
                 INSERT INTO risk_rule (rule_key, version, mode, threshold, window_minutes, reason, changed_by)
-                VALUES ('client_booking_burst', 2, 'MONITOR_ONLY', 2, 60, 'test', 'test'),
-                       ('client_cancellation_burst', 2, 'MONITOR_ONLY', 2, 60, 'test', 'test')""").update();
+                VALUES ('client_booking_burst', 1000, 'MONITOR_ONLY', 2, 60, 'test', 'test'),
+                       ('client_cancellation_burst', 1000, 'MONITOR_ONLY', 2, 60, 'test', 'test')""").update();
         var booking = new BookingApiTest();
         booking.mvc = mvc;
         String business = booking.partner();
@@ -340,6 +344,55 @@ class SecurityTrustApiTest extends IntegrationBase {
         evaluation.evaluate();
         assertThat(jdbc.sql("SELECT rule_key FROM risk_signal WHERE subject_id = :s").param("s", client).query(String.class).list())
                 .containsExactlyInAnyOrder("client_booking_burst", "client_cancellation_burst");
+    }
+
+    @Test void onlyTheBookingLimitCanRefuseAndOnlyANewOrderAndItIsErasedWithTheAccount() throws Exception {
+        String key = BASE + "/rules/client_booking_burst";
+        JsonNode current = control(get(key + "/history"), null, 200).get(0);
+        assertThat(current.get("enforceable").asBoolean()).isTrue();
+        control(put(BASE + "/rules/client_dispute_burst"), rule("ENFORCE", 3, 1), 400);
+        assertThatThrownBy(() -> jdbc.sql("INSERT INTO risk_rule (rule_key, version, mode, threshold, window_minutes, reason, changed_by) "
+                + "VALUES ('client_dispute_burst', 9, 'ENFORCE', 3, 60, 'x', 'x')").update()).hasMessageContaining("risk_rule_mode_check");
+        var booking = new BookingApiTest();
+        booking.mvc = mvc;
+        UUID offer = booking.offer(booking.partner(), "almaty", "Электрик");
+        String client = "limited-" + BookingApiTest.uid();
+        String first = UUID.randomUUID().toString();
+        String order = booking.body(booking.book(client, first, offer, BookingApiTest.slot(7, 9), 201)).get("id").asString();
+        booking.book(client, UUID.randomUUID().toString(), offer, BookingApiTest.slot(7, 10), 201);
+        control(put(key), rule("ENFORCE", 2, current.get("version").asInt()), 200);
+
+        JsonNode refused = booking.body(booking.book(client, UUID.randomUUID().toString(), offer, BookingApiTest.slot(7, 11), 429));
+        assertThat(refused.get("code").asString()).isEqualTo("booking_limit_reached");
+        booking.book(client, first, offer, BookingApiTest.slot(7, 9), 200); // a retry of a created order is not refused
+        booking.book("other-" + BookingApiTest.uid(), UUID.randomUUID().toString(), offer, BookingApiTest.slot(7, 11), 201);
+        mvc.perform(post("/api/v1/booking-requests/" + order + "/cancel").with(BookingApiTest.as(client, "consumer")))
+                .andExpect(status().isOk()); // nothing else is refused
+        assertThat(number("SELECT count(*) FROM security_event WHERE type = 'booking_refused_by_rule' AND actor_subject = '" + client + "'")).isOne();
+
+        evaluation.evaluate();
+        String mine = "' AND rule_key = 'client_booking_burst'";
+        String id = jdbc.sql("SELECT id::text FROM fraud_case WHERE subject_id = '" + client + mine).query(String.class).single();
+        JsonNode signal = control(get(BASE + "/fraud-cases/" + id), null, 200).get("signals").get(0);
+        assertThat(signal.get("facts").size()).isEqualTo(2);
+        assertThat(signal.get("facts").toString()).contains("order " + order);
+        control(post(BASE + "/fraud-cases/" + id + "/decision"), "{\"decision\":\"CONFIRMED\",\"reason\":\"about the person\"}", 200);
+        assertThat(number("SELECT count(*) FROM control_audit_log WHERE target_id = '" + id + "' AND reason IS NOT NULL")).isZero();
+
+        control(put(key), rule("MONITOR_ONLY", 8, current.get("version").asInt() + 1), 200);
+        assertThatThrownBy(() -> jdbc.sql("DELETE FROM risk_signal WHERE subject_id = :s").param("s", client).update())
+                .hasMessageContaining("append-only");
+        jdbc.sql("INSERT INTO account_deletion_request(subject, status, requested_at, scheduled_for) "
+                + "VALUES (:s, 'pending', now(), now())").param("s", client).update();
+        new TransactionTemplate(transactions).executeWithoutResult(t -> erasure.erase(client));
+        assertThat(number("SELECT (SELECT count(*) FROM risk_signal WHERE subject_id = '" + client + "') + (SELECT count(*) FROM fraud_case "
+                + "WHERE subject_id = '" + client + "') + (SELECT count(*) FROM fraud_case_event WHERE case_id = '" + id + "')")).isZero();
+        jdbc.sql("UPDATE account_deletion_request SET status = 'completed', completed_at = now() WHERE subject = :s").param("s", client).update();
+        jdbc.sql("INSERT INTO risk_rule (rule_key, version, mode, threshold, window_minutes, reason, changed_by) "
+                + "VALUES ('client_booking_burst', :v, 'MONITOR_ONLY', 2, 60, 'test', 'test')").param("v", current.get("version").asInt() + 3).update();
+        evaluation.evaluate(); // the orders stay, but nothing new is recorded about a deleted account
+        assertThat(number("SELECT count(*) FROM risk_signal WHERE subject_id = '" + client + "'")).isZero();
+        jdbc.sql("DELETE FROM account_deletion_request WHERE subject = :s").param("s", client).update(); // shared database
     }
 
     @Test void summaryAndEventListCountWhatIsStored() throws Exception {

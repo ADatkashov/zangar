@@ -60,7 +60,7 @@ public class FraudService {
         String reason = req.reason().strip();
         fraud.appendCaseEvent(id, req.decision(), reason, actor.getSubject());
         audit.record(actor, guard.roleOrDeny(actor), "fraud.case_decided", "fraud_case", id.toString(),
-                Map.of("status", "OPEN"), Map.of("status", req.decision()), reason);
+                Map.of("status", "OPEN"), Map.of("status", req.decision()), null);
         events.record(SecurityEvents.Event.of(SecurityEvents.Type.FRAUD_CASE_DECIDED, "fraud.case_decide", "fraud_case", id));
         return detail(id);
     }
@@ -80,8 +80,11 @@ public class FraudService {
         RuleView current = history(key).getFirst();
         validate(req);
         if (current.version() != req.version()) throw stale();
+        if (RuleMode.ENFORCE.name().equals(req.mode()) && !current.enforceable()) {
+            throw ControlQuery.invalid("This rule has no action it can refuse");
+        }
         var next = new RuleView(key, current.version() + 1, req.mode(), req.threshold(), req.windowMinutes(),
-                req.reason().strip(), actor.getSubject(), null);
+                req.reason().strip(), actor.getSubject(), null, current.enforceable());
         try {
             fraud.insertRule(next);
         } catch (DuplicateKeyException e) {
@@ -94,7 +97,7 @@ public class FraudService {
 
     private static void validate(ChangeRule req) {
         if (java.util.Arrays.stream(RuleMode.values()).noneMatch(m -> m.name().equals(req.mode()))) {
-            throw ControlQuery.invalid("mode is DISABLED, MONITOR_ONLY or MANUAL_REVIEW");
+            throw ControlQuery.invalid("mode is DISABLED, MONITOR_ONLY, MANUAL_REVIEW or ENFORCE");
         }
         if (req.threshold() < 2 || req.threshold() > 10_000 || req.windowMinutes() < 5 || req.windowMinutes() > 43_200) {
             throw ControlQuery.invalid("threshold is 2-10000 and windowMinutes 5-43200");

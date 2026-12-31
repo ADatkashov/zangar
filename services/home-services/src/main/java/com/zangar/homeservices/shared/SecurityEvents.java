@@ -25,7 +25,7 @@ public interface SecurityEvents {
         APPEAL_FILED("INFO", false), APPEAL_DECIDED("LOW", false),
         INCIDENT_CREATED("MEDIUM", false), INCIDENT_CHANGED("INFO", false),
         FRAUD_CASE_OPENED("MEDIUM", false), FRAUD_CASE_DECIDED("INFO", false),
-        RISK_RULE_CHANGED("MEDIUM", false),
+        RISK_RULE_CHANGED("MEDIUM", false), BOOKING_REFUSED_BY_RULE("LOW", true),
         VERIFICATION_APPROVED("INFO", false), VERIFICATION_REJECTED("LOW", false),
         VERIFICATION_REVOKED("MEDIUM", false), VERIFICATION_EXPIRED("INFO", false);
 

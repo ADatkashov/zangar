@@ -1238,6 +1238,7 @@ paths:
         '404': {description: service_not_found}
         '409': {description: slot_taken | no_specialist_available}
         '422': {description: invalid_slot | idempotency_key_reused}
+        '429': {description: 'booking_limit_reached (anti-fraud rule client_booking_burst set to ENFORCE; try later) | rate_limited'}
   /api/v1/booking-requests/{id}:
     get:
       operationId: getMyBookingRequest
@@ -10815,19 +10816,19 @@ components:
     FraudCaseDetail:
       type: object
       required: [fraudCase, signals, history]
-      properties: {fraudCase: {$ref: '#/components/schemas/FraudCase'}, signals: {type: array, items: {type: object, properties: {id: {type: integer, format: int64}, ruleKey: {type: string}, ruleVersion: {type: integer}, observed: {type: integer}, threshold: {type: integer}, windowMinutes: {type: integer}, explanation: {type: string}, createdAt: {type: string, format: date-time}}}}, history: {type: array, items: {type: object, properties: {id: {type: integer, format: int64}, status: {type: string}, reason: {type: string}, actor: {type: string}, createdAt: {type: string, format: date-time}}}}}
+      properties: {fraudCase: {$ref: '#/components/schemas/FraudCase'}, signals: {type: array, items: {type: object, properties: {id: {type: integer, format: int64}, ruleKey: {type: string}, ruleVersion: {type: integer}, observed: {type: integer}, threshold: {type: integer}, windowMinutes: {type: integer}, explanation: {type: string}, facts: {type: array, items: {type: string}, description: 'Counted occurrences as time and reference, newest first, at most 20'}, createdAt: {type: string, format: date-time}}}}, history: {type: array, items: {type: object, properties: {id: {type: integer, format: int64}, status: {type: string}, reason: {type: string}, actor: {type: string}, createdAt: {type: string, format: date-time}}}}}
     DecideFraudCase:
       type: object
       required: [decision, reason]
       properties: {decision: {type: string, enum: [CONFIRMED, FALSE_POSITIVE]}, reason: {type: string, minLength: 1, maxLength: 500}}
     RiskRule:
       type: object
-      required: [key, version, mode, threshold, windowMinutes, reason, changedBy, createdAt]
-      properties: {key: {type: string}, version: {type: integer}, mode: {type: string, enum: [DISABLED, MONITOR_ONLY, MANUAL_REVIEW]}, threshold: {type: integer}, windowMinutes: {type: integer}, reason: {type: string}, changedBy: {type: string}, createdAt: {type: string, format: date-time}}
+      required: [key, version, mode, threshold, windowMinutes, reason, changedBy, createdAt, enforceable]
+      properties: {enforceable: {type: boolean, description: ENFORCE is accepted for this rule}, key: {type: string}, version: {type: integer}, mode: {type: string, enum: [DISABLED, MONITOR_ONLY, MANUAL_REVIEW, ENFORCE]}, threshold: {type: integer}, windowMinutes: {type: integer}, reason: {type: string}, changedBy: {type: string}, createdAt: {type: string, format: date-time}}
     ChangeRiskRule:
       type: object
       required: [mode, threshold, windowMinutes, reason, version]
-      properties: {mode: {type: string, enum: [DISABLED, MONITOR_ONLY, MANUAL_REVIEW]}, threshold: {type: integer, minimum: 2, maximum: 10000}, windowMinutes: {type: integer, minimum: 5, maximum: 43200}, reason: {type: string, minLength: 1, maxLength: 500}, version: {type: integer}}
+      properties: {mode: {type: string, enum: [DISABLED, MONITOR_ONLY, MANUAL_REVIEW, ENFORCE]}, threshold: {type: integer, minimum: 2, maximum: 10000}, windowMinutes: {type: integer, minimum: 5, maximum: 43200}, reason: {type: string, minLength: 1, maxLength: 500}, version: {type: integer}}
     PaymentReturnSendInput:
       type: object
       required: [method]

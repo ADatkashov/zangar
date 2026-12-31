@@ -183,7 +183,7 @@ class FakeTrust implements TrustApi {
   FraudDetail _caseDetail() => FraudDetail.fromJson({
     'fraudCase': _case(),
     'signals': [
-      {'id': 3, 'ruleKey': 'repeated_access_denied', 'ruleVersion': 2, 'observed': 5, 'threshold': 3, 'windowMinutes': 60, 'explanation': 'x', 'createdAt': _at},
+      {'id': 3, 'ruleKey': 'repeated_access_denied', 'ruleVersion': 2, 'observed': 5, 'threshold': 3, 'windowMinutes': 60, 'explanation': 'x', 'facts': ['$_at GET /api/v1/partner/me'], 'createdAt': _at},
     ],
     'history': [
       {'id': 1, 'status': 'OPEN', 'reason': 'Rule matched', 'actor': 'system', 'createdAt': _at},
@@ -209,6 +209,7 @@ class FakeTrust implements TrustApi {
     'reason': 'Начальные значения',
     'changedBy': 'system',
     'createdAt': _at,
+    'enforceable': key == 'client_booking_burst',
   });
 
   @override

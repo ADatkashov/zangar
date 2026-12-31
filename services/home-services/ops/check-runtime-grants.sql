@@ -251,7 +251,9 @@ BEGIN
                                 'security_incident','fraud_case']::regclass[] LOOP
     IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
        OR has_any_column_privilege(app,target,'UPDATE') <> (target IN ('security_incident'::regclass, 'fraud_case'::regclass))
-       OR has_table_privilege(app,target,'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+       OR has_table_privilege(app,target,'DELETE')
+          <> (target IN ('risk_signal'::regclass, 'fraud_case'::regclass, 'fraud_case_event'::regclass))
+       OR has_table_privilege(app,target,'TRUNCATE,REFERENCES,TRIGGER') THEN
       RAISE EXCEPTION 'unexpected security privileges on %',target;
     END IF;
   END LOOP;
