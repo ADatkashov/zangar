@@ -86,6 +86,7 @@ void main() {
     'finance': (shell, ['beauty-tab-more', 'more-finance']),
     'analytics': (shell, ['beauty-tab-more', 'more-analytics']),
     'notifications': (shell, ['beauty-tab-more', 'more-notifications']),
+    'hub': (shell, ['beauty-tab-more']),
     'gallery': ((f) => ServicesScreen(api: f.api), ['service-s1', 'service-photos']),
     'more': (shell, ['beauty-tab-more']),
     'walk-in': ((f) => WalkInScreen(api: f.api), ['visit-service-s1', 'slot-16:00']),

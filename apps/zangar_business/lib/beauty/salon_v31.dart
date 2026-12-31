@@ -97,7 +97,8 @@ class SalonInitials extends StatelessWidget {
   final String name;
 
   static String of(String name) {
-    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    // Quotes of a salon name are not initials.
+    final words = name.replaceAll(RegExp('[«»"\'()]'), ' ').trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     if (words.isEmpty) return '?';
     final first = words.first.characters;
     return first.take(words.length == 1 ? 2 : 1).toString().toUpperCase() +
@@ -245,6 +246,97 @@ class SalonSwitchRow extends StatelessWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+/// One number in an outlined card.
+class SalonStat extends StatelessWidget {
+  const SalonStat(this.label, this.value, {super.key, this.note, this.warn = false, this.valueKey});
+  final String label;
+  final String value;
+  final String? note;
+  final bool warn;
+  final Key? valueKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    return MergeSemantics(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(border: Border.all(color: z.divider), borderRadius: BorderRadius.circular(z.radiusCard)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: muted),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(value, key: valueKey, style: ZV31Text.headline.copyWith(color: warn ? z.warningFg : z.ink)),
+          ),
+          if (note != null) Text(note!, style: muted),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Stat cards two in a row; an odd last one takes the whole width.
+class SalonStats extends StatelessWidget {
+  const SalonStats(this.stats, {super.key});
+  final List<Widget> stats;
+
+  @override
+  Widget build(BuildContext context) => Column(spacing: 12, children: [
+        for (var i = 0; i < stats.length; i += 2)
+          Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+            Expanded(child: stats[i]),
+            if (i + 1 < stats.length) Expanded(child: stats[i + 1]),
+          ]),
+      ]);
+}
+
+/// The segmented period control; segments are keyed for tests.
+class SalonSegments extends StatelessWidget {
+  const SalonSegments({super.key, required this.labels, required this.selected, required this.onSelected});
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    final radius = BorderRadius.circular(z.radiusControl);
+    return Material(
+      color: z.surfaceAlt,
+      borderRadius: radius,
+      child: Row(children: [
+        for (final (i, label) in labels.indexed)
+          Expanded(
+            child: Semantics(
+              selected: i == selected,
+              button: true,
+              child: InkWell(
+                key: Key('segment-$i'),
+                borderRadius: radius,
+                onTap: () => onSelected(i),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: i == selected
+                      ? BoxDecoration(color: z.surface, borderRadius: radius, border: Border.all(color: z.controlBorder))
+                      : null,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(label,
+                        style: ZV31Text.captionStrong.copyWith(color: i == selected ? z.ink : z.inkMuted)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ]),
     );
   }
 }
