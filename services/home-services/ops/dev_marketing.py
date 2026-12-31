@@ -45,6 +45,9 @@ def _set_flag(call, control, enabled):
 
 def _promo(call, step, tokens, service_id, day):
     client, business = tokens["client"], tokens["business"]
+    # A code applies only to an agreed price: a "from" offer has none until an estimate is approved, a fixed one has it at once.
+    s, body = call("PUT", f"/api/v1/partner/services/{service_id}/content", business, {"priceType": "fixed", "works": []})
+    _expect(s in (200, 204), f"fixed price for the promo offer {s} {body}")
     s, slots = call("GET", f"/api/v1/services/{service_id}/slots?date={day}", client)
     free = [x["start"] for x in slots if x["available"]] if s == 200 else []
     _expect(free, f"no free slot for the promo order {s} {slots}")
@@ -58,6 +61,7 @@ def _promo(call, step, tokens, service_id, day):
     try:
         s, quote = call("POST", "/api/v1/me/marketing/promo/quote", client, {"code": code, "serviceId": service_id})
         _expect(s == 200 and quote["discountTenge"] == quote["orderAmountTenge"] // 10, f"quote {s} {quote}")
+        _expect(quote["indicative"] is False, f"a fixed price gives a final discount {quote}")
         _expect(quote["platformFundedTenge"] == 0 and quote["partnerFundedTenge"] == quote["discountTenge"],
                 f"the business funds the whole discount {quote}")
         s, order = call("POST", "/api/v1/booking-requests", client,
