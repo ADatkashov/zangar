@@ -305,12 +305,12 @@ void main() {
       expect(card, isNot(contains('4.0')));
       _expectOrder(card.split('\n'), [
         'Rating 4 out of 5',
-        'Neat work',
         'Tap repair',
+        'Neat work',
         'Z-10458',
       ]);
       _expectOrder(_spoken(t), [
-        'Customer reviews',
+        'Reviews',
         'Rating 4,0 out of 5',
         'Rating 5 out of 5, reviews: 0',
         'Neat work',
@@ -324,11 +324,11 @@ void main() {
       final h = t.ensureSemantics();
       await _pump(t, ReviewDetailsScreen(review: _review, onOpenJob: (_) {}));
       _expectOrder(_spoken(t), [
-        'Z-10458',
         'Rating 4 out of 5',
         'Neat work',
-        'Punctuality: yes',
+        'Arrived on time: yes',
         ': no',
+        'Z-10458',
       ]);
       expect(_spoken(t).join(), isNot(contains('4.0')));
       h.dispose();

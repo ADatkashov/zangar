@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/app.dart' show proDarkTheme, proLightTheme;
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/ui/dashboard_screen.dart';
 import 'package:zangar_pro/ui/jobs_screen.dart';
@@ -41,8 +41,8 @@ class _Host extends StatelessWidget {
       api,
     ), // a new app per pump: no navigator state leaks between scenarios
     debugShowCheckedModeBanner: false,
-    theme: zangarLightTheme(),
-    darkTheme: zangarDarkTheme(),
+    theme: proLightTheme(),
+    darkTheme: proDarkTheme(),
     supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     localeResolutionCallback: (l, supported) => supported.firstWhere(
@@ -142,7 +142,7 @@ void main() {
       ..acceptClearsError = true;
     await t.pumpWidget(MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: zangarLightTheme(),
+      theme: proLightTheme(),
       supportedLocales: const [Locale('ru')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: DashboardScreen(key: ObjectKey(api), api: api),

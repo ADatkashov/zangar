@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/app.dart' show proDarkTheme, proLightTheme;
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:zangar_pro/ui/availability_screen.dart';
@@ -28,8 +29,8 @@ Future<void> pumpScreen(
   await t.pumpWidget(
     MaterialApp(
       key: UniqueKey(),
-      theme: zangarLightTheme(),
-      darkTheme: zangarDarkTheme(),
+      theme: proLightTheme(),
+      darkTheme: proDarkTheme(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       localeResolutionCallback: (l, supported) => supported.firstWhere(
@@ -558,7 +559,7 @@ void main() {
     expect(find.byKey(const Key('review-r1')), findsOneWidget);
     await t.tap(find.byKey(const Key('review-r1')));
     await t.pumpAndSettle();
-    expect(find.text('Отлично'), findsOneWidget);
+    expect(find.text('«Отлично»'), findsOneWidget);
     expect(find.textContaining('Качество'), findsOneWidget);
   });
 
