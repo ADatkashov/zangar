@@ -1,14 +1,4 @@
 const ordersRu = <String, String>{
-  'workRow': 'Этапы и комментарий мастера',
-  'startedAt': 'Начат в {t}',
-  'masterOnSite': 'Мастер на объекте',
-  'masterOnTheWay': 'Мастер в пути',
-  'masterAccepted': 'Мастер принял заказ',
-  'workUnderWay': 'Выполняются работы',
-  'estimateAndReport': 'Смета и отчёт',
-  'afterOrder': 'После заказа',
-  'wasPlanned': 'Было: {when}',
-  'orderProgress': 'Ход заказа',
   'historyMaterials': 'Материалы заказа',
   'historyFinishStep': 'Завершение',
   'historyChanges': 'Изменения',
@@ -174,16 +164,6 @@ const ordersRu = <String, String>{
 };
 
 const ordersKk = <String, String>{
-  'workRow': 'Шебердің кезеңдері мен пікірі',
-  'startedAt': '{t} басталды',
-  'masterOnSite': 'Шебер нысанда',
-  'masterOnTheWay': 'Шебер жолда',
-  'masterAccepted': 'Шебер тапсырысты қабылдады',
-  'workUnderWay': 'Жұмыстар орындалуда',
-  'estimateAndReport': 'Смета және есеп',
-  'afterOrder': 'Тапсырыстан кейін',
-  'wasPlanned': 'Болды: {when}',
-  'orderProgress': 'Тапсырыс барысы',
   'historyMaterials': 'Тапсырыс материалдары',
   'historyFinishStep': 'Аяқтау',
   'historyChanges': 'Өзгерістер',
@@ -349,16 +329,6 @@ const ordersKk = <String, String>{
 };
 
 const ordersEn = <String, String>{
-  'workRow': 'Stages and master’s comment',
-  'startedAt': 'Started at {t}',
-  'masterOnSite': 'Master on site',
-  'masterOnTheWay': 'Master on the way',
-  'masterAccepted': 'Master accepted the order',
-  'workUnderWay': 'Work in progress',
-  'estimateAndReport': 'Estimate and report',
-  'afterOrder': 'After the order',
-  'wasPlanned': 'Was: {when}',
-  'orderProgress': 'Order progress',
   'historyMaterials': 'Order materials',
   'historyFinishStep': 'Completion',
   'historyChanges': 'Changes',

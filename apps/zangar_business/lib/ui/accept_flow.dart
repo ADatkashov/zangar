@@ -5,7 +5,6 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'order_presentation.dart';
 import 'order_v31.dart';
-import 'specialist_picker.dart';
 import 'strings.dart';
 
 /// Where «accept and assign» is (BZ-V3-040, 042, 045, 046).
@@ -75,19 +74,6 @@ class AcceptFlow extends ChangeNotifier {
     stage = next;
     notifyListeners();
   }
-}
-
-/// Opens the sheet over the request. Returns the finished flow; [AcceptFlow.accepted] is null when nothing was taken.
-Future<AcceptFlow> showAcceptSheet(BuildContext context, OrdersApi api, Order order) async {
-  final flow = AcceptFlow(api, order);
-  List<Specialist> people;
-  try {
-    people = await api.specialists();
-  } catch (_) {
-    people = const []; // accepting without a master stays possible
-  }
-  if (context.mounted) await pickSpecialist(context, people, order: order, api: api, flow: flow);
-  return flow;
 }
 
 /// BZ-V3-043/044: says what happened, with the one next step that exists from here.
