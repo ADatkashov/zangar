@@ -3,7 +3,7 @@ import json,glob,collections,os,subprocess,datetime,re
 DOC='/home/user/zangar/docs/design-system/v3.1/full-click.md'
 APPS=[('Client','127-102716'),('Business','127-140442'),('Pro','127-202323'),('Control','127-245566')]
 VARS=[('RU Light','R'),('RU Dark','D'),('KK Light','K'),('KK Dark','KD'),('EN Light','E'),('EN Dark','ED')]
-plan=json.loads(subprocess.check_output(['node','-e',"const r=require('./run.js'),fs=require('fs');const o={};for(const f of fs.readdirSync('data')){const d=JSON.parse(fs.readFileSync('data/'+f));o[f.replace('.json','')]={t:r.tests(d).map(t=>`${t.f.id}|${t.i}|${t.br}`),frames:d.frames.length,exported:d.exported}}console.log(JSON.stringify(o))"]))
+plan=json.loads(subprocess.check_output(['node','-e',"const r=require('./run_all.js'),fs=require('fs');const o={};for(const f of fs.readdirSync('data')){const d=JSON.parse(fs.readFileSync('data/'+f));o[f.replace('.json','')]={t:r.tests(d),frames:d.frames.length,exported:d.exported}}console.log(JSON.stringify(o))"]))
 res=collections.defaultdict(dict)
 for f in glob.glob('results/*.jsonl'):
     tag=os.path.basename(f).rsplit('.',2)[0]
@@ -18,8 +18,9 @@ for app,pid in APPS:
         if not tags: rows.append(f'| {app} | {vn} | не выгружен | — | — | — | — | — | — |'); continue
         keys=[(t,k) for t in tags for k in plan[t]['t']]
         c=collections.Counter()
-        for t,k in keys:
-            r=res[t].get(k)
+        for t,x in keys:
+            r=res[t].get(x['k'])
+            if r and (r.get('sfp')!=x.get('sfp') or r.get('dfp')!=x.get('dfp')): r=None
             if not r: c['RUN']+=1; continue
             c[r['st']]+=1
             if r['st']=='FAIL': fails[(app,r['r'])].append((vn,r))

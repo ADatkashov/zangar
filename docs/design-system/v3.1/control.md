@@ -131,7 +131,7 @@ No P0, P1 or P2 is known open. This is not a full proof: the latest changes have
 | After approve, reject or cancel, Today counters, sidebar badges and other queues keep old values. For order 1071 the Today row, problem queue, "Problem 4" tab and badge are old; going to another section and back to Orders shows the earlier state | P3 limit | Would need a copy of the whole navigation graph per action; verify live updates in Flutter |
 | Forms for API operations are not drawn (notice says so) | Limit | No agreed form design; the control is not silent |
 | Phone records have no actions or history | P3 limit | Phone is a lookup surface in this prototype; desktop carries the actions |
-| 200 % drawn for 17 main screens and 13 dialog, menu, panel and detail templates; other detail pages not drawn | P3, NOT DRAWN | Figma has no text-scale setting, each state is hand-built; verify with `textScaler` in Flutter |
+| 200 % drawn for 43 frames per variant (17 reflow screens separately); other frames covered by block type only (table below), not drawn | P3, NOT DRAWN | Figma has no text-scale setting, each state is hand-built; verify with `textScaler` in Flutter |
 | At 200 % some short words wrap in narrow cells; dispute photos become wide crops | P3 | Readable, nothing clipped or overlapping |
 | 1024 layouts exist for Orders and the RU light adaptive specimens; other screens at 1024 not drawn (frame 03 overflows if simply resized) | P3 limit | Verify responsive layout in Flutter |
 | Sorting and pagination only on Orders; oldest-first, inbox counts, bulk actions, saved views, company application and client status filters absent | Limit | Backend does not provide them |
@@ -178,13 +178,67 @@ Phone record differences:
 
 ## 200 % templates (sections "V3.1 · 200 % · диалоги и детали · …", x = 240000)
 
-Drawn per variant (13): confirm dialog desktop and phone, result notice, two filter menus, order detail panel, queue panel, order 50, Beauty booking 43, dispute decision 04, cancel 57, reschedule 58, return request 59. Together with the 17 reflow screens this covers each dialog, menu and panel layout type.
+43 frames per variant in the six variants: 13 dialog, menu, panel and detail templates, 14 layout representatives, 01 and 01m (27 earlier and new frames in each section), plus the 17 reflow screens. Scripted checks: no word broken mid-word, no text above the top edge. Viewed as screenshots: a few frames only (RU light dialog page and phone list, KK dark dialog page); the rest were not viewed. System status bar and bottom navigation labels stay at base size (as in the 390 px adaptive frames). No Presentation run.
 
-**NOT DRAWN at 200 %:** the other individual detail pages and state frames, which reuse these layouts. Verify them in Flutter with `textScaler`. RU light and EN dark were viewed as screenshots; the other four variants were not.
+**Not drawn individually:** the other main frames (RU light numbering; other variants have the same structure). Each is covered by block type: a script matched its layout blocks (rows, table, side panel, queue columns, overlays, phone list) to drawn frames. This is a structural argument, not a visual check of that frame; generic "box" blocks (forms 69, 87-90, 99, 101, 144) are the weakest match. Verify them in Flutter with `textScaler`.
+
+| Drawn frames that cover | Frames not drawn |
+|---|---|
+| 11 | 15, 19 |
+| 14 | 17, 18, 35 |
+| 21 | 37 |
+| 24 | 25, 26, 27, 44 |
+| 50 | 51, 52, 54, 56, 108 |
+| 67 | 39, 40, 41, 60, 62, 63, 66, 70, 72 |
+| 78 | 94 |
+| 91 | 45, 75, 76, 92, 106, 107, 150, 152, 163 |
+| 149 | 84, 145, 146, 148, 154, 156, 157, 158 |
+| 151 | 162, 164 |
+| 153 | 155 |
+| 03q | 02m, 03m, 03n, 11m, 119m, 120m, 121m, 122m, 123m, 124m, 125m, 126m, 127m, 128m, 129m, 130m, 131m, 132m, menu, search, 03p, 120s, 121s, 123s, 124c, 124x, 124r, 124y |
+| 04+07+11 | 13 |
+| 02+03 | 22, 32, 36, 71, 133 |
+| 02+14 | 28 |
+| 04 | 29 |
+| 03+21 | 31, 33 |
+| 02+21 | 34 |
+| 02+04 | 38, 134, 135, 136 |
+| 04+46 | 47 |
+| 02+07 | 48 |
+| 21+50 | 53, 55 |
+| 21+67 | 61 |
+| 04+67 | 64, 68, 73 |
+| 02 | 69, 87, 88, 89, 90, 99, 101, 144 |
+| 02+91 | 74 |
+| 149+20 | 77, 82, 83, 93, 109 |
+| 14+21+50 | 79 |
+| 14+50 | 80 |
+| 03+91 | 81 |
+| 14+57 | 85, 137, 138, 139 |
+| 04+91 | 86, 110 |
+| 14+67 | 95, 96, 97 |
+| 12+91 | 100 |
+| 02+24 | 102, 103, 104, 105 |
+| 04+24 | 111, 112, 141 |
+| 04+14 | 113, 114, 115, 118 |
+| 57+98 | 116 |
+| 04+07 | 117, 08d |
+| 14+21+57 | 140 |
+| 04+11 | 142, 143 |
+| 03+78 | 159 |
+| 03+161+91 | 160 |
+| 05+06 | 06s, 06a |
+| 05+07 | 08s, 08r, 09s, 09r, 10s, 07s |
+| 05+50 | 50c, 50r |
+| 04+21 | 21r |
+| 05+21 | 21s |
+| 05+153 | 153a, 153s |
+| 04+153 | 153d |
+| 05+24 | 25s |
 
 ## Phone records: detail
 
-Server-data notes are replaced by labelled fields in all six variants. Values come from the matching desktop panel (client, visit, status, amount, company, payment fields, resolution, salon, service) or from the record's own list line. No value was invented and no action was added. Limits: support tickets, specialist applications and queue summaries have only the list-row fields, and Generic "Details" labels were replaced with field names from `services/home-services/api/openapi.yaml` (support queue: category, priority, status; specialist request: partner, city, status; business application: status; queue: total, oldest, overdue). The support queue API has no client name, so the name in ticket rows is not backed by the contract. Ticket message history, specialist documents and application documents are not drawn.
+Server-data notes are replaced by labelled fields in all six variants. Values come from the matching desktop panel (client, visit, status, amount, company, payment fields, resolution, salon, service) or from the record's own list line. No value was invented and no action was added. Limits: support tickets, specialist applications and queue summaries have only the list-row fields, and Generic "Details" labels were replaced with field names from `services/home-services/api/openapi.yaml` (support queue: category, priority, status; specialist request: partner, city, status; business application: status; queue: total, oldest, overdue). The support queue API has no client name, so client names were removed from ticket rows and messages (2026-12-31). Ticket message history, specialist documents and application documents are not drawn.
 
 ## Re-check of documented limitations
 
@@ -207,7 +261,7 @@ Server-data notes are replaced by labelled fields in all six variants. Values co
 
 - Link check over all 4 807 frames on the page, in batches: 52 315 links, none broken, none leading from a dark frame to a light one or from light to dark.
 - A second sample-data sweep fixed values the first one missed: text held in component properties, the Kazakh and English address forms, and 9 500 ₸ on the main order's own screens.
-- Not done: Presentation run of the new frames, contrast on KK and EN dark frames, visual review of most KK and EN adaptive frames (only an overview screenshot of KK and untranslated-text scripts). Seen there, P3: at 390 px and 200 % the KK orders title breaks inside the word.
+- Not done: Presentation run of the new frames, contrast on KK and EN dark frames, visual review of most KK and EN adaptive frames (only an overview screenshot of KK and untranslated-text scripts). The KK orders title break seen there was fixed on 2026-12-31.
 
 ## Component requests (for the Design System owner)
 
@@ -248,3 +302,8 @@ Order of work: A. sample-data alignment (X-1..X-15), B. KK Dark / EN Dark and ot
 - EN "Nothing found. Click to clear" (20 layers, was 340x18) is 48 px high.
 - Map street labels bound to `color/inkMuted`; the two layers cited in accessibility.md verified bound. The component default in `V3/Map` is still a fixed grey (component request).
 - Overlay destinations: 4 807 top-level frames scanned, none 120 px or smaller and none with a direct child outside a clipping, non-scrolling frame. Nested clipping inside dialogs was not checked by this scan.
+- P2 "Today" title at 1024/1280, KK and EN: search field narrowed (1024: icon only, 1280: 240 px), title now two lines in all 8 frames (top bars detached there).
+- P3 200 % top bar taller than the bar: 36 top bars enlarged; script finds no text above the frame in the 200 % sections.
+- Collapsed sidebar in 109 dark 200 %/1024 frames was still light (instance had its own light mode); now follows the frame.
+- 200 % coverage extended with 16 layouts in six variants, see "200 % templates". Promo card label "Зарезервировано" hyphenated (RU).
+- Link and theme check of the 200 % template sections after this round: 1 242 links, 0 broken, 0 theme mismatches; 50 flows. The full-page link check was not repeated. No Presentation run.
