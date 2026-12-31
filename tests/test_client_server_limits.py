@@ -60,6 +60,7 @@ BEAUTY_PARTNER = "partner/application/PartnerProfileWrite.java"
 BEAUTY_CREATE = "partner/application/PartnerCreate.java"
 BEAUTY_ADMINS = "operators/api/control/AdminsController.java"
 BEAUTY_VISIT = "appointment/api/client/ClientAppointmentController.java"
+BEAUTY_PROMO = "promo/api/client/ClientPromoController.java"
 
 
 def at_most(rule):
@@ -164,6 +165,8 @@ APPS = {
         digits(F(JOB, "EstimateLineInput.unitPriceTenge")), F("jobs/application/WorkReportDtos.java", "ReviseEstimate.note")],
     "apps/zangar_business/lib/ui/master_comment_card.dart": [
         F("jobs/application/WorkReportDtos.java", "SetMasterComment.comment")],
+    "apps/zangar_business/lib/ui/marketing_promo_screens.dart": [
+        F("marketing/api/business/PartnerMarketingController.java", "PromoBody.perUserLimit")],
     "apps/zangar_business/lib/ui/payment_settings_screen.dart": [
         F("payments/api/business/BusinessPaymentSettingsController.java", "MethodInput.instructions")],
     "apps/zangar_business/lib/ui/payment_sheets.dart": [
@@ -181,6 +184,7 @@ APPS = {
     "apps/zangar_business/lib/ui/work_stages_card.dart": [
         J("jobs/infrastructure/WorkReportRepository.java", r"MAX_STAGES = (\d+)"),
         F("jobs/application/WorkReportDtos.java", "AddStage.title")],
+    "apps/zangar_client/lib/payments/promo_code_card.dart": [F("marketing/api/client/MarketingConsumerController.java", "ApplyRequest.code")],
     "apps/zangar_client/lib/checkout/checkout_controller.dart": [
         F(BOOKING, "CreateBooking.note"), J("booking/application/client/CheckoutService.java", r"MAX_PROBLEM_PHOTOS = (\d+)")],
     "apps/zangar_client/lib/checkout/photo_io.dart": [photo_bytes],
@@ -337,6 +341,9 @@ APPS = {
         lambda: int(re.search(r"MAX_SERVICES = (\d+)", (BEAUTY / "appointment/domain/CreateAppointment.java").read_text()).group(1))],
     "apps/zangar_client/lib/beauty/invite_screen.dart": [beauty("partner/application/InviteAccept.java", "InviteAccept.code")],
     "apps/zangar_client/lib/beauty/review_screen.dart": [beauty(BEAUTY_VISIT, "ReviewWrite.comment")],
+    "apps/zangar_client/lib/beauty/promo_box.dart": [beauty(BEAUTY_PROMO, "CodeWrite.code")],
+    "apps/zangar_business/lib/beauty/promo/promo_form.dart": [
+        beauty("promo/api/business/BusinessPromoController.java", "PromoCodeWrite.code")],
 }
 
 # Control counts a list that is as long as the server's cap as "at least that many".

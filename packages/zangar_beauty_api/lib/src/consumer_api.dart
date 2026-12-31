@@ -199,6 +199,20 @@ class ClientAppointment {
       );
 }
 
+/// What a promo code does to a visit. [indicative]: the price is "from", so the code cannot be applied.
+class PromoQuote {
+  const PromoQuote(this.code, this.amount, this.discount, this.payable, {this.indicative = false});
+  final String code;
+  final int amount;
+  final int discount;
+  final int payable;
+  final bool indicative;
+
+  static PromoQuote fromJson(Map<String, dynamic> j) => PromoQuote(
+      j['code'] as String, j['orderAmountTenge'] as int, j['discountTenge'] as int, j['payableTenge'] as int,
+      indicative: j['indicative'] == true);
+}
+
 /// Outcome of a specialist invite code: the salon that now knows this account.
 class InviteResult {
   const InviteResult(this.salonName, this.specialistName, this.proRole);
@@ -342,6 +356,24 @@ class ClientBeautyApi {
         'tidy': ?tidy,
         'comment': ?comment,
       });
+
+  /// Whether promo codes are switched on; a server without them answers no.
+  Future<bool> promoEnabled() async {
+    try {
+      return (await transport.object('GET', '/consumer/promo-availability'))['enabled'] == true;
+    } on BeautyException {
+      return false;
+    }
+  }
+
+  /// What [code] would take off a new visit of [serviceIds]; changes nothing.
+  Future<PromoQuote> quotePromo(String code, List<String> serviceIds) async => PromoQuote.fromJson(
+      await transport.object('POST', '/consumer/promo-quote', body: {'code': code, 'serviceIds': serviceIds}));
+
+  Future<PromoQuote> applyPromo(String appointmentId, String code) async => PromoQuote.fromJson(
+      await transport.object('PUT', '/consumer/appointments/$appointmentId/promo', body: {'code': code}));
+
+  Future<void> removePromo(String appointmentId) => transport.call('DELETE', '/consumer/appointments/$appointmentId/promo');
 
   Future<Payment> payment(String id) async => Payment.fromJson(await transport.object('GET', '/consumer/appointments/$id/payment'));
 

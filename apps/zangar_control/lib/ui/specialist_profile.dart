@@ -1,3 +1,6 @@
+import 'confirm_action.dart';
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:zangar_realtime/zangar_realtime.dart';
@@ -91,10 +94,12 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
     () => _g.copyWith(verified: v),
   );
 
-  Future<void> _setRestricted(bool v) => _run(
-    () => widget.api.setSpecialistRestricted(_g.id, v),
-    () => _g.copyWith(restricted: v),
-  );
+  Future<void> _setRestricted(bool v) async {
+    final s = Strings.of(context);
+    if (v && !await confirmAction(context, question: s['spRestrictAsk'], detail: _g.name, action: s['spRestrict'])) return;
+    if (!mounted) return;
+    await _run(() => widget.api.setSpecialistRestricted(_g.id, v), () => _g.copyWith(restricted: v));
+  }
 
   Future<void> _link() {
     final subject = _subject.text.trim();
@@ -178,7 +183,7 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
             style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted),
           ),
         ),
-      if (!_g.linked) ...[
+      if (!_g.linked && AccessScope.can(context, Perm.partnersManage)) ...[
         const SizedBox(height: ZSpace.sm),
         TextField(
           key: const Key('sp-link-subject'),
@@ -206,14 +211,14 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
         contentPadding: EdgeInsets.zero,
         title: Text(s['spVerify']),
         value: _g.verified,
-        onChanged: _busy ? null : _setVerified,
+        onChanged: _busy || !AccessScope.can(context, Perm.catalogWrite) ? null : _setVerified,
       ),
       SwitchListTile(
         key: Key('sp-restrict-${_g.id}'),
         contentPadding: EdgeInsets.zero,
         title: Text(s['spRestrict']),
         value: _g.restricted,
-        onChanged: _busy ? null : _setRestricted,
+        onChanged: _busy || !AccessScope.can(context, Perm.catalogWrite) ? null : _setRestricted,
       ),
       if (widget.api is PerformanceApi)
         Align(

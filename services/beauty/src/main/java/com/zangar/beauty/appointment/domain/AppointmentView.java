@@ -40,14 +40,20 @@ public record AppointmentView(
         String clientPhoneMasked,
         String clientContactSource,
         /** {@code app}: booked by the client; {@code salon}: entered by the salon. */
-        String source) {
+        String source,
+        /** The salon promo code on this visit, if any, and what it takes off {@code priceFromTenge}. */
+        String promoCode,
+        int discountTenge,
+        /** What is due to the salon: {@code priceFromTenge} less the discount. */
+        int payableTenge) {
 
     public AppointmentView withItems(List<AppointmentItem> added) {
         return new AppointmentView(id, appointmentNumber, status, serviceId, serviceTitle, partnerId, partnerName, city,
                 specialistId, specialistName, priceType, priceFromTenge, currency, durationMinutes, bufferMinutes,
                 slotStart, slotEnd, version, createdAt, updatedAt, completionConfirmedAt, consumerCancelReason,
                 addressText, latitude, longitude, paymentStatus, paymentMethod, reviewed, added,
-                clientName, clientPhoneMasked, clientContactSource, source);
+                clientName, clientPhoneMasked, clientContactSource, source,
+                promoCode, discountTenge, payableTenge);
     }
 
     public AppointmentView withoutClientContact() {
@@ -55,6 +61,7 @@ public record AppointmentView(
                 specialistId, specialistName, priceType, priceFromTenge, currency, durationMinutes, bufferMinutes,
                 slotStart, slotEnd, version, createdAt, updatedAt, completionConfirmedAt, consumerCancelReason,
                 addressText, latitude, longitude, paymentStatus, paymentMethod, reviewed, items,
-                null, null, null, source);
+                null, null, null, source,
+                promoCode, discountTenge, payableTenge);
     }
 }

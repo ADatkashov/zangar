@@ -82,8 +82,8 @@ class ControlSpecialistController {
 
     @PostMapping("/api/v1/control/partners/{id}/specialists")
     @PreAuthorize(PARTNERS_MANAGE)
-    ResponseEntity<SpecialistView> createSpecialist(@PathVariable UUID id, @Valid @RequestBody CreateSpecialist body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(roster.createSpecialist(id, body));
+    ResponseEntity<SpecialistView> createSpecialist(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody CreateSpecialist body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(roster.createSpecialist(actor, id, body));
     }
 
     @GetMapping("/api/v1/control/partners/{id}/specialists")
@@ -96,9 +96,9 @@ class ControlSpecialistController {
 
     @PutMapping("/api/v1/control/partners/{id}/specialists/{specialistId}/account")
     @PreAuthorize(PARTNERS_MANAGE)
-    SpecialistView linkSpecialist(@PathVariable UUID id, @PathVariable UUID specialistId,
+    SpecialistView linkSpecialist(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @PathVariable UUID specialistId,
                                   @Valid @RequestBody LinkSpecialist body) {
-        return roster.linkSpecialist(id, specialistId, body);
+        return roster.linkSpecialist(actor, id, specialistId, body);
     }
 
     @GetMapping("/api/v1/control/specialists/{id}/schedule")

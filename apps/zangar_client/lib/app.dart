@@ -179,6 +179,8 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
       signedIn: () => widget.controller.phase == SignInPhase.signedIn,
       signIn: () {
         if (widget.controller.phase != SignInPhase.restoring && !_showSignIn) {
+          // The sign-in screen replaces the home route, so routes opened above it have to close first.
+          _navigator.currentState?.popUntil((route) => route.isFirst);
           setState(() { _showLoggedOut = false; _showSignIn = true; });
         }
       },
@@ -194,7 +196,14 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
         if (m.action == orderMessageAction) widget.chat?.poke();
       };
       push.suppressForeground = (m) => widget.chat?.suppresses(m.action, m.bookingId) ?? false;
-      push.onOpen = _openFromPush;
+      push.onOpen = (m) {
+        // Only the direction code of the push; never its ids or text.
+        final category = m.domain;
+        reportMarketingEvent(growthApiFrom(widget.api), 'push_opened', dedupeKey: marketingEventKey('po'), props: {
+          if (category != null && RegExp(r'^[a-z_]{1,32}$').hasMatch(category)) 'category': category,
+        });
+        _openFromPush(m);
+      };
     }
     widget.controller.addListener(_onAuth);
     _onAuth();
@@ -219,7 +228,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   void _openFromPush(PushMessage m) {
     _notifications.load();
     final nav = _navigator.currentState;
-    if (nav == null) return;
+    if (nav == null || m.domain == marketingPushDomain) return; // offers and news: opening the app is the whole action
     if (_verticals.openPush(nav, m)) return _refreshVerticals();
     final id = m.bookingId;
     final chat = widget.chat;
@@ -270,6 +279,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
       _notifications.load();
       _refreshVerticals();
       _reportAppOpen();
+      _reportLogin();
       unawaited(widget.push?.signedIn());
       // One offer at a time: the biometric lock first, then the passkey.
       unawaited(maybeOfferAppLock(widget.lock, _navigator).then((_) => maybeOfferPasskey(_passkeys, _navigator)));
@@ -297,6 +307,13 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
     reportMarketingEvent(growthApiFrom(widget.api), 'app_open', dedupeKey: 'open:${DateTime.now().microsecondsSinceEpoch}');
   }
 
+  /// Only after the customer signed in just now: restoring a stored session is not a login.
+  void _reportLogin() {
+    final method = widget.controller.takeSignInMethod();
+    if (method == null) return;
+    reportMarketingEvent(growthApiFrom(widget.api), 'login_completed', dedupeKey: marketingEventKey('login'), props: {'method': method});
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -312,8 +329,14 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
         locale: _settings.locale,
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        localeResolutionCallback: (l, supported) =>
-            supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
+        localeListResolutionCallback: (preferred, supported) {
+          for (final l in preferred ?? const <Locale>[]) {
+            for (final s in supported) {
+              if (s.languageCode == l.languageCode) return s;
+            }
+          }
+          return const Locale('ru');
+        },
         builder: (context, child) => ChatScope(services: widget.chat, child: RealtimeGate(client: widget.realtime, controller: widget.controller, notifications: _notifications, lock: widget.lock, child: AppLockGate(lock: widget.lock, navigator: _navigator, /* «Sign in another way»: a full sign-out, then the sign-in screen rather than the guest shell. */ signOut: () async {
           await widget.controller.logout();
           if (mounted) setState(() { _showLoggedOut = false; _showSignIn = true; });

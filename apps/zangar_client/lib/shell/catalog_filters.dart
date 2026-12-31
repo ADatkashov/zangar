@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_repository.dart';
 import '../ui/strings.dart';
+import '../ui/ref_colors.dart';
 
 /// Category filters of «Дом и ремонт»: the reference's tile grid while nothing is narrowed, then the compact
 /// chips so the results keep the screen. Both use the same `catalog-filter-<id>` keys.
@@ -93,7 +94,7 @@ class CatalogFilters extends StatelessWidget {
                   style: zHomeText(
                     size: u(18.5),
                     weight: FontWeight.w600,
-                    color: selected ? Colors.white : colors.ink,
+                    color: selected ? onAccent(context) : colors.ink,
                   ),
                 ),
               ),

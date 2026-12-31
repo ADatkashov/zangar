@@ -1,6 +1,6 @@
 package com.zangar.homeservices.marketing.ai.application;
 
-import com.zangar.homeservices.marketing.ai.infrastructure.MockAiProvider;
+import com.zangar.homeservices.marketing.ai.domain.AiProvider;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
@@ -11,9 +11,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 class AiGatewayConfig {
     @Bean
-    AiGateway aiGateway() {
-        // Only the offline mock provider exists until the owner supplies provider credentials (docs/marketing/MARKETING_PROVIDER_SETUP.md).
-        return new AiGateway(List.of(new MockAiProvider()), 12_000, 2, Duration.ofMillis(200), 5, Duration.ofSeconds(60),
+    AiGateway aiGateway(AiProvider marketingAiProvider) {
+        // The offline mock unless a live provider is configured (docs/marketing/INTEGRATION_AI.md).
+        return new AiGateway(List.of(marketingAiProvider), 12_000, 2, Duration.ofMillis(200), 5, Duration.ofSeconds(60),
                 Clock.systemUTC(), d -> Thread.sleep(d.toMillis()));
     }
 }

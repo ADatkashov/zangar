@@ -39,6 +39,15 @@ class PartnerPermissions {
   /// Complaints about customer reviews (server permission DISPUTES_WRITE: OWNER and MANAGER).
   bool get canComplainAboutReviews => allows('DISPUTES_WRITE');
 
+  /// Company profile (OWNER only).
+  bool get canEditProfile => allows('PROFILE_WRITE');
+
+  /// Specialists, their invitations and company or personal weekly hours (OWNER and MANAGER).
+  bool get canWriteSchedule => allows('SCHEDULE_WRITE');
+
+  /// Messages and photos in a dispute (OWNER and MANAGER).
+  bool get canReplyDisputes => allows('DISPUTES_WRITE');
+
   bool get canReadAllBookings => allows('BOOKINGS_READ_ALL');
 }
 

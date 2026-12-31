@@ -113,15 +113,15 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with LiveReload
                 const SizedBox(height: ZSpace.xs),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(color: completed ? BizColors.successSurface : colors.skeleton, borderRadius: BorderRadius.circular(999)),
+                  decoration: BoxDecoration(color: completed ? (Theme.of(context).brightness == Brightness.dark ? BizColors.successTintDark : BizColors.successSurface) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    if (completed) ...[const Icon(Icons.check_circle, size: 14, color: BizColors.success), const SizedBox(width: 4)],
+                    if (completed) ...[Icon(Icons.check_circle, size: 14, color: Theme.of(context).brightness == Brightness.dark ? BizColors.successBright : BizColors.success), const SizedBox(width: 4)],
                     Flexible(
                       child: Text(
                         completed ? s['sCompleted'] : order.status == OrderStatus.pending ? s['declineNewPill'] : s['pickInWork'],
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(color: completed ? BizColors.success : colors.muted, fontWeight: FontWeight.w700),
+                        style: theme.textTheme.bodySmall?.copyWith(color: completed ? (Theme.of(context).brightness == Brightness.dark ? BizColors.successBright : BizColors.success) : colors.muted, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ]),
@@ -147,7 +147,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> with LiveReload
           for (var i = 0; i < events.length; i++) ...[
             Container(
               decoration: BoxDecoration(
-                color: completed && i == events.length - 1 ? const Color(0xFFEAF9F0) : null,
+                color: completed && i == events.length - 1 ? (theme.brightness == Brightness.dark ? BizColors.successTintDark : BizColors.successTint) : null,
                 borderRadius: BorderRadius.circular(12),
               ),
               padding: EdgeInsets.symmetric(horizontal: completed && i == events.length - 1 ? ZSpace.sm : 0, vertical: completed && i == events.length - 1 ? ZSpace.xs : 0),

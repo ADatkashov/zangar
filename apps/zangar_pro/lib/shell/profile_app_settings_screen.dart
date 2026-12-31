@@ -77,6 +77,16 @@ class ProfileAppSettingsScreen extends StatelessWidget {
                   subtitle: s['notificationsSubtitle'],
                   onTap: () => _openNotifications(context, s),
                 ),
+                if (AccountMarketingScreen.available())
+                  ProfileMenuRow(
+                    key: const Key('settings-marketing'),
+                    verticalPadding: 16,
+                    icon: Icons.campaign_outlined,
+                    label: marketingConsentTitle(s.lang),
+                    subtitle: marketingConsentSubtitle(s.lang),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => AccountMarketingScreen.of(PushService.active!, languageCode: s.lang))),
+                  ),
               ],
             ),
             const SizedBox(height: ZSpace.md),

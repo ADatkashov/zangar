@@ -24,6 +24,11 @@ Future<void> _pump(WidgetTester t, FakeOrders api) async {
   await t.pumpAndSettle();
 }
 
+class _NoPayments extends FakeOrders {
+  @override
+  Future<List<ControlPayment>> payments() async => throw ControlApiException(503, 'test');
+}
+
 class _RefreshOrders extends FakeOrders {
   int? failure;
 
@@ -36,6 +41,16 @@ class _RefreshOrders extends FakeOrders {
 }
 
 void main() {
+  testWidgets('a failed secondary dataset is said on screen, not shown as a silent zero', (t) async {
+    await _pump(t, _NoPayments());
+    expect(find.byKey(const Key('ana-incomplete')), findsOneWidget);
+  });
+
+  testWidgets('complete data shows no partial-data note', (t) async {
+    await _pump(t, FakeOrders());
+    expect(find.byKey(const Key('ana-incomplete')), findsNothing);
+  });
+
   for (final status in [401, 403, 503]) {
     testWidgets('analytics refresh with HTTP $status respects access', (t) async {
       final api = _RefreshOrders();

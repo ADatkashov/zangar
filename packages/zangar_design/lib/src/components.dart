@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'adaptive.dart';
 import 'tokens.dart';
 
 /// Bordered card (no heavy shadow). Theme aware (light/dark).
@@ -112,4 +113,39 @@ class ZSkeleton extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// PRELIMINARY (no accepted design yet, not used by products): a slow pulse over skeletons while content loads.
+/// Still when the user asked for less motion.
+class ZShimmer extends StatefulWidget {
+  const ZShimmer({super.key, required this.child});
+  final Widget child;
+  @override
+  State<ZShimmer> createState() => _ZShimmerState();
+}
+
+class _ZShimmerState extends State<ZShimmer> with SingleTickerProviderStateMixin {
+  late final _pulse = AnimationController(vsync: this, duration: ZMotion.sheet * 3, value: 1);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ZReducedMotion.of(context)) {
+      _pulse
+        ..stop()
+        ..value = 1;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FadeTransition(opacity: Tween(begin: 0.45, end: 1.0).animate(_pulse), child: widget.child);
 }

@@ -1,3 +1,5 @@
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -138,7 +140,7 @@ class _ReviewComplaintsViewState extends State<ReviewComplaintsView> {
           ),
           if ((c.comment ?? '').isNotEmpty) Text(c.comment!, style: t.bodySmall),
           if ((c.resolution ?? '').isNotEmpty) Text('${w['rcResolution']}: ${c.resolution}', style: t.bodySmall),
-          if (open) ...[
+          if (open && AccessScope.can(context, Perm.disputesResolve)) ...[
             const SizedBox(height: ZSpace.sm),
             Wrap(
               children: [

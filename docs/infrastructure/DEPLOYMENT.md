@@ -1,0 +1,58 @@
+# Production deployment и rollback (для `kz-stage` / `kz-prod`)
+
+## Первичный запуск (каждый шаг с платой или PROD — с разрешения владельца)
+
+1. Folder, сервисный аккаунт Terraform, HCP workspace `zangar-kz-<env>` (execution mode local). Сначала `kz-platform`
+   (реестр), затем окружение.
+2. Домен и сертификат Certificate Manager; `certificate_id` в переменные. Для PROD закрепить `image_id`.
+3. `terraform plan` → проверка → `apply` того же плана (`wait_for_services = false`).
+4. Выходы `runtime_service_account_ids` окружения добавить в `puller_service_account_ids` платформы и применить
+   `kz-platform`: без этого узлы не смогут скачивать образы.
+5. Сгенерированные пароли ролей взять из Connection Manager и записать в Lockbox `zangar-<env>-<service>` вместе с
+   остальными переменными и записью `ZANGAR_IMAGE` = `registry.yandexcloud.kz/…@sha256:…`. Runtime-роли: `home_services_app`,
+   `beauty_app`, `flags_app`, `platform_core_app`, `keycloak_app`; миграции: `home_services_migrator`,
+   `beauty_migrator`, `platform_migrator`, `keycloak_migrator`.
+   Для внутренних вызовов: `FEATURE_FLAGS_URL=http://host.docker.internal:8083`.
+6. С узла приложения (только узлы приложений имеют доступ к БД), под ролью-мигратором каждой базы:
+   - `REVOKE ALL ON DATABASE <база> FROM PUBLIC;` затем `GRANT CONNECT ON DATABASE <база> TO <runtime-роль>;`
+   - миграции Flyway, затем `ops/runtime-grants.sql` сервиса с его runtime-ролью вместо `:runtime_role`, затем
+     `ops/check-runtime-grants.sql`, где он есть;
+   - для базы `keycloak` вместо Flyway: `CREATE SCHEMA keycloak; GRANT USAGE, CREATE ON SCHEMA keycloak TO
+     keycloak_app;` (таблицы Keycloak создаёт сам; `KC_DB_SCHEMA` задан в `compose.identity.yaml`).
+   Скрипты `*bootstrap*role.sql` на managed PostgreSQL не запускать: роли и их таймауты уже задаёт Terraform.
+7. На каждом узле (через bastion): `fetch-secrets.sh <service> <secret-id>`, `deploy.sh release <service> <image>`.
+8. A-записи `id.`, `flags.`, `home.`, `beauty.<domain>` на `public_address`.
+9. Smoke-тесты и проверки `docs/*/PRODUCTION_READINESS.md`.
+10. Когда всё здорово: `wait_for_services = true` — после этого обновление группы ждёт health checks новых узлов.
+
+## Релиз
+
+1. Перенести подписанный образ в реестр РК: `COSIGN_IDENTITY_REGEXP='^https://github.com/ADAtkashov/zangar/\.github/workflows/' mirror-image.sh ghcr.io/…@sha256:… registry.yandexcloud.kz/<реестр>/<имя>`
+   (проверяет подпись cosign, копирует без пересборки, digest сохраняется).
+2. Миграции Flyway отдельным шагом; они expand-contract, поэтому откат образа безопасен.
+3. `rollout.sh <service> <образ@sha256:…> <узел>…` — по одному узлу; при отказе узла уже обновлённые возвращаются на
+   прежний образ (подпись проверяется только при копировании). С `ZANGAR_LOCKBOX_SECRET_ID` и свежим `YC_IAM_TOKEN` сначала проверяет, что секрет принадлежит этому сервису, а после успеха записывает `ZANGAR_IMAGE`, по которому
+   `boot.sh` поднимает сервис на новом узле. Узел, созданный во время выкладки, получит ещё прежний образ.
+
+Сейчас выкладка запускается с машины оператора из `admin_cidrs`. Ручной job
+`infrastructure/gitlab/templates/release.gitlab-ci.yml` выключен и не заработает без отдельного release runner с
+постоянным адресом: у обычных runners закрыт SSH, а адрес их NAT не постоянный. Такой runner и доступ к bastion нужно
+согласовать с ZANGAR-SECURITY и ZANGAR-CICD. После пересоздания узлов обновить `known_hosts`.
+
+## Откат
+
+`deploy.sh rollback <service>` на каждом узле и вернуть прежний `ZANGAR_IMAGE` в Lockbox. Схема БД не откатывается.
+Инфраструктура: вернуть коммит, новый план.
+
+## Замена узлов
+
+Новый узел группы сам получает секреты и запускает образы из `ZANGAR_IMAGE`. Пока `wait_for_services = false`, группа
+считает узел готовым сразу после SSH, поэтому до STAGE-проверки с `true` замену узлов делать только вручную и по одному.
+Это поведение проверено только тестами скриптов, не на реальном облаке.
+
+## Пока не сделано
+
+Ничего из выкладки не выполнялось против облака: `rollout.sh` и `record-image.sh` проверены тестами с заглушками SSH и
+API, копирование образа — между двумя локальными реестрами. Документация Lockbox не говорит, сохраняются ли
+остальные записи в новой версии; `record-image.sh` это проверяет и падает, если запись пропала. Образ Keycloak требует
+своих переменных (`KC_*`) в Lockbox; кластер из двух узлов проверен локально на 26.8.4.

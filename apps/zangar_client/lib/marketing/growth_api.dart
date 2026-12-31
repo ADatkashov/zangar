@@ -4,9 +4,11 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import '../auth/auth_controller.dart' show SignInPhase;
 import '../booking/booking_transport.dart';
 import '../booking/http_backend.dart' show HttpBackend;
 import '../checkout/scope.dart';
+import '../shell/scope.dart';
 
 /// The customer's referral code, counters and the program terms, exactly as the server reports them.
 class MyReferral {
@@ -59,7 +61,7 @@ abstract interface class GrowthApi {
   Future<void> attributionTouch(String source, String medium);
 
   /// A catalogued client event. Only identifiers go in [props]: never a phone, address, code, token or typed text.
-  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, String> props = const {}});
+  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}});
 }
 
 class HttpGrowthApi implements GrowthApi {
@@ -89,7 +91,7 @@ class HttpGrowthApi implements GrowthApi {
   Future<void> attributionTouch(String source, String medium) async => _post('/attribution', {'source': source, 'medium': medium}, ok: const {204});
 
   @override
-  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, String> props = const {}}) async =>
+  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}}) async =>
       _post('/events', {'name': name, 'dedupeKey': dedupeKey, 'service': 'home-services', 'props': props}, ok: const {202});
 }
 
@@ -99,7 +101,21 @@ GrowthApi? growthApiFrom(Object api) => api is HttpBackend ? HttpGrowthApi.of(ap
 GrowthApi? growthApiOf(BuildContext context) => growthApiFrom(CheckoutScope.of(context).api);
 
 /// Fire and forget: analytics never blocks, fails or delays what the customer is doing.
-void reportMarketingEvent(GrowthApi? api, String name, {required String dedupeKey, Map<String, String> props = const {}}) {
+void reportMarketingEvent(GrowthApi? api, String name, {required String dedupeKey, Map<String, Object> props = const {}}) {
   if (api == null) return;
   unawaited(api.reportEvent(name, dedupeKey: dedupeKey, props: props).catchError((Object _) {}));
 }
+
+/// [growthApiOf] for a signed-in customer only: guests report nothing. Safe to call from `initState`.
+GrowthApi? signedInGrowthOf(BuildContext context) {
+  final auth = context.getInheritedWidgetOfExactType<ShellScope>()?.auth;
+  if (auth != null && auth.phase != SignInPhase.signedIn) return null;
+  final api = context.getInheritedWidgetOfExactType<CheckoutScope>()?.api;
+  return api == null ? null : growthApiFrom(api);
+}
+
+/// A key for an action that counts every time the customer does it. It carries no identifier of an order or a person.
+String marketingEventKey(String prefix) => '$prefix:${DateTime.now().microsecondsSinceEpoch}';
+
+/// Today, for events that count at most once a day.
+String marketingDay() => DateTime.now().toIso8601String().substring(0, 10);

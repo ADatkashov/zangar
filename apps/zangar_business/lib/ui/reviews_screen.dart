@@ -11,6 +11,7 @@ import 'order_screen.dart';
 import 'review_complaint_sheet.dart';
 import 'strings.dart';
 import '../realtime/live_reload.dart';
+import 'reviews_incomplete_notice.dart';
 
 /// Customer reviews of the company's completed orders.
 ///
@@ -37,6 +38,10 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
   List<_ReviewRow>? _rows;
   Object? _error;
   bool _loading = true;
+  /// Orders whose review could not be read: the list and the average then miss them.
+  int _unread = 0;
+  /// Only the newest load may answer: an older failure must not mark fresh data incomplete.
+  int _generation = 0;
 
   late final _complaintsApi = reviewComplaintsOf(widget.api);
 
@@ -56,31 +61,34 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    final generation = ++_generation;
+    // The last failure stays until a load succeeds, so a retry does not flash the empty state.
+    setState(() => _loading = true);
     try {
       final orders = await widget.api.list();
       final completed = orders.where((o) => o.status == OrderStatus.completed).toList();
+      var unread = 0;
       final fetched = await Future.wait(completed.map((order) async {
         try {
           final feedback = await widget.api.feedback(order.id);
           final review = feedback.review;
           return review == null ? null : (order: order, review: review);
         } catch (_) {
-          return null; // one unreadable order must not hide the others
+          unread++; // one unreadable order must not hide the others
+          return null;
         }
       }));
       final rows = [for (final row in fetched) ?row]
         ..sort((a, b) => b.review.createdAt.compareTo(a.review.createdAt));
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
+        _error = null;
         _rows = rows;
+        _unread = unread;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _error = e;
         _loading = false;
@@ -138,25 +146,11 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
       );
     }
     final error = _error;
-    if (error != null && _rows == null) {
-      if (isOfflineError(error)) {
-        return ZOfflineState(
-          key: const Key('reviews-offline'),
-          title: s['offlineTitle'],
-          message: s['offlineBody'],
-          retryLabel: s['retry'],
-          onRetry: _load,
-        );
-      }
-      return ZErrorState(
-        key: const Key('reviews-error'),
-        title: s['reviewsFailed'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
-        onRetry: _load,
-      );
-    }
+    if (error != null && _rows == null) return ReviewsFailure(error: error, keyPrefix: 'reviews', onRetry: _load);
     final rows = _rows ?? const [];
+    // A failed refresh or an unreadable order leaves the list incomplete: say so.
+    final incomplete = _error != null || _unread > 0;
+    if (rows.isEmpty && incomplete) return ReviewsFailure(error: _error, keyPrefix: 'reviews', onRetry: _load);
     if (rows.isEmpty) {
       return ZEmptyState(
         key: const Key('reviews-empty'),
@@ -174,7 +168,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
       onRefresh: _refresh,
       child: ListView.separated(
         padding: const EdgeInsets.all(ZSpace.md),
-        itemCount: rows.length + 1,
+        itemCount: rows.length + (incomplete ? 2 : 1),
         separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
         itemBuilder: (context, i) {
           if (i == 0) {
@@ -188,7 +182,10 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
               ]),
             ]);
           }
-          final row = rows[i - 1];
+          if (incomplete && i == 1) {
+            return ReviewsIncompleteNotice(onRetry: _load);
+          }
+          final row = rows[i - (incomplete ? 2 : 1)];
           final review = row.review;
           return ZCard(
             key: Key('review-card-${row.order.id}'),

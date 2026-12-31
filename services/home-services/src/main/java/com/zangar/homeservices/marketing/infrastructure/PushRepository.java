@@ -9,8 +9,9 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import com.zangar.homeservices.marketing.application.PushModels.Device;
+import com.zangar.homeservices.marketing.domain.Audience;
 
-/** Push sends (at-most-once per person and campaign) and the client devices they go to. */
+/** Push sends (at-most-once per person and campaign) and the devices they go to: the audience's own application only. */
 @Repository
 public class PushRepository {
     /** The stored campaign fields a dispatch is checked against. */
@@ -35,15 +36,16 @@ public class PushRepository {
                 .query(Integer.class).optional().isPresent();
     }
 
-    public long sentSince(String subject, OffsetDateTime since) {
-        return jdbc.sql("SELECT count(*) FROM mkt_push_send WHERE subject = :s AND status = 'sent' AND created_at > :since")
-                .param("s", subject).param("since", since).query(Long.class).single();
+    /** The weekly cap is counted per audience. */
+    public long sentSince(Audience audience, String subject, OffsetDateTime since) {
+        return jdbc.sql("SELECT count(*) FROM mkt_push_send WHERE subject = :s AND audience = :a AND status = 'sent' AND created_at > :since")
+                .param("s", subject).param("a", audience.name()).param("since", since).query(Long.class).single();
     }
 
     /** Returns 0 on a unique conflict: another dispatch got there first. */
-    public int claim(UUID campaignId, String subject) {
-        return jdbc.sql("INSERT INTO mkt_push_send (campaign_id, subject) VALUES (:c, :s) ON CONFLICT DO NOTHING")
-                .param("c", campaignId).param("s", subject).update();
+    public int claim(UUID campaignId, Audience audience, String subject) {
+        return jdbc.sql("INSERT INTO mkt_push_send (campaign_id, audience, subject) VALUES (:c, :a, :s) ON CONFLICT DO NOTHING")
+                .param("c", campaignId).param("a", audience.name()).param("s", subject).update();
     }
 
     public boolean failedExists(UUID campaignId, String subject) {
@@ -57,9 +59,15 @@ public class PushRepository {
                 .param("c", campaignId).param("s", subject).update();
     }
 
-    public List<Device> clientDevices(String subject) {
-        return jdbc.sql("SELECT id, token, locale FROM notification_device WHERE subject = :s AND app = 'client'")
-                .param("s", subject).query((rs, n) -> new Device(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3))).list();
+    public List<Device> devices(Audience audience, String subject) {
+        return jdbc.sql("SELECT id, token, locale FROM notification_device WHERE subject = :s AND app = :app")
+                .param("s", subject).param("app", audience.app()).query((rs, n) -> new Device(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3))).list();
+    }
+
+    /** The person has not switched push off altogether in the audience's application. */
+    public boolean pushEnabled(Audience audience, String subject) {
+        return jdbc.sql("SELECT push_enabled FROM notification_preference WHERE subject = :s AND app = :app")
+                .param("s", subject).param("app", audience.app()).query(Boolean.class).optional().orElse(true);
     }
 
     public void deleteDevice(UUID id, String token) {

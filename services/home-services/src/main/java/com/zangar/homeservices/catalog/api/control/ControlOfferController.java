@@ -33,13 +33,13 @@ class ControlOfferController {
 
     @PostMapping("/control/categories")
     @PreAuthorize(CATALOG_WRITE)
-    ResponseEntity<CategoryView> createCategory(@Valid @RequestBody CategoryInput body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createCategory(body));
+    ResponseEntity<CategoryView> createCategory(@AuthenticationPrincipal Jwt actor, @Valid @RequestBody CategoryInput body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createCategory(actor, body));
     }
 
     @PutMapping("/control/categories/{id}")
     @PreAuthorize(CATALOG_WRITE)
-    CategoryView updateCategory(@PathVariable UUID id, @Valid @RequestBody CategoryInput body) { return service.updateCategory(id, body); }
+    CategoryView updateCategory(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id, @Valid @RequestBody CategoryInput body) { return service.updateCategory(actor, id, body); }
 
     @GetMapping("/control/services")
     @PreAuthorize(ORDERS_READ)
@@ -47,11 +47,11 @@ class ControlOfferController {
 
     @PostMapping("/control/services/{id}/activate")
     @PreAuthorize(CATALOG_WRITE)
-    List<ControlServiceView> controlActivate(@PathVariable UUID id) { return service.setServiceActive(id, true); }
+    List<ControlServiceView> controlActivate(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) { return service.setServiceActive(actor, id, true); }
 
     @PostMapping("/control/services/{id}/deactivate")
     @PreAuthorize(CATALOG_WRITE)
-    List<ControlServiceView> controlDeactivate(@PathVariable UUID id) { return service.setServiceActive(id, false); }
+    List<ControlServiceView> controlDeactivate(@AuthenticationPrincipal Jwt actor, @PathVariable UUID id) { return service.setServiceActive(actor, id, false); }
 
     @PostMapping("/control/services/{id}/moderation")
     @PreAuthorize(CATALOG_WRITE)

@@ -179,6 +179,29 @@ class MarketingAutomationTest extends IntegrationBase {
                 .param("a", UUID.fromString(id)).update();
     }
 
+    @Test void specialistScenarioSendsToTheProAppOnceAndRefusesACustomerCampaign() throws Exception {
+        String s = user(true); // a customer with client consent and a client device
+        jdbc.sql("INSERT INTO specialist (id, partner_id, subject, name) VALUES (:id, :p, :s, 'x')")
+                .param("id", UUID.randomUUID()).param("p", partner()).param("s", s).update();
+        UUID device = UUID.randomUUID();
+        jdbc.sql("INSERT INTO notification_device(id,subject,app,installation_id,token,locale,updated_at) VALUES (:id,:s,'pro',:id,:t,'ru',now())")
+                .param("id", device).param("s", s).param("t", "pro-" + s).update();
+        jdbc.sql("INSERT INTO mkt_audience_consent (subject, audience, channel, granted, updated_at) VALUES (:s, 'PRO', 'push', true, now() - interval '1 hour')")
+                .param("s", s).update();
+        jdbc.sql("INSERT INTO mkt_audience_delivery_pref (subject, audience, quiet_start_minute, quiet_end_minute, max_per_week) VALUES (:s, 'PRO', 0, 0, 7)")
+                .param("s", s).update();
+
+        String wrong = create(pushDefinition("specialist_consented_no_jobs", campaign("{\"automation\":true}")));
+        call(post(AUTO + "/" + wrong + "/publish"), 409);
+
+        String id = live(pushDefinition("specialist_consented_no_jobs", campaign("{\"automation\":true,\"recipients\":\"PRO\"}")));
+        assertThat(run(id).get("sent").asInt()).isEqualTo(1);
+        assertThat(SENT).containsExactly("pro-" + s);
+        SENT.clear();
+        assertThat(run(id).get("sent").asInt()).isZero();
+        assertThat(SENT).isEmpty();
+    }
+
     @Test void dryRunSendsAndWritesNothingAndRunRespectsConsentOnce() throws Exception {
         UUID offer = offer(true);
         List<String> consented = new ArrayList<>();

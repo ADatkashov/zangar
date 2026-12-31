@@ -4,11 +4,14 @@ import com.zangar.beauty.media.domain.PhotoStorage;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** Object storage with content access, kept in memory. */
 public class InMemoryPhotoStorage implements PhotoStorage {
     public final Map<String, byte[]> objects = new ConcurrentHashMap<>();
     public volatile boolean failPut;
+    /** Whether a database transaction was open when an image was last written. */
+    public volatile boolean wroteInTransaction;
 
     @Override public UploadTarget prepareUpload(String key, String contentType, long sizeBytes) {
         return new UploadTarget("https://storage.test/" + key, Instant.parse("2030-01-01T00:00:00Z"));
@@ -17,6 +20,7 @@ public class InMemoryPhotoStorage implements PhotoStorage {
         return new UploadTarget("https://storage.test/view/" + key, Instant.parse("2030-01-01T00:00:00Z"));
     }
     @Override public void putImage(String key, String contentType, byte[] bytes) {
+        wroteInTransaction = TransactionSynchronizationManager.isActualTransactionActive();
         if (failPut) throw new IllegalStateException("storage down");
         objects.put(key, bytes);
     }

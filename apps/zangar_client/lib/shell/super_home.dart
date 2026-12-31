@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import '../auth/auth_guard.dart';
+import '../marketing/growth_api.dart';
+import '../marketing/seen_probe.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
@@ -47,6 +50,19 @@ class _SuperHomeState extends State<SuperHome> {
   String? _loadedLang;
   HomeController? _home;
 
+  /// What this Home already reported, so that rebuilds and swipes send nothing twice.
+  final _reported = <String>{};
+
+  void _reportOnce(String name, String key, [Map<String, Object> props = const {}]) {
+    if (!mounted) return;
+    final growth = signedInGrowthOf(context);
+    if (growth != null && _reported.add(key)) reportMarketingEvent(growth, name, dedupeKey: key, props: props);
+  }
+
+  void _reportViewed() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.active && _home?.data != null) _reportOnce('home_viewed', 'home:${marketingDay()}');
+      });
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -91,6 +107,8 @@ class _SuperHomeState extends State<SuperHome> {
   }
 
   void _banner(HomeBanner b) {
+    final growth = signedInGrowthOf(context);
+    reportMarketingEvent(growth, 'banner_clicked', dedupeKey: marketingEventKey('bc'), props: {'banner': b.id, 'slot': 'home'});
     switch (b.action.type) {
       case 'category':
         widget.onOpenCatalog(category: b.action.target);
@@ -113,6 +131,7 @@ class _SuperHomeState extends State<SuperHome> {
     final c = ZHomeColors.of(context);
     final home = _home!;
     final data = home.data;
+    if (widget.active && data != null) _reportViewed();
     return RealtimeRefresh(topics: const {RealtimeTopics.order, RealtimeTopics.payment, RealtimeTopics.review, RealtimeTopics.notification}, onRefresh: home.refreshSilently, child: LayoutBuilder(builder: (context, box) {
       final scale = ZHomeScale.unitFor(box.maxWidth);
       return ZHomeScale(
@@ -123,7 +142,7 @@ class _SuperHomeState extends State<SuperHome> {
           final mq = MediaQuery.of(context);
           return MediaQuery(
             data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.2)),
-            child: ColoredBox(
+            child: SeenScope(active: widget.active && AuthGuard.isSignedIn(context), child: ColoredBox(
               color: c.page,
               child: RefreshIndicator(
                 onRefresh: home.refresh,
@@ -155,7 +174,7 @@ class _SuperHomeState extends State<SuperHome> {
                   ],
                 ),
               ),
-            ),
+            )),
           );
         }),
       );
@@ -215,7 +234,11 @@ class _SuperHomeState extends State<SuperHome> {
             onPageChanged: (i) => setState(() => _page = i),
             itemBuilder: (context, i) {
               final b = banners[i];
-              return ZPromoBanner(title: b.title, subtitle: b.subtitle, cta: b.cta, image: homePhoto(b.imageUrl, logicalWidth: box.maxWidth), onCta: () => _banner(b));
+              return SeenProbe(
+                key: ValueKey('seen-${b.id}'),
+                onSeen: () => _reportOnce('banner_impression', 'bi:${b.id}:${marketingDay()}', {'banner': b.id, 'slot': 'home'}),
+                child: ZPromoBanner(title: b.title, subtitle: b.subtitle, cta: b.cta, image: homePhoto(b.imageUrl, logicalWidth: box.maxWidth), onCta: () => _banner(b)),
+              );
             },
           ),
         );

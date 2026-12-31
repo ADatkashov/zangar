@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,7 +22,8 @@ import tools.jackson.databind.ObjectMapper;
  * Asks the feature-flags platform service (ADR-023) without a token; the key is one of its anonymous ones.
  * Only an explicit answer closes the direction: Home Services is a live core service, so an unset URL or an outage
  * before the first answer leaves it open, and later outages keep the last answer (a switched-off stays off).
- * Answers and failed attempts are both reused for the cache TTL, so a sleeping instance delays one request per TTL.
+ * Answers and failed attempts are both reused for the cache TTL, and only one request at a time refreshes the answer
+ * while the others keep the last one, so a sleeping instance delays one request per TTL.
  */
 @Service
 public class HttpDirectionSwitch implements DirectionSwitch {
@@ -34,6 +36,7 @@ public class HttpDirectionSwitch implements DirectionSwitch {
     private final ObjectMapper mapper;
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build();
     private volatile State state = new State(true, Instant.MIN);
+    private final AtomicBoolean refreshing = new AtomicBoolean();
 
     private record State(boolean open, Instant validUntil) {}
 
@@ -51,6 +54,18 @@ public class HttpDirectionSwitch implements DirectionSwitch {
         State last = state;
         Instant now = clock.instant();
         if (baseUrl.isBlank() || now.isBefore(last.validUntil())) return last.open();
+        // Before the first attempt there is no answer to fall back on: every request asks, so that a switched-off
+        // direction does not open while another request is still waiting.
+        if (last.validUntil().equals(Instant.MIN)) return refresh(last, now);
+        if (!refreshing.compareAndSet(false, true)) return last.open();
+        try {
+            return refresh(last, now);
+        } finally {
+            refreshing.set(false);
+        }
+    }
+
+    private boolean refresh(State last, Instant now) {
         boolean open = ask().orElse(last.open());
         state = new State(open, now.plus(cacheTtl));
         return open;

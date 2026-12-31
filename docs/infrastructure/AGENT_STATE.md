@@ -1,0 +1,67 @@
+# Состояние агента ZANGAR-CLOUD
+
+Постоянный идентификатор: **ZANGAR-CLOUD** (не менять). Роль: Cloud Infrastructure & Self-Managed GitLab DevOps.
+Начинать каждый отчёт с идентификатора. Ветка: `claude/confident-heisenberg-tqfrmp`.
+
+PR #1111 (`62e46506`, `main-gate` зелёный) и #1122 (`8112be88`) слиты 2026-12-31.
+
+## Запреты без разрешения владельца
+
+Платные ресурсы, покупки, финансовые обязательства, production cutover, перенос реальных данных, отключение
+существующей инфраструктуры (включая GitHub Actions).
+
+## Решения
+
+ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance groups, managed PostgreSQL, ALB как gateway,
+отдельная VPC для GitLab, state в HCP Terraform (ADR-005). CDN и Redis не создаются (нет потребителя; CDN ждёт домен).
+
+## Сделано и проверено локально (2026-12-30)
+
+- Terraform: 4 корня проходят `validate`; `terraform test` 11/11 (mock-провайдер); Trivy HIGH/CRITICAL 0 (правил для
+  Yandex у него мало). Реальный `plan` против облака не выполнялся: нет аккаунта.
+- `infrastructure/deploy`: unit-тесты и прогон на настоящем Docker (релиз, сломанный релиз с автовозвратом, откат).
+- GitLab: см. GITLAB.md, раздел «Проверено».
+- Модель стоимости: COST_MODEL.md.
+
+## Ожидает владельца
+
+1. Провайдер и юридическая проверка локализации (ADR-026).
+2. Бюджет: ~290 000 ₸/мес PROD; ~696 700 ₸/мес вместе со STAGE и GitLab.
+3. Домен. 4. Аккаунт Yandex Cloud KZ. 5. Нужен ли GitLab сейчас (GitHub для публичного репозитория бесплатен).
+6. Утверждение RPO/RTO и второй площадки.
+
+## Зависимости
+
+- ZANGAR-CICD: переход pipeline, предупреждение `retry: when` в `example.gitlab-ci.yml`, изменение `terraform.yml`.
+- ZANGAR-DB: роли и grants на managed PostgreSQL Yandex, `btree_gist`, миграция данных и RPO/RTO.
+- ZANGAR-SECURITY: review security groups, IAM, Lockbox, GitLab hardening, закон 94-V.
+- ZANGAR-SRE: сбор метрик и логов с узлов (не настроен), алерты.
+- ZANGAR-QA: приёмка на STAGE, нагрузочный тест для capacity.
+
+## Блокеры
+
+Нет облачного аккаунта, бюджета и домена. Всё, что требует их, не выполнено и не проверено.
+
+## Следующие шаги
+
+Без расходов: сбор метрик и логов узлов (вместе с ZANGAR-SRE, ждёт решения, куда их отправлять). Шаблоны
+`release.gitlab-ci.yml` и `terraform.gitlab-ci.yml` прошли CI Lint одноразового GitLab 19.7.0 без предупреждений; как
+настоящие jobs они не запускались. Остальное требует решений и расходов из раздела «Ожидает владельца», а job
+выкладки ещё и отдельного runner с постоянным адресом.
+
+## Независимый review PR #1111
+
+Найденные дефекты исправлены: сеть менеджера runner; истекающий токен реестра; пустой узел после пересоздания; имена
+ролей БД и порядок их создания; кластер Keycloak; доступ к реестру из других folder; `$` в секретах; отсутствие
+bastion; копии GitLab на загрузочном диске и без identity; публичный маршрут flags для Control. Локально проверено:
+скрипты (unit), кавычки секретов через Docker Compose 5.8.1, кластер двух узлов Keycloak 26.8.4. Замена узлов
+группой, выдача прав в managed PostgreSQL и загрузка копий в облаке не проверены.
+
+Второй review (2026-12-30) исправлен 2026-12-31: копии через rclone (`Content-MD5` для бакета с object lock),
+таймауты ролей БД, схема Keycloak, Cloud Registry вместо закрываемого Container Registry, описания API не публичны,
+повтор получения секретов при загрузке узла. Подтвердить у провайдера: Cloud Registry и его адрес в регионе РК.
+
+## PR и тесты
+
+PR: #1111, #1122. Тесты: `tests/test_infrastructure_deploy.py`, `tests/test_infrastructure_release.py`, `tests/test_infrastructure_cost.py`,
+`infrastructure/terraform/cloud/modules/*/tests`.

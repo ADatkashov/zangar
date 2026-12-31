@@ -57,7 +57,7 @@ class VisitCard extends StatelessWidget {
                   Text([?client, clock(visit.start), formatDay(s.lang, visit.start)].join(' · '), style: small),
                   const SizedBox(height: 8),
                   Text(
-                    price(s, visit.priceFrom, visit.price),
+                    price(s, visit.priceFrom, visit.payable),
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: z.primary),
                   ),
                 ],

@@ -2,6 +2,7 @@
 const paymentRu = <String, String>{
   'payTitle': 'Оплата заказа',
   'payAmount': 'Сумма к оплате',
+  'payDiscount': 'Учтена скидка по промокоду',
   'payMethod': 'Способ оплаты',
   'payMethodNone': 'Клиент ещё не выбрал',
   'payMethod_kaspi_qr': 'Kaspi QR',
@@ -60,6 +61,7 @@ const paymentRu = <String, String>{
 const paymentKk = <String, String>{
   'payTitle': 'Тапсырыс төлемі',
   'payAmount': 'Төленетін сома',
+  'payDiscount': 'Промокод жеңілдігі ескерілген',
   'payMethod': 'Төлем тәсілі',
   'payMethodNone': 'Клиент әлі таңдаған жоқ',
   'payMethod_kaspi_qr': 'Kaspi QR',
@@ -118,6 +120,7 @@ const paymentKk = <String, String>{
 const paymentEn = <String, String>{
   'payTitle': 'Order payment',
   'payAmount': 'Amount to pay',
+  'payDiscount': 'Promo discount included',
   'payMethod': 'Payment method',
   'payMethodNone': 'Not chosen by the client yet',
   'payMethod_kaspi_qr': 'Kaspi QR',

@@ -3,6 +3,12 @@ spring:
     name: ${SERVICE_NAME:home-services}
   lifecycle:
     timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:20s}
+  task:
+    scheduling:
+      pool:
+        # Background jobs make network calls (push, Identity, storage): one thread would let the slowest job delay the
+        # decision deadline and token expiry sweeps. Kept below DB_POOL_SIZE so requests still get connections.
+        size: ${SCHEDULING_POOL_SIZE:3}
   datasource:
     url: ${DB_URL}
     username: ${DB_USER}
@@ -63,6 +69,88 @@ zangar:
     # ADR-016: comma-separated Keycloak subjects that are always super_admin (recovery path when no active super_admin row exists).
     # Deployment configuration only, never data; empty by default.
     bootstrap-super-admins: ${ZANGAR_CONTROL_BOOTSTRAP_SUPER_ADMINS:}
+  marketing:
+    partner-retention:
+      # PRELIMINARY until legal review: unprocessed partner leads lose their contacts after this many days.
+      unprocessed-enabled: ${ZANGAR_PARTNER_LEAD_RETENTION_ENABLED:true}
+      unprocessed-days: ${ZANGAR_PARTNER_LEAD_RETENTION_DAYS:90}
+      # anonymise (counting attributes stay) or delete (lead and history removed).
+      unprocessed-action: ${ZANGAR_PARTNER_LEAD_RETENTION_ACTION:anonymise}
+  marketing-links:
+    # Public host of the deep links, for example https://go.example.kz; empty until a domain exists.
+    base-url: ${ZANGAR_DEEP_LINK_BASE_URL:}
+  integrations:
+    # External providers (docs/marketing/INTEGRATION_*.md). All off by default; keys come only from the environment. A missing
+    # setting leaves the offline mock in place and GET /control/marketing/integrations reports "not_configured".
+    messaging:
+      sms:
+        enabled: ${ZANGAR_SMS_ENABLED:false}
+        api-key: ${ZANGAR_SMS_API_KEY:}
+        sender: ${ZANGAR_SMS_SENDER:}
+        base-url: ${ZANGAR_SMS_BASE_URL:https://api.mobizon.kz}
+        price-tiyn: ${ZANGAR_SMS_PRICE_TIYN:0}
+        monthly-limit-tenge: ${ZANGAR_SMS_MONTHLY_LIMIT_TENGE:0}
+      email:
+        enabled: ${ZANGAR_EMAIL_ENABLED:false}
+        api-key: ${ZANGAR_EMAIL_API_KEY:}
+        from: ${ZANGAR_EMAIL_FROM:}
+        base-url: ${ZANGAR_EMAIL_BASE_URL:https://api.sendgrid.com/v3}
+        price-tiyn: ${ZANGAR_EMAIL_PRICE_TIYN:0}
+        monthly-limit-tenge: ${ZANGAR_EMAIL_MONTHLY_LIMIT_TENGE:0}
+      whatsapp:
+        enabled: ${ZANGAR_WHATSAPP_ENABLED:false}
+        access-token: ${ZANGAR_WHATSAPP_ACCESS_TOKEN:}
+        phone-number-id: ${ZANGAR_WHATSAPP_PHONE_NUMBER_ID:}
+        template-name: ${ZANGAR_WHATSAPP_TEMPLATE:}
+        template-language: ${ZANGAR_WHATSAPP_TEMPLATE_LANGUAGE:ru}
+        base-url: ${ZANGAR_WHATSAPP_BASE_URL:https://graph.facebook.com/v23.0}
+        price-tiyn: ${ZANGAR_WHATSAPP_PRICE_TIYN:0}
+        monthly-limit-tenge: ${ZANGAR_WHATSAPP_MONTHLY_LIMIT_TENGE:0}
+    ads:
+      google:
+        enabled: ${ZANGAR_GOOGLE_ADS_ENABLED:false}
+        client-id: ${ZANGAR_GOOGLE_ADS_CLIENT_ID:}
+        client-secret: ${ZANGAR_GOOGLE_ADS_CLIENT_SECRET:}
+        refresh-token: ${ZANGAR_GOOGLE_ADS_REFRESH_TOKEN:}
+        developer-token: ${ZANGAR_GOOGLE_ADS_DEVELOPER_TOKEN:}
+        customer-id: ${ZANGAR_GOOGLE_ADS_CUSTOMER_ID:}
+        login-customer-id: ${ZANGAR_GOOGLE_ADS_LOGIN_CUSTOMER_ID:}
+        paused-daily-budget-micros: ${ZANGAR_GOOGLE_ADS_PAUSED_DAILY_BUDGET_MICROS:0}
+        base-url: ${ZANGAR_GOOGLE_ADS_BASE_URL:https://googleads.googleapis.com/v21}
+        token-url: ${ZANGAR_GOOGLE_ADS_TOKEN_URL:https://oauth2.googleapis.com/token}
+      meta:
+        enabled: ${ZANGAR_META_ADS_ENABLED:false}
+        access-token: ${ZANGAR_META_ADS_ACCESS_TOKEN:}
+        ad-account-id: ${ZANGAR_META_ADS_ACCOUNT_ID:}
+        base-url: ${ZANGAR_META_ADS_BASE_URL:https://graph.facebook.com/v23.0}
+      tiktok:
+        enabled: ${ZANGAR_TIKTOK_ADS_ENABLED:false}
+        access-token: ${ZANGAR_TIKTOK_ADS_ACCESS_TOKEN:}
+        advertiser-id: ${ZANGAR_TIKTOK_ADS_ADVERTISER_ID:}
+        base-url: ${ZANGAR_TIKTOK_ADS_BASE_URL:https://business-api.tiktok.com/open_api/v1.3}
+      yandex:
+        enabled: ${ZANGAR_YANDEX_ADS_ENABLED:false}
+        oauth-token: ${ZANGAR_YANDEX_ADS_OAUTH_TOKEN:}
+        client-login: ${ZANGAR_YANDEX_ADS_CLIENT_LOGIN:}
+        base-url: ${ZANGAR_YANDEX_ADS_BASE_URL:https://api.direct.yandex.com/json/v5}
+    ai:
+      # One provider at a time: openai, anthropic or gemini. Prices are per million tokens in micro-USD and have no default.
+      enabled: ${ZANGAR_AI_ENABLED:false}
+      provider: ${ZANGAR_AI_PROVIDER:}
+      model: ${ZANGAR_AI_MODEL:}
+      input-micro-usd-per-mtok: ${ZANGAR_AI_INPUT_MICRO_USD_PER_MTOK:0}
+      output-micro-usd-per-mtok: ${ZANGAR_AI_OUTPUT_MICRO_USD_PER_MTOK:0}
+      max-output-tokens: ${ZANGAR_AI_MAX_OUTPUT_TOKENS:4000}
+      timeout: ${ZANGAR_AI_TIMEOUT:PT60S}
+      openai:
+        api-key: ${ZANGAR_OPENAI_API_KEY:}
+        base-url: ${ZANGAR_OPENAI_BASE_URL:https://api.openai.com/v1}
+      anthropic:
+        api-key: ${ZANGAR_ANTHROPIC_API_KEY:}
+        base-url: ${ZANGAR_ANTHROPIC_BASE_URL:https://api.anthropic.com/v1}
+      gemini:
+        api-key: ${ZANGAR_GEMINI_API_KEY:}
+        base-url: ${ZANGAR_GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
   payments:
     # ADR 019. direct: the client pays the business outside ZANGAR, commission is always 0. online: a PSP moves the
     # money; needs a real provider and the owner's approval (mock is DEV/TEST only and needs neither).
@@ -75,6 +163,10 @@ zangar:
     # HMAC secret for signed PSP webhooks (POST /api/v1/payments/webhooks/{provider}). Empty = webhook
     # endpoint honestly disabled (503). Never commit a real value; DEV/TEST may use a throw-away one.
     webhook-secret: ${ZANGAR_PAYMENTS_WEBHOOK_SECRET:}
+  rate-limit:
+    # Guest catalogue limit is per client address. Entries of X-Forwarded-For added by our own proxies, counted from
+    # the right; 0 when nothing is in front of the service.
+    trusted-proxy-hops: ${ZANGAR_RATE_LIMIT_PROXY_HOPS:1}
   realtime:
     # ADR-021: STOMP at /ws. Each instance keeps one extra database connection (LISTEN) while somebody is connected.
     # Browser origins allowed on the handshake; native apps send none and Control Web goes through its own server.

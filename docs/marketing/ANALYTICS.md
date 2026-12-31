@@ -18,7 +18,7 @@ Company (role `business`, ADR-015), `/api/v1/partner/marketing/`:
 The company is taken from the token. A company's code is always `funding=partner`, platform share 0, bound to that company
 (so it applies to its own orders only), without personal target or campaign. Platform or shared-funded codes aimed at the
 company are not visible to it. Redemptions carry order id, amounts and status, never the customer. Promo operations need the
-`marketing.promo_codes` flag. The discount is not yet applied to payments (implementation matrix 4.3a). Codes are unique across
+`marketing.promo_codes` flag. The discount lowers the amount the customer pays (and so the company receives). Codes are unique across
 the platform, so a taken code answers 409.
 
 ## Small groups

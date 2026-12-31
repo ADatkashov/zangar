@@ -75,6 +75,9 @@ const jobListRu = <String, String>{
   'securityTitle': 'Безопасность аккаунта',
   'securityBody': 'Вход защищён кодом из SMS и ключами доступа (Passkey) в ZANGAR Identity. Пароль в приложении не хранится.',
   'jobDescriptionTitle': 'Описание работ',
+  'clientPhotos': 'Фото клиента',
+  'clientPhotosError': 'Не удалось загрузить фото.',
+  'a11yClientPhoto': 'Фото клиента {n}',
 };
 
 const jobListKk = <String, String>{
@@ -155,6 +158,9 @@ const jobListKk = <String, String>{
   'securityTitle': 'Аккаунт қауіпсіздігі',
   'securityBody': 'Кіру SMS кодымен және ZANGAR Identity-дегі қолжетімділік кілттерімен (Passkey) қорғалған. Қолданба құпиясөзді сақтамайды.',
   'jobDescriptionTitle': 'Жұмыс сипаттамасы',
+  'clientPhotos': 'Клиенттің фотолары',
+  'clientPhotosError': 'Фотоларды жүктеу мүмкін болмады.',
+  'a11yClientPhoto': 'Клиент фотосы {n}',
 };
 
 const jobListEn = <String, String>{
@@ -235,4 +241,7 @@ const jobListEn = <String, String>{
   'securityTitle': 'Account security',
   'securityBody': 'Sign-in is protected by an SMS code and passkeys in ZANGAR Identity. No password is stored in the app.',
   'jobDescriptionTitle': 'Work description',
+  'clientPhotos': 'Customer\'s photos',
+  'clientPhotosError': 'Couldn\'t load the photos.',
+  'a11yClientPhoto': 'Customer\'s photo {n}',
 };

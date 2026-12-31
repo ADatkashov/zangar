@@ -84,7 +84,7 @@ class _HomeShellState extends State<HomeShell> {
                 ? () => openCompanyPayments(context, widget.api as HttpOrdersApi)
                 : null,
             onOpenMarketing: _openMarketing(PartnerAccessScope.of(context)),
-            onEditCompany: widget.onboarding == null ? null : _openCompanyEdit,
+            onEditCompany: widget.onboarding == null || !PartnerAccessScope.of(context).canEditProfile ? null : _openCompanyEdit,
             companyLoader: widget.onboarding == null ? null : (lang) => loadCompanyProfile(widget.onboarding!, lang),
             scheduleLoader: widget.api.schedule,
           ),

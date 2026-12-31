@@ -1,3 +1,5 @@
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +8,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../specialists/specialist_requests_api.dart';
 import 'admins/admin_parts.dart';
 import 'amount_format.dart';
+import 'confirm_action.dart';
+import 'strings.dart';
 import 'localization/wire_strings.dart';
 import 'paged_view.dart';
 import 'wire_errors.dart';
@@ -51,6 +55,13 @@ class _SpecialistServicesViewState extends State<SpecialistServicesView> {
 
   Future<void> _toggle(SpecialistService s) async {
     if (_busy) return;
+    final w = WireStrings.of(context);
+    if (s.active &&
+        !await confirmAction(context,
+            question: Strings.of(context)['spsUnlinkAsk'], detail: '${s.title} · ${s.specialistName}', action: w['spsUnlink'])) {
+      return;
+    }
+    if (!mounted) return;
     setState(() => _busy = true);
     try {
       await widget.api.setServiceLink(s.specialistId, s.offerId, active: !s.active);
@@ -96,6 +107,7 @@ class _SpecialistServicesViewState extends State<SpecialistServicesView> {
           const SizedBox(height: ZSpace.sm),
           Wrap(
             children: [
+              if (AccessScope.can(context, Perm.catalogWrite))
               OutlinedButton(
                 key: Key('sps-toggle-${s.offerId}-${s.specialistId}'),
                 style: inlineButton,

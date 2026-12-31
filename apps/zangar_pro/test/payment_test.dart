@@ -254,6 +254,15 @@ void main() {
       expect(find.byKey(const Key('payment-confirm-open')), findsNothing);
     });
 
+    testWidgets('a promo discount is named and the amount to collect is the discounted one', (t) async {
+      final data = OrderPayment.fromJson({...wire(canConfirm: true, amount: 22500), 'discountTenge': 2500, 'promoCode': 'SALE10'});
+      await pump(t, screen(fake(data)));
+      await t.pumpAndSettle();
+      await show(t, 'payment-discount');
+      expect(find.text('Учтена скидка по промокоду SALE10: −${ProKit.money(2500)}'), findsOneWidget);
+      expect(find.text(ProKit.money(22500)), findsOneWidget);
+    });
+
     testWidgets('loading, error and retry', (t) async {
       final api = _Gated(pay())..paymentError = const JobsApiException(500, 'internal_error');
       await pump(t, screen(api));
