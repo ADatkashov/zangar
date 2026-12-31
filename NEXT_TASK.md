@@ -4,7 +4,8 @@
 
 Client app audit and first fixes; state, findings and owners: `docs/production/client/AGENT_STATE.md`. Full client
 suite 558 passed, 46 skipped, analyze clean; not run on a device or DEV. Account deletion ignores Beauty and must be
-fixed before execution is switched on. Next action: CI, review, merge, then batch 2.
+fixed before execution is switched on. The order history now also shows the customer's problem photos (561 passed,
+46 skipped). Next action: CI, review, merge, then the rest of batch 2.
 
 ## ZANGAR-CONTROL: first audit batch (2026-12-30, branch `claude/beautiful-bell-vb9imu`)
 
