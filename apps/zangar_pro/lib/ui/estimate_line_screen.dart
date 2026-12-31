@@ -357,12 +357,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
                     children: [
                       ProIconTile(icon: kindIcon, size: 40, radius: 12, iconSize: 26),
                       const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          kindLabel,
-                          style: TextStyle(fontFamily: zV31FontFamily, fontSize: 19, fontWeight: FontWeight.w700, color: z.ink),
-                        ),
-                      ),
+                      Expanded(child: Text(kindLabel, style: TextStyle(fontFamily: zV31FontFamily, fontSize: 19, fontWeight: FontWeight.w700, color: z.ink))),
                     ],
                   ),
                 ),
@@ -376,11 +371,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
                     children: [
                       Expanded(child: Text(s['lineSum'], style: TextStyle(fontSize: 18, color: z.ink))),
                       Flexible(
-                        child: Text(
-                          ProKit.money(_sum),
-                          key: const Key('line-sum'),
-                          style: TextStyle(fontFamily: zV31FontFamily, fontSize: 26, fontWeight: FontWeight.w700, color: z.primary),
-                        ),
+                        child: Text(ProKit.money(_sum), key: const Key('line-sum'), style: TextStyle(fontFamily: zV31FontFamily, fontSize: 26, fontWeight: FontWeight.w700, color: z.primary)),
                       ),
                     ],
                   ),
