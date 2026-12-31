@@ -63,8 +63,9 @@ Home и Beauty `gradlew test`, `sms-otp` tests, `zangar_identity`, `zangar_realt
 
 ## Открытые задачи
 
-1. **P1.** Сетевые вызовы (Keycloak Admin, S3) внутри `@Transactional` при пуле из 5 соединений. Приглашения партнёров и
-   специалистов исправлены. Остаются: подтверждения загрузок (jobs, profile, booking, reviews, support, Beauty gallery), удаление аккаунта.
+1. **P1.** Сетевые вызовы (Keycloak Admin, S3) внутри `@Transactional` при пуле из 5 соединений. Исправлены приглашения
+   партнёров и специалистов и подтверждения фото заказа, отзыва и обращения в поддержку. Остаются: фото работ (jobs),
+   аватар, изображения каталога, удаление аккаунта, Beauty gallery.
 2. **P2.** `lock_timeout`; `statement_timeout` для platform-core и feature-flags; executor'ы STOMP без границ очереди;
    profile читает Keycloak синхронно; Beauty не объединяет запросы флагов; `shutdownNow` без ожидания в push и pro-role.
 3. SLO и error budget в Control (`MonitoringController` и экран), только на реальных данных.
@@ -83,4 +84,5 @@ Home и Beauty `gradlew test`, `sms-otp` tests, `zangar_identity`, `zangar_realt
 ## PR
 
 - #1110 (смержен 2026-12-31, `5560f69`): исправления P1, алерты по error budget, synthetic-пробы.
-- Следующий PR: Keycloak вызывается до транзакции принятия приглашения; `gradlew test` Home — 734, 0 падений, 1 пропущен.
+- #1117 (смержен 2026-12-31, `e2e237a`): Keycloak вызывается до транзакции принятия приглашения.
+- Следующий PR: копирование фото заказа, отзыва и поддержки вне транзакции; `gradlew test` Home — 741, 0 падений, 1 пропущен.
