@@ -361,6 +361,12 @@ class SecurityTrustApiTest extends IntegrationBase {
         String order = booking.body(booking.book(client, first, offer, BookingApiTest.slot(7, 9), 201)).get("id").asString();
         booking.book(client, UUID.randomUUID().toString(), offer, BookingApiTest.slot(7, 10), 201);
         control(put(key), rule("ENFORCE", 2, current.get("version").asInt()), 200);
+        // Orders the partner declined or let expire do not count against the customer.
+        jdbc.sql("UPDATE booking_request SET status = 'declined' WHERE id = :i").param("i", UUID.fromString(order)).update();
+        String replacement = booking.body(booking.book(client, UUID.randomUUID().toString(), offer, BookingApiTest.slot(7, 12), 201))
+                .get("id").asString();
+        jdbc.sql("UPDATE booking_request SET status = 'pending' WHERE id = :i").param("i", UUID.fromString(order)).update();
+        jdbc.sql("UPDATE booking_request SET status = 'declined' WHERE id = :i").param("i", UUID.fromString(replacement)).update();
 
         JsonNode refused = booking.body(booking.book(client, UUID.randomUUID().toString(), offer, BookingApiTest.slot(7, 11), 429));
         assertThat(refused.get("code").asString()).isEqualTo("booking_limit_reached");

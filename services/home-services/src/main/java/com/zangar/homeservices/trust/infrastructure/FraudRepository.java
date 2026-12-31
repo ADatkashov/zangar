@@ -40,7 +40,8 @@ public class FraudRepository {
     private static final java.util.Map<String, String> FACTS = java.util.Map.of(
             "client_booking_burst", """
                     SELECT created_at AS at, 'order ' || id AS ref FROM booking_request
-                    WHERE consumer_subject = :subject AND created_at > :since""",
+                    WHERE consumer_subject = :subject AND created_at > :since
+                      AND status <> 'declined'""",
             "client_cancellation_burst", """
                     SELECT created_at AS at, 'order ' || booking_id AS ref FROM booking_event
                     WHERE actor_subject = :subject AND created_at > :since AND action = 'cancel' AND actor_role = 'consumer'""",
@@ -71,6 +72,10 @@ public class FraudRepository {
         JdbcClient primary = shards.several() ? JdbcClient.create(shards.router().sideDataSource(shards.primary())) : db;
         return primary.sql("SELECT * FROM risk_rule WHERE rule_key = :k ORDER BY version DESC LIMIT 1").param("k", key)
                 .query((rs, i) -> rule(rs)).single();
+    }
+
+    public boolean severalShards() {
+        return shards.several();
     }
 
     /** Held until the order's transaction ends. */

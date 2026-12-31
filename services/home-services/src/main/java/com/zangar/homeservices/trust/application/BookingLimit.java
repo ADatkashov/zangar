@@ -9,6 +9,9 @@ import com.zangar.homeservices.web.ApiException;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -20,6 +23,7 @@ import org.springframework.stereotype.Component;
 @Component
 class BookingLimit implements BookingGate {
     private static final String RULE = "client_booking_burst";
+    private static final Logger log = LoggerFactory.getLogger(BookingLimit.class);
 
     private final FraudRepository fraud;
     private final SecurityEvents events;
@@ -33,7 +37,15 @@ class BookingLimit implements BookingGate {
 
     @Override
     public void requireAllowed(String consumer) {
-        RuleView rule = fraud.ruleInForce(RULE);
+        RuleView rule;
+        try {
+            rule = fraud.ruleInForce(RULE);
+        } catch (DataAccessException e) {
+            // With several shards the rules are read on the primary; its outage must not stop orders elsewhere.
+            if (!fraud.severalShards()) throw e;
+            log.warn("booking limit not checked: rules are unreadable", e);
+            return;
+        }
         if (!RuleMode.ENFORCE.name().equals(rule.mode())) return;
         fraud.lockSubject(consumer); // parallel requests of one person cannot pass together
         OffsetDateTime since = OffsetDateTime.ofInstant(clock.instant(), ZoneOffset.UTC).minusMinutes(rule.windowMinutes());

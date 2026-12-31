@@ -1107,3 +1107,8 @@ Local commit only, not pushed or deployed. Adds `ENFORCE` for `client_booking_bu
 default), signal facts, the monitor-only `client_dispute_burst` rule, and erasure of signals and cases with the account.
 Deploy API and Control together. Flyway `V124` must merge after V121-V123. Next: a Client app text for
 `booking_limit_reached`, DEV verification, thresholds from monitor data.
+
+### ZANGAR-SECURITY: anti-fraud limits known before ENFORCE is used
+- Signals and cases of accounts deleted before V124 (or by an old instance during rollout) stay; removing them is a data operation that needs the owner's approval.
+- The Client app shows a generic error for booking_limit_reached.
+- Apply runtime grants before the new code serves, or account deletion fails on the fraud tables.
