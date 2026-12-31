@@ -1,0 +1,49 @@
+import pathlib
+import tempfile
+import unittest
+
+import design_readiness as readiness
+
+SCREEN = {"id": "CL-HS-001", "app": "client", "direction": "home-services"}
+
+
+def block(**changes):
+    return {"app": "client", "direction": "home-services", "figma": "FIGMA_QA_IN_PROGRESS", "acceptanceRecord": None,
+            "ownerPermission": None, **changes}
+
+
+class ReadinessTest(unittest.TestCase):
+    def check(self, blocks, screens=(SCREEN,), extra=None):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            (root / "record.md").write_text("accepted", encoding="utf-8")
+            return readiness.validate({"blocks": blocks, "screens": extra or {}}, list(screens), root)
+
+    def test_valid_block(self):
+        self.assertEqual(self.check([block()]), [])
+
+    def test_every_block_with_screens_is_listed(self):
+        self.assertIn("not listed", self.check([])[0])
+
+    def test_acceptance_needs_a_record(self):
+        self.assertTrue(self.check([block(figma="FIGMA_ACCEPTED")]))
+        self.assertTrue(self.check([block(figma="FIGMA_ACCEPTED", acceptanceRecord="missing.md")]))
+        self.assertEqual(self.check([block(figma="FIGMA_ACCEPTED", acceptanceRecord="record.md")]), [])
+
+    def test_permission_needs_acceptance(self):
+        self.assertTrue(self.check([block(ownerPermission="2027-01-01")]))
+
+    def test_unknown_screen(self):
+        self.assertTrue(self.check([block()], extra={"CL-HS-999": {}}))
+
+    def test_ready_only_with_acceptance_permission_and_node(self):
+        accepted = block(figma="FIGMA_ACCEPTED")
+        permitted = block(figma="FIGMA_ACCEPTED", ownerPermission="2027-01-01")
+        self.assertEqual(readiness.state(SCREEN, block(), {"v31NodeId": "1:2"}), "FIGMA_QA_IN_PROGRESS")
+        self.assertEqual(readiness.state(SCREEN, accepted, {"v31NodeId": "1:2"}), "FIGMA_ACCEPTED")
+        self.assertEqual(readiness.state(SCREEN, permitted, {}), "BLOCKED")
+        self.assertEqual(readiness.state(SCREEN, permitted, {"v31NodeId": "1:2"}), "READY_FOR_IMPLEMENTATION")
+
+
+if __name__ == "__main__":
+    unittest.main()

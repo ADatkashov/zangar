@@ -238,6 +238,14 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('sec-cred-del-c-totp')));
     await t.tap(find.byKey(const Key('sec-cred-del-c-totp')));
     await t.pumpAndSettle();
+    // Removing a sign-in method takes a second tap; cancelling calls nothing.
+    await t.tap(find.text('Отмена'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('войдите снова'), findsNothing);
+    await t.tap(find.byKey(const Key('sec-cred-del-c-totp')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('sec-confirm')));
+    await t.pumpAndSettle();
     expect(find.textContaining('войдите снова'), findsOneWidget);
     expect(find.byKey(const Key('sec-cred-del-c-totp')), findsOneWidget);
   });

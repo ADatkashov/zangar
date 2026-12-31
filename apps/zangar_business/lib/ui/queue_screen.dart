@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
@@ -409,7 +410,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
                   style: TextStyle(color: colors.muted),
                 ),
               ],
-              if (order.canDecide) ...[
+              if (order.canDecide && PartnerAccessScope.of(context).canDecideOrders) ...[
                 const SizedBox(height: ZSpace.sm),
                 LayoutBuilder(
                   builder: (context, bounds) {
@@ -450,7 +451,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
                   },
                 ),
               ],
-              if (order.status == OrderStatus.confirmed) ...[
+              if (order.status == OrderStatus.confirmed && PartnerAccessScope.of(context).canDecideOrders) ...[
                 const SizedBox(height: ZSpace.sm),
                 FilledButton(
                   key: Key('queue-assign-${order.id}'),

@@ -12,15 +12,14 @@ void main() {
     expect(find.byKey(const Key('admin-operators')), findsNothing);
   });
 
-  testWidgets('operator without permissions: Administrators is hidden and clients open nothing', (t) async {
+  testWidgets('operator without permissions: Administrators and Clients are hidden', (t) async {
     final admin = FakeAdmin(perms: {});
     final access = makeAccess(admin: admin);
     await pumpShell(t, access);
     expect(find.byKey(const Key('tab-admins')), findsNothing);
-    await go(t, 'tab-clients');
-    await t.tap(find.byKey(const Key('client-u1')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('card-back')), findsNothing);
+    expect(find.byKey(const Key('tab-clients')), findsNothing);
+    expect(find.byKey(const Key('tab-overview')), findsNothing);
+    expect(find.byKey(const Key('tab-settings')), findsOneWidget);
   });
 
   testWidgets('me() failure hides guarded sections instead of showing dead controls', (t) async {

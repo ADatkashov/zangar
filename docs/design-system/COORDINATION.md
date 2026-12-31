@@ -1,0 +1,60 @@
+# Design system coordination (maintained by ZANGAR-FLUTTER-DS)
+
+## Who depends on whom
+
+| Agent | Gives ZANGAR-FLUTTER-DS | Gets from it |
+|---|---|---|
+| ZANGAR-FIGMA | accepted V3.1 blocks with a committed record, token and component changes | component mapping, deviations, drift reports |
+| ZANGAR-CLIENT, -BUSINESS, -PRO, -CONTROL | component requests, fixes of [APPS_AUDIT.md](APPS_AUDIT.md) P1, ported screens for review | tokens, themes, shared widgets, port instructions, readiness gates |
+| ZANGAR-BEAUTY | Beauty screens and states that need shared widgets | direction-neutral widgets; Beauty business widgets stay in Beauty modules |
+| ZANGAR-QA | failures found on devices and in E2E | showcase matrix, goldens |
+| ZANGAR-CICD | workflow review | see open requests below |
+
+Open requests to other agents:
+
+- ZANGAR-CICD: run `design_components.py drift` on pull requests that touch `apps/*/lib` (today it runs only when
+  design files change).
+- App agents: the P1 items in APPS_AUDIT.md.
+- A native Kazakh speaker (owner): `Жк` or `Жс` for Sunday, before shared date formats.
+
+## Requesting a shared component
+
+Add a row here in your pull request (or to an issue). A widget belongs in `zangar_design` when two apps or two business
+directions need it and it carries no domain rules. Do not copy a shared widget under another name. ZANGAR-FLUTTER-DS
+answers with: reuse, extend, build, or keep in your module.
+
+| # | From | Component | State |
+|---|---|---|---|
+| R1 | apps audit | unsaved-changes guard (four copies) | proposed; needs the four app agents' agreement |
+| R2 | apps audit | status pill (about ten variants) | waits for accepted V3.1 StatusTag |
+| R3 | apps audit | date and time formats | waits for the Kazakh weekday decision |
+| R4 | apps audit | avatar, rating | waits for accepted V3.1 |
+
+## Versions
+
+| Tokens | Date | Change |
+|---|---|---|
+| 1.0.0 | 2026-12-29 | snapshot of the values in the apps |
+| 1.1.0 | 2026-12-30 | breakpoints; additive |
+
+A removed or renamed token needs a `deprecated` entry and a major version (CI). A widget to be replaced gets
+`@Deprecated` with the replacement, which the apps' analyzer reports. Details: [CHANGELOG.md](CHANGELOG.md).
+
+## 4 apps x 3 languages x 2 themes
+
+Shared widgets: all 24 cells pass the showcase matrix (overflow at 8 viewports and 100-200 % text, tap targets, labels,
+contrast) using each app's **token layer**, not its own component theme.
+
+The apps' own screens, by what their tests loop over (read from the test files, 2026-12-30):
+
+| App | ru/kk/en light | ru/kk/en dark | Not covered |
+|---|---|---|---|
+| Client | purchase path at 100-200 %, 360x800 (`text_scale_overflow_test`) | tap targets and labels in light and dark (`a11y_guidelines_test`, not per language) | dark overflow per language |
+| Business | — | 320 dp at 200 % on main screens (`i18n_theme_audit_test`) | light overflow per language |
+| Pro | layout sweep over sizes and text scales (`layout_sweep_test`) | same | devices |
+| Control | — | — | no language x theme test |
+
+## Deviations from the accepted design
+
+None can be recorded: no V3.1 block is accepted. Current screens follow V2 or older references; their differences are
+in the implementation matrices, not here. After acceptance each row is: screen, element, difference, reason, owner.

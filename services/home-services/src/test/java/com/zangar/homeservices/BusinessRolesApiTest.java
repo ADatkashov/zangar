@@ -24,6 +24,7 @@ class BusinessRolesApiTest extends IntegrationBase {
 
     @Autowired MockMvc mvc;
     @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
+    @Autowired com.zangar.homeservices.notifications.infrastructure.NotificationOutboxRepository outbox;
 
     private void member(String subject, UUID partner, String role) {
         jdbc.sql("INSERT INTO partner_member(subject, partner_id, role) VALUES (:s, :p, :r)")
@@ -108,6 +109,64 @@ class BusinessRolesApiTest extends IntegrationBase {
         }
         for (String allowed : new String[] {job.business(), "role-manager3"}) {
             mvc.perform(post(missing).with(BookingApiTest.as(allowed, "business"))).andExpect(status().isNotFound());
+        }
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void openBookingsSurviveTheListCapAndStaffGetTheirOwn() throws Exception {
+        JobFlow.Job job = new JobFlow(mvc).jobAtArrived(37);
+        UUID partner = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", job.business())
+                .query(UUID.class).single();
+        UUID specialist = jdbc.sql("SELECT specialist_id FROM booking_request WHERE id = :id").param("id", job.id())
+                .query(UUID.class).single();
+        member("role-staff4", partner, "STAFF");
+        jdbc.sql("UPDATE partner_member SET specialist_id = :sp WHERE subject = 'role-staff4'").param("sp", specialist).update();
+        // 205 older finished, urgent visits of another assignment: more than the list returns
+        jdbc.sql("""
+                INSERT INTO booking_request
+                SELECT (jsonb_populate_record(b, jsonb_build_object('id', gen_random_uuid(), 'status', 'completed', 'urgent', true,
+                    'specialist_id', NULL, 'idempotency_key', 'old-' || n, 'order_number', 'OLD-' || n,
+                    'slot_start', b.slot_start - n * interval '1 day'))).*
+                FROM booking_request b CROSS JOIN generate_series(1, 205) n WHERE b.id = :id""")
+                .param("id", job.id()).update();
+
+        for (String who : new String[] {job.business(), "role-staff4"}) {
+            mvc.perform(get("/api/v1/partner/booking-requests").with(BookingApiTest.as(who, "business")))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(job.id().toString()))
+                    .andExpect(jsonPath("$.length()").value(who.equals("role-staff4") ? 1 : 200));
+        }
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    void staffNotificationsCoverOnlyAssignedBookings() throws Exception {
+        JobFlow flow = new JobFlow(mvc);
+        JobFlow.Job job = flow.jobAtArrived(38);
+        UUID partner = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", job.business())
+                .query(UUID.class).single();
+        UUID specialist = jdbc.sql("SELECT specialist_id FROM booking_request WHERE id = :id").param("id", job.id())
+                .query(UUID.class).single();
+        member("push-staff-linked", partner, "STAFF");
+        member("push-staff-unlinked", partner, "STAFF");
+        jdbc.sql("UPDATE partner_member SET specialist_id = :sp WHERE subject = 'push-staff-linked'").param("sp", specialist).update();
+        for (String who : new String[] {job.business(), "push-staff-linked", "push-staff-unlinked"}) {
+            jdbc.sql("""
+                    INSERT INTO notification_device(id,subject,app,installation_id,token,locale,updated_at)
+                    VALUES (gen_random_uuid(), :s, 'business', gen_random_uuid(), :t, 'ru', current_timestamp)""").param("s", who).param("t", who.repeat(8)).update();
+        }
+
+        flow.finish(job); // two more events made by the specialist
+
+        for (String who : new String[] {job.business(), "push-staff-linked", "push-staff-unlinked"}) {
+            boolean sees = !who.equals("push-staff-unlinked");
+            var feed = mvc.perform(get("/api/v1/partner/notifications").with(BookingApiTest.as(who, "business")))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            org.assertj.core.api.Assertions.assertThat(BookingApiTest.JSON.readTree(feed).get("items").size() > 0).as(who).isEqualTo(sees);
+            var queued = jdbc.sql("SELECT id FROM notification_outbox WHERE subject = :s").param("s", who).query(UUID.class).list();
+            org.assertj.core.api.Assertions.assertThat(queued).as(who).isNotEmpty();
+            // the delivery-time re-check decides what is actually sent
+            org.assertj.core.api.Assertions.assertThat(queued.stream().anyMatch(id -> outbox.recipient(id).isPresent())).as(who).isEqualTo(sees);
         }
     }
 

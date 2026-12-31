@@ -1,0 +1,12 @@
+name: zangar_design_showcase
+description: Local component catalog of zangar_design. Developers only; never released.
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  flutter:
+    sdk: flutter
+  zangar_design:
+    path: ..
+flutter:
+  uses-material-design: true

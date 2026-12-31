@@ -1,3 +1,5 @@
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -89,6 +91,7 @@ class _ReviewRepliesSectionState extends State<ReviewRepliesSection> {
                 );
               },
             ),
+            if (AccessScope.can(context, Perm.disputesResolve)) ...[
             const SizedBox(height: ZSpace.xs),
             TextField(
               key: const Key('rv-reply-field'),
@@ -103,6 +106,7 @@ class _ReviewRepliesSectionState extends State<ReviewRepliesSection> {
                 FilledButton(key: const Key('rv-reply-send'), style: inlineButton, onPressed: _busy ? null : _send, child: Text(w['rvReplySend'])),
               ],
             ),
+            ],
           ],
         ),
       ),
