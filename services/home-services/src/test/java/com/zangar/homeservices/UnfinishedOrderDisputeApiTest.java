@@ -104,6 +104,7 @@ class UnfinishedOrderDisputeApiTest extends IntegrationBase {
         assertThat(seen.get(0).get("openedBy").asString()).isEqualTo("business");
         send(post("/api/v1/booking-requests/" + o.id() + "/disputes/" + dispute + "/cancel"), o.client(), "consumer", null, 409);
 
+        assertThat(send(get("/api/v1/control/dispute-cases/" + dispute), "ctl", "control", null, 200).get("openedBy").asString()).isEqualTo("business");
         decide(dispute, ",\"orderAction\":\"cancel\"", 200);
         assertThat(orderStatus(o)).isEqualTo("cancelled");
         send(post("/api/v1/pro/jobs/" + o.id() + "/complete"), o.pro(), "pro", null, 409);

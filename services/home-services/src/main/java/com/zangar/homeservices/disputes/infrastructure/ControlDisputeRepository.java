@@ -71,13 +71,13 @@ public class ControlDisputeRepository {
     public Optional<Detail> detail(UUID id) {
         var head = jdbc.sql("SELECT d.id, d.booking_id, b.order_number, o.title, p.name, sp.name, d.consumer_subject, d.reason, d.description, d.status,"
                         + " d.resolution, d.resolved_by, op.display_name, d.created_at, d.resolved_at, b.status, b.price_type, b.price_from, b.currency,"
-                        + " b.slot_start, b.partner_id, (SELECT count(*) FROM dispute_message m WHERE m.dispute_id = d.id)"
+                        + " b.slot_start, b.partner_id, (SELECT count(*) FROM dispute_message m WHERE m.dispute_id = d.id), d.opened_by"
                         + FROM + " LEFT JOIN control_operator op ON op.subject = d.resolved_by WHERE d.id = :id")
                 .param("id", id).query((rs, n) -> new Object[] {rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
                         rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9), rs.getString(10),
                         rs.getString(11), rs.getString(12), rs.getString(13), iso(rs.getObject(14, OffsetDateTime.class)),
                         iso(rs.getObject(15, OffsetDateTime.class)), rs.getString(16), rs.getString(17), rs.getObject(18, Integer.class),
-                        rs.getString(19), iso(rs.getObject(20, OffsetDateTime.class)), rs.getObject(21, UUID.class), rs.getLong(22)})
+                        rs.getString(19), iso(rs.getObject(20, OffsetDateTime.class)), rs.getObject(21, UUID.class), rs.getLong(22), rs.getString(23)})
                 .optional().orElse(null);
         if (head == null) return Optional.empty();
         UUID bookingId = (UUID) head[1];
@@ -107,7 +107,8 @@ public class ControlDisputeRepository {
         return Optional.of(new Detail((UUID) head[0], bookingId, (String) head[2], (String) head[3], (String) head[4], (String) head[5], (String) head[6],
                 (String) head[7], (String) head[8], (String) head[9], (String) head[10], (String) head[11], (String) head[12], (String) head[13],
                 (String) head[14], (String) head[15], (String) head[16], (Integer) head[17], (String) head[18], (String) head[19], payment,
-                (Long) head[21], evidence, clientDisputes, partnerDisputes));
+                (Long) head[21], evidence, clientDisputes, partnerDisputes,
+                (String) head[22]));
     }
 
     public Optional<UUID> lock(UUID id) {
