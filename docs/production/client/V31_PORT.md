@@ -52,3 +52,27 @@ which changed with them and are not yet compared with their own frames.
 
 The V3.1 card has no order number, photo, category or progress steps: the number is read out by screen readers and
 shown in the order itself, and the progress stays in the order history. The count of active orders is read out, not drawn.
+
+## Second batch (2026-12-31, host captures only; no DEV captures yet)
+
+The opt-in captures are in `apps/zangar_client/test/v31_*_shots_test.dart`. "Rounds" is how many compare rounds
+were done against the frames; `AGENTS.md` asks for two, so a row with one round is not accepted.
+
+| Screens | Frames | Code | Rounds |
+|---|---|---|---|
+| Home, scrolled home, tab bar | `127:102836`, `127:102892` | `shell/super_home.dart`, `shell/v31_nav_bar.dart`, `home/` | 2 |
+| Services, search, search empty, section, category, service details | `127:102943`, `127:103001`, `127:103095`, `127:103148`, `127:103233`, `127:103270` | `verticals/services_hub.dart`, `search/`, `shell/catalog_*.dart`, `service_details/` | 1 |
+| Checkout: details, address, address search, order placed | `127:103357`, `127:103397`, `127:103496`, `127:103507`, `127:103554` | `checkout/` | 2 |
+| Order hub | `127:103617`-`127:103682`, `127:103763` | `orders/order_hub.dart` | 1-2 |
+| Estimate, decline, manage, cancel, reschedule, review, orders empty | `127:103853`, `127:103868`, `127:103799`, `127:103813`, `127:103830`, `127:104226`, `127:104243`, `127:104140` | `orders/` | 2 |
+| Dispute form and thread, order payment | `127:104005`, `127:104020`, `127:103902`-`127:104075` | `ui/feedback_section.dart`, `disputes/`, `payments/` | 1 |
+| Edit profile, favorites, language, theme, notification settings, marketing, privacy, legal, delete account, security, payment history and methods, sign-out, guest profile | `127:104294`-`127:104621` | `shell/`, `account/`, `favorites/`, `security/`, `payments/`, `legal/`, `marketing/` | 2 |
+| Beauty appointment and final amount | `9037:173843`, `9037:173912`, `1280:216029`, `127:104955` | `beauty/appointment_screen.dart`, `beauty/final_price.dart` | 2 |
+
+Main deviations: checkout stays three steps (the frame draws one screen) and has no payment or promo row (no API
+input at that point); no category photos or 3D art that the data and assets do not provide; the chat screen is in
+`packages/zangar_chat` and is not restyled; the Beauty app follows the owner's rule (a visit completes without the
+client's confirmation), not the older frame text.
+
+Not ported: city picker, address form, onboarding and sign-in, system states, Beauty salon, catalog, booking,
+reschedule and review screens, guest orders, chat.
