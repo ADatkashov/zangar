@@ -13,15 +13,22 @@ import 'overview_sections.dart';
 import 'schedule_screen.dart';
 import 'price_format.dart' show formatPrice;
 import 'strings.dart';
-import 'order_screen.dart';
-import 'order_tile.dart';
-import 'package:zangar_workspaces/zangar_workspaces.dart';
+import 'decline_screen.dart';
+import 'order_filters.dart';
+import 'order_navigation.dart';
+import 'payment_widgets.dart' show payMethodLabel;
+import 'payments_screen.dart';
+import 'queue_sections.dart';
+import 'v31_domain_switch.dart';
+import 'v31_work_theme.dart';
+import '../payments/orders_payments.dart';
+import '../payments/payment_models.dart';
 import 'today_screen.dart';
 import '../realtime/live_reload.dart';
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 
-/// Business home (Design V2 «Сегодня»): header with the domain control, business hero, today's
-/// numbers from the real lists and settlement ledger, orders that need attention and quick actions.
+/// Business home (V3.1 «Сегодня · входящие», BZ-V3-020): the request to decide first, the counters from the real
+/// lists and settlement ledger, what else needs attention, today's orders and the remaining actions.
 class OverviewScreen extends StatefulWidget {
   const OverviewScreen({
     super.key,
@@ -44,7 +51,7 @@ class OverviewScreen extends StatefulWidget {
   final VoidCallback openProfile;
   final VoidCallback openNotifications;
 
-  /// Company identity for the hero (trade name + status); null hides it (widget-test hosts).
+  /// Names the city under the header; null hides it (widget-test hosts).
   final Future<CompanyProfile> Function(String lang)? companyLoader;
 
   /// Interim instead of push: when set by the app entrypoint, the snapshot silently reloads
@@ -62,6 +69,7 @@ typedef _Overview = ({
   PartnerFinance? finance,
   CompanyProfile? company,
   int unread,
+  PaymentsPage? claims,
 });
 
 class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObserver, LiveReload<OverviewScreen> {
@@ -134,6 +142,10 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     final financeFuture = _best(widget.api.financeSummary);
     final companyFuture = widget.companyLoader == null ? Future<CompanyProfile?>.value(null) : _best(() => widget.companyLoader!(lang));
     final unreadFuture = _best(() async => (await widget.api.notifications()).unread);
+    final payments = paymentsOf(widget.api);
+    final claimsFuture = payments == null || !PartnerAccessScope.of(context).canHandlePayments
+        ? Future<PaymentsPage?>.value(null)
+        : _best(() => payments.payments(status: 'processing', limit: 1));
     final (orders, services, team) = await (
       widget.api.list(),
       widget.services.list(),
@@ -146,6 +158,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
       finance: await financeFuture,
       company: await companyFuture,
       unread: await unreadFuture ?? 0,
+      claims: await claimsFuture,
     );
   }
 
@@ -165,8 +178,32 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
   }
 
   Future<void> _openOrder(Order order) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderScreen(order: order, api: widget.api)));
+    await openBusinessOrder(context, api: widget.api, order: order);
     if (mounted) await _refresh();
+  }
+
+  bool _busy = false;
+
+  /// Says why a decision was refused, then shows the server state.
+  Future<void> _decide(Order order, OrderAction action, {String? reason, String? comment}) async {
+    if (_busy) return;
+    final s = Strings.of(context);
+    setState(() => _busy = true);
+    try {
+      await widget.api.act(order.id, action, declineReason: reason, declineComment: comment);
+      ZHaptics.success();
+    } catch (e) {
+      final key = e is! OrdersApiException ? 'actionFailed' : e.slotConflict ? 'slotConflict' : e.invalidState || e.notFound ? 'actionStale' : 'actionFailed';
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s[key])));
+    }
+    if (!mounted) return;
+    await _refresh();
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _decline(Order order) async {
+    final choice = await showDeclineScreen(context, order);
+    if (choice != null && mounted) await _decide(order, OrderAction.decline, reason: choice.reason, comment: choice.comment);
   }
 
   void _openToday() {
@@ -181,8 +218,27 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     );
   }
 
+  /// One reported payment opens its order; several open the payments list.
+  Future<void> _openClaims(PaymentsPage claims) async {
+    final payments = paymentsOf(widget.api)!;
+    final first = claims.items.firstOrNull;
+    final api = widget.api;
+    if (claims.total == 1 && first != null) {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => PaymentOrderScreen(api: payments, orderId: first.payment.orderId, orderNumber: first.payment.orderNumber ?? '', serviceTitle: first.serviceTitle),
+      ));
+    } else if (api is HttpOrdersApi) {
+      await openCompanyPayments(context, api);
+    } else {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PaymentsScreen(api: payments)));
+    }
+    if (mounted) await _refresh();
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => V31WorkTheme(child: Builder(builder: _scaffold));
+
+  Widget _scaffold(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
       body: FutureBuilder<_Overview>(
@@ -227,16 +283,20 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
   Widget _content(BuildContext context, Strings s, _Overview data) {
     final now = CityTime.now();
     final byTime = [...data.orders]..sort((a, b) => a.slot.compareTo(b.slot));
-    final pending = byTime.where((o) => o.canDecide).toList();
+    // The request whose decision window closes first comes first.
+    final pending = byTime.where((o) => o.canDecide).toList()
+      ..sort((a, b) => (a.decisionDeadline ?? a.slot).compareTo(b.decisionDeadline ?? b.slot));
     final unassigned = byTime.where((o) => o.status == OrderStatus.confirmed && o.specialistId == null).toList();
-    final attention = [...pending, ...unassigned];
-    final active = byTime.where((o) => o.isOpen && !o.canDecide).length;
-    final upcoming = byTime.where((o) => o.isOpen && !o.canDecide && !unassigned.contains(o) && !o.slot.isBefore(now)).take(3).toList();
-    final doneToday = byTime.where((o) => o.status == OrderStatus.completed && DateUtils.isSameDay(o.slot, now)).length;
-    final company = data.company;
-    final city = company?.city;
+    final inWork = byTime.where((o) => matchesOrderFilter(o, OrderFilter.inWork)).length;
+    final today = byTime
+        .where((o) => DateUtils.isSameDay(o.slot, now) && !o.canDecide && (o.isOpen || o.status == OrderStatus.completed))
+        .toList();
+    final upcoming = byTime.where((o) => o.isOpen && !o.canDecide && !unassigned.contains(o) && !today.contains(o) && o.slot.isAfter(now)).take(3).toList();
+    final city = data.company?.city;
     final date = MaterialLocalizations.of(context).formatMediumDate(now);
-    final payments = widget.api is HttpOrdersApi && PartnerAccessScope.of(context).canHandlePayments;
+    final access = PartnerAccessScope.of(context);
+    final claims = data.claims;
+    final urgent = pending.firstOrNull;
 
     return SafeArea(
       bottom: false,
@@ -244,69 +304,89 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
         onRefresh: _refresh,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.lg),
+          padding: const EdgeInsets.only(top: ZSpace.sm, bottom: ZSpace.lg),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            DashboardHeader(
-              subtitle: [date, ?city].join(' · '),
-              unread: data.unread > 0,
-              onNotifications: widget.openNotifications,
-              onProfile: widget.openProfile,
-            ),
-            const WorkspaceSegments(padding: EdgeInsets.only(top: ZSpace.sm)),
-            const SizedBox(height: ZSpace.md),
-            DashboardHero(
-              company: company?.tradeName ?? company?.legalName ?? s['appName'],
-              status: company?.status.toUpperCase() == 'ACTIVE' ? s['companyActive'] : null,
-              active: active,
-              onCompany: widget.openProfile,
-              onOrders: widget.openQueue,
-            ),
-            DashboardSection(s['v2Today'], action: s['detailsMore'], onAction: _openToday),
-            _pair(
-              DashboardMetric(
-                key: const Key('kpi-revenue'),
-                label: s['v2Revenue'],
-                value: data.finance == null ? '—' : formatPrice(data.finance!.todayRevenueTenge),
-                hint: s['v2RevenueSub'],
-                icon: Icons.receipt_long_outlined,
+            _inset(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              HomeHeader(subtitle: [date, ?city].join(' · '), unread: data.unread > 0, onNotifications: widget.openNotifications),
+              const V31DomainSwitch(padding: EdgeInsets.only(top: ZSpace.sm)),
+              const SizedBox(height: ZSpace.sm),
+              if (urgent != null) ...[
+                UrgentRequestCard(
+                  key: Key('overview-order-${urgent.id}'),
+                  order: urgent,
+                  when: formatDayTime(s, urgent.slot),
+                  busy: _busy,
+                  onOpen: () => _openOrder(urgent),
+                  onAccept: access.canDecideOrders ? () => _decide(urgent, OrderAction.confirm) : null,
+                  onDecline: access.canDecideOrders ? () => _decline(urgent) : null,
+                ),
+                const SizedBox(height: ZSpace.sm),
+              ],
+              HomeStats(
+                onDetails: _openToday,
+                stats: [
+                  HomeStat('${pending.length}', s['v2NewSub'], warn: pending.isNotEmpty, valueKey: const Key('kpi-new')),
+                  HomeStat('${unassigned.length}', s['queueNoMaster'], warn: unassigned.isNotEmpty, valueKey: const Key('kpi-no-master')),
+                  HomeStat('$inWork', s['orderTabInWork'], valueKey: const Key('kpi-in-work')),
+                  HomeStat(data.finance == null ? '—' : formatPrice(data.finance!.todayRevenueTenge), s['v2Revenue'], valueKey: const Key('kpi-revenue')),
+                ],
               ),
-              DashboardMetric(label: s['v2ActiveTitle'], value: '$active', hint: s['v2ActiveSub'], icon: Icons.assignment_outlined),
-            ),
-            const SizedBox(height: ZSpace.sm),
-            _pair(
-              DashboardMetric(key: const Key('kpi-new'), label: s['v2NewTitle'], value: '${pending.length}', hint: s['v2NewSub'], icon: Icons.schedule),
-              DashboardMetric(label: s['v2DoneTitle'], value: '$doneToday', hint: s['v2DoneSub'], icon: Icons.check),
-            ),
-            if (payments) FinanceLink(api: widget.api as HttpOrdersApi),
-            DashboardSection(s['v2Attention'], action: s['allOrders'], onAction: widget.openQueue),
-            if (attention.isEmpty) Text(s['noNewRequests'], key: const Key('overview-no-attention')),
-            for (final order in attention.take(3))
-              OrderTile(key: Key('overview-order-${order.id}'), order: order, onTap: () => _openOrder(order)),
-            if (upcoming.isNotEmpty) DashboardSection(s['v2Upcoming']),
+              for (final order in pending.skip(1).take(3))
+                HomeAttentionRow(
+                  key: Key('overview-order-${order.id}'),
+                  title: s['v31OneMore'],
+                  subtitle: '${order.serviceTitle} · ${formatDayTime(s, order.slot)}',
+                  deadline: order.decisionDeadline,
+                  semanticsLabel: order.orderNumber.isEmpty ? null : order.orderNumber,
+                  onTap: () => _openOrder(order),
+                ),
+              for (final order in unassigned.take(3))
+                HomeAttentionRow(
+                  key: Key('overview-order-${order.id}'),
+                  title: s['v31NeedsMaster'],
+                  subtitle: '${order.serviceTitle} · ${formatDayTime(s, order.slot)}',
+                  semanticsLabel: order.orderNumber.isEmpty ? null : order.orderNumber,
+                  onTap: () => _openOrder(order),
+                ),
+              if (claims != null && claims.total > 0)
+                HomeAttentionRow(
+                  key: const Key('overview-payment-claim'),
+                  title: claims.total == 1 ? s['v31PaymentCheck'] : '${s['v31PaymentCheck']} (${claims.total})',
+                  subtitle: claims.items.isEmpty ? '' : '${payMethodLabel(s, claims.items.first.payment.method)} · ${formatPrice(claims.items.first.payment.amountTenge)}',
+                  onTap: () => _openClaims(claims),
+                ),
+              if (pending.isEmpty && unassigned.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: ZSpace.sm),
+                  child: Text(s['noNewRequests'], key: const Key('overview-no-attention'), style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
+                ),
+              HomeSection(s['v31TodayOrders'], action: s['v31Schedule'], actionKey: const Key('qa-schedule'), onAction: _openSchedule),
+              if (today.isEmpty)
+                Text(s['v2NoOrdersDay'], key: const Key('overview-no-today'), style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
+            ])),
+            for (final order in today)
+              KeyedSubtree(key: Key('overview-order-${order.id}'), child: QueueRow(order: order, today: true, onTap: () => _openOrder(order))),
+            if (upcoming.isNotEmpty) _inset(HomeSection(s['v2Upcoming'])),
             for (final order in upcoming)
-              OrderTile(key: Key('overview-order-${order.id}'), order: order, onTap: () => _openOrder(order)),
-            DashboardSection(s['v2Quick']),
-            for (final (key, icon, label, action) in [
-              ('qa-add-service', Icons.add, s['qaAddService'], widget.openServices),
-              ('qa-schedule', Icons.calendar_month_outlined, s['qaSchedule'], _openSchedule),
-              ('qa-team', Icons.groups_outlined, s['qaTeam'], widget.openTeam),
-              ('qa-today', Icons.bar_chart, s['qaAnalytics'], _openToday),
-            ])
-              Padding(
-                padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                child: FilledButton.tonalIcon(key: Key(key), onPressed: action, icon: Icon(icon), label: Text(label)),
-              ),
+              KeyedSubtree(key: Key('overview-order-${order.id}'), child: QueueRow(order: order, today: false, onTap: () => _openOrder(order))),
+            _inset(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              HomeSection(s['v2Quick']),
+              ZV31ListGroup(children: [
+                for (final (key, title, action) in [
+                  ('qa-add-service', s['qaAddService'], widget.openServices),
+                  ('qa-team', s['qaTeam'], widget.openTeam),
+                  ('qa-today', s['qaAnalytics'], _openToday),
+                  if (widget.api is HttpOrdersApi && access.canHandlePayments)
+                    ('qa-payments', s['payHubTitle'], () => openCompanyPayments(context, widget.api as HttpOrdersApi)),
+                ])
+                  ZV31ListRow(key: Key(key), title: title, onTap: action),
+              ]),
+            ])),
           ]),
         ),
       ),
     );
   }
 
-  Widget _pair(Widget a, Widget b) => IntrinsicHeight(
-    child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Expanded(child: a),
-      const SizedBox(width: ZSpace.sm),
-      Expanded(child: b),
-    ]),
-  );
+  Widget _inset(Widget child) => Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: child);
 }

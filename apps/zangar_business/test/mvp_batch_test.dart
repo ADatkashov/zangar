@@ -54,7 +54,7 @@ void main() {
     expect(find.byKey(const Key('add-service')), findsOneWidget);
   });
 
-  testWidgets('overview: Design V2 hero, quick actions and KPI tiles from real lists', (t) async {
+  testWidgets('overview: V3.1 counters, attention rows and actions from real lists', (t) async {
     final api = FakeApi([
       namedOrder(OrderStatus.pending, 'new', 'Электрик'),
       namedOrder(OrderStatus.confirmed, 'unassigned', 'Сантехник'),
@@ -68,15 +68,14 @@ void main() {
       refundedTenge: 0,
     );
     await pump(t, api, openQueue: false, size: const Size(400, 1200));
-    expect(find.text('Ваш бизнес'), findsOneWidget);
-    for (final label in ['Добавить услугу', 'График работы', 'Специалисты', 'Аналитика']) {
+    for (final label in ['Добавить услугу', 'График', 'Специалисты', 'Аналитика']) {
       expect(find.text(label), findsWidgets, reason: label);
     }
     for (final key in ['qa-add-service', 'qa-schedule', 'qa-team', 'qa-today']) {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
     // New = pending, active = open not pending, revenue = the settlement-ledger sum.
-    for (final label in ['Выручка', 'Активные', 'Новые', 'Завершены', 'Требуют внимания']) {
+    for (final label in ['Ждут решения', 'Без мастера', 'В работе', 'Выручка', 'Заказы на сегодня']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(find.text('156\u00A0000 ₸'), findsOneWidget); // formatPrice groups with NBSP
@@ -118,14 +117,14 @@ void main() {
     await t.pump(const Duration(seconds: 1));
     await t.pump();
     expect(api.listCalls, 1);
-    expect(find.text('Ваш бизнес'), findsOneWidget);
+    expect(find.text('Заказы на сегодня'), findsOneWidget);
 
     api.orders = [namedOrder(OrderStatus.completed, 'new', 'Уборка', number: 'Z-100001')];
     await t.pump(const Duration(seconds: 5));
     await t.pump();
     await t.pump();
     expect(api.listCalls, 2, reason: 'the timer fired exactly one silent reload');
-    expect(find.text('Ваш бизнес'), findsOneWidget, reason: 'no skeleton/error flash during silent reload');
+    expect(find.text('Заказы на сегодня'), findsOneWidget, reason: 'no skeleton/error flash during silent reload');
     await t.pumpWidget(const SizedBox());
     await t.pump();
   });
