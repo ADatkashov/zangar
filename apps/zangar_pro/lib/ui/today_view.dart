@@ -88,7 +88,7 @@ class TodayView extends StatelessWidget {
   );
 
   Widget _layout(BuildContext context, BoxConstraints box) {
-    final bottom = _bottom(context);
+    final bottom = _foot(context);
     // A short screen or large text keeps the action inside the scroll, so it never covers the content.
     final pinned = box.maxHeight >= 560 && MediaQuery.textScalerOf(context).scale(10) <= 13;
     return Column(
@@ -100,11 +100,11 @@ class TodayView extends StatelessWidget {
               key: me.available ? const Key('today-list') : const Key('dashboard-unavailable'),
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(20, 0, 20, ZSpace.md),
-              children: [..._content(context), if (!pinned) ?bottom],
+              children: [..._content(context), if (!pinned) bottom],
             ),
           ),
         ),
-        if (pinned && bottom != null) Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 4), child: bottom),
+        if (pinned) Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 4), child: bottom),
       ],
     );
   }
@@ -127,20 +127,35 @@ class TodayView extends StatelessWidget {
       if (job != null) ..._jobBlock(context, job),
       if (job == null && fresh == null && later.isEmpty && me.available) const _Empty(),
       if (later.isNotEmpty) ..._next(context, later, underJob: job != null),
-      const SizedBox(height: ZSpace.sm),
-      InkWell(
-        key: const Key('summary-view-all'),
-        onTap: actions.openOrders,
-        child: TodayFigures(
-          figures: [
-            ('summary-income', income == null ? '—' : ProKit.money(income!), s['paymentsToday']),
-            ('summary-inwork', '${day.inWorkToday}', s['inWorkCount']),
-            ('summary-assigned', '${day.assignedToday}', s['assignedCount']),
-            ('summary-done', '${day.doneToday}', s['doneTodayCount']),
-          ],
-        ),
-      ),
+      if (job != null) ...[const SizedBox(height: ZSpace.sm), _figures(s)],
     ];
+  }
+
+  Widget _figures(Strings s) => InkWell(
+    key: const Key('summary-view-all'),
+    onTap: actions.openOrders,
+    child: TodayFigures(
+      figures: [
+        ('summary-income', income == null ? '—' : ProKit.money(income!), s['paymentsToday']),
+        ('summary-inwork', '${day.inWorkToday}', s['inWorkCount']),
+        ('summary-assigned', '${day.assignedToday}', s['assignedCount']),
+        ('summary-done', '${day.doneToday}', s['doneTodayCount']),
+      ],
+    ),
+  );
+
+  /// Without a job card the figures rest above the action, at the foot of the screen.
+  Widget _foot(BuildContext context) {
+    final action = _bottom(context);
+    if (_current != null) return action;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _figures(Strings.of(context)),
+        if (action != null) ...[const SizedBox(height: ZSpace.sm), action],
+      ],
+    );
   }
 
   List<Widget> _offLine(Strings s) => [

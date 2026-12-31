@@ -74,11 +74,9 @@ class _JobScreenState extends State<JobScreen> {
   void initState() {
     super.initState();
     _loadEstimates();
-    final first = widget.initialAction;
-    if (first != null && _job.nextActions.contains(first)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _confirmThenRun(first);
-      });
+    // The first frame is not built yet, so the state is still mounted when the callback runs.
+    for (final step in _job.nextActions.where((a) => a == widget.initialAction)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _confirmThenRun(step));
     }
   }
 
