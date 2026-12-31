@@ -2,21 +2,15 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
-import 'decline_screen.dart';
 import 'order_filters.dart';
 import 'order_navigation.dart';
-import 'order_presentation.dart';
-import 'order_tile.dart';
 import 'notifications_screen.dart';
-import 'specialist_picker.dart';
-import 'order_map_actions.dart';
 import 'queue_filter_pill.dart';
+import 'queue_sections.dart';
 import 'strings.dart';
-import 'queue_fact.dart';
 import '../realtime/live_reload.dart';
 
 export 'order_presentation.dart';
@@ -39,16 +33,13 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
   List<Order>? _orders;
   Object? _error;
   bool _loading = true;
-  bool _working = false;
+  int _unread = 0;
   OrderFilter _filter = OrderFilter.all;
   String _query = '';
   final _search = TextEditingController();
 
   @override
   Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.membership};
-
-  @override
-  bool get liveBusy => _working;
 
   @override
   Future<void> liveReload() => _silentLoad();
@@ -75,7 +66,6 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
   /// Timer/resume reload: keeps the current list on screen; a failure keeps the old data too
   /// (the next tick or a manual pull-to-refresh surfaces the honest error state).
   Future<void> _silentLoad() async {
-    if (_working) return liveMissed();
     if (_orders != null) await _load(silent: true);
   }
 
@@ -103,7 +93,6 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
   }
 
   Future<void> _load({bool silent = false}) async {
-    if (_working) return;
     if (!silent) {
       setState(() {
         _loading = true;
@@ -111,6 +100,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
       });
     }
     final revision = ++_revision;
+    unawaited(_loadUnread());
     try {
       final orders = await widget.api.list();
       if (!mounted || silent && revision != _revision) return;
@@ -128,8 +118,15 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
     }
   }
 
+  /// The bell dot is optional: a failed count leaves it as it was.
+  Future<void> _loadUnread() async {
+    try {
+      final unread = (await widget.api.notifications()).unread;
+      if (mounted) setState(() => _unread = unread);
+    } catch (_) {}
+  }
+
   Future<void> _open(Order o) async {
-    if (_working) return;
     // Pending requests open the dedicated incoming-order decision screen (ref 17);
     // everything else opens the order detail as before.
     await openBusinessOrder(
@@ -141,86 +138,14 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
     if (mounted) _load(); // the list always reflects the server
   }
 
-  Future<void> _run(Future<Order?> Function() action) async {
-    if (_working || _loading) return;
-    final s = Strings.of(context);
-    setState(() => _working = true);
-    var reload = false;
-    try {
-      final updated = await action();
-      if (mounted && updated != null) {
-        _revision++;
-        setState(
-          () => _orders = [
-            for (final order in _orders!)
-              order.id == updated.id ? updated : order,
-          ],
-        );
-      }
-    } on OrdersApiException catch (error) {
-      reload = error.invalidState || error.notFound;
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              error.slotConflict
-                  ? s['slotConflict']
-                  : reload
-                  ? s['actionStale']
-                  : s['actionFailed'],
-            ),
-          ),
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s['actionFailed'])));
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _working = false);
-        if (reload) await _load();
-      }
-    }
+  Future<void> _openNotifications() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => NotificationsScreen(api: widget.api)));
+    if (mounted) _load();
   }
-
-  Future<Order?> _decide(Order order, OrderAction action) async {
-    if (action == OrderAction.decline) {
-      final choice = await showDeclineScreen(context, order);
-      if (choice == null || !mounted) return null;
-      return widget.api.act(
-        order.id,
-        action,
-        declineReason: choice.reason,
-        declineComment: choice.comment,
-      );
-    }
-    if (!mounted) return null;
-    return widget.api.act(order.id, action);
-  }
-
-  Future<Order?> _assign(Order order) async {
-    final specialists = await widget.api.specialists();
-    if (!mounted) return null;
-    final selected = await pickSpecialist(
-      context,
-      specialists,
-      assignedId: order.specialistId,
-      api: widget.api,
-      slot: order.slot,
-      order: order,
-    );
-    if (!mounted || selected == null) return null;
-    return widget.api.assign(order.id, selected.id);
-  }
-
-  bool _searchOpen = false;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final hasOrders = _orders != null && _orders!.isNotEmpty;
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -229,19 +154,12 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
             title: s['queue'],
             trailing: [
               IconButton(
-                key: const Key('orders-search-toggle'),
-                tooltip: s['ordersSearchHint'],
-                onPressed: () => setState(() => _searchOpen = !_searchOpen),
-                icon: const Icon(Icons.search),
-              ),
-              IconButton(
-                key: const Key('refresh'),
-                tooltip: s['refresh'],
-                onPressed: _loading || _working ? null : _load,
-                icon: const Icon(Icons.refresh),
+                key: const Key('orders-notifications'),
+                tooltip: s['notificationsTitle'],
+                onPressed: _openNotifications,
+                icon: Badge(isLabelVisible: _unread > 0, smallSize: 8, child: const Icon(Icons.notifications_outlined)),
               ),
             ],
-            bottom: hasOrders ? _filters(s) : null,
           ),
           Expanded(child: _body(s)),
         ],
@@ -254,39 +172,37 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
     final labels = {
       OrderFilter.all: s['orderTabAll'],
       OrderFilter.newOrders: s['orderTabNew'],
-      OrderFilter.inWork: s['orderTabInWork'],
       OrderFilter.waiting: s['orderTabWaiting'],
+      OrderFilter.inWork: s['orderTabInWork'],
       OrderFilter.completed: s['orderTabCompleted'],
       OrderFilter.cancelled: s['orderTabCancelled'],
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_searchOpen || _query.isNotEmpty) ...[
-          BizSearchField(
-            fieldKey: const Key('orders-search'),
-            controller: _search,
-            hint: s['ordersSearchHint'],
-            onChanged: (value) => setState(() => _query = value),
-          ),
-          const SizedBox(height: ZSpace.sm),
-        ],
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final filter in OrderFilter.values) ...[
-                QueueFilterPill(
-                  key: Key('orders-filter-${filter.name}'),
-                  label: labels[filter]!,
-                  count: _filterCount(orders, filter),
-                  selected: _filter == filter,
-                  onTap: () => setState(() => _filter = filter),
-                ),
-                const SizedBox(width: ZSpace.xs + 2),
-              ],
-            ],
-          ),
+        BizSearchField(
+          fieldKey: const Key('orders-search'),
+          controller: _search,
+          hint: s['ordersSearchHint'],
+          onChanged: (value) => setState(() => _query = value),
+        ),
+        const SizedBox(height: ZSpace.sm),
+        Wrap(
+          spacing: ZSpace.sm,
+          runSpacing: ZSpace.sm,
+          children: [
+            for (final MapEntry(key: filter, value: label) in labels.entries)
+              QueueFilterPill(
+                key: Key('orders-filter-${filter.name}'),
+                label: label,
+                count: switch (filter) {
+                  OrderFilter.completed || OrderFilter.cancelled => null,
+                  _ => _filterCount(orders, filter),
+                },
+                selected: _filter == filter,
+                onTap: () => setState(() => _filter = filter),
+              ),
+          ],
         ),
       ],
     );
@@ -350,119 +266,34 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
         .where((o) => matchesOrderFilter(o, _filter) && _matchesQuery(o))
         .toList();
     if (visible.isEmpty) {
-      return ZEmptyState(
-        key: const Key('orders-no-results'),
-        title: s['ordersNoFilterResults'],
-        message: s['ordersNoFilterBody'],
-        actionLabel: s['refresh'],
-        onAction: _load,
+      return ListView(
+        children: [
+          Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md), child: _filters(s)),
+          ZEmptyState(
+            key: const Key('orders-no-results'),
+            title: s['ordersNoFilterResults'],
+            message: s['ordersNoFilterBody'],
+            actionLabel: s['refresh'],
+            onAction: _load,
+          ),
+        ],
       );
     }
+    final entries = queueEntries(s, visible);
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView.separated(
-        padding: const EdgeInsets.all(ZSpace.md),
-        itemCount: visible.length,
-        separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
-        itemBuilder: (context, i) => _orderCard(s, visible[i]),
-      ),
-    );
-  }
-
-  Widget _orderCard(Strings s, Order order) {
-    final colors = ZangarColors.of(context);
-    final disabled = _working || _loading;
-    return Material(
-      key: Key('order-${order.id}'),
-      color: colors.card,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17), side: BorderSide(color: colors.outline)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: _working ? null : () => _open(order),
-        child: Padding(
-          padding: const EdgeInsets.all(ZSpace.sm + 2),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              OrderSummaryRows(order: order),
-              const SizedBox(height: ZSpace.xs),
-              QueueFact(icon: Icons.location_on_outlined, value: order.address),
-              if (order.canDecide && order.decisionDeadline != null) ...[
-                const SizedBox(height: ZSpace.xs),
-                DecisionDeadlineLabel(
-                  key: Key('order-decision-deadline-${order.id}'),
-                  deadline: order.decisionDeadline!,
-                ),
-              ],
-              if (order.cancelledBy != null) ...[
-                const SizedBox(height: ZSpace.xs),
-                Text(
-                  cancelledByLabel(s, order),
-                  key: Key('order-cancelled-by-${order.id}'),
-                  style: TextStyle(color: colors.danger),
-                ),
-              ],
-              if (cancelCategoryLabel(s, order) != null) ...[
-                const SizedBox(height: ZSpace.xs),
-                Text(
-                  cancelCategoryLabel(s, order)!,
-                  key: Key('order-cancel-category-${order.id}'),
-                  style: TextStyle(color: colors.muted),
-                ),
-              ],
-              if (order.canDecide && PartnerAccessScope.of(context).canDecideOrders) ...[
-                const SizedBox(height: ZSpace.sm),
-                LayoutBuilder(
-                  builder: (context, bounds) {
-                    final confirm = FilledButton(
-                      key: Key('queue-confirm-${order.id}'),
-                      onPressed: disabled
-                          ? null
-                          : () =>
-                                _run(() => _decide(order, OrderAction.confirm)),
-                      child: Text(s['confirm'], textAlign: TextAlign.center),
-                    );
-                    final decline = OutlinedButton(
-                      key: Key('queue-decline-${order.id}'),
-                      onPressed: disabled
-                          ? null
-                          : () =>
-                                _run(() => _decide(order, OrderAction.decline)),
-                      child: Text(s['decline'], textAlign: TextAlign.center),
-                    );
-                    if (bounds.maxWidth >= 280 &&
-                        MediaQuery.textScalerOf(context).scale(16) <= 20) {
-                      return Row(
-                        children: [
-                          Expanded(child: confirm),
-                          const SizedBox(width: ZSpace.sm),
-                          Expanded(child: decline),
-                        ],
-                      );
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        confirm,
-                        const SizedBox(height: ZSpace.xs),
-                        decline,
-                      ],
-                    );
-                  },
-                ),
-              ],
-              if (order.status == OrderStatus.confirmed && PartnerAccessScope.of(context).canDecideOrders) ...[
-                const SizedBox(height: ZSpace.sm),
-                FilledButton(
-                  key: Key('queue-assign-${order.id}'),
-                  onPressed: disabled ? null : () => _run(() => _assign(order)),
-                  child: Text(s['assign']),
-                ),
-              ],
-              if (order.isOpen) OrderMapActions(order: order),
-            ],
-          ),
-        ),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        children: [
+          // The filters scroll with the list: they must not take the screen at large text sizes.
+          Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.xs), child: _filters(s)),
+          for (final entry in entries)
+            switch (entry) {
+              QueueHeading() => QueueSectionTitle(entry.title),
+              QueueItem() => QueueRow(order: entry.order, today: entry.today, onTap: () => _open(entry.order)),
+            },
+        ],
       ),
     );
   }

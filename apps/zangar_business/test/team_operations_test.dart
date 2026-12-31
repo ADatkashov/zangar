@@ -313,10 +313,13 @@ void main() {
     api.specialistScheduleData['sp1'] = [WorkDay(weekday: 1, start: '09:00', end: '18:00')];
     await t.tap(find.byKey(const Key('tab-queue')));
     await t.pumpAndSettle();
-    // scrollUntilVisible fails here: the queue has two Scrollables (horizontal filters + list).
-    await t.ensureVisible(find.byKey(const Key('queue-assign-c1')));
+    await t.ensureVisible(find.byKey(const Key('order-c1')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('queue-assign-c1')));
+    await t.tap(find.byKey(const Key('order-c1')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('action-assign')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('action-assign')));
     await t.pumpAndSettle();
     expect(find.text('Не работает в это время'), findsOneWidget);
     await t.tap(find.byKey(const Key('pick-sp1')));

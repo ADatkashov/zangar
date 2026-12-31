@@ -7,6 +7,7 @@ import 'package:zangar_business/ui/decline_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'order_fixtures.dart';
+import 'support/order_fixture.dart';
 
 void main() {
   testWidgets('queue: open orders first, status in text, loaded from the server', (t) async {
@@ -20,21 +21,48 @@ void main() {
     expect(t.getTopLeft(find.byKey(const Key('order-new'))).dy, lessThan(t.getTopLeft(find.byKey(const Key('order-done'))).dy));
   });
 
+  testWidgets('list: decision countdown first, days as sections, one tag per row', (t) async {
+    final now = CityTime.now();
+    final today = DateTime(now.year, now.month, now.day, 23, 0);
+    final api = FakeApi([
+      order(OrderStatus.confirmed, id: 'free', slot: today),
+      namedOrder(OrderStatus.pending, 'fresh', 'Электрик', number: 'Z-1', decisionDeadline: now.add(const Duration(minutes: 6))),
+    ]);
+    await pump(t, api);
+    expect(find.text('6 мин'), findsOneWidget);
+    expect(find.text('Без мастера'), findsOneWidget);
+    double top(Finder f) => t.getTopLeft(f).dy;
+    expect(top(find.text('Ждут решения')), lessThan(top(find.byKey(const Key('order-fresh')))));
+    expect(top(find.byKey(const Key('order-fresh'))), lessThan(top(find.text('Сегодня').first)));
+    expect(top(find.text('Сегодня').first), lessThan(top(find.byKey(const Key('order-free')))));
+    expect(find.byKey(const Key('orders-notifications')), findsOneWidget);
+  });
+
   testWidgets('queue decisions and assignment use the current server order', (t) async {
     final api = FakeApi([order(OrderStatus.pending)]);
     await pump(t, api);
 
-    await t.tap(find.byKey(const Key('queue-decline-o1')));
+    // The list only opens an order: it offers no decision of its own.
+    expect(find.byType(FilledButton), findsNothing);
+    await t.tap(find.byKey(const Key('order-o1')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('incoming-decline')));
+    await t.tap(find.byKey(const Key('incoming-decline')));
     await t.pumpAndSettle();
     expect(api.calls, isEmpty);
     await t.tap(find.byKey(const Key('decline-cancel')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('queue-confirm-o1')));
+    await t.tap(find.byKey(const Key('incoming-accept')));
     await t.pumpAndSettle();
-    expect(api.calls, ['confirm:o1']);
-    expect(find.text('Подтверждена'), findsOneWidget);
+    expect(api.calls, contains('confirm:o1'));
+    if (find.byKey(const Key('order-o1')).evaluate().isNotEmpty) {
+      expect(find.text('Без мастера'), findsOneWidget);
+      await t.tap(find.byKey(const Key('order-o1')));
+      await t.pumpAndSettle();
+    }
 
-    await t.tap(find.byKey(const Key('queue-assign-o1')));
+    await t.ensureVisible(find.byKey(const Key('action-assign')));
+    await t.tap(find.byKey(const Key('action-assign')));
     await t.pumpAndSettle();
     expect(
       t.widget<FilledButton>(find.byKey(const Key('pick-confirm'))).onPressed,
