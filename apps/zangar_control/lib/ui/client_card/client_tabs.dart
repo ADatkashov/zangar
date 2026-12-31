@@ -7,6 +7,7 @@ import '../localization/admin_strings.dart';
 import '../localization/people_loc.dart';
 import '../order_presentation.dart' show orderStatusLabel;
 import '../paged_view.dart';
+import '../people_table.dart';
 import '../people_v31.dart';
 import '../strings.dart';
 import '../../realtime/live.dart';

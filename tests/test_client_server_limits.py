@@ -253,6 +253,12 @@ APPS = {
     "apps/zangar_control/lib/ui/analytics/analytics_reports_tab.dart": [
         at_most(J("analytics/application/ReportTemplateService.java", r"n\.length\(\) > (\d+)"))],
     "apps/zangar_control/lib/ui/catalog_category_form.dart": [category_title] * 3,
+    "apps/zangar_control/lib/ui/client_card/client_dialogs.dart": [
+        F("clients/api/control/ControlClientsController.java", "BlockRequest.reason"),
+        F("clients/api/control/ControlClientsController.java", "BlockRequest.partyNote")],
+    "apps/zangar_control/lib/ui/company_add_specialist.dart": [
+        F("specialists/application/SpecialistDtos.java", "CreateSpecialist.name"),
+        F("specialists/application/SpecialistDtos.java", "CreateSpecialist.memberSubject")],
     "apps/zangar_control/lib/ui/clients_screen.dart": [
         J("clients/api/control/ControlClientsController.java", r"raw\.length\(\) > (\d+)")],
     "apps/zangar_control/lib/ui/complaint_decision_dialog.dart": [

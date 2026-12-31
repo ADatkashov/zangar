@@ -10,6 +10,7 @@ import 'clients_kpi.dart';
 import 'client_card/client_side_panel.dart';
 import 'localization/admin_strings.dart';
 import 'localization/people_loc.dart';
+import 'clients_table.dart';
 import 'people_v31.dart';
 import 'strings.dart';
 import '../shell/shell_layout.dart';
@@ -97,11 +98,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
     return () => openClientCard(context, access!, c.subject, c.displayName);
   }
 
-  Widget _tag(Strings s, ClientRow c, DateTime now) => _blocked(c)
-      ? PTag(tone: PTone.danger, label: AdminStrings.of(context)['cdBlockedBadge'])
-      : _isActive(c, now)
-      ? PTag(tone: PTone.success, label: s['cliStActive'])
-      : PTag(tone: PTone.neutral, label: s['cliStInactive']);
 
   @override
   void dispose() {
@@ -420,7 +416,14 @@ class _ClientsScreenState extends State<ClientsScreen> {
       padding: EdgeInsets.fromLTRB(side, 0, panel ? 0 : side, side),
       children: [
         if (framed && kpis != null) ...[kpis, const SizedBox(height: 12)],
-        _table(s, p, rows, now, panel),
+        ClientTable(
+          rows: rows,
+          selected: panel ? _selected : null,
+          // Beside a side panel a tap selects; otherwise it opens the card.
+          onTap: panel ? (c) => () => setState(() => _selected = c.subject) : _open,
+          blocked: _blocked,
+          active: (c) => _isActive(c, now),
+        ),
         footer,
       ],
     );
@@ -506,45 +509,4 @@ class _ClientsScreenState extends State<ClientsScreen> {
       child: KeyedSubtree(key: ValueKey((_page, _query, _sort, _status)), child: list),
     );
   }
-
-  String _name(ClientRow c, Strings s) => (c.displayName ?? '').trim().isEmpty
-      ? s['clientNoName']
-      : c.displayName!.trim();
-
-  Widget _table(Strings s, PeopleStrings p, List<ClientRow> items, DateTime now, bool panel) => PTable(
-    minWidth: 620,
-    columns: [
-      pFlex(s['cliThClient']),
-      pFixed(s['cliThOrders'], 90),
-      pFixed(s['cliThFirst'], 130),
-      pFixed(p['colLast'], 120),
-      pFixed(s['cliThStatus'], 151),
-    ],
-    rows: [
-      for (final c in items)
-        (
-          key: Key('client-${c.subject}'),
-          // Beside a side panel a tap selects; otherwise it opens the card.
-          onTap: panel ? () => setState(() => _selected = c.subject) : _open(c),
-          selected: panel && c.subject == _selected,
-          cells: [
-            PTitleCell(title: Text(_name(c, s)), caption: 'ID ${maskedId(c.subject)}'),
-            Text('${c.orders}'),
-            Text(shortDate(s.lang, c.firstOrderAt)),
-            Text(shortDate(s.lang, c.lastOrderAt)),
-            _tag(s, c, now),
-          ],
-          narrow: PNarrowRow(
-            title: Text(_name(c, s)),
-            lines: [
-              [
-                '${c.orders} ${s['cliOrdersUnit']}',
-                if (c.lastOrderAt != null) '${s['clientLast']}: ${shortDate(s.lang, c.lastOrderAt)}',
-              ].join(' · '),
-            ],
-            trailing: _tag(s, c, now),
-          ),
-        ),
-    ],
-  );
 }

@@ -12,6 +12,7 @@ import '../shell/control_backends.dart';
 import 'company_parts.dart';
 import 'localization/people_loc.dart';
 import 'paged_view.dart';
+import 'people_table.dart';
 import 'people_v31.dart';
 import 'performance_screen.dart';
 import 'restrictions/restrict_dialog.dart';

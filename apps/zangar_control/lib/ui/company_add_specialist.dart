@@ -81,6 +81,7 @@ class _AddSpecialistDialogState extends State<_AddSpecialistDialog> {
               TextField(
                 key: const Key('add-specialist-name'),
                 controller: _name,
+                maxLength: 120,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(labelText: s['onbSpecialistName']),
               ),
@@ -88,6 +89,7 @@ class _AddSpecialistDialogState extends State<_AddSpecialistDialog> {
               TextField(
                 key: const Key('add-specialist-subject'),
                 controller: _subject,
+                maxLength: 128,
                 decoration: InputDecoration(
                   labelText: s['onbSubjectOptional'],
                   helperText: s['onbSubjectHelp'],

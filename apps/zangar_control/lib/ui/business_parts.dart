@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../partners/partners_api.dart';
 import 'localization/people_loc.dart';
+import 'people_table.dart';
 import 'people_v31.dart';
 import 'strings.dart';
 
