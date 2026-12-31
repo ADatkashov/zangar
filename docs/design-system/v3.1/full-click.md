@@ -54,13 +54,13 @@
 ## Счёт
 
 <!-- generated -->
-Сгенерировано 2026-12-31 06:10 UTC скриптом `qa-state/runner/report.py`.
+Сгенерировано 2026-12-31 07:01 UTC скриптом `qa-state/runner/report.py`.
 
 | Приложение | Вариант | Проверок в плане | PASS | FAIL | SKIPPED | NOT TESTED: проверить не удалось | NOT TESTED: ещё не запускалось | Выгрузка / прогон, UTC |
 |---|---|---|---|---|---|---|---|---|
 | Client | RU Light | 4312 | 1501 | 0 | 244 | 275 | 2292 | 05:09 / 05:09–05:57 |
-| Client | RU Dark | 3228 | 1351 | 0 | 46 | 38 | 1793 | 05:12 / 05:50–06:10 |
-| Client | KK Light | 3408 | 364 | 0 | 2 | 0 | 3042 | 05:14 / 06:09–20:57 |
+| Client | RU Dark | 3228 | 1392 | 0 | 63 | 55 | 1718 | 05:12 / 05:50–06:14 |
+| Client | KK Light | 3408 | 655 | 0 | 9 | 0 | 2744 | 05:14 / 06:09–20:57 |
 | Client | KK Dark | 3048 | 94 | 0 | 9 | 0 | 2945 | 05:17 / 20:57–21:02 |
 | Client | EN Light | 3228 | 0 | 0 | 0 | 0 | 3228 | 05:22 / — |
 | Client | EN Dark | 3048 | 0 | 0 | 0 | 0 | 3048 | 05:22 / — |
@@ -82,7 +82,7 @@
 | Control | KK Dark | не выгружен | — | — | — | — | — | — |
 | Control | EN Light | не выгружен | — | — | — | — | — | — |
 | Control | EN Dark | не выгружен | — | — | — | — | — | — |
-| **Итого по выгруженному** | | 39627 | 5685 | 0 | 580 | 313 | 33049 | |
+| **Итого по выгруженному** | | 39627 | 6017 | 0 | 604 | 330 | 32676 | |
 
 ### FAIL по видам (предварительно, до разбора)
 
@@ -92,9 +92,9 @@
 
 | Причина | Нажатий |
 |---|---|
-| layer is invisible with no variable binding | 247 |
-| no visible path into this frame, Back has no history | 234 |
-| fully covered by child hotspots | 88 |
+| layer is invisible with no variable binding | 260 |
+| no visible path into this frame, Back has no history | 244 |
+| fully covered by child hotspots | 89 |
 | flow entry frame: nothing to go back to | 10 |
 | navigates to itself: no observable effect | 1 |
 <!-- /generated -->
