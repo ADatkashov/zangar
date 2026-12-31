@@ -4,6 +4,7 @@ import 'support/workspace_captures.dart';
 import 'support/completion_captures.dart';
 import 'support/payment_captures.dart';
 import 'support/schedule_captures.dart';
+import 'support/price_captures.dart';
 
 void main() {
   registerShellCaptures();
@@ -12,4 +13,5 @@ void main() {
   registerCompletionCaptures();
   registerPaymentCaptures();
   registerScheduleCaptures();
+  registerPriceCaptures();
 }

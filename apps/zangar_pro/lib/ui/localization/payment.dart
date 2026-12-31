@@ -37,11 +37,10 @@ const paymentRu = <String, String>{
   'payLoadFailed': 'Не удалось загрузить оплату.',
   'payConfirmAction': 'Подтвердить получение денег',
   'payConfirmScreenTitle': 'Получение денег',
-  'payConfirmPill': 'К подтверждению',
   'payReceivedAmount': 'Полученная сумма',
   'payReceivedMethod': 'Как получены деньги',
   'payConfirmQuestion': 'Вы действительно получили эти деньги?',
-  'payConfirmWarning': 'Подтверждайте только после того, как убедились, что деньги поступили. Отменить подтверждение в приложении нельзя.',
+  'payConfirmWarning': 'Подтверждайте только после поступления денег.',
   'payConfirmSubmit': 'Да, деньги получены',
   'payNotCollector': 'Компания не разрешила вам подтверждать получение денег.',
   'paySelfConfirmation': 'Нельзя подтверждать оплату собственного заказа.',
@@ -56,6 +55,8 @@ const paymentRu = <String, String>{
   'ntf_payment_return_sent': 'Компания отправила возврат',
   'ntf_payment_return_requested': 'Запрошен возврат денег',
   'ntf_payment_return_rejected': 'Клиент не подтвердил получение возврата',
+  'payGetTitle': 'Получить деньги',
+  'payIrreversibleTitle': 'Отменить нельзя',
 };
 
 const paymentKk = <String, String>{
@@ -96,11 +97,10 @@ const paymentKk = <String, String>{
   'payLoadFailed': 'Төлемді жүктеу мүмкін болмады.',
   'payConfirmAction': 'Ақшаның алынғанын растау',
   'payConfirmScreenTitle': 'Ақшаны алу',
-  'payConfirmPill': 'Растауға',
   'payReceivedAmount': 'Алынған сома',
   'payReceivedMethod': 'Ақша қалай алынды',
   'payConfirmQuestion': 'Бұл ақшаны шынымен алдыңыз ба?',
-  'payConfirmWarning': 'Ақшаның түскеніне көз жеткізгеннен кейін ғана растаңыз. Растауды қолданбада кері қайтару мүмкін емес.',
+  'payConfirmWarning': 'Ақша түскеннен кейін ғана растаңыз.',
   'payConfirmSubmit': 'Иә, ақша алынды',
   'payNotCollector': 'Компания сізге ақшаның алынғанын растауға рұқсат бермеген.',
   'paySelfConfirmation': 'Өз тапсырысыңыздың төлемін растауға болмайды.',
@@ -115,6 +115,8 @@ const paymentKk = <String, String>{
   'ntf_payment_return_sent': 'Компания ақшаны қайтарып жіберді',
   'ntf_payment_return_requested': 'Ақшаны қайтару сұралды',
   'ntf_payment_return_rejected': 'Клиент қайтарылған ақшаны алғанын растамады',
+  'payGetTitle': 'Ақшаны алу',
+  'payIrreversibleTitle': 'Кері қайтару мүмкін емес',
 };
 
 const paymentEn = <String, String>{
@@ -155,11 +157,10 @@ const paymentEn = <String, String>{
   'payLoadFailed': 'Could not load the payment.',
   'payConfirmAction': 'Confirm money received',
   'payConfirmScreenTitle': 'Money received',
-  'payConfirmPill': 'To confirm',
   'payReceivedAmount': 'Amount received',
   'payReceivedMethod': 'How the money was received',
   'payConfirmQuestion': 'Did you actually receive this money?',
-  'payConfirmWarning': 'Confirm only after you have checked that the money arrived. The confirmation cannot be undone in the app.',
+  'payConfirmWarning': 'Confirm only after the money has arrived.',
   'payConfirmSubmit': 'Yes, money received',
   'payNotCollector': 'The company has not allowed you to confirm receipt of money.',
   'paySelfConfirmation': 'You cannot confirm payment of your own order.',
@@ -174,4 +175,6 @@ const paymentEn = <String, String>{
   'ntf_payment_return_sent': 'The company sent a return',
   'ntf_payment_return_requested': 'A money return was requested',
   'ntf_payment_return_rejected': 'The client did not confirm receiving the return',
+  'payGetTitle': 'Collect the money',
+  'payIrreversibleTitle': 'This cannot be undone',
 };
