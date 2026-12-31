@@ -13,7 +13,7 @@ receivers:
         chat_id_file: /run/alerting/telegram-chat-id
         send_resolved: true
         parse_mode: ''
-        message: '{{ .Status }} {{ .CommonLabels.severity }} {{ .CommonLabels.job }} {{ range .Alerts }}{{ .Labels.alertname }} {{ end }}'
+        message: '{{ .Status }} {{ .CommonLabels.severity }} {{ .CommonLabels.job }} {{ range .Alerts }}{{ .Labels.alertname }} {{ .Labels.instance }}; {{ end }}'
 # One fault, one notification: the cause silences its symptoms.
 inhibit_rules:
   - source_matchers: ['alertname="TargetDown"']
