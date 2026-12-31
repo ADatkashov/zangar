@@ -32,6 +32,8 @@ import 'order_payment_section.dart';
 import 'work_report_controller.dart';
 import '../realtime/live_reload.dart';
 import 'master_location_card.dart';
+import 'order_before_start_view.dart';
+import 'v31_work_theme.dart';
 
 export 'order_confirmation.dart' show confirmOrderAction;
 export 'order_summary_card.dart' show OrderMapBuilder;
@@ -186,9 +188,14 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
       final o = await call();
       if (!mounted) return;
       setState(() {
+        if (o.specialistId != _order.specialistId) {
+          _executor = null;
+          _executorStats = null;
+        }
         _order = o;
         _busy = false;
       });
+      unawaited(_loadExtras());
     } on OrdersApiException catch (e) {
       if (!mounted) return;
       if (e.slotConflict) {
@@ -325,8 +332,45 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
     onOpen: _openProfile(),
   );
 
+  /// V3.1 layout for an accepted order that the specialist has not started on yet.
+  Widget _beforeStart() {
+    final assigned = _events.where((e) => e.action == 'assign').lastOrNull?.at;
+    final phone = _executor?.phone;
+    return V31WorkTheme(
+      child: OrderBeforeStartView(
+        order: _order,
+        api: widget.api,
+        busy: _busy,
+        assignedAt: assigned,
+        message: _message,
+        callMessage: _callMessage,
+        onCall: _callCustomer,
+        onSpecialist: _openProfile() ?? (phone == null || phone.isEmpty ? null : () => dialSpecialist(phone)),
+        onAssign: _pick,
+        onReschedule: _reschedule,
+        onCancel: _cancel,
+        extras: [
+          OrderWorkBlock.stages(_work, false),
+          if (_order.specialistId != null) ...[
+            const SizedBox(height: ZSpace.md),
+            Builder(builder: _photos),
+            OrderWorkBlock.comment(_work, false),
+            const SizedBox(height: ZSpace.md),
+            EstimatesSection(
+              key: ValueKey('estimates-${_order.id}-${_order.status.name}'),
+              orderId: _order.id,
+              api: widget.api,
+              order: _order,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_order.status == OrderStatus.confirmed || _order.status == OrderStatus.assigned) return _beforeStart();
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);

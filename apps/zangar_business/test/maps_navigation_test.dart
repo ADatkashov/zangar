@@ -109,9 +109,18 @@ void main() {
     expect(await store.read(NavigatorChoiceStore.key), isNull);
   });
 
-  testWidgets('order screen offers both actions and keeps the in-app map', (t) async {
+  testWidgets('before the start the address row opens the point in a maps app (V3.1: no embedded map)', (t) async {
     final links = _Links();
     await _pumpOrder(t, _order(OrderStatus.confirmed), links);
+    expect(find.byKey(const Key('order-map')), findsNothing);
+    await _tap(t, find.byKey(const Key('order-address')));
+    await _tap(t, find.byKey(const Key('maps-app-dgis')));
+    expect(links.opened.single.toString(), 'dgis://2gis.ru/geo/76.889709,43.238949');
+  });
+
+  testWidgets('order screen offers both actions and keeps the in-app map', (t) async {
+    final links = _Links();
+    await _pumpOrder(t, _order(OrderStatus.arrived), links);
     expect(find.byKey(const Key('order-map')), findsOneWidget);
     await _tap(t, find.byKey(const Key('map-show')));
     await _tap(t, find.byKey(const Key('maps-app-dgis')));
@@ -121,7 +130,7 @@ void main() {
 
   testWidgets('without coordinates the address can only be copied: no route and no URL', (t) async {
     final links = _Links();
-    await _pumpOrder(t, _order(OrderStatus.confirmed, latitude: null, longitude: null), links);
+    await _pumpOrder(t, _order(OrderStatus.arrived, latitude: null, longitude: null), links);
     expect(find.byKey(const Key('map-route')), findsNothing);
     await _tap(t, find.byKey(const Key('map-show')));
     expect(find.byKey(const Key('maps-copy-address')), findsOneWidget);
@@ -130,7 +139,7 @@ void main() {
   });
 
   testWidgets('without coordinates and address nothing is drawn', (t) async {
-    await _pumpOrder(t, _order(OrderStatus.confirmed, latitude: null, longitude: null, street: ''), _Links());
+    await _pumpOrder(t, _order(OrderStatus.arrived, latitude: null, longitude: null, street: ''), _Links());
     expect(find.byKey(const Key('map-show')), findsNothing);
     expect(find.byKey(const Key('map-route')), findsNothing);
   });

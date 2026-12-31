@@ -80,6 +80,31 @@ void registerOrdersCaptures() {
     await captureScreen(t, 'order_incoming', incomingOrderFixture(a));
   });
 
+  for (final (name, status, master) in [('order_no_master', OrderStatus.confirmed, false), ('order_assigned', OrderStatus.assigned, true)]) {
+    testWidgets('capture $name', skip: !shotsEnabled, (t) async {
+      final a = captureOrdersApi();
+      final order = Order(
+        id: 'v31',
+        status: status,
+        serviceTitle: 'Замена смесителя',
+        slot: CityTime.now().copyWith(hour: 14, minute: 0),
+        street: 'ул. Абая, 24',
+        apartment: '18',
+        version: 1,
+        serviceId: 'svc1',
+        orderNumber: 'Z-100042',
+        note: 'Кран на кухне подтекает, вода под раковиной.',
+        priceType: 'fixed',
+        priceFrom: 8000,
+        customerName: 'Алия Н.',
+        specialistId: master ? 'sp1' : null,
+        specialistName: master ? 'Ерлан Садыков' : null,
+      );
+      a.orders = [order];
+      await captureScreen(t, name, OrderScreen(order: order, api: a));
+    });
+  }
+
   testWidgets('capture disputes', skip: !shotsEnabled, (t) async {
     final a = captureOrdersApi();
     final now = CityTime.now();
