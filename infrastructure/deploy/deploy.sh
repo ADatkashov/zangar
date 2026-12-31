@@ -44,11 +44,19 @@ env_file=$env_dir/$service.env
 
 files=(-f "$here/compose.yaml")
 [[ -f $here/compose.$service.yaml ]] && files+=(-f "$here/compose.$service.yaml")
+# Traces and logs: only for the Spring services, only with a collector address and the agent in place (otel-agent.sh).
+otel_dir=${ZANGAR_OTEL_DIR:-/var/lib/zangar/otel}
+telemetry_value() { sed -n "s/^$1=//p" "$env_dir/telemetry.env" 2>/dev/null || true; }
+monitoring_ip=$(telemetry_value ZANGAR_MONITORING_IP)
+if [[ $service != identity && -n $monitoring_ip && -r $otel_dir/agent.jar && -r $otel_dir/ca.crt ]]; then
+  files+=(-f "$here/compose.telemetry.yaml")
+fi
 host_ip=${ZANGAR_HOST_IP:-$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')}
 
 start() { # image
   IMAGE=$1 ENV_FILE=$env_file HOST_PORT=$host_port CONTAINER_PORT=$container_port MEM_LIMIT=$memory \
-    ZANGAR_HOST_IP=$host_ip docker compose -p "zangar-$service" "${files[@]}" up -d --remove-orphans
+    ZANGAR_HOST_IP=$host_ip ZANGAR_SERVICE=$service ZANGAR_OTEL_DIR=$otel_dir ZANGAR_MONITORING_IP=$monitoring_ip \
+    ZANGAR_ENVIRONMENT="$(telemetry_value ZANGAR_ENVIRONMENT)" docker compose -p "zangar-$service" "${files[@]}" up -d --remove-orphans
 }
 
 healthy() {

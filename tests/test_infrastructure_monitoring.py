@@ -107,7 +107,7 @@ class ReleaseTest(Sandbox):
         self.assertEqual("CA", (secret.parent / "app-ca.crt").read_text())
 
     def start_stack(self, secrets):
-        self.stub("docker", 'echo "$ALERTMANAGER_CONFIG" > "$STUB/alertmanager.log"\n')
+        self.stub("docker", 'echo "$ALERTMANAGER_CONFIG" > "$STUB/alertmanager.log"\necho "$*" > "$STUB/compose.log"\n')
         self.stub("systemctl", 'exit 0\n')
         here = self.root / "host"
         here.mkdir(exist_ok=True)
@@ -121,7 +121,9 @@ class ReleaseTest(Sandbox):
         (stack / "alertmanager.telegram.yml").write_text("")
         result = self.run_script(here / "monitoring-up.sh", "prod", ZANGAR_ENV_DIR=str(self.root),
                                  ZANGAR_STACK_DIR=str(self.root / "stack"),
-                                 ZANGAR_PROMETHEUS_UID=str(os.getuid()), ZANGAR_PROMETHEUS_GID=str(os.getgid()))
+                                 ZANGAR_PROMETHEUS_UID=str(os.getuid()), ZANGAR_PROMETHEUS_GID=str(os.getgid()),
+                                 ZANGAR_COLLECTOR_UID=str(os.getuid()), ZANGAR_COLLECTOR_GID=str(os.getgid()),
+                                 ZANGAR_HOST_IP="10.0.1.250")
         self.assertEqual(0, result.returncode, result.stderr)
         return (self.root / "alertmanager.log").read_text().strip(), stack / "credentials/alerting"
 
@@ -133,6 +135,16 @@ class ReleaseTest(Sandbox):
         config, files = self.start_stack("TELEGRAM_BOT_TOKEN='1:abc'\nALERTMANAGER_CONFIG='alertmanager.telegram.yml'\n")
         self.assertEqual("alertmanager.yml", config)
         self.assertEqual([], list(files.iterdir()))
+
+    def test_the_collector_opens_only_with_its_certificate(self):
+        self.start_stack("TELEGRAM_BOT_TOKEN=''\n")
+        self.assertNotIn("monitoring-otlp.yaml", (self.root / "compose.log").read_text())
+        encoded = "OTLP_TLS_CERT_B64='Q0VSVA=='\nOTLP_TLS_KEY_B64='S0VZ'\n"
+        _, files = self.start_stack(encoded)
+        self.assertIn("monitoring-otlp.yaml", (self.root / "compose.log").read_text())
+        key = files.parent / "otlp/key.pem"
+        self.assertEqual("KEY", key.read_text())
+        self.assertEqual(0o400, key.stat().st_mode & 0o777)
 
     def test_every_service_of_the_stack_restarts_with_the_host(self):
         def services(path):

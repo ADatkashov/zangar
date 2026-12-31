@@ -31,6 +31,12 @@ variable "tls_secret_id" {
   description = "Lockbox secret with the hosts' TLS certificate and key."
   type        = string
 }
+variable "environment" { type = string }
+variable "monitoring_address" {
+  description = "Private address of the monitoring host. Empty = no traces or logs are sent."
+  type        = string
+  default     = ""
+}
 variable "disk_gb" {
   type    = number
   default = 30
@@ -40,11 +46,16 @@ locals {
   deploy_dir = "${path.module}/../../../../deploy"
   cloud_init = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     ssh_public_key = var.ssh_public_key
-    files = { for f in ["compose.yaml", "services.conf", "compose.identity.yaml", "deploy.sh", "boot.sh", "fetch-secrets.sh", "registry-login.sh", "tls-proxy.sh"] :
+    files = { for f in ["compose.yaml", "services.conf", "compose.identity.yaml", "deploy.sh", "boot.sh", "fetch-secrets.sh", "registry-login.sh", "tls-proxy.sh", "otel-agent.sh",
+      "compose.telemetry.yaml"] :
     f => base64encode(file("${local.deploy_dir}/${f}")) }
     services = var.services
     secrets  = var.secret_ids
     tls      = var.tls_secret_id
+    # ZANGAR-SRE's agent settings, installed next to the scripts.
+    agent_properties = base64encode(file("${local.deploy_dir}/../observability/java-agent.properties"))
+    monitoring_ip    = var.monitoring_address
+    environment      = var.environment
   })
 }
 

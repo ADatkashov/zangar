@@ -16,6 +16,13 @@ write_files:
     encoding: b64
     content: ${content}
 %{ endfor ~}
+  - path: /opt/zangar/java-agent.properties
+    encoding: b64
+    content: ${agent_properties}
+  - path: /etc/zangar/telemetry.env
+    content: |
+      ZANGAR_MONITORING_IP=${monitoring_ip}
+      ZANGAR_ENVIRONMENT=${environment}
   - path: /etc/systemd/system/zangar-metadata-guard.service
     content: |
       [Unit]
