@@ -173,6 +173,7 @@ class WorkReportApiTest extends IntegrationBase {
         // a customer who looked at revision 2 cannot approve it blindly: 409 estimate_revised; revision 3 passes
         String approve = "/api/v1/booking-requests/" + j.id() + "/estimates/" + e + "/approve";
         mvc.perform(post(approve + "?revision=2").with(client(j.client()))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("estimate_revised"));
+        mvc.perform(post(approve).with(client(j.client()))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("estimate_revised"));
         mvc.perform(post(approve + "?revision=3").with(client(j.client()))).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("approved"));
         // an approved price is final
         mvc.perform(put(pro).with(pro(j.pro())).contentType("application/json").content(LINES.formatted(15000, 9000, 3000)))

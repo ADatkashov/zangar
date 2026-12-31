@@ -6,6 +6,7 @@ import com.zangar.homeservices.booking.domain.BookingScope;
 import com.zangar.homeservices.booking.domain.CityBox;
 import com.zangar.homeservices.booking.domain.CustomerName;
 import com.zangar.homeservices.booking.domain.Offer;
+import com.zangar.homeservices.shared.OrderAmount;
 import com.zangar.homeservices.shared.Texts;
 import com.zangar.homeservices.shared.WireTime;
 import java.sql.ResultSet;
@@ -92,12 +93,18 @@ public class BookingRepository {
                    (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status = 'in_progress' ORDER BY ev.id DESC LIMIT 1) AS started_at,
                    (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status = 'accepted' ORDER BY ev.id DESC LIMIT 1) AS accepted_at,
                    (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status = 'en_route' ORDER BY ev.id DESC LIMIT 1) AS en_route_at,
-                   (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status = 'arrived' ORDER BY ev.id DESC LIMIT 1) AS arrived_at
+                   (SELECT ev.created_at FROM booking_event ev WHERE ev.booking_id = b.id AND ev.to_status = 'arrived' ORDER BY ev.id DESC LIMIT 1) AS arrived_at,
+                   """ + OrderAmount.SQL + """
+                    AS agreed_tenge,
+                   (SELECT sum(pi.amount_tenge - pi.refunded_tenge) FROM payment_intent pi
+                     WHERE pi.order_id = b.id AND pi.status IN ('succeeded', 'partially_refunded', 'refunded')) AS paid_tenge,
+                   (SELECT max(coalesce(pi.confirmed_at, pi.updated_at)) FROM payment_intent pi
+                     WHERE pi.order_id = b.id AND pi.status IN ('succeeded', 'partially_refunded', 'refunded')) AS paid_at
             FROM booking_request b JOIN service_offer o ON o.id = b.offer_id
             LEFT JOIN specialist sp ON sp.id = b.specialist_id
             LEFT JOIN user_profile up ON up.subject = b.consumer_subject""";
 
-    public record Row(BookingView view, UUID partnerId, String consumer, String key, UUID specialistId, String customerName, int slotMinutes, String startedAt, String acceptedAt, String enRouteAt, String arrivedAt) {}
+    public record Row(BookingView view, UUID partnerId, String consumer, String key, UUID specialistId, String customerName, int slotMinutes, String startedAt, String acceptedAt, String enRouteAt, String arrivedAt, Long agreedTenge, Long paidTenge, String paidAt) {}
 
     private static Row bookingRow(ResultSet rs, int n) throws SQLException {
         OffsetDateTime slot = rs.getObject("slot_start", OffsetDateTime.class);
@@ -116,7 +123,14 @@ public class BookingRepository {
                 WireTime.isoOrNull(rs.getObject("started_at", OffsetDateTime.class)),
                 WireTime.isoOrNull(rs.getObject("accepted_at", OffsetDateTime.class)),
                 WireTime.isoOrNull(rs.getObject("en_route_at", OffsetDateTime.class)),
-                WireTime.isoOrNull(rs.getObject("arrived_at", OffsetDateTime.class)));
+                WireTime.isoOrNull(rs.getObject("arrived_at", OffsetDateTime.class)),
+                wholeTenge(rs, "agreed_tenge"), wholeTenge(rs, "paid_tenge"),
+                WireTime.isoOrNull(rs.getObject("paid_at", OffsetDateTime.class)));
+    }
+
+    private static Long wholeTenge(ResultSet rs, String column) throws SQLException {
+        long value = rs.getLong(column);
+        return rs.wasNull() ? null : value;
     }
 
     /** Inserts a pending request. Throws DuplicateKeyException (slot or idempotency key) for the caller to classify. */
@@ -283,7 +297,8 @@ public class BookingRepository {
         }
         return new ProJobView(v.id(), v.status(), v.serviceTitle(), v.slot(), v.street(), v.apartment(), v.note(), v.version(),
                 v.orderNumber(), v.urgent(), v.materialsNeeded(), v.photoCount(), v.latitude(), v.longitude(), v.cancelReasonCategory(),
-                r.customerName(), slotEnd, r.startedAt(), r.acceptedAt(), r.enRouteAt(), r.arrivedAt());
+                r.customerName(), slotEnd, r.startedAt(), r.acceptedAt(), r.enRouteAt(), r.arrivedAt(),
+                r.agreedTenge(), r.paidTenge(), r.paidAt());
     }
 
     /** Taken before a status is read for the history, so the recorded previous status is the one replaced. */

@@ -1,5 +1,6 @@
 package com.zangar.homeservices.jobs.application;
 
+import com.zangar.homeservices.AfterCommit;
 import com.zangar.homeservices.booking.application.BookingAccess;
 import com.zangar.homeservices.booking.application.Dtos.*;
 import com.zangar.homeservices.jobs.application.JobDtos.*;
@@ -62,6 +63,20 @@ public class WorkPhotoService {
         return new PhotoUpload(repo.photo(pid), target.url(), target.expiresAt().toString());
     }
 
+    /** The specialist's own photo, only while photos can still be added: a finished job keeps its record. */
+    @Transactional
+    public void deletePhoto(String subject, UUID id, UUID photoId) {
+        UUID sp = specialists.specialist(subject);
+        bookings.lock(id);
+        ProJobView job = bookings.proJob(sp, id).orElseThrow(BookingAccess::notFound);
+        if (!PHOTO_STATUSES.contains(job.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Photos can be removed after arrival and before completion");
+        }
+        String key = repo.deletePhoto(id, photoId, sp).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found"));
+        bookings.addEvent(id, "pro", subject, "photo_deleted", job.status(), job.status(), null);
+        AfterCommit.run(() -> uploads.forget(key));
+    }
+
     /**
      * Marks the photo uploaded only after the storage confirms the object exists with the announced size. The image is
      * copied before the transaction, so no pooled connection waits on storage.
@@ -79,6 +94,10 @@ public class WorkPhotoService {
             throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
         }
         tx.executeWithoutResult(status -> record(subject, sp, id, photoId, key));
+        if (repo.photoKey(id, photoId, sp).isEmpty()) {
+            uploads.forget(key);
+            throw new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found");
+        }
         return repo.photo(photoId);
     }
 

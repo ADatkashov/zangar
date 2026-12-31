@@ -37,11 +37,16 @@ public class BookingEventRepository {
         return byBooking;
     }
 
-    /** Partner-visible history: action, from/to status and actor role. Subjects and event details never leave the service. */
+    /**
+     * Partner-visible history: action, from/to status and actor role. Subjects never leave the service; of the event
+     * details only what the specialist asked the company for: the wanted time and the problem's reason code.
+     */
     public List<PartnerEventView> partnerTimeline(UUID booking) {
-        return jdbc.sql("SELECT action, from_status, to_status, actor_role, created_at, reason_code FROM booking_event WHERE booking_id = :b ORDER BY id")
+        return jdbc.sql("SELECT action, from_status, to_status, actor_role, created_at, reason_code,"
+                        + " CASE WHEN action = 'reschedule_requested' THEN detail END, CASE WHEN action = 'problem_reported' THEN detail END FROM booking_event WHERE booking_id = :b ORDER BY id")
                 .param("b", booking).query((rs, n) -> new PartnerEventView(rs.getString(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4), WireTime.iso(rs.getObject(5, OffsetDateTime.class)), rs.getString(6))).list();
+                        rs.getString(4), WireTime.iso(rs.getObject(5, OffsetDateTime.class)), rs.getString(6),
+                        rs.getString(7), rs.getString(8))).list();
     }
 
     public void addEvent(UUID booking, String role, String subject, String action, String from, String to, String detail) {

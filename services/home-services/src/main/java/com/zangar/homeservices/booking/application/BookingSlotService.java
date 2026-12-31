@@ -85,6 +85,10 @@ public class BookingSlotService {
     /** A moved order keeps its specialist, so that specialist must work at the new time and be free then. */
     public void requireAssignedSpecialistFree(UUID bookingId, Instant slot, int slotMinutes) {
         repo.assignedSpecialist(bookingId).ifPresent(specialist -> {
+            // the company has to assign another specialist before the order can move
+            if (!specialists.mayKeepJobs(specialist)) {
+                throw new ApiException(HttpStatus.CONFLICT, "specialist_unavailable", "The assigned specialist is not available; the company must assign another");
+            }
             if (!specialists.withinSchedule(specialist, slot.atOffset(java.time.ZoneOffset.UTC), slotMinutes)
                     || !specialists.claimTime(specialist, slot, slotMinutes, bookingId)) {
                 throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The assigned specialist is not free at this time");
