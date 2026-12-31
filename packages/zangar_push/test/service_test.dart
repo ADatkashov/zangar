@@ -13,6 +13,7 @@ class FakeTransport implements PushTransport {
   final fg = StreamController<PushMessage>.broadcast();
   final op = StreamController<PushMessage>.broadcast();
   PushMessage? launch;
+  Future<String?>? tokenGate;
   final shown = <PushMessage>[];
   int deleted = 0;
   int inits = 0;
@@ -28,7 +29,7 @@ class FakeTransport implements PushTransport {
     return promptResult?.future ?? Future.value(permission);
   }
   @override
-  Future<String?> token() async => tokenValue;
+  Future<String?> token() async => tokenGate ?? tokenValue;
   @override
   Stream<String> get tokenRefreshes => refresh.stream;
   @override
@@ -244,6 +245,26 @@ void main() {
     t.op..add(msg('cold'))..add(msg('e9'))..add(msg('e9'));
     await Future<void>.delayed(Duration.zero);
     expect(opened.map((m) => m.eventId), ['cold', 'e9']);
+  });
+
+  test('a cold-start tap opens without waiting for the device registration', () async {
+    t.launch = msg('cold');
+    final gate = Completer<String?>();
+    t.tokenGate = gate.future;
+    await s.start();
+    final signingIn = s.signedIn();
+    await pumpEventQueue();
+    expect(opened.map((m) => m.eventId), ['cold']);
+    gate.complete('tok');
+    await signingIn;
+  });
+
+  test('a local notification payload gives back its target, and nothing else does', () {
+    final m = messageFromPayload(jsonEncode(msg('e1').toData()));
+    expect([m?.eventId, m?.action, m?.bookingId], ['e1', 'assign', 'b1']);
+    expect(messageFromPayload(null), isNull);
+    expect(messageFromPayload('not json'), isNull);
+    expect(messageFromPayload('[1]'), isNull);
   });
 
   test('a cold-start tap is discarded if the user signs out before the session returns', () async {

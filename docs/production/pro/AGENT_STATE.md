@@ -43,8 +43,6 @@ Overlap: PR #1094 (marketing) also edits `app.dart` and the Beauty strings (one 
 ## Open findings (from the audit, not fixed yet)
 
 Pro app:
-- Cold-start push waits for device registration (`packages/zangar_push`, shared by all apps).
-- A tap on a local notification after the app was killed loses its target (same package).
 - Work stages and master comment endpoints exist and are not used.
 - Deactivated or restricted Beauty specialist on a new install: the workspace probe answers "unknown", so the Home
   Services "not linked" screen shows with a retry banner. A remembered Beauty workspace now says why and offers sign-out.

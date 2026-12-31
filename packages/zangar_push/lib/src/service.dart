@@ -111,8 +111,9 @@ class PushService {
     _signedIn = true;
     final pending = _pendingOpen;
     _pendingOpen = null;
-    await _register();
+    // The tap is routed first: registering needs the network and must not hold the screen the person asked for.
     if (pending != null) onOpen?.call(pending);
+    await _register();
   }
 
   /// Call when the app language may have changed: renames the Android channels and tells the backend the new language of
