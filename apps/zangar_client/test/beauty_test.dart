@@ -227,6 +227,20 @@ void main() {
     expect(find.byKey(const Key('appointment-review')), findsNothing);
   });
 
+  testWidgets('a reviewed visit shows the client their own review and its moderation state', (t) async {
+    final beauty = FakeBeauty()
+      ..appointments = [appointment(status: 'completed', start: '2026-12-02T14:00:00+05:00', reviewed: true)]
+      ..ownReview = {'rating': 4, 'comment': 'Отличный мастер', 'serviceTitle': 'Женская стрижка', 'specialistName': 'Дана', 'published': false, 'createdAt': '2026-12-02T17:00:00+05:00'};
+    await start(t, beauty);
+    await tapKey(t, 'tab-requests');
+    await tapKey(t, 'orders-tab-completed');
+    await tapKey(t, 'beauty-order-a1');
+    await reveal(t, 'appointment-page', 'own-review');
+    expect(find.text('Отличный мастер'), findsOneWidget);
+    expect(find.text('Отзыв не опубликован'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsNWidgets(4));
+  });
+
   testWidgets('favourites, notifications and the invite code', (t) async {
     final beauty = FakeBeauty()
       ..favorites = [salonCard()]

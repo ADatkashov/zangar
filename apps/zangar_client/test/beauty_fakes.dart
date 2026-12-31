@@ -100,6 +100,7 @@ Map<String, dynamic> appointment({
 
 /// An in-memory Beauty service behind the real client: requests are recorded, answers are the server's shapes.
 class FakeBeauty {
+  Map<String, dynamic>? ownReview;
   final List<http.BaseRequest> requests = [];
   final List<Map<String, dynamic>> bodies = [];
   List<Map<String, dynamic>> salons = [salonCard(), salonCard(id: 's2', name: 'Barber Club', rating: null, count: 0)];
@@ -220,6 +221,10 @@ class FakeBeauty {
         visit['slotEnd'] = body['slotStart'];
       case ('POST', '/confirm-completion'):
         visit['completionConfirmedAt'] = '2026-12-05T16:00:00+05:00';
+      case ('GET', '/review'):
+        return ownReview == null
+            ? _json({'code': 'review_not_found'}, 404)
+            : _json(ownReview!);
       case ('POST', '/review'):
         visit['reviewed'] = true;
         appointments[index] = visit;
