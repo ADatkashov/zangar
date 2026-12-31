@@ -4,27 +4,40 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../realtime/live_reload.dart';
+import 'accept_flow.dart';
+import 'specialist_candidate.dart';
 import 'specialist_day.dart';
-import 'specialist_presentation.dart';
 import 'strings.dart';
 import 'v31_work_theme.dart';
 
 /// Specialist sheet (V3.1 BZ-V3-047/048): one row per candidate with the day of the order as a bar and the free or
 /// busy state derived from the partner bookings. Returns the picked specialist or null when closed.
-Future<Specialist?> pickSpecialist(BuildContext context, List<Specialist> specialists, {required Order order, OrdersApi? api}) {
+Future<Specialist?> pickSpecialist(BuildContext context, List<Specialist> specialists, {required Order order, OrdersApi? api, AcceptFlow? flow}) {
   return showModalBottomSheet<Specialist>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    // An accept in flight must finish before the sheet goes.
+    isDismissible: flow == null,
+    enableDrag: flow == null,
     backgroundColor: Colors.transparent,
     builder: (_) => V31WorkTheme(
-      child: _SpecialistSheet(specialists: specialists.where((s) => s.active).toList(), order: order, api: api),
+      child: ListenableBuilder(
+        listenable: flow ?? const AlwaysStoppedAnimation(0),
+        builder: (_, _) => PopScope(
+          canPop: flow?.stage != AcceptStage.sending,
+          child: _SpecialistSheet(specialists: specialists.where((s) => s.active).toList(), order: order, api: api, flow: flow),
+        ),
+      ),
     ),
   );
 }
 
 class _SpecialistSheet extends StatefulWidget {
-  const _SpecialistSheet({required this.specialists, required this.order, this.api});
+  const _SpecialistSheet({required this.specialists, required this.order, this.api, this.flow});
+
+  /// Set when the sheet also takes the request (BZ-V3-040).
+  final AcceptFlow? flow;
 
   final List<Specialist> specialists;
   final Order order;
@@ -73,10 +86,18 @@ class _SpecialistSheetState extends State<_SpecialistSheet> with LiveReload<_Spe
     _selected = _candidates.where((s) => s.available).firstOrNull;
     final api = widget.api;
     if (api != null) _loadAvailability(api);
+    widget.flow?.addListener(_onFlow);
+  }
+
+  void _onFlow() {
+    final refused = widget.flow?.refusedId;
+    if (widget.flow?.stage != AcceptStage.assignFailed || _selected?.id != refused) return;
+    setState(() => _selected = _candidates.where((p) => p.id != refused && !_isBusy(p)).firstOrNull);
   }
 
   @override
   void dispose() {
+    widget.flow?.removeListener(_onFlow);
     _search.dispose();
     super.dispose();
   }
@@ -154,76 +175,12 @@ class _SpecialistSheetState extends State<_SpecialistSheet> with LiveReload<_Spe
     ),
   ]);
 
-  (String, Color) _state(Strings s, ZV31 z, Specialist person) {
-    if (_outsideSchedule.contains(person.id)) return (s['specialistOutsideSchedule'], z.warningFg);
-    final until = _days.busyUntil[person.id];
-    if (until != null) {
-      final time = '${until.hour.toString().padLeft(2, '0')}:${until.minute.toString().padLeft(2, '0')}';
-      return (s['pickBusyUntil'].replaceAll('{time}', time), z.warningFg);
-    }
-    if (!person.available) return (s['offShift'], z.warningFg);
-    final count = _days.on(person.id).length;
-    final free = s['pickFree'];
-    return (count == 0 ? free : '$free · ${s['pickOrdersThatDay'].replaceAll('{n}', '$count ${activityOrdersWord(s, count)}')}', z.inkMuted);
-  }
-
-  Widget _candidate(Strings s, ZV31 z, Specialist person) {
-    final selected = _selected?.id == person.id;
-    final busy = _isBusy(person);
-    final (state, stateColor) = _state(s, z, person);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.sm),
-      child: Semantics(
-        selected: selected,
-        enabled: !busy,
-        button: true,
-        child: MergeSemantics(
-          child: Material(
-            key: Key('pick-${person.id}'),
-            color: selected ? z.primarySoft : z.surface,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: selected ? z.primary : z.divider, width: selected ? 1.6 : 1)),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: busy ? null : () => setState(() => _selected = person),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(children: [
-                  Row(children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: selected ? z.surface : z.primarySoft, shape: BoxShape.circle),
-                      child: ExcludeSemantics(
-                        child: Text(specialistInitials(person.name), textScaler: TextScaler.noScaling, style: ZV31Text.subtitle.copyWith(color: z.onPrimarySoft)),
-                      ),
-                    ),
-                    const SizedBox(width: ZSpace.sm),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(person.name, style: ZV31Text.subtitle.copyWith(color: z.ink)),
-                        Text(state, style: ZV31Text.body.copyWith(color: stateColor)),
-                        if (!person.linked) Text(s['notLinked'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
-                      ]),
-                    ),
-                    const SizedBox(width: ZSpace.xs),
-                    Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, color: selected ? z.primary : (busy ? z.divider : z.inkMuted)),
-                  ]),
-                  const SizedBox(height: 12),
-                  ExcludeSemantics(child: SpecialistDayBar(days: _days, specialistId: person.id)),
-                ]),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZV31.of(context);
+    final flow = widget.flow;
+    final expired = flow?.stage == AcceptStage.expired;
     final candidates = _candidates;
     final matching = [
       for (final person in candidates)
@@ -242,9 +199,11 @@ class _SpecialistSheetState extends State<_SpecialistSheet> with LiveReload<_Spe
           const SizedBox(height: ZSpace.sm),
           Flexible(
             child: ListView(shrinkWrap: true, children: [
-              _header(s, z),
+              if (flow == null) _header(s, z) else AcceptHeader(flow: flow, onClose: flow.stage == AcceptStage.sending ? null : () => Navigator.pop(context)),
               const SizedBox(height: ZSpace.sm),
-              if (candidates.length >= _searchFrom) ...[
+              if (expired)
+                const SizedBox.shrink()
+              else if (candidates.length >= _searchFrom) ...[
                 TextField(
                   key: const Key('pick-search'),
                   controller: _search,
@@ -253,13 +212,23 @@ class _SpecialistSheetState extends State<_SpecialistSheet> with LiveReload<_Spe
                 ),
                 const SizedBox(height: ZSpace.sm),
               ],
-              if (candidates.isEmpty)
+              if (expired)
+                const SizedBox.shrink()
+              else if (candidates.isEmpty)
                 Text(s['noSpecialists'], key: const Key('no-specialists'))
               else if (visible.isEmpty)
                 Text(s['noSpecialists'], key: const Key('pick-none'))
               else
-                for (final person in visible) _candidate(s, z, person),
-              if (visible.isNotEmpty)
+                for (final person in visible)
+                  SpecialistCandidate(
+                    person: person,
+                    days: _days,
+                    selected: _selected?.id == person.id,
+                    busy: _isBusy(person),
+                    outsideSchedule: _outsideSchedule.contains(person.id),
+                    onTap: _isBusy(person) || flow?.stage == AcceptStage.sending ? null : () => setState(() => _selected = person),
+                  ),
+              if (!expired && visible.isNotEmpty)
                 Text(
                   s['pickDayBar'].replaceAll('{from}', '${_days.from.toString().padLeft(2, '0')}:00').replaceAll('{to}', '${_days.to.toString().padLeft(2, '0')}:00'),
                   style: ZV31Text.caption.copyWith(color: z.inkMuted),
@@ -267,11 +236,14 @@ class _SpecialistSheetState extends State<_SpecialistSheet> with LiveReload<_Spe
             ]),
           ),
           const SizedBox(height: ZSpace.sm),
-          FilledButton(
-            key: const Key('pick-confirm'),
-            onPressed: _selected == null ? null : () => Navigator.pop(context, _selected),
-            child: Text(s[_replaceMode ? 'replace' : 'assign'], textAlign: TextAlign.center),
-          ),
+          if (flow != null)
+            AcceptActions(flow: flow, selected: _selected)
+          else
+            FilledButton(
+              key: const Key('pick-confirm'),
+              onPressed: _selected == null ? null : () => Navigator.pop(context, _selected),
+              child: Text(s[_replaceMode ? 'replace' : 'assign'], textAlign: TextAlign.center),
+            ),
         ]),
       ),
     );

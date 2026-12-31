@@ -5,6 +5,7 @@ import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
+import 'accept_flow.dart';
 import 'decline_screen.dart';
 import 'order_screen.dart';
 import 'order_presentation.dart' show orderAddress, priceText, DeadlineTicker;
@@ -59,30 +60,37 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
     return error.invalidState || error.notFound ? 'actionStale' : 'actionFailed';
   }
 
+  /// BZ-V3-040 «from the order»: the sheet takes the request and picks the master, then the queue shows the result.
   Future<void> _accept() async {
     if (_busy) return;
     final s = Strings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
     setState(() {
       _busy = true;
       _error = null;
     });
-    try {
-      final updated = await widget.api.act(_order.id, OrderAction.confirm);
-      if (!mounted) return;
-      ZHaptics.success();
+    final flow = await showAcceptSheet(context, widget.api, _order);
+    if (!mounted) return;
+    final accepted = flow.accepted;
+    final stale = flow.stale;
+    if (accepted == null) {
       setState(() {
-        _order = updated;
         _busy = false;
+        if (stale != null) _error = s[_failureKey(stale)];
+        _gone = stale != null || flow.stage == AcceptStage.expired;
       });
-      Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = s[_failureKey(e)];
-        });
-      }
+      return;
     }
+    final api = widget.api;
+    navigator.pop(true);
+    announceAccepted(
+      messenger,
+      s,
+      accepted,
+      actionLabel: accepted.specialistId == null ? s['assign'] : s['openOrder'],
+      onAction: () => navigator.push(MaterialPageRoute<void>(builder: (_) => OrderScreen(order: accepted, api: api))),
+    );
   }
 
   Future<void> _decline() async {

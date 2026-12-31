@@ -133,9 +133,9 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, contains('requestCall:call1'));
     expect(find.byKey(const Key('call-session-dialog')), findsOneWidget);
-    expect(find.textContaining('mock'), findsWidgets);
-    expect(find.textContaining('тестовый режим'), findsWidgets);
-    await t.tap(find.text('Закрыть'));
+    expect(find.text('Звонок в тестовом режиме'), findsOneWidget);
+    expect(find.textContaining('Звонок не соединится'), findsOneWidget);
+    await t.tap(find.text('Понятно'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('call-session-dialog')), findsNothing);
   });

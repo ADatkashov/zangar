@@ -6,6 +6,7 @@ import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'estimates_section.dart';
+import 'order_actions_sheet.dart';
 import 'order_history_screen.dart';
 import 'order_inline_photos.dart';
 import 'order_work_blocks.dart';
@@ -271,7 +272,7 @@ class OrderBeforeStartView extends StatelessWidget {
             Expanded(
               child: _assigned
                   ? OutlinedButton(key: const Key('action-assign'), style: secondary, onPressed: busy || !order.canAssign ? null : onAssign, child: label(s['changeMaster']))
-                  : OutlinedButton(key: const Key('order-menu'), style: secondary, onPressed: busy ? null : () => _more(context, s), child: label(s['more'])),
+                  : OutlinedButton(key: const Key('order-menu'), style: secondary, onPressed: busy ? null : () => showOrderActions(context, api: api, order: order, onReschedule: onReschedule, onAssign: onAssign, onCancel: onCancel), child: label(s['more'])),
             ),
           ]),
           if (_assigned && order.canCancel)
@@ -279,18 +280,5 @@ class OrderBeforeStartView extends StatelessWidget {
         ]),
       ),
     );
-  }
-
-  Future<void> _more(BuildContext context, Strings s) async {
-    final cancel = await showModalBottomSheet<bool>(
-      context: context,
-      builder: (sheet) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: TextButton(key: const Key('action-cancel'), onPressed: order.canCancel ? () => Navigator.pop(sheet, true) : null, child: Text(s['cancelOrder'])),
-        ),
-      ),
-    );
-    if (cancel == true) onCancel();
   }
 }

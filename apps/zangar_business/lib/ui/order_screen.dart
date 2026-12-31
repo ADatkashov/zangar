@@ -12,7 +12,7 @@ import 'decline_screen.dart';
 import 'estimates_section.dart';
 import 'feedback_section.dart';
 import 'history_section.dart';
-import 'order_accepted_screen.dart';
+import 'accept_flow.dart';
 import 'reschedule_screen.dart';
 import 'order_presentation.dart';
 import 'order_dialogs.dart';
@@ -259,14 +259,28 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
     await _guard(() => widget.api.reschedule(_order.id, choice.slot, choice.reason));
   }
 
+  /// BZ-V3-040: accept and, in the same sheet, pick the master.
   Future<void> _confirm() async {
-    if (!await confirmOrderAction(context, OrderAction.confirm, order: _order) || !mounted) return;
-    await _guard(() => widget.api.act(_order.id, OrderAction.confirm));
-    // Ref 20: a successful confirm lands on the accepted screen (assign / to order).
-    if (!mounted || _message != null || _order.status != OrderStatus.confirmed) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => OrderAcceptedScreen(order: _order, onAssign: _pick, onCall: _callCustomer)),
-    );
+    if (_busy) return;
+    final s = Strings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    final flow = await showAcceptSheet(context, widget.api, _order);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final stale = flow.stale;
+    if (stale != null) return _guard(() async => throw stale);
+    final accepted = flow.accepted;
+    if (accepted == null) return;
+    setState(() => _replace(accepted));
+    unawaited(_loadExtras());
+    final unassigned = accepted.specialistId == null;
+    announceAccepted(messenger, s, accepted, actionLabel: unassigned ? s['assign'] : null, onAction: () {
+      if (mounted) unawaited(_pick());
+    });
   }
 
   Future<void> _decline() async {

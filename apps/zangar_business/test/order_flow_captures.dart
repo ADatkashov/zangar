@@ -1,0 +1,117 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_business/ui/incoming_order_screen.dart';
+import 'package:zangar_business/ui/order_screen.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import 'order_fixtures.dart' show FakeApi;
+import 'support/shot.dart';
+
+const _logical = Size(390, 844);
+
+const _team = [
+  Specialist(id: 'sp1', name: 'Ерлан Садыков', linked: true, active: true),
+  Specialist(id: 'sp2', name: 'Асхат Мухтаров', linked: true, active: true),
+  Specialist(id: 'sp3', name: 'Данияр Касымов', linked: true, active: true, available: false),
+];
+
+Order flowOrder(OrderStatus status, {String? master, DateTime? deadline}) {
+  final now = CityTime.now();
+  return Order(
+    id: 'o1',
+    status: status,
+    serviceId: 'svc1',
+    serviceTitle: 'Замена смесителя',
+    slot: now.copyWith(hour: 14, minute: 0, second: 0, millisecond: 0, microsecond: 0),
+    slotMinutes: 60,
+    street: 'ул. Абая, 24',
+    apartment: '18',
+    version: 1,
+    orderNumber: 'Z-100042',
+    note: 'Кран на кухне подтекает, вода под раковиной.',
+    priceType: 'fixed',
+    priceFrom: 8000,
+    customerName: 'Алия Н.',
+    specialistId: master,
+    specialistName: master == null ? null : 'Ерлан Садыков',
+    decisionDeadline: deadline,
+  );
+}
+
+class _RefusingAssign extends FakeApi {
+  _RefusingAssign(super.orders) : super(team: _team);
+  @override
+  Future<Order> assign(String id, String specialistId) async => throw const OrdersApiException(409, 'slot_conflict');
+}
+
+Future<void> _tap(WidgetTester t, String key, {bool settle = true}) async {
+  await t.tap(find.byKey(Key(key)));
+  if (settle) {
+    await t.pumpAndSettle();
+  } else {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+void registerOrderFlowCaptures() {
+  FakeApi api(Order o) => FakeApi([o], team: _team);
+  Order pending([Duration left = const Duration(minutes: 6)]) => flowOrder(OrderStatus.pending, deadline: CityTime.now().add(left));
+
+  testWidgets('capture accept sheet states', skip: !shotsEnabled, (t) async {
+    Future<void> shot(String name, FakeApi a, List<String> taps, {bool settleLast = true}) => captureScreen(
+      t,
+      name,
+      // The sheet closes back to a page below, as it does in the app.
+      Builder(
+        key: UniqueKey(),
+        builder: (context) => GestureDetector(
+          key: const Key('open-request'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(context).push(PageRouteBuilder<void>(pageBuilder: (_, _, _) => IncomingOrderScreen(api: a, order: a.orders.single))),
+          child: const SizedBox.expand(),
+        ),
+      ),
+      logical: _logical,
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await _tap(t, 'open-request');
+        for (var i = 0; i < taps.length; i++) {
+          await _tap(t, taps[i], settle: settleLast || i < taps.length - 1);
+        }
+      },
+    );
+
+    await shot('v31_040', api(pending()), ['incoming-accept']);
+    final slow = api(pending())..gate = Completer();
+    await shot('v31_042', slow, ['incoming-accept', 'pick-confirm'], settleLast: false);
+    slow.gate!.complete();
+    await t.pumpAndSettle();
+    await shot('v31_045', _RefusingAssign([pending()]), ['incoming-accept', 'pick-confirm']);
+    final late = api(pending(const Duration(seconds: -1)))..stale = true;
+    await shot('v31_046', late, ['incoming-accept', 'pick-confirm']);
+    await shot('v31_044', api(pending()), ['incoming-accept', 'accept-without']);
+    await shot('v31_043', api(pending()), ['incoming-accept', 'pick-confirm']);
+  });
+
+  testWidgets('capture order dialogs and actions', skip: !shotsEnabled, (t) async {
+    Future<void> shot(String name, Order o, List<String> taps) => captureScreen(
+      t,
+      name,
+      OrderScreen(key: UniqueKey(), api: api(o), order: o),
+      logical: _logical,
+      settle: (t) async {
+        await t.pumpAndSettle();
+        for (final key in taps) {
+          await _tap(t, key);
+        }
+      },
+    );
+
+    await shot('v31_038', flowOrder(OrderStatus.confirmed), ['order-menu']);
+    await shot('v31_039', flowOrder(OrderStatus.assigned, master: 'sp1'), ['order-call-customer']);
+    await shot('v31_050', flowOrder(OrderStatus.assigned, master: 'sp1'), ['action-cancel']);
+  });
+}
