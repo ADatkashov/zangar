@@ -54,47 +54,52 @@
 ## Счёт
 
 <!-- generated -->
-Сгенерировано 2026-12-31 08:13 UTC скриптом `qa-state/runner/report.py`.
+Сгенерировано 2026-12-31 08:38 UTC скриптом `qa-state/runner/report.py`.
 
 | Приложение | Вариант | Проверок в плане | PASS | FAIL | SKIPPED | NOT TESTED: проверить не удалось | NOT TESTED: ещё не запускалось | Выгрузка / прогон, UTC |
 |---|---|---|---|---|---|---|---|---|
-| Client | RU Light | 4312 | 1904 | 0 | 246 | 279 | 1883 | 05:09 / 05:09–08:13 |
+| Client | RU Light | 4312 | 3542 | 3 | 362 | 295 | 110 | 05:09 / 05:09–08:38 |
 | Client | RU Dark | 3228 | 1392 | 0 | 63 | 55 | 1718 | 05:12 / 05:50–06:14 |
 | Client | KK Light | 3408 | 1698 | 0 | 94 | 55 | 1561 | 05:14 / 06:09–20:57 |
 | Client | KK Dark | 3048 | 1468 | 0 | 41 | 1 | 1538 | 05:17 / 07:12–21:02 |
 | Client | EN Light | 3228 | 1392 | 0 | 63 | 55 | 1718 | 05:22 / 07:26–07:53 |
 | Client | EN Dark | 3048 | 1392 | 0 | 32 | 1 | 1623 | 05:22 / 07:41–08:08 |
-| Business | RU Light | 1954 | 1651 | 0 | 230 | 0 | 73 | 05:29 / 20:01–21:27 |
+| Business | RU Light | 1954 | 1660 | 6 | 230 | 16 | 42 | 05:29 / 08:29–21:27 |
 | Business | RU Dark | 1814 | 0 | 0 | 0 | 0 | 1814 | 05:48 / — |
 | Business | KK Light | 1816 | 0 | 0 | 0 | 0 | 1816 | 05:50 / — |
-| Business | KK Dark | не выгружен | — | — | — | — | — | — |
-| Business | EN Light | не выгружен | — | — | — | — | — | — |
-| Business | EN Dark | не выгружен | — | — | — | — | — | — |
+| Business | KK Dark | 1816 | 0 | 0 | 0 | 0 | 1816 | 08:18 / — |
+| Business | EN Light | 1814 | 0 | 0 | 0 | 0 | 1814 | 08:19 / — |
+| Business | EN Dark | 1814 | 0 | 0 | 0 | 0 | 1814 | 08:20 / — |
 | Pro | RU Light | 2648 | 724 | 0 | 49 | 0 | 1875 | 05:30 / 19:50–23:07 |
 | Pro | RU Dark | 1794 | 0 | 0 | 0 | 0 | 1794 | 05:49 / — |
-| Pro | KK Light | не выгружен | — | — | — | — | — | — |
-| Pro | KK Dark | не выгружен | — | — | — | — | — | — |
-| Pro | EN Light | не выгружен | — | — | — | — | — | — |
-| Pro | EN Dark | не выгружен | — | — | — | — | — | — |
+| Pro | KK Light | 2000 | 0 | 0 | 0 | 0 | 2000 | 08:20 / — |
+| Pro | KK Dark | 1794 | 0 | 0 | 0 | 0 | 1794 | 08:20 / — |
+| Pro | EN Light | 1794 | 0 | 0 | 0 | 0 | 1794 | 08:21 / — |
+| Pro | EN Dark | 1794 | 0 | 0 | 0 | 0 | 1794 | 08:21 / — |
 | Control | RU Light | 9329 | 0 | 0 | 0 | 0 | 9329 | 05:47 / 20:56–23:03 |
-| Control | RU Dark | не выгружен | — | — | — | — | — | — |
-| Control | KK Light | не выгружен | — | — | — | — | — | — |
-| Control | KK Dark | не выгружен | — | — | — | — | — | — |
-| Control | EN Light | не выгружен | — | — | — | — | — | — |
-| Control | EN Dark | не выгружен | — | — | — | — | — | — |
-| **Итого по выгруженному** | | 39627 | 11621 | 0 | 818 | 446 | 26742 | |
+| Control | RU Dark | 9102 | 0 | 0 | 0 | 0 | 9102 | 08:27 / — |
+| Control | KK Light | 9104 | 0 | 0 | 0 | 0 | 9104 | 08:31 / — |
+| Control | KK Dark | 9172 | 0 | 0 | 0 | 0 | 9172 | 08:32 / — |
+| Control | EN Light | 9100 | 0 | 0 | 0 | 0 | 9100 | 08:37 / — |
+| Control | EN Dark | 9168 | 0 | 0 | 0 | 0 | 9168 | 08:38 / — |
+| **Итого по выгруженному** | | 98099 | 13268 | 9 | 934 | 478 | 83410 | |
 
 ### FAIL по видам (предварительно, до разбора)
 
-Пока нет.
+| Приложение | Что наблюдалось | Нажатий | Примеры: кадр, элемент, ожидалось, получено (скриншот в `full31/`) |
+|---|---|---|---|
+| Business | Back went elsewhere | 3 | `171:321054` «back» → `127:141024`, `127:141359` shots/127-140442_R_171_321054_0_.png (RU Light); `171:318177` «back» → `171:317258`, `127:141359` shots/127-140442_R_171_318177_0_.png (RU Light); `171:317698` «back» → `171:317258`, `127:141359` shots/127-140442_R_171_317698_0_.png (RU Light) |
+| Business | Back did nothing | 2 | `171:410391` «Закрыть» → `171:410816`, `171:410391` shots/127-140442_R_171_410391_19_.png (RU Light); `815:473998` «Закрыть» → `171:410996`, `815:473998` shots/127-140442_R_815_473998_16_.png (RU Light) |
+| Business | below the visible area (y 772, bottom 765) and the frame does not scroll | 1 | `127:144686` «Выйти» → `127:140457`, `` shots/127-140442_R_127_144686_8_.png (RU Light) |
+| Client | click did nothing | 3 | `171:307702` «Чистка кондиционера» → `167:246857`, `171:307702` shots/127-102716_R_171_307702_15_.png (RU Light); `992:203383` «V3/IconButton» → `127:104328`, `992:203383` shots/127-102716_R_992_203383_2_.png (RU Light); `992:208801` «Чистка кондиционера» → `167:246857`, `992:208801` shots/127-102716_R_992_208801_15_.png (RU Light) |
 
 ### SKIPPED по причинам
 
 | Причина | Нажатий |
 |---|---|
-| layer is invisible with no variable binding | 373 |
+| layer is invisible with no variable binding | 476 |
 | no visible path into this frame, Back has no history | 339 |
-| fully covered by child hotspots | 93 |
+| fully covered by child hotspots | 106 |
 | flow entry frame: nothing to go back to | 12 |
 | navigates to itself: no observable effect | 1 |
 <!-- /generated -->

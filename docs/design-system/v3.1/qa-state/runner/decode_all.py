@@ -9,6 +9,7 @@ def walk(o):
         for x in o.values(): yield from walk(x)
 parts=collections.defaultdict(dict)
 for f in sorted(glob.glob(D+'**/tool-results/*.txt',recursive=True),key=os.path.getmtime):
+    if time.strftime('%Y-%m-%d',time.gmtime(os.path.getmtime(f)))<'2026-12-31': continue  # today's exports only
     s=open(f,encoding='utf-8',errors='replace').read()
     if 'LZA|' not in s[:400]: continue
     try: s=next(x for x in walk(json.loads(s)) if x.startswith('LZA|'))
@@ -50,5 +51,16 @@ for (tag,A),p in sorted(parts.items()):
         fr['fp']=a[-1];m['frames'][fr['id']]=fr
 for tag,m in merged.items():
     m['frames']=list(m['frames'].values())
-    json.dump(m,open('data/%s_%s.json'%(m['page'].replace(':','-'),m['v']),'w'),ensure_ascii=False)
-    print(tag,'frames',len(m['frames']),'hot',sum(len(f['H']) for f in m['frames']))
+    # sliced (Control) exports: write only when every slice is present
+    tot=[str(t).split('/') for _,_,t in info[tag]]
+    if any(int(b)>0 for _,b in tot):
+        need=sum({int(b) for _,b in tot if int(b)>0})
+        if sum(k for _,k,_ in info[tag])<need: print('PARTIAL, not written',tag,info[tag]);continue
+    out='data/%s_%s.json'%(m['page'].replace(':','-'),m['v'])
+    try: old=json.load(open(out))
+    except Exception: old=None
+    if not old or any(old.get(k)!=m[k] for k in ('frames','flows')):
+        with open(out+'.tmp','w') as o: json.dump(m,o,ensure_ascii=False)
+        os.replace(out+'.tmp',out); w='written'
+    else: w='unchanged'
+    print(w,tag,'frames',len(m['frames']),'hot',sum(len(f['H']) for f in m['frames']))
