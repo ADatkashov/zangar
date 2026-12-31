@@ -33,6 +33,17 @@ public final class PaymentRules {
         if (!"completed".equals(appointmentStatus)) throw invalidState();
     }
 
+    /**
+     * A final amount is agreed before the work it pays for is over, for a visit that stands and whose money is not
+     * yet on the way. A proposal left unanswered at completion lapses.
+     */
+    public static void requireFinalPriceOpen(String appointmentStatus, String paymentStatus) {
+        if ("pending".equals(appointmentStatus) || "completed".equals(appointmentStatus) || PROCESSING.equals(paymentStatus) || SUCCEEDED.equals(paymentStatus)) {
+            throw invalidState();
+        }
+        requireVisit(appointmentStatus);
+    }
+
     public static boolean methodChangeable(String paymentStatus) {
         return CREATED.equals(paymentStatus) || DISPUTED.equals(paymentStatus);
     }

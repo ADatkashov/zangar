@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -56,6 +57,25 @@ class LifecycleApiTest extends IntegrationBase {
                 .contentType("application/json").content("{\"name\":\"Мастер " + proSubject + "\",\"memberSubject\":\"" + proSubject + "\"}"))
                 .andExpect(status().isCreated()).andReturn();
         return UUID.fromString(body(r).get("id").asString());
+    }
+
+    @Test void anOrderOfARestrictedSpecialistIsNotMoved(@Autowired JdbcClient jdbc) throws Exception {
+        Team t = team();
+        String biz = t.business(), consumer = "c-" + uid();
+        UUID service = offer(biz), master = t.specialist();
+        specialist(t.partner(), "pro-" + uid()); // another one is free, so only the assignment stands in the way
+        String id = body(mvc.perform(post("/api/v1/booking-requests").with(BookingApiTest.as(consumer, "consumer"))
+                .header("Idempotency-Key", "key-" + UUID.randomUUID()).contentType("application/json")
+                .content("{\"serviceId\":\"" + service + "\",\"slot\":\"" + BookingApiTest.slot(8, 9) + "\",\"street\":\"a\",\"apartment\":\"1\"}"))
+                .andExpect(status().isCreated()).andReturn()).get("id").asString();
+        String url = "/api/v1/partner/booking-requests/" + id;
+        mvc.perform(post(url + "/confirm").with(BookingApiTest.as(biz, "business"))).andExpect(status().isOk());
+        mvc.perform(post(url + "/assign").with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                .content("{\"specialistId\":\"" + master + "\"}")).andExpect(status().isOk());
+        jdbc.sql("UPDATE specialist SET restricted = true WHERE id = :s").param("s", master).update();
+        mvc.perform(post("/api/v1/booking-requests/" + id + "/reschedule").with(BookingApiTest.as(consumer, "consumer"))
+                .contentType("application/json").content("{\"slot\":\"" + BookingApiTest.slot(8, 11) + "\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("specialist_unavailable"));
     }
 
     private UUID offer(String business) throws Exception {

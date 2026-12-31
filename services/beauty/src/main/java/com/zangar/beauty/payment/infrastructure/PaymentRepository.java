@@ -14,7 +14,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class PaymentRepository {
     /** The amount due is the price of the visit less a promo discount applied to it. */
-    private static final String CONTEXT = "SELECT id, consumer_subject, status, price_type, price_from_tenge - coalesce(("
+    private static final String CONTEXT = "SELECT id, consumer_subject, status, price_type, price_from_tenge, "
+            + "final_price_tenge, final_price_status, agreed_price_tenge, "
+            + "coalesce(agreed_price_tenge, price_from_tenge) - coalesce(("
             + "SELECT r.discount_tenge FROM beauty_promo_redemption r WHERE r.appointment_id = appointment_request.id "
             + "AND r.status IN ('reserved', 'redeemed')), 0) AS due_tenge FROM appointment_request WHERE id = :id ";
 
@@ -42,8 +44,17 @@ public class PaymentRepository {
                 .param("id", appointmentId)
                 .param("owner", owner)
                 .query((rs, i) -> new PaymentContext(rs.getObject("id", UUID.class), rs.getString("consumer_subject"),
-                        rs.getString("status"), rs.getInt("due_tenge"), rs.getString("price_type")))
+                        rs.getString("status"), rs.getInt("due_tenge"), rs.getString("price_type"), rs.getInt("price_from_tenge"),
+                        rs.getObject("final_price_tenge", Integer.class), rs.getString("final_price_status"),
+                        rs.getObject("agreed_price_tenge", Integer.class)))
                 .optional();
+    }
+
+    public void setFinalPrice(UUID appointmentId, int amountTenge, String status) {
+        jdbc.sql("UPDATE appointment_request SET final_price_tenge = :amount, final_price_status = :status, "
+                        + "agreed_price_tenge = CASE WHEN :status = 'accepted' THEN :amount ELSE agreed_price_tenge END, "
+                        + "version = version + 1, updated_at = current_timestamp WHERE id = :id")
+                .param("amount", amountTenge).param("status", status).param("id", appointmentId).update();
     }
 
     public PaymentView view(PaymentContext context) {
@@ -56,12 +67,15 @@ public class PaymentRepository {
                 .param("id", context.appointmentId())
                 .query((rs, i) -> new PaymentView(context.appointmentId(), rs.getString("status"), rs.getString("method"),
                         rs.getInt("amount_tenge"), rs.getInt("commission_tenge"), rs.getString("currency").trim(),
-                        context.priceType(), rs.getObject("claimed_at", OffsetDateTime.class),
+                        context.priceType(), context.finalPriceTenge(), context.finalPriceStatus(), context.agreedPriceTenge(),
+                        rs.getObject("claimed_at", OffsetDateTime.class),
                         rs.getObject("confirmed_at", OffsetDateTime.class), rs.getObject("rejected_at", OffsetDateTime.class),
                         rs.getString("rejection_reason"), history))
                 .optional()
                 .orElseGet(() -> new PaymentView(context.appointmentId(), PaymentRules.NOT_SELECTED, null,
-                        context.amountTenge(), 0, "KZT", context.priceType(), null, null, null, null, history));
+                        context.amountTenge(), 0, "KZT", context.priceType(), context.finalPriceTenge(),
+                        context.finalPriceStatus(),
+                        context.agreedPriceTenge(), null, null, null, null, history));
     }
 
     private List<PaymentView.Entry> history(UUID appointmentId) {

@@ -43,7 +43,10 @@ class _RefreshOrders extends FakeOrders {
 void main() {
   testWidgets('a failed secondary dataset is said on screen, not shown as a silent zero', (t) async {
     await _pump(t, _NoPayments());
-    expect(find.byKey(const Key('ana-incomplete')), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const Key('ana-incomplete')), matching: find.textContaining('платежи.')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('complete data shows no partial-data note', (t) async {

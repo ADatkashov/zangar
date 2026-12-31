@@ -31,10 +31,13 @@ public class PaymentAccessRepository {
 
     /** The caller as an active specialist assigned to this job, and whether the owner lets them take money. */
     public Specialist assigned(String subject, UUID jobId) {
-        record Row(UUID id, UUID partner) {}
-        Row me = jdbc.sql("SELECT id, partner_id FROM specialist WHERE subject = :s AND active AND NOT restricted").param("s", subject)
-                .query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class))).optional()
+        record Row(UUID id, UUID partner, boolean active, boolean restricted) {}
+        Row me = jdbc.sql("SELECT id, partner_id, active, restricted FROM specialist WHERE subject = :s").param("s", subject)
+                .query((rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getBoolean(3), rs.getBoolean(4))).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "not_a_specialist", "No specialist account is linked"));
+        // the same answers as every other Pro endpoint, so the app can say why
+        if (!me.active()) throw new ApiException(HttpStatus.FORBIDDEN, "specialist_deactivated", "The specialist account was deactivated by the company");
+        if (me.restricted()) throw new ApiException(HttpStatus.FORBIDDEN, "account_restricted", "The specialist account is temporarily restricted");
         jdbc.sql("SELECT 1 FROM booking_request WHERE id = :o AND specialist_id = :s AND partner_id = :p")
                 .param("o", jobId).param("s", me.id()).param("p", me.partner()).query(Integer.class).optional()
                 .orElseThrow(() -> notFound("booking_not_found", "Booking request not found"));

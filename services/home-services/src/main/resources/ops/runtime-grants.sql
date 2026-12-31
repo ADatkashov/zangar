@@ -38,6 +38,8 @@ GRANT USAGE ON SEQUENCE order_number_seq TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON order_photo, order_draft TO :runtime_role;
 -- Client orders: review photos are removed by their owner while unattached to a review.
 GRANT SELECT, INSERT, UPDATE, DELETE ON review_photo TO :runtime_role;
+-- A specialist removes a wrong work photo while the job is still open.
+GRANT DELETE ON booking_photo TO :runtime_role;
 -- Payments: intents move through their lifecycle, events are append-only, saved methods are deleted by their owner.
 GRANT SELECT, INSERT, UPDATE ON payment_intent TO :runtime_role;
 GRANT SELECT, INSERT ON payment_event TO :runtime_role;

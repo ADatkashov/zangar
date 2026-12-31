@@ -13,6 +13,10 @@ on:
         description: "Require real object storage: the photo round trip must pass (otherwise 503 storage_not_configured is accepted)"
         type: boolean
         default: false
+      security_checks:
+        description: "Run only the security checks: access to the security APIs, policy second operator, client block and appeal, data export"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -49,7 +53,7 @@ jobs:
       - name: Wake Identity (Render Free may be asleep)
         run: for i in $(seq 1 120); do curl -fsS -m 30 "$KC_URL/health/ready" >/dev/null 2>&1 && break; sleep 5; done
       - name: Real flow - create pending, retry, busy slot, partner confirms, consumer sees confirmed
-        if: ${{ !inputs.business_onboarding }}
+        if: ${{ !inputs.business_onboarding && !inputs.security_checks }}
         run: |
           set -o pipefail
           if [ "${{ inputs.expect_photos }}" = "true" ]; then export HS_EXPECT_PHOTOS=1; fi
@@ -58,3 +62,9 @@ jobs:
       - name: Real Business enrollment, storage, rejection, resubmission and activation
         if: ${{ inputs.business_onboarding }}
         run: python -u services/home-services/ops/dev_business_onboarding.py
+      - name: Security checks - access, policy second operator, block and appeal, data export
+        if: ${{ inputs.security_checks }}
+        run: |
+          set -o pipefail
+          python -u services/home-services/ops/dev_security.py 2>&1 | tee /tmp/hs-security.log
+          { echo '### Home Services DEV security checks'; grep -E 'CHECK FAIL|DEV_HS_SECURITY_RESULT' /tmp/hs-security.log | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"

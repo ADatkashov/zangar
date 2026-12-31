@@ -24,13 +24,14 @@ import '../flags/platform_flags.dart';
 import 'control_domain.dart';
 import 'control_section.dart';
 import 'control_sidebar.dart';
+import 'control_top_bar.dart';
+import 'overview_stats.dart' show almatyWallNow;
 import 'control_backends.dart';
 import '../notifications/control_notifications_api.dart';
 import 'shell_layout.dart';
 import 'header_brand.dart';
 import 'home_services_backends.dart';
 import 'home_services_router.dart';
-import '../ui/control_palette.dart';
 
 class ControlShell extends StatefulWidget implements HomeServicesBackends {
   const ControlShell({
@@ -244,74 +245,19 @@ class _ControlShellState extends State<ControlShell> {
     );
   }
 
-  Widget _header(Strings s, {required bool showAdminChip}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      height: 60,
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: Theme.of(context).dividerColor.withValues(alpha: 0.6),
-          ),
-        ),
+  Widget _header(Strings s, List<ControlDomain> domains) {
+    final overview = _section == ControlSection.overview;
+    return ControlTopBar(
+      title: _title(s),
+      subtitle: overview ? MaterialLocalizations.of(context).formatFullDate(almatyWallNow(DateTime.now())) : null,
+      domains: domains,
+      selected: _domain,
+      onSelectDomain: _selectDomain,
+      onAccount: () => _select(ControlSection.settings),
+      onToggleTheme: () => widget.settings.setTheme(
+        Theme.of(context).brightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark,
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _section == ControlSection.overview ? const HeaderBrand() : Text(
-              _title(s),
-              key: const Key('shell-title'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-            ),
-          ),
-          if (_isVisible(ControlSection.notifications)) NotificationsBell(key: const Key('header-bell'), onPressed: () => _select(ControlSection.notifications)),
-          IconButton(
-            key: const Key('theme-toggle'),
-            tooltip: isDark ? 'Light' : 'Dark',
-            icon: Icon(
-              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-            ),
-            onPressed: () => widget.settings.setTheme(
-              isDark ? ThemeMode.light : ThemeMode.dark,
-            ),
-          ),
-          if (showAdminChip)
-            InkWell(
-              key: const Key('admin-chip'),
-              borderRadius: BorderRadius.circular(24),
-              onTap: () => _select(ControlSection.settings),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircleAvatar(
-                      radius: 15,
-                      backgroundColor: controlViolet,
-                      child: const Text(
-                        'A',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      s['adminTitle'],
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const Icon(Icons.expand_more, size: 18),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
+      bell: _isVisible(ControlSection.notifications) ? () => _select(ControlSection.notifications) : null,
     );
   }
 
@@ -348,18 +294,7 @@ class _ControlShellState extends State<ControlShell> {
                 Expanded(
                   child: Column(
                     children: [
-                      _header(s, showAdminChip: true),
-                      if (domains.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 420),
-                              child: DomainSwitch(domains: domains, selected: _domain, onSelect: _selectDomain),
-                            ),
-                          ),
-                        ),
+                      _header(s, domains),
                       Expanded(child: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => ShellTitle(child: _body(s, ControlSection.values[i]))))),
                     ],
                   ),

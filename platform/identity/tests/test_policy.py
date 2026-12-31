@@ -33,6 +33,24 @@ class PolicyTest(unittest.TestCase):
     def test_prod_requires_https_app_links_and_ssl_all(self):
         self.bad("prod")  # custom-scheme redirects + sslRequired=external are not production-grade
 
+    def test_metrics_client_can_only_read_metrics(self):
+        for change in (
+            lambda c: c.update(publicClient=True),
+            lambda c: c.update(fullScopeAllowed=True),
+            lambda c: c["x-zangar"].update(scopeRoles=["metrics-reader", "control"]),
+            lambda c: c["attributes"].update({"zangar.service-account.platform-roles": "control"}),
+            lambda c: c["attributes"].update({"access.token.lifespan": "3600"}),
+            lambda c: c["defaultClientScopes"].append("roles"),
+            lambda c: c["protocolMappers"][0]["config"].update({"included.custom.audience": "zangar-api"}),
+        ):
+            clients = copy.deepcopy(self.clients)
+            change(next(c for c in clients if c["clientId"] == "zangar-metrics"))
+            self.bad("dev", clients=clients)
+        clients = copy.deepcopy(self.clients)
+        next(c for c in clients if c["clientId"] == "zangar-api-admin")["attributes"][
+            "zangar.service-account.platform-roles"] = "metrics-reader"
+        self.bad("dev", clients=clients)
+
     def test_direct_grants_and_implicit_rejected(self):
         for key in ("directAccessGrantsEnabled", "implicitFlowEnabled", "serviceAccountsEnabled"):
             c = copy.deepcopy(self.clients)

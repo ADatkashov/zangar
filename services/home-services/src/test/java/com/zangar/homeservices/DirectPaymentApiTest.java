@@ -170,6 +170,7 @@ class DirectPaymentApiTest extends IntegrationBase {
         assertThat(rejected.get("payment").get("rejectionReason").asString()).isEqualTo("Деньги не поступили");
         send(post("/api/v1/me/payments/" + id + "/claim").with(client(j)), 200);
 
+        assertThat(send(get("/api/v1/pro/jobs").with(pro(j)), 200).get(0).get("paidTenge").isNull()).isTrue();
         // Specialist: no right until the owner grants it.
         JsonNode job = send(get("/api/v1/pro/jobs/" + j.id() + "/payment").with(pro(j)), 200);
         assertThat(job.get("canConfirm").asBoolean()).isFalse();
@@ -186,6 +187,10 @@ class DirectPaymentApiTest extends IntegrationBase {
             assertThat(paid.get("payment").get("status").asString()).isEqualTo("succeeded");
             assertThat(paid.get("payment").get("confirmedByRole").asString()).isEqualTo("specialist");
         }
+        JsonNode proJob = send(get("/api/v1/pro/jobs").with(pro(j)), 200).get(0);
+        assertThat(proJob.get("agreedAmountTenge").asInt()).isEqualTo(15000);
+        assertThat(proJob.get("paidTenge").asInt()).isEqualTo(15000);
+        assertThat(proJob.get("paidAt").isNull()).isFalse();
         assertThat(cardPaymentState(j)).isEqualTo("succeeded");
         send(choose(j, "cash"), 409);
         send(json(post(order + "/reject"), "{\"reason\":\"Поздно\"}").with(business(j.business())), 409);

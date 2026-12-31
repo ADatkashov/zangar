@@ -95,7 +95,8 @@ cloud-init заменяет узел; после замены повторить
 
 Открыто:
 - ZANGAR-SRE добавит задачу сбора `targets/node-*.json` следующим PR; пока облачные узлы не собираются вовсе.
-- Клиента Keycloak для `metrics-reader` нет, `oauth2` в `prometheus.yml` не настроен.
+- Клиент Keycloak `zangar-metrics` объявлен (`platform/identity/README.md`), в живых realm ещё не применён;
+  `oauth2` в `prometheus.yml` не настроен.
 - Трассы и логи приложений на узел не отправляются: collector не опубликован, портов 4317/4318 в сети нет.
 - Loki и Tempo в compose без томов: их данные не переживают пересоздание контейнеров.
 - Метрики Keycloak (порт 9000) не публикуются с узлов identity.
