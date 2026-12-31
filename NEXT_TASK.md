@@ -6,7 +6,7 @@ Backend audit done; fixed overlapping specialist jobs, unchecked reschedule, par
 services in the catalogue, photo confirmation inside transactions and an
 assignment/deactivation race. PR #1113, merged f240ba52, no migration. State, open defects and owner decisions:
 `docs/home-services/`. Follow-up PR: approved extra work adds to a fixed price (792+ tests locally; not tested on DEV).
-Next: direct payments in revenue, estimate revision approval. New Home migrations start at V131, after ZANGAR-DB.
+Revenue now counts direct payments (follow-up PR). Next: estimate revision approval. New Home migrations start at V131, after ZANGAR-DB.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 

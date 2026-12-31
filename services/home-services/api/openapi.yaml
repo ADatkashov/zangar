@@ -7866,7 +7866,7 @@ components:
         completed: {type: integer, format: int64}
         cancelled: {type: integer, format: int64}
         declined: {type: integer, format: int64}
-        revenueTenge: {type: integer, format: int64, description: Sum of the price snapshots of requests created in the period that are completed}
+        revenueTenge: {type: integer, format: int64, description: "Agreed amount (approved estimate, or fixed price plus approved extra work, less promo discount) of completed requests created in the period; a request with no agreed price adds nothing"}
         daily:
           type: array
           items:
@@ -8089,7 +8089,7 @@ components:
       properties:
         activeEmployees: {type: integer}
         completedOrders: {type: integer, format: int64}
-        revenueTenge: {type: integer, format: int64}
+        revenueTenge: {type: integer, format: int64, description: "Online settlement legs plus directly received payments confirmed in the period, net of returns"}
         ratingAvg: {type: [number, 'null'], description: Published review mean rounded to one decimal or null if none}
         dailyCompleted:
           type: array
