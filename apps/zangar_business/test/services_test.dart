@@ -84,7 +84,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('svc-details-title')), findsOneWidget);
     expect((t.widget<Text>(find.byKey(const Key('svc-details-title'))).data), 'Электрик');
-    expect(find.byKey(const Key('svc-details-banner')), findsOneWidget);
+    expect(find.byKey(const Key('svc-details-banner')), findsNothing); // V3.1: a published offer shows only the badge
     for (var i = 0; i < 6 && find.byKey(const Key('svc-details-toggle')).evaluate().isEmpty; i++) {
       await t.drag(find.byType(ListView).last, const Offset(0, -300));
       await t.pumpAndSettle();

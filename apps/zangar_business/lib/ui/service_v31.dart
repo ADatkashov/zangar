@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../services/services_api.dart';
 import 'biz_chrome.dart' show serviceGlyph;
 import 'strings.dart';
 import 'v31_work_theme.dart';
@@ -127,4 +128,165 @@ class ServiceChip extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The 40 px grey icon tile that leads a row.
+class ServiceTile extends StatelessWidget {
+  const ServiceTile(this.icon, {super.key});
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
+      child: Icon(icon, size: 20, color: z.ink),
+    );
+  }
+}
+
+/// «Label — value» line of the details and review frames; the value wraps to the right.
+class ServiceFactRow extends StatelessWidget {
+  const ServiceFactRow({super.key, required this.label, required this.value, this.valueKey});
+  final String label;
+  final String value;
+  final Key? valueKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: Text(label, style: ZV31Text.body.copyWith(color: z.inkMuted))),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(value, key: valueKey, textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The catalog state of an offer as a badge (frames «Опубликована»).
+class ServiceStateBadge extends StatelessWidget {
+  const ServiceStateBadge({super.key, required this.offer});
+  final OfferService offer;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final (kind, label) = offer.archived
+        ? (ZStatusKind.neutral, s['svcStatusArchived'])
+        : offer.awaitsModeration
+        ? (ZStatusKind.pending, s['svcStatusModeration'])
+        : offer.rejected
+        ? (ZStatusKind.danger, s['svcStatusRejected'])
+        : offer.active
+        ? (ZStatusKind.success, s['svcPublishedPill'])
+        : (ZStatusKind.neutral, s['svcInactive']);
+    return Align(alignment: Alignment.centerLeft, child: ZStatusBadge(kind: kind, label: label));
+  }
+}
+
+/// Opens a V3.1 bottom sheet: grab handle, title with its close button, then [children].
+Future<T?> showServiceSheet<T>(BuildContext context, {required String title, Key? titleKey, String? subtitle, required List<Widget> Function(BuildContext) children}) =>
+    showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => V31WorkTheme(
+        child: Builder(
+          builder: (context) {
+            final z = ZV31.of(context);
+            return Material(
+              color: z.surface,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(z.radiusSheet)),
+              child: SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(color: z.controlBorder, borderRadius: BorderRadius.circular(z.radiusFull)),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(title, key: titleKey, style: ZV31Text.title.copyWith(color: z.ink)),
+                                if (subtitle != null) Text(subtitle, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          IconButton(
+                            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                            onPressed: () => Navigator.pop(context),
+                            style: IconButton.styleFrom(backgroundColor: z.surfaceAlt, minimumSize: const Size(48, 48)),
+                            icon: Icon(Icons.close, color: z.ink),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      ...children(context),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+
+/// The sheet of a consequential action: what it does, the danger button and «Отмена».
+Future<bool> confirmServiceSheet(
+  BuildContext context, {
+  required String title,
+  required Key titleKey,
+  required String subtitle,
+  required String note,
+  required String confirmLabel,
+  required Key confirmKey,
+  required Key cancelKey,
+}) async {
+  final s = Strings.of(context);
+  final confirmed = await showServiceSheet<bool>(
+    context,
+    title: title,
+    titleKey: titleKey,
+    subtitle: subtitle,
+    children: (context) {
+      final z = ZV31.of(context);
+      return [
+        Text(note, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+        const SizedBox(height: 12),
+        FilledButton(
+          key: confirmKey,
+          onPressed: () => Navigator.pop(context, true),
+          style: FilledButton.styleFrom(backgroundColor: z.dangerBg, foregroundColor: z.dangerFg),
+          child: Text(confirmLabel),
+        ),
+        const SizedBox(height: 4),
+        TextButton(key: cancelKey, onPressed: () => Navigator.pop(context, false), child: Text(s['cancel'])),
+      ];
+    },
+  );
+  return confirmed ?? false;
 }

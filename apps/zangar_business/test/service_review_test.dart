@@ -37,11 +37,9 @@ void main() {
     expect(find.text('Активна'), findsNothing);
   });
 
-  testWidgets('details menu opens the status screen', (t) async {
+  testWidgets('details status row opens the status screen', (t) async {
     final row = offer();
     await _pump(t, ServiceDetailsScreen(api: FakeServices([row]), offer: row));
-    await t.tap(find.byKey(const Key('svc-details-menu')));
-    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('svc-details-menu-status')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('service-status-screen')), findsOneWidget);

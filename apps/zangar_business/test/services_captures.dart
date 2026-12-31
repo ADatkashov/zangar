@@ -216,6 +216,9 @@ class _V31Services extends FakeServices {
 }
 
 Future<void> _tapKey(WidgetTester t, String key) async {
+  if (find.byKey(Key(key)).evaluate().isEmpty) {
+    await t.scrollUntilVisible(find.byKey(Key(key)), 200, scrollable: find.byType(Scrollable).first);
+  }
   await t.ensureVisible(find.byKey(Key(key)));
   await t.pumpAndSettle();
   await t.tap(find.byKey(Key(key)));

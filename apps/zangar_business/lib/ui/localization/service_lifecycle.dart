@@ -57,6 +57,12 @@ const serviceLifecycleRu = <String, String>{
   'svcRowHidden': 'неактивна',
   'svcRowArchived': 'Архив · клиенты не видят',
   'svcArchiveKept': 'История заказов, отзывы и статистика сохранены.',
+  'svcViewTitle': 'Услуга',
+  'svcStatusRowHint': 'Просмотры и заказы',
+  'svcDeactivateShort': 'Деактивировать',
+  'svcPriceShort': 'Цена',
+  'svcDurationShort': 'Длительность',
+  'svcDeactivateNote': 'Текущие заказы не изменятся. Услугу можно вернуть.',
 };
 
 const serviceLifecycleKk = <String, String>{
@@ -118,6 +124,12 @@ const serviceLifecycleKk = <String, String>{
   'svcRowHidden': 'белсенді емес',
   'svcRowArchived': 'Мұрағат · клиенттер көрмейді',
   'svcArchiveKept': 'Тапсырыс тарихы, пікірлер мен статистика сақталды.',
+  'svcViewTitle': 'Қызмет',
+  'svcStatusRowHint': 'Қаралымдар мен тапсырыстар',
+  'svcDeactivateShort': 'Өшіру',
+  'svcPriceShort': 'Бағасы',
+  'svcDurationShort': 'Ұзақтығы',
+  'svcDeactivateNote': 'Ағымдағы тапсырыстар өзгермейді. Қызметті қайтаруға болады.',
 };
 
 const serviceLifecycleEn = <String, String>{
@@ -179,4 +191,10 @@ const serviceLifecycleEn = <String, String>{
   'svcRowHidden': 'inactive',
   'svcRowArchived': 'Archive · hidden from customers',
   'svcArchiveKept': 'Order history, reviews and statistics are kept.',
+  'svcViewTitle': 'Service',
+  'svcStatusRowHint': 'Views and orders',
+  'svcDeactivateShort': 'Deactivate',
+  'svcPriceShort': 'Price',
+  'svcDurationShort': 'Duration',
+  'svcDeactivateNote': 'Current orders do not change. The service can be brought back.',
 };
