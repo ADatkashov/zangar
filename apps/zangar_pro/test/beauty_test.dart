@@ -377,7 +377,8 @@ void main() {
     });
 
     testWidgets('a Beauty push opens its visit; expiry removes it', (t) async {
-      final rig = await _boot(t, FakeBeauty().workspace());
+      final fake = FakeBeauty();
+      final rig = await _boot(t, fake.workspace());
       final nav = t.state<NavigatorState>(find.byType(Navigator).first);
       nav.push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('half-written form'))));
       await t.pumpAndSettle();
@@ -387,6 +388,11 @@ void main() {
       nav.pop(); // the visit opened above the form, which is still there
       await t.pumpAndSettle();
       expect(find.text('half-written form'), findsOneWidget);
+      // A push for the visit already on screen reads it again.
+      final reads = fake.log.where((l) => l.startsWith('GET') && l.endsWith('/appointments/1')).length;
+      rig.push.onOpen!(const PushMessage(eventId: 'beauty:1b', action: 'move', domain: 'beauty', targetId: '1'));
+      await t.pumpAndSettle();
+      expect(fake.log.where((l) => l.startsWith('GET') && l.endsWith('/appointments/1')).length, greaterThan(reads));
       for (final event in ['beauty:2', 'beauty:3']) {
         rig.push.onOpen!(PushMessage(eventId: event, action: 'assign', domain: 'beauty', targetId: '1'));
         await t.pumpAndSettle();

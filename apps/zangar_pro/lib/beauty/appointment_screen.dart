@@ -26,7 +26,15 @@ class _BeautyAppointmentScreenState extends State<BeautyAppointmentScreen> {
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    // A push or an action elsewhere may have changed this visit: read it again.
+    widget.beauty.changes.addListener(_changes.bump);
+  }
+
+  @override
   void dispose() {
+    widget.beauty.changes.removeListener(_changes.bump);
     _changes.dispose();
     super.dispose();
   }
@@ -61,9 +69,7 @@ class _BeautyAppointmentScreenState extends State<BeautyAppointmentScreen> {
     if (done && action == 'decline') {
       messenger.showSnackBar(SnackBar(content: Text(s['declined'])));
       Navigator.of(context).pop();
-      return;
     }
-    _changes.bump();
   }
 
   Future<bool> _confirm(BuildContext context, String title, String body, String action, {bool danger = false}) async {
