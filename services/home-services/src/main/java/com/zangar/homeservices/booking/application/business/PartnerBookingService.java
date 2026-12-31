@@ -103,6 +103,10 @@ public class PartnerBookingService {
                     && !specialists.claimTime(specialistId, start.toInstant(), current.slotMinutes(), id)) {
                 throw new ApiException(HttpStatus.CONFLICT, "specialist_busy", "The specialist already has a job at this time");
             }
+            // asked again under the specialist's lock: a deactivation may have finished in the meantime
+            if (!specialists.assignable(partner, specialistId)) {
+                throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
+            }
         }
         try {
             transitions.move(BookingScope.ofPartner(partner), id, "business", subject, "assign", ASSIGNABLE_FROM,

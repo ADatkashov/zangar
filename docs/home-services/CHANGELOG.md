@@ -3,6 +3,8 @@
 ## 2026-12-30, batch 2: photo confirmation
 - Confirming an uploaded photo no longer holds a database connection while object storage is read and written (QA-0021, photo part).
 - A photo deleted while its confirmation runs leaves no cleaned copy behind.
+- An assignment that races a deactivation of the same specialist no longer leaves the order with them.
+- A dispute closed through the direct Control endpoint is written to the operator audit log.
 
 ## 2026-12-30, batch 1: order integrity
 - A specialist can no longer be given two jobs that overlap in time.

@@ -36,6 +36,9 @@ public class SpecialistDirectory {
         return schedules.specialistWithinSchedule(specialistId, slotStart, slotMinutes);
     }
 
+    /** Held until the transaction ends: an assignment and a deactivation of one specialist never run side by side. */
+    public void lock(UUID specialistId) { schedules.lockSpecialist(specialistId); }
+
     /**
      * Whether no other live job of the specialist overlaps the time. Holds a lock on the specialist until the
      * transaction ends, so two orders cannot be given the same time at once: take the booking's lock first.

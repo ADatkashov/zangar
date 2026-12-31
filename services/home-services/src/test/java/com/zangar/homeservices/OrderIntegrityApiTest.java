@@ -1,6 +1,12 @@
 package com.zangar.homeservices;
 
+import com.zangar.homeservices.specialists.application.SpecialistDirectory;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,6 +19,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -31,6 +38,8 @@ class OrderIntegrityApiTest extends IntegrationBase {
 
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
+    @Autowired SpecialistDirectory directory;
+    @Autowired PlatformTransactionManager transactions;
     static final ObjectMapper JSON = new ObjectMapper();
 
     record Company(String business, UUID partner, UUID specialist) {}
@@ -45,6 +54,28 @@ class OrderIntegrityApiTest extends IntegrationBase {
         assign(c, first).andExpect(status().isOk());
         assign(c, first).andExpect(status().isOk()); // the order's own job never counts against it
         assign(c, second).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("specialist_busy"));
+    }
+
+    @Test void anAssignmentRacingADeactivationGivesTheOrderToNobody() throws Exception {
+        Company c = company();
+        UUID id = order(offer(c, 60), BookingApiTest.slot(28, 9), "c-" + BookingApiTest.uid());
+        confirm(c, id);
+        var pool = Executors.newSingleThreadExecutor();
+        try {
+            var tx = new TransactionTemplate(transactions);
+            var waiting = tx.execute(t -> {
+                directory.lock(c.specialist()); // stands for a deactivation that has not committed yet
+                var assignment = pool.submit(() -> assign(c, id).andReturn().getResponse().getStatus());
+                assertThatThrownBy(() -> assignment.get(2, TimeUnit.SECONDS)).isInstanceOf(TimeoutException.class);
+                jdbc.sql("UPDATE specialist SET active = false WHERE id = :id").param("id", c.specialist()).update();
+                return assignment;
+            });
+            assertThat(waiting.get(10, TimeUnit.SECONDS)).isEqualTo(404);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(jdbc.sql("SELECT count(*) FROM booking_request WHERE id = :id AND specialist_id IS NULL")
+                .param("id", id).query(Long.class).single()).isEqualTo(1);
     }
 
     @Test void aMovedOrderKeepsItsSpecialistOnlyWhenTheyAreFree() throws Exception {

@@ -1,5 +1,6 @@
 package com.zangar.homeservices.disputes.application.control;
 
+import com.zangar.homeservices.shared.ControlEventLog;
 import com.zangar.homeservices.booking.application.BookingRecords;
 import com.zangar.homeservices.booking.application.Dtos.PhotoViewUrl;
 import com.zangar.homeservices.booking.application.Dtos.ThreadMessageInput;
@@ -12,6 +13,7 @@ import com.zangar.homeservices.web.ApiException;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,14 +23,24 @@ public class ControlDisputeThreadService {
     private final DisputeRepository repo;
     private final DisputeThreads threads;
     private final BookingRecords bookings;
+    private final ControlEventLog audit;
 
-    ControlDisputeThreadService(DisputeRepository repo, DisputeThreads threads, BookingRecords bookings) {
+    ControlDisputeThreadService(DisputeRepository repo, DisputeThreads threads, BookingRecords bookings, ControlEventLog audit) {
+        this.audit = audit;
         this.repo = repo;
         this.threads = threads;
         this.bookings = bookings;
     }
 
     public List<ControlDisputeView> controlDisputes() { return repo.controlDisputes(); }
+
+    /** The direct endpoint: the decision also goes to the operator audit log, which {@code decide} writes itself. */
+    @Transactional
+    public DisputeView resolveDirectly(Jwt actor, UUID disputeId, ResolveDispute req) {
+        DisputeView decided = resolveDispute(actor.getSubject(), disputeId, req);
+        audit.record(actor, "dispute." + req.outcome(), disputeId);
+        return decided;
+    }
 
     @Transactional
     public DisputeView resolveDispute(String actor, UUID disputeId, ResolveDispute req) {

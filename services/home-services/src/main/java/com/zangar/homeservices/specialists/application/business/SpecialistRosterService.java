@@ -3,6 +3,7 @@ package com.zangar.homeservices.specialists.application.business;
 import com.zangar.homeservices.partners.application.PartnerAccess;
 import com.zangar.homeservices.partners.domain.Permission;
 import com.zangar.homeservices.specialists.application.InviteNotifier;
+import com.zangar.homeservices.specialists.application.SpecialistDirectory;
 import com.zangar.homeservices.specialists.application.SpecialistDtos.InviteSpecialist;
 import com.zangar.homeservices.specialists.application.SpecialistDtos.PartnerCreateSpecialist;
 import com.zangar.homeservices.specialists.application.SpecialistDtos.SpecialistView;
@@ -28,8 +29,11 @@ public class SpecialistRosterService {
     private final PartnerAccess partners;
     private final Clock clock;
     private final InviteNotifier invites;
+    private final SpecialistDirectory directory;
 
-    SpecialistRosterService(SpecialistRepository repo, PartnerAccess partners, Clock clock, InviteNotifier invites) {
+    SpecialistRosterService(SpecialistRepository repo, PartnerAccess partners, Clock clock, InviteNotifier invites,
+                            SpecialistDirectory directory) {
+        this.directory = directory;
         this.repo = repo;
         this.partners = partners;
         this.clock = clock;
@@ -99,6 +103,7 @@ public class SpecialistRosterService {
     @Transactional
     public SpecialistView updateSpecialist(String subject, UUID id, UpdateSpecialist req) {
         UUID partner = partners.require(subject, Permission.SCHEDULE_WRITE);
+        if (!req.active()) directory.lock(id); // before reading: an assignment in progress must be counted
         SpecialistView current = repo.specialistOf(partner, id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found"));
         if (current.active() && !req.active() && repo.liveJobsOf(id) > 0) {
             throw new ApiException(HttpStatus.CONFLICT, "has_live_jobs", "Reassign the specialist's current jobs first");
