@@ -149,6 +149,7 @@ class BeautyStore extends ChangeNotifier {
 
   /// Optimistic; the list is restored and false returned when the server refuses.
   Future<bool> setFavorite(SalonCard salon, bool favorite) async {
+    final session = _session;
     final before = _favorites;
     final rest = [for (final f in _favorites ?? const <SalonCard>[]) if (f.id != salon.id) f];
     _favorites = favorite ? [salon, ...rest] : rest;
@@ -157,6 +158,7 @@ class BeautyStore extends ChangeNotifier {
       await api.setFavorite(salon.id, favorite);
       return true;
     } on BeautyException {
+      if (session != _session) return false;
       _favorites = before;
       notifyListeners();
       return false;

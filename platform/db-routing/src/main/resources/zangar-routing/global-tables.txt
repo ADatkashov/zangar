@@ -13,6 +13,9 @@ home control_operator personal
 home fraud_case personal
 home fraud_case_event personal
 home legal_acceptance personal
+home mkt_audience_consent personal
+home mkt_audience_delivery_pref personal
+home mkt_audience_member personal
 home mkt_competitor personal
 home mkt_consent personal
 home mkt_consent_event personal

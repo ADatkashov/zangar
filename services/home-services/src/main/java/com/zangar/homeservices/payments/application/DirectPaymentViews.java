@@ -18,5 +18,5 @@ public final class DirectPaymentViews {
     public record Page(long total, List<ReturnView> items) {}
 
     public record OrderPayment(String mode, UUID orderId, Integer amountTenge, boolean payable, boolean canConfirm, List<String> methods,
-                        IntentView payment, List<ReturnView> returns, List<HistoryEntry> history) {}
+                        IntentView payment, List<ReturnView> returns, List<HistoryEntry> history, Integer grossTenge, int discountTenge, String promoCode) {}
 }

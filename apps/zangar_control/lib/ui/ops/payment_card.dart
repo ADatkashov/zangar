@@ -335,6 +335,12 @@ class _PaymentCardScreenState extends State<PaymentCardScreen> {
                 formatTenge(d.platformCommissionTenge),
               ),
           ],
+          if (p.discountTenge > 0)
+            opsFact(
+              context,
+              p.promoCode == null ? l['op.discount'] : '${l['op.discount']} ${p.promoCode}',
+              formatTenge(p.discountTenge),
+            ),
           opsFact(context, s['payRefunded'], formatTenge(p.refundedTenge)),
           opsFact(context, l['op.refundable'], formatTenge(d.refundableTenge)),
           Text(

@@ -4700,6 +4700,96 @@ paths:
       summary: Marketing providers and whether each is a mock, connected or not connected (role control AND audience zangar-control-api; permission MARKETING_READ)
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {key: {type: string}, kind: {type: string, enum: [ads, message]}, name: {type: string}, status: {type: string, enum: [mock, connected, not_connected]}}}}}}}
+  /api/v1/control/marketing/integrations:
+    get:
+      operationId: controlMarketingIntegrations
+      summary: External integrations and whether each is configured; setting names only, never values (MARKETING_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {type: object, properties: {key: {type: string}, kind: {type: string, enum: [ads, ai, message]}, configuration: {type: string, enum: [not_configured, disabled, configured]}, enabled: {type: boolean}, missingSettings: {type: array, items: {type: string}}}}}}}}
+  /api/v1/control/marketing/content/export:
+    get:
+      operationId: controlMarketingContentExport
+      summary: Approved texts for a store or landing page per city and vertical; items with problems are listed as skipped; nothing is published (MARKETING_READ)
+      parameters: [{name: target, in: query, required: true, schema: {type: string, enum: [app_store, google_play, landing_page]}}, {name: city, in: query, required: false, schema: {type: string}}, {name: vertical, in: query, required: false, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {target: {type: string}, city: {type: string, nullable: true}, vertical: {type: string, nullable: true}, verticalEnabled: {type: boolean, nullable: true}, items: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, version: {type: integer}, cities: {type: array, items: {type: string}}, services: {type: array, items: {type: string}}, texts: {type: object, properties: {ru: {type: object, properties: {title: {type: string}, summary: {type: string}, description: {type: string}, keywords: {type: string, nullable: true}}}, kk: {type: object, properties: {title: {type: string}, summary: {type: string}, description: {type: string}, keywords: {type: string, nullable: true}}}, en: {type: object, properties: {title: {type: string}, summary: {type: string}, description: {type: string}, keywords: {type: string, nullable: true}}}}}}}}, skipped: {type: array, items: {type: object, properties: {id: {type: string, format: uuid}, name: {type: string}, problems: {type: array, items: {type: object, properties: {locale: {type: string}, field: {type: string}, code: {type: string, enum: [locale_missing, missing, too_long, placeholder_left, forbidden_claim]}, limit: {type: integer, nullable: true}, length: {type: integer, nullable: true}, match: {type: string, nullable: true}}}}}}}, externallyPublished: {type: boolean}}}}}}
+        '400': {description: validation_failed}
+  /api/v1/control/marketing/content/{id}/check:
+    get:
+      operationId: controlMarketingContentCheck
+      summary: Length limits, missing languages, leftover placeholders and forbidden claims of one item for a destination (MARKETING_READ)
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}, {name: target, in: query, required: true, schema: {type: string, enum: [app_store, google_play, landing_page]}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {itemId: {type: string, format: uuid}, target: {type: string}, ok: {type: boolean}, problems: {type: array, items: {type: object, properties: {locale: {type: string}, field: {type: string}, code: {type: string, enum: [locale_missing, missing, too_long, placeholder_left, forbidden_claim]}, limit: {type: integer, nullable: true}, length: {type: integer, nullable: true}, match: {type: string, nullable: true}}}}}}}}}
+        '400': {description: validation_failed}
+        '404': {description: content_not_found}
+        '422': {description: type_not_exportable}
+  /api/v1/control/marketing/deep-links:
+    get:
+      operationId: controlDeepLinks
+      summary: Deep links with anonymous open and install totals; url is null until a link domain is configured (MARKETING_READ)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {domainConfigured: {type: boolean}, enabled: {type: boolean}, items: {type: array, items: {type: object, properties: {link: {type: object, properties: {code: {type: string}, target: {type: string, enum: [home, category, service, promo, partner_signup]}, targetRef: {type: string, nullable: true}, vertical: {type: string}, city: {type: string, nullable: true}, campaignId: {type: string, format: uuid, nullable: true}, utm: {type: object, properties: {source: {type: string}, medium: {type: string}, campaign: {type: string, nullable: true}, content: {type: string, nullable: true}}}, active: {type: boolean}, expiresAt: {type: string, format: date-time, nullable: true}, createdAt: {type: string, format: date-time}}}, path: {type: string}, url: {type: string, nullable: true}, counts: {type: object, properties: {opens: {type: integer}, installs: {type: integer}}}}}}}}}}}
+    post:
+      operationId: controlCreateDeepLink
+      summary: Register a deep link with campaign and UTM parameters (MARKETING_WRITE)
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [code, target, vertical, utmSource, utmMedium], properties: {code: {type: string}, target: {type: string, enum: [home, category, service, promo, partner_signup]}, targetRef: {type: string}, vertical: {type: string}, city: {type: string}, campaignId: {type: string, format: uuid}, utmSource: {type: string}, utmMedium: {type: string}, utmCampaign: {type: string}, utmContent: {type: string}, expiresAt: {type: string, format: date-time}}}}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {type: object, properties: {link: {type: object, properties: {code: {type: string}, target: {type: string, enum: [home, category, service, promo, partner_signup]}, targetRef: {type: string, nullable: true}, vertical: {type: string}, city: {type: string, nullable: true}, campaignId: {type: string, format: uuid, nullable: true}, utm: {type: object, properties: {source: {type: string}, medium: {type: string}, campaign: {type: string, nullable: true}, content: {type: string, nullable: true}}}, active: {type: boolean}, expiresAt: {type: string, format: date-time, nullable: true}, createdAt: {type: string, format: date-time}}}, path: {type: string}, url: {type: string, nullable: true}, counts: {type: object, properties: {opens: {type: integer}, installs: {type: integer}}}}}}}}
+        '400': {description: validation_failed}
+        '409': {description: code_taken}
+  /api/v1/control/marketing/deep-links/{code}/deactivate:
+    post:
+      operationId: controlDeactivateDeepLink
+      summary: Stop a link from resolving (MARKETING_WRITE)
+      parameters: [{name: code, in: path, required: true, schema: {type: string}}]
+      responses:
+        '204': {description: Deactivated}
+        '404': {description: link_not_found}
+  /api/v1/links/{code}:
+    get:
+      operationId: resolveDeepLink
+      summary: Public. Where a link leads and its campaign parameters; only while flag marketing.deep_links is on
+      security: []
+      parameters: [{name: code, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {code: {type: string}, target: {type: string, enum: [home, category, service, promo, partner_signup]}, targetRef: {type: string, nullable: true}, vertical: {type: string}, city: {type: string, nullable: true}, campaignId: {type: string, format: uuid, nullable: true}, utm: {type: object, properties: {source: {type: string}, medium: {type: string}, campaign: {type: string, nullable: true}, content: {type: string, nullable: true}}}}}}}}
+        '404': {description: link_not_found}
+        '429': {description: rate_limited}
+  /api/v1/links/{code}/events:
+    post:
+      operationId: countDeepLinkEvent
+      summary: Public. Add one to the daily open or install counter; nothing about the caller is stored
+      security: []
+      parameters: [{name: code, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [kind, platform], properties: {kind: {type: string, enum: [open, install]}, platform: {type: string, enum: [android, ios, web]}}}}}}
+      responses:
+        '204': {description: Counted}
+        '404': {description: link_not_found}
+        '429': {description: rate_limited}
+  /api/v1/control/marketing/providers/{key}/campaigns:
+    post:
+      operationId: controlMarketingProviderCampaign
+      summary: Create the campaign PAUSED at a configured ad network, behind the spend gate; repeating returns the same one (MARKETING_SPEND_CONFIRM, flag marketing.external_providers)
+      parameters: [{name: key, in: path, required: true, schema: {type: string}}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [campaignId], properties: {campaignId: {type: string, format: uuid}}}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {provider: {type: string}, campaignId: {type: string, format: uuid}, externalRef: {type: string}, paused: {type: boolean}}}}}}
+        '404': {description: provider_not_found, campaign not found or feature_disabled}
+        '409': {description: provider_not_configured, a spend gate blocker or creation_unresolved}
+        '422': {description: channel_mismatch or a draft validation problem}
+        '502': {description: The network refused or did not answer}
+  /api/v1/control/marketing/providers/{key}/cost:
+    get:
+      operationId: controlMarketingProviderCost
+      summary: Spend and delivery as the ad network reports them, in the ad account currency; nothing is stored (MARKETING_READ)
+      parameters: [{name: key, in: path, required: true, schema: {type: string}}, {name: from, in: query, required: false, schema: {type: string, format: date}}, {name: to, in: query, required: false, schema: {type: string, format: date}}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {provider: {type: string}, from: {type: string, format: date}, to: {type: string, format: date}, spend: {type: string}, impressions: {type: integer}, clicks: {type: integer}}}}}}
+        '400': {description: validation_failed}
+        '404': {description: provider_not_found or feature_disabled}
+        '409': {description: provider_not_configured}
+        '502': {description: The network refused, did not answer or the report is not ready}
   /api/v1/control/marketing/providers/{key}/dry-run:
     post:
       operationId: controlMarketingProviderDryRun
@@ -5035,10 +5125,43 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingConsent'}}}}
         '400': {description: validation_failed}
+  /api/v1/pro/marketing/consent:
+    get:
+      operationId: proMarketingConsent
+      summary: My marketing consent as a specialist (opt-in, default off, independent of my customer consent) and delivery preferences (role pro)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingConsent'}}}}
+    put:
+      operationId: proMarketingUpdateConsent
+      summary: Grant or withdraw push consent as a specialist and set that audience's quiet hours and weekly cap; history is append-only (role pro)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAccountConsentInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingConsent'}}}}
+        '400': {description: validation_failed}
+  /api/v1/partner/marketing/consent:
+    get:
+      operationId: partnerMarketingConsent
+      summary: My marketing consent as a business user (opt-in, default off, independent of my customer consent) and delivery preferences (role business)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingConsent'}}}}
+    put:
+      operationId: partnerMarketingUpdateConsent
+      summary: Grant or withdraw push consent as a business user and set that audience's quiet hours and weekly cap; history is append-only (role business)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingAccountConsentInput'}}}}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/MarketingConsent'}}}}
+        '400': {description: validation_failed}
+  /api/v1/control/marketing/audiences:
+    get:
+      operationId: controlMarketingAudiences
+      summary: People, consented and device counts of the CLIENT, PRO and BUSINESS audiences; small groups withheld (role control AND audience zangar-control-api)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingAudienceCount'}}}}}
   /api/v1/control/marketing/consent/stats:
     get:
       operationId: controlMarketingConsentStats
-      summary: Consent aggregates per channel, no personal data (role control AND audience zangar-control-api)
+      summary: Consent aggregates per channel of one audience, no personal data (role control AND audience zangar-control-api)
+      parameters: [{name: audience, in: query, required: false, schema: {type: string, enum: [CLIENT, PRO, BUSINESS], default: CLIENT}}]
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/MarketingConsentStats'}}}}}
   /api/v1/control/marketing/automations/triggers:
@@ -5281,6 +5404,12 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: object, properties: {total: {type: integer}, stages: {type: array, items: {type: object, properties: {stage: {type: string, enum: [NEW_LEAD, CONTACTED, INTERESTED, REGISTERED, ONBOARDING, ACTIVE, RETAINED, LOST]}, current: {type: integer}, reached: {type: integer}, conversionFromPrevious: {type: number}}}}, lost: {type: integer}, lostByReason: {type: object, additionalProperties: {type: integer}}, bySource: {type: array, items: {type: object, properties: {key: {type: string}, total: {type: integer}, lost: {type: integer}, reached: {type: object, additionalProperties: {type: integer}}}}}, byCity: {type: array, items: {type: object, properties: {key: {type: string}, total: {type: integer}, lost: {type: integer}, reached: {type: object, additionalProperties: {type: integer}}}}}}}}}}
         '400': {description: validation_failed}
+  /api/v1/control/marketing/partner-leads/retention:
+    get:
+      operationId: controlPartnerRetention
+      summary: Retention of unprocessed leads as applied (preliminary, pending legal review) with counts, no contacts (PARTNER_LEADS)
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: object, properties: {preliminary: {type: boolean}, unprocessedEnabled: {type: boolean}, unprocessedDays: {type: integer}, unprocessedAction: {type: string, enum: [anonymise, delete]}, dueNow: {type: integer}, nextDueOn: {type: string, format: date, nullable: true}, datedEnabled: {type: boolean}, anonymisedTotal: {type: integer}, deletedTotal: {type: integer}, lastRemovalAt: {type: string, format: date-time, nullable: true}}}}}}
   /api/v1/control/marketing/partner-leads/{id}:
     get:
       operationId: controlPartnerLead
@@ -7945,6 +8074,8 @@ components:
         rejectionReason: {type: [string, 'null']}
         partnerName: {type: string}
         openReturns: {type: integer}
+        discountTenge: {type: integer, description: "Promo discount already taken off amountTenge"}
+        promoCode: {type: [string, 'null']}
     ConfirmPaymentInput:
       type: object
       properties:
@@ -9053,6 +9184,7 @@ components:
         priceFrom: {type: [integer, "null"]}
         currency: {type: [string, "null"]}
         finalPrice: {type: [integer, "null"], description: "Completed orders only: approved estimates, or the fixed price. Null while there is no actual cost."}
+        discountTenge: {type: integer, description: "Live promo discount; the client pays finalPrice minus it"}
         createdAt: {type: string, format: date-time}
         completedAt: {type: [string, "null"], format: date-time}
         cancelledAt: {type: [string, "null"], format: date-time}
@@ -9556,6 +9688,22 @@ components:
         quietStartMinute: {type: integer, minimum: 0, maximum: 1439}
         quietEndMinute: {type: integer, minimum: 0, maximum: 1439}
         maxPerWeek: {type: integer, minimum: 0, maximum: 7}
+    MarketingAccountConsentInput:
+      type: object
+      properties:
+        push: {type: [boolean, 'null']}
+        quietStartMinute: {type: [integer, 'null'], minimum: 0, maximum: 1439}
+        quietEndMinute: {type: [integer, 'null'], minimum: 0, maximum: 1439}
+        maxPerWeek: {type: [integer, 'null'], minimum: 0, maximum: 7}
+    MarketingAudienceCount:
+      type: object
+      required: [audience, minCohort]
+      properties:
+        audience: {type: string, enum: [CLIENT, PRO, BUSINESS]}
+        people: {type: [integer, 'null']}
+        consented: {type: [integer, 'null']}
+        withDevice: {type: [integer, 'null']}
+        minCohort: {type: integer}
     MarketingConsentInput:
       type: object
       properties:
@@ -9578,14 +9726,15 @@ components:
         rule: {type: object}
         active: {type: boolean}
         createdAt: {type: string}
+        audience: {type: string, enum: [CLIENT, PRO, BUSINESS]}
     MarketingSegmentInput:
       type: object
       required: [name, rule]
-      properties: {name: {type: string, maxLength: 120}, rule: {type: object}}
+      properties: {name: {type: string, maxLength: 120}, rule: {type: object}, audience: {type: string, enum: [CLIENT, PRO, BUSINESS]}}
     MarketingSegmentRule:
       type: object
       required: [rule]
-      properties: {rule: {type: object}}
+      properties: {rule: {type: object}, audience: {type: string, enum: [CLIENT, PRO, BUSINESS]}}
     MarketingSegmentEstimate:
       type: object
       required: [belowThreshold, minCohort]
@@ -9782,7 +9931,7 @@ components:
         totalLimit: {type: [integer, 'null']}
         perUserLimit: {type: [integer, 'null']}
         budgetTenge: {type: [integer, 'null'], format: int64}
-        funding: {type: [string, 'null'], enum: [platform, partner, shared, null]}
+        funding: {type: [string, 'null'], enum: [platform, partner, shared, BUSINESS, ZANGAR, SHARED, null]}
         platformShareBps: {type: [integer, 'null'], minimum: 1, maximum: 9999}
         stackable: {type: [boolean, 'null']}
         campaignId: {type: [string, 'null'], format: uuid}
@@ -9806,7 +9955,8 @@ components:
         budgetTenge: {type: [integer, 'null'], format: int64}
         reservedTenge: {type: integer, format: int64}
         spentTenge: {type: integer, format: int64}
-        funding: {type: string}
+        funding: {type: string, enum: [partner, platform, shared]}
+        fundingSource: {type: string, enum: [BUSINESS, ZANGAR, SHARED], description: "ZANGAR and SHARED are rejected unless marketing.platform_funding is on"}
         platformShareBps: {type: integer}
         stackable: {type: boolean}
         active: {type: boolean}
@@ -10305,6 +10455,8 @@ components:
         confirmedByRole: {type: [string, 'null']}
         confirmedAt: {type: [string, 'null'], format: date-time}
         openReturns: {type: integer}
+        discountTenge: {type: integer, description: "Promo discount already taken off amountTenge"}
+        promoCode: {type: [string, 'null']}
     ControlFinancePaymentPage:
       type: object
       required: [total, summary, items]
@@ -10650,6 +10802,10 @@ components:
         blockedReason: {type: [string, 'null'], enum: [completion_not_confirmed, no_amount, already_paid, null]}
         partnerName: {type: string}
         methods: {type: array, items: {$ref: '#/components/schemas/PaymentMethodOption'}}
+        grossTenge: {type: [integer, 'null'], description: "Agreed price before the promo discount; amountTenge is what is left to pay"}
+        discountTenge: {type: integer, description: "Promo discount already taken off amountTenge"}
+        promoCode: {type: [string, 'null']}
+        promoCodes: {type: boolean, description: "A promo code can be applied or removed for this order"}
     PaymentHistoryEntry:
       type: object
       required: [type, at]
@@ -10704,6 +10860,9 @@ components:
         payment: {oneOf: [{$ref: '#/components/schemas/PaymentIntentView'}, {type: 'null'}]}
         returns: {type: array, items: {$ref: '#/components/schemas/PaymentReturn'}}
         history: {type: array, items: {$ref: '#/components/schemas/PaymentHistoryEntry'}}
+        grossTenge: {type: [integer, 'null'], description: "Agreed price before the promo discount; amountTenge is what is collected"}
+        discountTenge: {type: integer, description: "Promo discount already taken off amountTenge"}
+        promoCode: {type: [string, 'null']}
     PartnerPaymentMethod:
       type: object
       required: [kind, enabled]

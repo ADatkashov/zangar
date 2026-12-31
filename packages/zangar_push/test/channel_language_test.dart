@@ -36,13 +36,13 @@ class _Transport implements LocalizedPushTransport {
 void main() {
   test('every language names every channel the backend targets, with the same ids', () {
     const names = {
-      'ru': ['Заказы', 'Напоминания', 'Поддержка'],
-      'kk': ['Тапсырыстар', 'Еске салулар', 'Қолдау'],
-      'en': ['Orders', 'Reminders', 'Support'],
+      'ru': ['Заказы', 'Напоминания', 'Поддержка', 'Акции и новости'],
+      'kk': ['Тапсырыстар', 'Еске салулар', 'Қолдау', 'Акциялар мен жаңалықтар'],
+      'en': ['Orders', 'Reminders', 'Support', 'Offers and news'],
     };
     for (final MapEntry(key: language, value: expected) in names.entries) {
       final channels = pushChannelNames(language);
-      expect(channels.keys, [pushChannelId, pushChannelOrders, pushChannelReminders, pushChannelSupport]);
+      expect(channels.keys, [pushChannelId, pushChannelOrders, pushChannelReminders, pushChannelSupport, pushChannelMarketing]);
       expect(channels.values.skip(1), expected);
       expect(foregroundDetails(pushChannelOrders, language).android!.channelName, expected.first);
     }

@@ -15,6 +15,8 @@ import 'photo_preview_screen.dart';
 import 'photo_thumb.dart';
 import 'photo_upload_error_dialog.dart';
 import 'photo_upload_queue.dart';
+import 'photo_upload_errors.dart';
+import 'pro_unsaved_guard.dart';
 import 'strings.dart';
 enum _Phase { uploading, failed }
 
@@ -109,6 +111,11 @@ class _PhotosSectionState extends State<PhotosSection> {
     }
   }
 
+  void _dropAll() {
+    _uploads.clear();
+    _queueChanged();
+  }
+
   Future<void> _add(PhotoSource source) async {
     final picked = await _pickUsable(source);
     if (picked.isEmpty || !mounted) return;
@@ -169,26 +176,29 @@ class _PhotosSectionState extends State<PhotosSection> {
         r = await widget.api.reservePhoto(id, kind: u.kind, contentType: u.photo.contentType, sizeBytes: u.photo.bytes.length);
         u.reservation = r;
       }
+      // The specialist may drop the row at any await: a dropped photo must never become order evidence.
+      if (!_uploads.contains(u)) return;
       await widget.uploader.put(r.uploadUrl, u.photo.bytes, u.photo.contentType, (p) {
         if (mounted) setState(() => u.progress = p);
       });
+      if (!_uploads.contains(u)) return;
       await widget.api.confirmPhoto(id, r.photo.id);
       if (!mounted) return;
       _remove(u);
       await _load();
     } on JobsApiException catch (e) {
       if (e.photoExpired || e.notUploaded) u.reservation = null; // next retry reserves a fresh slot and sends the bytes again
-      _fail(u, e.storageUnavailable ? 'photoStorageOff' : e.photoLimit ? 'photoLimit' : e.invalidState ? 'photoStageOver' : 'photoUploadFailed');
+      _fail(u, refusedUploadKey(e));
     } on PhotoUploadException catch (e) {
       if (e.status == 403) u.reservation = null; // the signed URL expired
-      _fail(u, e.status == 0 ? 'photoOffline' : 'photoUploadFailed');
+      _fail(u, transferUploadKey(e));
     } catch (_) {
       _fail(u, 'photoUploadFailed');
     }
   }
 
   void _fail(_Upload u, String key) {
-    if (!mounted) return;
+    if (!mounted || !_uploads.contains(u)) return;
     setState(() {
       u.phase = _Phase.failed;
       u.errorKey = key;
@@ -241,7 +251,8 @@ class _PhotosSectionState extends State<PhotosSection> {
     topics: const {RealtimeTopics.order},
     bookingId: widget.jobId,
     onRefresh: () => _load(silent: true),
-    child: _section(context),
+    // Ask before leaving with photos not yet on the server; a confirmed leave cancels them.
+    child: ProUnsavedGuard(isDirty: () => _uploads.isNotEmpty, onDiscard: _dropAll, child: _section(context)),
   );
 
   Widget _section(BuildContext context) {

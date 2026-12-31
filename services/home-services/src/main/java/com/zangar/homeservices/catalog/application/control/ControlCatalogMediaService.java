@@ -16,7 +16,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Banner and category images, the Home "popular" lead and specialist verification. */
 @Service
@@ -27,15 +29,17 @@ public class ControlCatalogMediaService {
     private final ControlEventLog audit;
     private final SecurityEvents security;
     private final RestrictionLedger ledger;
+    private final TransactionTemplate tx;
 
     ControlCatalogMediaService(ControlCatalogMediaRepository repo, CatalogImages images, ControlEventLog audit, ApplicationEventPublisher events,
-                               SecurityEvents security, RestrictionLedger ledger) {
+                               SecurityEvents security, RestrictionLedger ledger, PlatformTransactionManager transactions) {
         this.ledger = ledger;
         this.security = security;
         this.events = events;
         this.repo = repo;
         this.images = images;
         this.audit = audit;
+        this.tx = new TransactionTemplate(transactions);
     }
 
     private void bannerExists(UUID id) {
@@ -53,13 +57,15 @@ public class ControlCatalogMediaService {
         return images.prepare("catalog/banners/" + id, spec);
     }
 
-    @Transactional
     public void confirmBanner(Jwt actor, UUID id, ImageSpec spec) {
-        events.publishEvent(new StorefrontChanged());
         bannerExists(id);
-        String key = images.confirm("catalog/banners/" + id, spec);
-        repo.setBannerImage(id, key);
-        audit.record(actor, "banner.image", id);
+        String key = images.confirm("catalog/banners/" + id, spec); // before the transaction: storage is slow
+        tx.executeWithoutResult(status -> {
+            events.publishEvent(new StorefrontChanged());
+            bannerExists(id);
+            repo.setBannerImage(id, key);
+            audit.record(actor, "banner.image", id);
+        });
     }
 
     public ImageUpload categoryUpload(UUID id, ImageSpec spec) {
@@ -67,12 +73,15 @@ public class ControlCatalogMediaService {
         return images.prepare("catalog/categories/" + id, spec);
     }
 
-    @Transactional
     public void confirmCategory(Jwt actor, UUID id, ImageSpec spec) {
-        events.publishEvent(new StorefrontChanged());
         categoryExists(id);
-        repo.setCategoryImage(id, images.confirm("catalog/categories/" + id, spec));
-        audit.record(actor, "category.image", id);
+        String key = images.confirm("catalog/categories/" + id, spec);
+        tx.executeWithoutResult(status -> {
+            events.publishEvent(new StorefrontChanged());
+            categoryExists(id);
+            repo.setCategoryImage(id, key);
+            audit.record(actor, "category.image", id);
+        });
     }
 
     /** Idempotent. */

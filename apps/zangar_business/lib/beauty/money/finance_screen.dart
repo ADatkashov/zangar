@@ -63,7 +63,7 @@ class FinanceScreen extends StatelessWidget {
                 icon: Icons.payments_outlined,
                 title: v.fullTitle,
                 subtitle: [
-                  money(v.price),
+                  money(v.payable),
                   if (v.paymentMethod != null) s['m_${v.paymentMethod}'],
                   MaterialLocalizations.of(context).formatShortMonthDay(v.start),
                 ].join(' · '),

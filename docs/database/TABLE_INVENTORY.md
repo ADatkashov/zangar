@@ -7,12 +7,33 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 
 | target database | global | shard-local | reference-replicated | tables |
 |---|---|---|---|---|
-| beauty_db | 3 | 22 | 1 | 26 |
-| home_db | 57 | 54 | 11 | 122 |
-| platform_db | 32 | 0 | 4 | 36 |
-| total | 92 | 76 | 16 | 184 |
+| beauty_db | 4 | 25 | 1 | 30 |
+| home_db | 61 | 54 | 11 | 126 |
+| platform_db | 35 | 0 | 4 | 39 |
+| tower_db | 12 | 0 | 0 | 12 |
+| total | 112 | 79 | 16 | 207 |
 
-## beauty (29 tables, database `zangar_beauty`)
+## ai-tower (12 tables, database `zangar_ai_tower`)
+
+| table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
+|---|---|---|---|---|---|---|---|---|
+| agent | aitower | tower_db | global | - | none | 13 | - | stay |
+| approval | aitower | tower_db | global | - | none | 10 | task | stay |
+| audit_log | aitower | tower_db | global | - | none | 6 | - | stay |
+| control_state | aitower | tower_db | global | - | none | 4 | - | stay |
+| decision | aitower | tower_db | global | - | none | 15 | task | stay |
+| message | aitower | tower_db | global | - | none | 16 | task | stay |
+| observation | aitower | tower_db | global | - | none | 8 | - | stay |
+| principal | aitower | tower_db | global | - | none | 8 | - | stay |
+| review | aitower | tower_db | global | - | none | 7 | task, run | stay |
+| run | aitower | tower_db | global | - | none | 16 | task, agent, principal | stay |
+| task | aitower | tower_db | global | - | none | 19 | agent | stay |
+| task_dependency | aitower | tower_db | global | - | none | 2 | task | stay |
+
+### ai-tower: mixed tables and notes
+
+
+## beauty (33 tables, database `zangar_beauty`)
 
 | table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
 |---|---|---|---|---|---|---|---|---|
@@ -21,6 +42,10 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | appointment_payment | payment | beauty_db | shard-local | appointment_payment.appointment_id -> appointment_request.city | none | 15 | appointment_request | add-city-key |
 | appointment_payment_event | payment | beauty_db | shard-local | appointment_payment_event.appointment_id -> appointment_request.city | none | 10 | appointment_payment | add-city-key |
 | appointment_request | appointment | beauty_db | shard-local | appointment_request.city (text slug snapshot of salon city) | none | 31 | partner, service_offer, specialist | add-city-key |
+| beauty_promo_code | promo | beauty_db | shard-local | beauty_promo_code.partner_id -> partner.city | none | 22 | partner | add-city-key |
+| beauty_promo_failure | promo | beauty_db | global | none (short lived rate limit rows per consumer subject) | none | 4 | - | stay |
+| beauty_promo_ledger | promo | beauty_db | shard-local | beauty_promo_ledger.redemption_id -> beauty_promo_redemption.city_id | none | 7 | beauty_promo_redemption | add-city-key |
+| beauty_promo_redemption | promo | beauty_db | shard-local | beauty_promo_redemption.appointment_id -> appointment_request.city | none | 12 | appointment_request, beauty_promo_code | add-city-key |
 | completion_confirmation | appointment | beauty_db | shard-local | completion_confirmation.appointment_id -> appointment_request.city | none | 4 | appointment_request | add-city-key |
 | consumer_favorite_salon | salon | beauty_db | shard-local | consumer_favorite_salon.partner_id -> partner.city | none | 4 | partner | add-city-key |
 | control_audit_log | operators | beauty_db | global | - | created_at (monthly RANGE) | 10 | - | stay |
@@ -70,7 +95,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 ### feature-flags: mixed tables and notes
 
 
-## home-services (152 tables, database `zangar_home_services`)
+## home-services (159 tables, database `zangar_home_services`)
 
 | table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
 |---|---|---|---|---|---|---|---|---|
@@ -122,6 +147,9 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | mkt_ai_setting | marketing | home_db | global | - | none | 10 | - | stay |
 | mkt_ai_usage | marketing | home_db | global | - | none | 8 | mkt_ai_run | stay |
 | mkt_attribution_touch | marketing | home_db | global | - | none | 6 | mkt_campaign | stay |
+| mkt_audience_consent | marketing | platform_db | global | - | none | 5 | - | move-to-platform |
+| mkt_audience_delivery_pref | marketing | platform_db | global | - | none | 6 | - | move-to-platform |
+| mkt_audience_member | marketing | platform_db | global | - | none | 8 | - | move-to-platform |
 | mkt_automation | marketing | home_db | global | - | none | 7 | - | stay |
 | mkt_automation_control | marketing | home_db | global | - | none | 4 | - | stay |
 | mkt_automation_job | marketing | home_db | global | - | none | 14 | mkt_automation_version | stay |
@@ -133,10 +161,12 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | mkt_campaign_event | marketing | home_db | global | - | created_at (monthly RANGE) | 8 | mkt_campaign | stay |
 | mkt_competitor | marketing | platform_db | global | - | none | 9 | - | move-to-platform |
 | mkt_consent | marketing | platform_db | global | - | none | 4 | - | move-to-platform |
-| mkt_consent_event | marketing | platform_db | global | - | none | 6 | - | move-to-platform |
+| mkt_consent_event | marketing | platform_db | global | - | none | 7 | - | move-to-platform |
 | mkt_content_event | marketing | home_db | global | - | none | 9 | mkt_content_item | stay |
 | mkt_content_item | marketing | home_db | global | - | none | 13 | mkt_ai_agent_task | stay |
 | mkt_content_version | marketing | home_db | global | - | none | 9 | mkt_campaign, mkt_content_item | stay |
+| mkt_deep_link | marketing | home_db | global | - | none | 14 | mkt_campaign, vertical | stay |
+| mkt_deep_link_daily | marketing | home_db | global | - | none | 5 | mkt_deep_link | stay |
 | mkt_delivery_pref | marketing | platform_db | global | - | none | 5 | - | move-to-platform |
 | mkt_emergency_stop | marketing | home_db | global | - | none | 5 | - | stay |
 | mkt_event | marketing | home_db | global | - | none | 10 | mkt_campaign | stay |
@@ -150,13 +180,15 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | mkt_partner_lead | marketing | platform_db | global | - | none | 24 | city | move-to-platform |
 | mkt_partner_stage_event | marketing | platform_db | global | - | none | 7 | mkt_partner_lead | move-to-platform |
 | mkt_promo_code | marketing | home_db | global | - | none | 25 | mkt_campaign, partner | stay |
-| mkt_promo_redemption | marketing | home_db | global | - | none | 12 | mkt_promo_code | stay |
-| mkt_push_send | marketing | home_db | global | - | none | 6 | mkt_campaign | stay |
+| mkt_promo_redemption | marketing | home_db | global | - | none | 13 | mkt_promo_code | stay |
+| mkt_provider_campaign | marketing | home_db | global | - | none | 7 | - | stay |
+| mkt_provider_usage | marketing | home_db | global | - | none | 4 | - | stay |
+| mkt_push_send | marketing | home_db | global | - | none | 7 | mkt_campaign | stay |
 | mkt_referral | marketing | home_db | global | - | none | 8 | - | stay |
 | mkt_referral_code | marketing | home_db | global | - | none | 3 | - | stay |
 | mkt_referral_program | marketing | home_db | global | - | none | 8 | - | stay |
 | mkt_referral_reward | marketing | home_db | global | - | none | 7 | mkt_promo_code, mkt_referral | stay |
-| mkt_segment | marketing | home_db | global | - | none | 7 | - | stay |
+| mkt_segment | marketing | home_db | global | - | none | 8 | - | stay |
 | mkt_spend_confirmation | marketing | home_db | global | - | none | 7 | mkt_campaign | stay |
 | notification_cursor | notifications | home_db | shard-local | none: per-user cursor over booking_event.id | none | 3 | - | add-city-key |
 | notification_device | notifications | platform_db | global | - | none | 8 | - | move-to-platform |
@@ -181,7 +213,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | partner_schedule | specialists | home_db | reference-replicated | - | none | 4 | partner | replicate-reference |
 | payment_collector | payments | home_db | shard-local | payment_collector.specialist_id -> specialist.partner_id -> partner.city | none | 5 | partner, specialist | add-city-key |
 | payment_event | payments | home_db | shard-local | payment_event.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city | none | 8 | payment_intent | add-city-key |
-| payment_intent | payments | home_db | shard-local | payment_intent.order_id -> booking_request | none | 27 | booking_request, commission_rule | add-city-key |
+| payment_intent | payments | home_db | shard-local | payment_intent.order_id -> booking_request | none | 29 | booking_request, commission_rule | add-city-key |
 | payment_method | payments | home_db | global | - | none | 7 | - | stay |
 | payment_receipt | payments | home_db | shard-local | payment_receipt.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city | none | 7 | payment_intent | add-city-key |
 | payment_return | payments | home_db | shard-local | payment_return.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city | none | 17 | dispute, payment_intent | add-city-key |

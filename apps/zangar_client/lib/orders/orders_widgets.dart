@@ -297,7 +297,7 @@ class OrderCardView extends StatelessWidget {
                       child: Text.rich(
                         TextSpan(children: [
                           TextSpan(text: '${s['orFinalCost']}: ', style: zHomeText(size: u(28), color: c.hint)),
-                          TextSpan(text: formatPrice(o.finalPrice!), style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.price)),
+                          TextSpan(text: formatPrice(o.finalPrice! - o.discountTenge), style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.price)),
                         ]),
                         key: const Key('order-final-price'),
                       ),

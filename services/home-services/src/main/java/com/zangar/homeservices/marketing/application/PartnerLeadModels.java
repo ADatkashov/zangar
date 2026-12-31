@@ -50,5 +50,13 @@ public final class PartnerLeadModels {
     public record FunnelReport(long total, List<StageStat> stages, long lost, Map<String, Long> lostByReason,
             List<Breakdown> bySource, List<Breakdown> byCity) {}
 
+    /**
+     * The retention rules as configured. {@code preliminary} stays true until the legal review is done. {@code dueNow} is what
+     * the next sweep would take; the totals and {@code lastRemovalAt} come from the Control audit trail.
+     */
+    public record RetentionView(boolean preliminary, boolean unprocessedEnabled, int unprocessedDays, String unprocessedAction,
+            long dueNow, LocalDate nextDueOn, boolean datedEnabled, long anonymisedTotal, long deletedTotal,
+            OffsetDateTime lastRemovalAt) {}
+
     public record FunnelRow(String source, String city, Stage stage, Stage lostFromStage, String lostReason, long count) {}
 }

@@ -148,8 +148,14 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /marketing/spend
                     GET /marketing/campaigns/{id}/spend-gate
                     GET /marketing/calendar
+                    GET /marketing/audiences
                     GET /marketing/emergency-stop
                     GET /marketing/providers
+                    GET /marketing/integrations
+                    GET /marketing/deep-links
+                    GET /marketing/content/export
+                    GET /marketing/content/{id}/check
+                    GET /marketing/providers/{key}/cost
                     GET /marketing/ai/approvals
                     GET /marketing/ai/approvals/{id}
                     GET /marketing/ai/settings
@@ -199,6 +205,8 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /marketing/automations/tasks
                     """},
             {"MARKETING_WRITE", """
+                    POST /marketing/deep-links
+                    POST /marketing/deep-links/{code}/deactivate
                     POST /banners
                     PUT /banners/{id}
                     POST /banners/{id}/image
@@ -268,12 +276,14 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     """},
             {"MARKETING_SPEND_CONFIRM", """
                     POST /marketing/campaigns/{id}/spend-confirmation
+                    POST /marketing/providers/{key}/campaigns
                     POST /marketing/emergency-stop/release
                     """},
             {"PARTNER_LEADS", """
                     GET /marketing/partner-leads
                     POST /marketing/partner-leads
                     GET /marketing/partner-leads/funnel
+                    GET /marketing/partner-leads/retention
                     GET /marketing/partner-leads/{id}
                     PUT /marketing/partner-leads/{id}
                     POST /marketing/partner-leads/{id}/stage
@@ -495,6 +505,8 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("POST /marketing/campaigns/{id}/reject", "{}");
         b.put("POST /marketing/campaigns/{id}/actions/{action}", "{}");
         b.put("POST /marketing/providers/{key}/dry-run", "{}");
+        b.put("POST /marketing/deep-links", "{\"code\":\"matrix-link\",\"target\":\"home\",\"vertical\":\"nowhere\",\"utmSource\":\"m\",\"utmMedium\":\"m\"}");
+        b.put("POST /marketing/providers/{key}/campaigns", "{\"campaignId\":\"00000000-0000-4000-8000-000000000001\"}");
         b.put("PUT /marketing/budgets", "{\"scope\":\"global\",\"month\":\"2027-06\",\"amountTenge\":0}");
         b.put("POST /marketing/spend", "{\"amountTenge\":1,\"sourceNote\":\"matrix\",\"idempotencyKey\":\"matrix-key-1\"}");
         b.put("POST /marketing/campaigns/{id}/spend-confirmation", "{\"amountTenge\":1}");

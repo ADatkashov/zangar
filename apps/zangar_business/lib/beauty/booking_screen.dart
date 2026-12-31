@@ -79,6 +79,18 @@ class _BookingScreenState extends State<BookingScreen> {
             Expanded(child: Text(s['price'], style: t.bodyMedium?.copyWith(color: muted))),
             Text(visitPrice(s, v.priceFrom, v.price), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
           ]),
+          if (v.discount > 0) ...[
+            const SizedBox(height: ZSpace.sm),
+            Row(children: [
+              Expanded(child: Text('${s['discount']} · ${v.promoCode}', style: t.bodyMedium?.copyWith(color: muted))),
+              Text('−${money(v.discount)}', key: const Key('booking-discount')),
+            ]),
+            const SizedBox(height: ZSpace.sm),
+            Row(children: [
+              Expanded(child: Text(s['toPay'], style: t.bodyMedium?.copyWith(color: muted))),
+              Text(money(v.payable), key: const Key('booking-payable'), style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            ]),
+          ],
           const Divider(height: ZSpace.lg),
           _Person(v),
         ]),

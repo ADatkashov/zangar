@@ -50,7 +50,7 @@ class BookingRow extends StatelessWidget {
                 Text([?visit.clientName, when].join(' · '), style: muted),
                 const SizedBox(height: ZSpace.xs),
                 Row(children: [
-                  Text(visitPrice(s, visit.priceFrom, visit.price),
+                  Text(visitPrice(s, visit.priceFrom, visit.payable),
                       style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: z.primary)),
                   const SizedBox(width: ZSpace.sm),
                   Expanded(

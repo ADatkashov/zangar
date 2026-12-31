@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/jobs/jobs_api.dart';
 import 'package:zangar_pro/jobs/models.dart';
 
@@ -51,6 +53,24 @@ void main() {
     ); // no coordinates on this wire body
   });
 
+  test('problem photos come from the job routes; only uploaded ones are listed', () async {
+    final log = <http.Request>[];
+    final photos = problemPhotosOf(
+      api((r) async => r.url.path.endsWith('/view')
+          ? json({'url': 'https://storage.test/x', 'expiresAt': '2026-12-08T10:05:00Z'})
+          : json([
+              {'id': 'p1', 'status': 'uploaded'},
+              {'id': 'p2', 'status': 'requested'},
+            ]), log),
+    )!;
+    expect(await photos.problemPhotos('j1'), ['p1']);
+    expect(await photos.problemPhotoUrl('j1', 'p1'), 'https://storage.test/x');
+    expect(log.map((r) => r.url.path), [
+      '/api/v1/pro/jobs/j1/problem-photos',
+      '/api/v1/pro/jobs/j1/problem-photos/p1/view',
+    ]);
+  });
+
   test(
     'a socket failure maps to the typed offline error, not a crash',
     () async {
@@ -68,6 +88,15 @@ void main() {
       expect((caught as JobsApiException).status, 0);
     },
   );
+
+  test('an unreachable Identity during token refresh, or a timeout, is the offline error too', () async {
+    for (final failure in <Exception>[IdentityNetworkException('refresh'), TimeoutException('slow')]) {
+      await expectLater(
+        api((r) async => throw failure).list(),
+        throwsA(isA<JobsApiException>().having((e) => e.offline, 'offline', isTrue)),
+      );
+    }
+  });
 
   test(
     'list maps the customer point when the server sends coordinates',

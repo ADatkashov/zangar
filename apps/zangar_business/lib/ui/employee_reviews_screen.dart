@@ -9,6 +9,7 @@ import 'order_screen.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
 import '../realtime/live_reload.dart';
+import 'reviews_incomplete_notice.dart';
 
 typedef _ReviewRow = ({Order order, OrderReview review});
 
@@ -32,6 +33,10 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
   List<_ReviewRow>? _rows;
   Object? _error;
   bool _loading = true;
+  /// Orders whose review could not be read: the list and the average then miss them.
+  int _unread = 0;
+  /// Only the newest load may answer: an older failure must not mark fresh data incomplete.
+  int _generation = 0;
   String? _service;
 
   @override
@@ -47,31 +52,34 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    final generation = ++_generation;
+    // The last failure stays until a load succeeds, so a retry does not flash the empty state.
+    setState(() => _loading = true);
     try {
       final orders = await widget.api.list();
       final completed = orders.where((o) => o.status == OrderStatus.completed && o.specialistId == widget.specialist.id).toList();
+      var unread = 0;
       final fetched = await Future.wait(completed.map((order) async {
         try {
           final review = (await widget.api.feedback(order.id)).review;
           return review == null ? null : (order: order, review: review);
         } catch (_) {
-          return null; // one unreadable order must not hide the others
+          unread++; // one unreadable order must not hide the others
+          return null;
         }
       }));
       final rows = [for (final row in fetched) ?row]..sort((a, b) => b.review.createdAt.compareTo(a.review.createdAt));
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
+        _error = null;
         _rows = rows;
+        _unread = unread;
         _loading = false;
         final services = {for (final row in rows) row.order.serviceTitle};
         if (_service != null && !services.contains(_service)) _service = null;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _error = e;
         _loading = false;
@@ -118,26 +126,12 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
       );
     }
     final error = _error;
-    if (error != null && _rows == null) {
-      if (isOfflineError(error)) {
-        return ZOfflineState(
-          key: const Key('employee-reviews-offline'),
-          title: s['offlineTitle'],
-          message: s['offlineBody'],
-          retryLabel: s['retry'],
-          onRetry: _load,
-        );
-      }
-      return ZErrorState(
-        key: const Key('employee-reviews-error'),
-        title: s['reviewsFailed'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
-        onRetry: _load,
-      );
-    }
+    if (error != null && _rows == null) return ReviewsFailure(error: error, keyPrefix: 'employee-reviews', onRetry: _load);
     final all = _rows ?? const <_ReviewRow>[];
     final shown = [for (final row in all) if (_service == null || row.order.serviceTitle == _service) row];
+    // A failed refresh or an unreadable order leaves the list incomplete: say so.
+    final incomplete = _error != null || _unread > 0;
+    if (all.isEmpty && incomplete) return ReviewsFailure(error: _error, keyPrefix: 'employee-reviews', onRetry: _load);
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -145,6 +139,10 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
         children: [
           _identityCard(s, shown),
           const SizedBox(height: ZSpace.md),
+          if (incomplete) ...[
+            ReviewsIncompleteNotice(onRetry: _load),
+            const SizedBox(height: ZSpace.md),
+          ],
           if (shown.isEmpty)
             ZEmptyState(
               key: const Key('employee-reviews-empty'),

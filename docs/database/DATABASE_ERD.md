@@ -9,10 +9,10 @@ columns are shown; a box without columns belongs to another module.
 |---|---|---|
 | cross-database | parent lives in another database: blocker | 0 |
 | cross-shard | global or replicated on one side, not on the other: blocker | 0 |
-| replica-required | parent is another database but replicated: needs a local replica | 5 |
+| replica-required | parent is another database but replicated: needs a local replica | 6 |
 | colocation-risk | both shard-local, city derived from different roots: needs an invariant | 6 |
-| local | stays a database foreign key | 149 |
-| total |  | 160 |
+| local | stays a database foreign key | 169 |
+| total |  | 181 |
 
 **Blockers (cross-database + cross-shard): 0.**
 
@@ -36,6 +36,7 @@ None.
 | home-services | geo_zone (city_slug) | city | home_db / shard-local | platform_db / reference-replicated |
 | home-services | home_collection (city) | city | home_db / reference-replicated | platform_db / reference-replicated |
 | home-services | home_section (city) | city | home_db / reference-replicated | platform_db / reference-replicated |
+| home-services | mkt_deep_link (vertical) | vertical | home_db / global | platform_db / reference-replicated |
 | home-services | partner (city) | city | home_db / reference-replicated | platform_db / reference-replicated |
 
 ### colocation-risk
@@ -64,6 +65,80 @@ Validated by the application; orphans are reported by `cross_boundary_orphans()`
 | home-services | support_request | booking_request |
 | home-services | thread_photo | dispute |
 | home-services | thread_photo | dispute_message |
+
+## ai-tower
+
+### ai-tower: aitower
+
+```mermaid
+erDiagram
+    agent {
+        text id PK
+        text manager_id FK
+    }
+    agent |o--o{ agent : "manager_id"
+    approval {
+        uuid id PK
+        uuid task_id FK
+    }
+    task ||--o{ approval : "task_id"
+    audit_log {
+        bigint id PK
+    }
+    control_state {
+        boolean id PK
+    }
+    decision {
+        uuid id PK
+        uuid task_id FK
+    }
+    task |o--o{ decision : "task_id"
+    message {
+        uuid id PK
+        uuid task_id FK
+        uuid reply_to FK
+    }
+    message |o--o{ message : "reply_to"
+    task |o--o{ message : "task_id"
+    observation {
+        text subject PK
+        text source PK
+        text kind PK
+        text ref PK
+    }
+    principal {
+        uuid id PK
+    }
+    review {
+        uuid id PK
+        uuid task_id FK
+        uuid run_id FK
+    }
+    run |o--o{ review : "run_id"
+    task ||--o{ review : "task_id"
+    run {
+        uuid id PK
+        uuid task_id FK
+        text agent_id FK
+        uuid principal_id FK
+    }
+    agent ||--o{ run : "agent_id"
+    principal ||--o{ run : "principal_id"
+    task ||--o{ run : "task_id"
+    task {
+        uuid id PK
+        text assignee_id FK
+        uuid parent_id FK
+    }
+    agent |o--o{ task : "assignee_id"
+    task |o--o{ task : "parent_id"
+    task_dependency {
+        uuid task_id PK, FK
+        uuid depends_on_id PK, FK
+    }
+    task ||--o{ task_dependency : "depends_on_id"
+    task ||--o{ task_dependency : "task_id"
+```
 
 ## beauty
 
@@ -249,6 +324,32 @@ erDiagram
         uuid appointment_id FK
     }
     appointment_payment ||--o{ appointment_payment_event : "appointment_id"
+```
+
+### beauty: promo
+
+```mermaid
+erDiagram
+    beauty_promo_code {
+        uuid id PK
+        uuid partner_id FK
+    }
+    partner ||--o{ beauty_promo_code : "partner_id"
+    beauty_promo_failure {
+        bigint id PK
+    }
+    beauty_promo_ledger {
+        bigint id PK
+        uuid redemption_id FK
+    }
+    beauty_promo_redemption ||--o{ beauty_promo_ledger : "redemption_id"
+    beauty_promo_redemption {
+        uuid id PK
+        uuid promo_id FK
+        uuid appointment_id FK
+    }
+    appointment_request ||--o{ beauty_promo_redemption : "appointment_id"
+    beauty_promo_code ||--o{ beauty_promo_redemption : "promo_id"
 ```
 
 ### beauty: salon
@@ -583,6 +684,20 @@ erDiagram
         uuid campaign_id FK
     }
     mkt_campaign |o--o{ mkt_attribution_touch : "campaign_id"
+    mkt_audience_consent {
+        text subject PK
+        text audience PK
+        text channel PK
+    }
+    mkt_audience_delivery_pref {
+        text subject PK
+        text audience PK
+    }
+    mkt_audience_member {
+        text subject PK
+        text audience PK
+        text direction PK
+    }
     mkt_automation {
         uuid id PK
     }
@@ -653,6 +768,20 @@ erDiagram
     }
     mkt_campaign |o--o{ mkt_content_version : "campaign_id"
     mkt_content_item ||--o{ mkt_content_version : "item_id"
+    mkt_deep_link {
+        text code PK
+        text vertical FK
+        uuid campaign_id FK
+    }
+    mkt_campaign |o--o{ mkt_deep_link : "campaign_id"
+    vertical ||--o{ mkt_deep_link : "vertical"
+    mkt_deep_link_daily {
+        text code PK, FK
+        date day PK
+        text platform PK
+        text kind PK
+    }
+    mkt_deep_link ||--o{ mkt_deep_link_daily : "code"
     mkt_delivery_pref {
         text subject PK
     }
@@ -725,6 +854,14 @@ erDiagram
         uuid promo_id FK
     }
     mkt_promo_code ||--o{ mkt_promo_redemption : "promo_id"
+    mkt_provider_campaign {
+        text provider PK
+        uuid campaign_id PK
+    }
+    mkt_provider_usage {
+        text bucket PK
+        date month PK
+    }
     mkt_push_send {
         uuid campaign_id PK, FK
         text subject PK

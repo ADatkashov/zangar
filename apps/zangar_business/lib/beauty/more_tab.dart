@@ -10,6 +10,7 @@ import 'hours_screen.dart';
 import 'media/beauty_media.dart';
 import 'money/analytics_screen.dart';
 import 'money/finance_screen.dart';
+import 'promo/promo_screen.dart';
 import 'reviews_screen.dart';
 import 'salon_screen.dart';
 import 'services_screen.dart';
@@ -42,6 +43,7 @@ class MoreTab extends StatelessWidget {
           menu('services', 'services', 'mServices', Icons.grid_view_outlined, ServicesScreen(api: api, media: media)),
           menu('salon', 'salon', 'mSalon', Icons.storefront_outlined, SalonScreen(api: api, media: media)),
           menu('hours', 'hours', 'mHours', Icons.schedule, HoursScreen(api: api)),
+          menu('promos', 'promos', 'mPromos', Icons.local_offer_outlined, PromoScreen(api: api)),
           menu('finance', 'finance', 'mFinance', Icons.receipt_long_outlined, FinanceScreen(api: api)),
           menu('analytics', 'analytics', 'mAnalytics', Icons.bar_chart, AnalyticsScreen(api: api)),
           menu('reviews', 'reviews', 'mReviews', Icons.star_outline, ReviewsScreen(api: api)),

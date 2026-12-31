@@ -451,6 +451,15 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
             builder: (_) => PushSettingsScreen(service: PushService.active!, languageCode: s.lang))),
       ));
     }
+    if (AccountMarketingScreen.available()) {
+      addRow(row(
+        key: const Key('open-marketing-consent'),
+        icon: Icons.mark_email_unread_outlined,
+        title: marketingConsentTitle(s.lang),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => AccountMarketingScreen.of(PushService.active!, languageCode: s.lang))),
+      ));
+    }
     for (final (key, icon, title, onTap) in [
       ('open-services', Icons.grid_view_outlined, 'svcTitle', widget.onOpenServices),
       ('open-payments', Icons.payments_outlined, 'payHubTitle', widget.onOpenPayments),

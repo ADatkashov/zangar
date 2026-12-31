@@ -233,6 +233,10 @@ POST /api/v1/control/marketing/ai/plan primary
 POST /api/v1/me/marketing/attribution primary
 GET /api/v1/me/marketing/consent primary
 PUT /api/v1/me/marketing/consent primary
+GET /api/v1/pro/marketing/consent primary
+PUT /api/v1/pro/marketing/consent primary
+GET /api/v1/partner/marketing/consent primary
+PUT /api/v1/partner/marketing/consent primary
 POST /api/v1/me/marketing/experiments/{key}/assignment primary
 GET /api/v1/me/marketing/referral primary
 POST /api/v1/me/marketing/referral/attach primary
@@ -279,6 +283,7 @@ GET /api/v1/control/marketing/referrals primary
 POST /api/v1/control/marketing/referrals/qualify primary
 POST /api/v1/control/marketing/referrals/{id}/revoke primary
 GET /api/v1/control/marketing/consent/stats primary
+GET /api/v1/control/marketing/audiences primary
 GET /api/v1/control/marketing/segments primary
 POST /api/v1/control/marketing/segments primary
 POST /api/v1/control/marketing/segments/preview primary
@@ -555,6 +560,7 @@ POST /api/v1/control/marketing/market/observations/{id}/archive primary
 GET /api/v1/control/marketing/market/report primary
 GET /api/v1/control/marketing/partner-leads primary
 GET /api/v1/control/marketing/partner-leads/funnel primary
+GET /api/v1/control/marketing/partner-leads/retention primary
 POST /api/v1/control/marketing/partner-leads primary
 GET /api/v1/control/marketing/partner-leads/{id} union
 PUT /api/v1/control/marketing/partner-leads/{id} primary
@@ -598,6 +604,16 @@ POST /api/v1/control/marketing/ai/agent-tasks/{id}/approve primary
 POST /api/v1/control/marketing/ai/agent-tasks/{id}/reject primary
 POST /api/v1/control/marketing/ai/agent-tasks/{id}/content primary
 GET /api/v1/control/marketing/providers primary
+GET /api/v1/control/marketing/integrations primary
+GET /api/v1/control/marketing/deep-links primary
+GET /api/v1/control/marketing/content/export primary
+GET /api/v1/control/marketing/content/{id}/check primary
+POST /api/v1/control/marketing/deep-links primary
+POST /api/v1/control/marketing/deep-links/{code}/deactivate primary
+GET /api/v1/links/{code} primary
+POST /api/v1/links/{code}/events primary
+POST /api/v1/control/marketing/providers/{key}/campaigns primary
+GET /api/v1/control/marketing/providers/{key}/cost primary
 POST /api/v1/control/marketing/providers/{key}/dry-run primary
 DELETE /api/v1/partner/members/{id} primary
 # Verification: platform records on the primary. A specialist's own requests need the specialist row, so they are not

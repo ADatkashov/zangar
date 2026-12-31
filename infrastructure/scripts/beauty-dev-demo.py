@@ -1,0 +1,177 @@
+"""One synthetic Beauty salon on DEV for device checks, and one booking walked through it (DEV only, not a load test).
+
+Everything goes through the public and Control APIs, as the apps do; no SQL. Idempotent: the demo owner, salon, services and
+specialists are reused. The salon stays; the check booking is cancelled and its temporary client is deleted.
+Env: SID RENDER_API_KEY BEAUTY_URL KC_URL KC_REALM=zangar-dev KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET.
+Prints ids and statuses only: no tokens, phones or codes. Needs the DEV Control test account (Home Services device fixtures)."""
+import datetime, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request, uuid
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "platform/identity/tests"), str(ROOT / "services/home-services/ops")]
+# The DEV fixture helpers import the Home Services smoke, which reads HS_URL on import; nothing here calls Home Services.
+os.environ.setdefault("HS_URL", "http://unused.invalid")
+import dev_curated  # noqa: E402
+import kc  # noqa: E402
+import test_dev_smoke as ds  # noqa: E402  (admin edge-secret header + tolerant sign-in)
+
+BEAUTY = os.environ["BEAUTY_URL"].rstrip("/")
+ZONE = ZoneInfo("Asia/Almaty")
+OWNER_PREFIX = "beauty-demo-owner"
+SALON = "[DEV demo] Beauty Salon"
+SERVICES = (
+    {"titleRu": "[DEV demo] Стрижка", "titleKk": "[DEV demo] Шаш қию", "titleEn": "[DEV demo] Haircut",
+     "priceType": "fixed", "priceFromTenge": 5000, "durationMinutes": 60, "bufferMinutes": 15, "active": True},
+    {"titleRu": "[DEV demo] Окрашивание", "titleKk": "[DEV demo] Шаш бояу", "titleEn": "[DEV demo] Colouring",
+     "priceType": "from", "priceFromTenge": 12000, "durationMinutes": 120, "bufferMinutes": 15, "active": True},
+)
+SPECIALISTS = ("[DEV demo] Алия", "[DEV demo] Мадина")
+
+
+def expect(condition, message):
+    if not condition:
+        raise SystemExit("DEMO_FAILED " + message)
+
+
+def call(method, path, token=None, body=None, key=None):
+    headers = {"Accept": "application/json"}
+    if token: headers["Authorization"] = "Bearer " + token
+    if key: headers["Idempotency-Key"] = key
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode(); headers["Content-Type"] = "application/json"
+    request = urllib.request.Request(BEAUTY + path, data=data, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=240) as response:
+            status, raw = response.status, response.read()
+    except urllib.error.HTTPError as error:
+        status, raw = error.code, error.read()
+    return status, (json.loads(raw) if raw[:1] in (b"{", b"[") else None)
+
+
+def ok(method, path, token=None, body=None, key=None, statuses=(200,)):
+    status, answer = call(method, path, token, body, key)
+    code = answer.get("code") if isinstance(answer, dict) else None
+    expect(status in statuses, f"{method} {re.sub(r'[0-9a-f-]{36}', '{id}', path)} -> {status} {code}")
+    return answer
+
+
+def wait_ready():
+    for _ in range(100):
+        try:
+            if call("GET", "/actuator/health/readiness")[0] == 200: return
+        except OSError:
+            pass
+        time.sleep(3)
+    expect(False, "Beauty never became ready")
+
+
+def fake_sms(phone):
+    status, body, _ = kc.http("GET", f"{kc.BASE}/zangar-test-sms/last?phone={urllib.parse.quote(phone)}",
+                              headers={"Authorization": "Bearer " + kc.admin_token()})
+    found = re.search(r"(\d{6})", json.loads(body)["text"]) if status == 200 else None
+    return found.group(1) if found else None
+
+
+def owner_token():
+    status, users = kc.adm("GET", f"/users?search={OWNER_PREFIX}&max=20")
+    expect(status == 200, f"user search {status}")
+    mine = [u for u in users if u.get("username", "").startswith(OWNER_PREFIX)]
+    expect(len(mine) <= 1, "more than one demo owner: refusing to guess")
+    if mine:
+        user = {"username": mine[0]["username"], "phone": mine[0]["attributes"]["phone_number"][0]}
+    else:
+        user = kc.create_user(OWNER_PREFIX, roles=("business",))  # Beauty does not grant the role itself (matrix B5)
+    previous, before = kc.sms_code, fake_sms(user["phone"])
+
+    def newest(phone, wait=5):
+        code = None
+        for _ in range(40):
+            code = fake_sms(phone)
+            if code and code != before: break
+            time.sleep(0.5)
+        expect(code, "no fake SMS for the demo owner")  # Identity may resend the still valid previous code
+        return code
+
+    kc.sms_code = newest
+    try:
+        return kc.tokens("zangar-business", user)["access_token"]
+    finally:
+        kc.sms_code = previous
+
+
+def ensure_salon(owner):
+    status, me = call("GET", "/api/v1/partner/me", owner)
+    if status == 200:
+        return me["id"]
+    control = dev_curated.control_token(kc)
+    subject = kc.verify(owner)["sub"]
+    return ok("POST", "/api/v1/control/partners", control, {
+        "name": SALON, "city": "almaty", "addressText": "DEV demo, Алматы", "latitude": 43.238, "longitude": 76.889,
+        "timezone": "Asia/Almaty", "memberSubject": subject}, statuses=(201,))["id"]
+
+
+def ensure_catalog(owner):
+    ok("PUT", "/api/v1/partner/schedule", owner,
+       {"days": [{"weekday": day, "startTime": "09:00", "endTime": "21:00"} for day in range(1, 8)]})
+    have = {s["name"] for s in ok("GET", "/api/v1/partner/specialists", owner)}
+    for name in SPECIALISTS:
+        if name not in have:
+            ok("POST", "/api/v1/partner/specialists", owner, {"name": name}, statuses=(200, 201))
+    listed = ok("GET", "/api/v1/partner/services", owner)
+    ids = []
+    for service in SERVICES:
+        found = [s for s in listed if service["titleRu"] in (s.get("title"), s.get("titleRu"))]
+        ids.append(found[0]["id"] if found else
+                   ok("POST", "/api/v1/partner/services", owner, service, statuses=(200, 201))["id"])
+    return ids
+
+
+def free_slot(salon, service):
+    today = datetime.datetime.now(ZONE).date()
+    for ahead in range(1, 8):
+        day = today + datetime.timedelta(days=ahead)
+        slots = ok("GET", f"/api/v1/public/salons/{salon}/slots?serviceIds={service}&date={day}")
+        free = [s["start"] for s in slots if s["available"]]
+        if free:
+            return free[0]
+    expect(False, "no free slot in the next week")
+
+
+def check_booking(salon, service, owner):
+    phone, tokens = ds.signin("zangar-client")
+    client = tokens["access_token"]
+    try:
+        key = str(uuid.uuid4())
+        body = {"serviceId": service, "slotStart": free_slot(salon, service)}
+        booked = ok("POST", "/api/v1/consumer/appointments", client, body, key, statuses=(201,))
+        again = ok("POST", "/api/v1/consumer/appointments", client, body, key, statuses=(201,))
+        expect(again["id"] == booked["id"], "the same key created a second booking")
+        seen = ok("GET", f"/api/v1/partner/appointments/{booked['id']}", owner)
+        expect(phone not in json.dumps(seen), "the salon must not receive the client's full phone")
+        confirmed = ok("POST", f"/api/v1/partner/appointments/{booked['id']}/confirm", owner)
+        cancelled = ok("POST", f"/api/v1/consumer/appointments/{booked['id']}/cancel", client, {"reason": "DEV check"})
+        return {"booking": booked["id"], "statuses": [booked["status"], confirmed["status"], cancelled["status"]],
+                "phoneMasked": bool(seen.get("clientPhoneMasked"))}
+    finally:
+        status, users = kc.adm("GET", "/users?" + urllib.parse.urlencode({"q": f"phone_number:{phone}"}))
+        if status == 200:
+            for user in users:
+                kc.delete_user(user)
+
+
+def main():
+    expect(kc.REALM == "zangar-dev", "DEV realm only")
+    ds._install_header_and_tolerant_admin()  # the DEV admin API needs the edge secret
+    wait_ready()
+    owner = owner_token()
+    salon = ensure_salon(owner)
+    services = ensure_catalog(owner)
+    public = ok("GET", "/api/v1/public/salons?city=almaty")
+    expect(salon in json.dumps(public), "the demo salon is not in the public catalogue")
+    print("DEMO_RESULT", json.dumps({"salon": salon, "services": services, **check_booking(salon, services[0], owner)}))
+
+
+if __name__ == "__main__":
+    main()

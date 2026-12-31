@@ -37,6 +37,30 @@ class _PromoFormState extends State<PromoForm> {
   bool _busy = false;
   String? _error;
 
+  /// Only a new code asks who funds it.
+  late final PromoPartnerSource? _source = _p == null && widget.api is PromoPartnerSource ? widget.api as PromoPartnerSource : null;
+  List<({String id, String name})>? _partners;
+  bool _partnersFailed = false;
+  String? _partnerId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPartners();
+  }
+
+  Future<void> _loadPartners() async {
+    final source = _source;
+    if (source == null) return;
+    setState(() => _partnersFailed = false);
+    try {
+      final list = await source.fundingPartners();
+      if (mounted) setState(() => _partners = list);
+    } on Object {
+      if (mounted) setState(() => _partnersFailed = true);
+    }
+  }
+
   bool get _locked => (_p?.used ?? 0) > 0;
 
   @override
@@ -58,6 +82,7 @@ class _PromoFormState extends State<PromoForm> {
     final v = _number(_value);
     final perUser = _number(_perUser);
     return _codeOk &&
+        (_source == null || _partnerId != null) &&
         v != null && v >= 1 && (_kind != 'percent' || v <= 100) &&
         _starts != null && _ends != null && _ends!.isAfter(_starts!) &&
         _optional(_min, 0) && _optional(_max) && _optional(_budget) && (_unlimited || _optional(_total)) &&
@@ -97,7 +122,9 @@ class _PromoFormState extends State<PromoForm> {
       stackable: _stackable,
     );
     try {
-      if (_p == null) {
+      if (_source != null) {
+        await _source.createFor(_partnerId!, _code.text.trim().toUpperCase(), edit);
+      } else if (_p == null) {
         await widget.api.create(_code.text.trim().toUpperCase(), edit);
       } else {
         await widget.api.update(_p!.id, edit);
@@ -141,6 +168,20 @@ class _PromoFormState extends State<PromoForm> {
     final fields = <Widget>[
         if (_locked) Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: Text(l['prLockedNote'], key: const Key('pr-locked'), style: t.bodySmall?.copyWith(color: z.muted))),
         _field('pr-f-code', _code, l['mcPromoCode'], enabled: _p == null, number: false, limit: 32),
+        if (_partnersFailed)
+          TextButton.icon(key: const Key('pr-partners-retry'), onPressed: _loadPartners, icon: const Icon(Icons.refresh), label: Text(l['prPartnersFailed']))
+        else if (_source != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: ZSpace.sm),
+            child: DropdownButtonFormField<String>(
+              key: const Key('pr-f-partner'),
+              isExpanded: true,
+              initialValue: _partnerId,
+              decoration: InputDecoration(labelText: l['prPartner'], isDense: true),
+              items: [for (final p in _partners ?? const <({String id, String name})>[]) DropdownMenuItem(value: p.id, child: Text(p.name, overflow: TextOverflow.ellipsis))],
+              onChanged: (v) => setState(() => _partnerId = v),
+            ),
+          ),
         Wrap(spacing: ZSpace.xs, runSpacing: ZSpace.xs, children: [
           for (final (k, label) in [('percent', l['prPercent']), ('fixed', l['prFixed'])])
             ChoiceChip(key: Key('pr-kind-$k'), label: Text(label), selected: _kind == k, onSelected: _locked ? null : (_) => setState(() => _kind = k)),

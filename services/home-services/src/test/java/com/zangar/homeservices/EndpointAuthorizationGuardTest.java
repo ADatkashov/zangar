@@ -68,6 +68,13 @@ class EndpointAuthorizationGuardTest extends IntegrationBase {
             }
             // Guest Mode exception: the public catalog reads are anonymous GETs (permitAll in SecurityConfig);
             // a role annotation there would 403 guests, so they must declare none.
+            // Deep links are opened and counted before sign-in (permitAll in SecurityConfig).
+            boolean deepLink = info.getPathPatternsCondition().getPatternValues().stream()
+                    .allMatch(p -> p.equals("/api/v1/links/{code}") || p.equals("/api/v1/links/{code}/events"));
+            if (deepLink) {
+                if (pre != null) offenders.add(where + " is a public deep link endpoint and must not declare a role");
+                continue;
+            }
             boolean publicRead = info.getPathPatternsCondition().getPatternValues().stream().allMatch(PUBLIC_READS::contains)
                     && info.getMethodsCondition().getMethods().stream().allMatch(m -> m == org.springframework.web.bind.annotation.RequestMethod.GET);
             if (publicRead) {

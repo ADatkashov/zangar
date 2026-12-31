@@ -6,6 +6,7 @@ import 'pro_chrome.dart';
 import 'job_fact.dart';
 import 'pro_kit.dart';
 import 'strings.dart';
+import 'estimate_unit.dart';
 
 class JobReportCard extends StatelessWidget {
   const JobReportCard({super.key, required this.estimates, required this.photos});
@@ -50,7 +51,7 @@ class JobReportCard extends StatelessWidget {
                         Icon(Icons.check_circle, size: 18, color: z.primary),
                         const SizedBox(width: 8),
                         Expanded(child: Text(l.title)),
-                        Text('${l.qty} ${l.unit}', style: t.bodySmall?.copyWith(color: z.muted)),
+                        Text('${l.qty} ${unitLabel(s, l.unit)}', style: t.bodySmall?.copyWith(color: z.muted)),
                       ],
                     ),
                   ),
@@ -66,7 +67,7 @@ class JobReportCard extends StatelessWidget {
                     child: Row(
                       children: [
                         Expanded(child: Text(l.title)),
-                        Text('${l.qty} ${l.unit}', style: t.bodySmall?.copyWith(color: z.muted)),
+                        Text('${l.qty} ${unitLabel(s, l.unit)}', style: t.bodySmall?.copyWith(color: z.muted)),
                         const SizedBox(width: 8),
                         Text(ProKit.money(l.totalTenge), style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
                       ],

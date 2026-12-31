@@ -107,7 +107,8 @@ public class ClientPayments {
         int commission = Commission.commissionFor(amount, rate.bps());
         var draft = new PaymentProvider.IntentDraft(id, orderId, consumer, amount, commission);
         PaymentProvider.Outcome outcome = provider.create(draft);
-        intents.insertOnline(draft, provider.id(), outcome.providerRef(), key, rate.bps(), settlements.partnerOf(orderId), rate.revision());
+        intents.insertOnline(draft, provider.id(), outcome.providerRef(), key, rate.bps(), settlements.partnerOf(orderId), rate.revision(),
+                order.discount(), order.promoCode());
         events.event(id, "payment.created", "{\"provider\":" + jsonValue(provider.id()) + ",\"amountTenge\":" + amount + "}");
         return new Created(intents.viewById(id), true);
     }

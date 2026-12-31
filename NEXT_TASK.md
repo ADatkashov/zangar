@@ -16,7 +16,8 @@ Control pushes now go only to active operators with `ORDERS_READ`; access grants
 `control_configuration_event`; the app no longer offers actions the role lacks, confirms session revocation and shows a
 failed permission load. Local: Control 551 Flutter tests, Home Services suite, green. Not verified on DEV. State, open
 defects and owner decisions: `docs/production/control/AGENT_STATE.md`. Menu sections follow the read permissions.
-Next action: the open defects listed in the agent state file.
+Merged as #1109 (`151c8c2`). Analytics now says when data is partial. Next action: the open defects listed in the agent
+state file.
 
 ## Beauty stream (ZANGAR-BEAUTY): DEV migrations up to Home V105 / registry V6 (2026-12-30)
 
@@ -40,7 +41,13 @@ DEV on main with `169f703`: `--verify-pro` (run 52905920856) passes and captured
 still skipped, both walker faults: Today summary never passed because the home link reads `Details ›` while the walker
 waited for `Details`; the company edit menu tap is sometimes lost and the walker then tapped the header again. Both are
 fixed in the walker with unit tests, not yet verified on DEV (the workflow runs from main).
-Next action: after merge, rerun `--verify-business` and confirm `today-summary` and `company-edit` are captured.
+Run 52917135935 after the merge of #1118 (two attempts): the walker now reaches Today summary and the CI emulator dies
+opening it (QA-0026), losing every later screen. The step now runs last (#1125).
+Run 52924864452 on Business APK 52914866107 (`ca23b94`): attempt 1 did not get the phone number into the sign-in field;
+attempt 2 signed in and captured 16 screens including `company-edit`, then the emulator died at Today summary again
+(QA-0026), so the run is red. `company-edit` shows empty name and phone: `GET /partner/profile` returns the stored
+partner columns, so the DEV fixture company most likely has no profile (not checked in the database). The call dialog
+shows the raw provider mode (QA-0027, Business). Next action: check Today summary on a real Android phone.
 
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
 
@@ -1150,3 +1157,16 @@ loading / no access / session expired states, `zTenge`, component showcase with 
 (`docs/design-system/registry/readiness.json`, checked in CI), apps audit and port plan. No block of V3.1 is accepted,
 so nothing was ported. State and next action: `docs/design-system/ZANGAR-FLUTTER-DS.md`. App agents: P1 findings for
 your apps are in `docs/design-system/APPS_AUDIT.md`.
+
+## AI Tower (ZANGAR-ORCHESTRATOR): first working increment (2026-12-30, branch `claude/lucid-knuth-r70c5x`)
+
+Local agent management platform `services/ai-tower` with a Claude Code runner (ADR-026); piloted with real headless runs.
+Not deployed, existing agent chats untouched, not complete.
+Recovery of agent chats after limit stops: `docs/ai-tower/RECOVERY.md` (not yet observed on a real stop). State and next step: `docs/ai-tower/AGENT_STATE.md`.
+
+## ZANGAR-PRO: specialist app audit and first defect fixes (2026-12-30, PR #1106)
+
+The specialist job list lost new assignments after 200 jobs (`GET /api/v1/pro/jobs`), a cancelled photo upload was
+still confirmed, and offline, Beauty push, reschedule and localisation defects. Local runs, no failures: Pro 425 passed
+(64 skipped), Home Services 733 (1 skipped). Not DEV or device verified. Open findings and next actions:
+`docs/production/pro/AGENT_STATE.md`.

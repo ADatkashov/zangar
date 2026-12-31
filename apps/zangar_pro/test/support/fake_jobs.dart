@@ -38,7 +38,24 @@ Job job(
 );
 
 /// Server stand-in: holds jobs and applies the REAL transition table of the contract; tests can break it to simulate a race.
-class FakeApi implements JobsApi, JobPaymentApi {
+class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi {
+  List<String> problemPhotoIds = [];
+  Object? problemPhotosError;
+  Object? problemUrlError;
+
+  @override
+  Future<List<String>> problemPhotos(String jobId) async {
+    if (problemPhotosError != null) throw problemPhotosError!;
+    return List.of(problemPhotoIds);
+  }
+
+  @override
+  Future<String> problemPhotoUrl(String jobId, String photoId) async {
+    calls.add('problem-url:$photoId');
+    if (problemUrlError != null) throw problemUrlError!;
+    return 'https://storage.test/problem/$photoId';
+  }
+
   Feed feedData = const Feed(unread: 0, items: []);
   bool feedRead = false;
 

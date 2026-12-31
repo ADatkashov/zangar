@@ -22,7 +22,7 @@ from scripts.ci import classify, metrics_github
 ALLOWED = (
     "app-lock-package.yml", "architecture.yml", "beauty-api-package.yml", "beauty-image.yml", "beauty-ops.yml",
     "beauty.yml", "business-app.yml", "chat-package.yml", "client-app.yml", "control-app.yml",
-    "database-isolation.yml", "db-routing.yml", "design-package.yml", "feature-flags-image.yml",
+    "ai-tower.yml", "database-isolation.yml", "db-routing.yml", "design-package.yml", "feature-flags-image.yml",
     "feature-flags.yml", "home-services-image.yml", "home-services.yml", "identity-extended.yml",
     "identity-image.yml", "identity.yml", "maps-launcher-package.yml", "phone-signin-package.yml",
     "pro-app.yml", "push-package.yml", "realtime-package.yml", "secret-scan.yml", "template.yml",

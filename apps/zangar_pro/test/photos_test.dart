@@ -303,6 +303,7 @@ void main() {
     (t) async {
       final gate = Completer<void>();
       final up = GatedUploader(gate);
+      final api = FakeApi([]);
       await t.binding.setSurfaceSize(const Size(400, 1400));
       addTearDown(() => t.binding.setSurfaceSize(null));
       await t.pumpWidget(
@@ -313,7 +314,7 @@ void main() {
                 PhotosSection(
                   jobId: 'j',
                   status: JobStatus.inProgress,
-                  api: FakeApi([]),
+                  api: api,
                   picker: FakePicker(PickedPhoto(png, 'image/png')),
                   uploader: up,
                   fixedKind: PhotoKind.after,
@@ -338,13 +339,55 @@ void main() {
         t.widget<Text>(find.byKey(const Key('upload-queue-percent'))).data,
         '50%',
       );
+      // With a photo still on its way, system Back asks before leaving.
+      await t.binding.handlePopRoute();
+      await t.pump();
+      expect(find.byKey(const Key('discard-dialog')), findsOneWidget);
+      await t.tap(find.byKey(const Key('discard-stay')));
+      await t.pump(const Duration(seconds: 1));
       await t.tap(find.byKey(const Key('upload-cancel-0')));
       await t.pump();
       expect(find.byKey(const Key('upload-queue')), findsNothing);
       gate.complete();
       await t.pumpAndSettle();
+      // The bytes were on their way: the dropped photo must still never be confirmed into the order.
+      expect(api.calls.where((c) => c.startsWith('confirm:')), isEmpty);
     },
   );
+
+  testWidgets('confirmed leave cancels the photos that are not on the server yet', (t) async {
+    final gate = Completer<void>();
+    final api = FakeApi([]);
+    await t.binding.setSurfaceSize(const Size(400, 1400));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ListView(children: [
+          PhotosSection(
+            jobId: 'j',
+            status: JobStatus.inProgress,
+            api: api,
+            picker: FakePicker(PickedPhoto(png, 'image/png')),
+            uploader: GatedUploader(gate),
+            fixedKind: PhotoKind.after,
+          ),
+        ]),
+      ),
+    ));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('photo-camera')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('photo-send')));
+    await t.pump();
+    await t.pump();
+    await t.binding.handlePopRoute();
+    await t.pump();
+    await t.tap(find.byKey(const Key('discard-leave')));
+    await t.pump(const Duration(seconds: 1));
+    gate.complete();
+    await t.pumpAndSettle();
+    expect(api.calls.where((c) => c.startsWith('confirm:')), isEmpty);
+  });
 
   testWidgets(
     'dashed add tile appears under the grid when photos exist and offers camera or gallery',
