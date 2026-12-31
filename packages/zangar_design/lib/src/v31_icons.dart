@@ -30,9 +30,20 @@ enum ZV31Glyph {
     '10.5858 8.58579C10.2107 8.96086 10 9.46957 10 10C10 10.5304 10.2107 11.0391 10.5858 11.4142C10.9609 11.7893 '
     '11.4696 12 12 12C12.5304 12 13.0391 11.7893 13.4142 11.4142C13.7893 11.0391 14 10.5304 14 10C14 9.46957 13.7893 '
     '8.96086 13.4142 8.58579C13.0391 8.21071 12.5304 8 12 8Z',
-  );
+  ),
+  clock('M12 7V12L16 14$_ring'),
+  info('M12 11V17M12 7V8$_ring'),
+  checkCircle('M8 12L11 15L16 9$_ring'),
+  errorCircle('M12 7V13M12 16V17$_ring'),
+  close('M6 6L18 18M18 6L6 18'),
+  filter('M4 7H14M18 7H20M4 17H6M10 17H20M14 4V10M6 14V20'),
+  star('M12 3L14.7 8.8L21 9.6L16.4 13.9L17.6 20L12 17L6.4 20L7.6 13.9L3 9.6L9.3 8.8L12 3Z', filled: true);
 
-  const ZV31Glyph(this.data);
+  const ZV31Glyph(this.data, {this.filled = false});
+
+  static const _ring = 'M12 3C16.97 3 21 7.03 21 12C21 16.97 16.97 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3Z';
+
+  final bool filled;
 
   final String data;
 
@@ -93,8 +104,10 @@ class _GlyphPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 24, size.height / 24);
+    final path = glyph.path;
+    if (glyph.filled) canvas.drawPath(path, Paint()..color = color);
     canvas.drawPath(
-      glyph.path,
+      path,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke

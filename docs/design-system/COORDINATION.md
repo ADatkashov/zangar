@@ -35,8 +35,9 @@ Theme(
 - Do not hard-code colours, styles or radii; ask here for a missing shared widget.
 - Record each ported screen's V3.1 node in `registry/readiness.json`; compare with the frame as AGENTS.md requires.
 - Built: `ZV31NavBar` (Client tabs), `ZV31AppBar.root` / `.back`, `ZV31IconButton`, `ZV31ListRow`, `ZV31ListGroup`,
-  `ZV31Icon` (line icons). Not yet: StatusTag, order and service cards, price bar, Search, Segmented, Avatar, the Home
-  app bar (the logo is not approved), the Work tab bar.
+  `ZV31Icon` (line icons), `ZV31StatusTag`, `ZV31Search`, `ZV31Segmented`, `ZV31Avatar`, `ZV31ServiceCard`,
+  `ZV31OrderCard`, `ZV31PriceBar`. Not yet: the Home app bar (the logo is not approved), the Work tab bar.
+- Without a photo `ZV31ServiceCard` shows a plain tile, without a rating no stars: apps pass only real data.
 - Deviations: icons are drawn from the Figma SVG path data (no SVG dependency); the tab bar shadow is the client ink
   at 7 % in every mode.
 

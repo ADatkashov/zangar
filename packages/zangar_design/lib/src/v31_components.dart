@@ -32,15 +32,7 @@ class ZV31NavBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: z.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(z.radiusMedia)),
-        // Figma V3/elevation/dock: #241738 at 7 %, offset (0, -6), blur 20, spread -6.
-        boxShadow: [
-          BoxShadow(
-            color: ZV31.clientLight.ink.withValues(alpha: 0.07),
-            offset: const Offset(0, -6),
-            blurRadius: 20,
-            spreadRadius: -6,
-          ),
-        ],
+        boxShadow: ZV31.dockShadow,
       ),
       child: Padding(
         padding: EdgeInsets.fromLTRB(8, 10, 8, math.max(20, MediaQuery.viewPaddingOf(context).bottom)),
