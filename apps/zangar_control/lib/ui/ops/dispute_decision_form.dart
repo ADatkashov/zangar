@@ -4,9 +4,10 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../disputes/dispute_cases_api.dart';
 import '../../disputes/models.dart';
 import '../amount_format.dart';
+import '../dispute_v31.dart';
+import '../localization/dispute_v31_loc.dart';
 import '../localization/loc.dart';
 import '../service_editor/service_key.dart';
-import '../strings.dart';
 import '../wired/failure.dart';
 import 'refund_dialog.dart';
 
@@ -32,8 +33,7 @@ class CaseDecisionForm extends StatefulWidget {
   State<CaseDecisionForm> createState() => _CaseDecisionFormState();
 }
 
-class _CaseDecisionFormState extends State<CaseDecisionForm>
-    with AutomaticKeepAliveClientMixin {
+class _CaseDecisionFormState extends State<CaseDecisionForm> with AutomaticKeepAliveClientMixin {
   /// The typed decision and its key survive scrolling the card away and back.
   @override
   bool get wantKeepAlive => true;
@@ -66,37 +66,49 @@ class _CaseDecisionFormState extends State<CaseDecisionForm>
     }
     final raw = _outcome == 'resolved' ? _refund.text.trim() : '';
     final refund = raw.isEmpty ? null : int.tryParse(raw);
-    if (raw.isNotEmpty &&
-        (refund == null || refund < 1 || refund > _refundable)) {
-      setState(
-        () => _error = '${l['op.refundBadAmount']} ${formatTenge(_refundable)}',
-      );
+    if (raw.isNotEmpty && (refund == null || refund < 1 || refund > _refundable)) {
+      setState(() => _error = '${l['op.refundBadAmount']} ${formatTenge(_refundable)}');
       return;
     }
     if (_key == null) {
+      final number = widget.detail.orderNumber;
+      final head = [
+        dv(context, _outcome == 'resolved' ? 'forClient' : 'reject'),
+        if (number.isNotEmpty) '${dv(context, 'order')} №$number',
+      ].join(' · ');
+      final money = _direct
+          ? [l['pay.dsp.final'], if (refund != null) '${l['pay.dsp.willRequest']}: ${formatTenge(refund)}'].join('\n')
+          : refund == null
+          ? '${dv(context, 'confirmFinal')} ${dv(context, 'noRefund')}'
+          : '${l['op.dsp.final']}\n${formatTenge(refund)}';
+      final back = dv(context, 'back');
       final ok = await showDialog<bool>(
         context: context,
-        builder: (c) => AlertDialog(
-          scrollable: true,
-          title: Text(l['op.dsp.confirmTitle']),
-          content: Text(
-            _direct
-                ? [l['pay.dsp.final'], if (refund != null) '${l['pay.dsp.willRequest']}: ${formatTenge(refund)}'].join('\n')
-                : refund == null
-                ? l['op.dsp.final']
-                : '${l['op.dsp.final']}\n${formatTenge(refund)}',
+        builder: (c) => Dialog(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l['op.dsp.confirmTitle'], style: Theme.of(c).textTheme.titleLarge),
+                  const SizedBox(height: 12),
+                  Text('$head.\n$money', style: Theme.of(c).textTheme.bodyMedium),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    key: const Key('decide-confirm'),
+                    style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+                    onPressed: () => Navigator.of(c).pop(true),
+                    child: Text(l['op.dsp.confirm']),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(onPressed: () => Navigator.of(c).pop(false), child: Text(back)),
+                ],
+              ),
+            ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(c).pop(false),
-              child: Text(l['close']),
-            ),
-            FilledButton(
-              key: const Key('decide-confirm'),
-              onPressed: () => Navigator.of(c).pop(true),
-              child: Text(l['op.dsp.confirm']),
-            ),
-          ],
         ),
       );
       if (ok != true || !mounted) return;
@@ -124,8 +136,7 @@ class _CaseDecisionFormState extends State<CaseDecisionForm>
         _busy = false;
         _error = rejected ? failureText(l, e) : l['op.dsp.unknown'];
       });
-      if (e is ControlApiException &&
-          (e.notFound || e.code == 'invalid_state')) {
+      if (e is ControlApiException && (e.notFound || e.code == 'invalid_state')) {
         widget.onStale();
       }
     }
@@ -134,68 +145,85 @@ class _CaseDecisionFormState extends State<CaseDecisionForm>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final s = Strings.of(context);
-    final l = Loc.of(context);
     final locked = _busy || _key != null;
+    final submit = FilledButton(
+      key: const Key('decide'),
+      style: FilledButton.styleFrom(minimumSize: const Size(200, 56)),
+      onPressed: _busy ? null : _submit,
+      child: Text(dv(context, 'submit')),
+    );
+    final refund = _outcome == 'resolved' && _refundable > 0
+        ? V31Field(
+            label: dv(context, 'refundLabel'),
+            child: TextField(
+              key: const Key('decide-refund'),
+              controller: _refund,
+              readOnly: locked,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(hintText: '${dv(context, 'upTo')} ${formatTenge(_refundable)}'),
+            ),
+          )
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Wrap(
-          spacing: ZSpace.sm,
-          runSpacing: ZSpace.sm,
+          spacing: 8,
+          runSpacing: 8,
           children: [
             for (final (value, key, label) in [
-              ('resolved', 'outcome-resolved', s['outcomeResolved']),
-              ('rejected', 'outcome-rejected', s['outcomeRejected']),
+              ('resolved', 'outcome-resolved', 'forClient'),
+              ('rejected', 'outcome-rejected', 'reject'),
             ])
-              ChoiceChip(
+              V31Choice(
                 key: Key(key),
-                label: Text(label),
+                label: dv(context, label),
                 selected: _outcome == value,
-                onSelected: locked
-                    ? null
-                    : (_) => setState(() => _outcome = value),
+                onSelected: locked ? null : (_) => setState(() => _outcome = value),
               ),
           ],
         ),
-        if (_outcome == 'resolved' && _refundable > 0) ...[
-          const SizedBox(height: ZSpace.md),
-          TextField(
-            key: const Key('decide-refund'),
-            controller: _refund,
+        const SizedBox(height: 12),
+        V31Field(
+          label: dv(context, 'explain'),
+          child: TextField(
+            key: const Key('resolution'),
+            controller: _resolution,
             readOnly: locked,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: l[_direct ? 'pay.dsp.refundOpt' : 'op.dsp.refundOpt'],
-              helperText: '≤ ${formatTenge(_refundable)}',
-            ),
+            maxLength: 1000,
+            minLines: 1,
+            maxLines: 4,
+            decoration: InputDecoration(hintText: dv(context, 'explainHint'), counterText: ''),
           ),
-        ],
-        const SizedBox(height: ZSpace.md),
-        TextField(
-          key: const Key('resolution'),
-          controller: _resolution,
-          readOnly: locked,
-          maxLength: 1000,
-          maxLines: 4,
-          decoration: InputDecoration(labelText: s['resolutionLabel']),
         ),
+        const SizedBox(height: 12),
         if (_error != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: ZSpace.sm),
+            padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               _error!,
               key: const Key('decide-error'),
-              style: TextStyle(
-                color: ZangarColors.of(context).danger,
-                fontWeight: FontWeight.w600,
-              ),
+              style: ZV31Text.bodyStrong.copyWith(color: ZV31.of(context).dangerFg),
             ),
           ),
-        FilledButton(
-          key: const Key('decide'),
-          onPressed: _busy ? null : _submit,
-          child: Text(s['dspDecide']),
+        LayoutBuilder(
+          builder: (context, c) =>
+              refund != null && c.maxWidth >= 400 && MediaQuery.textScalerOf(context).scale(16) <= 20
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(child: refund),
+                    const SizedBox(width: 12),
+                    submit,
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (refund != null) ...[refund, const SizedBox(height: 12)],
+                    submit,
+                  ],
+                ),
         ),
       ],
     );

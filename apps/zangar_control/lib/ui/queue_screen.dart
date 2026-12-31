@@ -153,6 +153,8 @@ class _QueueScreenState extends State<QueueScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Under the shell's top bar the server-backed queue needs no heading of its own (Figma 127:245697).
+          if (_cases == null || !ShellTitle.above(context))
           Padding(
             padding: const EdgeInsets.fromLTRB(
               ZSpace.md,
@@ -209,7 +211,7 @@ class _QueueScreenState extends State<QueueScreen> {
           ),
           Expanded(
             child: _cases != null
-                ? DisputeCasesView(key: ValueKey(_reload), api: _cases, onOpen: _push)
+                ? DisputeCasesView(key: ValueKey(_reload), api: _cases, disputes: widget.api, onOpen: _push)
                 : _body(s),
           ),
         ],
