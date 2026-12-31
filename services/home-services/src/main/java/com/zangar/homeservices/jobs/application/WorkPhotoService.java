@@ -28,14 +28,15 @@ public class WorkPhotoService {
     private final SealedUploads uploads;
     private final TransactionTemplate tx;
 
-    WorkPhotoService(BookingRecords bookings, SpecialistAccess specialists, BookingAccess access, WorkPhotoRepository repo, PhotoStorage storage, SealedUploads uploads, PlatformTransactionManager transactions) {
-        this.tx = new TransactionTemplate(transactions);
+    WorkPhotoService(BookingRecords bookings, SpecialistAccess specialists, BookingAccess access, WorkPhotoRepository repo, PhotoStorage storage, SealedUploads uploads,
+                     PlatformTransactionManager transactions) {
         this.uploads = uploads;
         this.bookings = bookings;
         this.specialists = specialists;
         this.access = access;
         this.repo = repo;
         this.storage = storage;
+        this.tx = new TransactionTemplate(transactions);
     }
 
     static final int MAX_PHOTOS_PER_JOB = 20;
@@ -61,10 +62,13 @@ public class WorkPhotoService {
         return new PhotoUpload(repo.photo(pid), target.url(), target.expiresAt().toString());
     }
 
-    /** Marks the photo uploaded only after the storage confirms the object exists with the announced size. */
+    /**
+     * Marks the photo uploaded only after the storage confirms the object exists with the announced size. The image is
+     * copied before the transaction, so no pooled connection waits on storage.
+     */
     public PhotoView confirmPhoto(String subject, UUID id, UUID photoId) {
         UUID sp = specialists.specialist(subject);
-        ProJobView job = bookings.proJob(sp, id).orElseThrow(BookingAccess::notFound);
+        bookings.proJob(sp, id).orElseThrow(BookingAccess::notFound);
         String[] meta = repo.photoKey(id, photoId, sp).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found"));
         if (repo.photoReservationExpired(photoId)) {
             throw new ApiException(HttpStatus.CONFLICT, "photo_expired", "The upload window has closed; request a new photo");
@@ -74,17 +78,15 @@ public class WorkPhotoService {
         if (key == null) {
             throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
         }
-        tx.executeWithoutResult(t -> {
-            if (repo.markUploaded(photoId, key)) {
-                String status = bookings.proJob(sp, id).map(ProJobView::status).orElse(job.status());
-                bookings.addEvent(id, "pro", subject, "photo_uploaded", status, status, null);
-            }
-        });
-        if (repo.photoKey(id, photoId, sp).isEmpty()) {
-            uploads.forget(key); // removed meanwhile
-            throw new ApiException(HttpStatus.NOT_FOUND, "photo_not_found", "Photo not found");
-        }
+        tx.executeWithoutResult(status -> record(subject, sp, id, photoId, key));
         return repo.photo(photoId);
+    }
+
+    private void record(String subject, UUID sp, UUID id, UUID photoId, String key) {
+        ProJobView job = bookings.proJob(sp, id).orElseThrow(BookingAccess::notFound); // re-checks that the job is still this specialist's
+        if (repo.markUploaded(photoId, key)) {
+            bookings.addEvent(id, "pro", subject, "photo_uploaded", job.status(), job.status(), null);
+        }
     }
 
     private PhotoViewUrl photoUrl(UUID id, UUID photoId) {

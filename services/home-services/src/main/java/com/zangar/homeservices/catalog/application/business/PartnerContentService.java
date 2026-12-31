@@ -21,15 +21,16 @@ import static com.zangar.homeservices.shared.Texts.blankToNull;
 public class PartnerContentService {
     private final OfferContentRepository repo;
     private final CatalogImages images;
-
-    private final PartnerAccess partners;
     private final TransactionTemplate tx;
 
-    PartnerContentService(OfferContentRepository repo, CatalogImages images, PartnerAccess partners, PlatformTransactionManager transactions) {
-        this.tx = new TransactionTemplate(transactions);
+    private final PartnerAccess partners;
+
+    PartnerContentService(OfferContentRepository repo, CatalogImages images, PartnerAccess partners,
+                          PlatformTransactionManager transactions) {
         this.partners = partners;
         this.repo = repo;
         this.images = images;
+        this.tx = new TransactionTemplate(transactions);
     }
 
     /** ADR 015: every content write, including the upload reservation, needs the same right as editing the offer. */
@@ -52,10 +53,14 @@ public class PartnerContentService {
         return images.prepare("catalog/services/" + id, spec);
     }
 
+    /** Every confirmation copies the image before the transaction and checks ownership again inside it. */
     public void confirmCover(String subject, UUID id, ImageSpec spec) {
         ownOffer(writerOf(subject), id);
-        String key = images.confirm("catalog/services/" + id, spec); // before the transaction: storage can be slow
-        tx.executeWithoutResult(t -> repo.setCover(id, key));
+        String key = images.confirm("catalog/services/" + id, spec);
+        tx.executeWithoutResult(status -> {
+            ownOffer(writerOf(subject), id);
+            repo.setCover(id, key);
+        });
     }
 
     public ImageUpload galleryUpload(String subject, UUID id, ImageSpec spec) {
@@ -77,7 +82,10 @@ public class PartnerContentService {
     public void confirmImage(String subject, UUID id, ImageSpec spec) {
         ownOffer(writerOf(subject), id);
         String key = images.confirm("catalog/services/" + id + "/gallery", spec);
-        tx.executeWithoutResult(t -> repo.addImage(id, key, spec.revision()));
+        tx.executeWithoutResult(status -> {
+            ownOffer(writerOf(subject), id);
+            repo.addImage(id, key, spec.revision());
+        });
     }
 
     @Transactional
@@ -130,6 +138,9 @@ public class PartnerContentService {
     public void confirmPhoto(String subject, UUID id, ImageSpec spec) {
         ownSpecialist(writerOf(subject), id);
         String key = images.confirm("catalog/specialists/" + id, spec);
-        tx.executeWithoutResult(t -> repo.setSpecialistPhoto(id, key));
+        tx.executeWithoutResult(status -> {
+            ownSpecialist(writerOf(subject), id);
+            repo.setSpecialistPhoto(id, key);
+        });
     }
 }

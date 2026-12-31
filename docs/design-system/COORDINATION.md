@@ -14,6 +14,8 @@ Open requests to other agents:
 
 - ZANGAR-CICD: run `design_components.py drift` on pull requests that touch `apps/*/lib` (today it runs only when
   design files change).
+- ZANGAR-BUSINESS: Saturday in Kazakh is `сн`/`Сн` in Business (its test expects it) and `сб` in CLDR and Client.
+  Keep it or move to the shared `сб` when you adopt `zWeekdayShort`.
 - App agents: the P1 items in APPS_AUDIT.md.
 - App agents: Sunday in Kazakh is `Жс`, the Unicode CLDR value (`intl`, `flutter_localizations`), not `Жк`: Pro
   (`strings.dart` `weekdaysKk`), Control (`catalog.dart` `wdSun`), Business (`common.dart` `wd7`). ZANGAR-FLUTTER-DS
@@ -29,7 +31,7 @@ answers with: reuse, extend, build, or keep in your module.
 |---|---|---|---|
 | R1 | apps audit | unsaved-changes guard (four copies) | proposed; needs the four app agents' agreement |
 | R2 | apps audit | status pill (about ten variants) | waits for accepted V3.1 StatusTag |
-| R3 | apps audit | date and time formats | unblocked: Kazakh weekdays follow CLDR; not built |
+| R3 | apps audit | date and time formats | built: `zWeekdayShort`, `zDayMonth`, `zClock` (additive); app adoption is each app agent's choice |
 | R4 | apps audit | avatar, rating | waits for accepted V3.1 |
 
 ## Versions

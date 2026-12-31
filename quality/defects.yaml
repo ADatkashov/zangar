@@ -356,10 +356,25 @@ defects:
   environment: dev
   commit: 54ca319
   steps: Run dev-app-login-capture.yml with verify_business on the Business APK and open Today summary from the home
-    section link (run 52917135935, both attempts).
+    section link (run 52917135935, both attempts; run 52924864452, attempt 2).
   expected: The Today summary opens and is captured
   actual: The emulator process disappears (ColorBuffer errors, device emulator-5554 not found). Same signature as the
     Impeller deaths in docs/ci-cd/ANDROID_RELIABILITY.md; not reproduced or ruled out on a real phone.
   test: ''
   owner: qa
+  status: TRIAGED
+- id: QA-0027
+  severity: P3
+  application: business
+  service: home-services
+  module: orders
+  environment: dev
+  commit: ca23b94
+  steps: Open a confirmed order and tap the call-customer button (run 52924864452, business-call-session.png).
+  expected: The dialog explains test mode in the user's language
+  actual: >-
+    It reads "Call customer: mock — Only the test mode works right now..."; the raw session mode "mock" is shown
+    (order_screen.dart and incoming_order_screen.dart).
+  test: ''
+  owner: business
   status: TRIAGED

@@ -28,12 +28,12 @@ public class ControlCatalogMediaService {
 
     ControlCatalogMediaService(ControlCatalogMediaRepository repo, CatalogImages images, ControlEventLog audit, ApplicationEventPublisher events,
                                SecurityEvents security, PlatformTransactionManager transactions) {
-        this.tx = new TransactionTemplate(transactions);
         this.security = security;
         this.events = events;
         this.repo = repo;
         this.images = images;
         this.audit = audit;
+        this.tx = new TransactionTemplate(transactions);
     }
 
     private void bannerExists(UUID id) {
@@ -53,9 +53,10 @@ public class ControlCatalogMediaService {
 
     public void confirmBanner(Jwt actor, UUID id, ImageSpec spec) {
         bannerExists(id);
-        String key = images.confirm("catalog/banners/" + id, spec);
-        tx.executeWithoutResult(t -> {
+        String key = images.confirm("catalog/banners/" + id, spec); // before the transaction: storage is slow
+        tx.executeWithoutResult(status -> {
             events.publishEvent(new StorefrontChanged());
+            bannerExists(id);
             repo.setBannerImage(id, key);
             audit.record(actor, "banner.image", id);
         });
@@ -69,8 +70,9 @@ public class ControlCatalogMediaService {
     public void confirmCategory(Jwt actor, UUID id, ImageSpec spec) {
         categoryExists(id);
         String key = images.confirm("catalog/categories/" + id, spec);
-        tx.executeWithoutResult(t -> {
+        tx.executeWithoutResult(status -> {
             events.publishEvent(new StorefrontChanged());
+            categoryExists(id);
             repo.setCategoryImage(id, key);
             audit.record(actor, "category.image", id);
         });

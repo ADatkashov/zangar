@@ -10,6 +10,7 @@ import com.zangar.homeservices.profile.infrastructure.AvatarRepository;
 import com.zangar.homeservices.profile.infrastructure.AvatarRepository.Avatar;
 import com.zangar.homeservices.web.ApiException;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,11 +33,11 @@ public class AvatarService {
 
     public AvatarService(AvatarRepository avatars, PhotoStorage storage, ProfileViews profiles, SealedUploads uploads,
                          PlatformTransactionManager transactions) {
-        this.tx = new TransactionTemplate(transactions);
         this.uploads = uploads;
         this.avatars = avatars;
         this.storage = storage;
         this.profiles = profiles;
+        this.tx = new TransactionTemplate(transactions);
     }
 
     @Transactional
@@ -50,34 +51,38 @@ public class AvatarService {
         return new AvatarUpload(id, target.url(), target.expiresAt().toString());
     }
 
-    /** Becomes the avatar only after storage holds an image of the announced size and type. Idempotent. */
+    /**
+     * Becomes the avatar only after storage holds an image of the announced size and type. Idempotent. The image is
+     * copied before the transaction, so no pooled connection waits on storage.
+     */
     public ProfileView confirm(String subject, UUID id) {
-        Avatar a = owned(subject, id);
+        Avatar a = row(subject, id).orElseThrow(AvatarService::photoNotFound);
         if (!"uploaded".equals(a.status())) {
-            String key = uploads.seal(a.storageKey(), a.contentType(), a.sizeBytes()); // no transaction: storage can be slow
+            String key = uploads.seal(a.storageKey(), a.contentType(), a.sizeBytes());
             if (key == null) {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
-            boolean kept = Boolean.TRUE.equals(tx.execute(t -> {
-                avatars.lock(subject);
-                var current = avatars.rows(subject, null).stream().filter(x -> x.id().equals(id)).findFirst().orElse(null);
-                if (current == null) return false;
-                if (!"uploaded".equals(current.status())) {
-                    remove(avatars.rows(subject, "uploaded"));
-                    avatars.markUploaded(id, key);
-                }
-                return true;
-            }));
-            if (!kept) {
-                uploads.forget(key); // a newer upload or a deletion removed this one meanwhile
+            if (!tx.execute(status -> adopt(subject, id, key))) {
+                deleteObject(a); // the reservation was replaced or deleted while the image was copied
                 throw photoNotFound();
             }
         }
         return profiles.of(subject);
     }
 
-    private Avatar owned(String subject, UUID id) {
-        return avatars.rows(subject, null).stream().filter(x -> x.id().equals(id)).findFirst().orElseThrow(AvatarService::photoNotFound);
+    private boolean adopt(String subject, UUID id, String key) {
+        avatars.lock(subject);
+        var current = row(subject, id);
+        if (current.isEmpty()) return false;
+        if (!"uploaded".equals(current.get().status())) {
+            remove(avatars.rows(subject, "uploaded"));
+            avatars.markUploaded(id, key);
+        }
+        return true;
+    }
+
+    private Optional<Avatar> row(String subject, UUID id) {
+        return avatars.rows(subject, null).stream().filter(x -> x.id().equals(id)).findFirst();
     }
 
     private static ApiException photoNotFound() {
@@ -93,13 +98,15 @@ public class AvatarService {
     private void remove(List<Avatar> replaced) {
         for (Avatar a : replaced) {
             avatars.delete(a.id());
-            AfterCommit.run(() -> {
-                try {
-                    storage.deletePhoto(a.storageKey());
-                } catch (RuntimeException e) {
-                    log.warn("could not remove replaced avatar object {}", a.id()); // the row is gone; a leftover object is never served
-                }
-            });
+            AfterCommit.run(() -> deleteObject(a));
+        }
+    }
+
+    private void deleteObject(Avatar a) {
+        try {
+            storage.deletePhoto(a.storageKey());
+        } catch (RuntimeException e) {
+            log.warn("could not remove replaced avatar object {}", a.id()); // the row is gone; a leftover object is never served
         }
     }
 }

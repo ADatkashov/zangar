@@ -13,9 +13,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Confirmation of a presigned upload. The object that is served afterwards is a copy without location and device metadata,
- * stored under a key no upload URL was ever issued for; the uploaded original is removed once the copy is stored.
+ * stored under a key no upload URL was ever issued for; the uploaded original is removed once the row points at the copy.
  * The copy's key is derived from the upload key, so a repeated or concurrent confirmation finds the same object.
- * Storage calls are slow at times: callers must not hold a database transaction, and so no pooled connection, around them.
  */
 @Component
 public class SealedUploads {
@@ -67,7 +66,7 @@ public class SealedUploads {
 
     private void acquireSlot() {
         try {
-            if (slots.tryAcquire(1, TimeUnit.SECONDS)) return;
+            if (slots.tryAcquire(1, TimeUnit.SECONDS)) return; // fail early rather than queue request threads behind a slow copy
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

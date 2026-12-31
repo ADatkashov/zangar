@@ -23,7 +23,8 @@ Control pushes now go only to active operators with `ORDERS_READ`; access grants
 `control_configuration_event`; the app no longer offers actions the role lacks, confirms session revocation and shows a
 failed permission load. Local: Control 551 Flutter tests, Home Services suite, green. Not verified on DEV. State, open
 defects and owner decisions: `docs/production/control/AGENT_STATE.md`. Menu sections follow the read permissions.
-Next action: the open defects listed in the agent state file.
+Merged as #1109 (`151c8c2`). Analytics now says when data is partial. Next action: the open defects listed in the agent
+state file.
 
 ## Beauty stream (ZANGAR-BEAUTY): DEV migrations up to Home V105 / registry V6 (2026-12-30)
 
@@ -48,8 +49,12 @@ still skipped, both walker faults: Today summary never passed because the home l
 waited for `Details`; the company edit menu tap is sometimes lost and the walker then tapped the header again. Both are
 fixed in the walker with unit tests, not yet verified on DEV (the workflow runs from main).
 Run 52917135935 after the merge of #1118 (two attempts): the walker now reaches Today summary and the CI emulator dies
-opening it (QA-0026), losing every later screen. The step now runs last. Next action: rerun `--verify-business` and
-confirm `company-edit`; check Today summary on a real Android phone.
+opening it (QA-0026), losing every later screen. The step now runs last (#1125).
+Run 52924864452 on Business APK 52914866107 (`ca23b94`): attempt 1 did not get the phone number into the sign-in field;
+attempt 2 signed in and captured 16 screens including `company-edit`, then the emulator died at Today summary again
+(QA-0026), so the run is red. `company-edit` shows empty name and phone: `GET /partner/profile` returns the stored
+partner columns, so the DEV fixture company most likely has no profile (not checked in the database). The call dialog
+shows the raw provider mode (QA-0027, Business). Next action: check Today summary on a real Android phone.
 
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
 
