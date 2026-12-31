@@ -24,19 +24,23 @@ class _TimeOffScreenState extends State<TimeOffScreen> {
   }
 
   Future<void> _add() async {
-    final added = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => TimeOffSheet(api: widget.api, specialistId: widget.specialist.id),
-    );
+    final added = await showSalonSheet<bool>(context,
+        builder: (_) => TimeOffSheet(
+            api: widget.api, specialistId: widget.specialist.id, specialistName: widget.specialist.name));
     if (added ?? false) _changed();
   }
 
-  String _range(BuildContext context, TimeOff off) {
+  /// "5–9 January" style: one day shows its hours, several days their dates.
+  (String, String) _text(BuildContext context, TimeOff off) {
     final material = MaterialLocalizations.of(context);
-    String at(DateTime d) => '${material.formatShortMonthDay(d)} ${clock(d)}';
-    return '${at(off.from)} – ${at(off.to)}';
+    final from = material.formatShortMonthDay(off.from);
+    if (DateUtils.isSameDay(off.from, off.to)) return (from, '${clock(off.from)}–${clock(off.to)}');
+    return ('$from ${clock(off.from)} – ${material.formatShortMonthDay(off.to)} ${clock(off.to)}', '');
+  }
+
+  Future<void> _delete(TimeOff off) async {
+    await beautyRun(context, () => widget.api.deleteTimeOff(widget.specialist.id, off.id));
+    _changed();
   }
 
   @override
@@ -45,37 +49,40 @@ class _TimeOffScreenState extends State<TimeOffScreen> {
     return BeautyPage(
       title: s['timeOff'],
       subtitle: widget.specialist.name,
-      bottom: FilledButton.icon(key: const Key('add-time-off'), onPressed: _add, icon: const Icon(Icons.add), label: Text(s['addTimeOff'])),
-      pills: BizPills(
-        labels: [s['future'], s['past']],
-        selected: _past ? 1 : 0,
-        onSelected: (i) => setState(() => _past = i == 1),
-      ),
       body: BeautyLoad<List<TimeOff>>(
         key: ValueKey(_revision),
         load: () => widget.api.timeOffs(widget.specialist.id),
         builder: (context, all, _) {
           final now = CityTime.now();
           final shown = all.where((o) => o.to.isBefore(now) == _past).toList()..sort((a, b) => a.from.compareTo(b.from));
-          if (shown.isEmpty) return BeautyList(children: [SizedBox(height: 300, child: ZEmptyState(title: s['noTimeOff']))]);
           return BeautyList(children: [
-            BizRows(children: [
-              for (final off in shown)
-                BizRow(
-                  icon: Icons.block,
-                  title: _range(context, off),
-                  subtitle: off.reason,
-                  trailing: IconButton(
-                    key: Key('delete-time-off-${off.id}'),
-                    tooltip: s['delete'],
-                    icon: const Icon(Icons.close),
-                    onPressed: () async {
-                      await beautyRun(context, () => widget.api.deleteTimeOff(widget.specialist.id, off.id));
-                      _changed();
-                    },
-                  ),
-                ),
-            ]),
+            ZV31Segmented<bool>(
+              segments: {false: s['future'], true: s['past']},
+              selected: _past,
+              onSelected: (v) => setState(() => _past = v),
+            ),
+            if (shown.isEmpty)
+              SizedBox(height: 160, child: ZEmptyState(title: s['noTimeOff']))
+            else
+              SalonDivided([
+                for (final off in shown)
+                  Row(children: [
+                    Expanded(
+                      child: ZV31ListRow(
+                        leading: const SalonIconTile(Icons.calendar_today_outlined),
+                        title: _text(context, off).$1,
+                        subtitle: [_text(context, off).$2, ?off.reason].where((t) => t.isNotEmpty).join(' · '),
+                        showChevron: false,
+                      ),
+                    ),
+                    TextButton(
+                      key: Key('delete-time-off-${off.id}'),
+                      onPressed: () => _delete(off),
+                      child: Text(s['delete']),
+                    ),
+                  ]),
+              ]),
+            OutlinedButton(key: const Key('add-time-off'), onPressed: _add, child: Text(s['addTimeOff'])),
           ]);
         },
       ),
