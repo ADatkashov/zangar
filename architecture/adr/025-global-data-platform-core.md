@@ -1,7 +1,7 @@
 # ADR-025. Global data: platform-core, the event channel and projections
 
 Status: accepted (owner, 2026-12-30: six decisions on the global database architecture). Implementation is staged; the
-foundation described here is off by default and deployed nowhere. Amends ADR-024 points 3 and 5 and its
+code is merged and off by default; platform-core is deployed nowhere (Home DEV carries its domain tables, V130). Amends ADR-024 points 3 and 5 and its
 2026-12-29 amendment; supersedes the open questions of `docs/database/GLOBAL_COPY.md`.
 
 ## Decisions accepted by the owner

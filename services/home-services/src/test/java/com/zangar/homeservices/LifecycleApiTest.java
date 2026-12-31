@@ -135,15 +135,17 @@ class LifecycleApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.status").value("assigned")).andExpect(jsonPath("$.specialistName").exists());
         mvc.perform(get("/api/v1/pro/jobs").with(BookingApiTest.as(t.pro(), "pro"))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].status").value("assigned"));
-        for (String a : List.of("accept", "depart", "arrive", "start", "complete")) pro(t.pro(), a, id, 200);
+        for (String a : List.of("accept", "depart", "arrive", "start")) pro(t.pro(), a, id, 200);
+        JobFlow.agreePrice(mvc, t.pro(), client, id);
+        pro(t.pro(), "complete", id, 200);
         assertThat(statusOf(client, id)).isEqualTo("completed");
 
         mvc.perform(get("/api/v1/booking-requests/" + id + "/events").with(BookingApiTest.as(client, "consumer")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(8))
-                .andExpect(jsonPath("$[0].action").value("create")).andExpect(jsonPath("$[7].status").value("completed"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(10))
+                .andExpect(jsonPath("$[0].action").value("create")).andExpect(jsonPath("$[9].status").value("completed"));
         mvc.perform(get("/api/v1/control/booking-requests/" + id + "/events").with(BookingApiTest.control()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[1].actorRole").value("business")).andExpect(jsonPath("$[7].actorRole").value("pro"))
-                .andExpect(jsonPath("$[7].fromStatus").value("in_progress"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$[1].actorRole").value("business")).andExpect(jsonPath("$[9].actorRole").value("pro"))
+                .andExpect(jsonPath("$[9].fromStatus").value("in_progress"));
         // the pro view never carries the consumer
         mvc.perform(get("/api/v1/pro/jobs").with(BookingApiTest.as(t.pro(), "pro"))).andExpect(jsonPath("$[0].consumer").doesNotExist())
                 .andExpect(jsonPath("$[0].consumerSubject").doesNotExist());
@@ -171,6 +173,7 @@ class LifecycleApiTest extends IntegrationBase {
         pro(t.pro(), "arrive", id, 200);
         pro(t.pro(), "start", id, 200);
         biz(t.business(), "cancel", id, 409);                   // work started: no cancel
+        JobFlow.agreePrice(mvc, t.pro(), client, id);
         pro(t.pro(), "complete", id, 200);
         pro(t.pro(), "complete", id, 409);
         assertThat(statusOf(client, id)).isEqualTo("completed");

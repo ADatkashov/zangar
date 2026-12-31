@@ -1890,7 +1890,7 @@ paths:
         '400': {description: "validation (reason missing or longer than 240 characters)"}
         '403': {description: "not_a_partner | insufficient_role"}
         '404': {description: "booking_not_found (also for another tenant's request)"}
-        '409': {description: "invalid_state | estimate_pending"}
+        '409': {description: "invalid_state | estimate_pending | estimate_required (no fixed price and no approved estimate)"}
   /api/v1/partner/booking-requests/{id}/reschedule:
     post:
       operationId: partnerRescheduleBookingRequest
@@ -2041,7 +2041,7 @@ paths:
         '200': {description: "in_progress -> completed", content: {application/json: {schema: {$ref: '#/components/schemas/ProJob'}}}}
         '403': {description: "not_a_specialist"}
         '404': {description: "booking_not_found (also for another specialist's job)"}
-        '409': {description: "invalid_state | estimate_pending (the customer has not decided on a proposed price)"}
+        '409': {description: "invalid_state | estimate_pending (the customer has not decided on a proposed price) | estimate_required (no fixed price and no approved estimate)"}
   /api/v1/pro/jobs/{id}/call:
     post:
       operationId: proRequestCall

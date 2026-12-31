@@ -42,6 +42,16 @@ class DeployedBackendsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             scope.deployed_backends(BOTH_STATE, {"FLAGS_FREE": "true"})
 
+    def test_platform_core_is_added_only_on_request_and_needs_a_published_tag(self):
+        self.assertNotIn("platform-core", scope.deployed_backends(BOTH_STATE, {"CORE_FREE": "false"}))
+        with self.assertRaises(ValueError):
+            scope.deployed_backends(BOTH_STATE, {"CORE_FREE": "true"})
+        got = scope.deployed_backends(BOTH_STATE, {"CORE_FREE": "true", "CORE_TAG": TAG})
+        self.assertEqual("ghcr.io/adatkashov/zangar-platform-core", got["platform-core"]["image_url"])
+        plan = {"resource_changes": [change('module.render["platform-core"].render_web_service.this', "create")]}
+        self.assertEqual([], scope.violations(plan, {"CORE_FREE": "true"}))
+        self.assertEqual(1, len(scope.violations(plan, {})))
+
     def test_unknown_service_in_state_fails_closed(self):
         with self.assertRaises(ValueError):
             scope.deployed_backends(['module.render["other"].render_web_service.this'], {})

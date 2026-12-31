@@ -57,6 +57,9 @@ public class BusinessCompleteService {
         if (estimates.hasOpenEstimate(id)) {
             throw new ApiException(HttpStatus.CONFLICT, "estimate_pending", "The customer has not decided on the proposed price yet");
         }
+        if (estimates.awaitsEstimate(id)) {
+            throw new ApiException(HttpStatus.CONFLICT, "estimate_required", "The customer has to approve an estimate before the order is completed");
+        }
         if (!repo.transition(scope, id, FROM, "completed", BookingLifecycle.KEEP)) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Only an order in progress can be completed");
         }

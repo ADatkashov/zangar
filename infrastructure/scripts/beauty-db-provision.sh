@@ -4,6 +4,7 @@
 #   APP_ROLE    default beauty_app      DB_NAME default zangar_beauty
 # Also used by Feature Flags DB (platform_db), which sets:
 #   OPS_DIR          directory with that service's runtime-grants.sql and check-runtime-grants.sql (default: Beauty's)
+#   HISTORY_TABLE    Flyway history `grants` reads (default flyway_schema_history); Platform Core DB: the one in `core`
 #   MIN_MIGRATIONS   successful Flyway history rows `grants` requires (default 2)
 # Order (enforced by the workflow, and re-checked by `grants`): role -> Flyway as migrator -> grants -> rotate -> check-grants.
 #   role     create/repair the runtime role (NOLOGIN, no table privileges)
@@ -21,6 +22,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 ops=${OPS_DIR:-$here/../../services/beauty/src/main/resources/ops}
 min=${MIN_MIGRATIONS:-2}
 [[ "$min" =~ ^[1-9][0-9]?$ ]] || { echo "bad MIN_MIGRATIONS" >&2; exit 2; }
+history=${HISTORY_TABLE:-flyway_schema_history}
+[[ "$history" =~ ^([a-z][a-z0-9_]*\.)?[a-z][a-z0-9_]*$ ]] || { echo "bad HISTORY_TABLE" >&2; exit 2; }
 q() { psql "$ADMIN_URL" -X -q -v ON_ERROR_STOP=1 "$@"; }
 case $mode in
   require-active|require-inactive)
@@ -34,7 +37,7 @@ case $mode in
   check-grants) q -v runtime_role="$app" -f "$ops/check-runtime-grants.sql" ;;
   role) q -v app="$app" -v dbname="$db" -f "$here/beauty-bootstrap-role.sql" ;;
   grants)
-    n=$(q -At -c "SELECT count(*) FROM flyway_schema_history WHERE success" 2>/dev/null || echo 0)
+    n=$(q -At -c "SELECT count(*) FROM $history WHERE success" 2>/dev/null || echo 0)
     [ "${n:-0}" -ge "$min" ] || { echo "refusing grants: migrations have not run (successful history rows: ${n:-0})" >&2; exit 1; }
     q -1 -v runtime_role="$app" -f "$ops/runtime-grants.sql" ;;
   lockdown) q -c "ALTER ROLE \"$app\" NOLOGIN PASSWORD NULL" ;;
