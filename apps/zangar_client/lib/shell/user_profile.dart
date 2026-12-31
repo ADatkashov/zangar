@@ -42,6 +42,7 @@ class UserProfile extends ChangeNotifier {
 
   bool get loading => _loading;
   bool get loadFailed => _failed;
+  bool get loaded => _loaded;
 
   /// True once a load finished and the user has no name yet (the completion form should open itself).
   /// A remote-less profile (tests) never loads, so it never triggers the auto-open.

@@ -41,10 +41,8 @@ Screen and status matrix: `SCREEN_STATUS_MATRIX.md` (46 screens of the V1 refere
 | Masters tab in favourites; unread chat and payment state on order cards | data exists |
 | Home and Services clamp text to 120 % | accessibility; needs a layout pass |
 | "Add to calendar" is offered on iOS 15-16, where the plugin refuses | |
-| A failed profile load is not retried and the edit form stays empty | read from code |
-| A typed reply or attached photos in a dispute or appeal thread are lost on Back | read from code |
 | Editing an address, the map keeps showing the old place after the point is dropped | the saved address is correct |
-| Avatar upload shows no progress; an unsupported file type is reported as too big | read from code |
+| Avatar upload shows no progress and can be started twice | read from code |
 | Only the newest 50 notifications are reachable | the server offers `beforeId` |
 
 A screen for a new area needs an owner reference or an accepted V3.1 block.
@@ -76,10 +74,15 @@ A screen for a new area needs an owner reference or an accepted V3.1 block.
 - Draft photos of a new appeal were discarded on Back without a warning.
 - Payment history showed the raw server date.
 
+### Fixed in batch 4
+- A profile that failed to load is asked again by the edit screen, which fills its untouched fields.
+- Back from a dispute or appeal thread with a typed reply or attached photos asks before discarding.
+
 ## Tests
 Batch 1 with the problem photos (merged): 561 passed, 46 skipped, CI green on `4b7b589`.
 Batch 2: analyze clean, 564 passed, 46 skipped.
 Batch 3: analyze clean, 577 passed, 46 skipped.
+Batch 4: analyze clean, 578 passed, 46 skipped.
 Not checked: devices, emulator and iOS build locally (CI builds both), DEV backend.
 
 ## Pull requests

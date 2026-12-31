@@ -8,6 +8,7 @@ import '../checkout/scope.dart';
 import '../orders/order_sheets.dart' show LavenderPill;
 import '../orders/orders_widgets.dart';
 import '../ui/strings.dart';
+import '../ui/unsaved_guard.dart';
 import 'scope.dart';
 import 'thread_controller.dart';
 import 'threads_api.dart';
@@ -195,7 +196,9 @@ class _ThreadViewState extends State<ThreadView> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final ctl = _ctl!;
-    return RealtimeRefresh(topics: const {RealtimeTopics.chat}, bookingId: _bookingId, onRefresh: () => ctl.load(silent: true), child: Scaffold(
+    // A typed reply or attached photos are not thrown away by Back without asking.
+    bool dirty() => ctl.canPost && (_text.text.trim().isNotEmpty || ctl.photos.isNotEmpty);
+    return UnsavedChangesGuard(listenable: Listenable.merge([_text, ctl]), dirty: dirty, child: RealtimeRefresh(topics: const {RealtimeTopics.chat}, bookingId: _bookingId, onRefresh: () => ctl.load(silent: true), child: Scaffold(
       key: const Key('thread-screen'), backgroundColor: ZHomeColors.of(context).page,
       body: LayoutBuilder(
         builder: (context, box) {
@@ -418,7 +421,7 @@ class _ThreadViewState extends State<ThreadView> {
           );
         },
       ),
-    ));
+    )));
   }
 
   /// Composer while the server accepts messages (behind «Добавить сообщение» on ref 26), otherwise the frozen banner.
