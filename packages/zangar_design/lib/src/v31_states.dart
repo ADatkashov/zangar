@@ -7,6 +7,9 @@ import 'v31_theme.dart';
 
 // V3.1 screen states, dialog, bottom sheet and stage bar (design not accepted). Use them under `zangarV31Theme`.
 
+/// Buttons in states and dialogs are the 48 px size.
+const _buttonSize = Size(48, 48);
+
 enum _StateKind { empty, error, offline, noAccess }
 
 /// `V3/State/Empty|Error|Offline|NoAccess`: a centred explanation with at most one button. Empty offers the primary
@@ -80,10 +83,12 @@ class ZV31State extends StatelessWidget {
               child: _kind == _StateKind.empty
                   ? FilledButton(
                       onPressed: onAction,
+                      style: FilledButton.styleFrom(minimumSize: _buttonSize),
                       child: Text(action!, textAlign: TextAlign.center),
                     )
                   : OutlinedButton(
                       onPressed: onAction,
+                      style: OutlinedButton.styleFrom(minimumSize: _buttonSize),
                       child: Text(action!, textAlign: TextAlign.center),
                     ),
             ),
@@ -248,9 +253,11 @@ class ZV31Dialog extends StatelessWidget {
             const SizedBox.shrink(),
             FilledButton(
               onPressed: onAction,
-              style: destructive
-                  ? FilledButton.styleFrom(backgroundColor: z.dangerBg, foregroundColor: z.dangerFg)
-                  : null,
+              style: FilledButton.styleFrom(
+                minimumSize: _buttonSize,
+                backgroundColor: destructive ? z.dangerBg : null,
+                foregroundColor: destructive ? z.dangerFg : null,
+              ),
               child: Text(action, textAlign: TextAlign.center),
             ),
             TextButton(
