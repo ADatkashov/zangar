@@ -1,7 +1,7 @@
 global:
   scrape_interval: 30s
   evaluation_interval: 30s
-rule_files: [alerts.yml]
+rule_files: [alerts.yml, slo.yml, rules/*.yml]
 alerting:
   alertmanagers:
     - static_configs:
@@ -31,9 +31,16 @@ scrape_configs:
       credentials_file: /run/credentials/flags
     file_sd_configs:
       - files: [targets/flags-*.json]
-  - job_name: identity
+  - job_name: zangar-identity
     file_sd_configs:
       - files: [targets/identity-*.json]
+  - job_name: platform-core
+    scheme: https
+    metrics_path: /actuator/prometheus
+    authorization:
+      credentials_file: /run/credentials/core
+    file_sd_configs:
+      - files: [targets/core-*.json]
   - job_name: postgres
     file_sd_configs:
       - files: [targets/postgres-*.json]
@@ -44,3 +51,20 @@ scrape_configs:
       credentials_file: /run/credentials/bff
     file_sd_configs:
       - files: [targets/bff-*.json]
+  # Outside-in checks of public URLs (blackbox exporter). No target files, no probes: add targets/probe-*.json only for
+  # environments you are allowed to call. Probing a free Render instance keeps it awake and uses its free hours.
+  - job_name: synthetic
+    scrape_interval: 1m
+    scrape_timeout: 35s
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    file_sd_configs:
+      - files: [targets/probe-*.json]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115

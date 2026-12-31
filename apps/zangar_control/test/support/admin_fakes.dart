@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/admin/access.dart';
+import 'package:zangar_control/admin/access_scope.dart';
 import 'package:zangar_control/admin/admin_api.dart';
 import 'package:zangar_control/clients/client_directory_api.dart';
 import 'package:zangar_control/disputes/models.dart';
@@ -13,7 +14,12 @@ import '../onboarding_test.dart' show FakePartners;
 import '../support_test.dart' show FakeSupport;
 import '../ui_test.dart' show FakeApi;
 
+/// A super admin: the administration rights plus the section rights that role always carries (ADR-016).
 const allAdminPerms = {
+  'ORDERS_READ',
+  'CATALOG_WRITE',
+  'PARTNERS_MANAGE',
+  'DISPUTES_RESOLVE',
   'ADMINS_MANAGE',
   'AUDIT_READ',
   'CLIENTS_READ',
@@ -251,8 +257,7 @@ Future<void> setView(WidgetTester t, Size size, {String locale = 'ru', Brightnes
 Future<void> pumpShell(WidgetTester t, ControlAccess? access, {Size size = const Size(1400, 900), String locale = 'ru', Brightness brightness = Brightness.light, bool load = true}) async {
   await setView(t, size, locale: locale, brightness: brightness);
   final settings = AppSettings();
-  await t.pumpWidget(
-    MaterialApp(
+  final Widget app = MaterialApp(
       theme: zangarLightTheme(),
       darkTheme: zangarDarkTheme(),
       themeMode: brightness == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
@@ -270,8 +275,9 @@ Future<void> pumpShell(WidgetTester t, ControlAccess? access, {Size size = const
           onSignOut: () {},
         ),
       ),
-    ),
-  );
+    );
+  // As ControlApp does: screens below the shell read the permissions from the scope.
+  await t.pumpWidget(access == null ? app : AccessScope(access: access, child: app));
   if (load) await access?.load();
   await t.pumpAndSettle();
 }

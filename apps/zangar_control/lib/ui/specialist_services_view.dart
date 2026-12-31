@@ -1,3 +1,5 @@
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -96,6 +98,7 @@ class _SpecialistServicesViewState extends State<SpecialistServicesView> {
           const SizedBox(height: ZSpace.sm),
           Wrap(
             children: [
+              if (AccessScope.can(context, Perm.catalogWrite))
               OutlinedButton(
                 key: Key('sps-toggle-${s.offerId}-${s.specialistId}'),
                 style: inlineButton,

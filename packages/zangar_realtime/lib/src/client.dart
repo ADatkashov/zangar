@@ -74,6 +74,7 @@ class RealtimeClient {
     this.pollInterval = const Duration(seconds: 20),
     this.connectTimeout = const Duration(seconds: 15),
     this.renewBefore = const Duration(seconds: 45),
+    this.replayTimeout = const Duration(seconds: 30),
     DateTime Function()? now,
   }) : _socketFactory = socket ?? StompRealtimeSocket.new,
        _backoff = backoff ?? RealtimeBackoff(),
@@ -83,6 +84,8 @@ class RealtimeClient {
   final Duration pollInterval;
   final Duration connectTimeout;
   final Duration renewBefore;
+  /// A replay that never answers must not keep the screens stale: the socket already counts as connected, so polling is off.
+  final Duration replayTimeout;
   final RealtimeSocket Function() _socketFactory;
   final RealtimeBackoff _backoff;
   final DateTime Function() _now;
@@ -282,7 +285,7 @@ class RealtimeClient {
       try {
         final url = cursor == null ? config.replayUrl : config.replayUrl.replace(queryParameters: {'cursor': cursor});
         final elapsed = Stopwatch()..start();
-        final response = await asRealtimeRefresh(() => get(url));
+        final response = await asRealtimeRefresh(() => get(url)).timeout(replayTimeout);
         if (generation != _generation) return;
         if (response.statusCode == 200) {
           final page = jsonDecode(response.body) as Map<String, dynamic>;

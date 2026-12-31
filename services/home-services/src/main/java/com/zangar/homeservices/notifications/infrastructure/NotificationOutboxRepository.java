@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 public class NotificationOutboxRepository {
     public record Claim(UUID id, int attempt) {}
     public record Recipient(UUID id, String token, String locale, String app, String action,
-                             String event, String booking, String target, String orderNumber, String service,
+                             String subject, String event, String booking, String target, String orderNumber, String service,
                              java.time.OffsetDateTime slot, String status, boolean hideDetails,
                              boolean orders, boolean reminders, boolean support) {}
 
@@ -101,7 +101,7 @@ public class NotificationOutboxRepository {
     /** Empty when the event must no longer be sent. */
     public Optional<Recipient> recipient(UUID claimId) {
         return db.sql("""
-            SELECT d.id,d.token,d.locale,d.app,o.action,o.event_key,o.booking_id,o.target_id,
+            SELECT d.id,d.token,d.locale,d.app,o.action,d.subject,o.event_key,o.booking_id,o.target_id,
                    b.order_number,
                    CASE d.locale WHEN 'kk' THEN coalesce(so.title_kk,so.title) WHEN 'en' THEN coalesce(so.title_en,so.title) ELSE so.title END,
                    b.slot_start,b.status,coalesce(p.hide_details,false),
@@ -135,8 +135,8 @@ public class NotificationOutboxRepository {
                    AND o.event_key='work:'||b.id||':'||extract(epoch from b.slot_start)))
             """).param("id",claimId).query((r,i) -> new Recipient(r.getObject(1,UUID.class),r.getString(2),
                     r.getString(3),r.getString(4),r.getString(5),r.getString(6),r.getString(7),r.getString(8),
-                    r.getString(9),r.getString(10),r.getObject(11,java.time.OffsetDateTime.class),r.getString(12),
-                    r.getBoolean(13),r.getBoolean(14),r.getBoolean(15),r.getBoolean(16)))
+                    r.getString(9),r.getString(10),r.getString(11),r.getObject(12,java.time.OffsetDateTime.class),
+                    r.getString(13),r.getBoolean(14),r.getBoolean(15),r.getBoolean(16),r.getBoolean(17)))
                 .optional();
     }
 
