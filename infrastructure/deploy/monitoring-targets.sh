@@ -2,8 +2,8 @@
 # Writes Prometheus file_sd targets for the hosts of this environment's instance groups (run by a timer on the
 # monitoring host). A file is replaced only when the group was read completely, so an API error keeps the old targets.
 # Usage: monitoring-targets.sh <targets-dir>
-# Env: ZANGAR_GROUPS="apps=<instance-group-id> identity=<id>"; ZANGAR_SERVICE_TARGETS=1 adds the service metrics
-# targets (TLS ports of tls-proxy.sh). Off until prometheus.yml trusts the CA and can obtain a token.
+# Env: ZANGAR_GROUPS="apps=<instance-group-id> identity=<id>". The service metrics targets (TLS ports of tls-proxy.sh)
+# are added when monitoring-up.sh wrote prometheus.cloud.yml (CA and token), or with ZANGAR_SERVICE_TARGETS=1.
 set -euo pipefail
 die() { echo "monitoring-targets: $*" >&2; exit 1; }
 
@@ -25,6 +25,8 @@ write() { # job port labels-json addresses
 }
 
 failed=0
+service_targets=${ZANGAR_SERVICE_TARGETS:-}
+[[ ! -f $out/../prometheus.cloud.yml ]] || service_targets=1
 for pair in $ZANGAR_GROUPS; do
   group=${pair%%=*} id=${pair#*=}
   [[ $group =~ ^(apps|identity)$ && $id =~ ^[a-z0-9]+$ ]] || die "invalid group: $pair"
@@ -47,7 +49,7 @@ for pair in $ZANGAR_GROUPS; do
     continue
   fi
   write "node-$group" 9100 "{\"group\": \"$group\"}" "$addresses"
-  if [[ $group == apps && ${ZANGAR_SERVICE_TARGETS:-} == 1 ]]; then
+  if [[ $group == apps && $service_targets == 1 ]]; then
     for service in home:9081 beauty:9082 flags:9083 core:9084; do # ports: services.conf + 1000
       write "${service%:*}" "${service#*:}" '{}' "$addresses"
     done

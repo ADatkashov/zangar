@@ -8,7 +8,6 @@ environment=${1:?environment}
 
 mkdir -p "$stack/targets" "$stack/credentials"
 "$here/fetch-secrets.sh" monitoring "$(cat "$env_dir/monitoring-secret-id")"
-systemctl start zangar-monitoring-targets.service || echo "monitoring-up: targets are incomplete" >&2
 # The OAuth client secret Prometheus will use for metrics tokens (ZANGAR-SECURITY: a 0400 file of its own user).
 quote="'"
 secret=$(sed -n "s/^METRICS_CLIENT_SECRET=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
@@ -21,6 +20,21 @@ fi
 # The CA that signed the hosts' certificates, for Prometheus to verify them.
 ca=$(sed -n "s/^TLS_CA_B64=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
 [[ -z $ca ]] || base64 -d <<<"$ca" | install -m 0444 /dev/stdin "$stack/credentials/app-ca.crt"
+
+# Service metrics: only with the client secret, the CA and the token URL; otherwise the services are not scraped.
+token_url=$(sed -n "s/^METRICS_TOKEN_URL=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
+prometheus_config=prometheus.yml
+if [[ -n $secret && -n $ca && -n $token_url ]] &&
+  bash "$stack/cloud-config.sh" "$token_url" >"$stack/prometheus.cloud.yml.tmp"; then
+  chmod 0644 "$stack/prometheus.cloud.yml.tmp"
+  mv "$stack/prometheus.cloud.yml.tmp" "$stack/prometheus.cloud.yml"
+  prometheus_config=prometheus.cloud.yml
+else
+  rm -f "$stack"/prometheus.cloud.yml* "$stack"/targets/{home,beauty,flags,core}-cloud.json
+  echo "monitoring-up: METRICS_CLIENT_SECRET, TLS_CA_B64 and METRICS_TOKEN_URL are needed to scrape the services" >&2
+fi
+# After the config: the targets script adds the services only when they can be scraped.
+systemctl start zangar-monitoring-targets.service || echo "monitoring-up: targets are incomplete" >&2
 
 # Telegram alerts (ZANGAR-SRE's receiver): only with both values and its config; otherwise alerts stay in Alertmanager.
 # The shell value wins over monitoring.env, so a half-filled secret cannot select the Telegram config.
@@ -65,5 +79,5 @@ fi
 
 # Compose reads the secret file itself: its quoting is not shell quoting. --force-recreate: the configs are bind
 # mounted files, and a container keeps the old file after a release replaced it.
-ALERTMANAGER_CONFIG=$alertmanager_config ENVIRONMENT=$environment docker compose --env-file "$env_dir/monitoring.env" --project-directory "$stack" \
+PROMETHEUS_CONFIG=$prometheus_config ALERTMANAGER_CONFIG=$alertmanager_config ENVIRONMENT=$environment docker compose --env-file "$env_dir/monitoring.env" --project-directory "$stack" \
   "${compose_files[@]}" up -d --force-recreate
