@@ -1,5 +1,10 @@
 # Next task
 
+## AI Tower (ZANGAR-ORCHESTRATOR): first working increment (2026-12-30, branch `claude/lucid-knuth-r70c5x`)
+
+Local agent management platform `services/ai-tower` with a Claude Code runner (ADR-026); piloted with real headless runs.
+Not deployed, existing agent chats untouched, not complete. State and next step: `docs/ai-tower/AGENT_STATE.md`.
+
 ## Beauty stream (ZANGAR-BEAUTY): DEV migrations up to Home V105 / registry V6 (2026-12-30)
 
 Agent state: `docs/beauty/AGENT_STATE_ZANGAR-BEAUTY.md`.

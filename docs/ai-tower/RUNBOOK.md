@@ -28,3 +28,10 @@ Do not connect an identifier whose cloud chat is working on the same task: that 
 - Stop everything: Emergency Stop in the dashboard.
 - Worktrees live in `~/.zangar-ai-tower/worktrees`; remove with `git worktree remove`.
 - Backup: `pg_dump zangar_ai_tower`.
+
+## Database roles
+
+The same order as every ZANGAR database, validated by the Migrations workflow: bootstrap the runtime role
+(`infrastructure/scripts/beauty-bootstrap-role.sql` with `app=ai_tower_app`), migrate as `ai_tower_migrator`, then
+apply `services/ai-tower/src/main/resources/ops/runtime-grants.sql` and check it with `check-runtime-grants.sql`.
+Run the service as `ai_tower_app`: it cannot change or delete the audit log.

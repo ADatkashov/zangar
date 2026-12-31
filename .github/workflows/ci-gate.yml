@@ -9,6 +9,7 @@ on:
     # Every workflow with a pull_request trigger (tests/test_required_ci_workflows.py enforces it).
     types: [completed]
     workflows:
+      - 'AI Tower'
       - 'App lock package'
       - 'API Contract'
       - 'Architecture Gate'
