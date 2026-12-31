@@ -163,7 +163,9 @@ void main() {
       ),
     ));
     await t.pumpAndSettle();
-    final scroll = find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first;
+    await t.tap(find.byKey(const Key('open-app-settings')));
+    await t.pumpAndSettle();
+    final scroll = find.descendant(of: find.byKey(const Key('app-settings')), matching: find.byType(Scrollable)).first;
     await t.scrollUntilVisible(find.byKey(const Key('navigator-preference')), 100, scrollable: scroll);
     expect(find.byKey(const Key('map-show')), findsNothing);
     expect(find.text('Always ask'), findsOneWidget);
