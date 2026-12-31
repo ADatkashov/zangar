@@ -89,7 +89,12 @@ function approvalRow(approval) {
   const row = el('li', `${approval.operation} · задача ${approval.taskId} · ${approval.status} `);
   if (approval.status === 'PENDING') {
     row.append(
-      button('Согласовать на 24 ч', () => api('POST', '/approvals/' + approval.id, { approve: true })),
+      button('Согласовать на 24 ч', async () => {
+        const { task } = await api('GET', '/tasks/' + approval.taskId);
+        if (confirm([approval.operation, task.assigneeId, task.title, task.description].join('\n'))) {
+          await api('POST', '/approvals/' + approval.id, { approve: true });
+        }
+      }),
       button('Отклонить', () => api('POST', '/approvals/' + approval.id, { approve: false })));
   }
   return row;

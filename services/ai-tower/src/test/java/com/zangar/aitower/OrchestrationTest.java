@@ -209,6 +209,8 @@ class OrchestrationTest extends IntegrationBase {
         assertEquals(paid, a.get("task").get("id").asString());
         ack(a);
         finish(a, false, List.of());
+        assertEquals(400, asRunner("/agents/ZANGAR-QA/messages", Map.of("recipient", "ZANGAR-DB", "type", "HANDOFF",
+                "subject", "s", "body", "b")).status(), "a bad request is not reported as unauthorized");
         assertEquals("BLOCKED", status(paid), "risky work is never retried automatically");
         assertEquals(200, owner("POST", "/tasks/" + paid + "/assign", Map.of("agentId", "ZANGAR-QA")).status());
         var renewed = owner("GET", "/approvals", null).body().get(0);
@@ -239,6 +241,14 @@ class OrchestrationTest extends IntegrationBase {
         task("Other", "ZANGAR-DB");
         assertEquals(null, claim());
         owner("POST", "/emergency-stop", Map.of("on", false));
+        assertEquals(200, owner("POST", "/tasks/" + id + "/cancel", null).status());
+        // Even a runtime that reports a plain failure does not bring a stopped task back.
+        finish(a, false, List.of());
+        assertEquals("BLOCKED", status(id));
+        assertEquals(200, owner("POST", "/tasks/" + id + "/assign", Map.of("agentId", "ZANGAR-QA")).status());
+        a = claim();
+        ack(a);
+        run = "/runs/" + a.get("runId").asString();
         assertEquals(200, owner("POST", "/tasks/" + id + "/cancel", null).status());
         asRunner(run + "/finish", Map.of("leaseToken", lease(a), "outcome", Map.of("succeeded", false, "cancelled", true)));
         assertEquals("BLOCKED", status(id));
@@ -282,8 +292,9 @@ class OrchestrationTest extends IntegrationBase {
         var database = asRunner("/agents/ZANGAR-QA/decisions", Map.of("category", "DATABASE", "question", "Index?",
                 "context", "c", "options", List.of())).body();
         assertEquals("ZANGAR-DB", database.get("responsible").asString());
-        assertEquals(200, asRunner("/agents/ZANGAR-DB/decisions/" + database.get("id").asString() + "/answer",
-                Map.of("answer", "yes")).status());
+        String path = "/api/v1/runner/agents/ZANGAR-DB/decisions/" + database.get("id").asString() + "/answer";
+        assertEquals(403, call(runner, "POST", path, Map.of("answer", "yes")).status(), "asked by the same runtime");
+        assertEquals(200, call(issue("runner-b", "ZANGAR-DB"), "POST", path, Map.of("answer", "yes")).status());
     }
 
     @Test void aPlanBecomesBoundedSubtasksThatDoNotStartByThemselves() throws Exception {

@@ -13,14 +13,15 @@ import uuid
 
 # Hard cap of this runner whatever the server asks for: no shell, no writes, no network.
 ALLOWED_TOOLS = ('Read', 'Grep', 'Glob')
-# Never handed to the agent process.
-BLOCKED_ENV_PREFIXES = ('AI_TOWER_', 'GH_', 'GITHUB_', 'AWS_', 'RENDER_', 'NEON_', 'ANTHROPIC_API_KEY', 'DB_',
-                        'MIGRATION_', 'CLAUDECODE', 'CLAUDE_CODE_REMOTE_SESSION_ID', 'CLAUDE_CODE_SESSION_ID',
-                        'CLAUDE_CODE_MESSAGING')
+# Only these reach the agent process: what the CLI needs to start, reach the network and use the existing login. Anything
+# else (tokens, cloud credentials, variables that switch to a metered provider) stays with the runner.
+PASSED_ENV = ('PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'TERM', 'TMPDIR', 'XDG_CONFIG_HOME', 'CLAUDE_CONFIG_DIR',
+              'CLAUDE_CODE_OAUTH_TOKEN', 'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy',
+              'SSL_CERT_FILE', 'SSL_CERT_DIR', 'NODE_EXTRA_CA_CERTS')
 
 
 def child_env(environ):
-    return {k: v for k, v in environ.items() if not k.startswith(BLOCKED_ENV_PREFIXES)}
+    return {k: v for k, v in environ.items() if k in PASSED_ENV or k.startswith('LC_')}
 
 
 def detect(binary='claude', run=subprocess.run):
@@ -33,7 +34,8 @@ def detect(binary='claude', run=subprocess.run):
 def command(binary, tools, session_id, resume, max_turns, model):
     granted = [t for t in tools if t in ALLOWED_TOOLS]
     args = [binary, '-p', '--output-format', 'stream-json', '--verbose', '--tools', ','.join(granted),
-            '--allowedTools', ','.join(granted), '--permission-mode', 'dontAsk', '--strict-mcp-config',
+            # No --allowedTools: it would pre-approve reading any path, not only the worktree.
+            '--permission-mode', 'dontAsk', '--strict-mcp-config',
             '--setting-sources', '', '--max-turns', str(max_turns)]
     args += ['--resume', resume] if resume else ['--session-id', session_id]
     if model:

@@ -112,7 +112,7 @@ public class TaskRepository {
                     AND (t.not_before IS NULL OR t.not_before <= ?)
                     AND NOT EXISTS (SELECT 1 FROM task_dependency d JOIN task u ON u.id = d.depends_on_id
                                     WHERE d.task_id = t.id AND u.status NOT IN ('ACCEPTED', 'DONE'))
-                ORDER BY t.priority, t.seq LIMIT 20 FOR UPDATE SKIP LOCKED
+                ORDER BY t.priority, t.seq LIMIT 200 FOR UPDATE SKIP LOCKED
                 """).params(agentId, ts(now)).query((rs, i) -> task(rs)).list();
     }
 

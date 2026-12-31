@@ -79,7 +79,8 @@ public class SchedulerService {
     }
 
     private boolean admitted(Task task) {
-        String hash = GovernanceService.paramsHash(task.risk(), task.title(), task.description());
+        String hash = GovernanceService.paramsHash(task.risk(), task.title(), task.description(),
+                task.assigneeId());
         if (governance.admit(task.id(), task.risk(), hash)) {
             return true;
         }
@@ -139,7 +140,8 @@ public class SchedulerService {
                 outcome.costBasis() == null ? "UNKNOWN" : outcome.costBasis(), run.startedAt(), clock.instant());
         runs.finish(finished);
         Task task = tasks.lock(run.taskId()).orElseThrow();
-        switch (state) {
+        // A stop asked by the owner holds whatever the runtime reports.
+        switch (run.cancelRequested() ? "CANCELLED" : state) {
             case "SUCCEEDED" -> tasks.update(task.id(), TaskStatus.IN_REVIEW, null, clock.instant());
             case "CANCELLED" -> tasks.update(task.id(), TaskStatus.BLOCKED, "stopped; reassign to resume", clock.instant());
             default -> retryOrBlock(task, outcome.errorCode());

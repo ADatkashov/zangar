@@ -1,6 +1,7 @@
 package com.zangar.aitower.security;
 
 import com.zangar.aitower.config.TowerProperties;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,6 +38,8 @@ public class SecurityConfig {
             .addFilterBefore(new BearerFilter(ownerHash, runners), UsernamePasswordAuthenticationFilter.class)
             .headers(h -> h.contentSecurityPolicy(p -> p.policyDirectives("default-src 'self'; frame-ancestors 'none'")))
             .authorizeHttpRequests(a -> a
+                    // Without this an unhandled error would be reported as 401, which a runtime takes as a refusal.
+                    .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                     .requestMatchers("/", "/index.html", "/app.js", "/app.css", "/actuator/health", "/actuator/health/**").permitAll()
                     .requestMatchers("/api/v1/control/**").hasRole("OWNER")
                     .requestMatchers("/api/v1/runner/**").hasRole("RUNNER")

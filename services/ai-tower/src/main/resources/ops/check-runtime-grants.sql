@@ -28,7 +28,8 @@ BEGIN
     ELSIF NOT has_table_privilege(app, t.oid, 'SELECT') OR NOT has_table_privilege(app, t.oid, 'INSERT')
           OR has_table_privilege(app, t.oid, 'TRUNCATE,REFERENCES,TRIGGER')
           OR has_table_privilege(app, t.oid, 'UPDATE') = (t.relname = 'audit_log')
-          OR has_table_privilege(app, t.oid, 'DELETE') <> (t.relname = 'observation') THEN
+          OR has_table_privilege(app, t.oid, 'DELETE') <> (t.relname = 'observation')
+          OR (t.relname = 'audit_log' AND has_any_column_privilege(app, t.oid, 'UPDATE')) THEN
       RAISE EXCEPTION 'unexpected runtime privileges on %', t.relname;
     END IF;
   END LOOP;

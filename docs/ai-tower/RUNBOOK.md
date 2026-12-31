@@ -31,6 +31,8 @@ Do not connect an identifier whose cloud chat is working on the same task: that 
 
 ## Database roles
 
+The quick start above uses one database user and is for a throwaway local try. For real use separate the roles.
+
 The same order as every ZANGAR database, validated by the Migrations workflow: bootstrap the runtime role
 (`infrastructure/scripts/beauty-bootstrap-role.sql` with `app=ai_tower_app`), migrate as `ai_tower_migrator`, then
 apply `services/ai-tower/src/main/resources/ops/runtime-grants.sql` and check it with `check-runtime-grants.sql`.

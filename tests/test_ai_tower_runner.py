@@ -96,11 +96,13 @@ class AdapterTest(unittest.TestCase):
         args = claude_code.command('claude', ['Read', 'Bash', 'Write'], 'id', None, 5, None)
         self.assertEqual(args[args.index('--tools') + 1], 'Read')
         self.assertNotIn('bypassPermissions', args)
+        self.assertNotIn('--allowedTools', args, 'it would open every path to reading')
         self.assertEqual(args[args.index('--permission-mode') + 1], 'dontAsk')
 
     def test_secrets_are_not_inherited(self):
-        env = claude_code.child_env({'PATH': '/bin', 'AI_TOWER_RUNNER_TOKEN': 'x', 'GH_TOKEN': 'y', 'ANTHROPIC_API_KEY': 'z'})
-        self.assertEqual(env, {'PATH': '/bin'})
+        env = claude_code.child_env({'PATH': '/bin', 'AI_TOWER_RUNNER_TOKEN': 'x', 'GH_TOKEN': 'y', 'ANTHROPIC_API_KEY': 'z',
+                                     'CLAUDE_CODE_USE_BEDROCK': '1', 'PGPASSWORD': 'p', 'LC_ALL': 'C'})
+        self.assertEqual(env, {'PATH': '/bin', 'LC_ALL': 'C'})
 
     def test_cancel_kills_the_process(self):
         cancel = threading.Event()

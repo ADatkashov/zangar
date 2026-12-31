@@ -15,8 +15,11 @@
 
 ## Known gaps (not reviewed by ZANGAR-SECURITY yet)
 - The risk class is declared by whoever creates the task; it is not inferred from the text.
-- The agent process runs as the runner's OS user. Reads outside the worktree are refused by the CLI permission mode, not
-  by an OS sandbox.
+- The agent process runs as the runner's OS user. Reads outside the worktree are refused by the CLI permission mode
+  (checked with CLI 2.1.358 without `--allowedTools`), not by an OS sandbox, which is still needed as a real boundary.
+- The asker of a decision picks its category, so it can steer who answers. Only the owner should rely on answers about
+  money or production.
+- Sizes of descriptions, messages and reports are not bounded by the service.
 - One owner token, no per-person accounts, no TLS: local use only.
 - A runner token authenticates the runner, not the individual agent: one runner can act for all agents on its list.
 - No per-token or per-task money limit is enforced (there is no metered runtime to enforce it on).

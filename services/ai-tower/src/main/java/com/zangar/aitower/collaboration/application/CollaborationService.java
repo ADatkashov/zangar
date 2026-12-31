@@ -39,6 +39,9 @@ public class CollaborationService {
     @Transactional
     public Message send(Caller caller, String sender, NewMessage request) {
         requireActor(caller, sender);
+        if (request.idempotencyKey() == null || request.idempotencyKey().isBlank()) {
+            throw ApiException.badRequest("idempotency_key_required", "A message carries an idempotency key");
+        }
         if (!Caller.OWNER.equals(request.recipient())) {
             registry.require(request.recipient());
         }
@@ -98,6 +101,9 @@ public class CollaborationService {
         var decision = repository.decision(id).orElseThrow(() -> ApiException.notFound("Decision"));
         if (!caller.owner() && !decision.responsible().equals(by)) {
             throw ApiException.forbidden("not_responsible", "Only " + decision.responsible() + " or the owner may decide");
+        }
+        if (!caller.owner() && caller.mayActAs(decision.initiator())) {
+            throw ApiException.forbidden("not_independent", "The runtime that asked cannot answer");
         }
         if (repository.answer(id, answer, rationale, by, clock.instant()) == 0) {
             throw ApiException.conflict("already_decided", "A decision is not overwritten");

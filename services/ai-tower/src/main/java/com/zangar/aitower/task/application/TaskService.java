@@ -98,9 +98,6 @@ public class TaskService {
         if (request.dependsOn() != null) {
             request.dependsOn().forEach(d -> depend(task.id(), d));
         }
-        if (risk != Risk.NONE) {
-            governance.request(task.id(), risk, GovernanceService.paramsHash(risk, task.title(), task.description()));
-        }
         audit.record(initiator, "task.create", task.id(), task.type() + " risk=" + risk);
         if (request.assigneeId() != null) {
             assignLocked(task, request.assigneeId());
@@ -145,13 +142,13 @@ public class TaskService {
             throw ApiException.conflict("invalid_state", "A " + task.status() + " task cannot be assigned");
         }
         tasks.assign(task.id(), agentId, clock.instant());
-        requestApproval(task);
+        requestApproval(task, agentId);
         audit.record(Caller.OWNER, "task.assign", task.id(), agentId);
     }
 
-    private void requestApproval(Task task) {
+    private void requestApproval(Task task, String assigneeId) {
         governance.ensureRequested(task.id(), task.risk(),
-                GovernanceService.paramsHash(task.risk(), task.title(), task.description()), true);
+                GovernanceService.paramsHash(task.risk(), task.title(), task.description(), assigneeId), true);
     }
 
     @Transactional
@@ -177,7 +174,8 @@ public class TaskService {
     /** Asks the runtime to stop; the task changes only when the runtime reports or the lease ends. */
     @Transactional
     public void cancel(UUID taskId) {
-        // Run rows before the task row, the same order as finish and lease recovery.
+        // No claim can start a run meanwhile; then run rows before the task row, as in finish and lease recovery.
+        runs.lockScheduler();
         runs.requestCancel(taskId);
         Task task = locked(taskId);
         if (task.status().terminal()) {
@@ -207,6 +205,9 @@ public class TaskService {
         if (!caller.owner() && last != null && last.principalId().equals(caller.id())) {
             throw ApiException.forbidden("not_independent", "The runtime that did the work cannot review it");
         }
+        if (approve && task.risk() != Risk.NONE && !caller.owner()) {
+            throw ApiException.forbidden("owner_review_required", "Risk-classed work is accepted by the owner");
+        }
         if (approve && (last == null || last.evidence().isEmpty())) {
             throw ApiException.conflict("evidence_missing", "A report without evidence is not accepted");
         }
@@ -214,7 +215,7 @@ public class TaskService {
                 approve ? "APPROVED" : "REJECTED", text(note), clock.instant()));
         tasks.update(taskId, approve ? TaskStatus.ACCEPTED : TaskStatus.ASSIGNED, approve ? null : note, clock.instant());
         if (!approve) {
-            requestApproval(task);
+            requestApproval(task, task.assigneeId());
         }
         audit.record(reviewer, approve ? "task.accept" : "task.reject", taskId, "");
     }

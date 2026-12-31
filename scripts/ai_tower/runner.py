@@ -6,7 +6,9 @@ import argparse
 import hashlib
 import json
 import os
+import signal
 import subprocess
+import sys
 import threading
 from pathlib import Path
 
@@ -45,6 +47,8 @@ class Workspaces:
 
     def open(self, task_id):
         path = self.root / task_id
+        if path.exists() and Path(self.git(path, 'rev-parse', '--show-toplevel')).resolve() != path.resolve():
+            raise OSError(f'{path} is not a worktree of its own; refusing to clean it')
         if not path.exists():
             self.root.mkdir(parents=True, exist_ok=True)
             self.git(self.repo, 'worktree', 'add', '--detach', str(path), self.ref)
@@ -123,7 +127,7 @@ class Runner:
             evidence = [f'commit:{commit}', f'session:{result.session_id}', f'result-sha256:{digest}']
             evidence += [f'tool:{entry}' for entry in result.reads][:EVIDENCE_LIMIT - len(evidence)]
         self.tower.deliver('POST', run_path + '/finish', {'leaseToken': lease, 'outcome': {
-            'succeeded': result.succeeded, 'cancelled': result.cancelled, 'summary': result.summary[:SUMMARY_LIMIT],
+            'succeeded': result.succeeded, 'cancelled': result.cancelled, 'summary': result.summary.replace('\0', '')[:SUMMARY_LIMIT],
             'evidence': evidence, 'errorCode': result.error_code, 'costUsd': result.cost_usd,
             'costBasis': 'ESTIMATE_SUBSCRIPTION' if result.cost_usd is not None else 'UNKNOWN'}})
         return 'CANCELLED' if result.cancelled else 'SUCCEEDED' if result.succeeded else 'FAILED'
@@ -146,6 +150,8 @@ def main(argv=None):
     tower.call('POST', '/api/v1/runner/heartbeat', {'runtimes': json.dumps({'CLAUDE_CODE': version})})
     runner = Runner(tower, claude_code.ClaudeCode(max_turns=args.max_turns, timeout=args.timeout, model=args.model),
                     Workspaces(args.repo, args.workdir, args.ref))
+    # Stopping the runner unwinds through the adapter, which kills its agent process.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     idle = threading.Event()
     while True:
         try:

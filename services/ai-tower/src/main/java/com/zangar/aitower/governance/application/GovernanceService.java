@@ -30,9 +30,9 @@ public class GovernanceService {
         this.clock = clock;
     }
 
-    /** The approval is bound to the operation and the exact text of the request. */
-    public static String paramsHash(Risk risk, String title, String description) {
-        return Tokens.hash(risk.name() + '\n' + title + '\n' + description);
+    /** The approval is bound to the operation, the exact text of the request and who will carry it out. */
+    public static String paramsHash(Risk risk, String title, String description, String assigneeId) {
+        return Tokens.hash(risk.name() + '\n' + assigneeId + '\n' + title + '\n' + description);
     }
 
     public void request(UUID taskId, Risk risk, String paramsHash) {
