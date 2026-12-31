@@ -53,6 +53,39 @@ void main() {
     });
   }
 
+  testWidgets('the work tab bar marks the selected tab and fits 320 px at 200 % text', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final semantics = tester.ensureSemantics();
+    int? picked;
+    await tester.pumpWidget(
+      _app(
+        scale: 2,
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: ZV31NavBar.work(
+            items: const [
+              ZV31NavItem(ZV31Glyph.inbox, 'Сегодня'),
+              ZV31NavItem(ZV31Glyph.list, 'Заказы'),
+              ZV31NavItem(ZV31Glyph.calendar, 'График'),
+              ZV31NavItem(ZV31Glyph.team, 'Команда'),
+              ZV31NavItem(ZV31Glyph.store, 'Бизнес'),
+            ],
+            index: 0,
+            onSelected: (i) => picked = i,
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await tester.tap(find.text('График'));
+    expect(picked, 2);
+    semantics.dispose();
+  });
+
   testWidgets('the dialog answers true for the action and false for back', (tester) async {
     bool? answer;
     await tester.pumpWidget(
