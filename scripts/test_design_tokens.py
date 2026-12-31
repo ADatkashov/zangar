@@ -77,7 +77,9 @@ class FigmaTest(unittest.TestCase):
         doc = dt.load()
         rows = dt.figma_payload(doc)["rows"]
         names = [row[0] for row in rows]
-        self.assertEqual(sorted(names), sorted(dt.flatten(doc)))
+        synced = [n for n in dt.flatten(doc) if not n.startswith(dt.READ_FROM_FIGMA)]
+        self.assertEqual(sorted(names), sorted(synced))
+        self.assertLess(len(synced), len(dt.flatten(doc)))
         seen = set()
         for name, *values in rows:
             for value in values:
