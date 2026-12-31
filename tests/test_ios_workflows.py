@@ -40,7 +40,7 @@ class IosWorkflowSafetyTest(unittest.TestCase):
 
     def test_dev_has_fork_guard_and_is_never_triggered_by_pull_requests(self):
         workflow = load("ios-testflight-dev.yml")
-        self.assertEqual({"workflow_run", "workflow_dispatch"}, set(workflow["on"]))
+        self.assertEqual({"workflow_dispatch"}, set(workflow["on"]))  # automatic start off, owner decision 2026-12-31
         guard = workflow["jobs"]["gate"]["if"]
         for condition in ("conclusion == 'success'", "workflow_run.event == 'push'", "head_branch == 'main'",
                           "head_repository.full_name == github.repository", "github.ref == 'refs/heads/main'"):
@@ -48,8 +48,6 @@ class IosWorkflowSafetyTest(unittest.TestCase):
         for name, job in workflow["jobs"].items():
             if name != "gate":
                 self.assertIn("gate", job["needs"] if isinstance(job["needs"], list) else [job["needs"]])
-        names = {load(f"{app}-app.yml")["name"] for app in ("client", "business", "pro", "control")}
-        self.assertEqual(names, set(workflow["on"]["workflow_run"]["workflows"]))
 
     def test_prod_is_manual_and_confirmed(self):
         workflow = load("ios-testflight-prod.yml")
