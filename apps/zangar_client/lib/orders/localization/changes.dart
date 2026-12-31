@@ -40,6 +40,7 @@ const orderChangesRu = <String, String>{
   'orCancelDone': 'Заказ отменён',
   'orActionState': 'Действие больше недоступно: статус заказа изменился.',
   'orActionFailed': 'Не удалось выполнить действие. Повторите.',
+  'orPriceRevised': 'Мастер изменил цену. Проверьте новую смету.',
 };
 
 const orderChangesKk = <String, String>{
@@ -85,6 +86,7 @@ const orderChangesKk = <String, String>{
   'orCancelDone': 'Тапсырыстан бас тартылды',
   'orActionState': 'Әрекет енді қолжетімсіз: тапсырыс күйі өзгерді.',
   'orActionFailed': 'Әрекетті орындау мүмкін болмады. Қайталаңыз.',
+  'orPriceRevised': 'Шебер бағаны өзгертті. Жаңа сметаны тексеріңіз.',
 };
 
 const orderChangesEn = <String, String>{
@@ -130,4 +132,5 @@ const orderChangesEn = <String, String>{
   'orCancelDone': 'Order cancelled',
   'orActionState': 'This action is no longer available: the order status changed.',
   'orActionFailed': 'Could not do that. Please retry.',
+  'orPriceRevised': 'The master changed the price. Check the new estimate.',
 };

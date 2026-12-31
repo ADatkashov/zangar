@@ -22,6 +22,9 @@ class EstimateScreen extends StatefulWidget {
 
 class _EstimateScreenState extends State<EstimateScreen> {
   EstimateDocumentData? _doc;
+
+  /// Price revision of each line of [_doc]; sent with a decision so a price changed since is refused.
+  Map<String, int?> _revisions = const {};
   bool _missing = false;
   bool _failed = false;
   bool _busy = false;
@@ -40,11 +43,17 @@ class _EstimateScreenState extends State<EstimateScreen> {
   Future<void> _load({bool silent = false}) async {
     if (!silent) setState(() => _failed = false);
     final seq = ++_seq;
+    final orders = OrdersScope.of(context).api;
+    final booking = BookingScope.of(context).api;
+    final lang = Strings.of(context).lang;
     try {
-      final d = await OrdersScope.of(context).api.estimateDocument(widget.orderId, lang: Strings.of(context).lang);
+      // The revisions are read first: a change between the two reads is then refused, never approved unseen.
+      final prices = await booking.prices(widget.orderId);
+      final d = await orders.estimateDocument(widget.orderId, lang: lang);
       if (mounted && seq == _seq) {
         setState(() {
           _doc = d;
+          _revisions = {for (final p in prices) p.id: p.revision};
           _missing = false;
           _failed = false;
         });
@@ -70,10 +79,11 @@ class _EstimateScreenState extends State<EstimateScreen> {
     final api = BookingScope.of(context).api;
     setState(() => _busy = true);
     try {
-      await api.decidePrice(widget.orderId, line.id, approve: approve);
+      await api.decidePrice(widget.orderId, line.id, approve: approve, revision: _revisions[line.id]);
       await _load();
-    } on Object {
-      messenger.showSnackBar(SnackBar(content: Text(s['orActionFailed'])));
+    } on Object catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(s[_failureKey(e)])));
+      if (_revised(e)) await _load();
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -89,10 +99,11 @@ class _EstimateScreenState extends State<EstimateScreen> {
     setState(() => _busy = true);
     try {
       for (final l in d.lines.where((l) => l.status == 'proposed')) {
-        await api.decidePrice(widget.orderId, l.id, approve: true);
+        await api.decidePrice(widget.orderId, l.id, approve: true, revision: _revisions[l.id]);
       }
-    } on Object {
-      messenger.showSnackBar(SnackBar(content: Text(s['orActionFailed'])));
+    } on Object catch (e) {
+      // The rest is not confirmed: the reload below shows the new price for the customer to read first.
+      messenger.showSnackBar(SnackBar(content: Text(s[_failureKey(e)])));
     }
     try {
       await _load();
@@ -100,6 +111,10 @@ class _EstimateScreenState extends State<EstimateScreen> {
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  static bool _revised(Object e) => e is BookingApiException && e.code == 'estimate_revised';
+
+  static String _failureKey(Object e) => _revised(e) ? 'orPriceRevised' : 'orActionFailed';
 
   void _discuss() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SupportScreen()));
 
