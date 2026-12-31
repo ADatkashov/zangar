@@ -117,7 +117,7 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
     final c = ZHomeColors.of(context);
     return UnsavedChangesGuard(
       listenable: _text,
-      dirty: () => !_sending && _text.text.trim().isNotEmpty,
+      dirty: () => !_sending && (_text.text.trim().isNotEmpty || (_drafts?.photos.isNotEmpty ?? false)),
       child: Scaffold(
         backgroundColor: c.page,
         body: SafeArea(
