@@ -12,7 +12,10 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 read -ra ssh_opts <<<"${ZANGAR_SSH_OPTS:-}"
 remote=(ssh "${ssh_opts[@]}" -o BatchMode=yes -o ConnectTimeout=10 "${ZANGAR_SSH_USER:-deploy}@$host")
 
-tar -C "$root" -czf - --exclude=infrastructure/observability/targets --exclude=infrastructure/observability/credentials \
-  infrastructure/observability services/home-services/monitoring services/beauty/monitoring platform/identity/monitoring |
+# Only files that are in Git: nothing local to this checkout reaches the host.
+git -C "$root" ls-files -z -- infrastructure/observability services/home-services/monitoring \
+  services/beauty/monitoring platform/identity/monitoring \
+  ':!infrastructure/observability/targets' ':!infrastructure/observability/credentials' |
+  tar -C "$root" --null -T - -czf - |
   "${remote[@]}" "sudo tar -C /srv/monitoring/stack -xzf -"
 "${remote[@]}" "sudo /opt/zangar/monitoring-up.sh $environment"

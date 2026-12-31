@@ -20,7 +20,7 @@ variable "instance_group_ids" {
   type        = map(string)
 }
 variable "disk_gb" {
-  description = "Prometheus, Loki, Tempo, Grafana and the container images. Not yet measured."
+  description = "Container images, Prometheus and Grafana data. Not yet measured."
   type        = number
   default     = 50
 }
@@ -29,7 +29,7 @@ locals {
   deploy_dir = "${path.module}/../../../../deploy"
   cloud_init = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     ssh_public_key = var.ssh_public_key
-    files = { for f in ["fetch-secrets.sh", "monitoring-targets.sh", "monitoring-up.sh"] :
+    files = { for f in ["fetch-secrets.sh", "monitoring-targets.sh", "monitoring-up.sh", "monitoring-compose.yaml"] :
     f => base64encode(file("${local.deploy_dir}/${f}")) }
     secret_id = var.secret_id
     groups    = join(" ", [for k, v in var.instance_group_ids : "${k}=${v}"])
@@ -58,7 +58,12 @@ resource "yandex_lockbox_secret_iam_member" "read" {
   member    = "serviceAccount:${yandex_iam_service_account.this.id}"
 }
 
-# Outlives the host: replacing the VM keeps metrics, dashboards and the Grafana database.
+# Scripts and group ids reach a host only on its first boot: a change replaces the host (the data disk stays).
+resource "terraform_data" "user_data" {
+  input = sha256(local.cloud_init)
+}
+
+# Outlives the host: replacing the VM keeps the Prometheus and Grafana volumes.
 resource "yandex_compute_disk" "data" {
   name = "${var.name}-data"
   zone = var.zone
@@ -102,7 +107,8 @@ resource "yandex_compute_instance" "this" {
   }
 
   lifecycle {
-    ignore_changes = [boot_disk[0].initialize_params[0].image_id]
+    ignore_changes       = [boot_disk[0].initialize_params[0].image_id]
+    replace_triggered_by = [terraform_data.user_data]
   }
 }
 

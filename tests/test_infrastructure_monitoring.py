@@ -1,6 +1,7 @@
 """The monitoring host's target generator and release (infrastructure/deploy), with stubbed cloud and SSH."""
 import json
 import os
+import re
 import subprocess
 import tarfile
 import tempfile
@@ -93,11 +94,26 @@ class ReleaseTest(Sandbox):
         (here / "fetch-secrets.sh").write_text("#!/usr/bin/env bash\necho \"$*\" > \"$STUB/secret.log\"\n")
         (here / "fetch-secrets.sh").chmod(0o755)
         (self.root / "monitoring-secret-id").write_text("e6q1")
+        (self.root / "monitoring.env").write_text("METRICS_CLIENT_SECRET='a$b\\'c'\n")
         result = self.run_script(here / "monitoring-up.sh", "prod", ZANGAR_ENV_DIR=str(self.root),
-                                 ZANGAR_STACK_DIR=str(self.root / "stack"))
+                                 ZANGAR_STACK_DIR=str(self.root / "stack"),
+                                 ZANGAR_PROMETHEUS_UID=str(os.getuid()), ZANGAR_PROMETHEUS_GID=str(os.getgid()))
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual("monitoring e6q1", (self.root / "secret.log").read_text().strip())
-        self.assertIn("prod compose --env-file", (self.root / "docker.log").read_text())
+        log = (self.root / "docker.log").read_text()
+        self.assertIn("prod compose --env-file", log)
+        self.assertIn("--force-recreate", log)
+        secret = self.root / "stack/infrastructure/observability/credentials/metrics-client-secret"
+        self.assertEqual("a$b'c", secret.read_text())
+        self.assertEqual(0o400, secret.stat().st_mode & 0o777)
+
+    def test_every_service_of_the_stack_restarts_with_the_host(self):
+        def services(path):
+            text = path.read_text().split("services:\n", 1)[1].split("\nvolumes:", 1)[0]
+            return set(re.findall(r"^  ([a-z][a-z0-9-]*):", text, re.M))
+
+        self.assertEqual(services(ROOT / "infrastructure/observability/compose.yaml"),
+                         services(DEPLOY / "monitoring-compose.yaml"))
 
 
 if __name__ == "__main__":

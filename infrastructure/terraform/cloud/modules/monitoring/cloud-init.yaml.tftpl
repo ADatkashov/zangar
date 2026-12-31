@@ -19,10 +19,15 @@ packages: [docker.io, docker-compose-v2, curl, jq, unattended-upgrades]
 write_files:
 %{ for name, content in files ~}
   - path: /opt/zangar/${name}
-    permissions: "0755"
+    permissions: "${endswith(name, ".sh") ? "0755" : "0644"}"
     encoding: b64
     content: ${content}
 %{ endfor ~}
+  # Neither Docker nor the target files may start on the boot disk when the data disk is missing.
+  - path: /etc/systemd/system/docker.service.d/zangar-data.conf
+    content: |
+      [Unit]
+      RequiresMountsFor=/srv/monitoring
   - path: /etc/zangar/monitoring-secret-id
     content: "${secret_id}"
   - path: /etc/zangar/monitoring-groups.env
@@ -30,6 +35,8 @@ write_files:
       ZANGAR_GROUPS="${groups}"
   - path: /etc/systemd/system/zangar-monitoring-targets.service
     content: |
+      [Unit]
+      RequiresMountsFor=/srv/monitoring
       [Service]
       Type=oneshot
       EnvironmentFile=/etc/zangar/monitoring-groups.env
@@ -57,8 +64,10 @@ write_files:
       WantedBy=docker.service
 runcmd:
   # Docker keeps images and volumes on the data disk, so metrics survive a replaced host. Without the disk, stop.
-  - mountpoint -q /srv/monitoring
+  - mountpoint -q /srv/monitoring || exit 1
   - systemctl stop docker
   - mkdir -p /srv/monitoring/docker /srv/monitoring/stack /etc/docker
-  - echo '{"data-root":"/srv/monitoring/docker"}' > /etc/docker/daemon.json
+  # Without the containerd image store, images stay under data-root too.
+  - echo '{"data-root":"/srv/monitoring/docker","features":{"containerd-snapshotter":false}}' > /etc/docker/daemon.json
+  - systemctl daemon-reload
   - systemctl enable --now docker zangar-metadata-guard zangar-monitoring-targets.timer

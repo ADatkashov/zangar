@@ -29,6 +29,9 @@ ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance
 2. Бюджет: ~316 500 ₸/мес PROD (с узлом мониторинга); ~723 200 ₸/мес вместе со STAGE и GitLab.
 3. Домен. 4. Аккаунт Yandex Cloud KZ. 5. Нужен ли GitLab сейчас (GitHub для публичного репозитория бесплатен).
 6. Утверждение RPO/RTO и второй площадки.
+7. PROD-gate (ZANGAR-SECURITY): TLS заканчивается на балансировщике, и токены пользователей и персональные данные идут
+   до приложения открытым HTTP внутри VPC. Нужен TLS до узла (работа без расходов, ещё не сделана) или явное решение
+   владельца принять риск.
 
 ## Зависимости
 
@@ -36,7 +39,7 @@ ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance
 - ZANGAR-DB: роли и grants на managed PostgreSQL Yandex, `btree_gist`, миграция данных и RPO/RTO.
 - ZANGAR-SECURITY: review security groups, IAM, Lockbox, GitLab hardening, закон 94-V.
 - ZANGAR-SRE: задача сбора `node-*` в `prometheus.yml`, алерты, пересылка логов (согласовано 2026-12-31).
-- ZANGAR-SECURITY (ещё): HTTP с токеном метрик внутри VPC, выпуск и обновление токенов.
+- ZANGAR-SECURITY (ещё): клиент Keycloak `metrics-reader`, TLS на узлах приложений перед PROD.
 - ZANGAR-QA: приёмка на STAGE, нагрузочный тест для capacity.
 
 ## Блокеры
@@ -45,8 +48,8 @@ ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance
 
 ## Следующие шаги
 
-Без расходов: включить цели метрик сервисов после ответа ZANGAR-SECURITY и придумать выпуск токенов
-`metrics-reader` (DEPLOYMENT.md, «Мониторинг»). Шаблоны
+Без расходов: TLS от балансировщика до узлов (PROD-gate); клиент метрик и `oauth2` вместе с ZANGAR-SRE и
+ZANGAR-SECURITY (DEPLOYMENT.md, «Мониторинг»). Шаблоны
 `release.gitlab-ci.yml` и `terraform.gitlab-ci.yml` прошли CI Lint одноразового GitLab 19.7.0 без предупреждений; как
 настоящие jobs они не запускались. Остальное требует решений и расходов из раздела «Ожидает владельца», а job
 выкладки ещё и отдельного runner с постоянным адресом.

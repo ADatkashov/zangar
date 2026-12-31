@@ -9,6 +9,16 @@ environment=${1:?environment}
 mkdir -p "$stack/targets" "$stack/credentials"
 "$here/fetch-secrets.sh" monitoring "$(cat "$env_dir/monitoring-secret-id")"
 systemctl start zangar-monitoring-targets.service || echo "monitoring-up: targets are incomplete" >&2
-# Compose reads the secret file itself: its quoting is not shell quoting.
+# The OAuth client secret Prometheus will use for metrics tokens (ZANGAR-SECURITY: a 0400 file of its own user).
+quote="'"
+secret=$(sed -n "s/^METRICS_CLIENT_SECRET=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
+if [[ -n $secret ]]; then
+  uid=${ZANGAR_PROMETHEUS_UID:-65534}
+  printf '%s' "${secret//\\$quote/$quote}" |
+    install -m 0400 -o "$uid" -g "${ZANGAR_PROMETHEUS_GID:-$uid}" /dev/stdin "$stack/credentials/metrics-client-secret"
+fi
+
+# Compose reads the secret file itself: its quoting is not shell quoting. --force-recreate: the configs are bind
+# mounted files, and a container keeps the old file after a release replaced it.
 ENVIRONMENT=$environment docker compose --env-file "$env_dir/monitoring.env" --project-directory "$stack" \
-  -f "$stack/compose.yaml" up -d
+  -f "$stack/compose.yaml" -f "$here/monitoring-compose.yaml" up -d --force-recreate

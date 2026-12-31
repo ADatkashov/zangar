@@ -54,19 +54,27 @@
 
 Стек `infrastructure/observability` принадлежит ZANGAR-SRE; здесь только узел, сеть и доставка. Включается
 переменной `monitoring` (сейчас только `kz-prod`; в DEV и STAGE мониторинга нет). Узел 2/4 без публичного адреса,
-данные и образы Docker на отдельном диске, который переживает замену узла. Размер диска не измерен.
+образы Docker и тома Prometheus и Grafana на отдельном диске, который переживает замену узла. Изменение
+cloud-init заменяет узел; после замены повторить шаг 2. Размер диска не измерен.
 
-1. Задать `GRAFANA_PASSWORD` в секрете `zangar-prod-monitoring`.
+1. Задать `GRAFANA_PASSWORD` в секрете `zangar-prod-monitoring` (позже и `METRICS_CLIENT_SECRET`: он пишется в
+   `credentials/metrics-client-secret`, 0400, пользователь Prometheus).
 2. `monitoring-release.sh <адрес узла> prod` с `ZANGAR_SSH_OPTS` для перехода через bastion.
 3. Grafana слушает только `127.0.0.1:3000` узла: открывать SSH-туннелем.
 
 Таймер `zangar-monitoring-targets` раз в минуту пишет в `targets/` адреса узлов групп (`node-apps-cloud.json`,
 `node-identity-cloud.json`, порт 9100 `node_exporter`). Цели метрик сервисов (`home`, `beauty`, `flags`, `core`)
-не пишутся, пока ZANGAR-SECURITY не ответил, допустим ли HTTP с токеном внутри VPC (`ZANGAR_METRICS_SCHEME`).
+по умолчанию не пишутся (`ZANGAR_METRICS_SCHEME`): нет ещё клиента Keycloak для токенов.
+
+Позиция ZANGAR-SECURITY (2026-12-31): до PROD HTTP внутри VPC для scrape допустим; для PROD нужен TLS на узлах
+приложений (частный CA, проверка сертификата включена). Отдельный service client только с `metrics-reader`, TTL 5 минут,
+токен получает сам Prometheus (`oauth2`, client_credentials, token URL только по TLS), `/actuator` не публикуется.
 
 Открыто:
-- ZANGAR-SRE должен добавить задачу сбора `targets/node-*.json` в `prometheus.yml`.
-- Токены `metrics-reader` в `credentials/` никто не выпускает и не обновляет.
+- ZANGAR-SRE добавит задачу сбора `targets/node-*.json` следующим PR; пока облачные узлы не собираются вовсе.
+- Клиента Keycloak для `metrics-reader` нет, `oauth2` в `prometheus.yml` не настроен.
+- Трассы и логи приложений на узел не отправляются: collector не опубликован, портов 4317/4318 в сети нет.
+- Loki и Tempo в compose без томов: их данные не переживают пересоздание контейнеров.
 - Метрики Keycloak (порт 9000) не публикуются с узлов identity.
 - Логи приложений остаются в json-file на узлах и пропадают при замене узла (пересылку берёт ZANGAR-SRE).
 - За самим узлом мониторинга никто не следит; снапшотов его диска нет; канал оповещений не выбран.
