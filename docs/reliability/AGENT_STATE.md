@@ -30,7 +30,7 @@
 | 15 | Alerting без дублей | TESTED | `inhibit_rules`, группировка. Конфиг Telegram готов, токен и chat id не заведены, доставка не проверена |
 | 16 | Incident management, runbooks | CODE | `INCIDENT_MANAGEMENT.md`, runbooks. Учений не было |
 | 17 | DR и восстановление | TESTED (синтетика) | `database-dr.yml`, `identity-dr.yml`. Копий вне провайдера нет |
-| 18 | Reliability dashboard в Control | CODE | Экран мониторинга есть; SLO и error budget в нём ещё нет |
+| 18 | Reliability dashboard в Control | TESTED | Экран мониторинга показывает доступность и остаток error budget пяти сервисов; без Prometheus — «Не настроено». Референса экрана у владельца нет |
 
 ## Показатели надёжности
 
@@ -71,7 +71,7 @@ Home и Beauty `gradlew test`, `sms-otp` tests, `zangar_identity`, `zangar_realt
 2. **P2.** Роль `flags_app` вне Terraform cloud (локальная и Neon) без `statement_timeout`; `lock_timeout` не задаём: ожидание
    блокировки уже ограничено `statement_timeout`; executor'ы STOMP без границ очереди;
    profile читает Keycloak синхронно; Beauty не объединяет запросы флагов; `shutdownNow` без ожидания в push и pro-role.
-3. SLO и error budget в Control (`MonitoringController` и экран), только на реальных данных.
+3. SLO в Control: латентность (доля быстрых запросов) пока не показана.
 4. `zangar_provider_up` и `zangar_mobile_crashes_total` есть в алертах и Control, но их никто не отдаёт.
 5. Подключить OTel agent и проверить сквозную трассу; сбор логов backend.
 
