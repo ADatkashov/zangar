@@ -49,6 +49,36 @@ class OtpSendLimitTest {
         }
     }
 
+    @Test void failedChecksAreCappedPerNumberHoweverManyCodesAreSent() {
+        OtpService s = service("dev");
+        OtpConfig cfg = OtpConfig.from(Map.of("otp.resend.cooldown", "0", "otp.rate.ip.hour", "1000"));
+        int invalidOrDead = 0;
+        for (int code = 0; code < 6; code++) {
+            assertEquals(OtpService.SendResult.SENT, s.issue(SYNTHETIC, "ip", cfg, true, OtpMessages.Language.EN));
+            for (int i = 0; i < 5; i++) {
+                OtpService.VerifyResult r = s.verify(SYNTHETIC, "not a code", cfg);
+                if (r != OtpService.VerifyResult.EXPIRED_OR_MISSING) invalidOrDead++;
+            }
+        }
+        assertEquals(26, invalidOrDead, "25 counted checks, then one refusal that kills the code");
+        clock.advanceSeconds(3601);
+        s.issue(SYNTHETIC, "ip", cfg, true, OtpMessages.Language.EN);
+        assertEquals(OtpService.VerifyResult.INVALID, s.verify(SYNTHETIC, "not a code", cfg), "the budget returns after an hour");
+    }
+
+    @Test void successfulChecksDoNotSpendTheFailedCheckBudget() {
+        OtpService s = new OtpService(new MemoryStore(clock), new SmsProvider() {
+            public String id() { return "t"; }
+            public void send(String to, String text) { }
+        }, new OtpService.Hasher("0123456789abcdef0123456789abcdef".getBytes()), clock,
+                TestNumbers.parse("dev", SYNTHETIC, "424242"), "dev");
+        OtpConfig cfg = OtpConfig.from(Map.of("otp.resend.cooldown", "0", "otp.rate.ip.hour", "1000"));
+        for (int i = 0; i < 40; i++) {
+            assertEquals(OtpService.SendResult.SENT, s.issue(SYNTHETIC, "ip", cfg, true, OtpMessages.Language.EN));
+            assertEquals(OtpService.VerifyResult.OK, s.verify(SYNTHETIC, "424242", cfg));
+        }
+    }
+
     @Test void elevationAppliesToSyntheticNumbersOnLocalOnly() {
         assertEquals(20, sends(service("local"), SYNTHETIC, elevated(3600)));
         assertEquals(5, sends(service("local"), REAL, elevated(3600)));

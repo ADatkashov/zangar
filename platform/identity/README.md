@@ -60,7 +60,7 @@ Keycloak's own WebAuthn passwordless pages in the system browser (discoverable c
 - Gate: client attribute `zangar.passkey=true` (other clients answer 404). The validator refuses it for Control, whose password + TOTP flow is unchanged.
 
 ## Higher limit for test numbers
-On `ZANGAR_ENV=dev` a synthetic number (`+7701999xxxx`) always has 50 SMS per hour (owner decision 2026-12-31). Real numbers, PROD and every other environment keep 5; the per-IP limit is unchanged. The workflow below now matters only for `local`.
+On `ZANGAR_ENV=dev` a synthetic number (`+7701999xxxx`) always has 50 SMS per hour (owner decision 2026-12-31). Real numbers, PROD and every other environment keep 5; the per-IP limit is unchanged. Because some test numbers have a constant code, one number can fail at most 25 code checks per hour, however many codes are sent (successful checks do not count). The workflow below now matters only for `local`.
 
 Workflow **Identity DEV OTP Limits** (manual, `main`, DEV only), `mode=elevate`: 10, 20 or 50 SMS per phone per hour for 30, 60 or 120 minutes. The SPI honours it only when all of these hold: `ZANGAR_ENV` is `local`, the number is synthetic (`+7701999xxxx`, so a real subscriber always keeps 5), and the expiry is in the future and at most 2 hours ahead. It ends by itself; `mode=restore-base` ends it earlier and writes the declared limits. Audit trail: the workflow run (actor, inputs, summary), `otp.elevated.by` in the step configuration and Keycloak admin events. `kc_realm.py check --env dev` reports a live elevation as a NOTE, not drift. It needs an Identity image that contains this SPI version.
 
