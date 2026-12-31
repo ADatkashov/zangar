@@ -1,5 +1,6 @@
 package com.zangar.homeservices.partners.application;
 
+import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.partners.application.PartnerDtos.Member;
 import com.zangar.homeservices.partners.domain.Membership;
@@ -33,8 +34,11 @@ public class PartnerMembersService {
     private final PartnerInvitationRepository invites;
     private final Clock clock;
 
+    private final GlobalSync global;
+
     PartnerMembersService(PartnerAccess access, PartnerMemberRepository members, PartnerAuditRepository audit, SecurityEvents events,
-                          PartnerInvitationRepository invites, Clock clock) {
+                          PartnerInvitationRepository invites, Clock clock, GlobalSync global) {
+        this.global = global;
         this.events = events;
         this.invites = invites;
         this.clock = clock;
@@ -94,6 +98,7 @@ public class PartnerMembersService {
         } catch (DataIntegrityViolationException e) {
             throw new ApiException(HttpStatus.CONFLICT, "last_owner", "A business keeps at least one owner");
         }
+        global.changed(GlobalSync.Record.COMPANY, partner);
         // Otherwise a removed member could rejoin through an invitation they left behind.
         invites.revokeInvitedBy(partner, id, false, now());
         audit.record(partner, subject, "MEMBER_REMOVED", id, role);

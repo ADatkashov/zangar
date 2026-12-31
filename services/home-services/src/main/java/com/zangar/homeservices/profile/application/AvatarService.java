@@ -1,5 +1,6 @@
 package com.zangar.homeservices.profile.application;
 
+import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.AfterCommit;
 import com.zangar.homeservices.media.application.SealedUploads;
 import com.zangar.homeservices.media.domain.PhotoStorage;
@@ -31,8 +32,11 @@ public class AvatarService {
     private final ProfileViews profiles;
     private final TransactionTemplate tx;
 
+    private final GlobalSync global;
+
     public AvatarService(AvatarRepository avatars, PhotoStorage storage, ProfileViews profiles, SealedUploads uploads,
-                         PlatformTransactionManager transactions) {
+            GlobalSync global, PlatformTransactionManager transactions) {
+        this.global = global;
         this.uploads = uploads;
         this.avatars = avatars;
         this.storage = storage;
@@ -77,6 +81,7 @@ public class AvatarService {
         if (!"uploaded".equals(current.get().status())) {
             remove(avatars.rows(subject, "uploaded"));
             avatars.markUploaded(id, key);
+            global.changed(GlobalSync.Record.PROFILE, subject);
         }
         return true;
     }
@@ -93,6 +98,7 @@ public class AvatarService {
     public void delete(String subject) {
         avatars.lock(subject);
         remove(avatars.rows(subject, null));
+        global.changed(GlobalSync.Record.PROFILE, subject);
     }
 
     private void remove(List<Avatar> replaced) {

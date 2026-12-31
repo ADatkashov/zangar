@@ -1,5 +1,6 @@
 package com.zangar.homeservices.marketing.domain;
 
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -83,5 +84,15 @@ class MarketingDomainTest {
         Map<String, Object> clean = MarketingEvents.sanitize(def, Map.of("banner", "b1", "phone", "+7700", "variant", "A", "slot", Map.of("x", 1)));
         assertThat(clean).containsOnlyKeys("banner", "variant");
         assertThat(MarketingEvents.sanitize(def, Map.of("banner", "8-701-123-45-67", "variant", "2026-12-29"))).containsOnlyKeys("variant");
+    }
+
+    @Test void severalQuietWindowsAreWaitedOutTogether() {
+        var night = new QuietHours.Window(1260, 540);
+        var morning = new QuietHours.Window(500, 600);
+        assertThat(QuietHours.minutesUntilAllEnd(List.of(night, morning), 1300)).isEqualTo(740);
+        assertThat(QuietHours.minutesUntilAllEnd(List.of(night, morning), 550)).isEqualTo(50);
+        assertThat(QuietHours.minutesUntilAllEnd(List.of(night, morning), 700)).isZero();
+        assertThat(QuietHours.minutesUntilAllEnd(List.of(night, new QuietHours.Window(0, 0)), 700)).isZero();
+        assertThat(QuietHours.minutesUntilAllEnd(List.of(night, new QuietHours.Window(480, 1300)), 0)).isEqualTo(1440);
     }
 }

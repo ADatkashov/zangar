@@ -565,6 +565,90 @@ tables:
       dependencies: []
       migration: stay
       note: 'global data channel (ADR-025); every home shard keeps its own, classified local in the city-move catalog'
+    global_backfill:
+      domain: platform
+      module: com.zangar.homeservices.globalsync
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel, identity, cities and companies (ADR-025, V130); every home shard keeps its own, classified local in the city-move catalog'
+    global_city:
+      domain: platform
+      module: com.zangar.homeservices.globalsync
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel, identity, cities and companies (ADR-025, V130); every home shard keeps its own, classified local in the city-move catalog'
+    global_company:
+      domain: platform
+      module: com.zangar.homeservices.globalsync
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel, identity, cities and companies (ADR-025, V130); every home shard keeps its own, classified local in the city-move catalog'
+    global_erasure:
+      domain: platform
+      module: com.zangar.homeservices.globalsync
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel, identity, cities and companies (ADR-025, V130); every home shard keeps its own, classified local in the city-move catalog'
+    global_erasure_log:
+      domain: platform
+      module: com.zangar.homeservices.globalsync
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel, identity, cities and companies (ADR-025, V130); every home shard keeps its own, classified local in the city-move catalog'
+    global_reconciliation:
+      domain: platform
+      module: com.zangar.homeservices.globalsync
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel, identity, cities and companies (ADR-025, V130); every home shard keeps its own, classified local in the city-move catalog'
+    global_restriction:
+      domain: platform
+      module: com.zangar.homeservices.globalsync
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel, identity, cities and companies (ADR-025, V130); every home shard keeps its own, classified local in the city-move catalog'
     global_cursor:
       domain: platform
       module: com.zangar.homeservices.trust
@@ -2234,6 +2318,138 @@ tables:
       dependencies: []
       migration: move-to-platform
       note: 'duplicated in home-services: one platform operator registry'
+    global_aggregate_version:
+      domain: platform
+      module: com.zangar.beauty.global
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); every beauty shard keeps its own, classified local in the city-move catalog'
+    global_backfill:
+      domain: platform
+      module: com.zangar.beauty.global
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); used on the primary beauty shard, classified local in the city-move catalog'
+    global_city:
+      domain: platform
+      module: com.zangar.beauty.global
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); used on the primary beauty shard, classified local in the city-move catalog'
+    global_cursor:
+      domain: platform
+      module: com.zangar.beauty.global
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); used on the primary beauty shard, classified local in the city-move catalog'
+    global_device_suppression:
+      domain: platform
+      module: com.zangar.beauty.global
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); used on the primary beauty shard, classified local in the city-move catalog'
+    global_erasure:
+      domain: platform
+      module: com.zangar.beauty.global
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); used on the primary beauty shard, classified local in the city-move catalog'
+    global_erasure_log:
+      domain: platform
+      module: com.zangar.beauty.global
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); used on the primary beauty shard, classified local in the city-move catalog'
+    global_outbox:
+      domain: platform
+      module: com.zangar.beauty.global
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); every beauty shard keeps its own, classified local in the city-move catalog'
+    global_projection:
+      domain: platform
+      module: com.zangar.beauty.global
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); used on the primary beauty shard, classified local in the city-move catalog'
+    global_push_restriction:
+      domain: platform
+      module: com.zangar.beauty.global
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); used on the primary beauty shard, classified local in the city-move catalog'
+    global_sync_state:
+      domain: platform
+      module: com.zangar.beauty.global
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel (ADR-025); used on the primary beauty shard, classified local in the city-move catalog'
     notification_device:
       domain: platform
       module: com.zangar.beauty.notifications

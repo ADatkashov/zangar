@@ -49,3 +49,61 @@ ZANGAR_TEST_ISOLATION_DB_URL=jdbc:postgresql://localhost:5432/iso ...
 
 `FEATURE_FLAGS_URL` points at the feature-flags service; `home_services.enabled` (ADR-023) closes new business only.
 Scope and failure behaviour: `../../docs/beauty/RUNBOOKS.md`.
+
+## Global data channel (ADR-025)
+
+Everything is off by default. `ZANGAR_GLOBAL_ENABLED` turns the channel on (central audit); the parts that copy data to
+platform-core have their own switches on top of it:
+
+| Switch | What Home does |
+|---|---|
+| `ZANGAR_GLOBAL_IDENTITY_ENABLED` | sends profiles, addresses, operators, devices, delivery preferences, consents, notification settings and account deletion; applies the platform's withdrawals, message limits, quiet hours and erasures |
+| `ZANGAR_GLOBAL_COMPANIES_ENABLED` | sends company profiles (partner and its members); copies the platform's companies |
+| `ZANGAR_GLOBAL_CITIES_ENABLED` | copies the platform's cities and compares them with `city`; `city` stays the source |
+
+platform-core needs its matching module. `ZANGAR_CORE_IDENTITY_ERASURE_DOMAINS` names the domains that must agree to a
+deletion (default `home,beauty`): a domain listed there with its channel off keeps every deletion pending.
+
+- A change is queued in its own transaction, in a savepoint: a queueing failure keeps the change and is counted
+  (`zangar.global.forward.failed`). The next reconciliation sends it again.
+- Backfill starts by itself when a switch is on, page by page, resuming from `global_backfill`. After it, a
+  reconciliation runs every `ZANGAR_GLOBAL_RECONCILE_INTERVAL` (PT1H) on the primary shard and records counts and a
+  checksum of the local rows per kind in `global_reconciliation`. Identity records and choices are compared by
+  platform-core; company profiles are sent again and those missing from the published companies counted; cities are
+  only counted.
+- Marketing has three audiences (CLIENT, PRO, BUSINESS). Consents and delivery preferences are sent with their audience
+  (delivery preference id `subject:audience`), history included, and a published withdrawal, limit or quiet window applies
+  to that audience only. Push switched off on the platform for an app stops that app's marketing push. A pending deletion
+  holds every audience. `mkt_audience_member` is not sent and nothing feeds it (separate decision).
+- Restrictions (`global_restriction`) narrow consents, message limits, quiet hours and notification settings without
+  rewriting the stored rows. Marketing waits until neither the window stored here (21:00 to 09:00 until the person
+  chooses) nor the published one applies; the consent screen keeps showing the stored window. Allowing something again here removes the restriction on the primary shard; another shard drops it when
+  the platform publishes the new state.
+- While a deletion is pending (here or on the platform) no marketing is sent to the person.
+- With identity on, Home purges its own data but does not disable the shared sign-in: it does so when the platform has
+  erased the account, then confirms. A person with a business, specialist or operator role here is held, and the
+  platform is told why. Until the platform decides, the person can still sign in.
+- With identity off, account deletion behaves as before: **it disables the shared sign-in after checking only Home's own
+  roles**, so a person who works in another domain only is locked out there too.
+
+Resync (run against the shard concerned): read the streams again with
+`UPDATE global_cursor SET position = 0, generation = generation + 1, recovering = true WHERE stream = 'identity-home';`,
+send everything again with `DELETE FROM global_backfill;`, compare again with `DELETE FROM global_reconciliation;`.
+
+After `platform_db` is restored, send completed erasures again from `global_erasure_log` (pseudonymous account ids
+only): platform-core README, "Restore".
+
+Rollback: switch the part off. Nothing more is queued, read or sent, and the domain tables were never replaced. What
+stays: queued events (sent while the channel itself is on), withdrawals already received (they keep applying until the
+person allows again), and deletions that were waiting for the platform (`global_erasure`): their data is purged but the
+sign-in stays enabled until the switch is on again or an operator disables it.
+
+Limits: consumed profiles, addresses and devices are not copied into Home (its own rows stay the source; a device that
+moved to another account in another domain is not removed here); deletions completed before the switch are not reported
+to the platform. An account with a specialist or business role is never erased automatically (see above), so its Pro and
+Business marketing rows go only once the role is gone.
+
+Local end-to-end run with Beauty and platform-core (Docker, openssl, Java 21):
+
+    for s in platform-core home-services beauty; do (cd services/$s && ./gradlew bootJar); done
+    python3 scripts/global-channel-e2e.py
