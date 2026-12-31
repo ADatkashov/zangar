@@ -53,21 +53,36 @@ class _SalonNotificationsScreenState extends State<SalonNotificationsScreen> {
           if (feed.items.isEmpty) {
             return BeautyList(children: [SizedBox(height: 300, child: ZEmptyState(title: s['noNotifications']))]);
           }
+          final days = <DateTime, List<BeautyEvent>>{};
+          for (final item in feed.items) {
+            days.putIfAbsent(DateUtils.dateOnly(item.at), () => []).add(item);
+          }
+          final ordered = days.keys.toList()..sort((a, b) => b.compareTo(a));
           return BeautyList(children: [
-            FilledButton.tonal(key: const Key('read-all'), onPressed: _readAll, child: Text(s['readAll'])),
-            BizRows(children: [
-              for (final item in feed.items)
-                BizRow(
+            for (final (i, date) in ordered.indexed) ...[
+              Row(children: [
+                Expanded(
+                  child: SalonSection(
+                      DateUtils.isSameDay(date, CityTime.now()) ? s['today'] : capitalized(day(context, date))),
+                ),
+                if (i == 0) TextButton(key: const Key('read-all'), onPressed: _readAll, child: Text(s['readAll'])),
+              ]),
+              for (final item in days[date]!)
+                ZV31ListRow(
                   key: Key('notification-${item.id}'),
-                  icon: _icons[item.action] ?? Icons.event_note_outlined,
-                  title: '${s[_icons.containsKey(item.action) ? 'n_${item.action}' : 'n_other']} · ${item.number}',
-                  subtitle: '${item.title} · ${day(context, item.at)}, ${clock(item.at)}',
-                  trailing: item.read
-                      ? null
-                      : Icon(Icons.circle, size: 8, color: Theme.of(context).colorScheme.primary, semanticLabel: s['newOne']),
+                  leading: Badge(
+                    isLabelVisible: !item.read,
+                    smallSize: 8,
+                    child: Semantics(
+                      label: item.read ? null : s['newOne'],
+                      child: SalonIconTile(_icons[item.action] ?? Icons.event_note_outlined),
+                    ),
+                  ),
+                  title: s[_icons.containsKey(item.action) ? 'n_${item.action}' : 'n_other'],
+                  subtitle: '${clock(item.at)} · ${item.title} · ${item.number}',
                   onTap: () => _open(item),
                 ),
-            ]),
+            ],
           ]);
         },
       ),
