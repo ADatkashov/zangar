@@ -55,9 +55,9 @@ class PullRequestRecoveryTest(unittest.TestCase):
 
     def test_pause_grows_and_attempts_are_bounded(self):
         pauses = []
-        github = FakeGitHub([run(n) for n in range(1, 6)])
+        github = FakeGitHub([run(n) for n in range(1, rr.MAX_ATTEMPTS + 1)])
         rr.recover(github, REPO, 7, sleep=pauses.append, now=lambda: 0)
-        self.assertEqual([rr.BACKOFF, 2 * rr.BACKOFF, 3 * rr.BACKOFF], pauses)
+        self.assertEqual([rr.BACKOFF * n for n in (1, 2, 3, 3, 3)], pauses)
         self.assertEqual(rr.MAX_ATTEMPTS - 1, len(github.posts))
 
 
