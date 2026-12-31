@@ -34,7 +34,11 @@ Theme(
   Orange text uses `accentText`, never `accent`.
 - Do not hard-code colours, styles or radii; ask here for a missing shared widget.
 - Record each ported screen's V3.1 node in `registry/readiness.json`; compare with the frame as AGENTS.md requires.
-- The theme maps the foundations only. The V3.1 components (StatusTag, cards, NavBar, ...) are not built yet.
+- Built: `ZV31NavBar` (Client tabs), `ZV31AppBar.root` / `.back`, `ZV31IconButton`, `ZV31ListRow`, `ZV31ListGroup`,
+  `ZV31Icon` (line icons). Not yet: StatusTag, order and service cards, price bar, Search, Segmented, Avatar, the Home
+  app bar (the logo is not approved), the Work tab bar.
+- Deviations: icons are drawn from the Figma SVG path data (no SVG dependency); the tab bar shadow is the client ink
+  at 7 % in every mode.
 
 ## Requesting a shared component
 

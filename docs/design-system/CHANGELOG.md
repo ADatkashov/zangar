@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (2026-12-31)
+
+- V3.1 components: `ZV31NavBar`, `ZV31AppBar`, `ZV31IconButton`, `ZV31ListRow`, `ZV31ListGroup`, `ZV31Icon`.
+
 ## Tokens 1.2.0 (2026-12-31)
 
 - Design V3.1 foundations, opt-in and not accepted: client and work colour and shape modes, the fourteen text styles,

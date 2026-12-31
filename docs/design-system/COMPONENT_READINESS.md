@@ -5,12 +5,12 @@ exact component name only; `—` means no such name, not that the design lacks i
 accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme styling through
 `zangarLightTheme` counts as named only where the theme builder is.
 
-119 registry components, 55 with a Flutter symbol, 64 without.
+121 registry components, 58 with a Flutter symbol, 63 without.
 
 | Component | Category | Flutter | V3.1 node | Showcase | Golden |
 |---|---|---|---|---|---|
 | Button | Actions | zangarLightTheme<br>zangarDarkTheme | 127:99348 | yes | yes |
-| IconButton | Actions | missing | 127:99469 | no | no |
+| IconButton | Actions | ZV31IconButton | 127:99469 | no | no |
 | BackButton | Actions | ZCheckoutHeader<br>ZServiceDetailsHeader | — | no | no |
 | Chip | Actions | missing | 127:99479 | no | no |
 | CheckoutBar | Actions | ZCheckoutBar<br>ZSoftButton<br>ZServiceOrderBar | — | no | no |
@@ -32,7 +32,7 @@ accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme
 | ProgressStepper | Feedback | ZCheckoutStepper | — | no | no |
 | Skeleton | Feedback | ZSkeleton | — | yes | yes |
 | Spinner | Feedback | ZLoadingState | — | yes | no |
-| AppBar | Navigation | zangarLightTheme<br>zangarDarkTheme | 127:99679 | yes | yes |
+| AppBar | Navigation | zangarLightTheme<br>zangarDarkTheme<br>ZV31AppBar | 127:99679 | yes | yes |
 | BottomNavigation | Navigation | ZHomeNavBar | — | no | no |
 | NavigationRail | Navigation | missing | — | no | no |
 | Sidebar | Navigation | missing | — | no | no |
@@ -128,3 +128,5 @@ accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme
 | BottomSheet V2 | Overlays | missing | — | no | no |
 | Dialog V2 | Overlays | missing | — | no | no |
 | StateView | States | ZLoadingState<br>ZPermissionDeniedState<br>ZSessionExpiredState<br>ZStateView<br>ZEmptyState<br>ZErrorState<br>ZOfflineState<br>ZSkeleton | — | yes | yes |
+| NavBar/Client | Navigation | ZV31NavBar | 127:99706 | no | no |
+| ListRow | Lists | ZV31ListRow<br>ZV31ListGroup | 127:100212 | no | no |
