@@ -303,7 +303,12 @@
    "category": "Feedback",
    "figmaNodeId": "6:98",
    "variants": 6,
-   "dart": [],
+   "dart": [
+    {
+     "symbol": "ZV31Avatar",
+     "file": "packages/zangar_design/lib/src/v31_cards.dart"
+    }
+   ],
    "apps": [
     "client",
     "business",
@@ -841,6 +846,10 @@
     {
      "symbol": "ZServiceInfoCard",
      "file": "packages/zangar_design/lib/src/service/details.dart"
+    },
+    {
+     "symbol": "ZV31ServiceCard",
+     "file": "packages/zangar_design/lib/src/v31_cards.dart"
     }
    ],
    "apps": [
@@ -914,6 +923,10 @@
     {
      "symbol": "ZRepeatCard",
      "file": "packages/zangar_design/lib/src/home/home_blocks.dart"
+    },
+    {
+     "symbol": "ZV31OrderCard",
+     "file": "packages/zangar_design/lib/src/v31_cards.dart"
     }
    ],
    "apps": [
@@ -2135,6 +2148,70 @@
     "business",
     "pro",
     "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "StatusTag",
+   "category": "Data display",
+   "figmaNodeId": "127:99624",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31StatusTag",
+     "file": "packages/zangar_design/lib/src/v31_cards.dart"
+    }
+   ],
+   "apps": [
+    "client"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "Search",
+   "category": "Inputs",
+   "figmaNodeId": "127:99527",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31Search",
+     "file": "packages/zangar_design/lib/src/v31_cards.dart"
+    }
+   ],
+   "apps": [
+    "client"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "Segmented",
+   "category": "Inputs",
+   "figmaNodeId": "127:99591",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31Segmented",
+     "file": "packages/zangar_design/lib/src/v31_cards.dart"
+    }
+   ],
+   "apps": [
+    "client"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "PriceBar",
+   "category": "Navigation",
+   "figmaNodeId": "127:102021",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31PriceBar",
+     "file": "packages/zangar_design/lib/src/v31_cards.dart"
+    }
+   ],
+   "apps": [
+    "client"
    ],
    "notes": "V3.1, design not accepted."
   }

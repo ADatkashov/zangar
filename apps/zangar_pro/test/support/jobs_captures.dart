@@ -409,7 +409,7 @@ void registerJobsCaptures() {
     );
   });
 
-  testWidgets('capture confirm screens 22 28 30 32', skip: !shotsEnabled, (
+  testWidgets('capture confirm screens 30 32 and decline', skip: !shotsEnabled, (
     t,
   ) async {
     Job rich(JobStatus st) => Job(
@@ -447,12 +447,6 @@ void registerJobsCaptures() {
       await t.pumpAndSettle();
     }
 
-    await captureScreen(
-      t,
-      'pro22',
-      JobScreen(job: rich(JobStatus.assigned), api: tripApi()),
-      settle: (_) => openAction('action-accept'),
-    );
     await captureScreen(
       t,
       'pro30',

@@ -86,6 +86,16 @@ class ZV31 extends ThemeExtension<ZV31> {
   final double radiusFull;
 
   /// The extension of the current theme; only valid under [zangarV31Theme].
+  /// Figma `V3/elevation/dock`: the client ink at 7 %, offset (0, -6), blur 20, spread -6.
+  static final dockShadow = [
+    BoxShadow(
+      color: clientLight.ink.withValues(alpha: 0.07),
+      offset: const Offset(0, -6),
+      blurRadius: 20,
+      spreadRadius: -6,
+    ),
+  ];
+
   static ZV31 of(BuildContext context) => Theme.of(context).extension<ZV31>()!;
 
   static const clientLight = ZV31(
@@ -364,7 +374,16 @@ ThemeData zangarV31Theme(ZV31Family family, Brightness brightness) {
         ),
       ),
     ),
-    outlinedButtonTheme: OutlinedButtonThemeData(style: button),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: button.copyWith(
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled) ? z.disabledInk : z.ink,
+        ),
+        side: WidgetStateProperty.resolveWith(
+          (s) => BorderSide(color: s.contains(WidgetState.disabled) ? z.divider : z.controlBorder),
+        ),
+      ),
+    ),
     textButtonTheme: TextButtonThemeData(
       style: button.copyWith(minimumSize: const WidgetStatePropertyAll(Size(48, 48))),
     ),

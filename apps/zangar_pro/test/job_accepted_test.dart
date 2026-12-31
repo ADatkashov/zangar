@@ -25,4 +25,11 @@ void main() {
     expect(find.byKey(const Key('job-date')), findsNothing);
     expect(find.byKey(const Key('job-note')), findsNothing);
   });
+
+  testWidgets('a new assignment can call the client before accepting', (t) async {
+    final assigned = job(JobStatus.assigned, slot: at(0), customerName: 'Алия Н.');
+    final api = FakeApi([assigned]);
+    await pumpScreen(t, api, JobScreen(job: assigned, api: api));
+    expect(find.byKey(const Key('job-call')), findsOneWidget);
+  });
 }

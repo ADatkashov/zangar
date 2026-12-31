@@ -179,4 +179,5 @@ const _sharedCyrillic = <String>{
   'routeLabel', 'routeKm', 'routeMin', 'customer',
   'photoCountOne', 'photoCountFew', 'photoCountMany', // «{n} фото»
   'todayRoute', 'todayPhotos',
+  'jobSlotLength', 'minutesShort', // «Слот», «мин»
 };

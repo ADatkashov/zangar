@@ -886,6 +886,7 @@ BUSINESS_DISPUTES = {"Disputes", "Споры", "Даулар"}
 # The order card is titled with its number; in execution or cancelled it is the subtitle under another title.
 BUSINESS_ORDER_TITLES = ("Order №", "Заказ №", "Тапсырыс №")
 # Labels below are checked against the apps' localization by test_dev_login_capture.py.
+CLIENT_SERVICES_TAB = {"Сервисы"}
 BUSINESS_HOME_TAB = {"Today", "Сегодня", "Бүгін"}
 # The home "Today" section link: drawn once the data is in, it opens the Today summary without scrolling.
 BUSINESS_TODAY_LINK = {"Details ›", "Подробнее ›", "Толығырақ ›"}
@@ -1253,7 +1254,7 @@ def verify_client_favorites(package):
         # Every fresh launch re-raises the Android 13+ notification prompt, late (runs 51015104628, 51017197958);
         # the app tree is not empty behind it, so wait_for would never decline it: check on every poll instead.
         def services_or_decline(tree):
-            tab = labelled(tree, {"Услуги"})
+            tab = labelled(tree, CLIENT_SERVICES_TAB)
             if tab is None:
                 dismiss_notification_permission()
             return tab
@@ -1315,7 +1316,7 @@ def capture_client_new_screens(package, output):
 
     adb("shell", "cmd", "uimode", "night", "no")
     # --- Search (ref 31): catalog search submit opens the full-screen search carrying the query. ---
-    tap(wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab", 90))
+    tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 90))
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
     tap(wait_for(package, editable, "catalog search field"))
     enter("faucet")  # ASCII only through adb: matches the English titles of the seeded services
@@ -1464,7 +1465,7 @@ def category_services_shown(package, name):
 
 def capture_client_catalog(package, output):
     """The universal catalog: chips -> concrete services per category, search results, details and back with the state kept."""
-    tap(wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab"))
+    tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab"))
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
     swipe_chips(nodes(package), "right")  # remembers the chip row height while "Все" is visible
     time.sleep(4)
@@ -1569,7 +1570,7 @@ def payable_completed_card(tree):
 def capture_client_details(package, output):
     """Open the seeded faucet service from Home, check the real details screen and capture it in light and dark."""
     # Home no longer lists services (Batch B redesign): open them from the Services tab, plumbing category.
-    tap(wait_for(package, lambda tree: labelled(tree, {"Услуги"}), "Services tab", 90))
+    tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 90))
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
     time.sleep(3)
     tap(wait_for(package, lambda tree: tightest(tree, "Сантехника"), "plumbing category", 60))
@@ -2017,7 +2018,8 @@ def _capture_client_guest_inner(package, output):
     time.sleep(8)  # public home content loads from the API (free tier may need to wake first)
     shot("home")
     scroll_home(package, shot, "home")
-    tap_text("Услуги", "Services tab")
+    tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 60))
+    time.sleep(2)
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "guest catalog", 160)
     time.sleep(4)
     shot("catalog")
