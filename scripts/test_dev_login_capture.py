@@ -1,3 +1,4 @@
+import inspect
 import re
 import os
 import runpy
@@ -384,6 +385,14 @@ class ProSubScreenCaptureTest(unittest.TestCase):
                 self.assertEqual(taps, ["Отзывы клиентов"])
                 self.assertEqual(shots, ["reviews"])
                 self.assertEqual(keys, ["KEYCODE_BACK"])
+
+
+class BusinessFlowOrderTest(unittest.TestCase):
+    def test_today_summary_runs_after_every_other_capture(self):
+        """Opening it has killed the CI emulator (QA-0026): anything after it would be lost."""
+        flow = inspect.getsource(capture_script["_business_flow"])
+        tail = flow[flow.index('screen("today-summary")'):]
+        self.assertEqual(1, tail.count("capture_png("), "only the summary itself is captured from here on")
 
 
 class CompanyMenuTest(unittest.TestCase):

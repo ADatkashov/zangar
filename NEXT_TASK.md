@@ -40,7 +40,9 @@ DEV on main with `169f703`: `--verify-pro` (run 52905920856) passes and captured
 still skipped, both walker faults: Today summary never passed because the home link reads `Details ›` while the walker
 waited for `Details`; the company edit menu tap is sometimes lost and the walker then tapped the header again. Both are
 fixed in the walker with unit tests, not yet verified on DEV (the workflow runs from main).
-Next action: after merge, rerun `--verify-business` and confirm `today-summary` and `company-edit` are captured.
+Run 52917135935 after the merge of #1118 (two attempts): the walker now reaches Today summary and the CI emulator dies
+opening it (QA-0026), losing every later screen. The step now runs last. Next action: rerun `--verify-business` and
+confirm `company-edit`; check Today summary on a real Android phone.
 
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
 
