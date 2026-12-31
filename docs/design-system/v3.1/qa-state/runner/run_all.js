@@ -30,7 +30,7 @@ function index(){const pre=D.page.replace(':','-')+'_';DEF=D.page==='127:102716'
  for(const f of D.frames)for(const h of f.H)for(const x of h.a){const {c,a}=parse(x);const d=a.slice(2).split('@')[0];if(a[0]==='N'&&d!==f.id){pageDest.add(d);(preds[d]=preds[d]||[]).push({f,h,c,a})}if(a[0]==='O'||a[0]==='W'){ovDest.add(d);(openers[d]=openers[d]||[]).push({f,h,c,a})}
    if(a[0]==='V'){const [k,val]=a.slice(2).split('=');(setters[k+'='+val]=setters[k+'='+val]||[]).push({f,h})}}}
 const overlayOnly=f=>ovDest.has(f.id)&&!pageDest.has(f.id)&&!flowStart.has(f.id);
-const simple=e=>((e.h.fx||e.h.y+e.h.h<=e.f.h-90)&&e.h.x+e.h.w<=e.f.w?0:2)+(overlayOnly(e.f)?1:0);
+const simple=e=>((e.h.fx||e.h.y+e.h.h<=e.f.h-90)&&e.h.x+e.h.w<=e.f.w?0:2)+(overlayOnly(e.f)?1:0)+(/200 ?%|text150|text200| 1024 /.test(e.f.n)?4:0);
 const okEntry=(e,v)=>visible(e.h,v)&&e.h.hid!=='clip'&&e.h.t==='c'&&(!e.c||resolve(e.h,v).includes(e.a));
 function chain(f,v,depth=0){ // opener steps from a page frame to overlay f
  if(!overlayOnly(f))return [];if(depth>4)return null;for(const e of [...(openers[f.id]||[])].sort((a,b)=>simple(a)-simple(b))){if(!okEntry(e,v)||e.f===f)continue;const c=chain(e.f,v,depth+1);if(c)return [...c,e]}return null}

@@ -311,3 +311,18 @@ Order of work: A. sample-data alignment (X-1..X-15), B. KK Dark / EN Dark and ot
 ## "Roles and permissions" chip (script finding, checked 2026-12-31)
 
 Not a defect, nothing changed. The chips in RU Dark, KK Light and EN Light lead to `365:228952`, `365:229614` and `365:230276`. These are the same-variant roles screens (RU dark, KK light, EN light by frame text and colour mode), but they sit in the shared section `365:232807` "V3.1 · роли и права", which `verify_variants.py` counts as RU Light. All 24 links on each of the three screens lead back into its own variant. The script should classify these frames by colour mode and text, not by section.
+
+## Triage of `qa-state/fails-control.md` (8 RU Light click failures, 2026-12-31)
+
+All 8 are runner artifacts; no Figma change. Cause: the runner built history from openers that are not a real path (200 % specimens `924:441761`, `924:442114`, `2041:876102`, or a menu frame nothing opens, `171:360832`) and then showed the overlay, or its opener, as a page or missed the opener button. Re-run in Presentation with real openers only (`full31/run.verify8.js`, a copy of the runner with those openers excluded; results in `full31/results/verify8/`): 8 of 8 PASS.
+
+| Frame | Element | Verdict |
+|---|---|---|
+| `171:423320`, `171:423335`, `171:423350` | Отмена, Подтвердить (6) | artifact, PASS from `127:246063` / `127:246117` paths |
+| `1357:509692` | Понятно | artifact, PASS via confirm `670:664485` |
+| `1357:509734` | Понятно | artifact, PASS |
+| `1357:509935` | Понятно | artifact, PASS via menu `171:360634` from `127:247698` |
+
+- Runner fix needed: exclude specimen frames (200 %, 1024) from openers, and treat overlay frames that nothing opens as unreachable.
+- P3 (open): in the 200 % specimens the filter dropdowns that open from them are drawn at 100 % size and float away from their chip.
+- Only RU Light was clicked; the other five variants were not clicked for these frames.
