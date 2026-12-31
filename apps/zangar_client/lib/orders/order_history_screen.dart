@@ -27,6 +27,7 @@ import 'order_sheets.dart';
 import 'orders_controller.dart';
 import 'orders_models.dart';
 import 'orders_widgets.dart';
+import 'problem_photos.dart';
 import 'review_screen.dart';
 import 'scope.dart';
 
@@ -274,6 +275,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         _CompletionBlock(detail: d, busy: ctl.busy, onWorkResult: () => _openWorkResult(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d), payLabel: orderPaymentButtonLabel(s, _payment), onDisputeThread: () => _openDisputeThread(d)),
       _Timeline(events: d.events, current: !terminal),
       if (o.street.trim().isNotEmpty) OrderDestination(orderId: widget.orderId, address: o.address),
+      if (problemPhotosApi(api) case final own?) ProblemPhotoSection(orderId: o.id, count: d.problemPhotoCount, api: own),
       OrderSectionTitle(s['orHPhotos']),
       WorkPhotoGallery(orderId: o.id, photos: d.photos, api: api),
       OrderSectionTitle(s['orHDocs']),

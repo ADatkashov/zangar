@@ -127,6 +127,16 @@ void main() {
     expect(await b.reviewPhotoUrl('o1', 'p9'), 'https://storage.test/get');
   });
 
+  test('the customer\'s problem photos: only uploaded ones are listed; the view URL is asked per photo', () async {
+    answers['GET /api/v1/booking-requests/o1/problem-photos'] = ok([
+      {'id': 'a', 'status': 'uploaded'},
+      {'id': 'b', 'status': 'pending'},
+    ]);
+    answers['GET /api/v1/booking-requests/o1/problem-photos/a/view'] = ok({'url': 'https://storage.test/a'});
+    expect(await backend().problemPhotoIds('o1'), ['a']);
+    expect(await backend().problemPhotoUrl('o1', 'a'), 'https://storage.test/a');
+  });
+
   test('the estimate document and the documents list map the server\'s states', () async {
     answers['GET /api/v1/me/orders/o1/documents'] = ok([
       {'type': 'estimate', 'state': 'available', 'updatedAt': '2026-12-07T12:00:00+05:00', 'total': 5000},

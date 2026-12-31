@@ -109,11 +109,15 @@ class _PhotoViewerState extends State<PhotoViewer> {
             padding: const EdgeInsets.all(8),
             child: Row(children: [
               IconButton(key: const Key('photo-viewer-close'), tooltip: s['orViewerClose'], onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30)),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
-                child: Text('${p[_index].caption} · ${s['orViewerOf'].replaceAll('{i}', '${_index + 1}').replaceAll('{n}', '${p.length}')}', key: const Key('photo-viewer-count'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(20)),
+                    child: Text('${p[_index].caption} · ${s['orViewerOf'].replaceAll('{i}', '${_index + 1}').replaceAll('{n}', '${p.length}')}', key: const Key('photo-viewer-count'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                  ),
+                ),
               ),
               const SizedBox(width: 8),
             ]),
