@@ -21,7 +21,7 @@ Versioned security policies with second-operator approval and rollback (V131): H
 
 ZANGAR-ORCHESTRATOR sets priority and merge order. The moderation center belongs to ZANGAR-CONTROL; restriction and
 anti-fraud rules and their API stay with ZANGAR-SECURITY, and contract changes are agreed before editing its screens.
-V131 merges after #1148 (V130).
+#1148 (V130) is in `main`; V131 is checked on the merged tree.
 
 ## Not started
 
