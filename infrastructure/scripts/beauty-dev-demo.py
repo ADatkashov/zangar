@@ -149,8 +149,23 @@ def free_slot(salon, service):
     expect(False, "no free slot in the next week")
 
 
+def client_signin():
+    """A new client with the scopes the Client app asks for: without them a booking carries no name or phone."""
+    plain = kc.auth_url
+
+    def scoped(client, challenge, redirect=None, **options):
+        options["extra"] = {"scope": "openid zangar-profile zangar-phone"}
+        return plain(client, challenge, redirect, **options)
+
+    kc.auth_url = scoped
+    try:
+        return ds.signin("zangar-client")
+    finally:
+        kc.auth_url = plain
+
+
 def check_booking(salon, service, owner):
-    phone, tokens = ds.signin("zangar-client")
+    phone, tokens = client_signin()
     client = tokens["access_token"]
     try:
         key = str(uuid.uuid4())
@@ -162,8 +177,9 @@ def check_booking(salon, service, owner):
         expect(phone not in json.dumps(seen), "the salon must not receive the client's full phone")
         confirmed = ok("POST", f"/api/v1/partner/appointments/{booked['id']}/confirm", owner)
         cancelled = ok("POST", f"/api/v1/consumer/appointments/{booked['id']}/cancel", client, {"reason": "DEV check"})
+        expect(seen.get("clientPhoneMasked"), "the salon did not receive the client's masked phone")
         return {"booking": booked["id"], "statuses": [booked["status"], confirmed["status"], cancelled["status"]],
-                "phoneMasked": bool(seen.get("clientPhoneMasked"))}
+                "phoneMasked": True}
     finally:
         status, users = kc.adm("GET", "/users?" + urllib.parse.urlencode({"q": f"phone_number:{phone}"}))
         if status == 200:
