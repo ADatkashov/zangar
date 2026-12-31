@@ -3,7 +3,10 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_client/app.dart';
 import 'package:zangar_client/booking/http_backend.dart' show BookingApiException, HttpBackend;
+import 'package:zangar_client/home/home_models.dart';
+import 'package:zangar_client/shell/scope.dart';
 import 'package:zangar_client/marketing/growth_api.dart';
 import 'package:zangar_client/marketing/referral_screen.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
@@ -12,6 +15,8 @@ import 'package:zangar_client/ui/theme.dart';
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'checkout_fakes.dart';
 import 'checkout_steps.dart';
+import 'orders_fakes.dart';
+import 'support.dart' show Harness;
 import 'support/shot.dart';
 
 const _referral = MyReferral(code: 'K7P2MQ9X', attached: 2, rewarded: 1, attachedToReferrer: false, referrerRewardTenge: 1000, refereeRewardTenge: 500, minOrderTenge: 5000, maxRewarded: 10, rewardValidDays: 90);
@@ -42,7 +47,7 @@ class FakeGrowth implements GrowthApi {
   Future<void> attributionTouch(String source, String medium) async => touches.add('$source/$medium');
 
   @override
-  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, String> props = const {}}) async {
+  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}}) async {
     if (eventError != null) throw eventError!;
     events.add('$name $props');
   }
@@ -59,7 +64,7 @@ class _Backend extends FakeBackend implements GrowthApi {
   @override
   Future<void> attributionTouch(String source, String medium) => growth.attributionTouch(source, medium);
   @override
-  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, String> props = const {}}) => growth.reportEvent(name, dedupeKey: dedupeKey, props: props);
+  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}}) => growth.reportEvent(name, dedupeKey: dedupeKey, props: props);
 }
 
 Widget _app(Widget home, String lang, {ThemeMode mode = ThemeMode.light, GlobalKey? boundary}) => RepaintBoundary(
@@ -206,6 +211,47 @@ void main() {
       await _toConfirm(t);
       expect(b.growth.events, containsAll(['service_viewed {service: el}', 'booking_started {service: el}']));
       expect(b.submits, 0);
+    });
+
+    testWidgets('sign-in, Home, banner and category are each reported once, with identifiers only', (t) async {
+      final b = _Backend(services: [electrician])
+        ..homeData = const HomeData(
+          city: HomeCity(slug: 'almaty', name: 'Алматы'),
+          unread: 0,
+          categories: [HomeCategory(id: 'k1', title: 'Электрика', icon: 'electrical')],
+          banners: [HomeBanner(id: 'b1', title: 'Баннер', subtitle: 's', cta: 'Открыть', action: BannerAction(type: 'catalog'))],
+        );
+      await signedIn(t, b, size: const Size(400, 2400), openServices: false);
+      await pause(t);
+      List<String> named(String n) => b.growth.events.where((e) => e.startsWith('$n ')).toList();
+      expect(named('login_completed'), ['login_completed {method: phone_otp}']);
+      expect(named('home_viewed'), ['home_viewed {}']);
+      expect(named('banner_impression'), ['banner_impression {banner: b1, slot: home}']);
+      await ShellScope.of(t.element(find.byKey(const Key('super-home')))).home.refresh();
+      await pause(t);
+      expect(named('home_viewed'), hasLength(1));
+      expect(named('banner_impression'), hasLength(1));
+      await tapKey(t, 'category-tile-k1');
+      await pause(t);
+      expect(named('category_viewed'), ['category_viewed {category: k1}']);
+      await t.tap(find.byKey(const Key('tab-home')));
+      await pause(t);
+      await t.tap(find.text('Открыть'));
+      await pause(t);
+      expect(named('banner_clicked'), ['banner_clicked {banner: b1, slot: home}']);
+    });
+
+    testWidgets('a guest reports nothing', (t) async {
+      final b = _Backend(services: [electrician]);
+      final h = Harness();
+      t.view.physicalSize = const Size(400, 2400);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(ZangarApp(controller: h.controller, catalog: b, api: b, orders: FakeOrdersApi([]), ordersPoll: Duration.zero));
+      await h.controller.bootstrap();
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('super-home')), findsOneWidget);
+      expect(b.growth.events, isEmpty);
     });
 
     testWidgets('profile row appears for a running program', (t) async {

@@ -77,7 +77,7 @@ class PartitioningTest {
 
     /** Grant lines of the marketing tables added by V93 to V95 and V104. */
     static final String NEWER_MARKETING_TABLES =
-            ".*mkt_(budget|ad_spend|spend|emergency|partner_|competitor|market_|automation|followup|content_|ai_agent_).*";
+            ".*mkt_(budget|ad_spend|spend|emergency|partner_|competitor|market_|automation|followup|content_|ai_agent_|audience_|provider_|deep_link).*";
 
     static void flyway(String target) {
         Flyway.configure().dataSource(PG.getJdbcUrl(), "svc_migrator", "mig").target(target)

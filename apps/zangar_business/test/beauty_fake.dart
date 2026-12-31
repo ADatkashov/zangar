@@ -24,6 +24,9 @@ class FakeBeauty {
   String? contactSource;
   int unread = 2;
 
+  /// A salon promo code already applied to every visit.
+  int discount = 0;
+
   late final api = BeautyApi(baseUrl: 'http://beauty', send: send);
 
   static String at(int days, int hour, [int minute = 0]) {
@@ -43,6 +46,8 @@ class FakeBeauty {
         'specialistName': master,
         'priceType': 'from',
         'priceFromTenge': price,
+        'promoCode': discount > 0 ? 'SPRING' : null,
+        'discountTenge': discount,
         'durationMinutes': 90,
         'slotStart': at(days, hour),
         'slotEnd': at(days, hour + 1, 30),
@@ -72,8 +77,37 @@ class FakeBeauty {
     'priceType': 'from', 'priceFromTenge': 9000, 'durationMinutes': 90, 'bufferMinutes': 15, 'active': true, 'suspended': false,
   };
 
+  bool promoEnabled = true;
+  final promoCodes = <Map<String, Object?>>[];
+
+  Map<String, Object?> _promo(String code, Map<String, Object?> draft) => {
+        'id': 'pc-$code',
+        'code': code,
+        'kind': draft['kind'],
+        'value': draft['value'],
+        'audienceRule': draft['audienceRule'],
+        'startsAt': draft['startsAt'],
+        'endsAt': draft['endsAt'],
+        'totalLimit': draft['totalLimit'],
+        'reservedTenge': 0,
+        'spentTenge': 0,
+        'liveRedemptions': 0,
+        'active': true,
+      };
+
   Object? _answer(String method, String path, Map<String, String> query) {
     final list = empty;
+    if (path == '/partner/promo-codes' && method == 'GET') return {'enabled': promoEnabled, 'items': promoCodes};
+    if (path == '/partner/promo-codes') {
+      final draft = (bodies['POST $path'] as Map).cast<String, Object?>();
+      final created = _promo(draft['code'] as String, draft);
+      promoCodes.add(created);
+      return created;
+    }
+    if (path.startsWith('/partner/promo-codes/')) {
+      final at = promoCodes.indexWhere((c) => c['id'] == path.split('/')[3]);
+      return promoCodes[at] = {...promoCodes[at], 'active': false};
+    }
     if (path == '/partner/me') {
       return {'id': 'p1', 'name': 'Салон «Лаванда»', 'city': 'almaty', 'addressText': 'пр. Абая, 10', 'latitude': 43.2, 'longitude': 76.9, 'suspended': false};
     }

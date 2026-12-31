@@ -188,6 +188,14 @@ class _OrderPaymentSectionState extends State<OrderPaymentSection> with LiveRelo
         child: PayPill(key: const Key('pay-status'), status: payment?.status, label: payStatusLabel(s, payment?.status)),
       ),
       const SizedBox(height: ZSpace.sm),
+      if (data.discountTenge > 0) ...[
+        PayRow(s['payPrice'], payAmountText(data.grossTenge)),
+        PayRow(
+          data.promoCode == null ? s['payDiscount'] : '${s['payDiscount']} ${data.promoCode}',
+          '−${formatPrice(data.discountTenge)}',
+          key: const Key('pay-discount'),
+        ),
+      ],
       PayRow(s['payAmount'], payAmountText(amount), strong: true),
       PayRow(s['payMethod'], payMethodLabel(s, payment?.method)),
       PayRow(s['payCommission'], direct ? s['payCommissionZero'] : payAmountText(payment?.commissionTenge)),

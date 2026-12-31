@@ -47,7 +47,7 @@ class PromoControlController {
             @Min(0) Long minOrderTenge, @Min(1) Long maxDiscountTenge,
             @NotNull OffsetDateTime startsAt, @NotNull OffsetDateTime endsAt,
             @Min(1) Integer totalLimit, @Min(1) @Max(1000) Integer perUserLimit, @Min(1) Long budgetTenge,
-            @Pattern(regexp = "platform|partner|shared") String funding,
+            @Pattern(regexp = "platform|partner|shared|BUSINESS|ZANGAR|SHARED") String funding,
             @Min(1) @Max(9999) Integer platformShareBps, Boolean stackable, UUID campaignId) {
         PromoInput toInput() {
             return new PromoInput(code, kind, value, audienceRule, serviceCode, partnerId, personalSubject,

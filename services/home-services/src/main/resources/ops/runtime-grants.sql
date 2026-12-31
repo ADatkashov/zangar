@@ -68,6 +68,7 @@ GRANT SELECT, INSERT ON mkt_referral_code, mkt_referral_reward TO :runtime_role;
 GRANT SELECT, INSERT ON payment_receipt TO :runtime_role;
 -- Marketing consent and segments: consent is upserted, its history is append-only; segments are managed by Control.
 GRANT SELECT, INSERT, UPDATE ON mkt_consent, mkt_delivery_pref TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON mkt_audience_consent, mkt_audience_delivery_pref, mkt_audience_member TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_consent_event TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_consent_event_id_seq TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON mkt_segment TO :runtime_role;
@@ -176,3 +177,9 @@ GRANT DELETE ON partner_member TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON mkt_content_item, mkt_ai_agent_task TO :runtime_role;
 GRANT SELECT, INSERT ON mkt_content_version, mkt_content_event TO :runtime_role;
 GRANT USAGE ON SEQUENCE mkt_content_event_id_seq TO :runtime_role;
+-- Retention of unprocessed partner leads with action=delete (V116): the history triggers still refuse every other delete.
+GRANT DELETE ON mkt_partner_lead, mkt_partner_stage_event, mkt_partner_contact_event TO :runtime_role;
+-- External provider spend counters and created network campaigns (V117, V118).
+GRANT SELECT, INSERT, UPDATE ON mkt_provider_usage, mkt_provider_campaign TO :runtime_role;
+-- Deep link registry and its anonymous daily counters (V119).
+GRANT SELECT, INSERT, UPDATE ON mkt_deep_link, mkt_deep_link_daily TO :runtime_role;

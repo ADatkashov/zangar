@@ -48,7 +48,8 @@ class PublicReadRateLimitFilter extends OncePerRequestFilter {
         if (!"GET".equals(req.getMethod())) return false;
         String p = req.getRequestURI();
         return p.equals("/api/v1/me/home") || p.startsWith("/api/v1/me/home/") || p.startsWith("/api/v1/me/catalog/") || p.startsWith("/api/v1/me/geo/")
-                || p.equals("/api/v1/services") || p.startsWith("/api/v1/services/") || p.equals("/api/v1/categories") || p.equals("/api/v1/verticals");
+                || p.equals("/api/v1/services") || p.startsWith("/api/v1/services/") || p.equals("/api/v1/categories") || p.equals("/api/v1/verticals")
+                || p.startsWith("/api/v1/links/");
     }
 
     @Override

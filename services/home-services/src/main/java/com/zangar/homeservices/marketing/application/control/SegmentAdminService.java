@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import com.zangar.homeservices.marketing.application.SegmentModels.SegmentView;
 import com.zangar.homeservices.marketing.application.SegmentService;
+import com.zangar.homeservices.marketing.domain.Audience;
 
 /** Audited segment changes made by Control. */
 @Service
@@ -20,8 +21,8 @@ public class SegmentAdminService {
     }
 
     @Transactional
-    public SegmentView create(Jwt actor, String name, JsonNode rule) {
-        SegmentView v = segments.create(actor.getSubject(), name, rule);
+    public SegmentView create(Jwt actor, Audience audience, String name, JsonNode rule) {
+        SegmentView v = segments.create(actor.getSubject(), audience, name, rule);
         audit.record(actor, "marketing.segment.create", v.id());
         return v;
     }

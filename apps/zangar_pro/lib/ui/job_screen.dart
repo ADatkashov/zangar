@@ -20,6 +20,7 @@ import 'job_work_cards.dart';
 import 'job_status_banner.dart';
 import 'job_client_screen.dart';
 import 'assigned_job_card.dart';
+import 'client_photos_card.dart';
 import 'completed_job_screen.dart';
 import 'job_screen_cards.dart';
 import 'job_active_summary.dart';
@@ -423,6 +424,8 @@ class _JobScreenState extends State<JobScreen> {
                     ),
             ),
           ],
+          if (_job.status != JobStatus.cancelled)
+            ClientPhotosCard(key: ValueKey('client-photos-${_job.id}'), api: widget.api, jobId: _job.id),
           JobChatEntry(key: const ValueKey('job-chat-entry'), api: widget.api, job: _job),
           if (!JobActiveSummary.covers(_job.status) && _job.status != JobStatus.cancelled) JobProgress.of(_job, s),
           if (_job.status == JobStatus.inProgress) ...[const SizedBox(height: ZSpace.sm), _photosCard()],

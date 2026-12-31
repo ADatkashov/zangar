@@ -2,7 +2,7 @@ import 'http_payments_api.dart';
 import 'payments_api.dart';
 
 /// Lets the HTTP backend expose [PaymentsApi] by forwarding to [HttpPaymentsApi].
-mixin PaymentsDelegate implements PaymentsApi {
+mixin PaymentsDelegate implements PaymentsApi, PromoApi {
   HttpPaymentsApi get paymentsHttp;
 
   @override
@@ -28,6 +28,12 @@ mixin PaymentsDelegate implements PaymentsApi {
 
   @override
   Future<void> deleteMethod(String methodId) => paymentsHttp.deleteMethod(methodId);
+
+  @override
+  Future<void> applyPromo(String orderId, String code, String idempotencyKey) => paymentsHttp.applyPromo(orderId, code, idempotencyKey);
+
+  @override
+  Future<void> removePromo(String orderId) => paymentsHttp.removePromo(orderId);
 
   @override
   Future<PaymentConfig> paymentConfig() => paymentsHttp.paymentConfig();

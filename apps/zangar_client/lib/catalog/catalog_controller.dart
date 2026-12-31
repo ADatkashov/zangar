@@ -19,6 +19,7 @@ class CatalogController extends ChangeNotifier {
   bool _disposed = false;
 
   String? get category => _category;
+  String get query => _query;
 
   /// A chosen category or a search shows concrete services; with neither, the list of categories is shown.
   bool get servicesMode => _category != null || _query.isNotEmpty;

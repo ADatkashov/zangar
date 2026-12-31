@@ -14,6 +14,7 @@ import '../ui/ref_colors.dart';
 import 'work_result_screen.dart';
 import '../ui/strings.dart';
 import '../payments/order_payment_entry.dart';
+import '../payments/order_promo_section.dart';
 import '../payments/payments_api.dart';
 import 'estimate_screen.dart';
 import 'history_placeholder.dart';
@@ -273,6 +274,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       if (o.status == BookingStatus.enRoute) MasterLocationCard(orderId: o.id, revision: d),
       if (d.actions.confirmCompletion || d.actions.dispute || d.actions.estimatePending || d.dispute != null || d.completionConfirmedAt != null)
         _CompletionBlock(detail: d, busy: ctl.busy, onWorkResult: () => _openWorkResult(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d), payLabel: orderPaymentButtonLabel(s, _payment), onDisputeThread: () => _openDisputeThread(d)),
+      if (!terminal || d.completionConfirmedAt != null)
+        OrderPromoSection(key: const ValueKey('order-promo'), api: orderPaymentsApi(api), orderId: o.id, revision: d, onChanged: () => ctl.load(silent: true)),
       _Timeline(events: d.events, current: !terminal),
       if (o.street.trim().isNotEmpty) OrderDestination(orderId: widget.orderId, address: o.address),
       if (problemPhotosApi(api) case final own?) ProblemPhotoSection(orderId: o.id, count: d.problemPhotoCount, api: own),

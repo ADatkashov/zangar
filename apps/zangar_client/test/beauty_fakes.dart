@@ -145,7 +145,27 @@ class FakeBeauty {
   bool enabled = true;
   Map<String, dynamic> policy = {'cancellable': true, 'reschedulable': true, 'until': '2026-12-05T12:00:00+05:00'};
 
+  /// The `beauty.promo_codes` switch.
+  bool promoEnabled = false;
+  static const _promoCode = 'SPRING';
+
+  Map<String, dynamic> _quote(int amount) => {
+        'code': _promoCode,
+        'kind': 'fixed',
+        'orderAmountTenge': amount,
+        'discountTenge': 1000,
+        'platformFundedTenge': 0,
+        'businessFundedTenge': 1000,
+        'payableTenge': amount - 1000,
+        'funding': 'business',
+        'indicative': false,
+      };
+
   http.Response _route(String method, String path, Map<String, String> query, Map<String, dynamic> body) {
+    if (path == '/consumer/promo-availability') return _json({'enabled': promoEnabled});
+    if (path == '/consumer/promo-quote') {
+      return body['code'] == _promoCode ? _json(_quote(6000)) : _json({'code': 'promo_not_found'}, 422);
+    }
     if (path == '/public/status') return _json({'enabled': enabled});
     if (path == '/consumer/client-contact') return http.Response('', 204);
     if (path.endsWith('/slots')) return _json([for (final s in slots) {'start': s, 'available': true}]);
@@ -210,6 +230,13 @@ class FakeBeauty {
     if (index < 0) return _json({'code': 'not_found'}, 404);
     final visit = {...appointments[index]};
     switch ((method, action)) {
+      case ('PUT', '/promo'):
+        if (body['code'] != _promoCode) return _json({'code': 'promo_not_found'}, 422);
+        appointments[index] = {...visit, 'promoCode': _promoCode, 'discountTenge': 1000, 'payableTenge': 5000};
+        return _json(_quote(6000));
+      case ('DELETE', '/promo'):
+        appointments[index] = {...visit, 'promoCode': null, 'discountTenge': 0, 'payableTenge': 6000};
+        return http.Response('', 204);
       case ('GET', ''):
         return _json(visit);
       case ('POST', '/cancel'):

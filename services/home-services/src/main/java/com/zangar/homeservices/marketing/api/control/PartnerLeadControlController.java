@@ -5,6 +5,8 @@ import com.zangar.homeservices.marketing.application.PartnerLeadModels.LeadDetai
 import com.zangar.homeservices.marketing.application.PartnerLeadModels.LeadFilter;
 import com.zangar.homeservices.marketing.application.PartnerLeadModels.LeadInput;
 import com.zangar.homeservices.marketing.application.PartnerLeadModels.LeadSummary;
+import com.zangar.homeservices.marketing.application.PartnerLeadModels.RetentionView;
+import com.zangar.homeservices.marketing.application.PartnerRetentionSweeper;
 import com.zangar.homeservices.marketing.application.control.PartnerFunnelService;
 import com.zangar.homeservices.marketing.application.control.PartnerLeadService;
 import com.zangar.homeservices.marketing.domain.PartnerFunnel.Stage;
@@ -72,9 +74,19 @@ class PartnerLeadControlController {
     private final PartnerLeadService leads;
     private final PartnerFunnelService funnel;
 
-    PartnerLeadControlController(PartnerLeadService leads, PartnerFunnelService funnel) {
+    private final PartnerRetentionSweeper retention;
+
+    PartnerLeadControlController(PartnerLeadService leads, PartnerFunnelService funnel, PartnerRetentionSweeper retention) {
+        this.retention = retention;
         this.leads = leads;
         this.funnel = funnel;
+    }
+
+    /** The retention rules in force and what they have removed. */
+    @GetMapping("/retention")
+    @PreAuthorize(PARTNER_LEADS)
+    RetentionView retention() {
+        return retention.view();
     }
 
     /** No text search on purpose: a name or phone in a query string would end up in access logs. */

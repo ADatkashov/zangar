@@ -10,6 +10,8 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "platform/identity/tests"), str(ROOT / "services/home-services/ops")]
+# The DEV fixture helpers import the Home Services smoke, which reads HS_URL on import; nothing here calls Home Services.
+os.environ.setdefault("HS_URL", "http://unused.invalid")
 import dev_curated  # noqa: E402
 import kc  # noqa: E402
 import test_dev_smoke as ds  # noqa: E402  (admin edge-secret header + tolerant sign-in)
@@ -161,6 +163,7 @@ def check_booking(salon, service, owner):
 
 def main():
     expect(kc.REALM == "zangar-dev", "DEV realm only")
+    ds._install_header_and_tolerant_admin()  # the DEV admin API needs the edge secret
     wait_ready()
     owner = owner_token()
     salon = ensure_salon(owner)

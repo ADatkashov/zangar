@@ -11,6 +11,7 @@ export 'jobs_contract.dart';
 export 'jobs_transport.dart' show AuthorizedSend;
 
 part 'payment_api.dart';
+part 'problem_photo_api.dart';
 
 /// Real implementation of the Pro part of the Home Services contract. No data is invented on the client.
 class HttpJobsApi implements JobsApi {
