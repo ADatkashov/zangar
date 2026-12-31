@@ -80,8 +80,9 @@ class _MonitoringState extends State<MonitoringScreen> {
           String slo(String key) {
             final availability = values['avail_$key'], budget = values['budget_$key'];
             if (availability is! num || budget is! num) return missing;
+            final percent = budget < 1 ? '<1%' : '${budget.floor()}%';
             final left = budget > 0
-                ? tr('остаток бюджета ошибок ${budget.floor()}%', 'қате бюджетінің қалдығы ${budget.floor()}%', 'error budget left ${budget.floor()}%')
+                ? tr('остаток бюджета ошибок $percent', 'қате бюджетінің қалдығы $percent', 'error budget left $percent')
                 : tr('бюджет ошибок исчерпан', 'қате бюджеті таусылды', 'error budget spent');
             return '${availability.toStringAsFixed(3)}% · $left';
           }
