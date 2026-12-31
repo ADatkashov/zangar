@@ -56,6 +56,9 @@ scrape_configs:
       - files: [targets/bff-*.json]
   # Host metrics from node_exporter, private network only (targets are written by the infrastructure code).
   - job_name: node
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels: {instance: monitoring}
     file_sd_configs:
       - files: [targets/node-*.json]
   # Outside-in checks of public URLs (blackbox exporter). No target files, no probes: add targets/probe-*.json only for
