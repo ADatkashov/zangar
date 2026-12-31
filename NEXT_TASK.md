@@ -1314,7 +1314,10 @@ are no longer a readable image; fixed in #1170, rerun 52985656449 passed on `a67
 Not verified: signed-in marketing flows (promo application, consent, audiences, campaigns) on DEV and on a device; the flags
 for them are off.
 
-Next: run the marketing checks of the DEV smoke (`ops/dev_marketing.py`: consents, business promo code); alerts; design comparison for the new screens; Beauty
+DEV smoke 53015699435 (`ce359306`) passed the marketing checks: consents of client, specialist and business, and a business
+promo code on a Direct Payment order (quote, apply twice, discount on the order, one reservation, release).
+
+Next: run the Control checks of the DEV smoke (`ops/dev_marketing_center.py`); alerts; design comparison for the new screens; Beauty
 promo administration in Control; referral invitations. The Neon DEV project has 10 of 10 branches: the owner decides which
 old ones to delete before the next rehearsal.
 External: provider accounts, deep link domain and signing data, legal review.
