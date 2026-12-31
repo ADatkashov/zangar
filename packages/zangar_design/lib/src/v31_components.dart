@@ -10,8 +10,10 @@ import 'v31_theme.dart';
 
 /// One tab of [ZV31NavBar].
 class ZV31NavItem {
-  const ZV31NavItem(this.glyph, this.label);
+  const ZV31NavItem(this.glyph, this.label, {this.key});
 
+  /// Set on the tab's touch target.
+  final Key? key;
   final ZV31Glyph glyph;
   final String label;
 }
@@ -45,6 +47,7 @@ class ZV31NavBar extends StatelessWidget {
                   selected: i == index,
                   button: true,
                   child: InkResponse(
+                    key: item.key,
                     onTap: () => onSelected(i),
                     containedInkWell: true,
                     highlightShape: BoxShape.rectangle,
@@ -64,8 +67,7 @@ class ZV31NavBar extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           item.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                           style: ZV31Text.microStrong.copyWith(color: i == index ? z.ink : z.inkMuted),
                         ),
                       ],
@@ -273,8 +275,17 @@ class _DomainChip extends StatelessWidget {
 /// `V3/ListRow`: settings, addresses, search results, history. Leading is nothing, a [icon] tile, or a widget
 /// (40 px avatar, 56 px thumbnail). The chevron shows when the row can be tapped.
 class ZV31ListRow extends StatelessWidget {
-  const ZV31ListRow({super.key, required this.title, this.subtitle, this.icon, this.leading, this.trailing, this.onTap})
-    : assert(icon == null || leading == null);
+  const ZV31ListRow({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.icon,
+    this.leading,
+    this.trailing,
+    this.onTap,
+    this.destructive = false,
+    this.showChevron = true,
+  }) : assert(icon == null || leading == null);
 
   final String title;
   final String? subtitle;
@@ -283,9 +294,16 @@ class ZV31ListRow extends StatelessWidget {
   final String? trailing;
   final VoidCallback? onTap;
 
+  /// Title and icon in the danger colour (sign out, delete).
+  final bool destructive;
+
+  /// Set false for a row that acts in place rather than opening a screen.
+  final bool showChevron;
+
   @override
   Widget build(BuildContext context) {
     final z = ZV31.of(context);
+    final ink = destructive ? z.dangerFg : z.ink;
     final head =
         leading ??
         (icon == null
@@ -295,7 +313,7 @@ class ZV31ListRow extends StatelessWidget {
                 height: 40,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
-                child: ZV31Icon(icon!, size: 20, color: z.ink),
+                child: ZV31Icon(icon!, size: 20, color: ink),
               ));
     return MergeSemantics(
       child: InkWell(
@@ -312,7 +330,7 @@ class ZV31ListRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                      Text(title, style: ZV31Text.subtitle.copyWith(color: ink)),
                       if (subtitle != null) ...[
                         const SizedBox(height: 2),
                         Text(subtitle!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
@@ -324,7 +342,7 @@ class ZV31ListRow extends StatelessWidget {
                   const SizedBox(width: 12),
                   Text(trailing!, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
                 ],
-                if (onTap != null) ...[
+                if (onTap != null && showChevron) ...[
                   const SizedBox(width: 12),
                   ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
                 ],
@@ -337,11 +355,12 @@ class ZV31ListRow extends StatelessWidget {
   }
 }
 
-/// The card that holds list rows: surface, card radius, a divider between rows.
+/// The card that holds list rows: surface, card radius, a divider between rows unless [dividers] is false.
 class ZV31ListGroup extends StatelessWidget {
-  const ZV31ListGroup({super.key, required this.children});
+  const ZV31ListGroup({super.key, required this.children, this.dividers = true});
 
   final List<Widget> children;
+  final bool dividers;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -351,7 +370,7 @@ class ZV31ListGroup extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final (i, child) in children.indexed) ...[if (i > 0) const Divider(), child],
+          for (final (i, child) in children.indexed) ...[if (dividers && i > 0) const Divider(), child],
         ],
       ),
     ),

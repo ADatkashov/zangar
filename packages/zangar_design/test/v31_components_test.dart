@@ -144,6 +144,38 @@ void main() {
     expect(calls, ['search кран', 'search ', 'filter', 'seg 2', 'accept', 'order']);
   });
 
+  testWidgets('tab keys, rows without chevron or dividers, destructive rows', (tester) async {
+    final calls = <int>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: zangarV31Theme(ZV31Family.client, Brightness.light),
+        home: Scaffold(
+          bottomNavigationBar: ZV31NavBar(
+            index: 0,
+            onSelected: calls.add,
+            items: const [
+              ZV31NavItem(ZV31Glyph.home, 'a'),
+              ZV31NavItem(ZV31Glyph.user, 'b', key: Key('tab-b')),
+            ],
+          ),
+          body: ZV31ListGroup(
+            dividers: false,
+            children: [
+              ZV31ListRow(title: 'x', destructive: true, showChevron: false, onTap: () {}),
+              const ZV31ListRow(title: 'y'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('tab-b')));
+    expect(calls, [1]);
+    expect(find.byType(Divider), findsNothing);
+    final row = find.widgetWithText(ZV31ListRow, 'x');
+    expect(find.descendant(of: row, matching: find.byType(ZV31Icon)), findsNothing);
+    expect(tester.widget<Text>(find.text('x')).style!.color, ZV31.clientLight.dangerFg);
+  });
+
   testWidgets('tabs, back, chip and rows call back; the active tab is announced as selected', (tester) async {
     final calls = <String>[];
     final semantics = tester.ensureSemantics();
