@@ -7,18 +7,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Dashboard",
-   "references": [
-    "design/beauty/business/png/01-dashboard--default--dark.png",
-    "design/beauty/business/png/01-dashboard--default--light.png",
-    "design/beauty/business/png/01-dashboard--empty--dark.png",
-    "design/beauty/business/png/01-dashboard--empty--light.png",
-    "design/beauty/business/png/01-dashboard--error--dark.png",
-    "design/beauty/business/png/01-dashboard--error--light.png",
-    "design/beauty/business/png/01-dashboard--loading--dark.png",
-    "design/beauty/business/png/01-dashboard--loading--light.png",
-    "design/beauty/business/png/01-dashboard--offline--dark.png",
-    "design/beauty/business/png/01-dashboard--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:20048",
@@ -54,18 +43,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Calendar day",
-   "references": [
-    "design/beauty/business/png/02-calendar-day--default--dark.png",
-    "design/beauty/business/png/02-calendar-day--default--light.png",
-    "design/beauty/business/png/02-calendar-day--empty--dark.png",
-    "design/beauty/business/png/02-calendar-day--empty--light.png",
-    "design/beauty/business/png/02-calendar-day--error--dark.png",
-    "design/beauty/business/png/02-calendar-day--error--light.png",
-    "design/beauty/business/png/02-calendar-day--loading--dark.png",
-    "design/beauty/business/png/02-calendar-day--loading--light.png",
-    "design/beauty/business/png/02-calendar-day--offline--dark.png",
-    "design/beauty/business/png/02-calendar-day--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:20207",
@@ -95,18 +73,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Calendar week",
-   "references": [
-    "design/beauty/business/png/03-calendar-week--default--dark.png",
-    "design/beauty/business/png/03-calendar-week--default--light.png",
-    "design/beauty/business/png/03-calendar-week--empty--dark.png",
-    "design/beauty/business/png/03-calendar-week--empty--light.png",
-    "design/beauty/business/png/03-calendar-week--error--dark.png",
-    "design/beauty/business/png/03-calendar-week--error--light.png",
-    "design/beauty/business/png/03-calendar-week--loading--dark.png",
-    "design/beauty/business/png/03-calendar-week--loading--light.png",
-    "design/beauty/business/png/03-calendar-week--offline--dark.png",
-    "design/beauty/business/png/03-calendar-week--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:52512",
@@ -135,18 +102,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Calendar month",
-   "references": [
-    "design/beauty/business/png/04-calendar-month--default--dark.png",
-    "design/beauty/business/png/04-calendar-month--default--light.png",
-    "design/beauty/business/png/04-calendar-month--empty--dark.png",
-    "design/beauty/business/png/04-calendar-month--empty--light.png",
-    "design/beauty/business/png/04-calendar-month--error--dark.png",
-    "design/beauty/business/png/04-calendar-month--error--light.png",
-    "design/beauty/business/png/04-calendar-month--loading--dark.png",
-    "design/beauty/business/png/04-calendar-month--loading--light.png",
-    "design/beauty/business/png/04-calendar-month--offline--dark.png",
-    "design/beauty/business/png/04-calendar-month--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:52724",
@@ -175,10 +131,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Calendar filters",
-   "references": [
-    "design/beauty/business/png/05-calendar-filters--default--dark.png",
-    "design/beauty/business/png/05-calendar-filters--default--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:52830",
@@ -210,18 +163,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Appointment pending",
-   "references": [
-    "design/beauty/business/png/06-appointment-pending--default--dark.png",
-    "design/beauty/business/png/06-appointment-pending--default--light.png",
-    "design/beauty/business/png/06-appointment-pending--empty--dark.png",
-    "design/beauty/business/png/06-appointment-pending--empty--light.png",
-    "design/beauty/business/png/06-appointment-pending--error--dark.png",
-    "design/beauty/business/png/06-appointment-pending--error--light.png",
-    "design/beauty/business/png/06-appointment-pending--loading--dark.png",
-    "design/beauty/business/png/06-appointment-pending--loading--light.png",
-    "design/beauty/business/png/06-appointment-pending--offline--dark.png",
-    "design/beauty/business/png/06-appointment-pending--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:20329",
@@ -263,10 +205,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Appointment assigned",
-   "references": [
-    "design/beauty/business/png/07-appointment-assigned--default--dark.png",
-    "design/beauty/business/png/07-appointment-assigned--default--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:52951",
@@ -308,10 +247,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Appointment payment",
-   "references": [
-    "design/beauty/business/png/08-appointment-payment--default--dark.png",
-    "design/beauty/business/png/08-appointment-payment--default--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:53064",
@@ -345,10 +281,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Assign specialist",
-   "references": [
-    "design/beauty/business/png/09-assign-specialist--default--dark.png",
-    "design/beauty/business/png/09-assign-specialist--default--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:53154",
@@ -381,10 +314,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Cancel confirm",
-   "references": [
-    "design/beauty/business/png/10-cancel-confirm--default--dark.png",
-    "design/beauty/business/png/10-cancel-confirm--default--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:53237",
@@ -418,16 +348,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Create services",
-   "references": [
-    "design/beauty/business/png/11-create-services--default--dark.png",
-    "design/beauty/business/png/11-create-services--default--light.png",
-    "design/beauty/business/png/11-create-services--error--dark.png",
-    "design/beauty/business/png/11-create-services--error--light.png",
-    "design/beauty/business/png/11-create-services--loading--dark.png",
-    "design/beauty/business/png/11-create-services--loading--light.png",
-    "design/beauty/business/png/11-create-services--offline--dark.png",
-    "design/beauty/business/png/11-create-services--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:53345",
@@ -457,16 +378,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Create time",
-   "references": [
-    "design/beauty/business/png/12-create-time--default--dark.png",
-    "design/beauty/business/png/12-create-time--default--light.png",
-    "design/beauty/business/png/12-create-time--error--dark.png",
-    "design/beauty/business/png/12-create-time--error--light.png",
-    "design/beauty/business/png/12-create-time--loading--dark.png",
-    "design/beauty/business/png/12-create-time--loading--light.png",
-    "design/beauty/business/png/12-create-time--offline--dark.png",
-    "design/beauty/business/png/12-create-time--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:20425",
@@ -495,16 +407,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Reschedule",
-   "references": [
-    "design/beauty/business/png/13-reschedule--default--dark.png",
-    "design/beauty/business/png/13-reschedule--default--light.png",
-    "design/beauty/business/png/13-reschedule--error--dark.png",
-    "design/beauty/business/png/13-reschedule--error--light.png",
-    "design/beauty/business/png/13-reschedule--loading--dark.png",
-    "design/beauty/business/png/13-reschedule--loading--light.png",
-    "design/beauty/business/png/13-reschedule--offline--dark.png",
-    "design/beauty/business/png/13-reschedule--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:53434",
@@ -541,16 +444,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Block time",
-   "references": [
-    "design/beauty/business/png/14-block-time--default--dark.png",
-    "design/beauty/business/png/14-block-time--default--light.png",
-    "design/beauty/business/png/14-block-time--error--dark.png",
-    "design/beauty/business/png/14-block-time--error--light.png",
-    "design/beauty/business/png/14-block-time--loading--dark.png",
-    "design/beauty/business/png/14-block-time--loading--light.png",
-    "design/beauty/business/png/14-block-time--offline--dark.png",
-    "design/beauty/business/png/14-block-time--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:58336",
@@ -584,18 +478,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Breaks",
-   "references": [
-    "design/beauty/business/png/15-breaks--default--dark.png",
-    "design/beauty/business/png/15-breaks--default--light.png",
-    "design/beauty/business/png/15-breaks--empty--dark.png",
-    "design/beauty/business/png/15-breaks--empty--light.png",
-    "design/beauty/business/png/15-breaks--error--dark.png",
-    "design/beauty/business/png/15-breaks--error--light.png",
-    "design/beauty/business/png/15-breaks--loading--dark.png",
-    "design/beauty/business/png/15-breaks--loading--light.png",
-    "design/beauty/business/png/15-breaks--offline--dark.png",
-    "design/beauty/business/png/15-breaks--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:58444",
@@ -624,18 +507,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Time off",
-   "references": [
-    "design/beauty/business/png/16-time-off--default--dark.png",
-    "design/beauty/business/png/16-time-off--default--light.png",
-    "design/beauty/business/png/16-time-off--empty--dark.png",
-    "design/beauty/business/png/16-time-off--empty--light.png",
-    "design/beauty/business/png/16-time-off--error--dark.png",
-    "design/beauty/business/png/16-time-off--error--light.png",
-    "design/beauty/business/png/16-time-off--loading--dark.png",
-    "design/beauty/business/png/16-time-off--loading--light.png",
-    "design/beauty/business/png/16-time-off--offline--dark.png",
-    "design/beauty/business/png/16-time-off--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:58536",
@@ -673,18 +545,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Services",
-   "references": [
-    "design/beauty/business/png/17-services--default--dark.png",
-    "design/beauty/business/png/17-services--default--light.png",
-    "design/beauty/business/png/17-services--empty--dark.png",
-    "design/beauty/business/png/17-services--empty--light.png",
-    "design/beauty/business/png/17-services--error--dark.png",
-    "design/beauty/business/png/17-services--error--light.png",
-    "design/beauty/business/png/17-services--loading--dark.png",
-    "design/beauty/business/png/17-services--loading--light.png",
-    "design/beauty/business/png/17-services--offline--dark.png",
-    "design/beauty/business/png/17-services--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:20576",
@@ -719,16 +580,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Service editor",
-   "references": [
-    "design/beauty/business/png/18-service-editor--default--dark.png",
-    "design/beauty/business/png/18-service-editor--default--light.png",
-    "design/beauty/business/png/18-service-editor--error--dark.png",
-    "design/beauty/business/png/18-service-editor--error--light.png",
-    "design/beauty/business/png/18-service-editor--loading--dark.png",
-    "design/beauty/business/png/18-service-editor--loading--light.png",
-    "design/beauty/business/png/18-service-editor--offline--dark.png",
-    "design/beauty/business/png/18-service-editor--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:58637",
@@ -766,18 +618,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Service photos",
-   "references": [
-    "design/beauty/business/png/19-service-photos--default--dark.png",
-    "design/beauty/business/png/19-service-photos--default--light.png",
-    "design/beauty/business/png/19-service-photos--empty--dark.png",
-    "design/beauty/business/png/19-service-photos--empty--light.png",
-    "design/beauty/business/png/19-service-photos--error--dark.png",
-    "design/beauty/business/png/19-service-photos--error--light.png",
-    "design/beauty/business/png/19-service-photos--loading--dark.png",
-    "design/beauty/business/png/19-service-photos--loading--light.png",
-    "design/beauty/business/png/19-service-photos--offline--dark.png",
-    "design/beauty/business/png/19-service-photos--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:58719",
@@ -806,18 +647,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Addons",
-   "references": [
-    "design/beauty/business/png/20-addons--default--dark.png",
-    "design/beauty/business/png/20-addons--default--light.png",
-    "design/beauty/business/png/20-addons--empty--dark.png",
-    "design/beauty/business/png/20-addons--empty--light.png",
-    "design/beauty/business/png/20-addons--error--dark.png",
-    "design/beauty/business/png/20-addons--error--light.png",
-    "design/beauty/business/png/20-addons--loading--dark.png",
-    "design/beauty/business/png/20-addons--loading--light.png",
-    "design/beauty/business/png/20-addons--offline--dark.png",
-    "design/beauty/business/png/20-addons--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:58816",
@@ -846,18 +676,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Service specialists",
-   "references": [
-    "design/beauty/business/png/21-service-specialists--default--dark.png",
-    "design/beauty/business/png/21-service-specialists--default--light.png",
-    "design/beauty/business/png/21-service-specialists--empty--dark.png",
-    "design/beauty/business/png/21-service-specialists--empty--light.png",
-    "design/beauty/business/png/21-service-specialists--error--dark.png",
-    "design/beauty/business/png/21-service-specialists--error--light.png",
-    "design/beauty/business/png/21-service-specialists--loading--dark.png",
-    "design/beauty/business/png/21-service-specialists--loading--light.png",
-    "design/beauty/business/png/21-service-specialists--offline--dark.png",
-    "design/beauty/business/png/21-service-specialists--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:58932",
@@ -886,18 +705,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Specialists",
-   "references": [
-    "design/beauty/business/png/22-specialists--default--dark.png",
-    "design/beauty/business/png/22-specialists--default--light.png",
-    "design/beauty/business/png/22-specialists--empty--dark.png",
-    "design/beauty/business/png/22-specialists--empty--light.png",
-    "design/beauty/business/png/22-specialists--error--dark.png",
-    "design/beauty/business/png/22-specialists--error--light.png",
-    "design/beauty/business/png/22-specialists--loading--dark.png",
-    "design/beauty/business/png/22-specialists--loading--light.png",
-    "design/beauty/business/png/22-specialists--offline--dark.png",
-    "design/beauty/business/png/22-specialists--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:20683",
@@ -930,16 +738,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Invite",
-   "references": [
-    "design/beauty/business/png/23-invite--default--dark.png",
-    "design/beauty/business/png/23-invite--default--light.png",
-    "design/beauty/business/png/23-invite--error--dark.png",
-    "design/beauty/business/png/23-invite--error--light.png",
-    "design/beauty/business/png/23-invite--loading--dark.png",
-    "design/beauty/business/png/23-invite--loading--light.png",
-    "design/beauty/business/png/23-invite--offline--dark.png",
-    "design/beauty/business/png/23-invite--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:20752",
@@ -983,18 +782,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Specialist profile",
-   "references": [
-    "design/beauty/business/png/24-specialist-profile--default--dark.png",
-    "design/beauty/business/png/24-specialist-profile--default--light.png",
-    "design/beauty/business/png/24-specialist-profile--empty--dark.png",
-    "design/beauty/business/png/24-specialist-profile--empty--light.png",
-    "design/beauty/business/png/24-specialist-profile--error--dark.png",
-    "design/beauty/business/png/24-specialist-profile--error--light.png",
-    "design/beauty/business/png/24-specialist-profile--loading--dark.png",
-    "design/beauty/business/png/24-specialist-profile--loading--light.png",
-    "design/beauty/business/png/24-specialist-profile--offline--dark.png",
-    "design/beauty/business/png/24-specialist-profile--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:59066",
@@ -1033,18 +821,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Specialist schedule",
-   "references": [
-    "design/beauty/business/png/25-specialist-schedule--default--dark.png",
-    "design/beauty/business/png/25-specialist-schedule--default--light.png",
-    "design/beauty/business/png/25-specialist-schedule--empty--dark.png",
-    "design/beauty/business/png/25-specialist-schedule--empty--light.png",
-    "design/beauty/business/png/25-specialist-schedule--error--dark.png",
-    "design/beauty/business/png/25-specialist-schedule--error--light.png",
-    "design/beauty/business/png/25-specialist-schedule--loading--dark.png",
-    "design/beauty/business/png/25-specialist-schedule--loading--light.png",
-    "design/beauty/business/png/25-specialist-schedule--offline--dark.png",
-    "design/beauty/business/png/25-specialist-schedule--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:20876",
@@ -1073,16 +850,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "More",
-   "references": [
-    "design/beauty/business/png/26-more--default--dark.png",
-    "design/beauty/business/png/26-more--default--light.png",
-    "design/beauty/business/png/26-more--error--dark.png",
-    "design/beauty/business/png/26-more--error--light.png",
-    "design/beauty/business/png/26-more--loading--dark.png",
-    "design/beauty/business/png/26-more--loading--light.png",
-    "design/beauty/business/png/26-more--offline--dark.png",
-    "design/beauty/business/png/26-more--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:59194",
@@ -1117,16 +885,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Salon profile",
-   "references": [
-    "design/beauty/business/png/27-salon-profile--default--dark.png",
-    "design/beauty/business/png/27-salon-profile--default--light.png",
-    "design/beauty/business/png/27-salon-profile--error--dark.png",
-    "design/beauty/business/png/27-salon-profile--error--light.png",
-    "design/beauty/business/png/27-salon-profile--loading--dark.png",
-    "design/beauty/business/png/27-salon-profile--loading--light.png",
-    "design/beauty/business/png/27-salon-profile--offline--dark.png",
-    "design/beauty/business/png/27-salon-profile--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "43:2276",
@@ -1163,18 +922,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Branches",
-   "references": [
-    "design/beauty/business/png/28-branches--default--dark.png",
-    "design/beauty/business/png/28-branches--default--light.png",
-    "design/beauty/business/png/28-branches--empty--dark.png",
-    "design/beauty/business/png/28-branches--empty--light.png",
-    "design/beauty/business/png/28-branches--error--dark.png",
-    "design/beauty/business/png/28-branches--error--light.png",
-    "design/beauty/business/png/28-branches--loading--dark.png",
-    "design/beauty/business/png/28-branches--loading--light.png",
-    "design/beauty/business/png/28-branches--offline--dark.png",
-    "design/beauty/business/png/28-branches--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:59277",
@@ -1203,16 +951,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Hours",
-   "references": [
-    "design/beauty/business/png/29-hours--default--dark.png",
-    "design/beauty/business/png/29-hours--default--light.png",
-    "design/beauty/business/png/29-hours--error--dark.png",
-    "design/beauty/business/png/29-hours--error--light.png",
-    "design/beauty/business/png/29-hours--loading--dark.png",
-    "design/beauty/business/png/29-hours--loading--light.png",
-    "design/beauty/business/png/29-hours--offline--dark.png",
-    "design/beauty/business/png/29-hours--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:59369",
@@ -1248,18 +987,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Rooms",
-   "references": [
-    "design/beauty/business/png/30-rooms--default--dark.png",
-    "design/beauty/business/png/30-rooms--default--light.png",
-    "design/beauty/business/png/30-rooms--empty--dark.png",
-    "design/beauty/business/png/30-rooms--empty--light.png",
-    "design/beauty/business/png/30-rooms--error--dark.png",
-    "design/beauty/business/png/30-rooms--error--light.png",
-    "design/beauty/business/png/30-rooms--loading--dark.png",
-    "design/beauty/business/png/30-rooms--loading--light.png",
-    "design/beauty/business/png/30-rooms--offline--dark.png",
-    "design/beauty/business/png/30-rooms--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:59482",
@@ -1288,16 +1016,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Booking rules",
-   "references": [
-    "design/beauty/business/png/31-booking-rules--default--dark.png",
-    "design/beauty/business/png/31-booking-rules--default--light.png",
-    "design/beauty/business/png/31-booking-rules--error--dark.png",
-    "design/beauty/business/png/31-booking-rules--error--light.png",
-    "design/beauty/business/png/31-booking-rules--loading--dark.png",
-    "design/beauty/business/png/31-booking-rules--loading--light.png",
-    "design/beauty/business/png/31-booking-rules--offline--dark.png",
-    "design/beauty/business/png/31-booking-rules--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "43:2185",
@@ -1326,18 +1045,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Clients",
-   "references": [
-    "design/beauty/business/png/32-clients--default--dark.png",
-    "design/beauty/business/png/32-clients--default--light.png",
-    "design/beauty/business/png/32-clients--empty--dark.png",
-    "design/beauty/business/png/32-clients--empty--light.png",
-    "design/beauty/business/png/32-clients--error--dark.png",
-    "design/beauty/business/png/32-clients--error--light.png",
-    "design/beauty/business/png/32-clients--loading--dark.png",
-    "design/beauty/business/png/32-clients--loading--light.png",
-    "design/beauty/business/png/32-clients--offline--dark.png",
-    "design/beauty/business/png/32-clients--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "43:2391",
@@ -1366,18 +1074,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Client card",
-   "references": [
-    "design/beauty/business/png/33-client-card--default--dark.png",
-    "design/beauty/business/png/33-client-card--default--light.png",
-    "design/beauty/business/png/33-client-card--empty--dark.png",
-    "design/beauty/business/png/33-client-card--empty--light.png",
-    "design/beauty/business/png/33-client-card--error--dark.png",
-    "design/beauty/business/png/33-client-card--error--light.png",
-    "design/beauty/business/png/33-client-card--loading--dark.png",
-    "design/beauty/business/png/33-client-card--loading--light.png",
-    "design/beauty/business/png/33-client-card--offline--dark.png",
-    "design/beauty/business/png/33-client-card--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:59588",
@@ -1406,18 +1103,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Finance",
-   "references": [
-    "design/beauty/business/png/34-finance--default--dark.png",
-    "design/beauty/business/png/34-finance--default--light.png",
-    "design/beauty/business/png/34-finance--empty--dark.png",
-    "design/beauty/business/png/34-finance--empty--light.png",
-    "design/beauty/business/png/34-finance--error--dark.png",
-    "design/beauty/business/png/34-finance--error--light.png",
-    "design/beauty/business/png/34-finance--loading--dark.png",
-    "design/beauty/business/png/34-finance--loading--light.png",
-    "design/beauty/business/png/34-finance--offline--dark.png",
-    "design/beauty/business/png/34-finance--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "43:2511",
@@ -1450,18 +1136,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Analytics",
-   "references": [
-    "design/beauty/business/png/35-analytics--default--dark.png",
-    "design/beauty/business/png/35-analytics--default--light.png",
-    "design/beauty/business/png/35-analytics--empty--dark.png",
-    "design/beauty/business/png/35-analytics--empty--light.png",
-    "design/beauty/business/png/35-analytics--error--dark.png",
-    "design/beauty/business/png/35-analytics--error--light.png",
-    "design/beauty/business/png/35-analytics--loading--dark.png",
-    "design/beauty/business/png/35-analytics--loading--light.png",
-    "design/beauty/business/png/35-analytics--offline--dark.png",
-    "design/beauty/business/png/35-analytics--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "43:2628",
@@ -1490,10 +1165,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Period",
-   "references": [
-    "design/beauty/business/png/36-period--default--dark.png",
-    "design/beauty/business/png/36-period--default--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:59732",
@@ -1522,18 +1194,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Reviews",
-   "references": [
-    "design/beauty/business/png/37-reviews--default--dark.png",
-    "design/beauty/business/png/37-reviews--default--light.png",
-    "design/beauty/business/png/37-reviews--empty--dark.png",
-    "design/beauty/business/png/37-reviews--empty--light.png",
-    "design/beauty/business/png/37-reviews--error--dark.png",
-    "design/beauty/business/png/37-reviews--error--light.png",
-    "design/beauty/business/png/37-reviews--loading--dark.png",
-    "design/beauty/business/png/37-reviews--loading--light.png",
-    "design/beauty/business/png/37-reviews--offline--dark.png",
-    "design/beauty/business/png/37-reviews--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "43:2707",
@@ -1568,18 +1229,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Notifications",
-   "references": [
-    "design/beauty/business/png/38-notifications--default--dark.png",
-    "design/beauty/business/png/38-notifications--default--light.png",
-    "design/beauty/business/png/38-notifications--empty--dark.png",
-    "design/beauty/business/png/38-notifications--empty--light.png",
-    "design/beauty/business/png/38-notifications--error--dark.png",
-    "design/beauty/business/png/38-notifications--error--light.png",
-    "design/beauty/business/png/38-notifications--loading--dark.png",
-    "design/beauty/business/png/38-notifications--loading--light.png",
-    "design/beauty/business/png/38-notifications--offline--dark.png",
-    "design/beauty/business/png/38-notifications--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:59815",
@@ -1609,18 +1259,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Chats",
-   "references": [
-    "design/beauty/business/png/39-chats--default--dark.png",
-    "design/beauty/business/png/39-chats--default--light.png",
-    "design/beauty/business/png/39-chats--empty--dark.png",
-    "design/beauty/business/png/39-chats--empty--light.png",
-    "design/beauty/business/png/39-chats--error--dark.png",
-    "design/beauty/business/png/39-chats--error--light.png",
-    "design/beauty/business/png/39-chats--loading--dark.png",
-    "design/beauty/business/png/39-chats--loading--light.png",
-    "design/beauty/business/png/39-chats--offline--dark.png",
-    "design/beauty/business/png/39-chats--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "43:2758",
@@ -1649,18 +1288,7 @@
    "app": "business",
    "direction": "beauty",
    "title": "Chat",
-   "references": [
-    "design/beauty/business/png/40-chat--default--dark.png",
-    "design/beauty/business/png/40-chat--default--light.png",
-    "design/beauty/business/png/40-chat--empty--dark.png",
-    "design/beauty/business/png/40-chat--empty--light.png",
-    "design/beauty/business/png/40-chat--error--dark.png",
-    "design/beauty/business/png/40-chat--error--light.png",
-    "design/beauty/business/png/40-chat--loading--dark.png",
-    "design/beauty/business/png/40-chat--loading--light.png",
-    "design/beauty/business/png/40-chat--offline--dark.png",
-    "design/beauty/business/png/40-chat--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "43:2811",
@@ -1689,9 +1317,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Splash (dark, briefcase)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.30.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:11338",
@@ -1729,9 +1355,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Business sign-in (phone + Passkey)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.30 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "44:7300",
@@ -1767,9 +1391,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Confirm number (4 boxes in mock)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.30 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:11389",
@@ -1804,9 +1426,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Representative registration",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.31.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:11446",
@@ -1852,9 +1472,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Company registration (ТОО/ИП, БИН)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.31 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "44:7364",
@@ -1900,9 +1518,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Company information (logo, contacts, address)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.31 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:11516",
@@ -1949,9 +1565,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Data verification summary",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.31 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:11611",
@@ -1997,9 +1611,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Application submitted (status timeline)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.31 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "44:7425",
@@ -2045,9 +1657,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Application rejected (correction list)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.32.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:11676",
@@ -2093,9 +1703,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Company connected (success)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.32 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:11735",
@@ -2141,9 +1749,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Home dashboard — variant A (first)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.32 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:3618",
@@ -2193,9 +1799,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Home dashboard — variant B",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.32 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:18967",
@@ -2223,9 +1827,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Home dashboard — variant C",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.33.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:19123",
@@ -2253,9 +1855,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Today summary (KPIs, needs attention)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.33 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:19228",
@@ -2298,9 +1898,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Notifications",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.33 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "44:7535",
@@ -2343,9 +1941,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Orders list",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.33 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:5770",
@@ -2391,9 +1987,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "New order incoming (accept/decline, timer)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.33 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:5883",
@@ -2435,9 +2029,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Order detail (incoming)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.34.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:6020",
@@ -2492,9 +2084,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Accept order confirmation",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.34 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:19321",
@@ -2549,9 +2139,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Order accepted (diptych export)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.34 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:19377",
@@ -2587,9 +2175,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Assign master",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.34 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:6141",
@@ -2628,9 +2214,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Replace master",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.34 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:19500",
@@ -2667,9 +2251,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Decline order (reasons)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.35.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:19597",
@@ -2707,9 +2289,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Order execution progress",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.35 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:6281",
@@ -2771,9 +2351,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Estimate for order (approval status)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.35 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:19701",
@@ -2821,9 +2399,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Reschedule date/time (business-initiated)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.35 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:19804",
@@ -2865,9 +2441,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Photo report (before/after)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.35 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:30290",
@@ -2907,9 +2481,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Complete order (checklist)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.36.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:30384",
@@ -2949,9 +2521,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Order history (chronology)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.36 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:30505",
@@ -2993,9 +2563,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Cancelled order (reason, initiator)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.36 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:30624",
@@ -3051,9 +2619,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Disputes list",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.36 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:14798",
@@ -3090,9 +2656,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Dispute detail (positions of parties)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.36 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:14911",
@@ -3136,9 +2700,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "My services list",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.36 (5).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:15063",
@@ -3184,9 +2746,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Add service — step 1: category",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.37.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:30742",
@@ -3231,9 +2791,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Add service — step 2: main info",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.37 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:30842",
@@ -3278,9 +2836,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Add service — step 3: price & options",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.37 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:15179",
@@ -3325,9 +2881,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Add service — step 4: photos",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.37 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:30941",
@@ -3374,9 +2928,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Add service — step 5: review & publish",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.37 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:31079",
@@ -3421,9 +2973,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Service published (success)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.38.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:31130",
@@ -3469,9 +3019,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Service details",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.38 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:39988",
@@ -3515,9 +3063,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Service statistics",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.38 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:40120",
@@ -3562,9 +3108,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Edit service",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.38 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:40202",
@@ -3609,9 +3153,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Service status (activate/deactivate)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.39.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:40294",
@@ -3655,9 +3197,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Deactivate service confirmation",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.39 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:40373",
@@ -3702,9 +3242,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Categories list",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.39 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:15261",
@@ -3746,9 +3284,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Services in category",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.39 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:40475",
@@ -3790,9 +3326,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Team (employees list)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.39 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:15404",
@@ -3833,9 +3367,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Add employee",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.40.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:15487",
@@ -3880,9 +3412,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Employee profile",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.40 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:40572",
@@ -3927,9 +3457,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Edit employee profile",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.40 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:40673",
@@ -3974,9 +3502,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Employee work schedule (weekly)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.40 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:15720",
@@ -4014,9 +3540,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Team statistics",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.40 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:16005",
@@ -4056,9 +3580,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Employee activity calendar",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.41.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:40829",
@@ -4104,9 +3626,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Employee orders",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.41 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:40983",
@@ -4154,9 +3674,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Employee reviews (rating breakdown)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.41 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:16179",
@@ -4197,9 +3715,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Employee actions + deactivate sheet",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.41 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:41079",
@@ -4245,9 +3761,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Consumer catalog — Plumbing",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.41 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:45709",
@@ -4275,9 +3789,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Consumer catalog — Climate",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.43.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:45843",
@@ -4305,9 +3817,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Consumer catalog — Furniture assembly",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.43 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:45973",
@@ -4335,9 +3845,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Consumer catalog — Electrical",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.44.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:46078",
@@ -4365,9 +3873,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Consumer catalog — Repair",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.44 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:46195",
@@ -4395,9 +3901,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Consumer catalog — Cleaning",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.45.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:46338",
@@ -4425,9 +3929,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Edit company",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.45 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "44:7763",
@@ -4466,9 +3968,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Company profile hub",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.45 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "44:7678",
@@ -4508,9 +4008,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Employee week schedule (calendar grid)",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.45 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:15856",
@@ -4555,9 +4053,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Pro account linking status",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.46.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:41163",
@@ -4594,9 +4090,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Activate employee confirmation",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.47.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:41259",
@@ -4639,9 +4133,7 @@
    "app": "business",
    "direction": "home-services",
    "title": "Invite employee",
-   "references": [
-    "design/home-services/business/WhatsApp Image 2026-12-12 at 11.19.47 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:15566",
@@ -4716,7 +4208,8 @@
    "blockers": [
     "No owner reference or Figma frame for this screen.",
     "Not checked against DEV.",
-    "The member contract has no name or phone: an account without a specialist card shows only role, join date and short id."
+    "The member contract has no name or phone: an account without a specialist card shows only role, join date and short id.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ]
   },
   {
@@ -4724,16 +4217,7 @@
    "app": "business",
    "direction": "platform",
    "title": "Workspace",
-   "references": [
-    "design/beauty/business/png/41-workspace--default--dark.png",
-    "design/beauty/business/png/41-workspace--default--light.png",
-    "design/beauty/business/png/41-workspace--error--dark.png",
-    "design/beauty/business/png/41-workspace--error--light.png",
-    "design/beauty/business/png/41-workspace--loading--dark.png",
-    "design/beauty/business/png/41-workspace--loading--light.png",
-    "design/beauty/business/png/41-workspace--offline--dark.png",
-    "design/beauty/business/png/41-workspace--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "44:7826",
@@ -4764,12 +4248,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Home",
-   "references": [
-    "design/beauty/client/png/home-light.png",
-    "design/beauty/client/png/home-dark.png",
-    "design/beauty/client/owner-2026-12-29/beauty-catalog.jpg",
-    "design/beauty/client/owner-2026-12-29/salon-booking.jpg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:14195",
@@ -4797,12 +4276,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Hub",
-   "references": [
-    "design/beauty/client/png/hub-light.png",
-    "design/beauty/client/png/hub-dark.png",
-    "design/beauty/client/owner-2026-12-29/beauty-catalog.jpg",
-    "design/beauty/client/owner-2026-12-29/salon-booking.jpg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:19903",
@@ -4830,10 +4304,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Catalog",
-   "references": [
-    "design/beauty/client/png/catalog-light.png",
-    "design/beauty/client/png/catalog-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:20021",
@@ -4861,10 +4332,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Search",
-   "references": [
-    "design/beauty/client/png/search-light.png",
-    "design/beauty/client/png/search-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:20101",
@@ -4892,10 +4360,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Filters",
-   "references": [
-    "design/beauty/client/png/filters-light.png",
-    "design/beauty/client/png/filters-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:20179",
@@ -4922,10 +4387,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "City",
-   "references": [
-    "design/beauty/client/png/city-light.png",
-    "design/beauty/client/png/city-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:20302",
@@ -4953,10 +4415,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Salon services",
-   "references": [
-    "design/beauty/client/png/salon-services-light.png",
-    "design/beauty/client/png/salon-services-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:14271",
@@ -4984,10 +4443,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Salon selected",
-   "references": [
-    "design/beauty/client/png/salon-selected-light.png",
-    "design/beauty/client/png/salon-selected-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:20392",
@@ -5015,10 +4471,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Salon masters",
-   "references": [
-    "design/beauty/client/png/salon-masters-light.png",
-    "design/beauty/client/png/salon-masters-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:14328",
@@ -5046,10 +4499,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Salon reviews",
-   "references": [
-    "design/beauty/client/png/salon-reviews-light.png",
-    "design/beauty/client/png/salon-reviews-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:20440",
@@ -5076,10 +4526,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Salon about",
-   "references": [
-    "design/beauty/client/png/salon-about-light.png",
-    "design/beauty/client/png/salon-about-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:20495",
@@ -5106,10 +4553,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Booking specialist",
-   "references": [
-    "design/beauty/client/png/booking-specialist-light.png",
-    "design/beauty/client/png/booking-specialist-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:26943",
@@ -5137,10 +4581,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Booking slots",
-   "references": [
-    "design/beauty/client/png/booking-slots-light.png",
-    "design/beauty/client/png/booking-slots-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:14408",
@@ -5168,10 +4609,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Slots empty",
-   "references": [
-    "design/beauty/client/png/slots-empty-light.png",
-    "design/beauty/client/png/slots-empty-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27011",
@@ -5198,10 +4636,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Booking confirm",
-   "references": [
-    "design/beauty/client/png/booking-confirm-light.png",
-    "design/beauty/client/png/booking-confirm-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:14475",
@@ -5229,10 +4664,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Booking repeat",
-   "references": [
-    "design/beauty/client/png/booking-repeat-light.png",
-    "design/beauty/client/png/booking-repeat-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27082",
@@ -5259,10 +4691,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Booking slot taken",
-   "references": [
-    "design/beauty/client/png/booking-slot-taken-light.png",
-    "design/beauty/client/png/booking-slot-taken-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27139",
@@ -5289,10 +4718,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Booking created",
-   "references": [
-    "design/beauty/client/png/booking-created-light.png",
-    "design/beauty/client/png/booking-created-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27245",
@@ -5320,10 +4746,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Booking detail",
-   "references": [
-    "design/beauty/client/png/booking-detail-light.png",
-    "design/beauty/client/png/booking-detail-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:14588",
@@ -5351,10 +4774,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Orders active",
-   "references": [
-    "design/beauty/client/png/orders-active-light.png",
-    "design/beauty/client/png/orders-active-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27327",
@@ -5382,10 +4802,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Orders history",
-   "references": [
-    "design/beauty/client/png/orders-history-light.png",
-    "design/beauty/client/png/orders-history-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27425",
@@ -5413,10 +4830,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Reschedule",
-   "references": [
-    "design/beauty/client/png/reschedule-light.png",
-    "design/beauty/client/png/reschedule-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27487",
@@ -5445,10 +4859,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Cancel",
-   "references": [
-    "design/beauty/client/png/cancel-light.png",
-    "design/beauty/client/png/cancel-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:33001",
@@ -5476,10 +4887,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Booking cancelled",
-   "references": [
-    "design/beauty/client/png/booking-cancelled-light.png",
-    "design/beauty/client/png/booking-cancelled-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:33078",
@@ -5506,10 +4914,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Notifications",
-   "references": [
-    "design/beauty/client/png/notifications-light.png",
-    "design/beauty/client/png/notifications-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:33131",
@@ -5537,10 +4942,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Notification settings",
-   "references": [
-    "design/beauty/client/png/notification-settings-light.png",
-    "design/beauty/client/png/notification-settings-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:33153",
@@ -5568,10 +4970,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Chat",
-   "references": [
-    "design/beauty/client/png/chat-light.png",
-    "design/beauty/client/png/chat-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:33193",
@@ -5600,10 +4999,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Payment method",
-   "references": [
-    "design/beauty/client/png/payment-method-light.png",
-    "design/beauty/client/png/payment-method-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:14657",
@@ -5631,10 +5027,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Payment processing",
-   "references": [
-    "design/beauty/client/png/payment-processing-light.png",
-    "design/beauty/client/png/payment-processing-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:33241",
@@ -5661,10 +5054,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Payment confirmed",
-   "references": [
-    "design/beauty/client/png/payment-confirmed-light.png",
-    "design/beauty/client/png/payment-confirmed-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:33300",
@@ -5691,10 +5081,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Payment disputed",
-   "references": [
-    "design/beauty/client/png/payment-disputed-light.png",
-    "design/beauty/client/png/payment-disputed-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:33358",
@@ -5722,10 +5109,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Review",
-   "references": [
-    "design/beauty/client/png/review-light.png",
-    "design/beauty/client/png/review-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:37287",
@@ -5753,10 +5137,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Review sent",
-   "references": [
-    "design/beauty/client/png/review-sent-light.png",
-    "design/beauty/client/png/review-sent-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:37303",
@@ -5783,10 +5164,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Favorites",
-   "references": [
-    "design/beauty/client/png/favorites-light.png",
-    "design/beauty/client/png/favorites-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:37376",
@@ -5814,10 +5192,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Favorites empty",
-   "references": [
-    "design/beauty/client/png/favorites-empty-light.png",
-    "design/beauty/client/png/favorites-empty-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:37420",
@@ -5844,10 +5219,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Guest gate",
-   "references": [
-    "design/beauty/client/png/guest-gate-light.png",
-    "design/beauty/client/png/guest-gate-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:19517",
@@ -5874,10 +5246,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Login phone",
-   "references": [
-    "design/beauty/client/png/login-phone-light.png",
-    "design/beauty/client/png/login-phone-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:37447",
@@ -5906,10 +5275,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "Login otp",
-   "references": [
-    "design/beauty/client/png/login-otp-light.png",
-    "design/beauty/client/png/login-otp-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:37481",
@@ -5938,10 +5304,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "State loading",
-   "references": [
-    "design/beauty/client/png/state-loading-light.png",
-    "design/beauty/client/png/state-loading-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:37538",
@@ -5968,10 +5331,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "State empty",
-   "references": [
-    "design/beauty/client/png/state-empty-light.png",
-    "design/beauty/client/png/state-empty-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:37585",
@@ -5998,10 +5358,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "State error",
-   "references": [
-    "design/beauty/client/png/state-error-light.png",
-    "design/beauty/client/png/state-error-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:37632",
@@ -6028,10 +5385,7 @@
    "app": "client",
    "direction": "beauty",
    "title": "State offline",
-   "references": [
-    "design/beauty/client/png/state-offline-light.png",
-    "design/beauty/client/png/state-offline-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:37679",
@@ -6058,10 +5412,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Home",
-   "references": [
-    "design/home-services/client/home-2026-12-26.png",
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.49.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "33:352",
@@ -6096,9 +5447,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Catalog with category chips",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.49 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "33:479",
@@ -6138,9 +5487,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Service details",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.49 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "34:390",
@@ -6177,9 +5524,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Checkout — details (date/time, description, photos)",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.49 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "34:504",
@@ -6220,9 +5565,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Checkout — address (map, entrance/floor/apartment)",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.49 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "41:3590",
@@ -6257,9 +5600,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Order placed",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.49 (5).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "41:3653",
@@ -6290,9 +5631,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "My orders (batch-1 variant: progress stepper)",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.49 (6).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "34:674",
@@ -6329,9 +5668,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Profile",
-   "references": [
-    "design/home-services/client/profile-2026-12-24.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:17050",
@@ -6370,9 +5707,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Payment for order",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.49 (8).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "41:3723",
@@ -6416,9 +5751,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Review the master",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.49 (9).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "41:3792",
@@ -6454,9 +5787,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Order history",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.49 (10).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "41:3890",
@@ -6489,9 +5820,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Estimate approval",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.49 (11).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:41360",
@@ -6521,9 +5850,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Work result",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.49 (12).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:41425",
@@ -6556,9 +5883,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Reschedule date/time",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.50.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "41:3950",
@@ -6589,9 +5914,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Cancel order",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.50 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:41486",
@@ -6622,9 +5945,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Open dispute",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.50 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "41:4028",
@@ -6657,9 +5978,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Dispute details (message thread)",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.50 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "41:4134",
@@ -6690,9 +6009,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Notifications center",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.50 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:17151",
@@ -6723,9 +6040,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "My addresses",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.50 (5).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:41546",
@@ -6761,9 +6076,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Edit profile",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.50 (6).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:41671",
@@ -6795,9 +6108,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Payment methods",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.50 (7).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:41755",
@@ -6838,9 +6149,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Favorites",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "41:4225",
@@ -6881,9 +6190,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "My orders (variant: \"All\" tab, prices, HS-####)",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:41886",
@@ -6910,9 +6217,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Splash (dark, sparkle logo)",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:41901",
@@ -6946,9 +6251,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Welcome onboarding",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:19621",
@@ -6982,9 +6285,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Phone sign-in",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:19660",
@@ -7014,9 +6315,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "SMS code entry (4 boxes in mock; real OTP is 6 digits)",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (5).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:19696",
@@ -7046,9 +6345,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Registration",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (6).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:46397",
@@ -7083,9 +6380,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "City picker — list variant",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (7).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:46470",
@@ -7112,9 +6407,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "City picker — photo-grid variant (owner-selected)",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (8).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:46542",
@@ -7151,9 +6444,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Search results (Services / Masters / Companies)",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (9).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "41:4326",
@@ -7191,9 +6482,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Order confirmation",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.51 (10).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:46622",
@@ -7231,9 +6520,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Add address",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:46695",
@@ -7266,9 +6553,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Settings hub",
-   "references": [
-    "design/home-services/client/settings-2026-12-24.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:19778",
@@ -7301,9 +6586,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Language selection",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:46744",
@@ -7336,9 +6619,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Theme selection — multi-service preview variant",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:46838",
@@ -7365,9 +6646,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Theme selection — list variant",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:46899",
@@ -7399,9 +6678,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Security hub",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (5).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:19834",
@@ -7438,9 +6715,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Passkey list",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (6).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:19874",
@@ -7477,9 +6752,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Active devices",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (7).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:46956",
@@ -7514,9 +6787,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Support hub",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (8).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:19917",
@@ -7547,9 +6818,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Create appeal (attachments)",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (9).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:47010",
@@ -7580,9 +6849,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "My appeals",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (10).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:53544",
@@ -7612,9 +6879,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Appeal details (correspondence thread)",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (11).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:53613",
@@ -7644,9 +6909,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Logout confirmation",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (12).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:53710",
@@ -7678,9 +6941,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Logged-out screen",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (13).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:53749",
@@ -7714,9 +6975,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Delete account",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (14).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:53805",
@@ -7755,9 +7014,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Empty orders state",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (15).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:53859",
@@ -7789,9 +7046,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Offline state",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (16).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:53904",
@@ -7821,9 +7076,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Support MVP summary sheet (landscape collage)",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (17).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": null,
     "nodeId": null,
@@ -7841,7 +7094,8 @@
    "status": "REFERENCE_IMPORTED",
    "blockers": [
     "Design V2 prototype design/home-services/client/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "Reference is a collage, not a screen."
+    "Reference is a collage, not a screen.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": []
   },
@@ -7850,9 +7104,7 @@
    "app": "client",
    "direction": "home-services",
    "title": "Home wireframe/skeleton variant",
-   "references": [
-    "design/home-services/client/WhatsApp Image 2026-12-12 at 11.09.52 (18).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:54001",
@@ -7880,7 +7132,6 @@
    "direction": "home-services",
    "title": "Home repair category (owner 2026-12-29)",
    "references": [
-    "design/home-services/client/owner-2026-12-29/home-repair-category.jpg",
     "design/home-services/client/v2/ZANGAR_Client_Design_V2.html"
    ],
    "figma": {
@@ -7909,8 +7160,6 @@
    "direction": "platform",
    "title": "Super App home (both directions)",
    "references": [
-    "design/home-services/client/owner-2026-12-29/home.jpg",
-    "design/home-services/client/owner-2026-12-29/home-evolution.jpg",
     "design/super-app/SCREEN_REGISTRY.md"
    ],
    "figma": {
@@ -7945,8 +7194,6 @@
    "direction": "platform",
    "title": "Services hub",
    "references": [
-    "design/beauty/client/png/hub-light.png",
-    "design/beauty/client/png/hub-dark.png",
     "design/super-app/SCREEN_REGISTRY.md"
    ],
    "figma": {
@@ -8062,12 +7309,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Dashboard beauty",
-   "references": [
-    "design/beauty/control/png/desktop/dashboard-beauty-light.png",
-    "design/beauty/control/png/desktop/dashboard-beauty-dark.png",
-    "design/beauty/control/png/phone/dashboard-beauty-light.png",
-    "design/beauty/control/png/phone/dashboard-beauty-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:18907",
@@ -8096,12 +7338,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Salons",
-   "references": [
-    "design/beauty/control/png/desktop/salons-light.png",
-    "design/beauty/control/png/desktop/salons-dark.png",
-    "design/beauty/control/png/phone/salons-light.png",
-    "design/beauty/control/png/phone/salons-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:19216",
@@ -8131,12 +7368,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Salon detail",
-   "references": [
-    "design/beauty/control/png/desktop/salon-detail-light.png",
-    "design/beauty/control/png/desktop/salon-detail-dark.png",
-    "design/beauty/control/png/phone/salon-detail-light.png",
-    "design/beauty/control/png/phone/salon-detail-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:9631",
@@ -8165,12 +7397,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Salon create",
-   "references": [
-    "design/beauty/control/png/desktop/salon-create-light.png",
-    "design/beauty/control/png/desktop/salon-create-dark.png",
-    "design/beauty/control/png/phone/salon-create-light.png",
-    "design/beauty/control/png/phone/salon-create-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:9809",
@@ -8200,12 +7427,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Salon branches",
-   "references": [
-    "design/beauty/control/png/desktop/salon-branches-light.png",
-    "design/beauty/control/png/desktop/salon-branches-dark.png",
-    "design/beauty/control/png/phone/salon-branches-light.png",
-    "design/beauty/control/png/phone/salon-branches-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:10027",
@@ -8235,12 +7457,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Specialists",
-   "references": [
-    "design/beauty/control/png/desktop/specialists-light.png",
-    "design/beauty/control/png/desktop/specialists-dark.png",
-    "design/beauty/control/png/phone/specialists-light.png",
-    "design/beauty/control/png/phone/specialists-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:10300",
@@ -8270,12 +7487,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Specialist detail",
-   "references": [
-    "design/beauty/control/png/desktop/specialist-detail-light.png",
-    "design/beauty/control/png/desktop/specialist-detail-dark.png",
-    "design/beauty/control/png/phone/specialist-detail-light.png",
-    "design/beauty/control/png/phone/specialist-detail-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:10473",
@@ -8305,12 +7517,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Portfolio",
-   "references": [
-    "design/beauty/control/png/desktop/portfolio-light.png",
-    "design/beauty/control/png/desktop/portfolio-dark.png",
-    "design/beauty/control/png/phone/portfolio-light.png",
-    "design/beauty/control/png/phone/portfolio-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:14961",
@@ -8340,12 +7547,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Services",
-   "references": [
-    "design/beauty/control/png/desktop/services-light.png",
-    "design/beauty/control/png/desktop/services-dark.png",
-    "design/beauty/control/png/phone/services-light.png",
-    "design/beauty/control/png/phone/services-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:15238",
@@ -8375,12 +7577,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Categories",
-   "references": [
-    "design/beauty/control/png/desktop/categories-light.png",
-    "design/beauty/control/png/desktop/categories-dark.png",
-    "design/beauty/control/png/phone/categories-light.png",
-    "design/beauty/control/png/phone/categories-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:15544",
@@ -8410,12 +7607,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Category edit",
-   "references": [
-    "design/beauty/control/png/desktop/category-edit-light.png",
-    "design/beauty/control/png/desktop/category-edit-dark.png",
-    "design/beauty/control/png/phone/category-edit-light.png",
-    "design/beauty/control/png/phone/category-edit-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:15708",
@@ -8445,12 +7637,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Appointments",
-   "references": [
-    "design/beauty/control/png/desktop/appointments-light.png",
-    "design/beauty/control/png/desktop/appointments-dark.png",
-    "design/beauty/control/png/phone/appointments-light.png",
-    "design/beauty/control/png/phone/appointments-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:19516",
@@ -8480,12 +7667,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Appointments history",
-   "references": [
-    "design/beauty/control/png/desktop/appointments-history-light.png",
-    "design/beauty/control/png/desktop/appointments-history-dark.png",
-    "design/beauty/control/png/phone/appointments-history-light.png",
-    "design/beauty/control/png/phone/appointments-history-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:15998",
@@ -8514,12 +7696,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Appointment detail",
-   "references": [
-    "design/beauty/control/png/desktop/appointment-detail-light.png",
-    "design/beauty/control/png/desktop/appointment-detail-dark.png",
-    "design/beauty/control/png/phone/appointment-detail-light.png",
-    "design/beauty/control/png/phone/appointment-detail-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:16192",
@@ -8548,12 +7725,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Reviews",
-   "references": [
-    "design/beauty/control/png/desktop/reviews-light.png",
-    "design/beauty/control/png/desktop/reviews-dark.png",
-    "design/beauty/control/png/phone/reviews-light.png",
-    "design/beauty/control/png/phone/reviews-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:16411",
@@ -8582,12 +7754,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Complaints",
-   "references": [
-    "design/beauty/control/png/desktop/complaints-light.png",
-    "design/beauty/control/png/desktop/complaints-dark.png",
-    "design/beauty/control/png/phone/complaints-light.png",
-    "design/beauty/control/png/phone/complaints-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:20749",
@@ -8617,12 +7784,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Dispute detail",
-   "references": [
-    "design/beauty/control/png/desktop/dispute-detail-light.png",
-    "design/beauty/control/png/desktop/dispute-detail-dark.png",
-    "design/beauty/control/png/phone/dispute-detail-light.png",
-    "design/beauty/control/png/phone/dispute-detail-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:20930",
@@ -8652,12 +7814,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Restrictions",
-   "references": [
-    "design/beauty/control/png/desktop/restrictions-light.png",
-    "design/beauty/control/png/desktop/restrictions-dark.png",
-    "design/beauty/control/png/phone/restrictions-light.png",
-    "design/beauty/control/png/phone/restrictions-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:21155",
@@ -8688,12 +7845,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Restriction new",
-   "references": [
-    "design/beauty/control/png/desktop/restriction-new-light.png",
-    "design/beauty/control/png/desktop/restriction-new-dark.png",
-    "design/beauty/control/png/phone/restriction-new-light.png",
-    "design/beauty/control/png/phone/restriction-new-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:21380",
@@ -8722,12 +7874,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "Audit",
-   "references": [
-    "design/beauty/control/png/desktop/audit-light.png",
-    "design/beauty/control/png/desktop/audit-dark.png",
-    "design/beauty/control/png/phone/audit-light.png",
-    "design/beauty/control/png/phone/audit-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:21697",
@@ -8757,12 +7904,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "State loading",
-   "references": [
-    "design/beauty/control/png/desktop/state-loading-light.png",
-    "design/beauty/control/png/desktop/state-loading-dark.png",
-    "design/beauty/control/png/phone/state-loading-light.png",
-    "design/beauty/control/png/phone/state-loading-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:21880",
@@ -8791,12 +7933,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "State empty",
-   "references": [
-    "design/beauty/control/png/desktop/state-empty-light.png",
-    "design/beauty/control/png/desktop/state-empty-dark.png",
-    "design/beauty/control/png/phone/state-empty-light.png",
-    "design/beauty/control/png/phone/state-empty-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:22023",
@@ -8825,12 +7962,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "State error",
-   "references": [
-    "design/beauty/control/png/desktop/state-error-light.png",
-    "design/beauty/control/png/desktop/state-error-dark.png",
-    "design/beauty/control/png/phone/state-error-light.png",
-    "design/beauty/control/png/phone/state-error-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:22145",
@@ -8859,12 +7991,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "State offline",
-   "references": [
-    "design/beauty/control/png/desktop/state-offline-light.png",
-    "design/beauty/control/png/desktop/state-offline-dark.png",
-    "design/beauty/control/png/phone/state-offline-light.png",
-    "design/beauty/control/png/phone/state-offline-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:22261",
@@ -8893,12 +8020,7 @@
    "app": "control",
    "direction": "beauty",
    "title": "State partial",
-   "references": [
-    "design/beauty/control/png/desktop/state-partial-light.png",
-    "design/beauty/control/png/desktop/state-partial-dark.png",
-    "design/beauty/control/png/phone/state-partial-light.png",
-    "design/beauty/control/png/phone/state-partial-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:22455",
@@ -8927,12 +8049,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Dashboard home",
-   "references": [
-    "design/beauty/control/png/desktop/dashboard-home-light.png",
-    "design/beauty/control/png/desktop/dashboard-home-dark.png",
-    "design/beauty/control/png/phone/dashboard-home-light.png",
-    "design/beauty/control/png/phone/dashboard-home-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:2488",
@@ -8962,9 +8079,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Вход",
-   "references": [
-    "design/home-services/control/candidates/ref-034.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:28280",
@@ -9005,9 +8120,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Подтверждение входа (код)",
-   "references": [
-    "design/home-services/control/candidates/ref-043.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:28320",
@@ -9035,9 +8148,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "MFA enrollment (QR)",
-   "references": [
-    "design/home-services/control/candidates/ref-040.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:28374",
@@ -9065,9 +8176,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Восстановление доступа",
-   "references": [
-    "design/home-services/control/candidates/ref-003.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:28402",
@@ -9095,10 +8204,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Доступ запрещён",
-   "references": [
-    "design/home-services/control/candidates/ref-055.png",
-    "design/home-services/control/CTRL-002-access-denied.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:28428",
@@ -9144,10 +8250,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Dashboard (главная панель)",
-   "references": [
-    "design/home-services/control/candidates/ref-060.png",
-    "design/home-services/control/candidates/ref-068.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:28729",
@@ -9184,9 +8287,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Центр событий",
-   "references": [
-    "design/home-services/control/candidates/ref-148.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:29074",
@@ -9223,9 +8324,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Требуют внимания",
-   "references": [
-    "design/home-services/control/candidates/ref-068.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:29405",
@@ -9259,9 +8358,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Клиенты: список",
-   "references": [
-    "design/home-services/control/candidates/ref-130.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:2924",
@@ -9330,7 +8427,8 @@
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
     "Flutter file assigned at section level (no per-screen mapping in the matrices).",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": []
   },
@@ -9367,7 +8465,8 @@
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
     "Flutter file assigned at section level (no per-screen mapping in the matrices).",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": []
   },
@@ -9404,7 +8503,8 @@
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
     "Flutter file assigned at section level (no per-screen mapping in the matrices).",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": []
   },
@@ -9441,7 +8541,8 @@
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
     "Flutter file assigned at section level (no per-screen mapping in the matrices).",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": []
   },
@@ -9478,7 +8579,8 @@
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
     "Flutter file assigned at section level (no per-screen mapping in the matrices).",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": []
   },
@@ -9515,7 +8617,8 @@
    "blockers": [
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": [
     "docs/control/captures/ctrl-business-light.png"
@@ -9547,7 +8650,8 @@
    "blockers": [
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": []
   },
@@ -9577,7 +8681,8 @@
    "blockers": [
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": []
   },
@@ -9586,9 +8691,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Бизнес: карточка компании",
-   "references": [
-    "design/home-services/control/candidates/ref-039.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:3351",
@@ -9651,7 +8754,8 @@
    "blockers": [
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": []
   },
@@ -9660,10 +8764,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Бизнес: сотрудники",
-   "references": [
-    "design/home-services/control/candidates/ref-039.png",
-    "design/home-services/control/candidates/ref-061.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:34170",
@@ -9723,7 +8824,8 @@
    "blockers": [
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": []
   },
@@ -9761,7 +8863,8 @@
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
     "Flutter file assigned at section level (no per-screen mapping in the matrices).",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": [
     "docs/control/captures/ctrl-company-history-light.png"
@@ -9801,7 +8904,8 @@
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
     "Flutter file assigned at section level (no per-screen mapping in the matrices).",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": [
     "docs/control/captures/ctrl-company-accrual-light.png"
@@ -9837,7 +8941,8 @@
    "blockers": [
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": [
     "docs/control/captures/ctrl-company-performance-light.png"
@@ -9848,9 +8953,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Бизнес: создание партнёра",
-   "references": [
-    "design/home-services/control/CTRL-001-create-partner.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:34855",
@@ -9882,9 +8985,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Специалисты: список",
-   "references": [
-    "design/home-services/control/candidates/ref-121.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:10939",
@@ -9923,9 +9024,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Специалисты: заявки на подключение",
-   "references": [
-    "design/home-services/control/candidates/ref-121.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:34408",
@@ -9965,10 +9064,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Специалисты: профиль",
-   "references": [
-    "design/home-services/control/candidates/ref-025.png",
-    "design/home-services/control/candidates/ref-142.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:35175",
@@ -10007,10 +9103,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Специалисты: проверка документов",
-   "references": [
-    "design/home-services/control/candidates/ref-053.png",
-    "design/home-services/control/candidates/ref-083.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:35451",
@@ -10048,10 +9141,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Специалисты: история заказов",
-   "references": [
-    "design/home-services/control/candidates/ref-070.png",
-    "design/home-services/control/candidates/ref-168.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:35931",
@@ -10091,9 +9181,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Специалисты: рейтинг и показатели",
-   "references": [
-    "design/home-services/control/candidates/ref-179.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:36233",
@@ -10129,9 +9217,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Специалисты: услуги специалиста",
-   "references": [
-    "design/home-services/control/candidates/ref-172.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:42320",
@@ -10171,9 +9257,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Специалисты: привязка аккаунта Pro",
-   "references": [
-    "design/home-services/control/candidates/ref-112.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:42509",
@@ -10210,9 +9294,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Специалисты: блокировка и деактивация",
-   "references": [
-    "design/home-services/control/candidates/ref-078.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:42791",
@@ -10279,7 +9361,8 @@
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
     "Flutter file assigned at section level (no per-screen mapping in the matrices).",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": [
     "docs/control/captures/ctrl-specialist-detail-light.png"
@@ -10290,10 +9373,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Заказы: мониторинг",
-   "references": [
-    "design/home-services/control/candidates/ref-062.png",
-    "design/home-services/control/candidates/ref-164.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:43205",
@@ -10336,9 +9416,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Заказы: все заказы",
-   "references": [
-    "design/home-services/control/candidates/ref-164.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:11339",
@@ -10381,10 +9459,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Заказы: проблемные и просроченные",
-   "references": [
-    "design/home-services/control/candidates/ref-004.png",
-    "design/home-services/control/candidates/ref-100.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:43612",
@@ -10425,10 +9500,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Заказы: карточка (обзор)",
-   "references": [
-    "design/home-services/control/candidates/ref-016.png",
-    "design/home-services/control/candidates/ref-101.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:43919",
@@ -10471,9 +9543,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Заказы: история изменений",
-   "references": [
-    "design/home-services/control/candidates/ref-101.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:47245",
@@ -10515,10 +9585,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Заказы: смета и дополнительные работы",
-   "references": [
-    "design/home-services/control/candidates/ref-001.png",
-    "design/home-services/control/candidates/ref-101.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:47517",
@@ -10561,9 +9628,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Заказы: исполнитель",
-   "references": [
-    "design/home-services/control/candidates/ref-101.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:47728",
@@ -10605,10 +9670,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Заказы: фотоотчёт",
-   "references": [
-    "design/home-services/control/candidates/ref-109.png",
-    "design/home-services/control/candidates/ref-123.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:47976",
@@ -10650,9 +9712,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Заказы: коммуникации",
-   "references": [
-    "design/home-services/control/candidates/ref-101.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:48192",
@@ -10694,9 +9754,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Заказы: перенос даты и времени",
-   "references": [
-    "design/home-services/control/candidates/ref-046.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:48491",
@@ -10738,9 +9796,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Заказы: отмена заказа",
-   "references": [
-    "design/home-services/control/candidates/ref-147.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:48698",
@@ -10782,9 +9838,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Заказы: карта активных заказов",
-   "references": [
-    "design/home-services/control/candidates/ref-063.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:49103",
@@ -10828,9 +9882,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Заказы: оплата по заказу",
-   "references": [
-    "design/home-services/control/candidates/ref-101.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:23479",
@@ -10874,9 +9926,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Каталог: категории",
-   "references": [
-    "design/home-services/control/candidates/ref-106.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:23900",
@@ -10923,9 +9973,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Каталог: подкатегории",
-   "references": [
-    "design/home-services/control/candidates/ref-011.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:24255",
@@ -10965,9 +10013,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Каталог: создание категории",
-   "references": [
-    "design/home-services/control/candidates/ref-194.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:24448",
@@ -11006,9 +10052,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Каталог: редактирование категории",
-   "references": [
-    "design/home-services/control/candidates/ref-194.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:24641",
@@ -11048,9 +10092,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Каталог: услуги",
-   "references": [
-    "design/home-services/control/candidates/ref-106.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:11717",
@@ -11091,9 +10133,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Каталог: создание услуги",
-   "references": [
-    "design/home-services/control/candidates/ref-117.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:24850",
@@ -11133,10 +10173,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Каталог: редактирование услуги",
-   "references": [
-    "design/home-services/control/candidates/ref-175.png",
-    "design/home-services/control/candidates/ref-187.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:25066",
@@ -11205,7 +10242,8 @@
     "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1031 (Control infrastructure) is open and unmerged.",
     "Flutter file assigned at section level (no per-screen mapping in the matrices).",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": []
   },
@@ -11214,9 +10252,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Каталог: управление изображениями",
-   "references": [
-    "design/home-services/control/candidates/ref-095.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:25268",
@@ -11244,10 +10280,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Каталог: популярные и рекомендуемые",
-   "references": [
-    "design/home-services/control/candidates/ref-045.png",
-    "design/home-services/control/candidates/ref-106.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:31624",
@@ -11286,10 +10319,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Каталог: доступность по городам",
-   "references": [
-    "design/home-services/control/candidates/ref-027.png",
-    "design/home-services/control/candidates/ref-102.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:32137",
@@ -11331,10 +10361,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Каталог: атрибуты услуги",
-   "references": [
-    "design/home-services/control/candidates/ref-117.png",
-    "design/home-services/control/candidates/ref-175.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:32138",
@@ -11374,9 +10401,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Финансы: платежи и транзакции",
-   "references": [
-    "design/home-services/control/candidates/ref-096.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:12138",
@@ -11421,9 +10446,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Финансы: детали платежа",
-   "references": [
-    "design/home-services/control/candidates/ref-031.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:32456",
@@ -11468,9 +10491,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Финансы: возвраты",
-   "references": [
-    "design/home-services/control/candidates/ref-029.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:65102",
@@ -11516,9 +10537,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Финансы: выплаты партнёрам",
-   "references": [
-    "design/home-services/control/candidates/ref-018.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:39576",
@@ -11564,10 +10583,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Финансы: детали выплаты",
-   "references": [
-    "design/home-services/control/candidates/ref-033.png",
-    "design/home-services/control/candidates/ref-143.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:32737",
@@ -11612,9 +10628,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Финансы: отчёты и экспорт",
-   "references": [
-    "design/home-services/control/candidates/ref-082.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:39891",
@@ -11659,9 +10673,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Споры: список",
-   "references": [
-    "design/home-services/control/candidates/ref-181.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:12602",
@@ -11703,9 +10715,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Споры: карточка спора",
-   "references": [
-    "design/home-services/control/candidates/ref-019.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:49367",
@@ -11748,9 +10758,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Споры: рассмотрение доказательств",
-   "references": [
-    "design/home-services/control/candidates/ref-161.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:49621",
@@ -11791,9 +10799,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Споры: принятие решения",
-   "references": [
-    "design/home-services/control/candidates/ref-176.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:49864",
@@ -11834,9 +10840,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Споры: история разрешённых",
-   "references": [
-    "design/home-services/control/candidates/ref-127.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:50262",
@@ -11874,9 +10878,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Поддержка: обращения (список)",
-   "references": [
-    "design/home-services/control/candidates/ref-177.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:13037",
@@ -11915,9 +10917,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Поддержка: карточка обращения",
-   "references": [
-    "design/home-services/control/candidates/ref-030.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:50555",
@@ -11956,9 +10956,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Поддержка: SLA и показатели",
-   "references": [
-    "design/home-services/control/candidates/ref-190.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:51311",
@@ -12000,9 +10998,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Поддержка: назначение ответственного",
-   "references": [
-    "design/home-services/control/candidates/ref-030.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:50848",
@@ -12044,9 +11040,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Отзывы: все отзывы",
-   "references": [
-    "design/home-services/control/candidates/ref-090.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:51687",
@@ -12083,9 +11077,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Отзывы: модерация",
-   "references": [
-    "design/home-services/control/candidates/ref-120.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:64868",
@@ -12122,9 +11114,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Отзывы: карточка отзыва",
-   "references": [
-    "design/home-services/control/candidates/ref-125.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:56278",
@@ -12161,9 +11151,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Отзывы: жалобы на отзывы",
-   "references": [
-    "design/home-services/control/candidates/ref-157.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:56648",
@@ -12200,9 +11188,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Отзывы: аналитика рейтингов",
-   "references": [
-    "design/home-services/control/candidates/ref-124.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:56982",
@@ -12239,9 +11225,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Маркетинг: панель",
-   "references": [
-    "design/home-services/control/candidates/ref-180.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:57297",
@@ -12282,9 +11266,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Маркетинг: кампании",
-   "references": [
-    "design/home-services/control/candidates/ref-137.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:57697",
@@ -12325,9 +11307,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Маркетинг: баннеры",
-   "references": [
-    "design/home-services/control/candidates/ref-166.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:58067",
@@ -12367,9 +11347,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Маркетинг: создание баннера",
-   "references": [
-    "design/home-services/control/candidates/ref-074.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:58261",
@@ -12408,9 +11386,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Маркетинг: промокоды",
-   "references": [
-    "design/home-services/control/candidates/ref-193.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:65517",
@@ -12451,9 +11427,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Маркетинг: создание промокода",
-   "references": [
-    "design/home-services/control/candidates/ref-010.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:65721",
@@ -12494,9 +11468,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Маркетинг: уведомления и рассылки",
-   "references": [
-    "design/home-services/control/candidates/ref-171.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "54:13547",
@@ -12537,9 +11509,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Аналитика: общая",
-   "references": [
-    "design/home-services/control/candidates/ref-128.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:21802",
@@ -12576,9 +11546,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Аналитика: заказы",
-   "references": [
-    "design/home-services/control/candidates/ref-163.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:66418",
@@ -12616,10 +11584,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Аналитика: клиенты",
-   "references": [
-    "design/home-services/control/candidates/ref-134.png",
-    "design/home-services/control/candidates/ref-067.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:66704",
@@ -12657,10 +11622,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Аналитика: бизнес",
-   "references": [
-    "design/home-services/control/candidates/ref-085.png",
-    "design/home-services/control/candidates/ref-156.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "53:67060",
@@ -12698,9 +11660,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Аналитика: специалисты",
-   "references": [
-    "design/home-services/control/candidates/ref-006.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "54:13944",
@@ -12738,9 +11698,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Аналитика: услуги и категории",
-   "references": [
-    "design/home-services/control/candidates/ref-178.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "54:14309",
@@ -12778,9 +11736,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Аналитика: финансы",
-   "references": [
-    "design/home-services/control/candidates/ref-082.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "54:14310",
@@ -12818,9 +11774,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Аналитика: конверсия и удержание",
-   "references": [
-    "design/home-services/control/candidates/ref-067.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "54:14842",
@@ -12858,9 +11812,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Аналитика: отчёты и экспорт",
-   "references": [
-    "design/home-services/control/candidates/ref-144.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "54:15103",
@@ -12898,9 +11850,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "География: города",
-   "references": [
-    "design/home-services/control/candidates/ref-182.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "43:5272",
@@ -12941,9 +11891,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "География: настройки города",
-   "references": [
-    "design/home-services/control/candidates/ref-182.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "54:15365",
@@ -12982,9 +11930,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "География: карта покрытия и зоны",
-   "references": [
-    "design/home-services/control/candidates/ref-007.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "54:15589",
@@ -13023,9 +11969,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "География: редактирование зоны",
-   "references": [
-    "design/home-services/control/candidates/ref-149.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "54:15781",
@@ -13064,9 +12008,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "География: районы и доступность",
-   "references": [
-    "design/home-services/control/candidates/ref-091.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:14414",
@@ -13105,10 +12047,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Администраторы: список",
-   "references": [
-    "design/home-services/control/candidates/ref-129.png",
-    "design/home-services/control/candidates/ref-188.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:14766",
@@ -13143,9 +12082,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Администраторы: создание",
-   "references": [
-    "design/home-services/control/candidates/ref-051.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:14938",
@@ -13176,10 +12113,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Администраторы: профиль",
-   "references": [
-    "design/home-services/control/candidates/ref-132.png",
-    "design/home-services/control/candidates/ref-183.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:15211",
@@ -13210,9 +12144,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Администраторы: роли и матрица доступа",
-   "references": [
-    "design/home-services/control/candidates/ref-160.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "43:5826",
@@ -13243,9 +12175,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Администраторы: активные сессии",
-   "references": [
-    "design/home-services/control/candidates/ref-104.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:15570",
@@ -13273,9 +12203,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Администраторы: журнал аудита",
-   "references": [
-    "design/home-services/control/candidates/ref-186.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "43:6187",
@@ -13306,9 +12234,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Администраторы: события безопасности",
-   "references": [
-    "design/home-services/control/candidates/ref-165.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:15906",
@@ -13336,9 +12262,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Настройки: системные",
-   "references": [
-    "design/home-services/control/candidates/ref-192.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "43:6429",
@@ -13371,9 +12295,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Настройки: заказы",
-   "references": [
-    "design/home-services/control/candidates/ref-170.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:16181",
@@ -13401,9 +12323,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Настройки: платежи",
-   "references": [
-    "design/home-services/control/candidates/ref-029.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:16189",
@@ -13434,10 +12354,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Настройки: уведомления",
-   "references": [
-    "design/home-services/control/candidates/ref-108.png",
-    "design/home-services/control/candidates/ref-169.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:16726",
@@ -13470,9 +12387,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Настройки: feature flags",
-   "references": [
-    "design/home-services/control/candidates/ref-092.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:17126",
@@ -13500,9 +12415,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Настройки: справочники",
-   "references": [
-    "design/home-services/control/candidates/ref-133.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:17518",
@@ -13533,9 +12446,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Настройки: интеграции",
-   "references": [
-    "design/home-services/control/candidates/ref-173.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:17759",
@@ -13568,9 +12479,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Настройки: состояние сервисов",
-   "references": [
-    "design/home-services/control/candidates/ref-139.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "43:6840",
@@ -13601,9 +12510,7 @@
    "app": "control",
    "direction": "home-services",
    "title": "Настройки: техническое обслуживание",
-   "references": [
-    "design/home-services/control/candidates/ref-080.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:18006",
@@ -13636,12 +12543,7 @@
    "app": "control",
    "direction": "platform",
    "title": "Dashboard all",
-   "references": [
-    "design/beauty/control/png/desktop/dashboard-all-light.png",
-    "design/beauty/control/png/desktop/dashboard-all-dark.png",
-    "design/beauty/control/png/phone/dashboard-all-light.png",
-    "design/beauty/control/png/phone/dashboard-all-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:21142",
@@ -13671,12 +12573,7 @@
    "app": "control",
    "direction": "platform",
    "title": "Domains",
-   "references": [
-    "design/beauty/control/png/desktop/domains-light.png",
-    "design/beauty/control/png/desktop/domains-dark.png",
-    "design/beauty/control/png/phone/domains-light.png",
-    "design/beauty/control/png/phone/domains-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:21320",
@@ -13706,12 +12603,7 @@
    "app": "control",
    "direction": "platform",
    "title": "Domain cities",
-   "references": [
-    "design/beauty/control/png/desktop/domain-cities-light.png",
-    "design/beauty/control/png/desktop/domain-cities-dark.png",
-    "design/beauty/control/png/phone/domain-cities-light.png",
-    "design/beauty/control/png/phone/domain-cities-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:18569",
@@ -13740,12 +12632,7 @@
    "app": "control",
    "direction": "platform",
    "title": "Domain companies",
-   "references": [
-    "design/beauty/control/png/desktop/domain-companies-light.png",
-    "design/beauty/control/png/desktop/domain-companies-dark.png",
-    "design/beauty/control/png/phone/domain-companies-light.png",
-    "design/beauty/control/png/phone/domain-companies-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:18853",
@@ -13775,12 +12662,7 @@
    "app": "control",
    "direction": "platform",
    "title": "Domain flags",
-   "references": [
-    "design/beauty/control/png/desktop/domain-flags-light.png",
-    "design/beauty/control/png/desktop/domain-flags-dark.png",
-    "design/beauty/control/png/phone/domain-flags-light.png",
-    "design/beauty/control/png/phone/domain-flags-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:21505",
@@ -13810,12 +12692,7 @@
    "app": "control",
    "direction": "platform",
    "title": "Domain rules",
-   "references": [
-    "design/beauty/control/png/desktop/domain-rules-light.png",
-    "design/beauty/control/png/desktop/domain-rules-dark.png",
-    "design/beauty/control/png/phone/domain-rules-light.png",
-    "design/beauty/control/png/phone/domain-rules-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:19007",
@@ -13845,12 +12722,7 @@
    "app": "control",
    "direction": "platform",
    "title": "Domain notifications",
-   "references": [
-    "design/beauty/control/png/desktop/domain-notifications-light.png",
-    "design/beauty/control/png/desktop/domain-notifications-dark.png",
-    "design/beauty/control/png/phone/domain-notifications-light.png",
-    "design/beauty/control/png/phone/domain-notifications-dark.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "55:19332",
@@ -13880,18 +12752,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Today",
-   "references": [
-    "design/beauty/pro/png/01-today--default--dark.png",
-    "design/beauty/pro/png/01-today--default--light.png",
-    "design/beauty/pro/png/01-today--empty--dark.png",
-    "design/beauty/pro/png/01-today--empty--light.png",
-    "design/beauty/pro/png/01-today--error--dark.png",
-    "design/beauty/pro/png/01-today--error--light.png",
-    "design/beauty/pro/png/01-today--loading--dark.png",
-    "design/beauty/pro/png/01-today--loading--light.png",
-    "design/beauty/pro/png/01-today--offline--dark.png",
-    "design/beauty/pro/png/01-today--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:16417",
@@ -13919,18 +12780,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Calendar day",
-   "references": [
-    "design/beauty/pro/png/02-calendar-day--default--dark.png",
-    "design/beauty/pro/png/02-calendar-day--default--light.png",
-    "design/beauty/pro/png/02-calendar-day--empty--dark.png",
-    "design/beauty/pro/png/02-calendar-day--empty--light.png",
-    "design/beauty/pro/png/02-calendar-day--error--dark.png",
-    "design/beauty/pro/png/02-calendar-day--error--light.png",
-    "design/beauty/pro/png/02-calendar-day--loading--dark.png",
-    "design/beauty/pro/png/02-calendar-day--loading--light.png",
-    "design/beauty/pro/png/02-calendar-day--offline--dark.png",
-    "design/beauty/pro/png/02-calendar-day--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:13436",
@@ -13959,18 +12809,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Calendar week",
-   "references": [
-    "design/beauty/pro/png/03-calendar-week--default--dark.png",
-    "design/beauty/pro/png/03-calendar-week--default--light.png",
-    "design/beauty/pro/png/03-calendar-week--empty--dark.png",
-    "design/beauty/pro/png/03-calendar-week--empty--light.png",
-    "design/beauty/pro/png/03-calendar-week--error--dark.png",
-    "design/beauty/pro/png/03-calendar-week--error--light.png",
-    "design/beauty/pro/png/03-calendar-week--loading--dark.png",
-    "design/beauty/pro/png/03-calendar-week--loading--light.png",
-    "design/beauty/pro/png/03-calendar-week--offline--dark.png",
-    "design/beauty/pro/png/03-calendar-week--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:6935",
@@ -13997,18 +12836,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Calendar month",
-   "references": [
-    "design/beauty/pro/png/04-calendar-month--default--dark.png",
-    "design/beauty/pro/png/04-calendar-month--default--light.png",
-    "design/beauty/pro/png/04-calendar-month--empty--dark.png",
-    "design/beauty/pro/png/04-calendar-month--empty--light.png",
-    "design/beauty/pro/png/04-calendar-month--error--dark.png",
-    "design/beauty/pro/png/04-calendar-month--error--light.png",
-    "design/beauty/pro/png/04-calendar-month--loading--dark.png",
-    "design/beauty/pro/png/04-calendar-month--loading--light.png",
-    "design/beauty/pro/png/04-calendar-month--offline--dark.png",
-    "design/beauty/pro/png/04-calendar-month--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:7126",
@@ -14035,18 +12863,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Detail assigned",
-   "references": [
-    "design/beauty/pro/png/05-detail-assigned--default--dark.png",
-    "design/beauty/pro/png/05-detail-assigned--default--light.png",
-    "design/beauty/pro/png/05-detail-assigned--empty--dark.png",
-    "design/beauty/pro/png/05-detail-assigned--empty--light.png",
-    "design/beauty/pro/png/05-detail-assigned--error--dark.png",
-    "design/beauty/pro/png/05-detail-assigned--error--light.png",
-    "design/beauty/pro/png/05-detail-assigned--loading--dark.png",
-    "design/beauty/pro/png/05-detail-assigned--loading--light.png",
-    "design/beauty/pro/png/05-detail-assigned--offline--dark.png",
-    "design/beauty/pro/png/05-detail-assigned--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:8782",
@@ -14073,10 +12890,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Detail accepted",
-   "references": [
-    "design/beauty/pro/png/06-detail-accepted--default--dark.png",
-    "design/beauty/pro/png/06-detail-accepted--default--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:7265",
@@ -14104,10 +12918,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Detail arrived",
-   "references": [
-    "design/beauty/pro/png/07-detail-arrived--default--dark.png",
-    "design/beauty/pro/png/07-detail-arrived--default--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:7391",
@@ -14135,10 +12946,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Detail in progress",
-   "references": [
-    "design/beauty/pro/png/08-detail-in-progress--default--dark.png",
-    "design/beauty/pro/png/08-detail-in-progress--default--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:7524",
@@ -14165,18 +12973,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Addon approval",
-   "references": [
-    "design/beauty/pro/png/09-addon-approval--default--dark.png",
-    "design/beauty/pro/png/09-addon-approval--default--light.png",
-    "design/beauty/pro/png/09-addon-approval--empty--dark.png",
-    "design/beauty/pro/png/09-addon-approval--empty--light.png",
-    "design/beauty/pro/png/09-addon-approval--error--dark.png",
-    "design/beauty/pro/png/09-addon-approval--error--light.png",
-    "design/beauty/pro/png/09-addon-approval--loading--dark.png",
-    "design/beauty/pro/png/09-addon-approval--loading--light.png",
-    "design/beauty/pro/png/09-addon-approval--offline--dark.png",
-    "design/beauty/pro/png/09-addon-approval--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:7588",
@@ -14204,10 +13001,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Detail completed",
-   "references": [
-    "design/beauty/pro/png/10-detail-completed--default--dark.png",
-    "design/beauty/pro/png/10-detail-completed--default--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:7707",
@@ -14234,10 +13028,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Late",
-   "references": [
-    "design/beauty/pro/png/11-late--default--dark.png",
-    "design/beauty/pro/png/11-late--default--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:11785",
@@ -14265,10 +13056,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "No show",
-   "references": [
-    "design/beauty/pro/png/12-no-show--default--dark.png",
-    "design/beauty/pro/png/12-no-show--default--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:11859",
@@ -14297,16 +13085,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Cancel reschedule",
-   "references": [
-    "design/beauty/pro/png/13-cancel-reschedule--default--dark.png",
-    "design/beauty/pro/png/13-cancel-reschedule--default--light.png",
-    "design/beauty/pro/png/13-cancel-reschedule--error--dark.png",
-    "design/beauty/pro/png/13-cancel-reschedule--error--light.png",
-    "design/beauty/pro/png/13-cancel-reschedule--loading--dark.png",
-    "design/beauty/pro/png/13-cancel-reschedule--loading--light.png",
-    "design/beauty/pro/png/13-cancel-reschedule--offline--dark.png",
-    "design/beauty/pro/png/13-cancel-reschedule--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:12024",
@@ -14334,10 +13113,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Complete confirm",
-   "references": [
-    "design/beauty/pro/png/14-complete-confirm--default--dark.png",
-    "design/beauty/pro/png/14-complete-confirm--default--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:11930",
@@ -14364,18 +13140,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Chats",
-   "references": [
-    "design/beauty/pro/png/15-chats--default--dark.png",
-    "design/beauty/pro/png/15-chats--default--light.png",
-    "design/beauty/pro/png/15-chats--empty--dark.png",
-    "design/beauty/pro/png/15-chats--empty--light.png",
-    "design/beauty/pro/png/15-chats--error--dark.png",
-    "design/beauty/pro/png/15-chats--error--light.png",
-    "design/beauty/pro/png/15-chats--loading--dark.png",
-    "design/beauty/pro/png/15-chats--loading--light.png",
-    "design/beauty/pro/png/15-chats--offline--dark.png",
-    "design/beauty/pro/png/15-chats--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:9079",
@@ -14403,18 +13168,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Chat",
-   "references": [
-    "design/beauty/pro/png/16-chat--default--dark.png",
-    "design/beauty/pro/png/16-chat--default--light.png",
-    "design/beauty/pro/png/16-chat--empty--dark.png",
-    "design/beauty/pro/png/16-chat--empty--light.png",
-    "design/beauty/pro/png/16-chat--error--dark.png",
-    "design/beauty/pro/png/16-chat--error--light.png",
-    "design/beauty/pro/png/16-chat--loading--dark.png",
-    "design/beauty/pro/png/16-chat--loading--light.png",
-    "design/beauty/pro/png/16-chat--offline--dark.png",
-    "design/beauty/pro/png/16-chat--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:9156",
@@ -14442,18 +13196,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Income",
-   "references": [
-    "design/beauty/pro/png/17-income--default--dark.png",
-    "design/beauty/pro/png/17-income--default--light.png",
-    "design/beauty/pro/png/17-income--empty--dark.png",
-    "design/beauty/pro/png/17-income--empty--light.png",
-    "design/beauty/pro/png/17-income--error--dark.png",
-    "design/beauty/pro/png/17-income--error--light.png",
-    "design/beauty/pro/png/17-income--loading--dark.png",
-    "design/beauty/pro/png/17-income--loading--light.png",
-    "design/beauty/pro/png/17-income--offline--dark.png",
-    "design/beauty/pro/png/17-income--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:9010",
@@ -14482,10 +13225,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Income period",
-   "references": [
-    "design/beauty/pro/png/18-income-period--default--dark.png",
-    "design/beauty/pro/png/18-income-period--default--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:12072",
@@ -14513,18 +13253,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Profile",
-   "references": [
-    "design/beauty/pro/png/19-profile--default--dark.png",
-    "design/beauty/pro/png/19-profile--default--light.png",
-    "design/beauty/pro/png/19-profile--empty--dark.png",
-    "design/beauty/pro/png/19-profile--empty--light.png",
-    "design/beauty/pro/png/19-profile--error--dark.png",
-    "design/beauty/pro/png/19-profile--error--light.png",
-    "design/beauty/pro/png/19-profile--loading--dark.png",
-    "design/beauty/pro/png/19-profile--loading--light.png",
-    "design/beauty/pro/png/19-profile--offline--dark.png",
-    "design/beauty/pro/png/19-profile--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:9350",
@@ -14551,16 +13280,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Profile edit",
-   "references": [
-    "design/beauty/pro/png/20-profile-edit--default--dark.png",
-    "design/beauty/pro/png/20-profile-edit--default--light.png",
-    "design/beauty/pro/png/20-profile-edit--error--dark.png",
-    "design/beauty/pro/png/20-profile-edit--error--light.png",
-    "design/beauty/pro/png/20-profile-edit--loading--dark.png",
-    "design/beauty/pro/png/20-profile-edit--loading--light.png",
-    "design/beauty/pro/png/20-profile-edit--offline--dark.png",
-    "design/beauty/pro/png/20-profile-edit--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:17208",
@@ -14588,18 +13308,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Portfolio",
-   "references": [
-    "design/beauty/pro/png/21-portfolio--default--dark.png",
-    "design/beauty/pro/png/21-portfolio--default--light.png",
-    "design/beauty/pro/png/21-portfolio--empty--dark.png",
-    "design/beauty/pro/png/21-portfolio--empty--light.png",
-    "design/beauty/pro/png/21-portfolio--error--dark.png",
-    "design/beauty/pro/png/21-portfolio--error--light.png",
-    "design/beauty/pro/png/21-portfolio--loading--dark.png",
-    "design/beauty/pro/png/21-portfolio--loading--light.png",
-    "design/beauty/pro/png/21-portfolio--offline--dark.png",
-    "design/beauty/pro/png/21-portfolio--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:17285",
@@ -14627,18 +13336,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Services",
-   "references": [
-    "design/beauty/pro/png/22-services--default--dark.png",
-    "design/beauty/pro/png/22-services--default--light.png",
-    "design/beauty/pro/png/22-services--empty--dark.png",
-    "design/beauty/pro/png/22-services--empty--light.png",
-    "design/beauty/pro/png/22-services--error--dark.png",
-    "design/beauty/pro/png/22-services--error--light.png",
-    "design/beauty/pro/png/22-services--loading--dark.png",
-    "design/beauty/pro/png/22-services--loading--light.png",
-    "design/beauty/pro/png/22-services--offline--dark.png",
-    "design/beauty/pro/png/22-services--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:17366",
@@ -14666,18 +13364,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Schedule",
-   "references": [
-    "design/beauty/pro/png/23-schedule--default--dark.png",
-    "design/beauty/pro/png/23-schedule--default--light.png",
-    "design/beauty/pro/png/23-schedule--empty--dark.png",
-    "design/beauty/pro/png/23-schedule--empty--light.png",
-    "design/beauty/pro/png/23-schedule--error--dark.png",
-    "design/beauty/pro/png/23-schedule--error--light.png",
-    "design/beauty/pro/png/23-schedule--loading--dark.png",
-    "design/beauty/pro/png/23-schedule--loading--light.png",
-    "design/beauty/pro/png/23-schedule--offline--dark.png",
-    "design/beauty/pro/png/23-schedule--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:9238",
@@ -14705,18 +13392,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Reviews",
-   "references": [
-    "design/beauty/pro/png/24-reviews--default--dark.png",
-    "design/beauty/pro/png/24-reviews--default--light.png",
-    "design/beauty/pro/png/24-reviews--empty--dark.png",
-    "design/beauty/pro/png/24-reviews--empty--light.png",
-    "design/beauty/pro/png/24-reviews--error--dark.png",
-    "design/beauty/pro/png/24-reviews--error--light.png",
-    "design/beauty/pro/png/24-reviews--loading--dark.png",
-    "design/beauty/pro/png/24-reviews--loading--light.png",
-    "design/beauty/pro/png/24-reviews--offline--dark.png",
-    "design/beauty/pro/png/24-reviews--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:17431",
@@ -14744,18 +13420,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Notifications",
-   "references": [
-    "design/beauty/pro/png/25-notifications--default--dark.png",
-    "design/beauty/pro/png/25-notifications--default--light.png",
-    "design/beauty/pro/png/25-notifications--empty--dark.png",
-    "design/beauty/pro/png/25-notifications--empty--light.png",
-    "design/beauty/pro/png/25-notifications--error--dark.png",
-    "design/beauty/pro/png/25-notifications--error--light.png",
-    "design/beauty/pro/png/25-notifications--loading--dark.png",
-    "design/beauty/pro/png/25-notifications--loading--light.png",
-    "design/beauty/pro/png/25-notifications--offline--dark.png",
-    "design/beauty/pro/png/25-notifications--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:17485",
@@ -14783,18 +13448,7 @@
    "app": "pro",
    "direction": "beauty",
    "title": "Invite",
-   "references": [
-    "design/beauty/pro/png/26-invite--default--dark.png",
-    "design/beauty/pro/png/26-invite--default--light.png",
-    "design/beauty/pro/png/26-invite--empty--dark.png",
-    "design/beauty/pro/png/26-invite--empty--light.png",
-    "design/beauty/pro/png/26-invite--error--dark.png",
-    "design/beauty/pro/png/26-invite--error--light.png",
-    "design/beauty/pro/png/26-invite--loading--dark.png",
-    "design/beauty/pro/png/26-invite--loading--light.png",
-    "design/beauty/pro/png/26-invite--offline--dark.png",
-    "design/beauty/pro/png/26-invite--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:17540",
@@ -14824,9 +13478,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Splash Screen",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.27 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:26621",
@@ -14860,9 +13512,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Вход по номеру телефона",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.27 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:26656",
@@ -14895,9 +13545,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Подтверждение шестизначного SMS-кода",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.27 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:26703",
@@ -14946,7 +13594,8 @@
    "status": "NOT_STARTED",
    "blockers": [
     "Design V2 prototype design/home-services/pro/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "No separate app screen (NOT_APPLICABLE in the Pro status matrix): No reference image and no screen: the account is created by Keycloak at first sign-in (IMPLEMENTATION_STATUS row 4); the first-run state is screens 5/7. Recorded, not invented"
+    "No separate app screen (NOT_APPLICABLE in the Pro status matrix): No reference image and no screen: the account is created by Keycloak at first sign-in (IMPLEMENTATION_STATUS row 4); the first-run state is screens 5/7. Recorded, not invented",
+    "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
    "evidence": []
   },
@@ -14955,9 +13604,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Ожидание подключения к компании",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.26.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:26736",
@@ -14999,9 +13646,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Мастер успешно подключён к компании",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.27.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:26767",
@@ -15042,9 +13687,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Аккаунт не привязан к компании",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.27 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:26802",
@@ -15073,9 +13716,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Доступ к аккаунту ограничен",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.28 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:26833",
@@ -15117,9 +13758,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Мастер деактивирован компанией",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.28.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:26861",
@@ -15161,9 +13800,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Dashboard мастера",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.29 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:16301",
@@ -15212,9 +13849,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Сводка заказов за сегодня",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.29 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:29571",
@@ -15243,9 +13878,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Переключение статуса доступности",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.30.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:6464",
@@ -15285,9 +13918,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Мастер недоступен для новых заказов",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.29.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:29627",
@@ -15327,9 +13958,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Новый назначенный заказ — уведомление",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.29 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:29718",
@@ -15369,9 +13998,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Центр уведомлений",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.29 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:8234",
@@ -15408,9 +14035,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Все заказы",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.30 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:29830",
@@ -15449,9 +14074,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Новые назначенные заказы",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.31.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:6586",
@@ -15489,9 +14112,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Активные заказы",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.30 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:29935",
@@ -15529,9 +14150,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "История заказов",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.31 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:8126",
@@ -15569,9 +14188,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Фильтрация заказов",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.30 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:30022",
@@ -15618,9 +14235,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Детали нового заказа",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.30 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:6689",
@@ -15666,9 +14281,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Подтверждение назначения",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.31 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:30104",
@@ -15714,9 +14327,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Отказ от назначения",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.31 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:6770",
@@ -15762,9 +14373,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Детали активного заказа",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.32.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:6919",
@@ -15810,9 +14419,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Отменённый заказ",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.31 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:30190",
@@ -15858,9 +14465,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Адрес клиента на карте",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.32 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:33484",
@@ -15894,9 +14499,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Маршрут до клиента",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.32 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:7302",
@@ -15928,9 +14531,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Подтверждение выезда",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.32 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:33569",
@@ -15976,9 +14577,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Статус «В пути»",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.33 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:7058",
@@ -16025,9 +14624,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Подтверждение прибытия",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.33.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:33660",
@@ -16073,9 +14670,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Статус «На месте»",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.33 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:33760",
@@ -16121,9 +14716,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Начало выполнения работ",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.33 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:33900",
@@ -16169,9 +14762,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Статус «В работе»",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.32 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:7218",
@@ -16218,9 +14809,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Информация о клиенте и связь с ним",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.33 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:33993",
@@ -16267,9 +14856,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Возникла проблема при выполнении заказа",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.34 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:34077",
@@ -16305,9 +14892,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Запрос переноса даты и времени",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.33 (5).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:34167",
@@ -16343,9 +14928,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Результат рассмотрения запроса на перенос",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.34.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:6249",
@@ -16383,9 +14966,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Создание сметы",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.34 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:7633",
@@ -16419,9 +15000,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Добавление позиции в смету",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.34 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:6313",
@@ -16453,9 +15032,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Редактирование позиции сметы",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.35.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:6388",
@@ -16487,9 +15064,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Предварительный просмотр сметы",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.35 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:7735",
@@ -16523,9 +15098,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Отправка сметы клиенту",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.35 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:6467",
@@ -16560,9 +15133,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Ожидание согласования сметы",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.34 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:6559",
@@ -16608,9 +15179,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Смета согласована",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.35 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:6660",
@@ -16656,9 +15225,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Смета отклонена — редактирование",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.35 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:6752",
@@ -16705,9 +15272,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Фото до начала работ",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.36 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:7368",
@@ -16756,9 +15321,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Камера — фотографирование результата",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.36.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:6788",
@@ -16785,9 +15348,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Выбор фотографий из галереи",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.36 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:10560",
@@ -16814,9 +15375,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Предварительный просмотр фотографии",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.36 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:10626",
@@ -16855,9 +15414,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Загрузка фотографий",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.36 (5).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:10748",
@@ -16896,9 +15453,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Ошибка загрузки фотографии",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.36 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:10788",
@@ -16937,9 +15492,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Фото после выполнения работ",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.37 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:7429",
@@ -16988,9 +15541,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Итоговый отчёт о выполненной работе",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.37.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:10907",
@@ -17039,9 +15590,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Подтверждение завершения заказа",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.37 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:7493",
@@ -17090,9 +15639,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Заказ успешно завершён",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.37 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:7536",
@@ -17141,9 +15688,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Календарь заказов",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.38 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:13211",
@@ -17182,9 +15727,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Расписание на день",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.38 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:11036",
@@ -17224,9 +15767,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Расписание на неделю",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.39.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:11174",
@@ -17265,9 +15806,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Мой рабочий график",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.39 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:13324",
@@ -17306,9 +15845,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Управление доступностью",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.38 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:11303",
@@ -17347,9 +15884,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Отзывы клиентов",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.40 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:8329",
@@ -17389,9 +15924,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Детали отзыва",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.39 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:16512",
@@ -17434,9 +15967,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Рейтинг мастера",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.40 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:16634",
@@ -17464,9 +15995,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Список споров по моим заказам",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.40 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:16712",
@@ -17502,9 +16031,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Детали спора",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.40.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:16856",
@@ -17548,9 +16075,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Профиль мастера",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.40 (5).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:8452",
@@ -17585,9 +16110,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Редактирование личных данных",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.41 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:16926",
@@ -17623,9 +16146,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Информация о компании",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.41 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:16995",
@@ -17661,9 +16182,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Моя специализация",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.41 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:17098",
@@ -17699,9 +16218,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Настройки приложения",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.42.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "42:8541",
@@ -17737,9 +16254,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Выбор языка",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.42 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:17141",
@@ -17775,9 +16290,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Выбор темы",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.42 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:25323",
@@ -17813,9 +16326,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Безопасность аккаунта",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.41.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:25433",
@@ -17852,9 +16363,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Управление Passkey",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.42 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:25491",
@@ -17890,9 +16399,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Активные устройства",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.43 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:25551",
@@ -17928,9 +16435,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Помощь и поддержка",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.41 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:25651",
@@ -17965,9 +16470,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Создание обращения",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.42 (5).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:25704",
@@ -18010,9 +16513,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Мои обращения",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.43.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:25785",
@@ -18054,9 +16555,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Детали обращения",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.43 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:25844",
@@ -18098,9 +16597,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Подтверждение выхода из аккаунта",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.43 (5).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:25905",
@@ -18142,9 +16639,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Нет назначенных заказов",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44 (5).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27562",
@@ -18187,9 +16682,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Нет активных заказов",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44 (2).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27618",
@@ -18232,9 +16725,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "История заказов пуста",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44 (3).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27661",
@@ -18277,9 +16768,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Нет уведомлений",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44 (4).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27704",
@@ -18316,9 +16805,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Нет отзывов",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44.jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27725",
@@ -18361,9 +16848,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Нет подключения к интернету",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44 (1).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27774",
@@ -18406,9 +16891,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Ошибка сервера",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44 (7).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27823",
@@ -18451,9 +16934,7 @@
    "app": "pro",
    "direction": "home-services",
    "title": "Skeleton UI",
-   "references": [
-    "design/home-services/pro/WhatsApp Image 2026-12-12 at 22.22.44 (6).jpeg"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27896",
@@ -18496,16 +16977,7 @@
    "app": "pro",
    "direction": "platform",
    "title": "Workspace",
-   "references": [
-    "design/beauty/pro/png/27-workspace--default--dark.png",
-    "design/beauty/pro/png/27-workspace--default--light.png",
-    "design/beauty/pro/png/27-workspace--error--dark.png",
-    "design/beauty/pro/png/27-workspace--error--light.png",
-    "design/beauty/pro/png/27-workspace--loading--dark.png",
-    "design/beauty/pro/png/27-workspace--loading--light.png",
-    "design/beauty/pro/png/27-workspace--offline--dark.png",
-    "design/beauty/pro/png/27-workspace--offline--light.png"
-   ],
+   "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
     "nodeId": "52:27945",

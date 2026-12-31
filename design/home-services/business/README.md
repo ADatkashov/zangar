@@ -1,5 +1,8 @@
 # Business design references (owner's actual set, 2026-12-12)
 
+> History only. The images listed here were deleted by the owner's decision of 2026-12-31; the only design
+> reference is Figma V3.1 (see AGENTS.md).
+
 These 68 JPEGs replace the previous `BIZ-001-overview.png` at the owner's request.
 They are the owner's current Business designs (WhatsApp exports, filenames preserved
 for provenance). Client mapping: `../client/README.md`; implementation status for
