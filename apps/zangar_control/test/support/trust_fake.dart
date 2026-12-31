@@ -14,7 +14,7 @@ import '../support_test.dart' show FakeSupport;
 import '../ui_test.dart' show FakeApi;
 import 'admin_fakes.dart';
 
-const trustPerms = {'SECURITY_READ', 'SECURITY_MANAGE', 'ADMINS_MANAGE'};
+const trustPerms = {'SECURITY_READ', 'SECURITY_MANAGE', 'ADMINS_MANAGE', 'ORDERS_READ'};
 
 const _at = '2026-12-28T14:05:00+05:00';
 

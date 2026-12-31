@@ -1,10 +1,10 @@
-package com.zangar.beauty.media.infrastructure;
+package com.zangar.beauty.media.domain;
 
 /** Checks that leading bytes match the announced image type (JPEG, PNG, WebP). */
-final class ImageSniffer {
+public final class ImageSniffer {
     private ImageSniffer() {}
 
-    static boolean matches(String contentType, byte[] b) {
+    public static boolean matches(String contentType, byte[] b) {
         return switch (contentType) {
             case "image/jpeg" -> b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF;
             case "image/png" -> b.length >= 8 && (b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G' && b[4] == 0x0D

@@ -11,7 +11,8 @@ class CatalogCategoriesTable extends StatelessWidget {
   const CatalogCategoriesTable({super.key, required this.categories, required this.services, required this.onEdit});
   final List<Category> categories;
   final List<CatalogService> services;
-  final void Function(Category) onEdit;
+  /// Null for an operator without catalog rights: the rows are then read-only.
+  final void Function(Category)? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +34,7 @@ class CatalogCategoriesTable extends StatelessWidget {
         for (final c in categories)
           InkWell(
             key: Key('category-${c.id}'),
-            onTap: () => onEdit(c),
+            onTap: onEdit == null ? null : () => onEdit!(c),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 6),
               child: Row(
@@ -67,9 +68,9 @@ class CatalogCategoriesTable extends StatelessWidget {
                     flex: 8,
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: IconButton(
+                      child: onEdit == null ? const SizedBox.shrink() : IconButton(
                         tooltip: s['gapOpen'],
-                        onPressed: () => onEdit(c),
+                        onPressed: () => onEdit!(c),
                         icon: const Icon(Icons.edit_outlined, size: 19),
                       ),
                     ),

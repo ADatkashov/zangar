@@ -2,6 +2,7 @@ import 'biz_chrome.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_colors.dart';
@@ -243,7 +244,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
                 icon: Icons.person_outline,
                 label: s['customer'],
                 value: _order.customerName!,
-                trailing: IconButton(
+                trailing: !PartnerAccessScope.of(context).canWriteJob ? null : IconButton(
                   key: const Key('incoming-call'),
                   tooltip: s['callCustomer'],
                   onPressed: _busy ? null : _call,
@@ -267,7 +268,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
               ),
             ],
             const SizedBox(height: ZSpace.md),
-            Row(children: [
+            if (PartnerAccessScope.of(context).canDecideOrders) Row(children: [
               Expanded(
                 child: OutlinedButton(
                   key: const Key('incoming-decline'),

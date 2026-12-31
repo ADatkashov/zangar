@@ -1,3 +1,5 @@
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -124,6 +126,7 @@ class _SpecialistAccountsScreenState extends State<SpecialistAccountsScreen> {
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (AccessScope.can(context, Perm.catalogWrite))
                           IconButton(
                             key: Key('verify-${sp.id}'),
                             tooltip: sp.verified ? s['specialistUnverify'] : s['specialistVerify'],
@@ -131,6 +134,7 @@ class _SpecialistAccountsScreenState extends State<SpecialistAccountsScreen> {
                             color: sp.verified ? Colors.green : null,
                             onPressed: _busyId != null ? null : () => _toggleVerified(sp),
                           ),
+                          if (AccessScope.can(context, Perm.catalogWrite))
                           IconButton(
                             key: Key('restrict-${sp.id}'),
                             tooltip: sp.restricted ? s['specialistUnrestrict'] : s['specialistRestrict'],
@@ -138,7 +142,7 @@ class _SpecialistAccountsScreenState extends State<SpecialistAccountsScreen> {
                             color: sp.restricted ? Colors.red : null,
                             onPressed: _busyId != null ? null : () => _toggleRestricted(sp),
                           ),
-                          if (!sp.linked)
+                          if (!sp.linked && AccessScope.can(context, Perm.partnersManage))
                             IconButton(
                               tooltip: s['specialistLink'],
                               icon: const Icon(Icons.person_add_alt_1_outlined),

@@ -53,11 +53,10 @@ public class PartnerBookingService {
         Membership m = partners.permitted(subject, Permission.BOOKINGS_READ);
         UUID partner = m.partnerId();
         expiry.expireDue(partner, null);
-        var all = repo.partnerBookings(partner, status);
-        if (PartnerAccess.allows(m.role(), Permission.BOOKINGS_READ_ALL)) return all;
+        if (PartnerAccess.allows(m.role(), Permission.BOOKINGS_READ_ALL)) return repo.partnerBookings(partner, status, null);
         // ADR 015: STAFF sees only the bookings assigned to the specialist their account is linked to (none if unlinked)
         UUID own = partners.memberSpecialist(subject).orElse(null);
-        return own == null ? List.of() : all.stream().filter(b -> own.equals(b.specialistId())).toList();
+        return own == null ? List.of() : repo.partnerBookings(partner, status, own);
     }
 
     /** Partner-scoped history of one booking; another tenant's booking is indistinguishable from a missing one. */

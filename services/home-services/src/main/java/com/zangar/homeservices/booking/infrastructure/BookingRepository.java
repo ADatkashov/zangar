@@ -150,10 +150,18 @@ public class BookingRepository {
                 v.decisionDeadline(), v.cancelReasonCategory(), r.customerName(), r.slotMinutes());
     }
 
-    public List<PartnerBookingView> partnerBookings(UUID partnerId, String status) {
+    private static final String CLOSED = "b.status IN ('completed','declined','cancelled')";
+
+    /**
+     * Open bookings first (urgent, then soonest), then closed ones newest first, so the 200-row cap only ever cuts old
+     * history. {@code specialistId} narrows the list before the cap; null lists the whole company.
+     */
+    public List<PartnerBookingView> partnerBookings(UUID partnerId, String status, UUID specialistId) {
         var rows = jdbc.sql(BOOKING_SELECT + " WHERE b.partner_id = :p AND (CAST(:s AS text) IS NULL OR b.status = :s) "
-                        + "ORDER BY b.urgent DESC, b.slot_start, b.id LIMIT 200")
-                .param("p", partnerId).param("s", status).query(BookingRepository::bookingRow).list();
+                        + "AND (CAST(:sp AS uuid) IS NULL OR b.specialist_id = :sp) "
+                        + "ORDER BY (" + CLOSED + "), (b.urgent AND NOT " + CLOSED + ") DESC, "
+                        + "CASE WHEN " + CLOSED + " THEN NULL ELSE b.slot_start END, b.slot_start DESC, b.id LIMIT 200")
+                .param("p", partnerId).param("s", status).param("sp", specialistId).query(BookingRepository::bookingRow).list();
         var cancelledBy = events.cancelledByOf(rows.stream().map(Row::view).map(BookingView::id).toList());
         return rows.stream().map(r -> partnerView(r, cancelledBy.get(r.view().id()))).toList();
     }

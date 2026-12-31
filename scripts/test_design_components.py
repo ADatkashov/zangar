@@ -52,5 +52,20 @@ class ComponentChecksTest(unittest.TestCase):
         self.assertEqual(dc.ratchet_errors(self.root), [])
 
 
+
+class DriftTest(unittest.TestCase):
+    def test_growth_in_an_app_is_reported_and_a_level_count_is_not(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            (root / "apps/zangar_x/lib").mkdir(parents=True)
+            (root / "apps/zangar_x/lib/a.dart").write_text("final c = Color(0xFF000000);", encoding="utf-8")
+            (root / "docs/design-system/registry").mkdir(parents=True)
+            baseline = root / dc.APP_BASELINE
+            baseline.write_text('{"zangar_x": {"color": 1}}', encoding="utf-8")
+            self.assertEqual(dc.drift_warnings(root), [])
+            baseline.write_text('{"zangar_x": {"color": 0}}', encoding="utf-8")
+            self.assertIn("grew from 0 to 1", dc.drift_warnings(root)[0])
+
+
 if __name__ == "__main__":
     unittest.main()

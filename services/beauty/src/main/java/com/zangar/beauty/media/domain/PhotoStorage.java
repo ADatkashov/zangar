@@ -37,6 +37,18 @@ public interface PhotoStorage {
                 "Photo storage is not enabled in this environment");
     }
 
+    /** Ends the key of the copy without metadata that a confirmation stores next to the upload key. */
+    String SEALED_SUFFIX = ".clean";
+
+    /** True when the implementation can read objects back; only then are uploads copied without their metadata. */
+    default boolean contentAccess() { return false; }
+
+    /** The whole object of the announced size, or null when it is not there. Only with {@link #contentAccess}. */
+    default byte[] readImage(String key, long sizeBytes) { return null; }
+
+    /** True when an object is stored under this key, whatever its size. Only with {@link #contentAccess}. */
+    default boolean holds(String key) { return false; }
+
     boolean exists(String key, long sizeBytes);
 
     default boolean confirmUpload(String key, String contentType, long sizeBytes) {

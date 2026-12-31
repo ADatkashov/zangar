@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "tokens": [
     "component.button.destructive.background",
     "component.button.destructive.foreground",
@@ -25,6 +25,10 @@
     "component.navigationBar.indicator",
     "component.sheet.background",
     "component.sheet.radius",
+    "primitive.breakpoint.1200",
+    "primitive.breakpoint.1600",
+    "primitive.breakpoint.600",
+    "primitive.breakpoint.840",
     "primitive.color.amber.50",
     "primitive.color.emerald.100",
     "primitive.color.emerald.200",
@@ -110,6 +114,10 @@
     "primitive.space.4",
     "primitive.space.48",
     "primitive.space.8",
+    "semantic.breakpoint.expanded",
+    "semantic.breakpoint.extraLarge",
+    "semantic.breakpoint.large",
+    "semantic.breakpoint.medium",
     "semantic.color.background",
     "semantic.color.card",
     "semantic.color.confirmedBg",

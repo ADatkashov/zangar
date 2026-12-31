@@ -21,7 +21,7 @@ class MonitoringController {
     private static final Map<String, String> QUERIES = Map.ofEntries(
         Map.entry("home", "min(up{job=\"home-services\"})"),
         Map.entry("beauty", "min(up{job=\"beauty\"})"),
-        Map.entry("identity", "min(up{job=\"identity\"})"),
+        Map.entry("identity", "min(up{job=\"zangar-identity\"})"),
         Map.entry("bff", "min(up{job=\"control-bff\"})"),
         Map.entry("db", "min(pg_up)"),
         Map.entry("p95", "histogram_quantile(0.95,sum by(le)(rate(http_server_requests_seconds_bucket{job=~\"home-services|beauty\"}[5m])))"),

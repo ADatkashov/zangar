@@ -255,6 +255,26 @@ void main() {
       expect(s.state, AuthState.authenticated);
     });
   });
+
+  test('a keystore that cannot be read ends as signed out instead of failing the start', () async {
+    final s = IdentitySession(
+      config: IdentityConfig.forApp(IdentityApp.client, issuer: issuer),
+      store: _BrokenStore(),
+      browser: FakeBrowser((_) => null),
+      httpClient: FakeIdp().client,
+    );
+    expect(await s.restore(), isFalse);
+    expect(s.state, AuthState.unauthenticated);
+  });
 }
 
 http.BaseRequest http_get(String url) => http.Request('GET', Uri.parse(url));
+
+class _BrokenStore implements SecureStore {
+  @override
+  Future<String?> read(String key) async => throw StateError('keystore unavailable');
+  @override
+  Future<void> write(String key, String value) async {}
+  @override
+  Future<void> delete(String key) async => throw StateError('keystore unavailable');
+}
