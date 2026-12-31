@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/home/home_api.dart';
 import 'package:zangar_client/home/home_models.dart';
+import 'package:zangar_client/service_details/details_models.dart';
 import 'package:zangar_client/search/search_api.dart';
 import 'package:zangar_client/search/search_models.dart';
 import 'package:zangar_client/catalog/catalog_repository.dart' show CatalogServicePage;
@@ -12,6 +14,7 @@ import 'support/shot.dart';
 
 /// Opt-in captures of the V3.1 Home, Services, search and details screens (see support/shot.dart). TEST data only.
 class _Backend extends FakeBackend implements SearchApi, HomeBrowseApi {
+  _Backend() : super(services: const [ServiceOffer(id: 'faucet', title: 'Замена смесителя', summary: 'Демонтаж и установка', priceFromTenge: 8000, masterName: 'Ерлан')]);
   @override
   Future<HomeSectionPage> section(String key, {required String lang, String? city, int page = 0, List<String> recent = const []}) async => HomeSectionPage(items: _data.popular, hasMore: false);
   @override
@@ -42,18 +45,36 @@ final _data = HomeData(
     HomeCategory(id: 'c5', title: 'Сборка мебели', icon: 'furniture'),
     HomeCategory(id: 'c6', title: 'Бытовая техника', icon: 'other'),
   ],
-  popular: [_card('clean', 'Генеральная уборка', 15000), _card('ac', 'Чистка кондиционера', 9000)],
+  popular: [_card('faucet', 'Замена смесителя', 8000), _card('ac', 'Чистка кондиционера', 9000)],
   masters: const [HomeMaster(master: CatalogMaster(id: 'm1', name: 'Ерлан Садыков', specialty: 'Сантехник', verified: true, rating: 4.9, reviewCount: 38))],
   seasonal: [_card('ac2', 'Чистка кондиционера', 9000)],
   offers: const [HomeOffer(id: 'o', serviceId: 's', serviceTitle: 'Замена розетки', percent: 20, priceFromTenge: 4000, originalPriceTenge: 5000)],
   repeats: [HomeRepeat(orderId: 'r', serviceId: 'faucet', title: 'Замена смесителя', orderedAt: DateTime(2026, 11, 12), categoryIcon: 'plumbing')],
 );
 
+const _details = ServiceDetails(
+  id: 'faucet',
+  title: 'Замена смесителя',
+  description: '',
+  citySlug: 'almaty',
+  gallery: [],
+  rating: 4.9,
+  reviewCount: 38,
+  price: ServicePrice(type: PriceType.from, amount: 8000, currency: 'KZT'),
+  benefits: [ServiceBenefit(BenefitType.warranty, months: 3), ServiceBenefit(BenefitType.flexibleTime)],
+  included: [IncludedWork(id: '1', title: 'Демонтаж старого смесителя'), IncludedWork(id: '2', title: 'Установка и подключение нового'), IncludedWork(id: '3', title: 'Проверка на протечки')],
+  master: RecommendedMaster(id: 'm1', name: 'Ерлан Садыков', specialty: 'Сантехник', experienceYears: 7, rating: 4.9, reviewCount: 38, verified: true, available: true),
+  favorite: false,
+  orderAvailable: true,
+);
+
 void main() {
   testWidgets('captures: home, services, search, details', skip: !shotsEnabled, (t) async {
     await loadShotFonts();
     final key = GlobalKey();
-    final b = _Backend()..homeData = _data;
+    final b = _Backend()
+      ..homeData = _data
+      ..detailsOverride = _details;
     await signedIn(t, b, openServices: false, size: const Size(390, 844), wrap: (c) => RepaintBoundary(key: key, child: c));
     phoneChrome(t);
     await pause(t);
@@ -85,7 +106,7 @@ void main() {
     await shotOf(t, key, 'catalog');
     await t.tap(find.byKey(const Key('tab-home')));
     await pause(t);
-    for (final (finder, name) in [(find.byKey(const Key('all-popular')), 'section'), (find.text('Генеральная уборка'), 'details')]) {
+    for (final (finder, name) in [(find.byKey(const Key('all-popular')), 'section'), (find.byKey(const Key('popular-faucet')), 'details')]) {
       await t.scrollUntilVisible(finder, 150, scrollable: find.byType(Scrollable).first);
       await t.ensureVisible(finder);
       await t.pump();

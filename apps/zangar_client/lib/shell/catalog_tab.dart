@@ -182,6 +182,7 @@ class _CatalogTabState extends State<CatalogTab> {
           borderRadius: BorderRadius.circular(z.radiusControl),
           borderSide: color == null ? BorderSide.none : BorderSide(color: color, width: 2),
         );
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
     return ColoredBox(
       color: z.bg,
       child: Column(
@@ -242,25 +243,8 @@ class _CatalogTabState extends State<CatalogTab> {
               ),
             ),
           ),
-          CatalogFilters(
-            filters: _catalog.filters,
-            selected: _catalog.category,
-            narrowed: _catalog.category != null || _search.text.isNotEmpty,
-            icons: {for (final c in _catalog.items) c.id: c.icon},
-            onSelect: _select,
-          ),
-          if (_catalog.servicesMode && _catalog.total != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  _resultsTitle(s),
-                  key: const Key('catalog-results-title'),
-                  style: ZV31Text.caption.copyWith(color: z.inkMuted),
-                ),
-              ),
-            ),
+          // With large text they scroll with the results, which would otherwise have no room left.
+          if (!large) ..._narrowing(context),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _catalog.refresh,
@@ -271,6 +255,7 @@ class _CatalogTabState extends State<CatalogTab> {
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 slivers: [
+                  if (large) SliverList(delegate: SliverChildListDelegate(_narrowing(context))),
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                     sliver: _results(context),
@@ -283,6 +268,33 @@ class _CatalogTabState extends State<CatalogTab> {
         ],
       ),
     );
+  }
+
+  /// The category filters and, for a category or a search, how many services it holds.
+  List<Widget> _narrowing(BuildContext context) {
+    final z = ZV31.of(context);
+    final s = Strings.of(context);
+    return [
+      CatalogFilters(
+        filters: _catalog.filters,
+        selected: _catalog.category,
+        narrowed: _catalog.category != null || _search.text.isNotEmpty,
+        icons: {for (final c in _catalog.items) c.id: c.icon},
+        onSelect: _select,
+      ),
+      if (_catalog.servicesMode && _catalog.total != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              _resultsTitle(s),
+              key: const Key('catalog-results-title'),
+              style: ZV31Text.caption.copyWith(color: z.inkMuted),
+            ),
+          ),
+        ),
+    ];
   }
 
   String _resultsTitle(Strings s) {

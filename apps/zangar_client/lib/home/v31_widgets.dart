@@ -134,18 +134,19 @@ class V31ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = ZV31.of(context);
+    // With large text the picture and the description give way, or one card grows taller than the list.
+    final large = MediaQuery.textScalerOf(context).scale(10) > 13;
     return V31Card(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
         child: Row(children: [
-          thumb,
-          const SizedBox(width: 12),
+          if (!large) ...[thumb, const SizedBox(width: 12)],
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, spacing: 4, children: [
               ?badge,
               Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
-              if (meta != null) Text(meta!, maxLines: 2, overflow: TextOverflow.ellipsis, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+              if (meta != null && !large) Text(meta!, maxLines: 2, overflow: TextOverflow.ellipsis, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
               ?extra,
               ?price,
             ]),
