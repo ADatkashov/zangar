@@ -144,6 +144,8 @@ class ProWorkspaceApiTest extends IntegrationBase {
         mvc.perform(put("/api/v1/pro/availability").with(BookingApiTest.as(t.pro(), "pro")).contentType("application/json")
                         .content("{\"available\":true}"))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("account_restricted"));
+        mvc.perform(get("/api/v1/pro/jobs/" + UUID.randomUUID() + "/payment").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("account_restricted"));
         // support stays available while restricted (the ref-8 screen's CTA must not dead-end)
         UUID sid = UUID.randomUUID();
         mvc.perform(put("/api/v1/pro/support-requests/" + sid).with(BookingApiTest.as(t.pro(), "pro")).contentType("application/json")
@@ -210,6 +212,10 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$[0].acceptedAt").isNotEmpty())
                 .andExpect(jsonPath("$[0].enRouteAt").isNotEmpty())
                 .andExpect(jsonPath("$[0].arrivedAt").isNotEmpty());
+        // a closed job gives no new connection to the customer
+        proAct(t, "complete", id);
+        mvc.perform(post("/api/v1/pro/jobs/" + id + "/call").with(BookingApiTest.as(t.pro(), "pro")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
     }
 
     private static final String LINES = """

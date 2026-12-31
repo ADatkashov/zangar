@@ -1913,6 +1913,7 @@ paths:
         '200': {description: Call session (an existing still-valid session for this booking is reused), content: {application/json: {schema: {$ref: '#/components/schemas/CallSession'}}}}
         '403': {description: not_a_partner}
         '404': {description: "booking_not_found (also for another tenant's request)"}
+        '409': {description: "invalid_state (the order is completed or cancelled)"}
   /api/v1/partner/booking-requests/{id}/cancel:
     post:
       operationId: partnerCancelBookingRequest
@@ -2050,6 +2051,7 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/CallSession'}}}}
         '403': {description: "not_a_specialist"}
         '404': {description: "booking_not_found (also for another specialist's job)"}
+        '409': {description: "invalid_state (the order is completed or cancelled)"}
   /api/v1/control/partners/{id}/specialists:
     get:
       operationId: controlListPartnerSpecialists
