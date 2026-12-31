@@ -34,12 +34,13 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
   Object? _error;
   bool _loading = true;
   int _unread = 0;
+  int _unreadRequest = 0;
   OrderFilter _filter = OrderFilter.all;
   String _query = '';
   final _search = TextEditingController();
 
   @override
-  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.membership};
+  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.membership, RealtimeTopics.notification};
 
   @override
   Future<void> liveReload() => _silentLoad();
@@ -120,9 +121,11 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
 
   /// The bell dot is optional: a failed count leaves it as it was.
   Future<void> _loadUnread() async {
+    final request = ++_unreadRequest;
     try {
       final unread = (await widget.api.notifications()).unread;
-      if (mounted) setState(() => _unread = unread);
+      // A slower, older answer must not bring back a dot that was already cleared.
+      if (mounted && request == _unreadRequest) setState(() => _unread = unread);
     } catch (_) {}
   }
 
@@ -265,21 +268,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
     final visible = orders
         .where((o) => matchesOrderFilter(o, _filter) && _matchesQuery(o))
         .toList();
-    if (visible.isEmpty) {
-      return ListView(
-        children: [
-          Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md), child: _filters(s)),
-          ZEmptyState(
-            key: const Key('orders-no-results'),
-            title: s['ordersNoFilterResults'],
-            message: s['ordersNoFilterBody'],
-            actionLabel: s['refresh'],
-            onAction: _load,
-          ),
-        ],
-      );
-    }
-    final entries = queueEntries(s, visible);
+    // One list for matches and no matches: swapping the tree would drop the search field's focus.
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -288,11 +277,20 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
         children: [
           // The filters scroll with the list: they must not take the screen at large text sizes.
           Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.xs), child: _filters(s)),
-          for (final entry in entries)
-            switch (entry) {
-              QueueHeading() => QueueSectionTitle(entry.title),
-              QueueItem() => QueueRow(order: entry.order, today: entry.today, onTap: () => _open(entry.order)),
-            },
+          if (visible.isEmpty)
+            ZEmptyState(
+              key: const Key('orders-no-results'),
+              title: s['ordersNoFilterResults'],
+              message: s['ordersNoFilterBody'],
+              actionLabel: s['refresh'],
+              onAction: _load,
+            )
+          else
+            for (final entry in queueEntries(s, visible))
+              switch (entry) {
+                QueueHeading() => QueueSectionTitle(entry.title),
+                QueueItem() => QueueRow(order: entry.order, today: entry.today, onTap: () => _open(entry.order)),
+              },
         ],
       ),
     );

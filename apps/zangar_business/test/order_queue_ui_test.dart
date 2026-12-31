@@ -54,12 +54,11 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('incoming-accept')));
     await t.pumpAndSettle();
-    expect(api.calls, contains('confirm:o1'));
-    if (find.byKey(const Key('order-o1')).evaluate().isNotEmpty) {
-      expect(find.text('Без мастера'), findsOneWidget);
-      await t.tap(find.byKey(const Key('order-o1')));
-      await t.pumpAndSettle();
-    }
+    expect(api.calls.where((c) => c.startsWith('confirm:')), ['confirm:o1']);
+    // Accepting returns to the list, where the order now waits for a specialist.
+    expect(find.text('Без мастера'), findsOneWidget);
+    await t.tap(find.byKey(const Key('order-o1')));
+    await t.pumpAndSettle();
 
     await t.ensureVisible(find.byKey(const Key('action-assign')));
     await t.tap(find.byKey(const Key('action-assign')));
@@ -78,6 +77,17 @@ void main() {
     expect(api.calls, contains('assign:o1:sp2'));
     expect(api.calls.indexOf('assign:o1:sp2'), greaterThan(api.calls.indexOf('specialistSchedule:sp2')));
     expect(find.text('Мастер назначен'), findsOneWidget);
+  });
+
+  testWidgets('search keeps the focus when nothing matches', (t) async {
+    await pump(t, FakeApi([order(OrderStatus.pending)]));
+    await t.tap(find.byKey(const Key('orders-search')));
+    await t.pump();
+    final focus = FocusManager.instance.primaryFocus;
+    t.testTextInput.updateEditingValue(const TextEditingValue(text: 'zzz'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('orders-no-results')), findsOneWidget);
+    expect(FocusManager.instance.primaryFocus, same(focus));
   });
 
   testWidgets('empty, error with retry and not-a-partner states are explicit', (t) async {

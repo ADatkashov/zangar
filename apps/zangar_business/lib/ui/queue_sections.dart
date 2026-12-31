@@ -105,25 +105,31 @@ class QueueRow extends StatelessWidget {
         _tag(s),
       ],
     );
-    // At large text sizes the three columns no longer fit side by side.
-    final stacked = MediaQuery.textScalerOf(context).scale(14) > 19;
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
     return InkWell(
       key: Key('order-${order.id}'),
       onTap: onTap,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-        padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: z.outline))),
-        child: stacked
-            ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [time, body, const SizedBox(height: ZSpace.xs), tags])
-            : Row(
-                children: [
-                  SizedBox(width: 60, child: time),
-                  Expanded(child: body),
-                  const SizedBox(width: ZSpace.sm),
-                  ConstrainedBox(constraints: const BoxConstraints(maxWidth: 150), child: tags),
-                ],
-              ),
+      // The number is not drawn, but it is read aloud and finds the row (search, DEV UI checks).
+      child: Semantics(
+        label: order.orderNumber.isEmpty ? null : order.orderNumber,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+          padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: z.outline))),
+          child: LayoutBuilder(
+            // Three columns only while the title keeps a readable width at this text size.
+            builder: (context, bounds) => bounds.maxWidth / textScale < 270
+                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [time, body, const SizedBox(height: ZSpace.xs), tags])
+                : Row(
+                    children: [
+                      SizedBox(width: 60 * textScale, child: time),
+                      Expanded(child: body),
+                      const SizedBox(width: ZSpace.sm),
+                      ConstrainedBox(constraints: const BoxConstraints(maxWidth: 150), child: tags),
+                    ],
+                  ),
+          ),
+        ),
       ),
     );
   }
@@ -139,9 +145,11 @@ class QueueRow extends StatelessWidget {
           if (left <= Duration.zero) return ZStatusBadge(kind: ZStatusKind.danger, label: s['decisionExpired']);
           // Rounded up, so the last minute does not read as zero.
           final minutes = (left.inSeconds + 59) ~/ 60;
-          return ZStatusBadge(
-            kind: minutes <= 10 ? ZStatusKind.danger : ZStatusKind.pending,
-            label: '$minutes ${s['minShort']}',
+          final label = '$minutes ${s['minShort']}';
+          return Semantics(
+            label: '${s['decisionRemaining']} $label',
+            excludeSemantics: true,
+            child: ZStatusBadge(kind: minutes <= 10 ? ZStatusKind.danger : ZStatusKind.pending, label: label),
           );
         },
       );
