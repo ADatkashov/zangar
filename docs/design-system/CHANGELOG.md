@@ -9,6 +9,7 @@
   `ZV31SheetHeader`, `showZV31Sheet`; icons inbox, alert, wifi-off, lock.
 - Under a V3.1 theme `ZHomeColors.of` returns the V3.1 colours; `zHomeFontFamily` sets the family of `zHomeText`.
 - `ZV31NavBar.work` (Business, Pro, Control tabs); icons calendar, team, store.
+- Checkout fields draw no inner fill or outline under a theme with filled inputs.
 - `ZV31NavItem.key`, wrapped tab labels, `ZV31ListRow.destructive` / `.showChevron`, `ZV31ListGroup.dividers`.
 
 ## Tokens 1.2.0 (2026-12-31)
