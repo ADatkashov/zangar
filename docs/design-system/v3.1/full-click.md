@@ -7,15 +7,15 @@
 <!-- generated -->
 **Объём (решение владельца 2026-12-31): кликами проверяется только RU Light; остальные варианты — «проверено скриптом, не прокликано».**
 
-Сгенерировано 2026-12-31 18:24 UTC скриптом `qa-state/runner/report.py`.
+Сгенерировано 2026-12-31 18:41 UTC скриптом `qa-state/runner/report.py`.
 
 | Приложение | Вариант | Проверок в плане | PASS | FAIL | SKIPPED | NOT TESTED: проверить не удалось | NOT TESTED: ещё не запускалось | Выгрузка / прогон, UTC |
 |---|---|---|---|---|---|---|---|---|
 | Client | RU Light | 4326 | 3711 | 0 | 371 | 244 | 0 | 13:46 / 05:09–17:29 |
-| Business | RU Light | 1955 | 1647 | 12 | 233 | 31 | 32 | 13:47 / 08:29–21:27 |
+| Business | RU Light | 1955 | 1676 | 12 | 236 | 31 | 0 | 13:47 / 08:29–21:27 |
 | Pro | RU Light | 2648 | 1635 | 0 | 67 | 946 | 0 | 05:30 / 08:42–23:07 |
-| Control | RU Light | 9329 | 9121 | 2 | 52 | 52 | 102 | 17:37 / 10:26–18:24 |
-| **Итого RU Light (клики)** | | 18258 | 16114 | 14 | 723 | 1273 | 134 | |
+| Control | RU Light | 9329 | 9208 | 2 | 54 | 65 | 0 | 17:37 / 10:26–18:41 |
+| **Итого RU Light (клики)** | | 18258 | 16230 | 14 | 728 | 1286 | 0 | |
 
 ### Остальные варианты: проверено скриптом, не прокликано
 
@@ -56,10 +56,10 @@
 
 | Причина | Нажатий |
 |---|---|
-| layer is invisible with no variable binding | 334 |
+| layer is invisible with no variable binding | 337 |
 | no visible path into this frame, Back has no history | 215 |
 | fully covered by child hotspots | 146 |
-| Close outside an overlay | 15 |
+| Close outside an overlay | 17 |
 | flow entry frame: nothing to go back to | 7 |
 | navigates to itself: no observable effect | 6 |
 <!-- /generated -->
