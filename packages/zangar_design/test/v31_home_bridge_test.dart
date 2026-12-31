@@ -20,6 +20,7 @@ void main() {
         ),
       );
       expect(colors, same(brightness == Brightness.dark ? ZHomeColors.dark : ZHomeColors.light));
+      await tester.pumpWidget(const SizedBox()); // no theme animation from the V2 app
       await tester.pumpWidget(
         MaterialApp(
           theme: zangarV31Theme(ZV31Family.client, brightness),
