@@ -363,6 +363,24 @@ class CrossRoleLifecycleApiTest extends BookingTestBase {
         book("lifecycle-other", cut, master, slot("10:00"));
     }
 
+    @Test
+    void movingAConfirmedVisitToASpecialistAssignsIt() throws Exception {
+        salon = salon("Fade");
+        String master = specialist(salon, "Ada");
+        String cut = service(salon, "Cut", 5000, 60, 15);
+        link(salon, master, PRO);
+        id = book(CLIENT, cut, null, slot("10:00"));
+        ok(partnerAction("confirm"));
+
+        JsonNode moved = ok(partnerAction("reschedule").contentType("application/json")
+                .content("{\"slotStart\":\"" + slot("12:00") + "\",\"specialistId\":\"" + master + "\"}"));
+
+        assertThat(moved.get("status").asString()).isEqualTo("assigned");
+        assertThat(only(ok(get("/api/v1/pro/appointments").with(as(PRO, "pro")))).get("status").asString())
+                .isEqualTo("assigned");
+        ok(proAction("accept", PRO));
+    }
+
     private void refused(MockHttpServletRequestBuilder request) throws Exception {
         mvc.perform(request).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
     }
