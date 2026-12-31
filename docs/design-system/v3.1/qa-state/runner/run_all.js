@@ -42,9 +42,9 @@ function point(f,h){const over=f.H.slice(f.H.indexOf(h)+1).filter(q=>q.a.join()!
 async function click(f,h,pt,slow){const g=geo(f);let {x,y}=pt;let scrolled=false;const isBar=h.fx||(h.name==='item'&&!h.sc.length&&h.y+h.h>f.h-30);const bar=isBar?f.h:barOf(f,h);
  const wheel=async(mx,my,dx,dy)=>{(wheeled[f.id]=wheeled[f.id]||[]).push([mx,my,dx,dy]);await pg.mouse.move(g.ox+mx*g.s,g.oy+my*g.s);await pg.mouse.wheel(dx*g.s,dy*g.s);await sleep(slow?800:350);await stable(f,1500,120);scrolled=true};
  let inner=false;
- for(const i of h.sc){const c=f.SC[i];if(!c)continue;const [cx,cy,cw,ch,dir]=c;const right=Math.min(cx+cw,f.w),bottom=Math.min(cy+ch,bar);let dx=0,dy=0;
-   if(dir!=='V'&&h.x+h.w>right)dx=h.x+h.w-right+4;if(dir!=='H'&&h.y+h.h>bottom)dy=h.y+h.h-bottom+4;if(!dx&&!dy)continue;inner=true;
-   await wheel((cx+right)/2,(Math.max(cy,0)+bottom)/2,dx,dy);x-=dx;y-=dy}
+ let sy=0;for(const i of h.sc){const c=f.SC[i];if(!c)continue;const [cx,cy0,cw,ch,dir]=c;const cy=cy0-sy;const right=Math.min(cx+cw,f.w),bottom=Math.min(cy+ch,bar);let dx=0,dy=0;
+   if(dir!=='V'&&h.x+h.w>right)dx=h.x+h.w-right+4;if(dir!=='H'&&h.y-sy+h.h>bottom)dy=h.y-sy+h.h-bottom+4;if(!dx&&!dy)continue;inner=true;
+   await wheel((cx+right)/2,(Math.max(cy,0)+bottom)/2,dx,dy);x-=dx;y-=dy;sy+=dy}
  if(!isBar&&!inner&&y>bar-3){if(f.ov==='V'||f.ov==='B'){const dy=h.y+h.h-bar+4;await wheel(f.w/2,f.h/2,0,dy);y-=dy}
    else if(h.y<bar-6)y=(h.y+bar)/2;else return {off:'below the visible area (y '+h.y+', bottom '+Math.round(bar)+') and the frame does not scroll',hard:true}}
  if(!inner&&x>f.w-3&&(f.ov==='H'||f.ov==='B')){const dx=h.x+h.w-f.w+4;await wheel(f.w/2,y,dx,0);x-=dx}
