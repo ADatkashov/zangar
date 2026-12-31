@@ -348,3 +348,18 @@ defects:
   test: ''
   owner: business
   status: TRIAGED
+- id: QA-0026
+  severity: P3
+  application: business
+  service: home-services
+  module: overview
+  environment: dev
+  commit: 54ca319
+  steps: Run dev-app-login-capture.yml with verify_business on the Business APK and open Today summary from the home
+    section link (run 52917135935, both attempts).
+  expected: The Today summary opens and is captured
+  actual: The emulator process disappears (ColorBuffer errors, device emulator-5554 not found). Same signature as the
+    Impeller deaths in docs/ci-cd/ANDROID_RELIABILITY.md; not reproduced or ruled out on a real phone.
+  test: ''
+  owner: qa
+  status: TRIAGED
