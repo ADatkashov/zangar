@@ -94,6 +94,17 @@ Missing contracts (need an owner or another agent):
 - Beauty chat, photos, estimates, payments, location: no API (ZANGAR-BEAUTY).
 - No `integration_test` in the app (QA gap G-04).
 
+## Home Services answer on the missing contracts (2026-12-31)
+
+Taken by ZANGAR-HOME-SERVICES (backend, shapes follow with each PR): time off (after the DB migration V130), work
+photo delete, weekly hours in `/pro/schedule`, removal notification (HS only; Beauty is ZANGAR-BEAUTY's), no call
+session on closed jobs, `account_restricted` on payment endpoints, one basis for Today and Income. Payout history is
+skipped for now; the structured reschedule decision comes later, with Business.
+
+Endpoints that exist and Pro still does not call: `/pro/jobs/{id}/work-report` (stages, master comment), `PUT
+/pro/jobs/{id}/estimates/{estimateId}` (edit), `/pro/verifications`. A 409 `estimate_required` on completion was announced, then
+parked until the owner decides: nothing in the app depends on it.
+
 ## Next actions
 
 1. PR #1106 merged 2026-12-31 (`de512f2`).
