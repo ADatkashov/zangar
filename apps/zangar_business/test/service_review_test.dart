@@ -32,7 +32,7 @@ void main() {
   testWidgets('a service held for moderation is not reported as published', (t) async {
     final held = offer(moderation: 'pending');
     await _pump(t, ServicePublishedScreen(api: FakeServices([held]), offer: held));
-    expect(find.text('Услуга отправлена на модерацию'), findsOneWidget);
+    expect(find.text('Услуга отправлена'), findsOneWidget);
     expect(find.textContaining('прошла проверку'), findsNothing);
     expect(find.text('Активна'), findsNothing);
   });

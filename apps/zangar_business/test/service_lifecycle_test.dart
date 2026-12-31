@@ -204,18 +204,18 @@ void main() {
     expect(api.analyticsDays, [30]);
     expect(find.descendant(of: find.byKey(const Key('svc-status-views')), matching: find.text('246')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('svc-status-orders')), matching: find.text('12')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('svc-status-transitions')), matching: find.text('—')), findsOneWidget); // no source: honest dash
+    expect(find.byKey(const Key('svc-status-transitions')), findsNothing); // BZ-V3-099: no source, not shown
     await tapKey(t, 'svc-status-archive');
     await t.tap(find.byKey(const Key('svc-archive-confirm')));
     await t.pumpAndSettle();
     expect(api.calls, contains('archive:o1'));
     expect(find.byKey(const Key('svc-status-restore')), findsOneWidget);
     expect(find.byKey(const Key('svc-status-archive')), findsNothing);
-    expect(t.widget<Switch>(find.byKey(const Key('svc-status-switch'))).onChanged, isNull);
+    expect(find.byKey(const Key('svc-status-toggle')), findsNothing); // an archived offer cannot be switched on
     await tapKey(t, 'svc-status-restore');
     expect(api.calls, contains('restore:o1'));
     expect(find.byKey(const Key('svc-status-toggle')), findsOneWidget);
-    expect(t.widget<Switch>(find.byKey(const Key('svc-status-switch'))).value, isFalse); // paused after restore
+    expect(find.text('Клиенты снова увидят услугу'), findsOneWidget); // paused after restore
   });
 
   testWidgets('status: analytics failure keeps the honest dashes', (t) async {
