@@ -15,6 +15,11 @@ updates:
     open-pull-requests-limit: 3
     labels: [dependencies]
   - package-ecosystem: gradle
+    directory: /services/ai-tower
+    schedule: {interval: weekly}
+    open-pull-requests-limit: 3
+    labels: [dependencies]
+  - package-ecosystem: gradle
     directory: /services/beauty
     schedule: {interval: weekly}
     open-pull-requests-limit: 3
