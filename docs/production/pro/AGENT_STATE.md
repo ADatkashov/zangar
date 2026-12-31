@@ -61,7 +61,12 @@ New assignment (`127:202765`) and decline (`127:202659`): ported; captures `v31_
 Accept is one press, as on «Today». Deviations: the call button stays on the address row (the map screen has no client
 card without coordinates); reschedule and problem stay as text buttons; the route is one tap deeper, on the map screen.
 Left to remove with the other job states: the unreachable accept and depart branches of `job_action_screen.dart`.
-Next: en route, arrived and in progress.
+Cancelled (`127:202736`) and no longer assigned (`127:202747`): ported; captures `v31_job_cancelled`,
+`v31_job_gone`. Deviations: a cancelled order offers no map or client screen, as in the mockup; the drawing on the
+second state is a plain icon (no approved asset).
+
+En route, arrived and in progress have no job screen of their own in V3.1 (they are stages of «Today»), so those
+job states keep their current layout. Next: price (`127:203034`), then finish and money (`127:203187`).
 
 Fonts: Manrope (owned by ZANGAR-FLUTTER-DS) lacks Kazakh ғ қ ң ұ ә; reported to the coordinator on 2026-12-31. From
 the code (not checked on a device): Pro uses the theme without `bundledFonts`, so the brand fonts likely do not resolve

@@ -7,6 +7,7 @@ import 'package:zangar_pro/ui/availability_screen.dart';
 import 'package:zangar_pro/ui/notifications_screen.dart';
 import 'package:zangar_pro/ui/job_map_screen.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
+import 'package:zangar_pro/ui/job_gone_view.dart';
 import 'package:zangar_pro/ui/job_decline_screen.dart';
 
 import 'shot.dart';
@@ -195,10 +196,18 @@ void registerShellCaptures() {
       customerName: 'Алия Н.',
       note: 'Течёт под раковиной, перекрыли воду. Нужно сегодня.',
     );
+    final cancelled = ui.job(
+      JobStatus.cancelled,
+      slot: DateTime(now.year, now.month, now.day, 14),
+      orderNumber: 'Z-100042',
+      customerName: 'Алия Н.',
+    );
     final api = ui.FakeApi([assigned]);
     for (final (name, screen) in [
       ('v31_job_assigned', () => JobScreen(job: assigned, api: api) as Widget),
       ('v31_job_decline', () => JobDeclineScreen(api: api, job: assigned) as Widget),
+      ('v31_job_cancelled', () => JobScreen(job: cancelled, api: ui.FakeApi([cancelled])) as Widget),
+      ('v31_job_gone', () => const JobGoneView() as Widget),
     ]) {
       await captureScreen(t, name, screen(), logical: const Size(390, 844));
       await captureScreen(t, '${name}_dark', screen(), logical: const Size(390, 844), mode: ThemeMode.dark);

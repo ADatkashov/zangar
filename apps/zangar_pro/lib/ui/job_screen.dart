@@ -374,7 +374,7 @@ class _JobScreenState extends State<JobScreen> {
     final number = _job.orderNumber;
     if (_job.status == JobStatus.assigned && number == null) return s['jobDetailsNew'];
     if (_job.status == JobStatus.inProgress) return s['activeOrderTitle'];
-    if (number == null || _job.status == JobStatus.completed || _job.status == JobStatus.cancelled) return s['jobDetails'];
+    if (number == null || _job.status == JobStatus.completed) return s['jobDetails'];
     return s['orderNumberTitle'].replaceAll('{n}', number);
   }
 
@@ -405,8 +405,9 @@ class _JobScreenState extends State<JobScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md),
         children: [
-          if (_job.status == JobStatus.cancelled) JobCancellationCard(job: _job),
-          if (_job.status == JobStatus.accepted)
+          if (_job.status == JobStatus.cancelled)
+            JobCancelledView(job: _job)
+          else if (_job.status == JobStatus.accepted)
             JobAcceptedView(
               api: widget.api,
               job: _job,

@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
+import 'job_plain_fact.dart';
 import 'job_map_screen.dart';
 import 'strings.dart';
-import 'today_job_card.dart' show clockOf;
 
 /// A fresh assignment before the answer (Figma V3.1 `127:202765`): what, when, where, the client's photos and words.
 class AssignedJobView extends StatelessWidget {
@@ -30,7 +30,7 @@ class AssignedJobView extends StatelessWidget {
       children: [
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: _Chip(key: const Key('job-status'), label: s['jobAssignedToYou']),
+          child: JobChip(key: const Key('job-status'), label: s['jobAssignedToYou']),
         ),
         const SizedBox(height: 12),
         Text(
@@ -38,9 +38,9 @@ class AssignedJobView extends StatelessWidget {
           style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.2),
         ),
         const SizedBox(height: 16),
-        _Fact(icon: Icons.calendar_today_outlined, title: _when(s), subtitle: _length(s)),
+        JobFact(icon: Icons.calendar_today_outlined, title: jobWhen(s, job.slot), subtitle: _length(s)),
         const SizedBox(height: 12),
-        _Fact(
+        JobFact(
           key: const Key('job-map-open'),
           icon: Icons.location_on_outlined,
           title: job.address,
@@ -96,14 +96,6 @@ class AssignedJobView extends StatelessWidget {
     );
   }
 
-  /// «Today, 14:00», or the day itself.
-  String _when(Strings s) {
-    final now = CityTime.now();
-    final slot = job.slot;
-    final today = slot.year == now.year && slot.month == now.month && slot.day == now.day;
-    return '${today ? s['todaySection'] : formatDayLong(s.lang, slot)}, ${clockOf(slot)}';
-  }
-
   /// How long the slot is; nothing when the end is unknown.
   String? _length(Strings s) {
     final end = job.slotEnd;
@@ -115,96 +107,5 @@ class AssignedJobView extends StatelessWidget {
       if (minutes % 60 != 0) s['minutesShort'].replaceAll('{n}', '${minutes % 60}'),
     ];
     return s['jobSlotLength'].replaceAll('{d}', parts.join(' '));
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({super.key, required this.label});
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: z.neutral.bg, borderRadius: BorderRadius.circular(8)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.info_outline, size: 14, color: z.primary),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              label,
-              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: z.primary),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// An icon tile with a line and a quieter one under it; a chevron when it opens something.
-class _Fact extends StatelessWidget {
-  const _Fact({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.subtitle,
-    this.titleKey,
-    this.subtitleKey,
-    this.onTap,
-    this.action,
-  });
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final Key? titleKey;
-  final Key? subtitleKey;
-  final VoidCallback? onTap;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(color: z.neutral.bg, borderRadius: BorderRadius.circular(10)),
-              child: Icon(icon, size: 20, color: z.ink),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    key: titleKey,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: z.ink),
-                  ),
-                  if (subtitle != null)
-                    Text(
-                      subtitle!,
-                      key: subtitleKey,
-                      style: TextStyle(fontSize: 13, color: z.muted),
-                    ),
-                ],
-              ),
-            ),
-            ?action,
-            if (onTap != null) Icon(Icons.chevron_right, color: z.muted),
-          ],
-        ),
-      ),
-    );
   }
 }
