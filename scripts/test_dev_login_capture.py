@@ -130,6 +130,9 @@ class DeviceCaptureTest(unittest.TestCase):
         ):
             with self.subTest(key=key):
                 self.assertEqual(shipped(app, key), capture_script[constant])
+        # The Client is driven in Russian only; its Russian table comes first.
+        client = "".join(p.read_text(encoding="utf-8") for p in sorted((apps / "zangar_client/lib").rglob("*.dart")))
+        self.assertIn({re.search(r"'tabCatalog': '([^']*)'", client).group(1)}, [capture_script["CLIENT_SERVICES_TAB"]])
         # The home section link is drawn with a chevron after its caption; a bare caption never matches.
         section = (apps / "zangar_business" / "lib" / "ui" / "overview_sections.dart").read_text(encoding="utf-8")
         self.assertIn("Text('$action ›')", section)
