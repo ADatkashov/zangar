@@ -27,8 +27,8 @@ mkdir -p "$dir"
 for pair in "cert.pem:$cert" "key.pem:$key"; do
   file=$dir/${pair%%:*}
   rm -f "$file.new"
-  base64 -d <<<"${pair#*:}" | install -m 0400 -o "$uid" -g "${ZANGAR_PROXY_GID:-$uid}" /dev/stdin "$file.new" &&
-    mv -f "$file.new" "$file" || die "cannot write ${pair%%:*}"
+  { base64 -d <<<"${pair#*:}" | install -m 0400 -o "$uid" -g "${ZANGAR_PROXY_GID:-$uid}" /dev/stdin "$file.new" &&
+    mv -f "$file.new" "$file"; } || die "cannot write ${pair%%:*}"
 done
 
 servers="" ports=()
