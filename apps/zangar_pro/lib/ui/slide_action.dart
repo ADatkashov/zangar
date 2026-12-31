@@ -13,7 +13,9 @@ class SlideAction extends StatefulWidget {
   });
 
   final String label;
-  final String tapLabel;
+
+  /// The non-drag alternative; null only while the action is blocked and cannot be confirmed anyway.
+  final String? tapLabel;
   final String cancelLabel;
   final VoidCallback? onConfirmed;
 
@@ -122,12 +124,13 @@ class _SlideActionState extends State<SlideAction> {
             );
           },
         ),
-        TextButton(
-          key: const Key('slide-alternative'),
-          onPressed: enabled ? _confirmByTap : null,
-          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-          child: Text(widget.tapLabel, textAlign: TextAlign.center),
-        ),
+        if (widget.tapLabel != null)
+          TextButton(
+            key: const Key('slide-alternative'),
+            onPressed: enabled ? _confirmByTap : null,
+            style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+            child: Text(widget.tapLabel!, textAlign: TextAlign.center),
+          ),
       ],
     );
   }
