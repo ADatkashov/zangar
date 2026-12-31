@@ -225,3 +225,19 @@ groups:
     annotations:
       summary: CertificateExpiring on {{ $labels.instance }}
       runbook: docs/engineering/observability/RUNBOOKS.md#certificateexpiring
+  - alert: HostDiskFull
+    expr: node_filesystem_avail_bytes{job="node",fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{job="node",fstype!~"tmpfs|overlay|squashfs"} < 0.1
+    for: 15m
+    labels:
+      severity: critical
+    annotations:
+      summary: HostDiskFull on {{ $labels.instance }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#hostdiskfull
+  - alert: HostMemoryLow
+    expr: node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"} < 0.1
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: HostMemoryLow on {{ $labels.instance }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#hostmemorylow
