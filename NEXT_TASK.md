@@ -1172,3 +1172,7 @@ The specialist job list lost new assignments after 200 jobs (`GET /api/v1/pro/jo
 still confirmed, and offline, Beauty push, reschedule and localisation defects. Local runs, no failures: Pro 425 passed
 (64 skipped), Home Services 733 (1 skipped). Not DEV or device verified. Open findings and next actions:
 `docs/production/pro/AGENT_STATE.md`.
+
+## Customer business models (2026-12-31, documentation)
+
+Owner approved the customer value propositions for [Beauty](docs/strategy/BUSINESS_MODEL_BEAUTY.md) and [Home Services](docs/strategy/BUSINESS_MODEL_HOME-SERVICES.md). Document commits `685b01e8` and `8aae098f`. These are product acceptance targets, not implementation claims. No code, migrations, deployments or paid resources changed; no runtime tests run. Next: ZANGAR-ORCHESTRATOR and existing domain/app/QA agents use these documents to reconcile their current tasks and acceptance criteria, without duplicating work or changing the joint launch gate. Merge only after the required CI and review.
