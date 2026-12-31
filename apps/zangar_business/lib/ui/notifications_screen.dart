@@ -3,22 +3,19 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import 'biz_chrome.dart';
-import 'biz_colors.dart';
-import 'biz_kit.dart';
 import 'order_navigation.dart';
 import 'order_presentation.dart' show eventActionLabel;
+import 'queue_filter_pill.dart';
+import 'v31_work_theme.dart';
 import 'strings.dart';
 import '../realtime/live_reload.dart';
 
 enum _NtfFilter { all, orders, company, system }
 
-/// Business notifications (ref 15): violet header with filter pills
-/// (Все / Заказы / Компания / Система), day sections (Сегодня/Вчера/дата),
-/// kind-tinted cards with medallion icons, HH:mm times and unread dots.
-/// The partner feed carries only booking events, so Компания/Система are
-/// honest empty tabs (no such source exists server-side); payment amounts from the
-/// mock are likewise absent from the contract. Order numbers come with the feed.
+/// Business notifications (V3.1, BZ-V3-025): back bar, filter chips (Все / Заказы / Компания / Система),
+/// day sections (Сегодня/Вчера/дата) and one row per event; an accent dot marks the unread ones.
+/// The partner feed carries only booking events, so Компания/Система are honest empty tabs
+/// (no such source exists server-side). Order numbers come with the feed.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key, required this.api, this.openBookingId});
 
@@ -120,186 +117,81 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
   }
 
   String _title(Strings s, FeedItem n) => switch (n.action) {
-        'create' => _numbered(s['newOrderTitle'], n),
+        'create' => s['newOrderTitle'],
         'confirm' => s['ntfTitleNeedsSpecialist'],
-        'complete' || 'completion_confirmed' => _numbered(s['ntfTitleCompleted'], n),
+        'complete' => s['ntfTitleCompleted'],
+        'completion_confirmed' => s['ntfSubClientConfirmed'],
         // The shared feed helper does not know the payment events yet.
-        _ when n.action.startsWith('payment_') => _numbered(eventActionLabel(s, n.action), n),
+        _ when n.action.startsWith('payment_') => eventActionLabel(s, n.action),
         _ => describeFeedItem(n, (k) => s[k]),
       };
 
-  /// Ref 15 puts the order number in the title of the new and completed cards.
-  String _numbered(String title, FeedItem n) => n.orderNumber == null ? title : '$title №${n.orderNumber}';
+  String _subtitle(FeedItem n) {
+    String p2(int v) => v.toString().padLeft(2, '0');
+    return [if (n.orderNumber != null) '№${n.orderNumber}', n.serviceTitle, '${p2(n.at.hour)}:${p2(n.at.minute)}'].join(' · ');
+  }
 
-  String _subtitle(Strings s, FeedItem n) => switch (n.action) {
-        'create' => s['ntfSubService'].replaceAll('{title}', n.serviceTitle),
-        'completion_confirmed' => s['ntfSubClientConfirmed'],
-        _ when n.action == 'complete' || n.action.startsWith('payment_') || n.orderNumber == null => n.serviceTitle,
-        _ => '№${n.orderNumber} · ${n.serviceTitle}',
+  IconData _icon(FeedItem n) => switch (n.action) {
+        _ when n.action.startsWith('payment_') => Icons.credit_card_outlined,
+        _ when n.action.startsWith('dispute_') => Icons.shield_outlined,
+        'create' => Icons.inbox_outlined,
+        'confirm' || 'assign' => Icons.person_outline,
+        'complete' || 'completion_confirmed' || 'accept' => Icons.check_circle_outline,
+        'review' => Icons.star_outline,
+        _ => Icons.notifications_none,
       };
 
-  ({IconData icon, Color medallionBg, Color iconColor, Color? cardBg}) _kind(FeedItem n) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return switch (n.action) {
-      _ when n.action.startsWith('payment_') => (
-          icon: Icons.payments_outlined,
-          medallionBg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
-          iconColor: BizColors.brand,
-          cardBg: null,
-        ),
-      'create' => (
-          icon: Icons.event_available_outlined,
-          medallionBg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
-          iconColor: BizColors.brand,
-          cardBg: null,
-        ),
-      'complete' || 'completion_confirmed' || 'accept' => (
-          icon: Icons.check_circle_outline,
-          medallionBg: dark ? const Color(0xFF123524) : BizColors.successSurface,
-          iconColor: BizColors.successStrong,
-          cardBg: dark ? const Color(0xFF10231A) : const Color(0xFFEAF9F0),
-        ),
-      'confirm' => (
-          icon: Icons.schedule_outlined,
-          medallionBg: dark ? BizColors.warningSurfaceDark : BizColors.warningSurface,
-          iconColor: const Color(0xFFEA8A00),
-          cardBg: dark ? const Color(0xFF2A2118) : const Color(0xFFFEF3E2),
-        ),
-      _ when n.action.startsWith('dispute_') => (
-          icon: Icons.error_outline,
-          medallionBg: dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface,
-          iconColor: BizColors.danger,
-          cardBg: dark ? const Color(0xFF2A1E22) : const Color(0xFFFDF0F0),
-        ),
-      'review' => (
-          icon: Icons.star_outline,
-          medallionBg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
-          iconColor: BizColors.brand,
-          cardBg: null,
-        ),
-      _ => (
-          icon: Icons.notifications_outlined,
-          medallionBg: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
-          iconColor: BizColors.brand,
-          cardBg: null,
-        ),
-    };
-  }
-
-  Widget _pill(Strings s, _NtfFilter filter, String label, Key key, {bool unreadDot = false}) {
-    final theme = Theme.of(context);
-    final selected = _filter == filter;
-    return Padding(
-      padding: const EdgeInsets.only(right: ZSpace.sm),
-      child: Material(
-        color: selected ? theme.colorScheme.primary : theme.colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(999),
-        child: InkWell(
-          key: key,
-          borderRadius: BorderRadius.circular(999),
-          onTap: () => setState(() => _filter = filter),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 9),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: selected ? theme.colorScheme.onPrimary : theme.colorScheme.onPrimaryContainer, fontWeight: FontWeight.w700)),
-                if (unreadDot && !selected)
-                  Positioned(
-                    top: -2,
-                    right: -8,
-                    child: Container(
-                      key: const Key('ntf-orders-dot'),
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: BizColors.alert),
-                    ),
-                  ),
-              ],
-            ),
+  Widget _row(Strings s, ZV31 z, FeedItem n) => ZV31ListRow(
+        key: Key('notification-${n.id}'),
+        title: _title(s, n),
+        subtitle: _subtitle(n),
+        leading: Stack(clipBehavior: Clip.none, children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
+            child: Icon(_icon(n), size: 20, color: z.ink),
           ),
-        ),
-      ),
-    );
-  }
+          if (_isUnread(n))
+            Positioned(
+              top: -2,
+              right: -2,
+              child: Container(
+                key: Key('notification-unread-${n.id}'),
+                width: 10,
+                height: 10,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: z.accent, border: Border.all(color: z.bg, width: 2)),
+              ),
+            ),
+        ]),
+        onTap: () => _open(n),
+      );
 
   Widget _filtersBar(Strings s) {
-    final hasUnread = (_feed?.items ?? const []).any(_isUnread);
-    // Ref 15 spreads the pills over the full width; narrow or large-text screens scroll.
-    return LayoutBuilder(
-      builder: (context, constraints) => SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minWidth: constraints.maxWidth),
-        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        _pill(s, _NtfFilter.all, s['disputeAll'], const Key('ntf-filter-all')),
-        _pill(s, _NtfFilter.orders, s['ntfFilterOrders'], const Key('ntf-filter-orders'), unreadDot: hasUnread),
-        _pill(s, _NtfFilter.company, s['ntfFilterCompany'], const Key('ntf-filter-company')),
-        _pill(s, _NtfFilter.system, s['ntfFilterSystem'], const Key('ntf-filter-system')),
+    Widget chip(_NtfFilter filter, String label, String key) => QueueFilterPill(
+          key: Key(key),
+          label: label,
+          count: null,
+          selected: _filter == filter,
+          onTap: () => setState(() => _filter = filter),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, ZSpace.xs, 20, 0),
+      child: Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.sm, children: [
+        chip(_NtfFilter.all, s['disputeAll'], 'ntf-filter-all'),
+        chip(_NtfFilter.orders, s['ntfFilterOrders'], 'ntf-filter-orders'),
+        chip(_NtfFilter.company, s['ntfFilterCompany'], 'ntf-filter-company'),
+        chip(_NtfFilter.system, s['ntfFilterSystem'], 'ntf-filter-system'),
       ]),
-      ),
-    ),
-    );
-  }
-
-  Widget _card(Strings s, FeedItem n) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final kind = _kind(n);
-    String p2(int v) => v.toString().padLeft(2, '0');
-    return BizCard(
-      key: Key('notification-${n.id}'),
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        onTap: () => _open(n),
-        child: Padding(
-          padding: const EdgeInsets.all(13),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: kind.medallionBg, borderRadius: BorderRadius.circular(14)),
-                child: Icon(kind.icon, color: kind.iconColor, size: 22),
-              ),
-              const SizedBox(width: ZSpace.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_title(s, n), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 2),
-                    Text(_subtitle(s, n), maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text('${p2(n.at.hour)}:${p2(n.at.minute)}', style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
-                  if (_isUnread(n)) ...[
-                    const SizedBox(height: ZSpace.xs),
-                    Container(
-                      key: Key('notification-unread-${n.id}'),
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(shape: BoxShape.circle, color: BizColors.alert),
-                    ),
-                  ],
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => V31WorkTheme(child: Builder(builder: _content));
+
+  Widget _content(BuildContext context) {
     final s = Strings.of(context);
+    final z = ZV31.of(context);
     final feed = _feed;
     final filtered = switch (_filter) {
       _NtfFilter.all || _NtfFilter.orders => feed?.items ?? const <FeedItem>[],
@@ -323,27 +215,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
       }
     }
     return Scaffold(
-      appBar: BizAppBar(
-        title: Text(s['notificationsTitle']),
-        bottom: _filtersBar(s),
-        bottomHeight: 48,
-      ),
       body: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-          child: FilledButton.tonal(
-            key: const Key('notifications-mark-all'),
-            onPressed: _feed == null ? null : _markAll,
-            child: Text(s['ntfMarkAllRead'], textAlign: TextAlign.center),
-          ),
-        ),
-        Expanded(child: _list(s, feed, filtered, sections)),
+        ZV31AppBar.back(title: s['notificationsTitle'], backLabel: s['back'], onBack: () => Navigator.of(context).maybePop()),
+        _filtersBar(s),
+        Expanded(child: _list(s, z, feed, filtered, sections)),
       ]),
     );
   }
 
-  Widget _list(Strings s, Object? feed, List<FeedItem> filtered, List<(String, List<FeedItem>)> sections) => _failed
+  Widget _section(Strings s, ZV31 z, String label, {required bool first}) => Padding(
+        padding: const EdgeInsets.only(top: ZSpace.sm),
+        child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: ZSpace.sm, children: [
+          Semantics(header: true, child: Text(label, key: Key('ntf-section-$label'), style: ZV31Text.section.copyWith(color: z.ink))),
+          if (first) TextButton(key: const Key('notifications-mark-all'), onPressed: _markAll, child: Text(s['ntfMarkAllRead'])),
+        ]),
+      );
 
+  Widget _list(Strings s, ZV31 z, Feed? feed, List<FeedItem> filtered, List<(String, List<FeedItem>)> sections) => _failed
           ? ZErrorState(key: const Key('notifications-failed'), title: s['notificationsFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load)
           : feed == null
               ? ListView(padding: const EdgeInsets.all(ZSpace.md), children: [for (var i = 0; i < 4; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 72))])
@@ -353,18 +241,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
                       onRefresh: _load,
                       child: ListView(
                         key: const Key('notifications'),
-                        padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.xl),
+                        padding: const EdgeInsets.fromLTRB(20, ZSpace.xs, 20, ZSpace.xl),
                         children: [
-                          for (final (label, items) in sections) ...[
-                            Padding(
-                              padding: const EdgeInsets.only(top: ZSpace.md, bottom: ZSpace.sm),
-                              child: Text(label, key: Key('ntf-section-$label'), style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                            ),
-                            for (final n in items)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: _card(s, n),
-                              ),
+                          for (final (index, (label, items)) in sections.indexed) ...[
+                            _section(s, z, label, first: index == 0),
+                            for (final n in items) _row(s, z, n),
                           ],
                         ],
                       ),

@@ -337,7 +337,8 @@ void main() {
           FeedItem(id: 1, bookingId: 'o1', action: 'payment_claimed', status: 'completed', serviceTitle: 'Сантехник', orderNumber: 'HS-100', at: DateTime(2026, 12, 20, 10), read: false),
         ]);
       await _pump(t, NotificationsScreen(api: api));
-      expect(find.text('Клиент сообщил об оплате №HS-100'), findsOneWidget);
+      expect(find.text('Клиент сообщил об оплате'), findsOneWidget);
+      expect(find.text('№HS-100 · Сантехник · 10:00'), findsOneWidget);
     });
 
     for (final lang in ['ru', 'kk', 'en']) {
