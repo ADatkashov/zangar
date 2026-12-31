@@ -64,8 +64,10 @@ public class CheckoutService {
         return new OrderPhotoUpload(OrderProblemPhotos.view(checkout.problemPhoto(id).orElseThrow()), target.url(), target.expiresAt().toString());
     }
 
-    /** Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent. */
-    @Transactional
+    /**
+     * Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent.
+     * Not transactional: copying the image must not hold a pooled connection; the one write is conditional on `requested`.
+     */
     public ProblemPhotoView confirmPhoto(String owner, UUID id) {
         ProblemPhoto p = checkout.ownProblemPhoto(owner, id).orElseThrow(OrderProblemPhotos::photoNotFound);
         if (!"uploaded".equals(p.status())) {
