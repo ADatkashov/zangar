@@ -1,4 +1,4 @@
-/// Words of the order screen under way and closed (BZ-V3-035 to 058).
+// Words of the order screen under way and closed (BZ-V3-035 to 058).
 
 const orderStatusRu = <String, String>{
   'workRow': 'Этапы и комментарий мастера',
