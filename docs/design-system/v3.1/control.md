@@ -238,3 +238,13 @@ Order of work: A. sample-data alignment (X-1..X-15), B. KK Dark / EN Dark and ot
 - Block 2 done: KK and EN dark adaptive sections and records, links remapped, no overlaps. Next: block 3 field labels, block 4 200 %, block 5 link check.
 - Block 3 done: 186 generic 'Details' labels replaced by field names (support queue: category, priority, status; specialist request: partner, city, status; business application: status; queue: total, oldest, overdue). The support queue API has no client name; the ticket rows' name line is kept as in the list and recorded as absent from the contract.
 - Block 4 (200 % templates, shared plugin keys `z2`, `z2ids`, `z2map`) and block 5 (link check, keys `lc`, `lcrun`) done.
+
+## Round of 2026-12-31 (coordinator and accessibility.md items)
+
+- KK 390 px at 200 %: title "Тапсырыстар" did not fit (404 px in 362). Now broken at the morpheme boundary "Тапсырыс-/тар" (`1937:803686`, dark `1937:834562`). Flutter needs the same rule or a wrap check.
+- Ticket rows and ticket messages: client names removed (the support queue contract has no client name). Rows show the status only, messages "Клиент · 14:20" / "Client · 14:20"; 76 texts, 18 record labels, all variants. "Низкий · Тимур Б." stays: it is the assignee (`assigneeName`).
+- 150 % orders frames: table area now scrolls (`365:231848`, `1834:748748`, `1937:804187`, `1937:807451`, `1937:835063`, `1937:838327`); 6 more frames got vertical scroll (`365:232285`, `1834:748847`, `1937:804286`, `1937:807550`, `1937:835162`, `1937:838426`). The other frames listed in accessibility.md as "content below the frame" hold no text or control below the frame: the overflow is the clipped map placeholder. No frame has content cut on the right without a horizontal scroller (script, non-base frames).
+- Targets: all phone frames already 48 px or more. 1024 px frames (35) fixed to 48 px: sidebars and top bars there were detached from their components to resize (component adoption lost on those frames). **Desktop exception:** on 1280 px and wider, pointer controls stay 36-42 px (at least 24 px, WCAG 2.5.8).
+- EN "Nothing found. Click to clear" (20 layers, was 340x18) is 48 px high.
+- Map street labels bound to `color/inkMuted`; the two layers cited in accessibility.md verified bound. The component default in `V3/Map` is still a fixed grey (component request).
+- Overlay destinations: 4 807 top-level frames scanned, none 120 px or smaller and none with a direct child outside a clipping, non-scrolling frame. Nested clipping inside dialogs was not checked by this scan.

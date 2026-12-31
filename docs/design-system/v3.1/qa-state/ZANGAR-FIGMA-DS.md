@@ -8,3 +8,5 @@ Done 2026-12-30: final measurement (contrast, targets, clipping, overflow) and c
 
 Open: itemise 1 to 4 Client contrast failures per variant; Control reachability on non-base frames; re-measure frames
 that owners change. No 150%/200% frames exist in KK dark or EN dark.
+
+- 2026-12-31: destination and below-frame re-scan done on all four pages; results in accessibility.md (Pro 6 sheets P3; Client app bar 2 frames and Business 834 shortcut P2; Control Today title 8 frames P2, 200% top bar 101 frames P3). Not committed.
