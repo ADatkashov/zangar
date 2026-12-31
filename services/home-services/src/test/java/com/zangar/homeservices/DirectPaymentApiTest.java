@@ -86,6 +86,10 @@ class DirectPaymentApiTest extends IntegrationBase {
         return "{\"amountTenge\":" + amount + ",\"method\":\"" + method + "\"}";
     }
 
+    private UUID offerOf(JobFlow.Job j) {
+        return jdbc.sql("SELECT offer_id FROM booking_request WHERE id = :id").param("id", j.id()).query(UUID.class).single();
+    }
+
     private UUID partnerOf(JobFlow.Job j) {
         return jdbc.sql("SELECT partner_id FROM booking_request WHERE id = :i").param("i", j.id()).query(UUID.class).single();
     }
@@ -292,6 +296,11 @@ class DirectPaymentApiTest extends IntegrationBase {
                 .with(business(j.business())), 200);
         assertThat(paid.get("payment").get("status").asString()).isEqualTo("succeeded");
         assertThat(paid.get("payment").get("confirmedByRole").asString()).isEqualTo("business");
+        var day = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Almaty"));
+        assertThat(send(get("/api/v1/partner/team-stats?from=" + day.minusDays(1) + "&to=" + day).with(business(j.business())), 200)
+                .get("revenueTenge").asInt()).isEqualTo(15000);
+        assertThat(send(get("/api/v1/partner/services/" + offerOf(j) + "/analytics").with(business(j.business())), 200)
+                .get("revenueTenge").asInt()).isEqualTo(15000);
         mvc.perform(post("/api/v1/me/payment-methods").with(client(j)).contentType("application/json")
                         .content("{\"brand\":\"visa\",\"last4\":\"4242\"}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("payment_mode_direct"));
