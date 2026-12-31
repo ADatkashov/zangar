@@ -134,6 +134,7 @@ public class AccountDeletionService {
             apart(code, () -> {
                 deleteUnattachedPhotos(subject);
                 requests.purgeCityData(subject);
+                events.subjectErased(subject);
                 return true;
             });
         }
@@ -141,6 +142,7 @@ public class AccountDeletionService {
         requests.purgeCityData(subject);
         erasures.forEach(e -> e.erase(subject));
         requests.purgePersonData(subject);
+        events.subjectErased(subject);
         requests.complete(subject, now());
         return true;
     }

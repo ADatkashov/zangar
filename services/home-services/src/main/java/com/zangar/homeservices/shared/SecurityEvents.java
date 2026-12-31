@@ -11,6 +11,12 @@ public interface SecurityEvents {
 
     void record(Event event);
 
+    /**
+     * The account of {@code subject} is being erased, in the caller's transaction, on the shard it is bound to. A
+     * failure stops the erasure: it is retried.
+     */
+    default void subjectErased(String subject) { }
+
     /** What happened. {@code bounded} events can be repeated at will by a caller and are kept once per actor and minute. */
     enum Type {
         ACCESS_DENIED("MEDIUM", true), WRITE_RATE_LIMITED("LOW", true),

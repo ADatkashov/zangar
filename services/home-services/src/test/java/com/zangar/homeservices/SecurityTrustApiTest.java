@@ -80,6 +80,13 @@ class SecurityTrustApiTest extends IntegrationBase {
                 .andReturn().getResponse().getStatus();
     }
 
+    @Test void theCentralAuditIsOffUnlessConfigured() {
+        events.record(new SecurityEvents.Event(SecurityEvents.Type.SESSION_REVOKED, "local-only", "account.session_revoke",
+                "account", "local-only", null, null));
+        assertThat(number("SELECT count(*) FROM security_event WHERE actor_subject = 'local-only'")).isOne();
+        assertThat(number("SELECT count(*) FROM global_outbox")).isZero();
+    }
+
     @Test void rolesAreListedAsEnforced() throws Exception {
         JsonNode roles = control(get(BASE + "/roles"), null, 200);
         assertThat(roles.size()).isEqualTo(OperatorRole.values().length);
