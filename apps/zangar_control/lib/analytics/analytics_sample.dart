@@ -15,11 +15,12 @@ class AnalyticsSample {
     this.totals = const {},
     this.categoryNames = const {},
     this.cityNames = const {},
-    this.incomplete = false,
+    this.failed = const {},
   });
 
-  /// A secondary dataset failed to load, so zeros and missing names may not be real.
-  final bool incomplete;
+  /// Secondary datasets that failed to load, so their zeros and missing names may not be real.
+  final Set<String> failed;
+  bool get incomplete => failed.isNotEmpty;
 
   final List<ControlOrder>? orders;
   final List<ControlPayment> payments;
@@ -49,12 +50,12 @@ class AnalyticsSample {
   int? get refundsTenge => ledgerIncomplete ? _listRefunded : totals['refundsTenge'];
   int? get retainedTenge => ledgerIncomplete ? _listCaptured - _listRefunded : totals['retainedTenge'];
 
-  static Future<List<T>> _optional<T>(Future<List<T>> Function()? fetch, void Function() failed) async {
+  static Future<List<T>> _optional<T>(Future<List<T>> Function()? fetch, void Function() onError) async {
     if (fetch == null) return const [];
     try {
       return await fetch();
     } catch (_) {
-      failed();
+      onError();
       return const [];
     }
   }
@@ -66,9 +67,8 @@ class AnalyticsSample {
     PartnersApi? partners,
   }) async {
     final orders = await api.list();
-    var incomplete = false;
-    void failed() => incomplete = true;
-    final payments = await _optional<ControlPayment>(() => api.payments(), failed);
+    final failed = <String>{};
+    final payments = await _optional<ControlPayment>(() => api.payments(), () => failed.add('payments'));
     var categories = const <String, String>{};
     var cities = const <String, String>{};
     if (catalog != null) {
@@ -78,16 +78,16 @@ class AnalyticsSample {
         final list = await catalog.cities(lang);
         cities = {for (final c in list) c.slug: c.name};
       } catch (_) {
-        failed();
+        failed.add('catalog');
         categories = const {};
         cities = const {};
       }
     }
     final totals = await readTotals(api);
-    final clients = await _optional<ClientRow>(catalog?.clients, failed);
-    final services = await _optional<CatalogService>(catalog?.services, failed);
-    final companies = await _optional<Partner>(partners?.partners, failed);
-    final specialists = await _optional<GlobalSpecialist>(partners?.controlSpecialists, failed);
+    final clients = await _optional<ClientRow>(catalog?.clients, () => failed.add('clients'));
+    final services = await _optional<CatalogService>(catalog?.services, () => failed.add('services'));
+    final companies = await _optional<Partner>(partners?.partners, () => failed.add('companies'));
+    final specialists = await _optional<GlobalSpecialist>(partners?.controlSpecialists, () => failed.add('specialists'));
     return AnalyticsSample(
       orders: orders,
       payments: payments,
@@ -98,7 +98,7 @@ class AnalyticsSample {
       services: services,
       partners: companies,
       specialists: specialists,
-      incomplete: incomplete,
+      failed: failed,
     );
   }
 }
