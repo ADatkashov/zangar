@@ -133,24 +133,14 @@ class _JobScreenState extends State<JobScreen> {
   Future<void> _callCustomer() async {
     if (_busy) return;
     setState(() => _busy = true);
-    CallSession? session;
-    try {
-      session = await widget.api.requestCall(_job.id);
-    } catch (_) {
-      session = null;
-    }
+    final session = await widget.api.requestCall(_job.id).then<CallSession?>((v) => v, onError: (_) => null);
     if (!mounted) return;
     setState(() => _busy = false);
     await showJobCallDialog(context, session);
   }
 
-  Future<String?> _thumbUrl(String photoId) async {
-    try {
-      return await widget.api.photoViewUrl(_job.id, photoId);
-    } catch (_) {
-      return null;
-    }
-  }
+  Future<String?> _thumbUrl(String photoId) =>
+      widget.api.photoViewUrl(_job.id, photoId).then<String?>((url) => url, onError: (_) => null);
 
   /// Refs 46/52: one entry row per photo kind; opens its dedicated screen and
   /// refreshes the counts (final-report card included) on return.

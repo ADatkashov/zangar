@@ -252,12 +252,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Future<void> _call(Job job) async {
-    CallSession? session;
-    try {
-      session = await widget.api.requestCall(job.id);
-    } on Object {
-      session = null;
-    }
+    final session = await widget.api.requestCall(job.id).then<CallSession?>((v) => v, onError: (_) => null);
     if (mounted) await showJobCallDialog(context, session);
   }
 
