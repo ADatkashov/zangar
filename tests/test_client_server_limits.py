@@ -215,6 +215,7 @@ APPS = {
         F("addresses/application/AddressModels.java", "AddressInput.floor"),
         F("addresses/application/AddressModels.java", "AddressInput.comment")],
     "apps/zangar_client/lib/shell/catalog_tab.dart": [catalog_query],
+    "apps/zangar_client/lib/shell/restrictions.dart": [F("restrictions/application/RestrictionDtos.java", "NewAppeal.message")],
     "apps/zangar_client/lib/shell/support_center.dart": [support_message],
     "apps/zangar_client/lib/shell/user_profile.dart": [F("profile/api/client/ProfileController.java", "ProfileInput.displayName")],
     "apps/zangar_client/lib/ui/feedback_section.dart": [at_most(support_message)],
