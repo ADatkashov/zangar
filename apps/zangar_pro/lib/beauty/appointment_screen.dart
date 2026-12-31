@@ -40,7 +40,7 @@ class _BeautyAppointmentScreenState extends State<BeautyAppointmentScreen> {
   }
 
   Future<_Detail> _load() async {
-    final (visit, me) = await (widget.beauty.api.appointment(widget.id), widget.beauty.api.me()).wait;
+    final (visit, me) = await beautyBoth(widget.beauty.api.appointment(widget.id), widget.beauty.api.me());
     String? address;
     try {
       address = (await widget.beauty.api.salon(me.partnerId)).address;

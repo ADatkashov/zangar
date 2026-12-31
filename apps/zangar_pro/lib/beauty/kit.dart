@@ -1,10 +1,51 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../shell/profile_sheets.dart' show confirmProfileSignOut;
 import '../ui/pro_kit.dart' show ProKit;
 import '../ui/strings.dart' show formatDayLong, weekdayShort;
 import 'strings.dart';
+
+/// Sign-out for the screens of an account the server refuses: their profile tab, with its sign-out, cannot load.
+class BeautySignOutScope extends InheritedWidget {
+  const BeautySignOutScope({super.key, required this.onSignOut, required super.child});
+  final VoidCallback onSignOut;
+
+  static const _blocked = {'specialist_deactivated', 'account_restricted'};
+
+  Widget _offer(BuildContext context, Widget state) => Column(
+    children: [
+      Expanded(child: state),
+      SafeArea(
+        top: false,
+        child: TextButton(
+          key: const Key('beauty-blocked-sign-out'),
+          onPressed: () async {
+            if (await confirmProfileSignOut(context)) onSignOut();
+          },
+          child: Text(BeautyStrings.of(context)['signOut']),
+        ),
+      ),
+    ],
+  );
+
+  @override
+  bool updateShouldNotify(BeautySignOutScope old) => old.onSignOut != onSignOut;
+}
+
+/// Both answers, or the first failure itself: a bare `.wait` wraps it, and offline or a refusal then reads as
+/// an invalid response.
+Future<(A, B)> beautyBoth<A, B>(Future<A> a, Future<B> b) async {
+  try {
+    return await (a, b).wait;
+  } on ParallelWaitError<(A?, B?), (AsyncError?, AsyncError?)> catch (e) {
+    final first = e.errors.$1 ?? e.errors.$2!;
+    Error.throwWithStackTrace(first.error, first.stackTrace);
+  }
+}
 
 /// Loads once and shows skeleton, error or offline. [changes] re-reads silently, keeping the last data.
 class BeautyLoad<T> extends StatefulWidget {
@@ -69,9 +110,12 @@ class _BeautyLoadState<T> extends State<BeautyLoad<T>> {
     if (data != null) return RefreshIndicator(onRefresh: _reload, child: widget.builder(context, data, _reload));
     final error = _error;
     if (error != null && !_loading) {
-      return error.offline
-          ? ZOfflineState(title: s['offlineTitle'], message: s['offlineBody'], retryLabel: s['retry'], onRetry: _reload)
-          : ZErrorState(title: s['errorTitle'], message: s.error(error.code), retryLabel: s['retry'], onRetry: _reload);
+      if (error.offline) {
+        return ZOfflineState(title: s['offlineTitle'], message: s['offlineBody'], retryLabel: s['retry'], onRetry: _reload);
+      }
+      final state = ZErrorState(title: s['errorTitle'], message: s.error(error.code), retryLabel: s['retry'], onRetry: _reload);
+      final signOut = context.dependOnInheritedWidgetOfExactType<BeautySignOutScope>();
+      return signOut != null && BeautySignOutScope._blocked.contains(error.code) ? signOut._offer(context, state) : state;
     }
     return ListView(
       key: const Key('beauty-loading'),
