@@ -37,5 +37,7 @@ write_files:
       [Install]
       WantedBy=docker.service
 runcmd:
+  # write_files created it for telemetry.env; it holds secrets and keys.
+  - chmod 0700 /etc/zangar
   - systemctl enable --now docker zangar-metadata-guard
   - /opt/zangar/boot.sh%{ for service in services }%{ if contains(keys(secrets), service) } ${service}=${secrets[service]}%{ endif }%{ endfor } tls=${tls}

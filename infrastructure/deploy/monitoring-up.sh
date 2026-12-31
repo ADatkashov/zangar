@@ -45,7 +45,10 @@ otlp=$stack/credentials/otlp
 compose_files=(-f "$stack/compose.yaml" -f "$here/monitoring-compose.yaml")
 otlp_cert=$(sed -n "s/^OTLP_TLS_CERT_B64=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
 otlp_key=$(sed -n "s/^OTLP_TLS_KEY_B64=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
-if [[ -n $otlp_cert && -n $otlp_key ]]; then
+# A pair that does not match would leave the collector restarting; alerting must still come up.
+pubkey() { base64 -d <<<"$1" 2>/dev/null | openssl "$2" -pubout 2>/dev/null || true; }
+cert_pub=$(base64 -d <<<"$otlp_cert" 2>/dev/null | openssl x509 -noout -pubkey 2>/dev/null || true)
+if [[ -n $cert_pub && $cert_pub == "$(pubkey "$otlp_key" pkey)" ]]; then
   uid=${ZANGAR_COLLECTOR_UID:-10001}
   mkdir -p "$otlp"
   chmod 0755 "$otlp"
@@ -57,7 +60,7 @@ if [[ -n $otlp_cert && -n $otlp_key ]]; then
   compose_files+=(-f "$here/monitoring-otlp.yaml")
 else
   rm -rf "$otlp"
-  echo "monitoring-up: no collector certificate; traces and logs from the app hosts are not received" >&2
+  echo "monitoring-up: no usable collector certificate and key; traces and logs from the app hosts are not received" >&2
 fi
 
 # Compose reads the secret file itself: its quoting is not shell quoting. --force-recreate: the configs are bind

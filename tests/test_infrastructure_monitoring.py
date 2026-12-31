@@ -1,4 +1,5 @@
 """The monitoring host's target generator and release (infrastructure/deploy), with stubbed cloud and SSH."""
+import base64
 import json
 import os
 import re
@@ -136,15 +137,19 @@ class ReleaseTest(Sandbox):
         self.assertEqual("alertmanager.yml", config)
         self.assertEqual([], list(files.iterdir()))
 
-    def test_the_collector_opens_only_with_its_certificate(self):
+    def test_the_collector_opens_only_with_a_matching_certificate_and_key(self):
         self.start_stack("TELEGRAM_BOT_TOKEN=''\n")
         self.assertNotIn("monitoring-otlp.yaml", (self.root / "compose.log").read_text())
-        encoded = "OTLP_TLS_CERT_B64='Q0VSVA=='\nOTLP_TLS_KEY_B64='S0VZ'\n"
-        _, files = self.start_stack(encoded)
-        self.assertIn("monitoring-otlp.yaml", (self.root / "compose.log").read_text())
-        key = files.parent / "otlp/key.pem"
-        self.assertEqual("KEY", key.read_text())
-        self.assertEqual(0o400, key.stat().st_mode & 0o777)
+        for pair, matching in ((("a", "b"), False), (("a", "a"), True)):
+            for name in set(pair):
+                subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256",
+                                "-nodes", "-subj", "/CN=t", "-keyout", str(self.root / f"{name}.key"),
+                                "-out", str(self.root / f"{name}.crt")], check=True, capture_output=True)
+            cert = base64.b64encode((self.root / f"{pair[0]}.crt").read_bytes()).decode()
+            key = base64.b64encode((self.root / f"{pair[1]}.key").read_bytes()).decode()
+            _, files = self.start_stack(f"OTLP_TLS_CERT_B64='{cert}'\nOTLP_TLS_KEY_B64='{key}'\n")
+            self.assertEqual(matching, "monitoring-otlp.yaml" in (self.root / "compose.log").read_text())
+        self.assertEqual(0o400, (files.parent / "otlp/key.pem").stat().st_mode & 0o777)
 
     def test_every_service_of_the_stack_restarts_with_the_host(self):
         def services(path):
