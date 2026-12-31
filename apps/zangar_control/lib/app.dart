@@ -210,8 +210,8 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
       title: 'ZANGAR Control',
       debugShowCheckedModeBanner: false,
       // Control Design V2 styles the console; the V2 prototype has no sign-in screen, so that keeps the shared theme.
-      theme: _themed(zangarLightTheme()),
-      darkTheme: _themed(zangarDarkTheme()),
+      theme: _themed(zangarLightTheme(bundledFonts: true)),
+      darkTheme: _themed(zangarDarkTheme(bundledFonts: true)),
       themeMode: _settings.themeMode,
       builder: (context, child) {
         final access = widget.access;

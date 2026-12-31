@@ -297,6 +297,9 @@ Future<void> go(WidgetTester t, String key) async {
     );
     await t.pumpAndSettle();
   }
+  // A sidebar row can be built yet lie below the fold.
+  await t.ensureVisible(find.byKey(Key(key)));
+  await t.pumpAndSettle();
   await t.tap(find.byKey(Key(key)));
   await t.pumpAndSettle();
 }

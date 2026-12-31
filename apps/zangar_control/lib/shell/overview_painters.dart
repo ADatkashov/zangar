@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+
 import '../ui/control_palette.dart';
 
 /// Smooth area chart of daily order counts (ref 060 «Динамика заказов»): violet line,
@@ -20,17 +21,11 @@ class OrderDynamicsPainter extends CustomPainter {
     }
     final maxV = values.fold<int>(0, (a, b) => a > b ? a : b);
     if (maxV == 0) {
-      canvas.drawLine(
-        Offset(0, size.height - 1),
-        Offset(size.width, size.height - 1),
-        grid,
-      );
+      canvas.drawLine(Offset(0, size.height - 1), Offset(size.width, size.height - 1), grid);
       return;
     }
     Offset point(int i) {
-      final x = values.length == 1
-          ? size.width / 2
-          : size.width * i / (values.length - 1);
+      final x = values.length == 1 ? size.width / 2 : size.width * i / (values.length - 1);
       final y = size.height - 8 - (values[i] / maxV) * (size.height - 34);
       return Offset(x, y);
     }
@@ -59,10 +54,7 @@ class OrderDynamicsPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            controlViolet.withValues(alpha: 0.32),
-            controlViolet.withValues(alpha: 0.03),
-          ],
+          colors: [controlViolet.withValues(alpha: 0.32), controlViolet.withValues(alpha: 0.03)],
         ).createShader(Offset.zero & size),
     );
     canvas.drawPath(
@@ -95,7 +87,8 @@ class OrderDynamicsPainter extends CustomPainter {
           color: controlViolet,
           fontSize: 13,
           fontWeight: FontWeight.w700,
-          fontFamily: 'packages/zangar_design/Manrope', fontFamilyFallback: ['packages/zangar_design/Inter'],
+          fontFamily: 'packages/zangar_design/Manrope',
+          fontFamilyFallback: ['packages/zangar_design/Inter'],
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -111,9 +104,7 @@ class OrderDynamicsPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(OrderDynamicsPainter old) =>
-      old.gridColor != gridColor ||
-      old.values.length != values.length ||
-      _nibling(old.values, values);
+      old.gridColor != gridColor || old.values.length != values.length || _nibling(old.values, values);
 
   static bool _nibling(List<int> a, List<int> b) {
     for (var i = 0; i < a.length && i < b.length; i++) {
@@ -125,12 +116,7 @@ class OrderDynamicsPainter extends CustomPainter {
 
 /// Donut of order statuses (ref 060): colored arcs, total in the center.
 class OrderStatusPainter extends CustomPainter {
-  const OrderStatusPainter(
-    this.segments, {
-    required this.totalLabel,
-    required this.ink,
-    required this.muted,
-  });
+  const OrderStatusPainter(this.segments, {required this.totalLabel, required this.ink, required this.muted});
   final List<(Color, int)> segments;
   final String totalLabel;
   final Color ink;
@@ -141,10 +127,7 @@ class OrderStatusPainter extends CustomPainter {
     final total = segments.fold<int>(0, (a, e) => a + e.$2);
     if (total == 0) return;
     final radius = size.shortestSide / 2 - 15;
-    final rect = Rect.fromCircle(
-      center: Offset(size.width / 2, size.height / 2),
-      radius: radius,
-    );
+    final rect = Rect.fromCircle(center: Offset(size.width / 2, size.height / 2), radius: radius);
     var start = -3.141592653589793 / 2;
     final gap = segments.length > 1 ? 0.03 : 0.0;
     for (final (color, value) in segments) {
@@ -169,7 +152,8 @@ class OrderStatusPainter extends CustomPainter {
           color: ink,
           fontSize: 21,
           fontWeight: FontWeight.w800,
-          fontFamily: 'packages/zangar_design/Manrope', fontFamilyFallback: ['packages/zangar_design/Inter'],
+          fontFamily: 'packages/zangar_design/Manrope',
+          fontFamilyFallback: ['packages/zangar_design/Inter'],
         ),
       ),
       textDirection: TextDirection.ltr,
@@ -178,33 +162,24 @@ class OrderStatusPainter extends CustomPainter {
     final labelPainter = TextPainter(
       text: TextSpan(
         text: totalLabel,
-        style: TextStyle(color: muted, fontSize: 11, fontFamily: 'packages/zangar_design/Manrope', fontFamilyFallback: ['packages/zangar_design/Inter']),
+        style: TextStyle(
+          color: muted,
+          fontSize: 11,
+          fontFamily: 'packages/zangar_design/Manrope',
+          fontFamilyFallback: ['packages/zangar_design/Inter'],
+        ),
       ),
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
     )..layout(maxWidth: size.width);
     final cy = size.height / 2;
-    totalPainter.paint(
-      canvas,
-      Offset(
-        (size.width - totalPainter.width) / 2,
-        cy - totalPainter.height / 2 - 8,
-      ),
-    );
-    labelPainter.paint(
-      canvas,
-      Offset(
-        (size.width - labelPainter.width) / 2,
-        cy + totalPainter.height / 2 - 6,
-      ),
-    );
+    totalPainter.paint(canvas, Offset((size.width - totalPainter.width) / 2, cy - totalPainter.height / 2 - 8));
+    labelPainter.paint(canvas, Offset((size.width - labelPainter.width) / 2, cy + totalPainter.height / 2 - 6));
   }
 
   @override
   bool shouldRepaint(OrderStatusPainter old) =>
-      old.totalLabel != totalLabel ||
-      old.segments.length != segments.length ||
-      _differs(old.segments, segments);
+      old.totalLabel != totalLabel || old.segments.length != segments.length || _differs(old.segments, segments);
 
   static bool _differs(List<(Color, int)> a, List<(Color, int)> b) {
     for (var i = 0; i < a.length && i < b.length; i++) {

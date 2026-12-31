@@ -51,17 +51,23 @@ class ControlSidebar extends StatelessWidget {
   final VoidCallback? onToggleCollapse;
   final bool popOnSelect;
 
+  /// The sidebar is ported to V3.1, so it carries the Work theme while the screens beside it still use V2.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+    data: zangarV31Theme(ZV31Family.work, Theme.of(context).brightness),
+    child: Builder(builder: _panel),
+  );
+
+  Widget _panel(BuildContext context) {
     final s = Strings.of(context);
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = ZV31.of(context);
     return Container(
       key: const Key('control-sidebar'),
       width: collapsed ? 76 : 256,
       decoration: BoxDecoration(
         color: colors.surface,
-        border: Border(right: BorderSide(color: theme.dividerColor)),
+        border: Border(right: BorderSide(color: colors.divider)),
       ),
       child: SafeArea(
         right: false,
@@ -79,38 +85,42 @@ class ControlSidebar extends StatelessWidget {
                   : Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: ControlWordmark(
-                        color: colors.onSurface,
+                        color: colors.ink,
                         accent: colors.primary,
                         style: theme.textTheme.titleLarge,
                       ),
                     ),
             ),
             Expanded(
-              child: ListView(
+              // Every row is built, so keyboard and screen-reader users reach the ones below the fold.
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-                children: [
-                  for (final (title, sections) in _groups)
-                    if (sections.any(destinations.contains)) ...[
-                      if (title != null)
-                        collapsed
-                            ? const Divider(height: ZSpace.lg)
-                            : Padding(
-                                padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                                child: Semantics(
-                                  header: true,
-                                  child: Text(
-                                    s[title],
-                                    style: theme.textTheme.labelMedium?.copyWith(
-                                      color: colors.onSurfaceVariant,
-                                      fontWeight: FontWeight.w600,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (title, sections) in _groups)
+                      if (sections.any(destinations.contains)) ...[
+                        if (title != null)
+                          collapsed
+                              ? const Divider(height: ZSpace.lg)
+                              : Padding(
+                                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                                  child: Semantics(
+                                    header: true,
+                                    child: Text(
+                                      s[title],
+                                      style: theme.textTheme.labelMedium?.copyWith(
+                                        color: colors.inkMuted,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                      for (final d in sections)
-                        if (destinations.contains(d)) _row(context, d),
-                    ],
-                ],
+                        for (final d in sections)
+                          if (destinations.contains(d)) _row(context, d),
+                      ],
+                  ],
+                ),
               ),
             ),
             if (onToggleCollapse != null)
@@ -127,14 +137,14 @@ class ControlSidebar extends StatelessWidget {
                         Icon(
                           collapsed ? Icons.keyboard_double_arrow_right : Icons.keyboard_double_arrow_left,
                           size: 20,
-                          color: colors.onSurfaceVariant,
+                          color: colors.inkMuted,
                         ),
                         if (!collapsed) ...[
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               s['navCollapse'],
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: colors.inkMuted),
                             ),
                           ),
                         ],
@@ -151,13 +161,13 @@ class ControlSidebar extends StatelessWidget {
 
   Widget _row(BuildContext context, ControlSection d) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final colors = ZV31.of(context);
     final active = selected == d;
-    final radius = BorderRadius.circular(12);
+    final radius = BorderRadius.circular(colors.radiusControl);
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
-        color: active ? colors.primaryContainer : Colors.transparent,
+        color: active ? colors.primarySoft : Colors.transparent,
         borderRadius: radius,
         child: Semantics(
           selected: active,
@@ -178,7 +188,7 @@ class ControlSidebar extends StatelessWidget {
                     Icon(
                       active ? d.selectedIcon : d.icon,
                       size: 20,
-                      color: active ? colors.onPrimaryContainer : colors.onSurfaceVariant,
+                      color: active ? colors.onPrimarySoft : colors.inkMuted,
                       semanticLabel: collapsed ? label(d) : null,
                     ),
                     if (!collapsed) ...[
@@ -189,7 +199,7 @@ class ControlSidebar extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: active ? colors.onPrimaryContainer : colors.onSurface,
+                            color: active ? colors.onPrimarySoft : colors.ink,
                             fontWeight: active ? FontWeight.w600 : FontWeight.normal,
                           ),
                         ),
