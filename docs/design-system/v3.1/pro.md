@@ -347,3 +347,9 @@ Aigerim's two bookings in Business are now the only two Pro shows today:
 
 - P3 fixed (ZANGAR-FIGMA-PRO): the price «add line» sheet ran 8 px below the frame. Moved to the bottom edge in `127:203071`,
   `127:205376`, `127:207681`, `127:209985`, `1692:692389`, `1692:705330`; KK checked by screenshot (`127:207681`).
+
+### Triage of `qa-state/fails-pro.md` (ZANGAR-FIGMA-PRO): 3 of 3 not defects
+`127:202711` «Не сейчас», `127:203535` and `127:214687` «Сбросить»: the button is at y 764-820 in an 844 frame, inside a
+bottom sheet drawn above the tab bar; nothing is clipped (layout read of all three, screenshot of `127:203535`). The runner
+appears to take the tab bar top (764) as the visible limit even when a sheet covers it. Figma unchanged; other variants not
+re-inspected. These clicks stay to be re-run by the runner owner.

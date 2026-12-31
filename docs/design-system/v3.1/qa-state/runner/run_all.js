@@ -35,11 +35,11 @@ const okEntry=(e,v)=>visible(e.h,v)&&e.h.hid!=='clip'&&e.h.t==='c'&&(!e.c||resol
 function chain(f,v,depth=0){ // opener steps from a page frame to overlay f
  if(!overlayOnly(f))return [];if(depth>4)return null;for(const e of [...(openers[f.id]||[])].sort((a,b)=>simple(a)-simple(b))){if(!okEntry(e,v)||e.f===f)continue;const c=chain(e.f,v,depth+1);if(c)return [...c,e]}return null}
 // clicking
-const barOf=f=>{let bar=f.h;for(const q of f.H)if((q.fx||(q.name==='item'&&!q.sc.length&&q.y+q.h>f.h-30))&&q.y>f.h/2)bar=Math.min(bar,q.y);return bar};
+const barOf=(f,h)=>{let bar=f.h;for(const q of f.H)if(!(h&&f.H.indexOf(h)>f.H.indexOf(q)&&h.y+h.h>q.y)&&(q.fx||(q.name==='item'&&!q.sc.length&&q.y+q.h>f.h-30))&&q.y>f.h/2)bar=Math.min(bar,q.y);return bar};
 function point(f,h){const over=f.H.slice(f.H.indexOf(h)+1).filter(q=>q.a.join()!==h.a.join()&&q.hid===''&&q.t==='c');
  for(const [px,py] of [[.5,.5],[.15,.5],[.85,.5],[.5,.2],[.5,.8],[.15,.2],[.85,.8],[.06,.5],[.94,.5],[.5,.06],[.5,.94],[.06,.08],[.94,.92]]){const x=h.x+h.w*px,y=h.y+h.h*py;if(!over.some(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h))return {x,y}}return null}
 // minimal deterministic scroll: content reaches at least to the element, so the requested delta is applied in full
-async function click(f,h,pt,slow){const g=geo(f);let {x,y}=pt;let scrolled=false;const isBar=h.fx||(h.name==='item'&&!h.sc.length&&h.y+h.h>f.h-30);const bar=isBar?f.h:barOf(f);
+async function click(f,h,pt,slow){const g=geo(f);let {x,y}=pt;let scrolled=false;const isBar=h.fx||(h.name==='item'&&!h.sc.length&&h.y+h.h>f.h-30);const bar=isBar?f.h:barOf(f,h);
  const wheel=async(mx,my,dx,dy)=>{(wheeled[f.id]=wheeled[f.id]||[]).push([mx,my,dx,dy]);await pg.mouse.move(g.ox+mx*g.s,g.oy+my*g.s);await pg.mouse.wheel(dx*g.s,dy*g.s);await sleep(slow?800:350);await stable(f,1500,120);scrolled=true};
  let inner=false;
  for(const i of h.sc){const c=f.SC[i];if(!c)continue;const [cx,cy,cw,ch,dir]=c;const right=Math.min(cx+cw,f.w),bottom=Math.min(cy+ch,bar);let dx=0,dy=0;
