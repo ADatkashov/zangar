@@ -1,13 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/ui/calendar_screen.dart';
+import 'package:zangar_business/ui/schedule_screen.dart';
+import 'package:zangar_business/ui/specialist_schedule_screen.dart';
 
 import 'calendar_fixtures.dart';
 import 'order_fixtures.dart' show FakeApi;
 
 final _day = DateTime(2026, 12, 30);
 
-Future<FakeApi> _pump(WidgetTester t, {String lang = 'ru', Size size = const Size(390, 1600), double scale = 1, Brightness brightness = Brightness.light}) async {
+Future<FakeApi> _pump(WidgetTester t, {String lang = 'ru', Size size = const Size(390, 1600), double scale = 1, Brightness brightness = Brightness.light, Widget? home}) async {
   t.view.devicePixelRatio = 2;
   t.view.physicalSize = size * 2;
   addTearDown(t.view.reset);
@@ -24,7 +26,7 @@ Future<FakeApi> _pump(WidgetTester t, {String lang = 'ru', Size size = const Siz
       darkTheme: ThemeData.dark(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: CalendarScreen(api: api, initialDay: _day),
+      home: home ?? CalendarScreen(api: api, initialDay: _day),
     ),
   );
   await t.pumpAndSettle();
@@ -89,6 +91,23 @@ void main() {
           expect(t.takeException(), isNull, reason: '$lang $brightness $key');
         }
         await _tap(t, 'calendar-sheet-close');
+      }
+    }
+  });
+
+  testWidgets('hours editors fit 320dp at 200% text in three languages, light and dark', (t) async {
+    for (final lang in ['ru', 'kk', 'en']) {
+      for (final brightness in Brightness.values) {
+        for (final screen in [
+          ScheduleScreen(api: calendarDayFixture(_day)),
+          SpecialistScheduleScreen(api: calendarDayFixture(_day), specialist: calendarTeam.first),
+        ]) {
+          await t.pumpWidget(const SizedBox());
+          await _pump(t, lang: lang, size: const Size(320, 640), scale: 2, brightness: brightness, home: screen);
+          await t.drag(find.byType(ListView), const Offset(0, -1200));
+          await t.pumpAndSettle();
+          expect(t.takeException(), isNull, reason: '$lang $brightness $screen');
+        }
       }
     }
   });

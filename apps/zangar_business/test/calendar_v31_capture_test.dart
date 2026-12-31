@@ -32,10 +32,10 @@ void main() {
   testWidgets('capture 068 assign', skip: !shotsEnabled, (t) => shot(t, '068', ['calendar-block-o4']));
   testWidgets('capture 069 selected', skip: !shotsEnabled, (t) => shot(t, '069', ['calendar-row-sp1']));
   testWidgets('capture 060 dark', skip: !shotsEnabled, (t) => captureScreen(t, '060-dark', CalendarScreen(api: calendarDayFixture(day), initialDay: day), logical: _phone, mode: ThemeMode.dark));
-  testWidgets('capture hours before', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'before-066', ScheduleScreen(api: calendarDayFixture(DateTime(2026, 12, 30))), logical: _phone);
+  testWidgets('capture 066', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, '066', ScheduleScreen(api: calendarDayFixture(DateTime(2026, 12, 30))), logical: _phone);
   });
-  testWidgets('capture specialist hours before', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'before-067', SpecialistScheduleScreen(api: calendarDayFixture(DateTime(2026, 12, 30)), specialist: calendarTeam.first), logical: _phone);
+  testWidgets('capture 067', skip: !shotsEnabled, (t) async {
+    await captureScreen(t, '067', SpecialistScheduleScreen(api: calendarDayFixture(DateTime(2026, 12, 30)), specialist: calendarTeam.first), logical: _phone);
   });
 }

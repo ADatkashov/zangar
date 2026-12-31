@@ -307,14 +307,14 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-schedule')));
     await t.pumpAndSettle();
-    expect(find.text('Рабочий график'), findsOneWidget);
+    expect(find.text('График мастера'), findsOneWidget);
     await t.tap(find.byKey(const Key('spec-day-on-2')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('spec-schedule-save')));
     await t.pumpAndSettle();
     expect(api.specialistScheduleSaves['sp1']?.map((d) => d.weekday), [1, 2]);
     expect(find.text('График сохранён.'), findsOneWidget);
-    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
+    await t.tap(find.byTooltip('Назад'));
     await t.pumpAndSettle();
     await t.tap(
       find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')),
