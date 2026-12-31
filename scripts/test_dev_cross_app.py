@@ -1,3 +1,5 @@
+import pathlib
+import re
 import unittest
 from unittest.mock import patch
 from xml.etree import ElementTree
@@ -97,7 +99,7 @@ class CrossAppChainTest(unittest.TestCase):
         self.assertEqual(device.taps, ["№ Z-100123"])
 
     def test_client_finds_the_completed_order_below_the_fold(self):
-        device = Device([node("Завершённые")], [node("№ Z-000001")], [node("№ Z-100123\nВыполнен")])
+        device = Device([node("Выполненные")], [node("№ Z-000001")], [node("№ Z-100123\nВыполнен")])
         chain.client_result(device.ui(), "app", "Z-100123", device.shots.append)
         self.assertEqual((device.swipes, device.shots), (1, ["completed"]))
 
@@ -123,6 +125,15 @@ class CrossAppChainTest(unittest.TestCase):
         device = Device([node("№ Z-000001")])
         with self.assertRaisesRegex(RuntimeError, "the order"):
             chain.find_scrolling(device.ui(), "app", "Z-100123", "the order", swipes=2)
+
+
+class ClientTabLabelTest(unittest.TestCase):
+    def test_the_order_tabs_are_named_as_the_client_app_names_them(self):
+        root = pathlib.Path(__file__).parent.parent / "apps/zangar_client/lib/orders"
+        strings = "".join(path.read_text(encoding="utf-8") for path in root.rglob("*.dart"))
+        for key, labels in (("orTabDone", chain.CLIENT_DONE_TAB), ("orTabCancelled", chain.CLIENT_CANCELLED_TAB)):
+            russian = re.search(rf"'{key}': '([^']*)'", strings).group(1)  # the Russian table comes first
+            self.assertIn(russian, labels, key)
 
 
 if __name__ == "__main__":
