@@ -17,24 +17,23 @@ class PaymentAwaitingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     return PaymentCard(
       key: const Key('pay-awaiting'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Icon(Icons.schedule_rounded, size: u(90), color: c.accent),
-        SizedBox(height: u(16)),
+        Center(child: CircleAvatar(radius: 28, backgroundColor: z.warningBg, child: Icon(Icons.schedule_rounded, size: 28, color: z.warningFg))),
+        const SizedBox(height: 12),
         PaymentText(s['dpAwaitingTitle'], size: 34, weight: FontWeight.w800, center: true),
-        SizedBox(height: u(12)),
+        const SizedBox(height: 8),
         PaymentText(s['dpAwaitingBody'], size: 28, hint: true, center: true),
-        SizedBox(height: u(20)),
+        const SizedBox(height: 12),
         if (payment.method != null) PaymentRow(s['dpMethodRow'], paymentMethodLabel(s, payment.method!)),
         if (payment.claimedAt != null) PaymentRow(s['dpClaimedAt'], paymentWhen(s, payment.claimedAt!)),
         if (payment.method != null) ...[
-          SizedBox(height: u(20)),
+          const SizedBox(height: 12),
           PaymentInstructionsCard(kind: payment.method!, instructions: payment.instructions),
         ],
-        SizedBox(height: u(24)),
+        const SizedBox(height: 16),
         GradientPill(key: const Key('pay-refresh'), label: s['dpRefresh'], compact: true, onPressed: onRefresh),
       ]),
     );
@@ -51,27 +50,26 @@ class PaymentConfirmedCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final refunded = paymentRefundedLine(s, payment);
     return PaymentCard(
       key: const Key('pay-success'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Icon(Icons.check_circle_rounded, size: u(110), color: c.accent),
-        SizedBox(height: u(16)),
+        Center(child: CircleAvatar(radius: 32, backgroundColor: z.successBg, child: Icon(Icons.check_rounded, size: 32, color: z.successFg))),
+        const SizedBox(height: 12),
         PaymentText(s[payment.confirmedByRole == 'specialist' ? 'dpConfirmedSpecialist' : 'dpConfirmedBusiness'], size: 34, weight: FontWeight.w800, center: true),
-        SizedBox(height: u(10)),
+        const SizedBox(height: 8),
         PaymentText(formatPrice(payment.amountTenge), size: 30, weight: FontWeight.w700, center: true),
         if (refunded != null) PaymentText(refunded, size: 27, hint: true, center: true),
         if (payment.confirmedAt != null) PaymentText(paymentWhen(s, payment.confirmedAt!), size: 27, hint: true, center: true),
-        SizedBox(height: u(12)),
+        const SizedBox(height: 8),
         PaymentText(s['dpNotBank'], size: 26, hint: true, center: true),
         if (payment.openReturns > 0) ...[
-          SizedBox(height: u(20)),
+          const SizedBox(height: 12),
           PaymentText(s['dpCheckReturn'], size: 29, weight: FontWeight.w700, center: true),
           PaymentLink(key: const Key('pay-returns'), label: s['dpDetails'], onTap: onReturns),
         ],
-        SizedBox(height: u(24)),
+        const SizedBox(height: 16),
         GradientPill(key: const Key('pay-done'), label: s['payDone'], onPressed: onDone),
       ]),
     );
@@ -88,8 +86,8 @@ class PaymentRejectedCard extends StatelessWidget {
     return PaymentCard(
       key: const Key('pay-rejected'),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        PaymentText(s['dpRejectedTitle'], size: 31, weight: FontWeight.w800, color: paymentDangerColor),
-        SizedBox(height: context.hpx(10)),
+        PaymentText(s['dpRejectedTitle'], size: 31, weight: FontWeight.w800, color: ZV31.of(context).dangerFg),
+        const SizedBox(height: 8),
         PaymentText(s['dpRejectedBody'].replaceFirst('{r}', reason), size: 28),
       ]),
     );

@@ -22,8 +22,7 @@ class PaymentKindRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final label = paymentMethodLabel(Strings.of(context), kind);
     return Semantics(
       button: true,
@@ -33,24 +32,19 @@ class PaymentKindRow extends StatelessWidget {
       onTap: onTap,
       child: InkWell(
         key: ValueKey('pay-kind-$kind'),
-        borderRadius: BorderRadius.circular(u(32)),
+        borderRadius: BorderRadius.circular(z.radiusCard),
         onTap: onTap,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
+          constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(22)),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: Row(
               children: [
-                Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, size: u(52), color: selected ? c.accent : c.dotIdle),
-                SizedBox(width: u(20)),
-                Container(
-                  width: u(84),
-                  height: u(84),
-                  decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(24))),
-                  child: Icon(paymentKindIcon(kind), size: u(46), color: c.accent),
-                ),
-                SizedBox(width: u(22)),
-                Expanded(child: PaymentText(label, size: 30, weight: FontWeight.w700)),
+                Icon(paymentKindIcon(kind), size: 24, color: z.ink),
+                const SizedBox(width: 12),
+                Expanded(child: Text(label, style: ZV31Text.bodyStrong.copyWith(color: z.ink))),
+                const SizedBox(width: 8),
+                Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, size: 22, color: selected ? z.primary : z.controlBorder),
               ],
             ),
           ),
@@ -69,8 +63,7 @@ class PaymentInstructionsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final own = instructions?.trim() ?? '';
     return PaymentCard(
       tinted: true,
@@ -79,10 +72,10 @@ class PaymentInstructionsCard extends StatelessWidget {
         children: [
           PaymentText(s[paymentKinds.contains(kind) ? 'dpHow_$kind' : 'dpHow_other'], size: 28),
           if (own.isNotEmpty) ...[
-            SizedBox(height: u(20)),
+            const SizedBox(height: 12),
             PaymentText(s['dpInstructionsTitle'], size: 26, weight: FontWeight.w700, hint: true),
-            SizedBox(height: u(6)),
-            SelectableText(own, key: const Key('pay-instructions'), style: zHomeText(size: u(29), weight: FontWeight.w600, color: c.ink, height: 1.35)),
+            const SizedBox(height: 4),
+            SelectableText(own, key: const Key('pay-instructions'), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
           ],
         ],
       ),

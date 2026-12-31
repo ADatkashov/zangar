@@ -35,13 +35,8 @@ class PaymentBrandTile extends StatelessWidget {
   }
 }
 
-/// Card surface of the payment screens (reference 09/21): white card, hairline border, 16 dp radius.
+/// Card surface of the payment screens (`V3/Card`).
 BoxDecoration paymentCardDecoration(BuildContext context) {
-  final c = ZHomeColors.of(context);
-  final u = context.hpx;
-  return BoxDecoration(
-    color: c.card,
-    borderRadius: BorderRadius.circular(u(32)),
-    border: Border.all(color: c.cardBorder, width: 1.2),
-  );
+  final z = ZV31.of(context);
+  return BoxDecoration(color: z.surface, borderRadius: BorderRadius.circular(z.radiusCard));
 }

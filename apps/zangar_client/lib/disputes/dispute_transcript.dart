@@ -65,7 +65,7 @@ class DisputeTranscript extends StatelessWidget {
                     ),
                   ),
           ),
-        if (text.isEmpty && rows.isEmpty) Text(s['thNoMessages'], key: const Key('thread-empty'), textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+        if (rows.isEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(s['thNoMessages'], key: const Key('thread-empty'), textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: z.inkMuted))),
         for (final m in rows) ThreadMessageBubble(key: Key('thread-message-${m.id}'), message: m, ctl: ctl, inset: false),
       ]),
     );

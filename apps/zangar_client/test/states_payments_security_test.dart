@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_client/ui/client_theme.dart';
 import 'package:zangar_client/booking/http_backend.dart' show BookingApiException;
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/disputes/threads_api.dart';
@@ -13,7 +14,6 @@ import 'package:zangar_client/payments/payment_screen.dart';
 import 'package:zangar_client/payments/payments_api.dart';
 import 'package:zangar_client/security/security_api.dart';
 import 'package:zangar_client/security/security_screen.dart';
-import 'package:zangar_client/ui/theme.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
@@ -87,7 +87,7 @@ Future<void> _pump(WidgetTester t, Widget home, {String lang = 'ru', Passkeys? p
   t.platformDispatcher.localesTestValue = [Locale(lang)];
   addTearDown(t.platformDispatcher.clearLocalesTestValue);
   await t.pumpWidget(MaterialApp(
-    theme: zangarLightTheme(),
+    theme: clientTheme(Brightness.light),
     locale: Locale(lang),
     supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,

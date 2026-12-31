@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_client/ui/client_theme.dart';
 import 'package:zangar_client/security/security_screen.dart';
 import 'package:zangar_client/shell/logged_out_screen.dart';
 import 'package:zangar_client/shell/welcome_screen.dart';
-import 'package:zangar_client/ui/theme.dart';
 
 import 'security_test.dart' show FakeSecurityApi;
 
@@ -16,8 +16,8 @@ Future<void> _pump(WidgetTester t, Widget screen, ThemeMode mode) async {
   addTearDown(t.view.reset);
   await t.pumpWidget(MaterialApp(
     debugShowCheckedModeBanner: false,
-    theme: zangarLightTheme(),
-    darkTheme: zangarDarkTheme(),
+    theme: clientTheme(Brightness.light),
+    darkTheme: clientTheme(Brightness.dark),
     themeMode: mode,
     locale: const Locale('ru'),
     supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],

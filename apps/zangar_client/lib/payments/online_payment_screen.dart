@@ -6,10 +6,9 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../orders/orders_widgets.dart' show GradientPill;
-import '../ui/ref_colors.dart';
+import '../orders/order_parts.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
-import 'payment_brand.dart';
 import 'payment_history_screen.dart';
 import 'secure_payment_card.dart';
 import 'payment_methods_screen.dart';
@@ -219,80 +218,90 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
     );
   }
 
+  bool get _paid => const {'succeeded', 'refunded', 'partially_refunded'}.contains(_intent?.status);
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     return RealtimeRefresh(topics: const {RealtimeTopics.payment}, bookingId: widget.orderId, onRefresh: () async {
       if (!_busy && !_loading && !_loadFailed) await _refresh(silent: true);
-    }, child: Scaffold(
-      backgroundColor: c.page,
-      body: SafeArea(
-        bottom: false,
-        child: LayoutBuilder(builder: (context, box) {
-          return ZHomeScale(
-            unit: ZHomeScale.unitFor(box.maxWidth),
-            child: Builder(builder: (context) {
-              final u = context.hpx;
-              return Column(
-                children: [
-                  ZCheckoutHeader(title: s['payTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
-                  Expanded(
-                    child: _loading
-                        ? const Center(child: CircularProgressIndicator(key: Key('pay-loading')))
-                        : _loadFailed
-                            ? Center(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(s['payLoadFailed'], textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.ink)),
-                                    SizedBox(height: u(24)),
-                                    GradientPill(key: const Key('pay-retry-load'), label: s['retry'], compact: true, onPressed: _load),
-                                  ],
-                                ),
-                              )
-                            : ListView(
-                                padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48)),
-                                children: [
-                                  PaymentServiceCard(
-                                    orderNumber: widget.orderNumber,
-                                    title: widget.serviceTitle,
-                                    category: widget.serviceCategory,
-                                    slotLabel: widget.slotLabel,
-                                    streetLabel: widget.streetLabel,
-                                    imageUrl: widget.imageUrl,
-                                  ),
-                                  SizedBox(height: u(28)),
-                                  PaymentBreakdownCard(amount: _amount, discount: _discount),
-                                  SizedBox(height: u(32)),
-                                  ..._promoSection(),
-                                  ..._statusSection(s),
-                                  if (_actionFailed) ...[
-                                    SizedBox(height: u(24)),
-                                    Text(s['payActionError'], key: const Key('pay-action-error'), style: zHomeText(size: u(27), color: refDanger, height: 1.3)),
-                                  ],
-                                  SizedBox(height: u(32)),
-                                  Center(
-                                    child: InkWell(
-                                      key: const Key('pay-history'),
-                                      borderRadius: BorderRadius.circular(u(20)),
-                                      onTap: _openHistory,
-                                      child: Padding(
-                                        padding: EdgeInsets.symmetric(horizontal: u(24), vertical: u(16)),
-                                        child: Text(s['paymentHistory'], style: zHomeText(size: u(29), weight: FontWeight.w700, color: c.accent)),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                  ),
+    }, child: PaymentPage(
+      title: s['payTitle'],
+      body: (context) {
+        if (_loading) return const Center(child: CircularProgressIndicator(key: Key('pay-loading')));
+        if (_loadFailed) return PaymentLoadFailed(retryKey: const Key('pay-retry-load'), onRetry: _load);
+        if (_paid) return _success(context);
+        final dock = _dock(s);
+        return Column(children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              children: [
+                PaymentServiceCard(
+                  orderNumber: widget.orderNumber,
+                  title: widget.serviceTitle,
+                  category: widget.serviceCategory,
+                  slotLabel: widget.slotLabel,
+                  streetLabel: widget.streetLabel,
+                  imageUrl: widget.imageUrl,
+                ),
+                const SizedBox(height: 12),
+                PaymentBreakdownCard(amount: _amount, discount: _discount),
+                const SizedBox(height: 12),
+                ..._promoSection(),
+                ..._statusSection(s),
+                if (_actionFailed) ...[
+                  const SizedBox(height: 12),
+                  Text(s['payActionError'], key: const Key('pay-action-error'), style: ZV31Text.caption.copyWith(color: z.dangerFg)),
                 ],
-              );
-            }),
-          );
-        }),
-      ),
+                const SizedBox(height: 8),
+                PaymentLink(key: const Key('pay-history'), label: s['paymentHistory'], onTap: _openHistory),
+              ],
+            ),
+          ),
+          if (dock.isNotEmpty) OrderDock(children: dock),
+        ]);
+      },
     ));
+  }
+
+  Widget _success(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    final intent = _intent!;
+    return Column(key: const Key('pay-success'), children: [
+      Expanded(
+        child: OrderResult(
+          title: s['paySucceededTitle'],
+          body: formatPrice(intent.amountTenge),
+          children: [
+            if (intent.refundedTenge > 0) Padding(padding: const EdgeInsets.only(top: 8), child: Text(s['payRefundedAmount'].replaceFirst('{amount}', formatPrice(intent.refundedTenge)), textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: z.inkMuted))),
+            const SizedBox(height: 16),
+            PaymentLink(key: const Key('pay-history'), label: s['paymentHistory'], onTap: _openHistory),
+          ],
+        ),
+      ),
+      OrderDock(children: [GradientPill(key: const Key('pay-done'), label: s['payDone'], onPressed: () => Navigator.of(context).pop(true))]),
+    ]);
+  }
+
+  /// Retry after a failure, or pay and cancel while a method is being chosen.
+  List<Widget> _dock(Strings s) {
+    final intent = _intent;
+    if (intent?.status == 'processing') return const [];
+    if (intent?.status == 'failed') {
+      return [GradientPill(key: const Key('pay-retry'), label: s['retryPay'], busy: _busy, onPressed: _busy || _methods.isEmpty ? null : _pay)];
+    }
+    return [
+      GradientPill(
+        key: const Key('pay-confirm'),
+        label: s['payButton'].replaceFirst('{amount}', formatPrice(_amount)),
+        busy: _busy,
+        onPressed: _busy || _methods.isEmpty ? null : _pay,
+      ),
+      if (intent != null) PaymentLink(key: const Key('pay-cancel'), label: s['payCancel'], muted: true, onTap: _busy ? null : _cancel),
+    ];
   }
 
   List<Widget> _promoSection() {
@@ -300,152 +309,62 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
     final options = _options;
     final open = _intent == null || const {'created', 'failed', 'cancelled'}.contains(_intent!.status);
     if (api is! PromoApi || !open || !PromoCodeCard.visible(options)) return const [];
-    return [PromoCodeCard(api: api, orderId: widget.orderId, options: options!, onChanged: _promoChanged), SizedBox(height: context.hpx(32))];
+    return [PromoCodeCard(api: api, orderId: widget.orderId, options: options!, onChanged: _promoChanged), const SizedBox(height: 12)];
   }
 
   List<Widget> _statusSection(Strings s) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final intent = _intent;
-    final status = intent?.status;
-    if (status == 'succeeded' || status == 'refunded' || status == 'partially_refunded') {
-      return [
-        Container(
-          key: const Key('pay-success'),
-          padding: EdgeInsets.all(u(32)),
-          decoration: paymentCardDecoration(context),
-          child: Column(
-            children: [
-              Container(
-                width: u(110),
-                height: u(110),
-                decoration: BoxDecoration(color: c.tile, shape: BoxShape.circle),
-                child: Icon(Icons.check_rounded, size: u(60), color: c.accent),
-              ),
-              SizedBox(height: u(20)),
-              Text(s['paySucceededTitle'], textAlign: TextAlign.center, style: zHomeText(size: u(36), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-              SizedBox(height: u(10)),
-              Text(formatPrice(intent!.amountTenge), style: zHomeText(size: u(30), weight: FontWeight.w700, color: c.ink)),
-              if (intent.refundedTenge > 0) ...[
-                SizedBox(height: u(8)),
-                Text(s['payRefundedAmount'].replaceFirst('{amount}', formatPrice(intent.refundedTenge)), style: zHomeText(size: u(27), color: c.hint)),
-              ],
-              SizedBox(height: u(28)),
-              GradientPill(key: const Key('pay-done'), label: s['payDone'], onPressed: () => Navigator.of(context).pop(true)),
-            ],
-          ),
-        ),
-      ];
-    }
+    final z = ZV31.of(context);
+    final status = _intent?.status;
     if (status == 'failed') {
       return [
-        Text(s['payFailedTitle'], key: const Key('pay-failed'), style: zHomeText(size: u(31), weight: FontWeight.w800, color: refDanger)),
-        SizedBox(height: u(24)),
+        Row(children: [
+          CircleAvatar(radius: 16, backgroundColor: z.dangerBg, child: Icon(Icons.error_outline_rounded, size: 20, color: z.dangerFg)),
+          const SizedBox(width: 10),
+          Expanded(child: Text(s['payFailedTitle'], key: const Key('pay-failed'), style: ZV31Text.subtitle.copyWith(color: z.ink))),
+        ]),
+        const SizedBox(height: 12),
         ..._methodChoices(s),
-        SizedBox(height: u(28)),
-        GradientPill(
-          key: const Key('pay-retry'),
-          label: s['retryPay'],
-          busy: _busy,
-          onPressed: _busy || _methods.isEmpty ? null : _pay,
-        ),
       ];
     }
     if (status == 'processing') {
       return [
-        Container(
+        PaymentCard(
           key: const Key('pay-processing'),
-          padding: EdgeInsets.all(u(30)),
-          decoration: paymentCardDecoration(context),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(s['payProcessing'], style: zHomeText(size: u(29), color: c.ink, height: 1.35)),
-              SizedBox(height: u(24)),
-              GradientPill(key: const Key('pay-refresh'), label: s['refresh'], compact: true, onPressed: _busy ? null : _refresh),
-            ],
-          ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            PaymentText(s['payProcessing']),
+            const SizedBox(height: 16),
+            GradientPill(key: const Key('pay-refresh'), label: s['refresh'], compact: true, onPressed: _busy ? null : _refresh),
+          ]),
         ),
       ];
     }
     // No intent yet, or a fresh 'created' one: choose a method and pay.
-    final amount = _amount;
     return [
-      Text(s['payChooseMethod'], style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink)),
-      SizedBox(height: u(20)),
+      OrderHeading(s['payChooseMethod'], top: 4),
       ..._methodChoices(s),
-      SizedBox(height: u(20)),
-      Semantics(
-        button: true,
-        label: s['addMethod'],
-        child: InkWell(
-          key: const Key('pay-add-method'),
-          borderRadius: BorderRadius.circular(u(60)),
-          onTap: _openMethods,
-          child: Container(
-            padding: EdgeInsets.symmetric(horizontal: u(36), vertical: u(20)),
-            decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(u(60))),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.add_rounded, size: u(36), color: c.accent),
-                SizedBox(width: u(10)),
-                Text(s['addMethod'], style: zHomeText(size: u(29), weight: FontWeight.w700, color: c.accent)),
-              ],
-            ),
-          ),
-        ),
-      ),
-      SizedBox(height: u(28)),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(key: const Key('pay-add-method'), onPressed: _openMethods, icon: const Icon(Icons.add_rounded), label: Text(s['addMethod'])),
+      const SizedBox(height: 12),
       const SecurePaymentCard(),
-      SizedBox(height: u(32)),
-      GradientPill(
-        key: const Key('pay-confirm'),
-        label: s['payButton'].replaceFirst('{amount}', formatPrice(amount)),
-        busy: _busy,
-        onPressed: _busy || _methods.isEmpty ? null : _pay,
-      ),
-      if (intent != null) ...[
-        SizedBox(height: u(16)),
-        Center(
-          child: InkWell(
-            key: const Key('pay-cancel'),
-            borderRadius: BorderRadius.circular(u(20)),
-            onTap: _busy ? null : _cancel,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: u(24), vertical: u(16)),
-              child: Text(s['payCancel'], style: zHomeText(size: u(28), weight: FontWeight.w600, color: c.hint)),
-            ),
-          ),
-        ),
-      ],
     ];
   }
 
   List<Widget> _methodChoices(Strings s) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    if (_methods.isEmpty) {
-      return [Text(s['payNoMethods'], style: zHomeText(size: u(28), color: c.hint))];
-    }
+    if (_methods.isEmpty) return [PaymentText(s['payNoMethods'], hint: true)];
     return [
-      Container(
-        decoration: paymentCardDecoration(context),
-        child: Column(
-          children: [
-            for (var i = 0; i < _methods.length; i++) ...[
-              if (i > 0) Divider(height: 1, indent: u(30), endIndent: u(30), color: c.cardBorder),
-              _methodRow(_methods[i]),
-            ],
+      Card(
+        child: Column(children: [
+          for (var i = 0; i < _methods.length; i++) ...[
+            if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: ZV31.of(context).divider),
+            _methodRow(_methods[i]),
           ],
-        ),
+        ]),
       ),
     ];
   }
 
   Widget _methodRow(PaymentMethod m) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final s = Strings.of(context);
     final selected = m.id == _selectedMethodId;
     return Semantics(
@@ -454,27 +373,24 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
       label: m.brand,
       child: InkWell(
         key: ValueKey('pay-method-${m.id}'),
-        borderRadius: BorderRadius.circular(u(32)),
+        borderRadius: BorderRadius.circular(z.radiusCard),
         onTap: () => setState(() => _selectedMethodId = m.id),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(28), vertical: u(22)),
-          child: Row(
-            children: [
-              Container(
-                width: u(48),
-                height: u(48),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: selected ? c.accent : c.dotIdle, width: selected ? 3 : 2),
-                ),
-                child: selected ? Center(child: Container(width: u(22), height: u(22), decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle))) : null,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(children: [
+              Icon(Icons.credit_card_rounded, size: 24, color: z.ink),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(m.brand, maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                  if (m.isDefault) Text(s['payDefault'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                ]),
               ),
-              SizedBox(width: u(20)),
-              PaymentBrandTile(brand: m.brand),
-              SizedBox(width: u(22)),
-              Expanded(child: Text(m.brand, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(30), weight: FontWeight.w700, color: c.ink))),
-              if (m.isDefault) Text(s['payDefault'], style: zHomeText(size: u(25), color: c.hint)),
-            ],
+              const SizedBox(width: 8),
+              Icon(selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, size: 22, color: selected ? z.primary : z.controlBorder),
+            ]),
           ),
         ),
       ),
