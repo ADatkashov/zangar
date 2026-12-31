@@ -41,6 +41,10 @@
       "redirectUris": [],
       "postLogoutRedirectUris": []
     },
+    "zangar-metrics": {
+      "redirectUris": [],
+      "postLogoutRedirectUris": []
+    },
     "zangar-api-admin": {
       "redirectUris": [],
       "postLogoutRedirectUris": []

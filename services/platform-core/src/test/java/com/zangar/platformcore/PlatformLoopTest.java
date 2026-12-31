@@ -219,6 +219,8 @@ class PlatformLoopTest {
         assertThat(status("/api/v1/control/anything", Environment.token("zangar-api", "app", List.of())))
                 .isEqualTo(403);
         assertThat(status("/actuator/prometheus", Environment.token("zangar-api", "app", List.of())))
+                .isEqualTo(401);
+        assertThat(status("/actuator/prometheus", Environment.token("zangar-metrics", "zangar-metrics", List.of())))
                 .isEqualTo(403);
         assertThat(status("/actuator/health/readiness", null)).isEqualTo(200);
     }
@@ -240,8 +242,11 @@ class PlatformLoopTest {
         domainTx.executeWithoutResult(tx -> outbox.append(Outbox.Change.of("reference.sender_chosen.name", "item",
                 "9", Json.MAPPER.createObjectNode())));
         relay(asHome()).drain();
-        HttpResponse<String> metrics = get("/actuator/prometheus",
-                Environment.token("zangar-api", "app", List.of("metrics-reader")));
+        String apiToken = Environment.token("zangar-api", "app", List.of("metrics-reader"));
+        assertThat(get("/actuator/prometheus", apiToken).statusCode()).isEqualTo(401);
+        String scraper = Environment.token("zangar-metrics", "zangar-metrics", List.of("metrics-reader"));
+        assertThat(get("/api/v1/anything", scraper).statusCode()).isEqualTo(401);
+        HttpResponse<String> metrics = get("/actuator/prometheus", scraper);
         assertThat(metrics.statusCode()).isEqualTo(200);
         assertThat(metrics.body()).contains("zangar_global_inbound_total", "type=\"reference.item.changed\"",
                 "type=\"unknown\"").doesNotContain("private-label", "sender_chosen");
