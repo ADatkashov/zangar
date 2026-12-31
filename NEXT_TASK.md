@@ -1,5 +1,9 @@
 # Next task
 
+## ZANGAR-FIGMA: Design V3.1 QA and acceptance (2026-12-30, branch `claude/sharp-galileo-snb2u9`, draft PR #1101)
+
+Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not accepted**. Owner decision 2026-12-31: click only RU Light; other variants are script-checked and labelled as not clicked. RU Light click run finished 2026-12-31: 16253 PASS of 18287, 14 FAIL (explained), 1288 not tested. P1 found against the owner final-amount decisions (completion without approved amount) fixed in Figma Pro/Business/Client. DEV capture comparison: docs/design-system/v3.1/app-conformance.md. Next: compare each app with V3.1 from real DEV captures and give app owners the differences. State, open tasks and how to resume: `docs/design-system/v3.1/qa-state/AGENT_STATE.md`. No Flutter or backend changes until the owner accepts V3.1.
+
 ## ZANGAR-HOME-SERVICES: order integrity (2026-12-31, branch `claude/vigilant-cannon-3b760s`)
 
 Backend audit done; fixed overlapping specialist jobs, unchecked reschedule, partner-typed ratings, unorderable
