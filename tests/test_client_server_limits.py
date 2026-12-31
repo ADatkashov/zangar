@@ -235,6 +235,8 @@ APPS = {
     "apps/zangar_control/lib/applications/applications_screen.dart": [F(ONBOARDING, "Decision.reason")],
     "apps/zangar_control/lib/clients/client_link.dart": [page_limit],
     "apps/zangar_control/lib/shell/overview_data.dart": [ui(1)],
+    # Today shows two overdue requests and seven events; the oldest specialist request is read one row at a time.
+    "apps/zangar_control/lib/shell/overview_today_data.dart": [ui(2), ui(7), ui(1), ui(1)],
     "apps/zangar_control/lib/marketing/ops/content_api.dart": [
         marketing("ContentControlController", "ContentBody.name"),
         J("marketing/domain/ContentRules.java", r"MAX_TITLE = (\d+)"),
