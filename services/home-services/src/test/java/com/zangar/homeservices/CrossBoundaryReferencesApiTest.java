@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @AutoConfigureMockMvc
 class CrossBoundaryReferencesApiTest extends IntegrationBase {
+    @Autowired com.zangar.homeservices.operators.application.OperatorDirectory operators;
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry r) { props(r); }
 
@@ -133,7 +134,7 @@ class CrossBoundaryReferencesApiTest extends IntegrationBase {
         var worker = new PushWorker(new NotificationOutboxRepository(db), (token, content, data) -> {
             assertThat(token).doesNotContain(unknown.toString());
             return PushProvider.Result.SENT;
-        }, new SimpleMeterRegistry());
+        }, new SimpleMeterRegistry(), operators);
         for (int i = 0; i < 50 && rows("notification_outbox", "device_id", unknown) > 0; i++) worker.deliverOne();
         assertThat(rows("notification_outbox", "device_id", unknown)).isZero();
     }
