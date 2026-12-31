@@ -3,6 +3,12 @@ spring:
     name: ${SERVICE_NAME:home-services}
   lifecycle:
     timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:20s}
+  task:
+    scheduling:
+      pool:
+        # Background jobs make network calls (push, Identity, storage): one thread would let the slowest job delay the
+        # decision deadline and token expiry sweeps. Kept below DB_POOL_SIZE so requests still get connections.
+        size: ${SCHEDULING_POOL_SIZE:3}
   datasource:
     url: ${DB_URL}
     username: ${DB_USER}
@@ -75,6 +81,10 @@ zangar:
     # HMAC secret for signed PSP webhooks (POST /api/v1/payments/webhooks/{provider}). Empty = webhook
     # endpoint honestly disabled (503). Never commit a real value; DEV/TEST may use a throw-away one.
     webhook-secret: ${ZANGAR_PAYMENTS_WEBHOOK_SECRET:}
+  rate-limit:
+    # Guest catalogue limit is per client address. Entries of X-Forwarded-For added by our own proxies, counted from
+    # the right; 0 when nothing is in front of the service.
+    trusted-proxy-hops: ${ZANGAR_RATE_LIMIT_PROXY_HOPS:1}
   realtime:
     # ADR-021: STOMP at /ws. Each instance keeps one extra database connection (LISTEN) while somebody is connected.
     # Browser origins allowed on the handshake; native apps send none and Control Web goes through its own server.

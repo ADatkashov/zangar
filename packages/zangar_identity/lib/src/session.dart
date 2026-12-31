@@ -77,8 +77,16 @@ class IdentitySession {
   }
 
   /// Loads a previous session from secure storage. Does not touch the network.
+  /// A keystore or keychain that cannot be read counts as signed out for this start, so the app never stays on its
+  /// splash screen; the stored session is kept and read again next time.
   Future<bool> restore() async {
-    final raw = await _store.read(_storeKey);
+    final String? raw;
+    try {
+      raw = await _store.read(_storeKey);
+    } on Object {
+      _set(AuthState.unauthenticated);
+      return false;
+    }
     if (raw == null) {
       _set(AuthState.unauthenticated);
       return false;
@@ -86,7 +94,11 @@ class IdentitySession {
     try {
       _tokens = TokenSet.fromJson(json.decode(raw) as Map<String, dynamic>);
     } on Object {
-      await _store.delete(_storeKey);
+      try {
+        await _store.delete(_storeKey);
+      } on Object {
+        // Unreadable and undeletable: signing in again overwrites it.
+      }
       _set(AuthState.unauthenticated);
       return false;
     }
