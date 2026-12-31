@@ -6,7 +6,8 @@ verticals) and the backend behaviour it depends on. Every report starts with the
 
 ## Rules in force
 
-- Until Design V3.1 is accepted and the owner allows the port: audit, preparation, tests and defect fixes only.
+- On 2026-12-31 the owner allowed porting the Pro screens from Figma V3.1 now, without waiting for mockup acceptance.
+  Shared tokens, fonts and components stay with ZANGAR-FLUTTER-DS.
 - Shared design system only; shared contracts are agreed with their owners (ZANGAR-FIGMA, -FLUTTER-DS, -CLIENT,
   -BUSINESS, -BEAUTY, -QA).
 - Merge only with green required CI and review. No Beauty in PROD, no production operations, no paid resources.
@@ -39,6 +40,17 @@ Overlap: PR #1094 (marketing) also edits `app.dart` and the Beauty strings (one 
 - Local, Docker PostgreSQL: full Home Services suite 733 tests, 0 failed, 1 skipped. Maven Central answered 429, so Gradle ran with
   an init script pointing at Google's Maven Central mirror (not committed).
 - Not verified: DEV, a real device, iOS, visual captures.
+
+## V3.1 port (from 2026-12-31)
+
+| Screen (Figma page «V3.1 — Pro», RU Light) | State | Evidence |
+|---|---|---|
+| Today: stages `127:202325`–`127:202450`, new assignment `127:202559`, unavailable `127:203593`, empty `127:204344` | ported | `today_test.dart`, local captures `pro10`, `pro13`, `pro14` of `design_shots_test.dart` |
+
+Deviations of Today: no Golos Text and work colour mode (not in `zangar_design` yet); no Z mark (logo not approved);
+bell keeps its tinted button; no «Срочно» tag (the job has no urgency) and no «Этапы и комментарий» row (unused
+endpoints); no client photo thumbnails on a new assignment; the master greeting is gone, as in the mockup. Not checked
+on a device or DEV. Next: job details, accept and decline (`127:202639`, `127:202659`).
 
 ## Open findings (from the audit, not fixed yet)
 
@@ -73,4 +85,4 @@ Missing contracts (need an owner or another agent):
    The accept-to-completion flow is already covered by `test/ui_test.dart`; a device `integration_test` is still missing.
 4. Backend: personal hours in `/pro/schedule`, removal notification, call status limit.
 5. DEV verification of the Pro walker once new APKs exist.
-6. After V3.1 acceptance and the owner's permission: port the screens.
+6. Port the remaining V3.1 screens: job details, orders, schedule, income, profile; Beauty screens last.
