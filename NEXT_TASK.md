@@ -1117,3 +1117,10 @@ your apps are in `docs/design-system/APPS_AUDIT.md`.
 Local agent management platform `services/ai-tower` with a Claude Code runner (ADR-026); piloted with real headless runs.
 Not deployed, existing agent chats untouched, not complete.
 Recovery of agent chats after limit stops: `docs/ai-tower/RECOVERY.md` (not yet observed on a real stop). State and next step: `docs/ai-tower/AGENT_STATE.md`.
+
+## ZANGAR-PRO: specialist app audit and first defect fixes (2026-12-30, PR #1106)
+
+The specialist job list lost new assignments after 200 jobs (`GET /api/v1/pro/jobs`), a cancelled photo upload was
+still confirmed, and offline, Beauty push, reschedule and localisation defects. Local runs, no failures: Pro 425 passed
+(64 skipped), Home Services 733 (1 skipped). Not DEV or device verified. Open findings and next actions:
+`docs/production/pro/AGENT_STATE.md`.

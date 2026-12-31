@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:zangar_identity/zangar_identity.dart' show IdentityNetworkException;
 
 import 'models.dart';
 
@@ -51,6 +53,11 @@ class JobsTransport {
     } on SocketException {
       // IOClient wraps socket failures into a ClientException that implements
       // SocketException, so this one clause covers raw and wrapped failures.
+      throw const JobsApiException(0, 'offline');
+    } on IdentityNetworkException {
+      // The token had to be refreshed first and Identity could not be reached.
+      throw const JobsApiException(0, 'offline');
+    } on TimeoutException {
       throw const JobsApiException(0, 'offline');
     }
     if (res.statusCode == okStatus || res.statusCode == alsoOk) {

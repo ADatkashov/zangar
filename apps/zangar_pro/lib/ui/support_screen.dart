@@ -203,7 +203,7 @@ class _SupportScreenState extends State<SupportScreen> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : z.ink,
+                  color: selected ? z.onPrimary : z.ink,
                 ),
               ),
               const SizedBox(width: 6),
@@ -211,7 +211,7 @@ class _SupportScreenState extends State<SupportScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(
                   color: selected
-                      ? Colors.white.withValues(alpha: 0.25)
+                      ? z.onPrimary.withValues(alpha: 0.25)
                       : z.card,
                   borderRadius: BorderRadius.circular(999),
                 ),
@@ -220,7 +220,7 @@ class _SupportScreenState extends State<SupportScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: selected ? Colors.white : z.muted,
+                    color: selected ? z.onPrimary : z.muted,
                   ),
                 ),
               ),
