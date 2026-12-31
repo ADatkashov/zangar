@@ -1356,3 +1356,10 @@ audit and security events. Records only: nothing enforces the texts and none is 
 failed, 1 skipped) and Control tests pass locally; not DEV verified. Merge after #1148 (V130). Note:
 `scripts/db_inventory.py` refuses to regenerate on `main` because `dependencies` of `run`, `review` (ai-tower) and
 `specialist_service` (beauty) are not sorted in `table-ownership.yaml`; generated here with a temporary sort.
+
+## ZANGAR-SECURITY: DEV security pass (2026-12-31)
+
+- Merged: #1182 (V131), #1199 (metrics client), #1222. Realm with `zangar-metrics` applied on DEV (run 53044983163).
+- Home Services DEV security checks: 76/76 passed (run 53047813727, `643132aa`).
+- Open: services on DEV need an image with #1199 before metrics can be scraped (Prometheus side: ZANGAR-SRE).
+- Next: see `docs/security/AGENT_STATE_ZANGAR-SECURITY.md`.
