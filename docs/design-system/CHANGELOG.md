@@ -1,5 +1,11 @@
 # Changelog
 
+## Tokens 1.2.0 (2026-12-31)
+
+- Design V3.1 foundations, opt-in and not accepted: client and work colour and shape modes, the fourteen text styles,
+  Golos Text (OFL), `zangarV31Theme`, `ZV31`.
+- The owner allowed porting screens before acceptance; `design_readiness.py` shows `PORT_ALLOWED_UNACCEPTED`.
+
 ## 1.1.0 (2026-12-30, ZANGAR-FLUTTER-DS)
 - Tokens: `semantic.breakpoint` (600, 840, 1200, 1600). No existing value changed; no app screen changed.
 - `ZWindowClass`, `ZContentWidth`, `ZReducedMotion`, `ZLoadingState`, `ZPermissionDeniedState`, `ZSessionExpiredState`,

@@ -22,7 +22,7 @@ Owner actions (Apple, Firebase, App Store Connect): [IOS_OWNER_ACTIONS.md](IOS_O
 - Sign-in: native phone OTP (ADR-009) with the Keycloak sheet (`ASWebAuthenticationSession`) for browser flows. PROD needs Universal Links, as it needs App Links on Android.
 
 ## CI/CD
-- `ios.yml`: unsigned release build and simulator launch (light and dark, screenshots) for affected apps.
+- `ios.yml`: unsigned release build and simulator launch (light and dark, screenshots) for affected apps. "Affected" follows what the build compiles: a shared package counts for the apps that depend on it, and package tests, examples, Android code and OpenAPI files build nothing (`scripts/ios/affected_apps.py`).
 - `ios-testflight-dev.yml`: internal-only TestFlight upload after the app pipeline, Architecture Gate and Secret Scan pass on main.
 - `ios-testflight-prod.yml`: manual, approval-gated, TestFlight only. Nothing submits to the public App Store.
 - `ios-runner-recovery.yml`: recovery from GitHub macOS capacity shortages ("The job was not acquired by Runner of type hosted"), see below.

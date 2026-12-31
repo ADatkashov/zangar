@@ -30,8 +30,13 @@ class ReadinessTest(unittest.TestCase):
         self.assertTrue(self.check([block(figma="FIGMA_ACCEPTED", acceptanceRecord="missing.md")]))
         self.assertEqual(self.check([block(figma="FIGMA_ACCEPTED", acceptanceRecord="record.md")]), [])
 
-    def test_permission_needs_acceptance(self):
+    def test_permission_before_acceptance_needs_the_owners_words(self):
         self.assertTrue(self.check([block(ownerPermission="2027-01-01")]))
+        permitted = block(ownerPermission="2027-01-01", permissionNote="start porting")
+        self.assertEqual(self.check([permitted]), [])
+        self.assertEqual(readiness.state(SCREEN, permitted, {}), "PORT_ALLOWED_UNACCEPTED")
+        stopped = {**permitted, "figma": "BLOCKED"}
+        self.assertEqual(readiness.state(SCREEN, stopped, {}), "BLOCKED")
 
     def test_unknown_screen(self):
         self.assertTrue(self.check([block()], extra={"CL-HS-999": {}}))
