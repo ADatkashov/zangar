@@ -5,6 +5,11 @@
 - V3.1 components: `ZV31NavBar`, `ZV31AppBar`, `ZV31IconButton`, `ZV31ListRow`, `ZV31ListGroup`, `ZV31Icon`.
 - V3.1 components: `ZV31StatusTag`, `ZV31Search`, `ZV31Segmented`, `ZV31Avatar`, `ZV31ServiceCard`, `ZV31OrderCard`,
   `ZV31PriceBar`. `zangarV31Theme` outlined buttons now use ink text and the control border.
+- V3.1 components: `ZV31State` (empty, error, offline, no access), `ZV31Skeleton`, `ZV31StageBar`, `ZV31Dialog`,
+  `ZV31SheetHeader`, `showZV31Sheet`; icons inbox, alert, wifi-off, lock.
+- With `zHomeFollowsV31` set, `ZHomeColors.of` returns the colours of a V3.1 theme; `zHomeFontFamily` sets the family of `zHomeText`.
+- `ZV31NavBar.work` (Business, Pro, Control tabs); icons calendar, team, store.
+- Checkout fields draw no inner fill or outline under a theme with filled inputs.
 - `ZV31NavItem.key`, wrapped tab labels, `ZV31ListRow.destructive` / `.showChevron`, `ZV31ListGroup.dividers`.
 
 ## Tokens 1.2.0 (2026-12-31)
