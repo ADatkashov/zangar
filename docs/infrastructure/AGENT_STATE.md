@@ -3,6 +3,8 @@
 Постоянный идентификатор: **ZANGAR-CLOUD** (не менять). Роль: Cloud Infrastructure & Self-Managed GitLab DevOps.
 Начинать каждый отчёт с идентификатора. Ветка: `claude/confident-heisenberg-tqfrmp`.
 
+PR #1111 слит 2026-12-31 (`62e46506`), `main-gate` зелёный.
+
 ## Запреты без разрешения владельца
 
 Платные ресурсы, покупки, финансовые обязательства, production cutover, перенос реальных данных, отключение
@@ -42,8 +44,9 @@ ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance
 
 ## Следующие шаги без расходов
 
-Pipeline выкладки по узлам (с обновлением `ZANGAR_IMAGE`) и зеркалирование образов; job зеркала из GitHub; job шаблона Terraform
-на GitLab; сбор метрик узлов вместе с ZANGAR-SRE.
+Сделано после #1111: `rollout.sh`, `record-image.sh`, `mirror-image.sh`, `gitlab/server/mirror.sh`, job выкладки
+`release.gitlab-ci.yml` (проверен только разбор YAML, CI Lint сервера не запускался). Осталось: прогон шаблонов на
+одноразовом GitLab; сбор метрик узлов вместе с ZANGAR-SRE.
 
 ## Независимый review PR #1111
 
