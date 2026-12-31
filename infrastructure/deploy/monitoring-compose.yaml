@@ -3,6 +3,7 @@
 services:
   prometheus: {restart: unless-stopped}
   blackbox: {restart: unless-stopped}
+  node-exporter: {restart: unless-stopped}
   alertmanager: {restart: unless-stopped}
   grafana: {restart: unless-stopped}
   tempo: {restart: unless-stopped}

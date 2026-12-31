@@ -18,6 +18,12 @@ services:
     image: prom/blackbox-exporter:v0.27.0
     command: [--config.file=/etc/blackbox.yml]
     volumes: ["./blackbox.yml:/etc/blackbox.yml:ro"]
+  # The monitoring host's own disk and memory (Loki, Prometheus and Tempo grow here). No published port.
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    command: [--path.rootfs=/host]
+    # No rslave: Docker refuses it where / is not a shared mount. Disks mounted later need a restart of this container.
+    volumes: ["/:/host:ro"]
   alertmanager:
     image: prom/alertmanager:v0.32.0
     volumes:

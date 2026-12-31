@@ -79,8 +79,7 @@ Home и Beauty `gradlew test`, `sms-otp` tests, `zangar_identity`, `zangar_realt
 ## Согласовано с ZANGAR-CLOUD (их PR #1141, только код)
 
 - Отдельный хост мониторинга в VPC (пока только kz-prod), Prometheus забирает метрики сам; цели пишет их Terraform.
-- Замечания ревью #1152: Prometheus монтирует весь `credentials/` и может читать токен бота (тот же uid);
-  `HostDiskFull` и `HostMemoryLow` не покрывают сам хост мониторинга.
+- Замечания ревью #1152: Prometheus монтирует весь `credentials/` и может читать токен бота (тот же uid).
 - Открыто: OAuth2-клиент для сбора метрик вместо токенов-файлов (требование ZANGAR-SECURITY, клиента ещё нет); TLS на
   хостах приложений до PROD; сбор stdout-логов через collector (за SRE); за самим хостом мониторинга никто не следит.
 
@@ -104,4 +103,7 @@ Home и Beauty `gradlew test`, `sms-otp` tests, `zangar_identity`, `zangar_realt
 - #1152 (смержен 2026-12-31, `d54a5c0`): получатель Telegram в Alertmanager (v0.32.0, ради `chat_id_file`); доставку на
   хост делает ZANGAR-CLOUD (#1154).
 - #1159 (смержен 2026-12-31, `ab7a9c3`): доступность и error budget на экране мониторинга Control.
-- Следующий PR: алерт о недоставке алертов (`AlertDeliveryFailing`).
+- #1167 (смержен 2026-12-31, `0b8f155d`): алерт о недоставке алертов (`AlertDeliveryFailing`).
+- Следующий PR: node_exporter на самом хосте мониторинга.
+- #1172 (ZANGAR-CLOUD, проверен ZANGAR-SRE на `9eed979a`): трассы и логи backend по TLS на collector. В Loki только
+  служебные поля, тексты и стеки отбрасываются. Расход памяти агентом не измерен.
