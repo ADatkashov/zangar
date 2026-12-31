@@ -108,6 +108,11 @@ on DEV yet, timing to agree with Home Services).
 The V3.1 completion screens (`127:203187`) still allow completion without an approved amount: do not port them until
 ZANGAR-FIGMA sends new node ids.
 
+## Merged 2026-12-31
+
+#1162 (`0d8f28b1`, Today and accepted job screens, push cold-start taps) and #1198 (`12b1948d`, DEV walker; merge
+approved by the owner). Neither is verified on a DEV device yet.
+
 ## Next actions
 
 1. PR #1106 merged 2026-12-31 (`de512f2`).
