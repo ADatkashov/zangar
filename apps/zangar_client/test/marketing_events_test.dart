@@ -9,7 +9,7 @@ class _Growth implements GrowthApi {
   Object? error;
 
   @override
-  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}}) async {
+  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}, String service = homeServicesDirection}) async {
     if (error != null) throw error!;
     sent.add((name, props));
   }

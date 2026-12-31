@@ -19,7 +19,23 @@ typedef DryRunResult = ({
   SampleFigures? sample,
 });
 
-List<DryRunBlocker> _blockers(Object? v) => [for (final b in opsRows(v)) (code: b['code'] as String, message: b['message'] as String)];
+/// Whether an external integration is set up. [configuration] is `configured`, `disabled` or `not_configured`;
+/// [missingSettings] are environment variable names, never values.
+typedef Integration = ({
+  String key,
+  String kind,
+  String configuration,
+  bool enabled,
+  List<String> missingSettings,
+});
+
+/// One server-side marketing switch.
+typedef MarketingFlag = ({String key, bool enabled, DateTime? updatedAt});
+
+List<DryRunBlocker> _blockers(Object? v) => [
+  for (final b in opsRows(v))
+    (code: b['code'] as String, message: b['message'] as String),
+];
 
 /// `GET /providers` and `POST /providers/{key}/dry-run`: nothing is sent or spent by either.
 class ProvidersApi {
@@ -29,6 +45,34 @@ class ProvidersApi {
   Future<List<Provider>> providers() async => [
     for (final p in await _http.list('/providers')) (key: p['key'] as String, kind: p['kind'] as String, name: p['name'] as String, status: p['status'] as String),
   ];
+
+  Future<List<Integration>> integrations() async => [
+    for (final i in await _http.list('/integrations'))
+      (
+        key: i['key'] as String,
+        kind: i['kind'] as String,
+        configuration: i['configuration'] as String,
+        enabled: i['enabled'] as bool,
+        missingSettings: ((i['missingSettings'] as List<dynamic>?) ?? const [])
+            .cast<String>(),
+      ),
+  ];
+
+  Future<List<MarketingFlag>> flags() async => [
+    for (final f in await _http.list('/flags'))
+      (
+        key: f['key'] as String,
+        enabled: f['enabled'] as bool,
+        updatedAt: opsTime(f['updatedAt']),
+      ),
+  ];
+
+  /// Needs `ADMINS_MANAGE`.
+  Future<void> setFlag(String key, {required bool enabled}) => _http.call(
+    'PUT',
+    '/flags/${Uri.encodeComponent(key)}',
+    body: {'enabled': enabled},
+  );
 
   /// [campaignId] is required by ad providers and ignored by message providers.
   Future<DryRunResult> dryRun(String key, {String? campaignId}) async {

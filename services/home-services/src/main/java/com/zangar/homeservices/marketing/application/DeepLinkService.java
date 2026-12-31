@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -31,6 +32,7 @@ public class DeepLinkService {
     static final String FLAG = "marketing.deep_links";
     private static final Set<String> NEEDS_REF = Set.of("category", "service", "promo");
     private static final int LIST_LIMIT = 200;
+    private static final Pattern CODE = Pattern.compile("[a-z0-9][a-z0-9-]{2,39}");
 
     private final DeepLinkRepository links;
     private final MarketingFlags flags;
@@ -83,7 +85,7 @@ public class DeepLinkService {
     }
 
     private Link usable(String code) {
-        if (!flags.enabled(FLAG)) throw notFound();
+        if (!CODE.matcher(code).matches() || !flags.enabled(FLAG)) throw notFound();
         return links.find(code)
                 .filter(Link::active)
                 .filter(l -> l.expiresAt() == null || l.expiresAt().isAfter(OffsetDateTime.now(clock)))

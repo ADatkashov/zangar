@@ -8,6 +8,7 @@ import '../../../marketing/ops/providers_api.dart';
 import '../../admins/admin_parts.dart' show inlineButton;
 import '../../localization/loc.dart';
 import '../marketing_format.dart';
+import 'integrations_section.dart';
 import 'ops_load.dart';
 import 'ops_widgets.dart';
 import 'provider_dry_run_screen.dart';
@@ -64,6 +65,8 @@ class ProvidersView extends StatelessWidget {
             ],
           ),
         if (!canRun) OpsNote(l['ma.readOnly']),
+        IntegrationsSection(api: api),
+        MarketingFlagsSection(api: api),
       ]);
     },
   );

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_client/app.dart';
 import 'package:zangar_client/checkout/location.dart';
+import 'package:zangar_client/marketing/growth_api.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 import 'package:zangar_client/verticals/vertical_module.dart';
 
@@ -47,7 +48,45 @@ Future<Harness> start(WidgetTester t, FakeBeauty beauty, {bool enabled = true, F
       orders: orders ?? FakeOrdersApi([]),
     );
 
+/// The signed-in backend with marketing: what the Beauty screens report.
+class _GrowthBackend extends BeautyEnabledBackend implements GrowthApi {
+  final events = <String>[];
+
+  @override
+  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}, String service = homeServicesDirection}) async {
+    if (service == beautyDirection) events.add('$name $props');
+  }
+
+  @override
+  Future<MyReferral> myReferral() async => throw UnimplementedError();
+  @override
+  Future<void> attachReferral(String code) async {}
+  @override
+  Future<void> attributionTouch(String source, String medium) async {}
+}
+
 void main() {
+  testWidgets('real Beauty actions are reported as Beauty events, without typed text', (t) async {
+    final growth = _GrowthBackend();
+    await signedIn(t, growth, openServices: false, modules: [FakeBeauty().module()], orders: FakeOrdersApi([]));
+    await openBeauty(t);
+    await tapKey(t, 'category-hair');
+    await tapKey(t, 'category-hair');
+    await t.enterText(find.byKey(const Key('beauty-search')), 'aru');
+    await t.pump(const Duration(milliseconds: 400));
+    await pause(t);
+    await reveal(t, 'beauty-catalog', 'salon-s1');
+    await tapKey(t, 'salon-s1');
+    await reveal(t, 'salon-page', 'service-o1');
+    await tapKey(t, 'service-o1');
+    await reveal(t, 'salon-page', 'slot-16:00');
+    await tapKey(t, 'slot-16:00');
+    await tapKey(t, 'booking-book');
+    expect(growth.events.where((e) => e.startsWith('category_viewed')), ['category_viewed {category: c1}']);
+    expect(growth.events.where((e) => e.startsWith('search_performed')).single, isNot(contains('aru')));
+    expect(growth.events.last, 'booking_started {service: o1}');
+  });
+
   testWidgets('Beauty needs both the server and the build', (t) async {
     await start(t, FakeBeauty(), enabled: false);
     expect(find.byKey(const Key('vertical-beauty')), findsNothing);
@@ -207,12 +246,14 @@ void main() {
 
   testWidgets('after the visit: confirm, pay the salon directly and review', (t) async {
     final beauty = FakeBeauty()..appointments = [appointment(status: 'completed', start: '2026-12-02T14:00:00+05:00')];
-    await start(t, beauty);
+    final growth = _GrowthBackend();
+    await signedIn(t, growth, openServices: false, modules: [beauty.module()], orders: FakeOrdersApi([]));
     await tapKey(t, 'tab-requests');
     await tapKey(t, 'orders-tab-completed');
     await tapKey(t, 'beauty-order-a1');
     await reveal(t, 'appointment-page', 'pay-transfer');
     await tapKey(t, 'pay-transfer');
+    expect(growth.events, ['payment_method_selected {method: transfer}']);
     await reveal(t, 'appointment-page', 'payment-claim');
     await tapKey(t, 'payment-claim');
     await reveal(t, 'appointment-page', 'payment-processing');

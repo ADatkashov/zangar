@@ -5,6 +5,7 @@ import '../../../admin/access.dart' show Perm;
 import '../../../admin/access_scope.dart';
 import '../../../marketing/marketing_center_api.dart';
 import '../../../marketing/ops/content_api.dart';
+import '../../../marketing/ops/options_api.dart';
 import '../../admins/admin_parts.dart' show inlineButton;
 import '../../localization/loc.dart';
 import 'content_editor.dart';
@@ -17,9 +18,18 @@ import 'ops_widgets.dart';
 /// The steps the current status and the operator's permissions allow. A step that cannot be taken is not shown; the
 /// server stays the authority. [isAuthor] hides approval of one's own item.
 class ContentActions extends StatelessWidget {
-  const ContentActions({super.key, required this.api, required this.center, required this.item, required this.isAuthor, required this.reload});
+  const ContentActions({
+    super.key,
+    required this.api,
+    required this.center,
+    required this.options,
+    required this.item,
+    required this.isAuthor,
+    required this.reload,
+  });
   final ContentApi api;
   final MarketingCenterApi center;
+  final OptionsApi options;
   final ContentItem item;
   final bool isAuthor;
   final VoidCallback reload;
@@ -65,7 +75,7 @@ class ContentActions extends StatelessWidget {
   }
 
   Future<void> _edit(BuildContext context) async {
-    if (await openContentEditor(context, api, center, item: item)) reload();
+    if (await openContentEditor(context, api, center, options, item: item)) reload();
   }
 
   @override

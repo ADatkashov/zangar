@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../marketing/growth_api.dart';
 import '../ui/strings.dart';
 import 'beauty_store.dart';
 import 'beauty_text.dart';
@@ -60,6 +61,15 @@ class _PaymentSectionState extends State<PaymentSection> {
     if (mounted) setState(() => _busy = false);
   }
 
+  Future<void> _choose(String id, String method) {
+    final growth = signedInGrowthOf(context);
+    return _run(() async {
+      final payment = await widget.store.api.choosePayment(id, method);
+      reportMarketingEvent(growth, 'payment_method_selected', dedupeKey: marketingEventKey('pm'), props: {'method': method}, service: beautyDirection);
+      return payment;
+    });
+  }
+
   String _state(Strings s, Payment p) => s[switch (p.status) {
         'processing' => 'bePayWaiting',
         'succeeded' => 'bePayDone',
@@ -113,7 +123,7 @@ class _PaymentSectionState extends State<PaymentSection> {
               key: Key('pay-${m.key}'),
               label: s[m.value],
               selected: p.method == m.key,
-              onTap: !open || _busy ? null : () => _run(() => widget.store.api.choosePayment(id, m.key)),
+              onTap: !open || _busy ? null : () => _choose(id, m.key),
             ),
       ]),
       if (open && p.method != null && widget.item.visit.status == 'completed') ...[

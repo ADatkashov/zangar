@@ -47,7 +47,7 @@ class FakeGrowth implements GrowthApi {
   Future<void> attributionTouch(String source, String medium) async => touches.add('$source/$medium');
 
   @override
-  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}}) async {
+  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}, String service = homeServicesDirection}) async {
     if (eventError != null) throw eventError!;
     events.add('$name $props');
   }
@@ -64,7 +64,8 @@ class _Backend extends FakeBackend implements GrowthApi {
   @override
   Future<void> attributionTouch(String source, String medium) => growth.attributionTouch(source, medium);
   @override
-  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}}) => growth.reportEvent(name, dedupeKey: dedupeKey, props: props);
+  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}, String service = homeServicesDirection}) =>
+      growth.reportEvent(name, dedupeKey: dedupeKey, props: props, service: service);
 }
 
 Widget _app(Widget home, String lang, {ThemeMode mode = ThemeMode.light, GlobalKey? boundary}) => RepaintBoundary(
