@@ -7,7 +7,8 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import '../verticals/direction_closed.dart';
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
-import 'order_service_card.dart';
+import '../account/account_widgets.dart' show AccountGlyph;
+import '../shell/support_screen.dart';
 import '../disputes/thread_screens.dart';
 import '../ui/feedback_section.dart' show DisputeScreen;
 import '../ui/ref_colors.dart';
@@ -22,6 +23,7 @@ import 'master_location_card.dart';
 import 'order_chat.dart';
 import 'order_destination.dart';
 import 'order_documents.dart';
+import 'order_hub.dart';
 import 'order_photos.dart';
 import 'order_review_summary.dart';
 import 'order_contact_sheet.dart';
@@ -242,11 +244,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
     final ctl = _ctl!;
     return RealtimeRefresh(topics: const {RealtimeTopics.order, RealtimeTopics.payment, RealtimeTopics.review}, bookingId: widget.orderId, onRefresh: _live, child: Scaffold(
       key: const Key('order-history'),
-      backgroundColor: c.page,
+      backgroundColor: ZV31.of(context).bg,
       body: LayoutBuilder(builder: (context, box) {
         return ZHomeScale(
           unit: ZHomeScale.unitFor(box.maxWidth),
@@ -259,7 +260,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 builder: (context, _) {
                   final d = ctl.detail;
                   return Column(children: [
-                    ZCheckoutHeader(title: s['orHTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
+                    ZCheckoutHeader(title: d == null ? s['orHTitle'] : s['orNumber'].replaceAll('{n}', d.card.orderNumber), backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
                     Expanded(
                       child: d == null
                           ? HistoryPlaceholder(ctl: ctl)
@@ -281,20 +282,20 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   List<Widget> _content(BuildContext context, OrderDetailData d, OrderDetailController ctl) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
     final api = OrdersScope.of(context).api;
     final o = d.card;
     final terminal = o.tab != OrdersTab.active;
+    Widget inset(Widget child) => Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 10), child: child);
     return [
-      SizedBox(height: u(20)),
-      OrderServiceCard(order: o),
+      const SizedBox(height: 4),
+      inset(OrderStatusCard(detail: d)),
+      inset(OrderFactsCard(order: o)),
+      if (d.master case final master?) inset(OrderMasterRow(master: master)),
       OrderChatEntry(key: const ValueKey('order-chat-entry'), detail: d),
       if (o.status == BookingStatus.enRoute) MasterLocationCard(orderId: o.id, revision: d),
-      if (d.actions.confirmCompletion || d.actions.dispute || d.actions.estimatePending || d.dispute != null || d.completionConfirmedAt != null)
-        _CompletionBlock(detail: d, busy: ctl.busy, onWorkResult: () => _openWorkResult(d), onDispute: () => _dispute(d), onEstimate: () => _estimate(d), onPay: () => _openPayment(d), payLabel: orderPaymentButtonLabel(s, _payment), onDisputeThread: () => _openDisputeThread(d)),
       if (!terminal || d.completionConfirmedAt != null)
         OrderPromoSection(key: const ValueKey('order-promo'), api: orderPaymentsApi(api), orderId: o.id, revision: d, onChanged: () => ctl.load(silent: true)),
+      OrderSectionTitle(s['orHEvents']),
       _Timeline(events: d.events, current: !terminal),
       if (workReportApi(api) case final reports?) WorkReportSection(key: const ValueKey('work-report'), orderId: o.id, api: reports, revision: d),
       if (o.street.trim().isNotEmpty) OrderDestination(orderId: widget.orderId, address: o.address),
@@ -304,87 +305,54 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       OrderSectionTitle(s['orHDocs']),
       OrderDocumentList(docs: _docs, onEstimate: () => _estimate(d)),
       if (d.review != null) ...[OrderSectionTitle(s['orHReview']), OrderReviewSummary(review: d.review!)],
-      if (d.actions.review)
-        Padding(padding: EdgeInsets.fromLTRB(u(45), u(34), u(45), 0), child: GradientPill(key: const Key('history-rate'), label: s['orHRateCta'], icon: Icons.star_rounded, onPressed: () => _rate(d))),
-      SizedBox(height: u(10)),
-      ColoredBox(color: c.page, child: const SizedBox(height: 1)),
+      const SizedBox(height: 10),
+      inset(ZV31ListRow(
+        key: const Key('history-help'),
+        leading: AccountGlyph(icon: Icons.help_outline_rounded, color: ZV31.of(context).ink),
+        title: s['hubHelp'],
+        subtitle: s['orHelpButton'],
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SupportScreen())),
+      )),
     ];
   }
 
+  /// The dock: the step the order waits for is the filled button, everything else the server allows follows as text.
   Widget _bottomBar(BuildContext context, OrderDetailData d, OrderDetailController ctl) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final a = d.actions;
-    if (!a.contact && !a.any) return const SizedBox.shrink();
-    return Container(
-      padding: EdgeInsets.fromLTRB(u(45), u(20), u(45), u(20)),
-      decoration: BoxDecoration(color: c.navBar, border: Border(top: BorderSide(color: c.cardBorder))),
+    final dispute = d.dispute;
+    final busy = ctl.busy;
+    final actions = <(Key, String, VoidCallback?)>[
+      if (a.estimatePending) (const Key('history-estimate'), s['orHEstimate'], () => _estimate(d)),
+      if (a.confirmCompletion) (const Key('history-work-result'), s['workResultTitle'], busy ? null : () => _openWorkResult(d)),
+      if (d.completionConfirmedAt != null && (d.card.finalPrice ?? 0) > 0) (const Key('history-pay'), orderPaymentButtonLabel(s, _payment), () => _openPayment(d)),
+      if (dispute != null) (Key(dispute.status == 'open' ? 'history-dispute-open' : 'history-dispute-thread'), s['thOpenThread'], () => _openDisputeThread(d)),
+      if (a.contact) (const Key('history-contact'), s['orHContact'], busy ? null : () => _contact(d)),
+      if (a.review) (const Key('history-rate'), s['orHRateCta'], () => _rate(d)),
+      if (a.any) (const Key('history-manage'), s['orHManage'], busy ? null : () => _manage(d)),
+      if (a.dispute) (const Key('history-dispute'), s['orHDispute'], () => _dispute(d)),
+    ];
+    if (actions.isEmpty) return const SizedBox.shrink();
+    Widget button(int i) {
+      final (key, label, onPressed) = actions[i];
+      // Managing an order is never the screen's main call, even when it is the only one.
+      if (i == 0 && key == const Key('history-manage')) return OutlinedButton(key: key, onPressed: onPressed, child: Text(label, textAlign: TextAlign.center));
+      if (i == 0) return GradientPill(key: key, label: label, onPressed: onPressed);
+      return TextButton(key: key, onPressed: onPressed, child: Text(label, textAlign: TextAlign.center));
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(color: z.surface, border: Border(top: BorderSide(color: z.divider))),
       child: SafeArea(
         top: false,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          if (a.contact) GradientPill(key: const Key('history-contact'), label: s['orHContact'], icon: Icons.chat_bubble_outline_rounded, onPressed: ctl.busy ? null : () => _contact(d)),
-          if (a.contact && a.any) SizedBox(height: u(14)),
-          if (a.any) ZSoftButton(buttonKey: const Key('history-manage'), label: s['orHManage'], onPressed: ctl.busy ? null : () => _manage(d)),
-        ]),
-      ),
-    );
-  }
-}
-
-class _CompletionBlock extends StatelessWidget {
-  const _CompletionBlock({required this.detail, required this.busy, required this.onWorkResult, required this.onDispute, required this.onEstimate, required this.onPay, required this.payLabel, required this.onDisputeThread});
-  final OrderDetailData detail;
-  final bool busy;
-  final VoidCallback onWorkResult;
-  final VoidCallback onDispute;
-  final VoidCallback onEstimate;
-  final VoidCallback onPay;
-  final String payLabel;
-  final VoidCallback onDisputeThread;
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final a = detail.actions;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(u(40), u(20), u(40), 0),
-      child: Container(
-        padding: EdgeInsets.all(u(28)),
-        decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(u(36))),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (a.estimatePending) Padding(padding: EdgeInsets.only(bottom: u(14)), child: GradientPill(key: const Key('history-estimate'), label: s['orHEstimate'], compact: true, onPressed: onEstimate)),
-          if (detail.completionConfirmedAt != null) Text(s['orHConfirmed'], key: const Key('history-confirmed'), style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.ink)),
-          if (detail.dispute != null) ...[
-            if (detail.completionConfirmedAt != null || detail.actions.confirmCompletion || detail.actions.dispute || detail.actions.estimatePending) SizedBox(height: u(6)),
-            Text(
-              switch (detail.dispute!.status) {
-                'resolved' => s['fbDisputeResolved'],
-                'rejected' => s['fbDisputeRejected'],
-                'cancelled' => s['fbDisputeCancelled'],
-                _ => s['orHDisputeOpen'],
-              },
-              key: const Key('history-dispute-state'),
-              style: zHomeText(size: u(30), weight: FontWeight.w800, color: c.ink),
-            ),
-            SizedBox(height: u(14)),
-            ZSoftButton(
-              buttonKey: Key(detail.dispute!.status == 'open' ? 'history-dispute-open' : 'history-dispute-thread'),
-              label: s['thOpenThread'],
-              onPressed: onDisputeThread,
-            ),
-          ],
-          if (a.confirmCompletion) ...[
-            SizedBox(height: u(6)),
-            ZSoftButton(buttonKey: const Key('history-work-result'), label: s['workResultTitle'], onPressed: busy ? null : onWorkResult),
-          ],
-          if (a.dispute) ...[SizedBox(height: u(14)), ZSoftButton(buttonKey: const Key('history-dispute'), label: s['orHDispute'], onPressed: onDispute)],
-          if (detail.completionConfirmedAt != null && (detail.card.finalPrice ?? 0) > 0) ...[
-            SizedBox(height: u(14)),
-            GradientPill(key: const Key('history-pay'), label: payLabel, compact: true, onPressed: onPay),
-          ],
-        ]),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.4),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (var i = 0; i < actions.length; i++) button(i)]),
+          ),
+        ),
       ),
     );
   }

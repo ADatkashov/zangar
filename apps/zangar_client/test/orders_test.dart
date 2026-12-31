@@ -215,7 +215,7 @@ void main() {
       await openOrders(t, [withWork()]);
       await openHistory(t, 'h1');
       expect(find.byKey(const Key('history-service-card')), findsOneWidget);
-      expect(find.text('№ ZG-9'), findsOneWidget);
+      expect(find.text('Заказ № ZG-9'), findsOneWidget);
       expect(find.textContaining('Ерлан С.'), findsWidgets); // master appears in the timeline detail (ref 11)
       for (final e in ['Заказ создан', 'Заказ принят в работу', 'Мастер назначен', 'Мастер принял заказ', 'Мастер приехал', 'Работа началась']) {
         await t.scrollUntilVisible(find.text(e).first, 300, scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
@@ -231,7 +231,8 @@ void main() {
       await tapKey(t, 'orders-tab-cancelled');
       await openHistory(t, 'h2');
       expect(find.text('Время изменено'), findsOneWidget);
-      expect(find.text('Заказ отменён'), findsOneWidget);
+      await reveal(t, 'history-timeline');
+      expect(find.descendant(of: find.byKey(const Key('history-timeline')), matching: find.text('Заказ отменён')), findsOneWidget);
       expect(find.text('Причина: Не нужен'), findsWidgets);
       expect(find.byKey(const Key('timeline-current')), findsNothing); // finished order: no "current" step
     });

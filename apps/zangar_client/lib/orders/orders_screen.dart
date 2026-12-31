@@ -135,14 +135,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
   @override
   Widget build(BuildContext context) {
     final c = OrdersScope.of(context).controller;
-    final colors = ZHomeColors.of(context);
     return RealtimeRefresh(topics: const {RealtimeTopics.order, RealtimeTopics.payment, RealtimeTopics.review}, onRefresh: () async {
       if (_entered) {
         _refreshVerticals();
         await _c?.sync();
       }
     }, child: ColoredBox(
-      color: colors.page,
+      color: ZV31.of(context).bg,
       child: LayoutBuilder(builder: (context, box) {
         return ZHomeScale(
           unit: ZHomeScale.unitFor(box.maxWidth, density: 0.9),
