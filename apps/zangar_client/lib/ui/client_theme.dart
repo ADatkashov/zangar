@@ -9,6 +9,10 @@ final _light = _build(Brightness.light);
 final _dark = _build(Brightness.dark);
 
 ThemeData _build(Brightness brightness) {
+  // The older shared widgets (ZHomeColors, zHomeText) follow V3.1 too. Set here rather than in main() so
+  // that tests and captures, which build the same theme, draw what the app draws.
+  zHomeFollowsV31 = true;
+  zHomeFontFamily = zV31FontFamily;
   final theme = zangarV31Theme(ZV31Family.client, brightness);
   final z = theme.extension<ZV31>()!;
   final colors = ZangarColors(
