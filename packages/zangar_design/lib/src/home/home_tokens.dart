@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../v2_tokens.dart';
 import '../tokens.g.dart';
+import '../v31_theme.dart';
 
 /// Colours of the Client screens, from the Client Design V2 tokens (design/home-services/client/v2/).
 /// Scoped to the Home components on purpose: the shared [ZangarColors] theme is used by four apps and is not changed here.
@@ -78,7 +79,34 @@ class ZHomeColors {
     bannerGradient: [ZTokenClientDark.bannerStart, ZTokenClientDark.bannerMiddle, ZTokenClientDark.bannerEnd],
   );
 
-  static ZHomeColors of(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? dark : light;
+  /// The V2 colours of the brightness; under a V3.1 theme (`zangarV31Theme`) its colours, so that screens ported to
+  /// V3.1 and screens not yet ported match. [primary] and the banner gradient stay V2.
+  static ZHomeColors of(BuildContext context) {
+    final theme = Theme.of(context);
+    final base = theme.brightness == Brightness.dark ? dark : light;
+    final z = theme.extension<ZV31>();
+    if (z == null) return base;
+    return ZHomeColors(
+      page: z.bg,
+      ink: z.ink,
+      hint: z.inkMuted,
+      accent: z.primary,
+      accentSoft: z.primarySoft,
+      tile: z.surfaceAlt,
+      field: z.surfaceAlt,
+      cardBorder: z.divider,
+      card: z.surface,
+      dotIdle: z.disabledBg,
+      dotActive: z.primary,
+      price: z.primary,
+      navBar: z.surface,
+      navIdle: z.inkMuted,
+      badge: z.primary,
+      logoText: z.ink,
+      icon: z.ink,
+      bannerGradient: base.bannerGradient,
+    );
+  }
 }
 
 /// Converts reference pixels (the approved 887 px wide mock-up) into logical pixels of the current screen, so the layout keeps its
@@ -109,6 +137,9 @@ extension ZHomeScaleContext on BuildContext {
   double hpx(double referencePx) => ZHomeScale.of(this).px(referencePx);
 }
 
+/// The family of [zHomeText]. An app ported to V3.1 sets it to `zV31FontFamily` before `runApp`.
+String zHomeFontFamily = 'packages/zangar_design/Manrope';
+
 /// Text style of the Home screen: Manrope (bundled with this package, variable weight) with Inter as the fallback for the glyphs Manrope lacks
 /// (Kazakh letters and the tenge sign). Used only by the Home components, so no other screen changes its typography.
 ///
@@ -116,7 +147,7 @@ extension ZHomeScaleContext on BuildContext {
 /// `packages/zangar_design/` to the fallback entries too, so the Inter fallback never matches and the tenge sign / Kazakh
 /// letters (absent from Manrope) render as missing-glyph boxes. Verified headless against all four combinations.
 TextStyle zHomeText({required double size, FontWeight weight = FontWeight.w400, Color? color, double? height, double? letterSpacing}) => TextStyle(
-      fontFamily: 'packages/zangar_design/Manrope',
+      fontFamily: zHomeFontFamily,
       fontFamilyFallback: const ['packages/zangar_design/Inter'],
       fontSize: size,
       fontWeight: weight,

@@ -7,6 +7,7 @@
   `ZV31PriceBar`. `zangarV31Theme` outlined buttons now use ink text and the control border.
 - V3.1 components: `ZV31State` (empty, error, offline, no access), `ZV31Skeleton`, `ZV31StageBar`, `ZV31Dialog`,
   `ZV31SheetHeader`, `showZV31Sheet`; icons inbox, alert, wifi-off, lock.
+- Under a V3.1 theme `ZHomeColors.of` returns the V3.1 colours; `zHomeFontFamily` sets the family of `zHomeText`.
 - `ZV31NavItem.key`, wrapped tab labels, `ZV31ListRow.destructive` / `.showChevron`, `ZV31ListGroup.dividers`.
 
 ## Tokens 1.2.0 (2026-12-31)
