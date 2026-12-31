@@ -1369,6 +1369,7 @@ paths:
     get:
       operationId: getPartnerProfile
       summary: The caller's company profile (role business; tenant resolved server-side)
+      description: STAFF and VIEWER members get tradeName, city, sector and status only; the other fields are null (ADR 015).
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PartnerProfile'}}}}
         '403': {description: not_a_partner}
@@ -9152,6 +9153,17 @@ components:
         quietStartMinute: {type: [integer, 'null'], minimum: 0, maximum: 1439}
         quietEndMinute: {type: [integer, 'null'], minimum: 0, maximum: 1439}
         maxPerWeek: {type: [integer, 'null'], minimum: 0, maximum: 7}
+        membership:
+          description: >-
+            Work in a direction another service owns, as that service reported it to the person's own app (not verified
+            here). Kept only while push consent is on; removed on withdrawal.
+          oneOf:
+            - {type: 'null'}
+            - type: object
+              required: [direction]
+              properties:
+                direction: {type: string, enum: [beauty]}
+                city: {type: [string, 'null'], pattern: '^[a-z][a-z0-9-]{1,40}$'}
     MarketingAudienceCount:
       type: object
       required: [audience, minCohort]

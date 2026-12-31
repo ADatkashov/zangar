@@ -6,17 +6,11 @@ Beauty stays off in PROD; no PROD operations without permission.
 
 ## Current work
 
-Merged: #1107 (`5230c91`) - open orders survive the list cap; role limits for STAFF and VIEWER.
+Merged: #1107 (`5230c91`) - open orders survive the list cap; role limits for STAFF and VIEWER. #1121 (`2271fab`) - app
+defects: ticking countdown, Beauty loader, partial reviews, dark history rows, grouped amounts.
 
-Branch `claude/kind-mayer-uor83j`, next PR - app defects from backlog item 7:
-
-- the order decision countdown ticks every second (queue and incoming order);
-- a Beauty answer the app cannot read ends in an error state instead of an endless skeleton;
-- unread reviews and failed refreshes are reported on both review screens;
-- completed rows of the order history use dark-theme surfaces;
-- estimate and finance amounts are grouped like other prices.
-
-Local evidence: Business `flutter analyze` clean, 372 passed, 209 skipped (capture tests). Nothing DEV or device verified.
+Branch `claude/kind-mayer-uor83j`, next PR: `GET /partner/profile` gives STAFF and VIEWER only the company name, city,
+sector and status (ADR 015). Nothing DEV or device verified.
 
 ## Audit backlog (2026-12-30, static reading; verify before fixing)
 
@@ -24,7 +18,10 @@ Defects, in order:
 
 1. Beauty cabinet has no realtime or polling, although Beauty serves `/partner/realtime/events` (with ZANGAR-BEAUTY).
 2. Home: estimate approval accepts a changed amount when the client sends no `revision` (needs the Client app owner).
-3. Home: VIEWER can read revenue through service stats and analytics; STAFF and VIEWER can read the company profile.
+3. Home: VIEWER can see order revenue in team, service and offer statistics. ADR 015 lists finance as payouts,
+   commission and requisites, and order prices are visible to every role, so this needs an owner decision.
+   `GET /business-onboarding` still returns the whole application to the person who filed it, even after their member
+   role is lowered or removed (with ZANGAR-SECURITY).
 4. Home: a restricted specialist can still be assigned; a deactivated specialist keeps the linked STAFF access.
 5. Beauty: no member roles and no member removal (with ZANGAR-BEAUTY and ZANGAR-SECURITY).
 6. Home: invite delivery is mock only and the `prod` profile refuses to start with it.
@@ -49,4 +46,4 @@ member invitation UI for managers/staff/viewers, workload planning; Beauty dispu
 
 ## Next
 
-Merge the app-defect PR after green `ci-gate` and review; then backlog items 3, 4 and 1.
+Merge the profile PR after green `ci-gate` and review; then items 4 (after #1113 and #1103 merge, same files) and 1.

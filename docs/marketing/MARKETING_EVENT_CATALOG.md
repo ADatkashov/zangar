@@ -50,6 +50,11 @@ backend order/payment data, never from client events.
 | specialist_activated | backend | source | catalogued, no emitter (no existing hook) |
 | marketing_opt_out | backend | channel | catalogued, not emitted |
 
+Beauty (the same Client app and endpoint, `service` = `beauty`): `search_performed`, `category_viewed`, `booking_started`
+(`service` = first chosen offer id) and `payment_method_selected` (`cash`, `transfer`, `partner_qr`) are **sent** for a
+signed-in customer. The Client app funnel excludes `service` = `beauty`, because the order funnel next to it has Home
+Services orders only. Beauty backend events (created, completed, paid) are not sent: no service-to-service feed exists.
+
 Naming is aligned with the existing push events (ADR 012): marketing events never reuse the transactional `order.*` push event names.
 Changing a property list requires a new `version`.
 Text properties must look like a code: letters, digits, `_ . : -`, up to 80 characters, not a run of 9+ digits. Anything else

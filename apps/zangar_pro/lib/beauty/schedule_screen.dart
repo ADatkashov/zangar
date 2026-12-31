@@ -16,7 +16,7 @@ class BeautyScheduleScreen extends StatelessWidget {
   final BeautyWorkspace beauty;
   final String partnerId;
 
-  Future<(ProSchedule, ProSalon)> _load() => (beauty.api.schedule(), beauty.api.salon(partnerId)).wait;
+  Future<(ProSchedule, ProSalon)> _load() => beautyBoth(beauty.api.schedule(), beauty.api.salon(partnerId));
 
   @override
   Widget build(BuildContext context) {

@@ -48,6 +48,7 @@ public class FunnelRepository {
         return jdbc.sql("""
                 SELECT name, count(*), count(DISTINCT subject_hash) FROM mkt_event
                 WHERE name IN (:names) AND occurred_at >= :f AND occurred_at < :t AND subject_hash IS NOT NULL
+                  AND service IS DISTINCT FROM 'beauty'
                   AND (CAST(:city AS text) IS NULL OR city = CAST(:city AS text))
                 GROUP BY name""").param("names", names).param("f", from).param("t", to).param("city", city)
                 .query((rs, n) -> new StepCount(rs.getString(1), rs.getLong(2), rs.getLong(3))).list();

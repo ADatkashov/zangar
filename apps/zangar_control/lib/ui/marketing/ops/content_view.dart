@@ -32,7 +32,7 @@ class _ContentViewState extends State<ContentView> {
   int _revision = 0;
 
   Future<void> _create() async {
-    if (await openContentEditor(context, widget.ops.content, widget.ops.center) && mounted) setState(() => _revision++);
+    if (await openContentEditor(context, widget.ops.content, widget.ops.center, widget.ops.options) && mounted) setState(() => _revision++);
   }
 
   Future<void> _open(String id, VoidCallback reload) async {
@@ -55,6 +55,7 @@ class _ContentViewState extends State<ContentView> {
       const SizedBox(height: ZSpace.sm),
       ContentFilters(
         center: widget.ops.center,
+        options: widget.ops.options,
         value: _filter,
         onChanged: (f) => setState(() {
           _filter = f;

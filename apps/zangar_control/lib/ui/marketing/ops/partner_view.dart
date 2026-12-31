@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../../../marketing/ops/options_api.dart';
 import '../../../marketing/ops/partner_leads_api.dart';
 import '../../admins/admin_parts.dart' show inlineButton;
 import '../../form_page.dart';
@@ -17,8 +18,9 @@ import 'partner_stage.dart';
 
 /// Partner leads list and funnel. The whole tab needs `PARTNER_LEADS`.
 class PartnerView extends StatefulWidget {
-  const PartnerView({super.key, required this.api});
+  const PartnerView({super.key, required this.api, required this.options});
   final PartnerLeadsApi api;
+  final OptionsApi options;
 
   @override
   State<PartnerView> createState() => _PartnerViewState();
@@ -39,7 +41,7 @@ class _PartnerViewState extends State<PartnerView> {
   });
 
   Future<void> _create() async {
-    if (await pushFormPage(context, PartnerLeadForm(api: widget.api)) == true && mounted) setState(() => _revision++);
+    if (await pushFormPage(context, PartnerLeadForm(api: widget.api, options: widget.options)) == true && mounted) setState(() => _revision++);
   }
 
   @override

@@ -60,6 +60,37 @@ class BusinessRolesApiTest extends IntegrationBase {
 
     @Test
     @org.springframework.transaction.annotation.Transactional
+    void legalAndContactDetailsFollowTheMemberRole() throws Exception {
+        JobFlow.Job job = new JobFlow(mvc).jobAtArrived(37);
+        UUID partner = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", job.business())
+                .query(UUID.class).single();
+        jdbc.sql("""
+                INSERT INTO business_application(id, subject, status, official_name, sector, trade_name, description,
+                                                 city, address, phone, whatsapp, partner_id)
+                VALUES (gen_random_uuid(), :s, 'ACTIVE', 'TOO Legal', 'repair', 'Legal Trade', 'About us',
+                        (SELECT slug FROM city WHERE active ORDER BY slug LIMIT 1), 'Abaya 1', '+77010000000', '+77010000001', :p)
+                """).param("s", "applicant-" + partner).param("p", partner).update();
+        member("role-manager-p", partner, "MANAGER");
+        member("role-staff-p", partner, "STAFF");
+        member("role-viewer-p", partner, "VIEWER");
+
+        String[] hidden = {"legalName", "description", "address", "phone", "whatsapp"};
+        for (String full : new String[] {job.business(), "role-manager-p"}) {
+            var response = mvc.perform(get("/api/v1/partner/profile").with(BookingApiTest.as(full, "business")))
+                    .andExpect(status().isOk());
+            for (String field : hidden) response.andExpect(jsonPath("$." + field).isNotEmpty());
+        }
+        for (String limited : new String[] {"role-staff-p", "role-viewer-p"}) {
+            var response = mvc.perform(get("/api/v1/partner/profile").with(BookingApiTest.as(limited, "business")))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.tradeName").isNotEmpty())
+                    .andExpect(jsonPath("$.city").isNotEmpty()).andExpect(jsonPath("$.sector").value("repair"))
+                    .andExpect(jsonPath("$.status").isNotEmpty());
+            for (String field : hidden) response.andExpect(jsonPath("$." + field).value(org.hamcrest.Matchers.nullValue()));
+        }
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
     void offersAndScheduleFollowTheMemberRole() throws Exception {
         JobFlow.Job job = new JobFlow(mvc).jobAtArrived(35);
         UUID partner = jdbc.sql("SELECT partner_id FROM partner_member WHERE subject = :s").param("s", job.business())

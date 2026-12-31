@@ -22,10 +22,12 @@ final class AudienceQueries {
 
     private static final String FED = """
             UNION ALL
-            SELECT m.subject, m.orders_completed, m.city,
+            SELECT m.subject,
+                   CASE WHEN m.orders_completed = 0 AND m.last_order_at IS NULL THEN NULL ELSE m.orders_completed END,
+                   m.city,
                    CASE WHEN m.last_order_at IS NULL THEN NULL
                         ELSE floor(extract(epoch FROM (now() - m.last_order_at)) / 86400)::int END,
-                   m.direction, m.status, NULL, 0
+                   m.direction, m.status, NULL, NULL::bigint
             FROM mkt_audience_member m WHERE m.audience =\s""";
 
     private static final String PRO = """

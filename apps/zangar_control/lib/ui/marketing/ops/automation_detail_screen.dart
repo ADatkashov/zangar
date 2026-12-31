@@ -4,17 +4,20 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../../admin/access.dart' show Perm;
 import '../../../admin/access_scope.dart';
 import '../../../marketing/ops/automation_api.dart';
+import '../../../marketing/ops/marketing_ops.dart';
 import '../../admins/admin_parts.dart' show inlineButton;
+import '../../form_page.dart';
 import '../../localization/loc.dart';
 import '../marketing_format.dart';
+import 'automation_form.dart';
 import 'ops_dialogs.dart';
 import 'ops_load.dart';
 import 'ops_widgets.dart';
 
 /// One scenario: versions, counts-only dry run, publish/enable/disable and run history.
 class AutomationDetailScreen extends StatefulWidget {
-  const AutomationDetailScreen({super.key, required this.api, required this.id, required this.name});
-  final AutomationApi api;
+  const AutomationDetailScreen({super.key, required this.ops, required this.id, required this.name});
+  final MarketingOps ops;
   final String id;
   final String name;
 
@@ -23,12 +26,21 @@ class AutomationDetailScreen extends StatefulWidget {
 }
 
 class _AutomationDetailScreenState extends State<AutomationDetailScreen> {
+  AutomationApi get _api => widget.ops.automations;
+
+  Future<void> _edit(AutomationDetail d, VoidCallback reload) async {
+    final draft = d.versions.where((v) => v.state == 'draft').firstOrNull ?? d.versions.lastOrNull;
+    if (draft == null) return;
+    final saved = await pushFormPage(context, AutomationForm(ops: widget.ops, source: (id: widget.id, name: d.automation.name, definition: draft.definition)));
+    if (saved == true && mounted) reload();
+  }
+
   DryRun? _dry;
 
   Future<void> _dryRun() async {
     setState(() => _dry = null);
     await runOps(context, () async {
-      final result = await widget.api.dryRun(widget.id);
+      final result = await _api.dryRun(widget.id);
       if (mounted) setState(() => _dry = result);
     });
   }
@@ -43,7 +55,7 @@ class _AutomationDetailScreenState extends State<AutomationDetailScreen> {
   @override
   Widget build(BuildContext context) => OpsPage(
     title: widget.name,
-    body: OpsLoad<AutomationDetail>(prefix: 'auto-detail', load: () => widget.api.detail(widget.id), builder: _body),
+    body: OpsLoad<AutomationDetail>(prefix: 'auto-detail', load: () => _api.detail(widget.id), builder: _body),
   );
 
   Widget _body(BuildContext context, AutomationDetail d, VoidCallback reload) {
@@ -60,10 +72,11 @@ class _AutomationDetailScreenState extends State<AutomationDetailScreen> {
       ),
       const SizedBox(height: ZSpace.sm),
       Wrap(spacing: ZSpace.xs, runSpacing: ZSpace.xs, children: [
+        if (write) button('auto-edit', Icons.edit_outlined, l['mk.auto.edit'], () => _edit(d, reload)),
         if (write) button('auto-dry', Icons.visibility_outlined, l['mo.auto.dryRun'], _dryRun),
-        if (approve && a.draftVersion != null) button('auto-publish', Icons.publish_outlined, l['mo.auto.publish'], () => _act('publish', widget.api.publish, reload)),
-        if (approve && !a.enabled && a.publishedVersion != null) button('auto-enable', Icons.play_arrow, l['mo.auto.enable'], () => _act('enable', widget.api.enable, reload)),
-        if (write && a.enabled) button('auto-disable', Icons.pause, l['mo.auto.disable'], () => _act('disable', widget.api.disable, reload)),
+        if (approve && a.draftVersion != null) button('auto-publish', Icons.publish_outlined, l['mo.auto.publish'], () => _act('publish', _api.publish, reload)),
+        if (approve && !a.enabled && a.publishedVersion != null) button('auto-enable', Icons.play_arrow, l['mo.auto.enable'], () => _act('enable', _api.enable, reload)),
+        if (write && a.enabled) button('auto-disable', Icons.pause, l['mo.auto.disable'], () => _act('disable', _api.disable, reload)),
       ]),
       if (_dry != null) _dryCard(context, _dry!),
       for (final v in d.versions.reversed) ...[

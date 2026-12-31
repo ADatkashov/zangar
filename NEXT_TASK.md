@@ -300,10 +300,10 @@ Owner decisions needed: promo discount settlement, partner-lead retention period
 
 ## ZANGAR-CLIENT: audit fixes (2026-12-31, branch `claude/elegant-ptolemy-rzicjw`)
 
-Batch 1 merged (#1108). Batch 2: own Beauty review and live updates of an open Beauty visit (564 passed, 46 skipped;
-not run on a device or DEV). Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`. Account
-deletion still ignores Beauty and must be fixed before execution is switched on. Next action: merge batch 2, then
-review disputes, support, chat, payments and profile.
+Merged: batch 1 (#1108) and batch 2 (#1134: own Beauty review, live updates of an open Beauty visit). Batch 3 (support,
+saved address, dispute and payment history defects; 577 passed, 46 skipped; not run on a device or DEV) is in its own
+PR. Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`. Account deletion still ignores
+Beauty and must be fixed before execution is switched on. Next action: merge batch 3, then the open client items.
 
 ## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 
@@ -1177,6 +1177,22 @@ still confirmed, and offline, Beauty push, reschedule and localisation defects. 
 ## Customer business models (2026-12-31, documentation)
 
 Owner approved the customer value propositions for [Beauty](docs/strategy/BUSINESS_MODEL_BEAUTY.md) and [Home Services](docs/strategy/BUSINESS_MODEL_HOME-SERVICES.md). Document commits `685b01e8` and `8aae098f`. These are product acceptance targets, not implementation claims. No code, migrations, deployments or paid resources changed; no runtime tests run. Next: ZANGAR-ORCHESTRATOR and existing domain/app/QA agents use these documents to reconcile their current tasks and acceptance criteria, without duplicating work or changing the joint launch gate. Merge only after the required CI and review.
+
+## Marketing waves 5 and 6 (2026-12-31)
+
+Owner of this section: agent `ZANGAR-GROWTH` (Marketing, Growth & AI Automation); state: `docs/marketing/AGENT_STATE.md`.
+
+Wave 5 is merged (PR #1094, `9928446b`): business-funded promo codes in Home Services (V106) and Beauty (V25, ADR-025),
+separate Pro/Business marketing audiences (V111), 90-day lead retention (V116), provider adapters (V117-V118), deep link
+server part (V119), store text validation, Client marketing events, loyalty deferred (ADR-026).
+
+Wave 6 (next PR): Control screens for integrations, deep links, store export, AI settings, segments, campaigns and
+automation; deep link landing page, association files and Client/Business handling; Beauty members in the Pro/Business
+audiences. No migration. Status per area: `docs/marketing/MARKETING_IMPLEMENTATION_MATRIX.md`. Nothing is DEV verified.
+
+Next: DEV deploy and verification (coordinate with the Beauty and database sessions, restore point first; no Beauty PROD);
+alerts; design comparison for the new screens; Beauty promo administration in Control; referral invitations.
+External: provider accounts, deep link domain and signing data, legal review.
 
 ## ZANGAR-FLUTTER-DS: V3.1 foundations, porting allowed (2026-12-31)
 

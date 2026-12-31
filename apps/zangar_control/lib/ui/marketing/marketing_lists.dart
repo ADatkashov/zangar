@@ -58,13 +58,19 @@ class KpiStripOf extends StatelessWidget {
 
 /// Campaigns (slot 082) from `/campaigns/page`: budget, spend, views and orders as the server counts them.
 class MarketingCampaignsView extends StatelessWidget {
-  const MarketingCampaignsView({super.key, required this.api, this.onSpendGate});
+  const MarketingCampaignsView({
+    super.key,
+    required this.api,
+    this.onOpen,
+    this.revision = 0,
+  });
   final MarketingCenterApi api;
 
-  /// Opens the spend gate of a paid campaign; null hides the action.
-  final ValueChanged<MktCampaignRow>? onSpendGate;
+  /// Opens one campaign (state, approval, spend gate); null leaves the list read only.
+  final ValueChanged<MktCampaignRow>? onOpen;
 
-  bool _gated(MktCampaignRow r) => onSpendGate != null && paidChannels.contains(r.channel);
+  /// Changes when a campaign was created or changed, to read the list again.
+  final int revision;
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +78,8 @@ class MarketingCampaignsView extends StatelessWidget {
     return MarketingPagedList<MktCampaignRow>(
       keyPrefix: 'mk',
       statusPrefix: 'mcSt',
-      note: l['mcCampNote'],
+      refreshKey: revision,
+      note: onOpen == null ? l['mcCampNote'] : l['mk.camp.listNote'],
       fetch: (status, q, offset, limit) async {
         final r = await api.campaigns(status: status, q: q, offset: offset, limit: limit);
         return (
@@ -84,13 +91,24 @@ class MarketingCampaignsView extends StatelessWidget {
           ]),
         );
       },
-      rowBuilder: (context, r) => marketingRowCard(context, 'mk-row-${r.id}', r.name, '${codeLabel(l, 'mcCh', r.channel)} · ${r.objective}', r.status, codeLabel(l, 'mcSt', r.status), [
-        if (r.startsAt != null) '${shortDate(r.startsAt!)}${r.endsAt == null ? '' : ' – ${shortDate(r.endsAt!)}'}',
-        '${l['mcCampBudget']}: ${tenge(r.budgetTotalTenge)} · ${l['mcCampSpent']}: ${tenge(r.spentTenge)}',
-        '${l['mcCampViews']}: ${spaced(r.views)} · ${l['mcCampOrders']}: ${spaced(r.orders)}',
-        '${l['mcCampApproval']}: ${r.approvalStatus}',
-        if (_gated(r)) l['mo.gate.open'],
-      ], onTap: _gated(r) ? () => onSpendGate!(r) : null),
+      rowBuilder: (context, r) => marketingRowCard(
+        context,
+        'mk-row-${r.id}',
+        r.name,
+        '${codeLabel(l, 'mcCh', r.channel)} · ${r.objective}',
+        r.status,
+        codeLabel(l, 'mcSt', r.status),
+        [
+          if (r.startsAt != null)
+            '${shortDate(r.startsAt!)}${r.endsAt == null ? '' : ' – ${shortDate(r.endsAt!)}'}',
+          '${l['mcCampBudget']}: ${tenge(r.budgetTotalTenge)} · ${l['mcCampSpent']}: ${tenge(r.spentTenge)}',
+          '${l['mcCampViews']}: ${spaced(r.views)} · ${l['mcCampOrders']}: ${spaced(r.orders)}',
+          '${l['mcCampApproval']}: ${r.approvalStatus}',
+          if (onOpen != null && paidChannels.contains(r.channel))
+            l['mo.gate.open'],
+        ],
+        onTap: onOpen == null ? null : () => onOpen!(r),
+      ),
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../auth/auth_guard.dart';
 import '../service_details/share.dart';
+import '../marketing/growth_api.dart';
 import '../ui/strings.dart';
 import 'beauty_store.dart';
 import 'beauty_text.dart';
@@ -133,6 +134,8 @@ class _SalonScreenState extends State<SalonScreen> {
   }
 
   Future<void> _book() async {
+    reportMarketingEvent(signedInGrowthOf(context), 'booking_started',
+        dedupeKey: marketingEventKey('bs'), props: {'service': _draft.ids.first}, service: beautyDirection);
     final result = await Navigator.of(context).push<String>(MaterialPageRoute<String>(
       builder: (_) => ConfirmScreen(store: widget.store, salon: _detail!.salon, draft: _draft),
     ));

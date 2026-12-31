@@ -3,6 +3,11 @@ import 'growth_api.dart';
 /// `search_performed` once per search the customer actually settled on, not once per typed letter: the latest answered
 /// query is kept in memory and reported when the customer acts on it or leaves. The query itself is never sent.
 class SearchReporter {
+  SearchReporter({this.service = homeServicesDirection});
+
+  /// The direction whose catalog is searched.
+  final String service;
+
   ({String query, int count, String? category})? _pending;
   String? _sent;
 
@@ -23,6 +28,6 @@ class SearchReporter {
     final seen = '${p.category}\n${p.query}';
     if (seen == _sent) return;
     _sent = seen;
-    reportMarketingEvent(api, 'search_performed', dedupeKey: marketingEventKey('search'), props: {'results_count': p.count, 'category': ?p.category});
+    reportMarketingEvent(api, 'search_performed', dedupeKey: marketingEventKey('search'), service: service, props: {'results_count': p.count, 'category': ?p.category});
   }
 }

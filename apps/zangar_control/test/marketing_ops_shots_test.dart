@@ -30,7 +30,7 @@ void main() {
     await shot('budget-phone', ['mkt-tab-5'], size: phone);
     await shot('stop-dialog', ['stop-engage']);
     await shot('limit-form', ['mkt-tab-5', 'budget-set']);
-    await shot('gate', ['mkt-tab-3', 'mk-row-c2']);
+    await shot('gate', ['mkt-tab-3', 'mk-row-c2', 'campaign-gate']);
     await shot('calendar', ['mkt-tab-6']);
     await shot('calendar-phone-kk', ['mkt-tab-6'], size: phone, locale: 'kk');
     await shot('automation', ['mkt-tab-7']);

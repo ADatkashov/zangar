@@ -32,6 +32,21 @@ class BeautySettingsScreen extends StatelessWidget {
         body: BeautyList(
           children: [
             if (PushSettingsScreen.available()) ...[BeautyPushCard(beauty: beauty), const SizedBox(height: 8)],
+            if (AccountMarketingScreen.available()) ...[
+              V2Item(
+                key: const Key('beauty-marketing'),
+                icon: Icons.campaign_outlined,
+                title: marketingConsentTitle(s.lang),
+                subtitle: marketingConsentSubtitle(s.lang),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => AccountMarketingScreen.of(
+                    PushService.active!,
+                    languageCode: s.lang,
+                    membership: () async => MarketingMembership('beauty', (await beauty.api.me()).city),
+                  ),
+                )),
+              ),
+            ],
             V2Item(
               key: const Key('beauty-language'),
               icon: Icons.language_rounded,
