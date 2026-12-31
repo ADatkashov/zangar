@@ -126,6 +126,7 @@ class DeviceCaptureTest(unittest.TestCase):
             ("zangar_business", "employeeActivityTitle", "BUSINESS_ACTIVITY_CALENDAR"),
             ("zangar_business", "companyEdit", "BUSINESS_COMPANY_EDIT"),
             ("zangar_pro", "tabCalendar", "PRO_SCHEDULE_TAB"),
+            ("zangar_pro", "tabHome", "PRO_HOME_TAB"),
         ):
             with self.subTest(key=key):
                 self.assertEqual(shipped(app, key), capture_script[constant])
@@ -347,7 +348,7 @@ class FailureDiagnosticsTest(unittest.TestCase):
 
 
 class ProSubScreenCaptureTest(unittest.TestCase):
-    TABS = '<node text="Главная"/>'
+    TABS = '<node text="Сегодня"/>'
 
     def run_capture(self, name, screens):
         """Drive an optional capture over a fake device: each tap/Back moves to the next fake tree."""
