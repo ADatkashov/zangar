@@ -98,4 +98,6 @@ Home и Beauty `gradlew test`, `sms-otp` tests, `zangar_identity`, `zangar_realt
 - #1131 (смержен 2026-12-31, `03cfd5f`): аватар, фото работ и изображения каталога копируются вне транзакции.
 - #1137 (смержен 2026-12-31, `81fd70f`): то же для Beauty; `gradlew test` Beauty — 215, 0 падений.
 - #1143 (смержен 2026-12-31, `51518b4`): метрики хостов, алерты по диску и памяти, постоянные тома Loki и Tempo.
-- Следующий PR: получатель Telegram в Alertmanager (v0.32.0, ради `chat_id_file`).
+- #1152 (смержен 2026-12-31, `d54a5c0`): получатель Telegram в Alertmanager (v0.32.0, ради `chat_id_file`); доставку на
+  хост делает ZANGAR-CLOUD (#1154).
+- Следующий PR: доступность и error budget на экране мониторинга Control.
