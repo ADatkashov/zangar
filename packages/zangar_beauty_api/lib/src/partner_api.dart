@@ -138,6 +138,10 @@ class BeautyApi {
   Future<Payment> rejectPayment(String appointmentId, String reason) async => Payment.fromJson(
       await _t.object('POST', '/partner/appointments/$appointmentId/payment/reject', body: {'reason': reason}));
 
+  /// Names the final amount of a "from" price; it is due only once the client accepts it.
+  Future<Payment> proposeFinalPrice(String appointmentId, int amountTenge) async => Payment.fromJson(await _t.object(
+      'POST', '/partner/appointments/$appointmentId/final-price', body: {'amountTenge': amountTenge}));
+
   Future<SalonReview> appointmentReview(String id) async =>
       SalonReview.fromJson(await _t.object('GET', '/partner/appointments/$id/review'));
 
@@ -152,6 +156,15 @@ class BeautyApi {
 
   Future<void> saveService(String? id, Map<String, Object?> body) =>
       _t.call(id == null ? 'POST' : 'PUT', id == null ? '/partner/services' : '/partner/services/$id', body: body);
+
+  /// Who performs the service; an empty list means every specialist of the salon.
+  Future<List<String>> serviceSpecialists(String serviceId) async =>
+      _ids(await _t.object('GET', '/partner/services/$serviceId/specialists'));
+
+  Future<List<String>> saveServiceSpecialists(String serviceId, List<String> specialistIds) async => _ids(
+      await _t.object('PUT', '/partner/services/$serviceId/specialists', body: {'specialistIds': specialistIds}));
+
+  static List<String> _ids(Map<String, dynamic> j) => [...(j['specialistIds'] as List).cast<String>()];
 
   // Team.
   Future<List<Specialist>> specialists() => _t.list('/partner/specialists', Specialist.fromJson);

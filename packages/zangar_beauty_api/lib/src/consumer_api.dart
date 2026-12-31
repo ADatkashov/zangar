@@ -383,6 +383,13 @@ class ClientBeautyApi {
   Future<Payment> claimPayment(String id) async =>
       Payment.fromJson(await transport.object('POST', '/consumer/appointments/$id/payment/claim'));
 
+  /// Accepts or declines the salon's final amount. [amountTenge] is the amount the client saw: a changed one is
+  /// refused with `price_changed`.
+  Future<Payment> answerFinalPrice(String id, int amountTenge, {required bool accept}) async =>
+      Payment.fromJson(await transport.object(
+          'POST', '/consumer/appointments/$id/final-price/${accept ? 'accept' : 'decline'}',
+          body: {'amountTenge': amountTenge}));
+
   Future<List<SalonCard>> favorites() => transport.list('/consumer/favorites/salons', SalonCard.fromJson);
 
   Future<void> setFavorite(String salonId, bool favorite) =>
