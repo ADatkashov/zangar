@@ -13,6 +13,10 @@ Nothing here is PRODUCTION_READY.
 | Security documentation | IMPLEMENTED | Threat model, authorization matrix, identity, data privacy, incident response, test matrix; runbooks not exercised |
 | Security policies (versioned, approval, rollback) | NOT_STARTED | Only risk rules are versioned |
 | Control «Roles and permissions» and «Deletion requests» (read only) | LOCALLY_VERIFIED | Fake API and local tests; not deployed |
-| Trust and verification, moderation, other privacy requests | NOT_STARTED | Existing pieces to extend: onboarding review, review moderation, disputes, account deletion |
+| Account restrictions and appeals (V121) | CI_VERIFIED on PR #1103, not merged | No Pro/Client screens |
+| Trust and verification center, manual provider (V122) | CI_VERIFIED on PR #1103, not merged | No Pro/Business screens; documents of current role holders are not erased |
+| Own-data export and policy acceptance records (V123) | CI_VERIFIED on PR #1103, not merged | API only; no legal text; no legal compliance claimed |
+| Anti-fraud booking limit, ENFORCE off by default (V124) | CI_VERIFIED on PR #1103, not merged | Client app has no text for the refusal |
+| Moderation center | NOT_STARTED | Existing review and dispute moderation only |
 | Security Operations Center in Control | LOCALLY_VERIFIED | "Security & Trust" section (summary, events, incidents, fraud cases, risk rules); widget tests with a fake API and headless captures; not tried against a running backend, not deployed |
 | Control history of settings, catalogue and moderation changes | LOCALLY_VERIFIED | `GET /api/v1/control/configuration-log` (AUDIT_READ) and the audit tab; fake API only |

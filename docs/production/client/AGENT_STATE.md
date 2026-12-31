@@ -13,8 +13,7 @@ Start every report with the identifier. Subagents use it as a prefix.
 - Own branch, one pull request per group of related changes, merge only after required CI and review.
 
 ## Current task
-Batch 2 of the audit fixes: own Beauty review, live updates of an open Beauty visit; then the areas the audit did
-not cover.
+Batch 3: defects of disputes, support, payments and saved addresses.
 
 ## Audit 2026-12-30 (main `169f703`, read from code, not run on a device)
 Baseline: `flutter analyze --fatal-infos` clean; 550 tests passed, 46 skipped.
@@ -42,6 +41,11 @@ Screen and status matrix: `SCREEN_STATUS_MATRIX.md` (46 screens of the V1 refere
 | Masters tab in favourites; unread chat and payment state on order cards | data exists |
 | Home and Services clamp text to 120 % | accessibility; needs a layout pass |
 | "Add to calendar" is offered on iOS 15-16, where the plugin refuses | |
+| A failed profile load is not retried and the edit form stays empty | read from code |
+| A typed reply or attached photos in a dispute or appeal thread are lost on Back | read from code |
+| Editing an address, the map keeps showing the old place after the point is dropped | the saved address is correct |
+| Avatar upload shows no progress; an unsupported file type is reported as too big | read from code |
+| Only the newest 50 notifications are reachable | the server offers `beforeId` |
 
 A screen for a new area needs an owner reference or an accepted V3.1 block.
 
@@ -51,6 +55,8 @@ A screen for a new area needs an owner reference or an accepted V3.1 block.
 | Account deletion checks Home Services only: Beauty staff, visits and favourites are ignored. Execution is off; must be fixed before it is switched on | ZANGAR-BEAUTY, ZANGAR-SECURITY |
 | Beauty push accepts Android only | ZANGAR-BEAUTY |
 | Notification feed returns Russian service titles to KK and EN users | Home Services backend |
+| Unattached dispute and support photos are never freed (no delete endpoint), so 5 slots per thread can run out | Home Services backend |
+| A surname cannot be cleared: the server keeps the old one when the field is absent | Home Services backend |
 | Link host, Apple team, APNs, legal texts, store privacy data types | owner |
 
 ### Added with batch 2
@@ -61,15 +67,25 @@ A screen for a new area needs an owner reference or an accepted V3.1 block.
 - A reviewed Beauty visit shows the client's own review and whether it is published.
 - An open Beauty visit asks `/consumer/realtime/events` every 20 s and reads itself again when something changed.
 
+### Fixed in batch 3
+- Contacting support from an order with an empty message created an appeal and reported it as too short.
+- A repeat of an appeal whose answer was lost created a duplicate.
+- A street typed by hand kept the map point of the previous street.
+- An address refused by the 10-address limit closed the form as if saved.
+- A dispute refused because one is already open closed the form as if sent.
+- Draft photos of a new appeal were discarded on Back without a warning.
+- Payment history showed the raw server date.
+
 ## Tests
 Batch 1 with the problem photos (merged): 561 passed, 46 skipped, CI green on `4b7b589`.
 Batch 2: analyze clean, 564 passed, 46 skipped.
+Batch 3: analyze clean, 577 passed, 46 skipped.
 Not checked: devices, emulator and iOS build locally (CI builds both), DEV backend.
 
 ## Pull requests
-#1108 merged 2026-12-31 (`1d42584`). Batch 2: the next PR from the same branch.
+#1108 merged 2026-12-31 (`1d42584`). Batch 2: #1134 merged 2026-12-31 (`53c5155`). Batch 3: the next PR from the same branch.
 
 ## Next
-1. Merge batch 2 after CI and review.
-2. Review disputes and support, chat, payments and profile screens.
+1. Merge batch 3 after CI and review.
+2. The open client items above.
 3. DEV verification with the existing login capture workflow.

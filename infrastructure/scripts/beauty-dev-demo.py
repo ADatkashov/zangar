@@ -27,6 +27,9 @@ SERVICES = (
      "priceType": "from", "priceFromTenge": 12000, "durationMinutes": 120, "bufferMinutes": 15, "active": True},
 )
 SPECIALISTS = ("[DEV demo] Алия", "[DEV demo] Мадина")
+# UI E2E: the Business and Pro fixture accounts of the device fixtures get a salon and a specialist of their own.
+QA_SALON = "[DEV demo] Beauty QA Salon"
+QA_SPECIALIST = "[DEV demo] Ерлан"
 
 
 def expect(condition, message):
@@ -34,7 +37,7 @@ def expect(condition, message):
         raise SystemExit("DEMO_FAILED " + message)
 
 
-def call(method, path, token=None, body=None, key=None):
+def request_once(method, path, token=None, body=None, key=None):
     headers = {"Accept": "application/json"}
     if token: headers["Authorization"] = "Bearer " + token
     if key: headers["Idempotency-Key"] = key
@@ -48,6 +51,16 @@ def call(method, path, token=None, body=None, key=None):
     except urllib.error.HTTPError as error:
         status, raw = error.code, error.read()
     return status, (json.loads(raw) if raw[:1] in (b"{", b"[") else None)
+
+
+def call(method, path, token=None, body=None, key=None):
+    """While the free DEV flag service wakes, Beauty refuses before running anything, so the same request is safe to repeat."""
+    for attempt in range(24):
+        status, answer = request_once(method, path, token, body, key)
+        code = answer.get("code") if isinstance(answer, dict) else None
+        if code not in ("feature_disabled", "direction_unavailable") or attempt == 23:
+            return status, answer
+        time.sleep(5)
 
 
 def ok(method, path, token=None, body=None, key=None, statuses=(200,)):
@@ -101,20 +114,20 @@ def owner_token():
         kc.sms_code = previous
 
 
-def ensure_salon(owner):
+def ensure_salon(owner, name=SALON):
     status, me = call("GET", "/api/v1/partner/me", owner)
     if status == 200:
         return me["id"]
     control = dev_curated.control_token(kc)
     subject = kc.verify(owner)["sub"]
     return ok("POST", "/api/v1/control/partners", control, {
-        "name": SALON, "city": "almaty", "addressText": "DEV demo, Алматы", "latitude": 43.238, "longitude": 76.889,
+        "name": name, "city": "almaty", "addressText": "DEV demo, Алматы", "latitude": 43.238, "longitude": 76.889,
         "timezone": "Asia/Almaty", "memberSubject": subject}, statuses=(201,))["id"]
 
 
 def ensure_catalog(owner):
     ok("PUT", "/api/v1/partner/schedule", owner,
-       {"days": [{"weekday": day, "startTime": "09:00", "endTime": "21:00"} for day in range(1, 8)]})
+       {"days": [{"weekday": day, "startTime": "09:00", "endTime": "21:00"} for day in range(1, 8)]}, statuses=(204,))
     have = {s["name"] for s in ok("GET", "/api/v1/partner/specialists", owner)}
     for name in SPECIALISTS:
         if name not in have:
@@ -128,6 +141,41 @@ def ensure_catalog(owner):
     return ids
 
 
+def fixture_tokens():
+    """Tokens of the existing Business and Pro DEV fixtures, with the DEV test code the device fixtures use."""
+    import dev_device_fixtures as fixtures
+
+    expect(fixtures.render_var("ZANGAR_ENV") == "dev", "DEV Identity only")
+    code = fixtures.render_var("ZANGAR_OTP_TEST_CODE")
+    previous = kc.sms_code
+    kc.sms_code = lambda phone: code
+    try:
+        return [kc.tokens(client, {"username": name, "phone": phone})["access_token"] for client, name, phone in (
+            ("zangar-business", "zangar-demo-business", fixtures.BUSINESS_PHONE),
+            ("zangar-pro", "zangar-demo-pro", fixtures.PRO_PHONE))]
+    finally:
+        kc.sms_code = previous
+
+
+def ensure_qa_fixtures():
+    business, pro = fixture_tokens()
+    salon = ensure_salon(business, QA_SALON)
+    ensure_catalog(business)
+
+    def specialists():
+        return [s for s in ok("GET", "/api/v1/partner/specialists", business) if s["name"] == QA_SPECIALIST]
+
+    found = specialists()
+    specialist = found[0] if found else ok("POST", "/api/v1/partner/specialists", business,
+                                           {"name": QA_SPECIALIST}, statuses=(201,))
+    if not specialist["linked"]:
+        invite = ok("POST", f"/api/v1/partner/specialists/{specialist['id']}/invite", business, statuses=(201,))
+        ok("POST", "/api/v1/pro/invite/accept", pro, {"code": invite["code"]})
+    linked = specialists()
+    expect(linked and linked[0]["linked"], "the Pro fixture is not linked")
+    return {"salon": salon, "specialist": specialist["id"]}
+
+
 def free_slot(salon, service):
     today = datetime.datetime.now(ZONE).date()
     for ahead in range(1, 8):
@@ -139,8 +187,23 @@ def free_slot(salon, service):
     expect(False, "no free slot in the next week")
 
 
+def client_signin():
+    """A new client with the scopes the Client app asks for: without them a booking carries no name or phone."""
+    plain = kc.auth_url
+
+    def scoped(client, challenge, redirect=None, **options):
+        options["extra"] = {"scope": "openid zangar-profile zangar-phone"}
+        return plain(client, challenge, redirect, **options)
+
+    kc.auth_url = scoped
+    try:
+        return ds.signin("zangar-client")
+    finally:
+        kc.auth_url = plain
+
+
 def check_booking(salon, service, owner):
-    phone, tokens = ds.signin("zangar-client")
+    phone, tokens = client_signin()
     client = tokens["access_token"]
     try:
         key = str(uuid.uuid4())
@@ -152,8 +215,9 @@ def check_booking(salon, service, owner):
         expect(phone not in json.dumps(seen), "the salon must not receive the client's full phone")
         confirmed = ok("POST", f"/api/v1/partner/appointments/{booked['id']}/confirm", owner)
         cancelled = ok("POST", f"/api/v1/consumer/appointments/{booked['id']}/cancel", client, {"reason": "DEV check"})
+        expect(seen.get("clientPhoneMasked"), "the salon did not receive the client's masked phone")
         return {"booking": booked["id"], "statuses": [booked["status"], confirmed["status"], cancelled["status"]],
-                "phoneMasked": bool(seen.get("clientPhoneMasked"))}
+                "phoneMasked": True}
     finally:
         status, users = kc.adm("GET", "/users?" + urllib.parse.urlencode({"q": f"phone_number:{phone}"}))
         if status == 200:
@@ -171,6 +235,7 @@ def main():
     public = ok("GET", "/api/v1/public/salons?city=almaty")
     expect(salon in json.dumps(public), "the demo salon is not in the public catalogue")
     print("DEMO_RESULT", json.dumps({"salon": salon, "services": services, **check_booking(salon, services[0], owner)}))
+    print("DEMO_QA_FIXTURES", json.dumps(ensure_qa_fixtures()))
 
 
 if __name__ == "__main__":

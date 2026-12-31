@@ -17,6 +17,7 @@ import 'reviews_screen.dart';
 import 'schedule_screen.dart';
 import 'strings.dart';
 import 'v2.dart';
+import 'kit.dart';
 import 'workspaces.dart';
 
 /// The Beauty workspace of ZANGAR Pro (Design V2): Главная / Записи / Календарь / Доход / Профиль, with the header,
@@ -123,7 +124,7 @@ class _BeautyProShellState extends State<BeautyProShell> with WidgetsBindingObse
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _select(0);
       },
-      child: Builder(builder: _scaffold),
+      child: BeautySignOutScope(onSignOut: widget.onSignOut, child: Builder(builder: _scaffold)),
     ),
   );
 

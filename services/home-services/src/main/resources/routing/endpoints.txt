@@ -2,6 +2,9 @@
 GET /api/v1/me/account-deletion primary
 POST /api/v1/me/account-deletion primary
 DELETE /api/v1/me/account-deletion primary
+GET /api/v1/me/legal primary
+POST /api/v1/me/legal/acceptances primary
+POST /api/v1/me/data-export primary
 GET /api/v1/me/security/sessions primary
 DELETE /api/v1/me/security/sessions/{sessionId} primary
 DELETE /api/v1/me/security/sessions primary
@@ -128,6 +131,10 @@ GET /api/v1/control/clients/{subject}/addresses primary
 GET /api/v1/control/clients/{subject}/feedback union
 POST /api/v1/control/clients/{subject}/block primary
 POST /api/v1/control/clients/{subject}/unblock primary
+GET /api/v1/control/restrictions fan:page=offset,limit;items=items;sort=createdAt-,id
+POST /api/v1/control/restrictions/{id}/appeal-decision id:restriction:id
+GET /api/v1/me/restrictions fan:sort=createdAt-,id;limit=20
+POST /api/v1/me/restrictions/{id}/appeal id:restriction:id
 GET /api/v1/partner/disputes company
 GET /api/v1/partner/booking-requests/{id}/disputes company
 GET /api/v1/partner/booking-requests/{id}/disputes/{disputeId}/messages company
@@ -605,7 +612,32 @@ POST /api/v1/control/marketing/deep-links primary
 POST /api/v1/control/marketing/deep-links/{code}/deactivate primary
 GET /api/v1/links/{code} primary
 POST /api/v1/links/{code}/events primary
+GET /l/{code} primary
+GET /.well-known/assetlinks.json primary
+GET /.well-known/apple-app-site-association primary
 POST /api/v1/control/marketing/providers/{key}/campaigns primary
 GET /api/v1/control/marketing/providers/{key}/cost primary
 POST /api/v1/control/marketing/providers/{key}/dry-run primary
 DELETE /api/v1/partner/members/{id} primary
+# Verification: platform records on the primary. A specialist's own requests need the specialist row, so they are not
+# offered while several shards exist.
+GET /api/v1/control/verifications primary
+GET /api/v1/control/verifications/{id} primary
+GET /api/v1/control/verifications/{id}/documents/{documentId}/view primary
+POST /api/v1/control/verifications/{id}/decision primary
+GET /api/v1/partner/verifications primary
+POST /api/v1/partner/verifications primary
+GET /api/v1/partner/verifications/{id} primary
+POST /api/v1/partner/verifications/{id}/documents primary
+POST /api/v1/partner/verifications/{id}/documents/{documentId}/confirm primary
+DELETE /api/v1/partner/verifications/{id}/documents/{documentId} primary
+POST /api/v1/partner/verifications/{id}/submit primary
+POST /api/v1/partner/verifications/{id}/appeal primary
+GET /api/v1/pro/verifications refuse
+POST /api/v1/pro/verifications refuse
+GET /api/v1/pro/verifications/{id} refuse
+POST /api/v1/pro/verifications/{id}/documents refuse
+POST /api/v1/pro/verifications/{id}/documents/{documentId}/confirm refuse
+DELETE /api/v1/pro/verifications/{id}/documents/{documentId} refuse
+POST /api/v1/pro/verifications/{id}/submit refuse
+POST /api/v1/pro/verifications/{id}/appeal refuse

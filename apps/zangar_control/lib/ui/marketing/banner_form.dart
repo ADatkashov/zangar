@@ -3,14 +3,21 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../../config.dart';
 import '../../home/home_models.dart' show homePeriodValid;
 import '../../marketing/banners_api.dart';
+import '../../marketing/ops/options_api.dart';
 import '../home/publication_window.dart';
+import '../localization/loc.dart';
+import 'ops/option_field.dart';
 import '../strings.dart';
 
 /// Create/edit form of one Home banner (slot 084), hosted by a full-page route.
 class BannerForm extends StatefulWidget {
-  const BannerForm({super.key, required this.api, this.banner, this.pickImage});
+  const BannerForm({super.key, required this.api, this.banner, this.pickImage, this.options});
+
+  /// Catalog choices for cities and the action target; without them both are typed as before.
+  final OptionsApi? options;
   final Future<XFile?> Function()? pickImage;
   final BannersApi api;
   final ControlBanner? banner;
@@ -173,6 +180,35 @@ class BannerFormState extends State<BannerForm> {
         ],
       );
 
+  List<String> get _cityList => [for (final v in _cities.text.split(',')) if (v.trim().isNotEmpty) v.trim()];
+
+  Widget _cityPicker(Strings s, OptionsApi options) => Padding(
+        padding: const EdgeInsets.only(bottom: ZSpace.sm),
+        child: OptionField(
+          fieldKey: 'mkt-f-cities',
+          label: s['mktCitiesF'],
+          load: () => options.cities(Loc.of(context).lang),
+          selected: _cityList,
+          onChanged: (v) => setState(() => _cities.text = v.join(',')),
+        ),
+      );
+
+  Widget _targetPicker(Strings s, OptionsApi options) => Padding(
+        padding: const EdgeInsets.only(bottom: ZSpace.sm),
+        child: OptionField(
+          key: ValueKey('mkt-target-$_actionType-${_target.text}'),
+          fieldKey: 'mkt-f-target',
+          label: s['mktActionTarget'],
+          multi: false,
+          required: true,
+          load: _actionType == 'category'
+              ? () => options.categories(Loc.of(context).lang)
+              : () => options.services(_cityList.firstOrNull ?? AppConfig.defaultCity),
+          selected: _target.text.isEmpty ? const [] : [_target.text],
+          onChanged: (v) => setState(() => _target.text = v.firstOrNull ?? ''),
+        ),
+      );
+
   Widget _field(String key, TextEditingController c, String label) {
     final s = Strings.of(context);
     final error = c == _sort && _order == null ? s['wholeNumber']
@@ -235,14 +271,19 @@ class BannerFormState extends State<BannerForm> {
                       _ => 'mktActionCatalog',
                     }]),
                     selected: _actionType == type,
-                    onSelected: (_) => setState(() => _actionType = type),
+                    onSelected: (_) => setState(() {
+                      // A category id is not a service id.
+                      if (widget.options != null && type != _actionType) _target.clear();
+                      _actionType = type;
+                    }),
                   ),
               ],
             ),
             const SizedBox(height: ZSpace.sm),
-            if (_actionType != 'catalog') _field('mkt-f-target', _target, s['mktActionTarget']),
+            if (_actionType != 'catalog')
+              widget.options == null ? _field('mkt-f-target', _target, s['mktActionTarget']) : _targetPicker(s, widget.options!),
             _field('mkt-f-sort', _sort, s['mktSort']),
-            _field('mkt-f-cities', _cities, s['mktCitiesF']),
+            widget.options == null ? _field('mkt-f-cities', _cities, s['mktCitiesF']) : _cityPicker(s, widget.options!),
             SwitchListTile(
               key: const Key('mkt-f-active'),
               contentPadding: EdgeInsets.zero,

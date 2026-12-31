@@ -9,7 +9,8 @@ import 'trust_dialog.dart';
 import 'trust_parts.dart';
 import 'trust_strings.dart';
 
-/// Risk rules in force. A change creates the next version; no mode blocks anyone.
+/// Risk rules in force. A change creates the next version; no mode blocks an account. ENFORCE is offered only where
+/// the server says it can refuse the rule's action.
 class TrustRulesView extends StatefulWidget {
   const TrustRulesView({super.key, required this.api, required this.canManage});
   final TrustApi api;
@@ -45,7 +46,7 @@ class _TrustRulesViewState extends State<TrustRulesView> {
     final reason = await showTrustDialog(
       context,
       title: s[rule.key],
-      body: s['rulesNote'],
+      body: rule.enforceable ? '${s['rulesNote']}\n${s['enforce.${rule.key}']}' : s['rulesNote'],
       confirm: s['newVersion'],
       valid: () => within(threshold, 2, 10000) && within(window, 5, 43200),
       fields: (refresh) => [
@@ -53,7 +54,7 @@ class _TrustRulesViewState extends State<TrustRulesView> {
           key: const Key('rule-mode'),
           label: s['mode'],
           value: mode,
-          labels: s.options(ruleModes),
+          labels: s.options([for (final m in ruleModes) if (m != 'ENFORCE' || rule.enforceable) m]),
           onChanged: (v) => refresh(() => mode = v),
         ),
         number('threshold', s['threshold'], threshold, (v) => refresh(() => threshold = v)),

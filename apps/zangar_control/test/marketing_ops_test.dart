@@ -179,6 +179,7 @@ void main() {
     await _pump(t, server);
     await _tap(t, 'mkt-tab-3');
     await _tap(t, 'mk-row-c2');
+    await _tap(t, 'campaign-gate');
     expect(find.byKey(const Key('gate-blocker-spend_not_confirmed')), findsOneWidget);
     await _tap(t, 'gate-confirm');
     expect(server.calls, isNot(contains('POST /campaigns/c2/spend-confirmation')));
@@ -252,7 +253,8 @@ void main() {
     await _pump(t, server);
     await _tap(t, 'mkt-tab-8');
     await _tap(t, 'lead-create');
-    await t.enterText(find.byKey(const Key('lead-city')), 'test-city');
+    await _tap(t, 'lead-city');
+    await _tap(t, 'lead-city-option-test-city');
     await t.enterText(find.byKey(const Key('lead-organisationName')), 'Тест');
     await t.enterText(find.byKey(const Key('lead-contactName')), 'Контакт');
     await t.enterText(find.byKey(const Key('lead-consentNote')), 'заявка');

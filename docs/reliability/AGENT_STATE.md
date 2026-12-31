@@ -24,13 +24,13 @@
 | 9 | SLI, SLO, error budget | TESTED | `slo.yml`, burn-rate алерты, `zangar-17`. SLA не объявлен (решение владельца) |
 | 10 | Health, readiness, liveness | TESTED | Liveness без БД. Render использует readiness: см. решения владельца |
 | 11 | Timeout, retry, breaker, bulkhead | TESTED | Исправления 2026-12-30 (ниже); сетевые вызовы вынесены из транзакций (кроме фонового удаления аккаунта) |
-| 12 | Пулы соединений | CODE | Алерты `PoolPressure`, `ShardPoolExhausted`. Нет `lock_timeout`; у platform-core и feature-flags нет `statement_timeout` |
+| 12 | Пулы соединений | CODE | Алерты `PoolPressure`, `ShardPoolExhausted`. `statement_timeout` 30 с задаётся на роли БД (скрипты bootstrap и Terraform cloud), не в приложении |
 | 13 | Synthetic и load | TESTED | Blackbox-пробы (целей по умолчанию нет), lab в `scripts/reliability`, `infrastructure/database-load` |
 | 14 | Capacity, performance budgets | CODE | API-бюджет в `quality-nightly`. Мобильных бюджетов и модели мощности нет |
-| 15 | Alerting без дублей | TESTED | `inhibit_rules`, группировка. Внешний получатель не подключён |
+| 15 | Alerting без дублей | TESTED | `inhibit_rules`, группировка. Конфиг Telegram готов, токен и chat id не заведены, доставка не проверена |
 | 16 | Incident management, runbooks | CODE | `INCIDENT_MANAGEMENT.md`, runbooks. Учений не было |
 | 17 | DR и восстановление | TESTED (синтетика) | `database-dr.yml`, `identity-dr.yml`. Копий вне провайдера нет |
-| 18 | Reliability dashboard в Control | CODE | Экран мониторинга есть; SLO и error budget в нём ещё нет |
+| 18 | Reliability dashboard в Control | TESTED | Экран мониторинга показывает доступность и остаток error budget пяти сервисов; без Prometheus — «Не настроено». Референса экрана у владельца нет |
 
 ## Показатели надёжности
 
@@ -68,22 +68,26 @@ Home и Beauty `gradlew test`, `sms-otp` tests, `zangar_identity`, `zangar_realt
    фоновая задача с одним соединением.
 - Для ZANGAR-DB (не воспроизведено): `ShardEntities` сопоставляет `orderphoto` таблице `booking_photo`, а фото заказа
   лежат в `order_photo`. На нескольких шардах view, confirm и delete перенесённого фото могут уйти на primary.
-2. **P2.** `lock_timeout`; `statement_timeout` для platform-core и feature-flags; executor'ы STOMP без границ очереди;
+2. **P2.** Роль `flags_app` вне Terraform cloud (локальная и Neon) без `statement_timeout`; `lock_timeout` не задаём: ожидание
+   блокировки уже ограничено `statement_timeout`; executor'ы STOMP без границ очереди;
    profile читает Keycloak синхронно; Beauty не объединяет запросы флагов; `shutdownNow` без ожидания в push и pro-role.
-3. SLO и error budget в Control (`MonitoringController` и экран), только на реальных данных.
-4. `zangar_provider_up` и `zangar_mobile_crashes_total` есть в алертах и Control, но их никто не отдаёт.
+3. SLO в Control: латентность (доля быстрых запросов) пока не показана.
+4. `zangar_provider_up` и `zangar_mobile_crashes_total` есть в алертах и Control как зарезервированный контракт
+   (`METRICS_CATALOG.md`); источников нет, эти алерты не сработают, пока не появятся агрегаторы.
 5. Подключить OTel agent и проверить сквозную трассу; сбор логов backend.
 
 ## Согласовано с ZANGAR-CLOUD (их PR #1141, только код)
 
 - Отдельный хост мониторинга в VPC (пока только kz-prod), Prometheus забирает метрики сам; цели пишет их Terraform.
+- Замечания ревью #1152: Prometheus монтирует весь `credentials/` и может читать токен бота (тот же uid);
+  `HostDiskFull` и `HostMemoryLow` не покрывают сам хост мониторинга.
 - Открыто: OAuth2-клиент для сбора метрик вместо токенов-файлов (требование ZANGAR-SECURITY, клиента ещё нет); TLS на
   хостах приложений до PROD; сбор stdout-логов через collector (за SRE); за самим хостом мониторинга никто не следит.
 
 ## Решения и блокеры (владелец)
 
-- Где развернуть мониторинг для DEV и какой бюджет (ZANGAR-CLOUD, Terraform). Без этого алерты никого не будят.
-- Канал уведомлений (Telegram, e-mail) и дежурный.
+- Решено владельцем 2026-12-31: алерты идут в Telegram, дежурный — владелец; варианты размещения мониторинга и их
+  стоимость считает ZANGAR-CLOUD. Вариант и бюджет ещё не выбраны, без хоста алерты никого не будят.
 - Privacy review для включения диагностики мобильных приложений.
 - Health check Render: readiness (проверяет БД, защищает деплой) или liveness (отказ БД не перезапускает инстансы).
 - Цели RPO/RTO и внешние копии баз (`docs/database/BACKUP_DISASTER_RECOVERY.md`).
@@ -96,4 +100,8 @@ Home и Beauty `gradlew test`, `sms-otp` tests, `zangar_identity`, `zangar_realt
 - #1123 (смержен 2026-12-31, `2aece98`): фото заказа, отзыва, поддержки и спора копируются вне транзакции.
 - #1131 (смержен 2026-12-31, `03cfd5f`): аватар, фото работ и изображения каталога копируются вне транзакции.
 - #1137 (смержен 2026-12-31, `81fd70f`): то же для Beauty; `gradlew test` Beauty — 215, 0 падений.
-- Следующий PR: сбор метрик хостов (`node_exporter`), алерты по диску и памяти, постоянные тома Loki и Tempo.
+- #1143 (смержен 2026-12-31, `51518b4`): метрики хостов, алерты по диску и памяти, постоянные тома Loki и Tempo.
+- #1152 (смержен 2026-12-31, `d54a5c0`): получатель Telegram в Alertmanager (v0.32.0, ради `chat_id_file`); доставку на
+  хост делает ZANGAR-CLOUD (#1154).
+- #1159 (смержен 2026-12-31, `ab7a9c3`): доступность и error budget на экране мониторинга Control.
+- Следующий PR: алерт о недоставке алертов (`AlertDeliveryFailing`).

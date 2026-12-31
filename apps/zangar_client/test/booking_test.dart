@@ -297,8 +297,8 @@ class FakeBackend implements ServiceCatalog, BookingApi, HomeApi, ServiceDetails
   Future<List<PriceProposal>> prices(String id) async => List.of(priceList);
 
   @override
-  Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve}) async {
-    decisions.add('${approve ? 'approve' : 'reject'}:$priceId');
+  Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve, int? revision}) async {
+    decisions.add('${approve ? 'approve' : 'reject'}:$priceId${revision == null ? '' : '@$revision'}');
     if (decideError != null) throw decideError!;
     final i = priceList.indexWhere((p) => p.id == priceId);
     final o = priceList[i];

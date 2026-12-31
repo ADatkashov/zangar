@@ -20,6 +20,13 @@ class Observability(unittest.TestCase):
                 self.assertEqual(alert.lower(), anchor)
                 self.assertIn(f"## {alert}\n", (ROOT / path).read_text())
 
+    def test_both_alertmanager_configs_route_and_inhibit_alike(self):
+        configs = [(STACK / name).read_text() for name in ("alertmanager.yml", "alertmanager.telegram.yml")]
+        inhibit = [text[text.index("inhibit_rules:"):] for text in configs]
+        self.assertEqual(inhibit[0], inhibit[1])
+        for text in configs:
+            self.assertIn("group_by: [job, severity]", text)
+
     def test_every_dashboard_is_checked(self):
         dashboards = sorted((STACK / "dashboards").glob("*.json"))
         self.assertEqual([json.loads(p.read_text())["uid"] for p in dashboards], [p.stem for p in dashboards])

@@ -48,7 +48,7 @@ class MoreTab extends StatelessWidget {
           menu('analytics', 'analytics', 'mAnalytics', Icons.bar_chart, AnalyticsScreen(api: api)),
           menu('reviews', 'reviews', 'mReviews', Icons.star_outline, ReviewsScreen(api: api)),
           menu('notifications', 'notifications', 'mNotifications', Icons.notifications_none, SalonNotificationsScreen(api: api)),
-          menu('settings', 'settings', 'mSettings', Icons.settings_outlined, SettingsScreen(settings: settings, push: push)),
+          menu('settings', 'settings', 'mSettings', Icons.settings_outlined, SettingsScreen(settings: settings, push: push, api: api)),
         ]),
         OutlinedButton(key: const Key('beauty-sign-out'), onPressed: onSignOut, child: Text(s['signOut'])),
       ]),

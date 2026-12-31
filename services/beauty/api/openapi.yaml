@@ -3706,6 +3706,61 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /api/v1/partner/services/{id}/specialists:
+    get:
+      operationId: beautyPartnerServiceSpecialists
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Who performs the service
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceSpecialists'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      operationId: beautyPartnerReplaceServiceSpecialists
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceSpecialists'
+      responses:
+        '200':
+          description: Saved list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceSpecialists'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
   /api/v1/partner/specialists/{id}/schedule:
     get:
       operationId: beautyPartnerSpecialistSchedule
@@ -4065,6 +4120,18 @@ components:
           - string
           - 'null'
           maxLength: 32
+    ServiceSpecialists:
+      type: object
+      description: Specialists who perform a service; an empty list means every specialist of the salon.
+      required:
+      - specialistIds
+      properties:
+        specialistIds:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            format: uuid
     SpecialistSchedule:
       type: object
       required:

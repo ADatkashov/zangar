@@ -73,13 +73,10 @@ class _DisputeScreenState extends State<DisputeScreen> {
       if (mounted) nav.pop();
     } on BookingApiException catch (e) {
       if (!mounted) return;
-      if (e.status == 409 && e.code == 'dispute_open') {
-        nav.pop();
-        return;
-      }
       setState(() {
         _sending = false;
-        _error = s['fbFailed'];
+        // The text stays on screen: nothing was recorded, the open dispute is continued from the order history.
+        _error = s[e.status == 409 && e.code == 'dispute_open' ? 'fbDisputeExists' : 'fbFailed'];
       });
     } catch (_) {
       if (!mounted) return;

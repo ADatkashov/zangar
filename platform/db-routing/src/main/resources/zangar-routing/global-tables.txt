@@ -4,6 +4,7 @@
 # Not listed: security_event (every shard writes its own rows, one source database is not the whole table);
 # partner and partner_member (to be split into a company model that does not exist yet);
 # feature_flag and feature_flag_audit (the feature-flags service already owns them).
+home account_data_export personal
 home account_deletion_request personal
 home business_application personal
 home business_application_event personal
@@ -11,6 +12,7 @@ home city reference
 home control_operator personal
 home fraud_case personal
 home fraud_case_event personal
+home legal_acceptance personal
 home mkt_audience_consent personal
 home mkt_audience_delivery_pref personal
 home mkt_audience_member personal

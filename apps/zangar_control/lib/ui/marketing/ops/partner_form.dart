@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../marketing/ops/options_api.dart';
 import '../../../marketing/ops/partner_leads_api.dart';
 import '../../localization/loc.dart';
+import 'option_field.dart';
 import 'ops_form.dart';
 
 /// `POST /partner-leads`.
 class PartnerLeadForm extends StatefulWidget {
-  const PartnerLeadForm({super.key, required this.api});
+  const PartnerLeadForm({super.key, required this.api, required this.options});
   final PartnerLeadsApi api;
+  final OptionsApi options;
 
   @override
   State<PartnerLeadForm> createState() => _PartnerLeadFormState();
@@ -17,8 +20,9 @@ class _PartnerLeadFormState extends State<PartnerLeadForm> {
   String _type = leadTypes.first;
   String _direction = leadDirections.first;
   String _source = leadSources.first;
+  String _city = '';
   final _f = {
-    for (final k in const ['city', 'organisationName', 'contactName', 'contactPhone', 'contactEmail', 'consentNote', 'nextAction', 'nextActionDue'])
+    for (final k in const ['organisationName', 'contactName', 'contactPhone', 'contactEmail', 'consentNote', 'nextAction', 'nextActionDue'])
       k: TextEditingController(),
   };
 
@@ -34,6 +38,7 @@ class _PartnerLeadFormState extends State<PartnerLeadForm> {
     'type': _type,
     'direction': _direction,
     'source': _source,
+    'city': _city,
     for (final e in _f.entries)
       if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim(),
   };
@@ -50,7 +55,15 @@ class _PartnerLeadFormState extends State<PartnerLeadForm> {
       children: [
         opsSelect('lead-type', l['mo.lead.type'], _type, {for (final t in leadTypes) t: l['mo.ltype.$t']}, (v) => setState(() => _type = v!)),
         opsSelect('lead-direction', l['mo.direction'], _direction, {for (final d in leadDirections) d: l['mo.dir.$d']}, (v) => _direction = v!),
-        field('city', 'mo.key.city', required: true, max: 40),
+        OptionField(
+          fieldKey: 'lead-city',
+          label: l['mo.scope.city'],
+          multi: false,
+          required: true,
+          load: () => widget.options.cities(l.lang),
+          selected: _city.isEmpty ? const [] : [_city],
+          onChanged: (v) => setState(() => _city = v.firstOrNull ?? ''),
+        ),
         opsSelect('lead-source', l['mo.lead.source'], _source, {for (final s in leadSources) s: l['mo.lsrc.$s']}, (v) => _source = v!),
         field('organisationName', 'mo.lead.organisation', required: _type != 'individual_specialist', max: 120),
         field('contactName', 'mo.lead.contactName', required: true, max: 120),

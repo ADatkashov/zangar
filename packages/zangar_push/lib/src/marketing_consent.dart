@@ -27,6 +27,18 @@ class AudienceConsent {
       );
 }
 
+/// Work in a direction another backend owns (Beauty), as that backend told this app: only the direction and the city.
+/// The marketing backend keeps it while the push consent is on, to choose offers, and drops it on withdrawal.
+@immutable
+class MarketingMembership {
+  const MarketingMembership(this.direction, this.city);
+
+  final String direction;
+  final String city;
+
+  Map<String, String> toJson() => {'direction': direction, 'city': city};
+}
+
 /// Specialists (Pro) and business users (Business) have their own consent, separate from the one the same account may have
 /// given as a customer.
 class MarketingConsentApi {
@@ -45,12 +57,13 @@ class MarketingConsentApi {
   Future<AudienceConsent> load(PushApp app) => _send(() => http.Request('GET', _uri(app)));
 
   /// Only the given fields change.
-  Future<AudienceConsent> update(PushApp app, {bool? consent, int? quietStartMinute, int? quietEndMinute, int? maxPerWeek}) {
+  Future<AudienceConsent> update(PushApp app, {bool? consent, int? quietStartMinute, int? quietEndMinute, int? maxPerWeek, MarketingMembership? membership}) {
     final body = jsonEncode({
       'push': ?consent,
       'quietStartMinute': ?quietStartMinute,
       'quietEndMinute': ?quietEndMinute,
       'maxPerWeek': ?maxPerWeek,
+      'membership': ?membership?.toJson(),
     });
     return _send(() => http.Request('PUT', _uri(app))
       ..headers['content-type'] = 'application/json'
@@ -73,10 +86,22 @@ String marketingConsentSubtitle(String languageCode) => (_strings[languageCode] 
 /// Opt-in to offers and news, quiet hours and the weekly limit. Theme-aware and localized like [PushSettingsScreen].
 /// Off until the person switches it on; order and account notifications do not depend on it.
 class AccountMarketingScreen extends StatefulWidget {
-  const AccountMarketingScreen({super.key, required this.app, required this.api, required this.languageCode});
+  const AccountMarketingScreen({super.key, required this.app, required this.api, required this.languageCode, this.membership, this.onMember});
 
-  AccountMarketingScreen.of(PushService service, {Key? key, required String languageCode})
-      : this(key: key, app: service.app, api: MarketingConsentApi(service.api), languageCode: languageCode);
+  AccountMarketingScreen.of(PushService service, {Key? key, required String languageCode, Future<MarketingMembership?> Function()? membership})
+      : this(
+            key: key,
+            app: service.app,
+            api: MarketingConsentApi(service.api),
+            languageCode: languageCode,
+            membership: membership,
+            onMember: service.registerAgain);
+
+  /// Set when the screen is opened from another direction's workspace; null there means "not known", and nothing is sent.
+  final Future<MarketingMembership?> Function()? membership;
+
+  /// Called once the backend accepted the membership: this phone may only now be registered for the offers.
+  final Future<void> Function()? onMember;
 
   final PushApp app;
   final MarketingConsentApi api;
@@ -111,8 +136,29 @@ class _AccountMarketingScreenState extends State<AccountMarketingScreen> {
     try {
       final v = await widget.api.load(widget.app);
       if (mounted) setState(() => _value = v);
+      if (v.push) unawaited(_declare());
     } on Object {
       if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  Future<MarketingMembership?> _membership() async {
+    try {
+      return await widget.membership?.call();
+    } on Object {
+      return null; // The consent does not wait for the other backend; the next visit tries again.
+    }
+  }
+
+  /// Consent given earlier (or from the other workspace): tell the backend about this work too.
+  Future<void> _declare() async {
+    final membership = await _membership();
+    if (membership == null) return;
+    try {
+      await widget.api.update(widget.app, membership: membership);
+      await widget.onMember?.call();
+    } on Object {
+      // The consent on screen is still the stored one.
     }
   }
 
@@ -124,8 +170,11 @@ class _AccountMarketingScreenState extends State<AccountMarketingScreen> {
       _saveFailed = false;
     });
     try {
-      final v = await widget.api.update(widget.app, consent: consent, quietStartMinute: quietStart, quietEndMinute: quietEnd, maxPerWeek: cap);
+      final membership = consent == true ? await _membership() : null;
+      final v = await widget.api.update(widget.app,
+          consent: consent, quietStartMinute: quietStart, quietEndMinute: quietEnd, maxPerWeek: cap, membership: membership);
       if (mounted) setState(() => _value = v);
+      if (membership != null && v.push) unawaited(widget.onMember?.call());
     } on Object {
       if (mounted) setState(() => _saveFailed = true);
     } finally {
@@ -182,6 +231,8 @@ class _AccountMarketingScreenState extends State<AccountMarketingScreen> {
           onChanged: _saving ? null : (on) => _save(consent: on),
         ),
         Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Text(t['separate']!, style: Theme.of(context).textTheme.bodySmall)),
+        if (widget.membership != null)
+          Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 12), child: Text(t['member']!, style: Theme.of(context).textTheme.bodySmall)),
         if (v.push) ...[
           const Divider(height: 1),
           SwitchListTile(
@@ -246,6 +297,7 @@ const _strings = <String, Map<String, String>>{
     'more': 'Больше',
     'loadFailed': 'Не удалось загрузить настройки',
     'saveFailed': 'Не удалось сохранить, попробуйте ещё раз',
+    'member': 'Пока согласие включено, ZANGAR хранит направление и город вашей работы, чтобы подбирать предложения.',
     'retry': 'Повторить',
   },
   'kk': {
@@ -263,6 +315,7 @@ const _strings = <String, Map<String, String>>{
     'more': 'Көбейту',
     'loadFailed': 'Баптауларды жүктеу мүмкін болмады',
     'saveFailed': 'Сақтау мүмкін болмады, қайталап көріңіз',
+    'member': 'Келісім қосулы кезде ZANGAR ұсыныстарды таңдау үшін жұмысыңыздың бағыты мен қаласын сақтайды.',
     'retry': 'Қайталау',
   },
   'en': {
@@ -280,6 +333,7 @@ const _strings = <String, Map<String, String>>{
     'more': 'More',
     'loadFailed': 'Could not load settings',
     'saveFailed': 'Could not save, please try again',
+    'member': 'While the consent is on, ZANGAR keeps the direction and city of your work to choose offers.',
     'retry': 'Retry',
   },
 };

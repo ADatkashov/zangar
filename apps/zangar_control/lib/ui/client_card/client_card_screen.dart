@@ -2,6 +2,8 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../../restrictions/restrictions_api.dart';
+import '../restrictions/restrict_dialog.dart';
 import '../../admin/access.dart';
 import '../../admin/admin_errors.dart';
 import '../../clients/client_directory_api.dart';
@@ -72,21 +74,28 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
 
   Future<void> _toggleBlock(bool block) async {
     final a = AdminStrings.of(context);
-    final reason = await showReasonDialog(
-      context,
-      title: a[block ? 'cdBlock' : 'cdUnblock'],
-      body: a[block ? 'cdBlockAsk' : 'cdUnblockAsk'],
-      confirm: a[block ? 'cdBlock' : 'cdUnblock'],
-      label: block ? a['cdReasonRequired'] : null,
-      required: block,
-    );
+    RestrictionTerms? terms;
+    String? reason;
+    if (block) {
+      terms = await showRestrictDialog(context, title: a['cdBlock'], confirm: a['cdBlock'], body: a['cdBlockAsk']);
+      reason = terms?.reason;
+    } else {
+      reason = await showReasonDialog(
+        context,
+        title: a['cdUnblock'],
+        body: a['cdUnblockAsk'],
+        confirm: a['cdUnblock'],
+        label: a['cdReasonRequired'],
+        required: true,
+      );
+    }
     if (reason == null || !mounted) return;
     setState(() => _busy = true);
     try {
       if (block) {
-        await _api.block(widget.subject, reason);
+        await _api.block(widget.subject, terms!);
       } else {
-        await _api.unblock(widget.subject, reason: reason.isEmpty ? null : reason);
+        await _api.unblock(widget.subject, reason: reason);
       }
       if (!mounted) return;
       widget.access.clients?.setBlocked(widget.subject, block);

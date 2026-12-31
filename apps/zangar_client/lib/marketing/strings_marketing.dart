@@ -1,6 +1,7 @@
 /// RU/KK/EN copy of the marketing screens (consent, referral). KK is written by the team and not yet reviewed by a native speaker.
 const marketingStrings = <String, Map<String, String>>{
   'ru': {
+    'mktLinkBusiness': 'Регистрация партнёров проходит в приложении ZANGAR Business.',
     'mktRow': 'Рассылки и акции',
     'mktTitle': 'Рассылки и акции',
     'mktIntro': 'Присылаем акции и новости ZANGAR только с вашего согласия. Согласие можно отозвать в любой момент; уведомления о заказах от этого не зависят.',
@@ -54,6 +55,7 @@ const marketingStrings = <String, Map<String, String>>{
     'mktErr_referral_already_attached': 'Код приглашения уже применён.',
   },
   'kk': {
+    'mktLinkBusiness': 'Серіктестер ZANGAR Business қосымшасында тіркеледі.',
     'mktRow': 'Жаңалықтар мен акциялар',
     'mktTitle': 'Жаңалықтар мен акциялар',
     'mktIntro': 'ZANGAR акциялары мен жаңалықтарын тек сіздің келісіміңізбен жібереміз. Келісімді кез келген уақытта қайтарып алуға болады; тапсырыс хабарламалары бұған тәуелді емес.',
@@ -107,6 +109,7 @@ const marketingStrings = <String, Map<String, String>>{
     'mktErr_referral_already_attached': 'Шақыру коды қолданылған.',
   },
   'en': {
+    'mktLinkBusiness': 'Partners sign up in the ZANGAR Business app.',
     'mktRow': 'News and offers',
     'mktTitle': 'News and offers',
     'mktIntro': 'We send ZANGAR offers and news only with your consent. You can withdraw it at any time; order notifications do not depend on it.',

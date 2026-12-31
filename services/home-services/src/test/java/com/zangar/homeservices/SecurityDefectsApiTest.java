@@ -166,7 +166,7 @@ class SecurityDefectsApiTest extends IntegrationBase {
         mvc.perform(put("/api/v1/control/specialists/" + specialist + "/verification").with(BookingApiTest.control())
                 .contentType("application/json").content("{\"verified\":true}")).andExpect(status().isNoContent());
         mvc.perform(put("/api/v1/control/specialists/" + specialist + "/restriction").with(BookingApiTest.control())
-                .contentType("application/json").content("{\"restricted\":true}")).andExpect(status().isNoContent());
+                .contentType("application/json").content("{\"restricted\":true,\"reason\":\"test\"}")).andExpect(status().isNoContent());
         assertAudited(category, "category.image");
         assertAudited(offer, "service.feature");
         assertAudited(specialist, "specialist.verify");

@@ -36,6 +36,13 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Marketing deep links, zangar://l/<code>. The verified https form is added by scripts/mobile_links.py. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="zangar" android:host="l"/>
+            </intent-filter>
         </activity>
         <!-- OIDC callback. Exactly the scheme of the redirect URI registered for zangar-client (zangar://callback). A custom scheme is
              acceptable for DEV only: PROD requires a verified Android App Link (see packages/zangar_identity/README.md). -->

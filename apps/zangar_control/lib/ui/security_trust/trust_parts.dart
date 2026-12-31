@@ -22,7 +22,7 @@ ZStatusKind severityKind(String code) => switch (code) {
 
 ZStatusKind statusKind(String code) => switch (code) {
   'OPEN' => ZStatusKind.pending,
-  'TRIAGED' || 'CONTAINED' || 'MANUAL_REVIEW' || 'MONITOR_ONLY' => ZStatusKind.confirmed,
+  'TRIAGED' || 'CONTAINED' || 'MANUAL_REVIEW' || 'MONITOR_ONLY' || 'ENFORCE' => ZStatusKind.confirmed,
   'RESOLVED' || 'SUCCESS' => ZStatusKind.success,
   'CONFIRMED' || 'DENIED' => ZStatusKind.danger,
   _ => ZStatusKind.neutral,

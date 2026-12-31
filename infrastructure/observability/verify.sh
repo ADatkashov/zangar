@@ -10,10 +10,7 @@ python3 panels.py | docker compose run --rm -T --entrypoint promtool prometheus 
 docker compose run --rm --entrypoint promtool prometheus check config --syntax-only /etc/prometheus/prometheus.yml
 docker compose run --rm --entrypoint sh prometheus -c 'promtool check rules /etc/prometheus/alerts.yml /etc/prometheus/slo.yml /etc/prometheus/rules/*.yml'
 docker compose run --rm --no-deps --entrypoint amtool alertmanager check-config /etc/alertmanager/alertmanager.yml
-# The example keeps placeholder recipients; amtool refuses chat_id 0, so check it with a stand-in.
-example=$(mktemp) && sed 's/chat_id: 0$/chat_id: 1/' alertmanager.external.example.yml > "$example" && chmod 644 "$example"
-docker compose run --rm --no-deps -v "$example:/tmp/check.yml:ro" --entrypoint amtool alertmanager check-config /tmp/check.yml
-rm -f "$example"
+docker compose run --rm --no-deps -v "$PWD/alertmanager.telegram.yml:/tmp/check.yml:ro" --entrypoint amtool alertmanager check-config /tmp/check.yml
 docker compose run --rm --entrypoint promtool -v "$PWD:/config:ro" -w /config prometheus test rules rules-test.yml
 docker compose run --rm collector validate --config=/etc/otelcol-contrib/config.yaml
 docker compose up -d

@@ -5,6 +5,8 @@ import '../ui/admins/admins_screen.dart';
 import '../ui/admins/audit_view.dart';
 import '../ui/moderation_screen.dart';
 import '../ui/notifications_screen.dart';
+import '../admin/access.dart';
+import '../ui/restrictions/restrictions_screen.dart';
 import 'control_backends.dart';
 import 'security_section.dart';
 import '../ui/analytics_screen.dart';
@@ -96,6 +98,19 @@ class HomeServicesRouter {
     ControlSection.security => shell.accountSecurity != null
         ? SecuritySection(key: const Key('section-security'), api: shell.accountSecurity!)
         : const SizedBox.shrink(),
+    ControlSection.restrictions => Builder(
+      key: const Key('section-restrictions'),
+      builder: (context) {
+        final api = ControlBackends.maybeOf(context)?.restrictions;
+        final access = shell.access;
+        return api == null || access == null
+            ? const SizedBox.shrink()
+            : RestrictionsScreen(api: api, kinds: [
+                if (access.can(Perm.clientsBlock)) 'client',
+                if (access.can(Perm.catalogWrite)) 'specialist',
+              ]);
+      },
+    ),
     ControlSection.securityTrust => Builder(
       key: const Key('section-trust'),
       builder: (context) {
@@ -103,7 +118,12 @@ class HomeServicesRouter {
         final access = shell.access;
         return api == null || access == null
             ? const SizedBox.shrink()
-            : TrustSection(api: api, access: access, catalog: shell.catalog);
+            : TrustSection(
+                api: api,
+                access: access,
+                catalog: shell.catalog,
+                verification: ControlBackends.maybeOf(context)?.verification,
+              );
       },
     ),
     // Platform-wide, so the shell builds it itself for every direction.

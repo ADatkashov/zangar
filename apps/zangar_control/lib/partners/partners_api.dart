@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../restrictions/restrictions_api.dart';
 import '../disputes/disputes_api.dart';
 import 'performance.dart';
 import '../net/control_timeouts.dart';
@@ -167,7 +168,8 @@ abstract class PartnersApi {
   Future<void> setSpecialistVerified(String specialistId, bool verified);
 
   /// Temporarily restricts (or unrestricts) the specialist account (ADR-011).
-  Future<void> setSpecialistRestricted(String specialistId, bool restricted);
+  /// [terms] carries the mandatory reason; the explanation and expiry apply when restricting.
+  Future<void> setSpecialistRestricted(String specialistId, bool restricted, RestrictionTerms terms);
 }
 
 /// Control onboarding part of the Home Services contract (`/api/v1/control/partners`). Role and audience are enforced by the server.
@@ -299,8 +301,8 @@ class HttpPartnersApi implements PartnersApi, PerformanceApi, MemberAuditApi {
   }
 
   @override
-  Future<void> setSpecialistRestricted(String specialistId, bool restricted) async {
-    await controlJson(send, timeout, () => _write('/api/v1/control/specialists/$specialistId/restriction', {'restricted': restricted}, method: 'PUT'));
+  Future<void> setSpecialistRestricted(String specialistId, bool restricted, RestrictionTerms terms) async {
+    await controlJson(send, timeout, () => _write('/api/v1/control/specialists/$specialistId/restriction', {'restricted': restricted, ...restrictionFields(terms)}, method: 'PUT'));
   }
 
   static Specialist _specialist(Map<String, dynamic> j) => Specialist(

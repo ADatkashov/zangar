@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../catalog/catalog_api.dart';
 import '../orders/orders_page_api.dart';
+import '../restrictions/restrictions_api.dart';
 import '../reviews/review_insights_api.dart';
 import '../security_trust/trust_api.dart';
 import '../specialists/specialist_profile_api.dart';
 import '../specialists/specialist_requests_api.dart';
+import '../verification/verification_api.dart';
 
 /// Backend clients of the specialists, reviews and orders screens that the section widgets look up from the tree, so the
 /// shell constructor stays untouched. Every client is optional: a screen without its client keeps its previous behaviour.
@@ -20,6 +22,8 @@ class ControlBackends extends InheritedWidget {
     this.reviewInsights,
     this.catalog,
     this.trust,
+    this.restrictions,
+    this.verification,
   });
 
   /// Paged and filtered order list (slots 036-038).
@@ -40,6 +44,11 @@ class ControlBackends extends InheritedWidget {
   /// Security & Trust section; without it (or without SECURITY_READ) the section is not listed.
   final TrustApi? trust;
 
+  /// Restrictions and appeals; listed only for operators who may restrict clients or specialists.
+  final RestrictionsApi? restrictions;
+  /// Verification tab of Security & Trust.
+  final VerificationApi? verification;
+
   static ControlBackends? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<ControlBackends>();
 
   @override
@@ -49,5 +58,7 @@ class ControlBackends extends InheritedWidget {
       specialistProfile != old.specialistProfile ||
       reviewInsights != old.reviewInsights ||
       catalog != old.catalog ||
-      trust != old.trust;
+      trust != old.trust ||
+      restrictions != old.restrictions ||
+      verification != old.verification;
 }

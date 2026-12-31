@@ -1,4 +1,7 @@
 import 'ops_http.dart';
+import 'rule_fields.dart';
+
+export 'rule_fields.dart';
 
 typedef Automation = ({String id, String name, bool enabled, int? publishedVersion, int? draftVersion, DateTime? updatedAt});
 typedef AutomationList = ({bool emergencyStop, List<Automation> items});
@@ -8,6 +11,50 @@ typedef AutomationRunEntry = ({int version, Map<String, int> result, DateTime? a
 typedef DryRun = ({int? matched, int? alreadyEnrolled, int? pushConsented, bool belowMinimum, int minimumCohort, String actionType});
 typedef DeadLetter = ({String jobId, String automationId, int version, String subjectType, int attempts, String reason, DateTime? updatedAt});
 typedef FollowupTask = ({String id, String subjectType, String subjectId, String title, String status, DateTime? createdAt});
+
+/// A trigger of the catalog; an unavailable one carries the server's reason and cannot be chosen.
+typedef Trigger = ({
+  String code,
+  String subjectType,
+  String description,
+  bool available,
+  String? unavailableReason,
+  String actionType,
+});
+
+/// The definition of a scenario as the server validates it. [conditions] may be empty.
+typedef AutomationDefinition = ({
+  String trigger,
+  int? inactiveDays,
+  int? maxAgeDays,
+  List<RuleCondition> conditions,
+  int delayMinutes,
+  String actionType,
+  String? campaignId,
+  String? taskTitle,
+});
+
+Map<String, Object?> definitionBody(AutomationDefinition d) => {
+  'trigger': d.trigger,
+  'inactiveDays': ?d.inactiveDays,
+  'maxAgeDays': ?d.maxAgeDays,
+  'conditions': ruleBody(d.conditions),
+  'delayMinutes': d.delayMinutes,
+  'action': {
+    'type': d.actionType,
+    'campaignId': ?d.campaignId,
+    'taskTitle': ?d.taskTitle,
+  },
+};
+
+DryRun _preview(Map<String, dynamic> d) => (
+  matched: opsIntOrNull(d['matched']),
+  alreadyEnrolled: opsIntOrNull(d['alreadyEnrolled']),
+  pushConsented: opsIntOrNull(d['pushConsented']),
+  belowMinimum: (d['belowMinimum'] as bool?) ?? false,
+  minimumCohort: opsInt(d['minimumCohort']),
+  actionType: (d['actionType'] as String?) ?? '',
+);
 
 Automation _automation(Map<String, dynamic> r) => (
   id: r['id'] as String,
@@ -52,17 +99,41 @@ class AutomationApi {
     );
   }
 
-  Future<DryRun> dryRun(String id) async {
-    final d = await _http.object('POST', '/automations/$id/dry-run');
-    return (
-      matched: opsIntOrNull(d['matched']),
-      alreadyEnrolled: opsIntOrNull(d['alreadyEnrolled']),
-      pushConsented: opsIntOrNull(d['pushConsented']),
-      belowMinimum: (d['belowMinimum'] as bool?) ?? false,
-      minimumCohort: opsInt(d['minimumCohort']),
-      actionType: (d['actionType'] as String?) ?? '',
-    );
-  }
+  Future<DryRun> dryRun(String id) async =>
+      _preview(await _http.object('POST', '/automations/$id/dry-run'));
+
+  /// Counts for an unsaved definition.
+  Future<DryRun> preview(AutomationDefinition d) async => _preview(
+    await _http.object(
+      'POST',
+      '/automations/preview',
+      body: {'definition': definitionBody(d)},
+    ),
+  );
+
+  Future<List<Trigger>> triggers() async => [
+    for (final t in await _http.list('/automations/triggers'))
+      (
+        code: t['trigger'] as String,
+        subjectType: t['subjectType'] as String,
+        description: (t['description'] as String?) ?? '',
+        available: t['available'] as bool,
+        unavailableReason: t['unavailableReason'] as String?,
+        actionType: t['actionType'] as String,
+      ),
+  ];
+
+  Future<void> create(String name, AutomationDefinition d) => _http.call(
+    'POST',
+    '/automations',
+    body: {'name': name, 'definition': definitionBody(d)},
+  );
+
+  Future<void> saveDraft(String id, AutomationDefinition d) => _http.call(
+    'PUT',
+    '/automations/$id/draft',
+    body: {'definition': definitionBody(d)},
+  );
 
   Future<void> publish(String id) => _http.call('POST', '/automations/$id/publish');
   Future<void> enable(String id) => _http.call('POST', '/automations/$id/enable');

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_push/zangar_push.dart';
 
@@ -9,8 +10,11 @@ import 'beauty_strings.dart';
 
 /// Theme and language of the app (shared with the other workspace), and salon push.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key, required this.settings, this.push});
+  const SettingsScreen({super.key, required this.settings, this.push, this.api});
   final PushService? push;
+
+  /// The salon this account manages: its city goes with a marketing consent given here.
+  final BeautyApi? api;
   final AppSettings settings;
 
   @override
@@ -48,6 +52,26 @@ class SettingsScreen extends StatelessWidget {
             onSelectionChanged: (v) => settings.setLanguage(v.first),
           ),
           if (push != null) BeautyPushSection(push: push!),
+          // The marketing consent lives in the app's primary backend, not in the salon's push registration.
+          if (AccountMarketingScreen.available()) ...[
+            const SizedBox(height: ZSpace.lg),
+            BizCard(
+              child: ListTile(
+                key: const Key('beauty-marketing'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.campaign_outlined),
+                title: Text(marketingConsentTitle(s.lang)),
+                subtitle: Text(marketingConsentSubtitle(s.lang)),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => AccountMarketingScreen.of(
+                    PushService.active!,
+                    languageCode: s.lang,
+                    membership: api == null ? null : () async => MarketingMembership('beauty', (await api!.salon()).city),
+                  ),
+                )),
+              ),
+            ),
+          ],
         ]),
       ),
     );

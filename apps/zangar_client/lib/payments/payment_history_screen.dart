@@ -130,7 +130,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                     if (p.method != null) PaymentText(paymentMethodLabel(s, p.method!), size: 26, hint: true),
                     if (paymentRefundedLine(s, p) != null) PaymentText(paymentRefundedLine(s, p)!, size: 26, hint: true),
                     if (p.openReturns > 0) PaymentText(s['dpOpenReturn'], size: 26, weight: FontWeight.w700),
-                    PaymentText(p.createdAt.length >= 10 ? p.createdAt.substring(0, 10) : p.createdAt, size: 24, hint: true),
+                    PaymentText(paymentWhen(s, p.createdAt), size: 24, hint: true),
                   ],
                 ),
               ),

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'trust_en.dart';
 import 'trust_kk.dart';
 import 'trust_ru.dart';
+import 'verification_strings.dart';
 
 /// RU / KK / EN words of the Security & Trust section; RU is the fallback and an unknown wire value passes through.
 class TrustStrings {
@@ -16,7 +17,7 @@ class TrustStrings {
     return TrustStrings(_t.containsKey(code) ? code : 'ru');
   }
 
-  String operator [](String key) => _t[lang]?[key] ?? trustRu[key] ?? key;
+  String operator [](String key) => _t[lang]?[key] ?? verificationWords[lang]?[key] ?? trustRu[key] ?? key;
 
   /// Replaces every `{name}` of the text.
   String fill(String key, Map<String, Object> values) {

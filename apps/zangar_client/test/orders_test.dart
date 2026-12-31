@@ -13,12 +13,14 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'checkout_fakes.dart';
+import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
+
 import 'orders_fakes.dart';
 import 'support_test.dart' show FakeSupport;
 
-Future<FakeOrdersApi> openOrders(WidgetTester t, List<FakeOrder> orders, {Size size = const Size(400, 800), double textScale = 1, FakePicker? picker, FakeUploader? uploader, SupportCenter? support}) async {
+Future<FakeOrdersApi> openOrders(WidgetTester t, List<FakeOrder> orders, {Size size = const Size(400, 800), double textScale = 1, FakePicker? picker, FakeUploader? uploader, SupportCenter? support, FakeBackend? backend}) async {
   final api = FakeOrdersApi(orders);
-  await signedIn(t, FakeBackend(services: [electrician]), openServices: false, size: size, textScale: textScale, orders: api, picker: picker, uploader: uploader, support: support);
+  await signedIn(t, backend ?? FakeBackend(services: [electrician]), openServices: false, size: size, textScale: textScale, orders: api, picker: picker, uploader: uploader, support: support);
   await t.tap(find.byKey(const Key('tab-requests')));
   await pause(t);
   return api;
@@ -347,6 +349,10 @@ void main() {
       expect(find.byKey(const Key('history-contact')), findsOneWidget);
       await tapKey(t, 'history-contact');
       expect(find.textContaining('Прямой звонок и чат'), findsOneWidget);
+      await t.tap(find.byKey(const Key('contact-send'))); // nothing typed: nothing may be created
+      await pause(t);
+      expect(support.created, isEmpty);
+      expect(find.byKey(const Key('contact-text')), findsOneWidget);
       await t.enterText(find.byKey(const Key('contact-text')), 'Подъезд со двора');
       await t.tap(find.byKey(const Key('contact-send')));
       await pause(t);
@@ -472,6 +478,25 @@ void main() {
       await tapKey(t, 'history-estimate');
       expect(find.text('Ждёт вашего решения'), findsOneWidget);
       expect(find.byKey(const Key('estimate-confirm')), findsOneWidget);
+    });
+
+    testWidgets('a decision names the price revision on screen; a revised price is not approved and is read again', (t) async {
+      final o = FakeOrder('e2', status: BookingStatus.arrived, master: 'Ерлан С.', estimateLines: const [EstimateLineData(id: 'l1', title: 'Диагностика', amount: 3000, status: 'proposed', note: null, extra: false)]);
+      final backend = FakeBackend(services: [electrician])
+        ..priceList = [const PriceProposal(id: 'l1', kind: PriceKind.estimate, title: 'Диагностика', amountTenge: 3000, status: PriceStatus.proposed, revision: 2)]
+        ..decideError = const BookingApiException(409, 'estimate_revised');
+      await openOrders(t, [o], backend: backend);
+      await openHistory(t, 'e2');
+      await tapKey(t, 'history-estimate');
+      o.estimateLines = const [EstimateLineData(id: 'l1', title: 'Диагностика', amount: 4500, status: 'proposed', note: null, extra: false)];
+      backend.priceList = [const PriceProposal(id: 'l1', kind: PriceKind.estimate, title: 'Диагностика', amountTenge: 4500, status: PriceStatus.proposed, revision: 3)];
+      await tapKey(t, 'estimate-confirm');
+      expect(backend.decisions, ['approve:l1@2']);
+      expect(find.text('Мастер изменил цену. Проверьте новую смету.'), findsOneWidget);
+      expect(find.textContaining(formatPrice(4500)), findsWidgets);
+      backend.decideError = null;
+      await tapKey(t, 'estimate-confirm');
+      expect(backend.decisions.last, 'approve:l1@3');
     });
 
     testWidgets('a missing order and a load failure are different states', (t) async {

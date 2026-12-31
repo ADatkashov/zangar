@@ -14,6 +14,7 @@ import 'content_log_screen.dart';
 import 'content_text_card.dart';
 import 'ops_load.dart';
 import 'ops_widgets.dart';
+import 'store_check_card.dart';
 
 typedef _Loaded = ({ContentItem item, Set<String> authors, String? campaign});
 
@@ -81,6 +82,7 @@ class ContentDetailScreen extends StatelessWidget {
       ContentActions(
         api: ops.content,
         center: ops.center,
+        options: ops.options,
         item: item,
         isAuthor: subject != null && d.authors.contains(subject),
         reload: reload,
@@ -96,6 +98,7 @@ class ContentDetailScreen extends StatelessWidget {
         ),
       ),
       const SizedBox(height: ZSpace.xs),
+      StoreCheckCard(api: ops.store, item: item),
       ContentTexts(variants: item.variants),
     ]);
   }

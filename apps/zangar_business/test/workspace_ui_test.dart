@@ -191,6 +191,8 @@ void main() {
       final api = FakeApi([order(OrderStatus.confirmed, sp: 'sp1')]);
       await pump(t, api, size: const Size(320, 568), textScale: 2, lang: lang, brightness: Brightness.dark);
       expect(t.takeException(), isNull);
+      await t.scrollUntilVisible(find.text('Электрик'), 100, scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first);
+      await t.pumpAndSettle();
       await t.tap(find.text('Электрик'));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);

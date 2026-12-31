@@ -8,8 +8,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.zangar.homeservices.marketing.application.ConsentModels.ChannelStats;
 import com.zangar.homeservices.marketing.application.ConsentModels.Consent;
 import com.zangar.homeservices.marketing.application.ConsentModels.DeliveryPref;
+import com.zangar.homeservices.marketing.application.ConsentModels.Membership;
 import com.zangar.homeservices.marketing.application.ConsentModels.Update;
 import com.zangar.homeservices.marketing.domain.Audience;
+import com.zangar.homeservices.marketing.infrastructure.AudienceMemberRepository;
 import com.zangar.homeservices.marketing.infrastructure.ConsentRepository;
 
 /**
@@ -20,8 +22,10 @@ import com.zangar.homeservices.marketing.infrastructure.ConsentRepository;
 public class ConsentService {
     private final ConsentRepository repository;
     private final MarketingEventService events;
+    private final AudienceMemberRepository members;
 
-    ConsentService(ConsentRepository repository, MarketingEventService events) {
+    ConsentService(ConsentRepository repository, MarketingEventService events, AudienceMemberRepository members) {
+        this.members = members;
         this.repository = repository;
         this.events = events;
     }
@@ -50,8 +54,17 @@ public class ConsentService {
     /** Specialists and business users have push only: nothing sends them SMS or email, so no such consent is collected. */
     @Transactional
     public Consent update(Audience audience, String subject, Update u, String source) {
+        return update(audience, subject, u, null, source);
+    }
+
+    /**
+     * {@code membership} adds the person to this audience for a direction another service owns. It is kept only while their
+     * push consent is on and removed when they withdraw it.
+     */
+    @Transactional
+    public Consent update(Audience audience, String subject, Update u, Membership membership, String source) {
         if (u.push() == null && u.sms() == null && u.email() == null && u.quietStartMinute() == null
-                && u.quietEndMinute() == null && u.maxPerWeek() == null) {
+                && u.quietEndMinute() == null && u.maxPerWeek() == null && membership == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "validation_failed", "Nothing to update");
         }
         if (audience != Audience.CLIENT && (u.sms() != null || u.email() != null)) {
@@ -63,7 +76,18 @@ public class ConsentService {
         if (u.quietStartMinute() != null || u.quietEndMinute() != null || u.maxPerWeek() != null) {
             savePreferences(audience, subject, u);
         }
+        if (audience != Audience.CLIENT) {
+            keepMembership(audience, subject, membership);
+        }
         return get(audience, subject);
+    }
+
+    private void keepMembership(Audience audience, String subject, Membership membership) {
+        if (!granted(audience, subject, "push")) {
+            members.delete(audience, subject);
+        } else if (membership != null) {
+            members.save(audience, subject, membership.direction(), membership.city());
+        }
     }
 
     private void savePreferences(Audience audience, String subject, Update u) {
