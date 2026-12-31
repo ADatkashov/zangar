@@ -878,6 +878,7 @@ BUSINESS_ORDERS_TAB = {"Заказы", "Orders", "Тапсырыстар"}
 BUSINESS_SEARCH_HINTS = {
     "Search by number, service or address",
     "Поиск по номеру, услуге или адресу",
+    "Номер, услуга или адрес",
     "Нөмір, қызмет немесе мекенжай бойынша іздеу",
 }
 BUSINESS_EMPTY_ORDERS = {"No requests yet", "Заявок пока нет", "Әзірге өтінім жоқ"}

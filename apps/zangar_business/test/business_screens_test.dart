@@ -149,7 +149,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-stats-open')));
     await t.pumpAndSettle();
-    for (final label in ['Все (2)', 'Активные (1)', 'Завершённые (1)', 'Отменённые (0)']) {
+    for (final label in ['Все (2)', 'Активные (1)', 'Выполненные (1)', 'Отменённые (0)']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(find.byKey(const Key('employee-order-active')), findsOneWidget);

@@ -4,13 +4,13 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import 'biz_chrome.dart';
 import 'order_filters.dart';
 import 'order_navigation.dart';
 import 'notifications_screen.dart';
 import 'queue_filter_pill.dart';
 import 'queue_sections.dart';
 import 'strings.dart';
+import 'v31_work_theme.dart';
 import '../realtime/live_reload.dart';
 
 export 'order_presentation.dart';
@@ -146,30 +146,31 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => V31WorkTheme(child: Builder(builder: _content));
+
+  Widget _content(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          BizHeader(
-            title: s['queue'],
-            trailing: [
-              IconButton(
-                key: const Key('orders-notifications'),
-                tooltip: s['notificationsTitle'],
-                onPressed: _openNotifications,
-                icon: Badge(isLabelVisible: _unread > 0, smallSize: 8, child: const Icon(Icons.notifications_outlined)),
-              ),
-            ],
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, ZSpace.md, ZSpace.xs, ZSpace.sm),
+              child: Row(children: [
+                Expanded(child: Semantics(header: true, child: Text(s['queue'], style: ZV31Text.headline.copyWith(color: ZV31.of(context).ink)))),
+                ZV31IconButton(key: const Key('orders-notifications'), glyph: ZV31Glyph.bell, label: s['notificationsTitle'], badge: _unread > 0, onPressed: _openNotifications),
+              ]),
+            ),
           ),
-          Expanded(child: _body(s)),
+          Expanded(child: _body(s, ZV31.of(context))),
         ],
       ),
     );
   }
 
-  Widget _filters(Strings s) {
+  Widget _filters(Strings s, ZV31 z) {
     final orders = _orders!;
     final labels = {
       OrderFilter.all: s['orderTabAll'],
@@ -182,11 +183,17 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        BizSearchField(
-          fieldKey: const Key('orders-search'),
+        TextField(
+          key: const Key('orders-search'),
           controller: _search,
-          hint: s['ordersSearchHint'],
           onChanged: (value) => setState(() => _query = value),
+          decoration: InputDecoration(
+            hintText: s['ordersSearchHint'],
+            prefixIcon: const Padding(padding: EdgeInsets.all(14), child: ZV31Icon(ZV31Glyph.search, size: 20)),
+            filled: true,
+            fillColor: z.surfaceAlt,
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          ),
         ),
         const SizedBox(height: ZSpace.sm),
         Wrap(
@@ -210,7 +217,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
     );
   }
 
-  Widget _body(Strings s) {
+  Widget _body(Strings s, ZV31 z) {
     if (_loading && _orders == null) {
       return ListView(
         padding: const EdgeInsets.all(ZSpace.md),
@@ -275,7 +282,7 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
         padding: EdgeInsets.zero,
         children: [
           // The filters scroll with the list: they must not take the screen at large text sizes.
-          Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.xs), child: _filters(s)),
+          Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, ZSpace.xs), child: _filters(s, z)),
           if (visible.isEmpty)
             ZEmptyState(
               key: const Key('orders-no-results'),

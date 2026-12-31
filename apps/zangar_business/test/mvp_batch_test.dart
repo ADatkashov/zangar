@@ -157,7 +157,7 @@ void main() {
         find.descendant(of: find.byKey(Key(key)), matching: find.text(text, findRichText: true));
     expect(pill('orders-filter-all', 'Все 2'), findsOneWidget);
     expect(pill('orders-filter-newOrders', 'Новые 1'), findsOneWidget);
-    expect(pill('orders-filter-completed', 'Завершённые'), findsOneWidget);
+    expect(pill('orders-filter-completed', 'Выполненные'), findsOneWidget);
 
     await t.enterText(find.byKey(const Key('orders-search')), 'сантех');
     await t.pumpAndSettle();
