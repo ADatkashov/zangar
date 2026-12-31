@@ -86,6 +86,9 @@ final class FcmProvider implements PushProvider {
                     ? new String[]{"Визит завершён. Оставьте отзыв", "Қабылдау аяқталды. Пікір қалдырыңыз", "Visit completed. Leave a review"}
                     : new String[]{"Визит завершён", "Қабылдау аяқталды", "Visit completed"};
             case "no_show" -> new String[]{"Клиент не пришёл", "Клиент келмеді", "Client did not show up"};
+            case "price_propose" -> new String[]{"Подтвердите итоговую сумму", "Қорытынды соманы растаңыз", "Confirm the final amount"};
+            case "price_accept" -> new String[]{"Клиент подтвердил сумму", "Клиент соманы растады", "Client confirmed the amount"};
+            case "price_decline" -> new String[]{"Клиент не согласен с суммой", "Клиент сомамен келіспеді", "Client declined the amount"};
             case "reminder" -> new String[]{"Скоро ваша запись", "Жазылымыңызға аз қалды", "Your appointment is coming up"};
             case "work_due" -> new String[]{"Скоро визит клиента", "Клиент қабылдауы жақын", "Upcoming client visit"};
             default -> new String[]{"Новое уведомление", "Жаңа хабарлама", "New notification"};

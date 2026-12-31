@@ -19,17 +19,21 @@ Verify the state below against `main`, open PRs and CI before relying on it.
   salon `6003a8d8-fb9f-435f-8671-1b8ddf53c201` (Business fixture account), specialist
   `85a596d1-8c9d-4ba5-9285-55c174ffa70b` (Pro fixture account). Script: `infrastructure/scripts/beauty-dev-demo.py`.
 
+- B15 is fixed and deployed to DEV (image of 61301d46; deploy 52995039547, smoke 52995607009).
+
 ## Not done
 
-- B15 is fixed in code (an unanswered flag is `503 direction_unavailable`, not `403 feature_disabled`); DEV still runs
-  the previous image.
 - Signed-in check of Beauty screens in the four apps: `scripts/dev-login-capture.py` has no Beauty steps.
 - The Home Services vertical `beauty` is off on DEV (V85 seeds it off). Not switched on: no owner decision names it.
 - Business app screen for the specialist-service link (API: `GET/PUT /api/v1/partner/services/{id}/specialists`).
 
 ## Next
 
-1. Final amount for "from" prices (B3; owner question on client confirmation).
+1. B3, owner decision 2026-12-31: the client confirms the final amount. Server: `POST
+   /api/v1/partner/appointments/{id}/final-price`, `POST /api/v1/consumer/appointments/{id}/final-price/accept|decline`
+   (migration V41, not on DEV yet). Owner rules 2026-12-31: an increase only with consent before the work; else the last
+   agreed amount, else the booked price; completion does not wait. Client (with the reasons a "from" price may change) and
+   Business screens are still to be built by their owners.
 2. `business` role for a salon owner and account deletion reaching Beauty (B5, B6; with Identity).
 3. Signed-in four-app checks with ZANGAR-QA and the app owners.
 4. Refresh [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md), a snapshot of 2026-12-29.
