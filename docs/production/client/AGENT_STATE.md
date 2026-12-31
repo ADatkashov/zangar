@@ -7,8 +7,8 @@ Start every report with the identifier. Subagents use it as a prefix.
 ## Boundaries
 - ZANGAR-FIGMA accepts V3.1; ZANGAR-FLUTTER-DS owns `packages/zangar_design`; ZANGAR-BEAUTY the Beauty integration;
   ZANGAR-DB the database; ZANGAR-QA test automation. Shared parts change only after coordination.
-- No V3.1 screen is ported before the block is accepted and the owner permits the port (none is accepted yet,
-  `docs/design-system/ZANGAR-FLUTTER-DS.md` in PR #1104).
+- Client screens are ported from Figma V3.1 now, without waiting for block acceptance (owner, 2026-12-31). The frames
+  may still change; progress and deviations: [V31_PORT.md](V31_PORT.md).
 - Beauty is not activated in Production; no production operations without the owner.
 - Own branch, one pull request per group of related changes, merge only after required CI and review.
 
