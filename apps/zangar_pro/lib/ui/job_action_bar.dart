@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
-import 'assigned_job_card.dart';
 import 'job_cancellation_card.dart';
 import 'strings.dart';
 import 'pro_palette.dart';
@@ -29,10 +28,12 @@ Widget? jobBottomBar({
   );
 }
 
-/// The slide with its two text actions is tall: with large text or a short screen it scrolls with the content.
+/// Two or three stacked actions are tall: with large text or a short screen they scroll with the content.
 bool jobBarScrolls(BuildContext context, Job job) =>
-    job.status == JobStatus.accepted &&
-    (MediaQuery.textScalerOf(context).scale(10) > 13 || MediaQuery.sizeOf(context).height < 560);
+    (job.status == JobStatus.assigned || job.status == JobStatus.accepted) && footScrolls(context);
+
+bool footScrolls(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) > 13 || MediaQuery.sizeOf(context).height < 560;
 
 class JobActionBar extends StatelessWidget {
   const JobActionBar({
@@ -67,7 +68,7 @@ class JobActionBar extends StatelessWidget {
           children: [
             if (message != null) _message(context, actions.isEmpty),
             if (job.status == JobStatus.assigned)
-              AssignedActions(busy: busy, onAccept: () => onAction(JobAction.accept), onDecline: onDecline)
+              AssignedActions(busy: busy, onAccept: () => onSlide(JobAction.accept), onDecline: onDecline)
             else if (job.status == JobStatus.accepted && next != null) ...[
               SlideAction(
                 key: ValueKey('job-slide-${job.id}-${next.name}'),
@@ -145,6 +146,43 @@ class JobActionBar extends StatelessWidget {
           Flexible(child: Text(busy ? '…' : s[_labels[next] ?? next.name], textAlign: TextAlign.center)),
         ],
       ),
+    );
+  }
+}
+
+/// Accept and decline under a fresh assignment. Accept is sent at once, as on «Today».
+class AssignedActions extends StatelessWidget {
+  const AssignedActions({super.key, required this.busy, required this.onAccept, required this.onDecline});
+  final bool busy;
+  final VoidCallback onAccept;
+  final VoidCallback onDecline;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton(
+          key: const Key('action-accept'),
+          onPressed: busy ? null : onAccept,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(56),
+            backgroundColor: ProPalette.action,
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          child: Text(busy ? '…' : s['accept'], textAlign: TextAlign.center),
+        ),
+        const SizedBox(height: ZSpace.xs),
+        TextButton(
+          key: const Key('action-decline'),
+          onPressed: busy ? null : onDecline,
+          style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+          child: Text(s['decline'], textAlign: TextAlign.center),
+        ),
+      ],
     );
   }
 }

@@ -17,9 +17,8 @@ import 'job_details_card.dart';
 import 'job_maps.dart';
 import 'job_progress.dart';
 import 'job_work_cards.dart';
-import 'job_status_banner.dart';
 import 'job_client_screen.dart';
-import 'assigned_job_card.dart';
+import 'assigned_job_view.dart';
 import 'client_photos_card.dart';
 import 'completed_job_screen.dart';
 import 'job_screen_cards.dart';
@@ -182,11 +181,11 @@ class _JobScreenState extends State<JobScreen> {
   Future<void> _handleActionError(JobsApiException e) async {
     final s = Strings.of(context);
     if (!mounted) return;
-    if (e.estimatePending) {
+    if (e.priceMessageKey case final key?) {
       _loadEstimates();
       setState(() {
         _busy = false;
-        _message = s['pricePending'];
+        _message = s[key];
       });
       return;
     }
@@ -248,7 +247,9 @@ class _JobScreenState extends State<JobScreen> {
         ),
       ),
     );
-    if (sent == true) await _loadEstimates();
+    if (sent != true) return;
+    if (mounted) setState(() => _message = null); // a refusal about the missing price no longer holds
+    await _loadEstimates();
   }
 
   Future<void> _confirmThenRun(JobAction action) async {
@@ -373,9 +374,9 @@ class _JobScreenState extends State<JobScreen> {
 
   String _title(Strings s) {
     final number = _job.orderNumber;
-    if (_job.status == JobStatus.assigned) return s['jobDetailsNew'];
+    if (_job.status == JobStatus.assigned && number == null) return s['jobDetailsNew'];
     if (_job.status == JobStatus.inProgress) return s['activeOrderTitle'];
-    if (number == null || !(_job.status == JobStatus.accepted || JobActiveSummary.covers(_job.status))) return s['jobDetails'];
+    if (number == null || _job.status == JobStatus.completed) return s['jobDetails'];
     return s['orderNumberTitle'].replaceAll('{n}', number);
   }
 
@@ -406,8 +407,9 @@ class _JobScreenState extends State<JobScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md),
         children: [
-          if (_job.status == JobStatus.cancelled) JobCancellationCard(job: _job),
-          if (_job.status == JobStatus.accepted)
+          if (_job.status == JobStatus.cancelled)
+            JobCancelledView(job: _job)
+          else if (_job.status == JobStatus.accepted)
             JobAcceptedView(
               api: widget.api,
               job: _job,
@@ -417,6 +419,13 @@ class _JobScreenState extends State<JobScreen> {
               onDirections: _openDirections,
               onReschedule: _requestReschedule,
               onProblem: _reportProblem,
+            )
+          else if (_job.status == JobStatus.assigned)
+            AssignedJobView(
+              job: _job,
+              photos: ClientPhotosCard(key: ValueKey('client-photos-${_job.id}'), api: widget.api, jobId: _job.id),
+              onDirections: _openDirections,
+              onCall: _callCustomer,
             )
           else if (JobActiveSummary.covers(_job.status))
             JobActiveSummary(
@@ -430,10 +439,6 @@ class _JobScreenState extends State<JobScreen> {
               sharing: LocationSharingCard(job: _job),
             )
           else ...[
-            if (_job.status == JobStatus.assigned) ...[
-              JobStatusBanner(status: _job.status, s: s, startedAt: _job.startedAt),
-              const SizedBox(height: ZSpace.sm),
-            ],
             if (_job.status == JobStatus.completed) ...[
               // Payment is what is still open on a finished job, so it comes before the details.
               JobPaymentCard(api: widget.api, job: _job),
@@ -441,29 +446,20 @@ class _JobScreenState extends State<JobScreen> {
             ],
             JobRefCard(
               padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-              // Ref 21: a fresh assignment is one single card (client/date/address/map/
-              // description + in-card actions); other states keep the multi-card layout.
-              child: _job.status == JobStatus.assigned
-                  ? AssignedJobCard(
-                      job: _job,
-                      busy: _busy,
-                      onDirections: _openDirections,
-                      onCall: _callCustomer,
-                    )
-                  : JobDetailsCard(
-                      job: _job,
-                      busy: _busy,
-                      onClient: _openClient,
-                      onCall: _callCustomer,
-                      onDirections: _openDirections,
-                    ),
+              child: JobDetailsCard(
+                job: _job,
+                busy: _busy,
+                onClient: _openClient,
+                onCall: _callCustomer,
+                onDirections: _openDirections,
+              ),
             ),
           ],
-          if (_job.status != JobStatus.cancelled && _job.status != JobStatus.accepted)
+          if (_job.status.index > JobStatus.accepted.index && _job.status != JobStatus.cancelled)
             ClientPhotosCard(key: ValueKey('client-photos-${_job.id}'), api: widget.api, jobId: _job.id),
           if (_job.status != JobStatus.accepted)
             JobChatEntry(key: const ValueKey('job-chat-entry'), api: widget.api, job: _job),
-          if (_job.status == JobStatus.assigned || _job.status == JobStatus.completed) JobProgress.of(_job, s),
+          if (_job.status == JobStatus.completed) JobProgress.of(_job, s),
           if (_job.status == JobStatus.inProgress) ...[const SizedBox(height: ZSpace.sm), _photosCard()],
           if (_priceStage || _estimates.isNotEmpty)
             JobEstimatesSection(

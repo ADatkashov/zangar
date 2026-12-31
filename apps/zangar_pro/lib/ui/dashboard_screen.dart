@@ -241,11 +241,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         if (action == JobAction.accept) messenger.showSnackBar(SnackBar(content: Text(s['todayAccepted'])));
       }
     } on JobsApiException catch (e) {
-      final key = e.estimatePending
-          ? 'pricePending'
-          : e.invalidState || e.notFound
-          ? 'actionStale'
-          : 'actionFailed';
+      final key = e.priceMessageKey ?? (e.invalidState || e.notFound ? 'actionStale' : 'actionFailed');
       messenger.showSnackBar(SnackBar(content: Text(s[key])));
     } on Object {
       messenger.showSnackBar(SnackBar(content: Text(s['actionFailed'])));

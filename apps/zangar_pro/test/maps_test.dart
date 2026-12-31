@@ -63,7 +63,6 @@ Future<void> _tap(WidgetTester t, String key) async {
 
 void main() {
   for (final (status, routeKey) in [
-    (JobStatus.assigned, 'map-route'),
     (JobStatus.accepted, 'job-directions'),
     (JobStatus.enRoute, 'job-directions'),
     (JobStatus.arrived, 'map-route'),
@@ -81,6 +80,20 @@ void main() {
       ]);
     });
   }
+
+  testWidgets('assigned: the address row opens the map screen, which shows the point', (t) async {
+    final links = await _pump(t, _job(JobStatus.assigned, latitude: 43.24, longitude: 76.89));
+    // The map screen keeps animating, so it is pumped by time instead of being left to settle.
+    for (final key in ['job-map-open', 'map-show', 'maps-app-dgis']) {
+      await t.ensureVisible(find.byKey(Key(key)));
+      await t.pump();
+      await t.tap(find.byKey(Key(key)));
+      await t.pump(const Duration(seconds: 1));
+      await t.pump(const Duration(seconds: 1));
+    }
+    expect(links.opened.map((u) => Uri.decodeFull('$u')), ['dgis://2gis.ru/geo/76.890000,43.240000']);
+    await t.pump(const Duration(seconds: 30)); // the route request's own timeout
+  });
 
   testWidgets('completed: the point only, no route', (t) async {
     await _pump(t, _job(JobStatus.completed, latitude: 43.24, longitude: 76.89));

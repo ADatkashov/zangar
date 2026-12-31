@@ -56,8 +56,21 @@ Job details of an accepted job (`127:202813`): ported; captures `v31_job_accepte
 Deviations: the chat stays a row with its unread badge instead of the card button; client photos keep their titled
 card; no «Срочно» tag (no urgency in the job); the calendar entry stays where the platform offers it. A job of another day also
 shows its date, and the materials flag keeps its line. The depart confirm screen (ref 28) is no longer reached; its
-branch in `job_action_screen.dart` is to be removed with the other job states. Next: assigned
-details and decline (`127:202639`, `127:202659`), then arrived and in progress.
+branch in `job_action_screen.dart` is to be removed with the other job states. 
+New assignment (`127:202765`) and decline (`127:202659`): ported; captures `v31_job_assigned*`, `v31_job_decline*`.
+Accept is one press, as on «Today». Deviations: the call button stays on the address row (the map screen has no client
+card without coordinates); reschedule and problem stay as text buttons; the route is one tap deeper, on the map screen.
+Left to remove with the other job states: the unreachable accept and depart branches of `job_action_screen.dart`.
+Cancelled (`127:202736`) and no longer assigned (`127:202747`): ported; captures `v31_job_cancelled`,
+`v31_job_gone`. Deviations: a cancelled order offers no map or client screen, as in the mockup; the drawing on the
+second state is a plain icon (no approved asset).
+
+En route, arrived and in progress have no job screen of their own in V3.1 (they are stages of «Today»), so those
+job states keep their current layout. Next: price (`127:203034`), then finish and money (`127:203187`).
+
+Fonts: Manrope (owned by ZANGAR-FLUTTER-DS) lacks Kazakh ғ қ ң ұ ә; reported to the coordinator on 2026-12-31. From
+the code (not checked on a device): Pro uses the theme without `bundledFonts`, so the brand fonts likely do not resolve
+on devices; move Pro to `bundledFonts: true` in its own change after the fallback fix in `zangar_design`.
 
 ## Open findings (from the audit, not fixed yet)
 
@@ -80,6 +93,25 @@ Missing contracts (need an owner or another agent):
 - Structured reschedule decision, photo delete: `BLOCKERS.md`.
 - Beauty chat, photos, estimates, payments, location: no API (ZANGAR-BEAUTY).
 - No `integration_test` in the app (QA gap G-04).
+
+## Home Services answer on the missing contracts (2026-12-31)
+
+Taken by ZANGAR-HOME-SERVICES (backend, shapes follow with each PR): time off (after the DB migration V130), work
+photo delete, weekly hours in `/pro/schedule`, removal notification (HS only; Beauty is ZANGAR-BEAUTY's), no call
+session on closed jobs, `account_restricted` on payment endpoints, one basis for Today and Income. Payout history is
+skipped for now; the structured reschedule decision comes later, with Business.
+
+Endpoints that exist and Pro still does not call: `/pro/jobs/{id}/work-report` (stages, master comment), `PUT
+/pro/jobs/{id}/estimates/{estimateId}` (edit), `/pro/verifications`. Relayed by ZANGAR-ORCHESTRATOR: the owner chose that an order is
+completed only after the customer approved the final amount; Pro says so on a 409 `estimate_required` (backend not
+on DEV yet, timing to agree with Home Services).
+The V3.1 completion screens (`127:203187`) still allow completion without an approved amount: do not port them until
+ZANGAR-FIGMA sends new node ids.
+
+## Merged 2026-12-31
+
+#1162 (`0d8f28b1`, Today and accepted job screens, push cold-start taps) and #1198 (`12b1948d`, DEV walker; merge
+approved by the owner). Neither is verified on a DEV device yet.
 
 ## Next actions
 
