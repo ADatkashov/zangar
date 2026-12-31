@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../reviews/review_insights_api.dart';
 import 'admins/admin_parts.dart' show inlineButton;
 import 'localization/wire_strings.dart';
+import 'review_v31_parts.dart';
 import 'wire_errors.dart';
 
 /// Reply thread under a review (Control and Business messages, oldest first) with a Control reply field. The consumer's
@@ -52,13 +53,12 @@ class _ReviewRepliesSectionState extends State<ReviewRepliesSection> {
     final z = ZangarColors.of(context);
     return Padding(
       padding: const EdgeInsets.only(top: ZSpace.md),
-      child: ZCard(
+      child: KeyedSubtree(
         key: const Key('rv-replies'),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(w['rvReplies'], style: t.titleMedium),
-            const SizedBox(height: ZSpace.xs),
+            V31Heading(w['rvReplies']),
             FutureBuilder<List<ReviewReply>>(
               future: _load,
               builder: (context, snap) {

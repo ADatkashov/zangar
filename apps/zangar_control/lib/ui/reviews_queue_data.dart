@@ -15,6 +15,9 @@ mixin _ReviewsQueueData on State<ReviewsQueueView> {
   int? _rating;
   DateTimeRange? _range;
   int _offset = 0;
+
+  /// Bumped by a live signal so the open review of the wide screen is read again.
+  int _liveVersion = 0;
   bool _hasNext = false;
   ReviewSummary? _summary;
   bool _summaryFailed = false;
@@ -111,6 +114,7 @@ mixin _ReviewsQueueData on State<ReviewsQueueView> {
           _hasNext = items.length > _queueSize;
           _items = items.take(_queueSize).toList();
           _error = null;
+          _liveVersion++;
         });
       }),
       if (selected != null)

@@ -5,7 +5,7 @@ import '../reviews/reviews_api.dart';
 import 'localization/wire_strings.dart';
 import 'strings.dart';
 import 'v2_list.dart';
-import 'control_palette.dart';
+import 'review_v31_parts.dart';
 
 /// One review of the moderation queue on narrow layouts.
 class ReviewCard extends StatelessWidget {
@@ -60,7 +60,7 @@ class ReviewCard extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.star, size: 18, color: controlAmber),
+                  Icon(Icons.star, size: 18, color: v31Of(context).warningFg),
                   const SizedBox(width: 4),
                   Text('${r.rating}', style: t.titleSmall),
                 ],
