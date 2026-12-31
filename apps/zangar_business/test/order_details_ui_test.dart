@@ -23,16 +23,16 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('action-reschedule')));
     await t.tap(find.byKey(const Key('action-reschedule')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('reschedule-time-row')));
-    await t.pumpAndSettle();
-    expect(t.widget<ChoiceChip>(find.byKey(const Key('slot-2026-12-09T12:00:00+05:00'))).onSelected, isNull);
+    // BZ-V3-052: the free times are on the page; a taken one cannot be pressed.
+    final taken = find.byKey(const Key('slot-2026-12-09T12:00:00+05:00'));
+    expect(t.widget<InkWell>(find.descendant(of: taken, matching: find.byType(InkWell))).onTap, isNull);
     await t.tap(find.byKey(const Key('slot-2026-12-09T11:00:00+05:00')));
     await t.pump();
-    await t.ensureVisible(find.byKey(const Key('reschedule-reason-master_busy')));
-    await t.ensureVisible(find.byKey(const Key('reschedule-reason-master_busy')));
+    await t.ensureVisible(find.byKey(const Key('reschedule-reason-field')));
+    await t.tap(find.byKey(const Key('reschedule-reason-field')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('reschedule-reason-master_busy')));
-    await t.pump();
+    await t.pumpAndSettle();
     await t.ensureVisible(find.byKey(const Key('reschedule-confirm')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('reschedule-confirm')));

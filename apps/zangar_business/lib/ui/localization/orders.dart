@@ -1,4 +1,5 @@
 const ordersRu = <String, String>{
+  'rescheduleTo': 'Перенести на {when}',
   'acceptAndAssign': 'Принять и назначить',
   'acceptWithoutMaster': 'Принять без мастера',
   'accepting': 'Принимаем…',
@@ -77,7 +78,7 @@ const ordersRu = <String, String>{
   'completeSubmit': 'Завершить заказ',
   'completeAuditNote': 'Причина будет записана в журнал заказа.',
   'declineScreenTitle': 'Отказ от заказа',
-  'declineSubmit': 'Отклонить заказ',
+  'declineSubmit': 'Отклонить заявку',
   'declineReasonTitle': 'Укажите причину отказа',
   'declineReason_no_specialists': 'Нет свободных специалистов',
   'declineReason_overloaded': 'Высокая загруженность',
@@ -160,6 +161,7 @@ const ordersRu = <String, String>{
 };
 
 const ordersKk = <String, String>{
+  'rescheduleTo': '{when} уақытына ауыстыру',
   'acceptAndAssign': 'Қабылдап, тағайындау',
   'acceptWithoutMaster': 'Шеберсіз қабылдау',
   'accepting': 'Қабылдап жатырмыз…',
@@ -238,7 +240,7 @@ const ordersKk = <String, String>{
   'completeSubmit': 'Тапсырысты аяқтау',
   'completeAuditNote': 'Себеп тапсырыс журналына жазылады.',
   'declineScreenTitle': 'Тапсырыстан бас тарту',
-  'declineSubmit': 'Тапсырысты қабылдамау',
+  'declineSubmit': 'Өтінімді қабылдамау',
   'declineReasonTitle': 'Бас тарту себебін көрсетіңіз',
   'declineReason_no_specialists': 'Бос мамандар жоқ',
   'declineReason_overloaded': 'Жүктеме жоғары',
@@ -321,6 +323,7 @@ const ordersKk = <String, String>{
 };
 
 const ordersEn = <String, String>{
+  'rescheduleTo': 'Move to {when}',
   'acceptAndAssign': 'Accept and assign',
   'acceptWithoutMaster': 'Accept without a master',
   'accepting': 'Accepting…',
@@ -399,7 +402,7 @@ const ordersEn = <String, String>{
   'completeSubmit': 'Complete order',
   'completeAuditNote': 'The reason is written to the order log.',
   'declineScreenTitle': 'Decline order',
-  'declineSubmit': 'Decline order',
+  'declineSubmit': 'Decline request',
   'declineReasonTitle': 'Specify the decline reason',
   'declineReason_no_specialists': 'No available specialists',
   'declineReason_overloaded': 'High workload',

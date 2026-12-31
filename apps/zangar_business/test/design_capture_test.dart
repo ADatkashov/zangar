@@ -9,6 +9,7 @@ void main() {
   registerWorkspaceCaptures();
   registerOrdersCaptures();
   registerOrderFlowCaptures();
+  registerOrderFormCaptures();
   registerTeamCaptures();
   registerServicesCaptures();
   registerSignInCaptures();

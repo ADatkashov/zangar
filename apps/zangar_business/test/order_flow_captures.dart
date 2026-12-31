@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_business/ui/decline_screen.dart';
 import 'package:zangar_business/ui/incoming_order_screen.dart';
 import 'package:zangar_business/ui/order_screen.dart';
+import 'package:zangar_business/ui/reschedule_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'order_fixtures.dart' show FakeApi;
@@ -113,5 +115,18 @@ void registerOrderFlowCaptures() {
     await shot('v31_038', flowOrder(OrderStatus.confirmed), ['order-menu']);
     await shot('v31_039', flowOrder(OrderStatus.assigned, master: 'sp1'), ['order-call-customer']);
     await shot('v31_050', flowOrder(OrderStatus.assigned, master: 'sp1'), ['action-cancel']);
+  });
+}
+
+void registerOrderFormCaptures() {
+  testWidgets('capture decline and reschedule', skip: !shotsEnabled, (t) async {
+    final now = CityTime.now();
+    final a = FakeApi([flowOrder(OrderStatus.assigned, master: 'sp1')], team: _team)
+      ..slotData = [
+        for (final h in [9, 10, 11, 13, 15, 16])
+          OrderSlot(start: '2026-12-31T${'$h'.padLeft(2, '0')}:00:00+05:00', at: now.copyWith(hour: h, minute: 0), available: true),
+      ];
+    await captureScreen(t, 'v31_051', DeclineOrderScreen(order: flowOrder(OrderStatus.pending)), logical: _logical);
+    await captureScreen(t, 'v31_052', RescheduleScreen(api: a, order: a.orders.single), logical: _logical);
   });
 }

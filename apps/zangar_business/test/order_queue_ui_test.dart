@@ -182,7 +182,7 @@ void main() {
     expect(api.calls, [
       'events:o1',
     ]); // only the history + stepper timeline loads; decline is not sent before confirmation
-    expect(find.text('Отказ от заказа'), findsOneWidget);
+    expect(find.text('Укажите причину отказа'), findsOneWidget);
     expect(
       t.widget<FilledButton>(find.byKey(const Key('decline-confirm'))).onPressed,
       isNotNull,

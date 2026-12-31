@@ -3,21 +3,14 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import 'biz_chrome.dart';
-import 'biz_colors.dart';
-import 'order_brief_card.dart';
-import 'order_presentation.dart' show orderAddress, priceText, statusLabel;
+import 'order_v31.dart';
 import 'reschedule_reasons.dart';
-import 'order_map_actions.dart';
 import 'strings.dart';
+import 'v31_work_theme.dart';
 import '../realtime/live_reload.dart';
 
-/// Full-screen reschedule (ref 26): order card with the current slot, a new
-/// date row (system date picker over the same 14-day horizon the server
-/// grid offers) and a new time row (server slot grid), the notification
-/// «Причина переноса» radio cards (stored on the audit event by the API;
-/// the mock's preselected «По просьбе клиента» is the default), the
-/// notification note and pinned actions. Returns slot + reason or null.
+/// Full-screen reschedule (BZ-V3-052): a day strip over the server's 14-day horizon, its slot grid and the
+/// reason stored on the audit event. Returns slot + reason or null.
 Future<RescheduleChoice?> pickSlot(BuildContext context, OrdersApi api, Order order) {
   return Navigator.of(context).push<RescheduleChoice>(
     MaterialPageRoute<RescheduleChoice>(builder: (_) => RescheduleScreen(api: api, order: order)),
@@ -47,7 +40,6 @@ class _RescheduleScreenState extends State<RescheduleScreen> with LiveReload<Res
   bool _failed = false;
   String? _chosen;
   DateTime? _chosenAt;
-  bool _showSlots = false;
   String _reason = rescheduleReasons.first;
 
   @override
@@ -103,227 +95,176 @@ class _RescheduleScreenState extends State<RescheduleScreen> with LiveReload<Res
     }
   }
 
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _day,
-      firstDate: DateTime(_today.year, _today.month, _today.day),
-      lastDate: DateTime(_today.year, _today.month, _today.day + 14),
-    );
-    if (picked == null || !mounted) return;
-    setState(() => _day = DateTime(picked.year, picked.month, picked.day));
-    await _load();
+  static const _horizon = 14;
+
+  void _pickDay(DateTime day) {
+    if (day == _day) return;
+    setState(() => _day = day);
+    _load();
   }
 
-  String _dayLabel(String lang, DateTime d) {
-    final weekdays = switch (lang) { 'kk' => weekdaysKk, 'en' => weekdaysEn, _ => weekdaysRu };
-    final months = switch (lang) { 'kk' => monthsKk, 'en' => monthsEn, _ => monthsRu };
-    final wd = weekdays[d.weekday - 1];
-    final capitalized = wd.isEmpty ? wd : '${wd[0].toUpperCase()}${wd.substring(1)}';
-    return '$capitalized, ${d.day} ${months[d.month - 1]} ${d.year}';
-  }
-
-  String _timeRange(DateTime at, int minutes) {
-    String p(int n) => n.toString().padLeft(2, '0');
-    final end = at.add(Duration(minutes: minutes));
-    return '${p(at.hour)}:${p(at.minute)} – ${p(end.hour)}:${p(end.minute)}';
-  }
-
-  Widget _orderCard(Strings s) {
-    final order = widget.order;
-    final price = priceText(s, order);
-    final pillText = order.status == OrderStatus.pending
-        ? s['declineNewPill']
-        : order.status == OrderStatus.confirmed && order.specialistId == null
-            ? s['pickAwaitingAssignment']
-            : order.status == OrderStatus.assigned || order.status == OrderStatus.accepted || order.status == OrderStatus.enRoute
-                ? s['pickInWork']
-                : statusLabel(s, order.status);
-    return OrderBriefCard(
-      key: const Key('reschedule-order-card'),
-      title: order.serviceTitle,
-      titleKey: const Key('reschedule-service-title'),
-      price: price,
-      priceKey: const Key('reschedule-price'),
-      status: OrderPill(pillText),
-      footer: OrderMapActions(order: order),
-      facts: [
-        OrderBriefFact(
-          Icons.calendar_month_outlined,
-          formatSlotRange(s, order.slot, order.slotMinutes),
-          label: s['rescheduleCurrentLabel'],
-          valueKey: const Key('reschedule-current'),
-        ),
-        OrderBriefFact(Icons.location_on_outlined, orderAddress(s, order)),
-      ],
+  Widget _days(Strings s, ZV31 z) {
+    final weekdays = switch (s.lang) { 'kk' => weekdaysKk, 'en' => weekdaysEn, _ => weekdaysRu };
+    return SingleChildScrollView(
+      key: const Key('reschedule-date-row'),
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        for (var i = 0; i <= _horizon; i++)
+          Builder(builder: (context) {
+            final day = DateTime(_today.year, _today.month, _today.day + i);
+            final selected = day == _day;
+            final wd = weekdays[day.weekday - 1];
+            return Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: _Choice(
+                key: Key('day-$i'),
+                selected: selected,
+                width: 56,
+                onTap: () => _pickDay(day),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('${wd[0].toUpperCase()}${wd.substring(1)}', style: ZV31Text.micro.copyWith(color: selected ? z.onPrimary : z.inkMuted)),
+                  Text('${day.day}', style: ZV31Text.section.copyWith(color: selected ? z.onPrimary : z.ink)),
+                ]),
+              ),
+            );
+          }),
+      ]),
     );
   }
 
-  Widget _pickerRow(Strings s, {required Key rowKey, required IconData icon, required String label, required String value, required bool hasValue, required VoidCallback onTap}) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.xs),
-      child: Material(
-        color: colors.card,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: colors.outline.withValues(alpha: 0.6))),
-        child: InkWell(
-          key: rowKey,
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 6),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(999)),
-                  child: Icon(icon, color: BizColors.brand, size: 20),
-                ),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(child: Text(label, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
-                Expanded(
-                  child: Text(
-                    value,
-                    textAlign: TextAlign.end,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: hasValue ? colors.ink : colors.muted),
-                  ),
-                ),
-                const SizedBox(width: ZSpace.xs),
-                Icon(Icons.chevron_right, color: colors.muted),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  static String _clock(DateTime at) => '${'${at.hour}'.padLeft(2, '0')}:${'${at.minute}'.padLeft(2, '0')}';
 
-  Widget _slotsPanel(Strings s) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+  Widget _slotsPanel(Strings s, ZV31 z) {
     final slots = _slots;
     if (_failed) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(s['slotsFailed'], key: const Key('slots-failed'), style: t.bodyMedium?.copyWith(color: z.danger)),
-          TextButton(onPressed: _load, child: Text(s['retry'])),
-        ],
-      );
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(s['slotsFailed'], key: const Key('slots-failed'), style: ZV31Text.body.copyWith(color: z.dangerFg)),
+        TextButton(onPressed: _load, child: Text(s['retry'])),
+      ]);
     }
     if (slots == null) return const ZSkeleton(key: Key('slots-loading'), height: 96);
     if (!slots.any((x) => x.available)) {
-      return Text(s['slotsNone'], key: const Key('slots-none'), style: t.bodyMedium?.copyWith(color: z.muted));
+      return Text(s['slotsNone'], key: const Key('slots-none'), style: ZV31Text.body.copyWith(color: z.inkMuted));
     }
-    return Wrap(
-      spacing: ZSpace.xs,
-      runSpacing: ZSpace.xs,
-      children: [
-        for (final x in slots)
-          ChoiceChip(
-            key: Key('slot-${x.start}'),
-            label: Text('${x.at.hour.toString().padLeft(2, '0')}:${x.at.minute.toString().padLeft(2, '0')}'),
-            selected: _chosen == x.start,
-            onSelected: x.available
-                ? (_) => setState(() {
-                      _chosen = x.start;
-                      _chosenAt = x.at;
-                    })
-                : null,
+    return Wrap(spacing: 8, runSpacing: 8, children: [
+      for (final x in slots)
+        _Choice(
+          key: Key('slot-${x.start}'),
+          selected: _chosen == x.start,
+          width: 80,
+          onTap: x.available
+              ? () => setState(() {
+                    _chosen = x.start;
+                    _chosenAt = x.at;
+                  })
+              : null,
+          child: Text(_clock(x.at), style: ZV31Text.label.copyWith(color: _chosen == x.start ? z.onPrimary : (x.available ? z.ink : z.disabledInk))),
+        ),
+    ]);
+  }
+
+  Future<void> _pickReason() async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheet) => V31WorkTheme(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+            child: RescheduleReasonList(selected: _reason, onChanged: (r) => Navigator.pop(sheet, r)),
           ),
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _reason = picked);
+  }
+
+  String _confirmLabel(Strings s) {
+    final at = _chosenAt;
+    if (at == null) return s['rescheduleConfirm'];
+    final months = switch (s.lang) { 'kk' => monthsKk, 'en' => monthsEn, _ => monthsRu };
+    return s['rescheduleTo'].replaceAll('{when}', '${at.day} ${months[at.month - 1]}, ${_clock(at)}');
+  }
+
+  /// BZ-V3-052: the current slot, a day strip, the server's free times and the reason.
+  @override
+  Widget build(BuildContext context) => OrderFlowScaffold(
+    backKey: const Key('reschedule-cancel'),
+    footer: [
+      Builder(
+        builder: (context) => FilledButton(
+          key: const Key('reschedule-confirm'),
+          onPressed: _chosen == null ? null : () => Navigator.pop(context, RescheduleChoice(_chosen!, _reason)),
+          child: Text(_confirmLabel(Strings.of(context)), textAlign: TextAlign.center),
+        ),
+      ),
+    ],
+    body: Builder(builder: _body),
+  );
+
+  Widget _body(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    final order = widget.order;
+    return ListView(
+      key: const Key('reschedule-screen'),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+      children: [
+        Text(
+          '${s['rescheduleCurrentLabel']}: ${formatSlotRange(s, order.slot, order.slotMinutes)}',
+          key: const Key('reschedule-current'),
+          style: ZV31Text.body.copyWith(color: z.inkMuted),
+        ),
+        OrderHeading(s['rescheduleNewDate']),
+        const SizedBox(height: 8),
+        _days(s, z),
+        OrderHeading(s['rescheduleNewTime'], key: const Key('reschedule-time-row')),
+        const SizedBox(height: 8),
+        _slotsPanel(s, z),
+        const SizedBox(height: 12),
+        Text(s['rescheduleReasonTitle'], style: ZV31Text.captionStrong.copyWith(color: z.inkMuted)),
+        const SizedBox(height: 4),
+        OutlinedButton(
+          key: const Key('reschedule-reason-field'),
+          onPressed: _pickReason,
+          style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft, foregroundColor: z.ink, minimumSize: const Size.fromHeight(56)),
+          child: Text(s['rescheduleReason_$_reason']),
+        ),
+        const SizedBox(height: 8),
+        Text(s['rescheduleInfoNote'], key: const Key('reschedule-info-note'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
       ],
     );
   }
+}
+
+/// A day or time of the pickers: outlined, filled when chosen, disabled without [onTap].
+class _Choice extends StatelessWidget {
+  const _Choice({super.key, required this.selected, required this.width, required this.onTap, required this.child});
+  final bool selected;
+  final double width;
+  final VoidCallback? onTap;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final theme = Theme.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final order = widget.order;
-    return Scaffold(
-      appBar: BizAppBar(
-        title: Text(s['rescheduleScreenTitle']),
-        subtitle: order.orderNumber.isEmpty ? null : '${s['orderWord']} №${order.orderNumber}',
-      ),
-      body: ListView(
-        key: const Key('reschedule-screen'),
-        padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.lg),
-        children: [
-          _orderCard(s),
-          const SizedBox(height: ZSpace.md),
-          Text(s['rescheduleNewDateTime'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: ZSpace.sm),
-          _pickerRow(
-            s,
-            rowKey: const Key('reschedule-date-row'),
-            icon: Icons.calendar_month_outlined,
-            label: s['rescheduleNewDate'],
-            value: _dayLabel(s.lang, _day),
-            hasValue: true,
-            onTap: _pickDate,
-          ),
-          _pickerRow(
-            s,
-            rowKey: const Key('reschedule-time-row'),
-            icon: Icons.schedule_outlined,
-            label: s['rescheduleNewTime'],
-            value: _chosenAt == null ? s['reschedulePickTime'] : _timeRange(_chosenAt!, order.slotMinutes ?? 60),
-            hasValue: _chosenAt != null,
-            onTap: () => setState(() => _showSlots = !_showSlots),
-          ),
-          if (_showSlots) ...[
-            const SizedBox(height: ZSpace.xs),
-            _slotsPanel(s),
-            const SizedBox(height: ZSpace.sm),
-          ],
-          Text(s['rescheduleReasonTitle'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: ZSpace.sm),
-          RescheduleReasonList(selected: _reason, onChanged: (r) => setState(() => _reason = r)),
-          const SizedBox(height: ZSpace.xs),
-          Container(
-            key: const Key('reschedule-info-note'),
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-            decoration: BoxDecoration(color: dark ? BizColors.infoSurfaceDark : BizColors.infoSurface, borderRadius: BorderRadius.circular(16)),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.info_outline, color: BizColors.info, size: 22),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(child: Text(s['rescheduleInfoNote'], style: theme.textTheme.bodyMedium)),
-            ]),
-          ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.md),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FilledButton(
-                key: const Key('reschedule-confirm'),
-                onPressed: _chosen == null ? null : () => Navigator.pop(context, RescheduleChoice(_chosen!, _reason)),
-                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                child: Text(s['rescheduleConfirm']),
-              ),
-              const SizedBox(height: ZSpace.sm),
-              OutlinedButton(
-                key: const Key('reschedule-cancel'),
-                onPressed: () => Navigator.pop(context),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-                  foregroundColor: BizColors.brand,
-                  side: const BorderSide(color: BizColors.brand),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                child: Text(s['cancel']),
-              ),
-            ],
+    final z = ZV31.of(context);
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: onTap != null,
+      child: Material(
+        color: selected ? z.primary : z.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(z.radiusControl),
+          side: BorderSide(color: selected ? z.primary : (onTap == null ? z.divider : z.controlBorder)),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(z.radiusControl),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: width, minHeight: 48),
+            child: Padding(padding: const EdgeInsets.all(8), child: Center(widthFactor: 1, heightFactor: 1, child: child)),
           ),
         ),
       ),
