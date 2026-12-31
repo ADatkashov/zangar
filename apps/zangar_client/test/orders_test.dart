@@ -330,6 +330,25 @@ void main() {
       expect(find.byKey(const Key('estimate-total')), findsOneWidget);
     });
 
+    testWidgets('a waiting estimate shows its proposed amount in the documents, never 0', (t) async {
+      final o = FakeOrder('d3')..estimateLines = const [EstimateLineData(id: 'l1', title: 'Замена розетки', amount: 7300, status: 'proposed', note: null, extra: false)];
+      await openOrders(t, [o]);
+      await openHistory(t, 'd3');
+      await reveal(t, 'doc-estimate');
+      final row = find.byKey(const Key('doc-estimate'));
+      expect(find.descendant(of: row, matching: find.text(formatPrice(7300))), findsOneWidget);
+      expect(find.descendant(of: row, matching: find.text(formatPrice(0))), findsNothing);
+    });
+
+    testWidgets('a fully rejected estimate shows no amount', (t) async {
+      final o = FakeOrder('d4')..estimateLines = const [EstimateLineData(id: 'l1', title: 'Замена розетки', amount: 7300, status: 'rejected', note: null, extra: false)];
+      await openOrders(t, [o]);
+      await openHistory(t, 'd4');
+      await reveal(t, 'doc-estimate');
+      final row = find.byKey(const Key('doc-estimate'));
+      expect(find.descendant(of: row, matching: find.textContaining('₸')), findsNothing);
+    });
+
     testWidgets('no estimate: the document row says it is not issued and is not tappable', (t) async {
       await openOrders(t, [completedOrder('d2')]);
       await tapKey(t, 'orders-tab-completed');

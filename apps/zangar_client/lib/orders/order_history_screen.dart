@@ -26,6 +26,7 @@ import 'order_photos.dart';
 import 'order_review_summary.dart';
 import 'order_contact_sheet.dart';
 import 'order_sheets.dart';
+import 'orders_api.dart';
 import 'orders_controller.dart';
 import 'orders_models.dart';
 import 'orders_widgets.dart';
@@ -71,11 +72,27 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   Future<void> _loadDocs() async {
     try {
-      final d = await OrdersScope.of(context).api.orderDocuments(widget.orderId);
+      final api = OrdersScope.of(context).api;
+      final lang = Strings.of(context).lang;
+      var d = await api.orderDocuments(widget.orderId);
+      d = [for (final doc in d) doc.type == 'estimate' && doc.available && (doc.total ?? 0) == 0 ? await _pendingEstimate(api, doc, lang) : doc];
       if (mounted) setState(() => _docs = d);
     } on Object {
       if (mounted && _docs == null) setState(() => _docs = const []); // a failed re-read keeps the list
     }
+  }
+
+  /// The server's estimate total counts approved lines only, so it is 0 while the estimate waits for the customer.
+  /// The waiting amount comes from the estimate's own lines; without it no amount is shown.
+  Future<OrderDocument> _pendingEstimate(OrdersApi api, OrderDocument doc, String lang) async {
+    int? sum;
+    try {
+      final estimate = await api.estimateDocument(widget.orderId, lang: lang);
+      sum = estimate.lines.where((l) => l.status == 'proposed').fold<int>(0, (a, l) => a + l.amount);
+    } on Object {
+      // The row stays without an amount.
+    }
+    return OrderDocument(type: doc.type, available: true, updatedAt: doc.updatedAt, total: sum == null || sum == 0 ? null : sum);
   }
 
   @override
