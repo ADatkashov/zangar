@@ -33,6 +33,14 @@ public final class PaymentRules {
         if (!"completed".equals(appointmentStatus)) throw invalidState();
     }
 
+    /** A final amount is agreed for a visit that stands and whose money is not yet on the way. */
+    public static void requireFinalPriceOpen(String appointmentStatus, String paymentStatus) {
+        if ("pending".equals(appointmentStatus) || PROCESSING.equals(paymentStatus) || SUCCEEDED.equals(paymentStatus)) {
+            throw invalidState();
+        }
+        requireVisit(appointmentStatus);
+    }
+
     public static boolean methodChangeable(String paymentStatus) {
         return CREATED.equals(paymentStatus) || DISPUTED.equals(paymentStatus);
     }

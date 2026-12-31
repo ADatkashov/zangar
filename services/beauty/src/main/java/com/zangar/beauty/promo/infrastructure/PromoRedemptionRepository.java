@@ -149,7 +149,8 @@ public class PromoRedemptionRepository {
     /** A payment not yet claimed follows what is due now; claimed and confirmed amounts stay. */
     public void repricePayment(UUID appointmentId) {
         jdbc.sql("""
-                        UPDATE appointment_payment pay SET amount_tenge = a.price_from_tenge - coalesce((
+                        UPDATE appointment_payment pay SET amount_tenge = CASE WHEN a.final_price_status = 'accepted'
+                                THEN a.final_price_tenge ELSE a.price_from_tenge END - coalesce((
                                 SELECT r.discount_tenge FROM beauty_promo_redemption r
                                 WHERE r.appointment_id = a.id AND r.status IN ('reserved', 'redeemed')), 0),
                             version = pay.version + 1, updated_at = current_timestamp

@@ -2753,6 +2753,135 @@ paths:
         schema:
           type: string
           format: uuid
+  /api/v1/consumer/appointments/{id}/final-price/accept:
+    post:
+      operationId: beautyConsumerFinalPriceAccept
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinalPrice'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '404':
+          description: appointment_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: price_changed or invalid_state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/consumer/appointments/{id}/final-price/decline:
+    post:
+      operationId: beautyConsumerFinalPriceDecline
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinalPrice'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '404':
+          description: appointment_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: price_changed or invalid_state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/partner/appointments/{id}/final-price:
+    post:
+      operationId: beautyPartnerFinalPrice
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FinalPrice'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '404':
+          description: appointment_not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: price_fixed or invalid_state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
   /api/v1/control/me:
     get:
       operationId: beautyControlMe
@@ -4819,6 +4948,8 @@ components:
       - promoCode
       - discountTenge
       - payableTenge
+      - finalPriceTenge
+      - finalPriceStatus
       properties:
         promoCode:
           type:
@@ -4828,6 +4959,20 @@ components:
         discountTenge:
           type: integer
           format: int32
+        finalPriceTenge:
+          type:
+          - integer
+          - 'null'
+          format: int32
+        finalPriceStatus:
+          type:
+          - string
+          - 'null'
+          enum:
+          - proposed
+          - accepted
+          - declined
+          - null
         payableTenge:
           type: integer
           format: int32
@@ -5826,6 +5971,16 @@ components:
         at:
           type: string
           format: date-time
+    FinalPrice:
+      type: object
+      required:
+      - amountTenge
+      properties:
+        amountTenge:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 100000000
     Payment:
       type: object
       required:
@@ -5836,6 +5991,8 @@ components:
       - commissionTenge
       - currency
       - priceType
+      - finalPriceTenge
+      - finalPriceStatus
       - claimedAt
       - confirmedAt
       - rejectedAt
@@ -5875,6 +6032,20 @@ components:
           enum:
           - fixed
           - from
+        finalPriceTenge:
+          type:
+          - integer
+          - 'null'
+          format: int32
+        finalPriceStatus:
+          type:
+          - string
+          - 'null'
+          enum:
+          - proposed
+          - accepted
+          - declined
+          - null
         claimedAt:
           type:
           - string

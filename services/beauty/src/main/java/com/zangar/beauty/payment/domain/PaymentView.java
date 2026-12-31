@@ -16,6 +16,10 @@ public record PaymentView(
         int commissionTenge,
         String currency,
         String priceType,
+        /** The salon's final amount for a "from" price, before any discount; null until it proposes one. */
+        Integer finalPriceTenge,
+        /** {@code proposed}, {@code accepted} or {@code declined}; only an accepted amount is due. */
+        String finalPriceStatus,
         OffsetDateTime claimedAt,
         OffsetDateTime confirmedAt,
         OffsetDateTime rejectedAt,

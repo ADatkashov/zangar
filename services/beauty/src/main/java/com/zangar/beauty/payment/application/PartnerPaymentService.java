@@ -1,5 +1,6 @@
 package com.zangar.beauty.payment.application;
 
+import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
 import com.zangar.beauty.payment.domain.PaymentContext;
 import com.zangar.beauty.payment.domain.PaymentRules;
 import com.zangar.beauty.payment.domain.PaymentView;
@@ -16,8 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 public class PartnerPaymentService {
     private final PaymentRepository payments;
     private final PromoService promos;
+    private final AppointmentWriteRepository events;
 
-    PartnerPaymentService(PaymentRepository payments, PromoService promos) {
+    PartnerPaymentService(PaymentRepository payments, PromoService promos, AppointmentWriteRepository events) {
+        this.events = events;
         this.promos = promos;
         this.payments = payments;
     }
@@ -58,6 +61,29 @@ public class PartnerPaymentService {
         payments.reject(appointmentId, reason.strip());
         payments.addEvent(appointmentId, "business", subject, "rejected", reason.strip());
         return payments.view(context);
+    }
+
+    /** The salon names the final amount of a "from" price; it is due only once the client accepts it. */
+    @Transactional
+    public PaymentView proposeFinalPrice(UUID partnerId, String subject, UUID appointmentId, int amountTenge) {
+        PaymentContext context = context(partnerId, appointmentId, true);
+        if (!"from".equals(context.priceType())) {
+            throw new ApiException(HttpStatus.CONFLICT, "price_fixed", "The price of this visit is fixed");
+        }
+        if (amountTenge < context.priceFromTenge()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "final_price_too_low",
+                    "The final amount cannot be lower than the booked price");
+        }
+        PaymentView current = payments.view(context);
+        boolean same = context.finalPriceTenge() != null && context.finalPriceTenge() == amountTenge
+                && !"declined".equals(context.finalPriceStatus());
+        if (same) return current;
+        PaymentRules.requireFinalPriceOpen(context.appointmentStatus(), current.status());
+        payments.setFinalPrice(appointmentId, amountTenge, "proposed");
+        promos.reprice(appointmentId);
+        events.addEvent(appointmentId, "business", subject, "price_propose",
+                context.appointmentStatus(), context.appointmentStatus(), null);
+        return payments.view(context(partnerId, appointmentId, false));
     }
 
     private PaymentContext context(UUID partnerId, UUID appointmentId, boolean lock) {

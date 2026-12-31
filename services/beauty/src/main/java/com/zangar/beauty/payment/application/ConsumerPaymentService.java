@@ -1,5 +1,7 @@
 package com.zangar.beauty.payment.application;
 
+import com.zangar.beauty.appointment.infrastructure.AppointmentWriteRepository;
+import com.zangar.beauty.promo.application.PromoService;
 import com.zangar.beauty.payment.domain.PaymentContext;
 import com.zangar.beauty.payment.domain.PaymentRules;
 import com.zangar.beauty.payment.domain.PaymentView;
@@ -15,7 +17,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class ConsumerPaymentService {
     private final PaymentRepository payments;
 
-    ConsumerPaymentService(PaymentRepository payments) {
+    private final PromoService promos;
+    private final AppointmentWriteRepository events;
+
+    ConsumerPaymentService(PaymentRepository payments, PromoService promos, AppointmentWriteRepository events) {
+        this.promos = promos;
+        this.events = events;
         this.payments = payments;
     }
 
@@ -54,6 +61,25 @@ public class ConsumerPaymentService {
         payments.claim(appointmentId);
         payments.addEvent(appointmentId, "consumer", consumer, "claimed", null);
         return payments.view(context);
+    }
+
+    /** The client answers the proposed final amount, naming it so that a changed proposal is never accepted unseen. */
+    @Transactional
+    public PaymentView decideFinalPrice(String consumer, UUID appointmentId, int amountTenge, boolean accept) {
+        PaymentContext context = context(consumer, appointmentId, true);
+        if (context.finalPriceTenge() == null || context.finalPriceTenge() != amountTenge) {
+            throw new ApiException(HttpStatus.CONFLICT, "price_changed", "The proposed amount is not this one");
+        }
+        String decision = accept ? "accepted" : "declined";
+        PaymentView current = payments.view(context);
+        if (decision.equals(context.finalPriceStatus())) return current;
+        if (!"proposed".equals(context.finalPriceStatus())) throw PaymentRules.invalidState();
+        PaymentRules.requireFinalPriceOpen(context.appointmentStatus(), current.status());
+        payments.setFinalPrice(appointmentId, amountTenge, decision);
+        promos.reprice(appointmentId);
+        events.addEvent(appointmentId, "consumer", consumer, accept ? "price_accept" : "price_decline",
+                context.appointmentStatus(), context.appointmentStatus(), null);
+        return payments.view(context(consumer, appointmentId, false));
     }
 
     private PaymentContext context(String consumer, UUID appointmentId, boolean lock) {
