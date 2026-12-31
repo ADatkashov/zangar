@@ -1855,7 +1855,7 @@ paths:
       responses:
         '200': {description: "Rescheduled", content: {application/json: {schema: {$ref: '#/components/schemas/BookingRequest'}}}}
         '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
-        '409': {description: "invalid_state | slot_taken | specialist_busy | no_specialist_available"}
+        '409': {description: "invalid_state | slot_taken | specialist_busy | no_specialist_available | specialist_unavailable (the assigned specialist is restricted or deactivated)"}
         '422': {description: "invalid_slot"}
   /api/v1/booking-requests/{id}/events:
     get:
@@ -1902,7 +1902,7 @@ paths:
       responses:
         '200': {description: "Rescheduled", content: {application/json: {schema: {$ref: '#/components/schemas/PartnerBookingRequest'}}}}
         '404': {description: "booking_not_found (also for another consumer, tenant or specialist)"}
-        '409': {description: "invalid_state | slot_taken | specialist_busy | no_specialist_available"}
+        '409': {description: "invalid_state | slot_taken | specialist_busy | no_specialist_available | specialist_unavailable (the assigned specialist is restricted or deactivated)"}
         '422': {description: "invalid_slot"}
   /api/v1/partner/booking-requests/{id}/call:
     post:
@@ -2923,7 +2923,7 @@ paths:
         '200': {description: Rescheduled or idempotent replay, content: {application/json: {schema: {type: object, additionalProperties: true}}}}
         '400': {description: invalid_idempotency_key}
         '404': {description: booking_not_found}
-        '409': {description: invalid_state | slot_taken | idempotency_conflict}
+        '409': {description: invalid_state | slot_taken | specialist_unavailable | idempotency_conflict}
         '422': {description: invalid_reason | slot unavailable}
   /api/v1/control/booking-requests/{id}/communications:
     get:

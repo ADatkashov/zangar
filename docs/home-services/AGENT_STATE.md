@@ -16,7 +16,7 @@ PR #1113: order integrity, photo confirmation outside transactions, assignment/d
 2. QA-0021 rest: identity admin calls inside transactions.
 3. Estimate approval must name the revision the client saw (backend and Client).
 4. Append-only estimate history, QA-0012.
-5. Favourites show unorderable services; a moved order can keep a restricted specialist; create-request replay after a move does not compare the time.
+5. Create-request replay after a move does not compare the time.
 
 ## Dependencies on other agents
 | Agent / PR | Needed |

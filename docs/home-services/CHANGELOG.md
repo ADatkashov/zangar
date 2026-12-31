@@ -1,5 +1,9 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2026-12-31, moving an order
+- An order whose assigned specialist is restricted or deactivated is not moved (409 `specialist_unavailable`); the
+  company assigns another specialist first.
+
 ## 2026-12-31, favourites
 - Favourites list only services that can be ordered now; a hidden one stays saved and returns when it can.
 
