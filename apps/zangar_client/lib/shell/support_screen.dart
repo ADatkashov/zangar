@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../checkout/scope.dart';
 import '../ui/strings.dart';
+import 'restrictions.dart';
 import 'scope.dart';
 import 'support_appeals_screen.dart';
 import 'support_create_screen.dart';
@@ -110,6 +112,7 @@ class _SupportScreenState extends State<SupportScreen> {
                   key: const Key('support'),
                   padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48)),
                   children: [
+                    if (restrictionsApi(CheckoutScope.of(context).api) case final api?) RestrictionSection(api: api),
                     Center(
                       child: Container(
                         width: u(170),
