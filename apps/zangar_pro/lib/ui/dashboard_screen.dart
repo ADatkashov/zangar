@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_chat/zangar_chat.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
@@ -8,14 +9,18 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'availability_card.dart';
 import 'availability_screen.dart';
-import 'dashboard_notices.dart';
 import 'dashboard_states.dart';
 import 'dashboard_summary.dart';
-import 'dashboard_today.dart';
+import 'job_call_dialog.dart';
+import 'job_chat.dart';
+import 'job_decline_screen.dart';
+import 'job_maps.dart';
 import 'job_screen.dart';
 import 'load_error_state.dart';
+import 'location_sharing_scope.dart';
 import 'restricted_state.dart';
 import 'strings.dart';
+import 'today_view.dart';
 
 /// Home tab (reference 10): title, master identity, the availability card, today's summary
 /// and the next job — all from the server.
@@ -62,8 +67,11 @@ class _DashboardScreenState extends State<DashboardScreen>
   bool _reportedRestricted = false;
   bool _reportedFullScreen = false;
 
-  /// Ref 14 banner is the in-app echo of a new-assignment notification: it needs an unread feed entry.
-  bool _hasUnread = false;
+  /// Photo counts of the current job; null while unknown (never shown as zero).
+  TodayPhotos _photos = const TodayPhotos();
+
+  /// One step request at a time.
+  bool _stepping = false;
   Timer? _autoTimer;
 
   void _reportRestricted(bool value) {
@@ -131,11 +139,11 @@ class _DashboardScreenState extends State<DashboardScreen>
     try {
       final me = await widget.api.me();
       final jobs = await widget.api.list();
-      final unread = await widget.api.notifications().then((f) => f.unread > 0, onError: (_) => false);
       final income = await _readIncomeToday(jobs);
+      final photos = await _readPhotos(jobs);
       if (!mounted) return;
       _incomeToday = income;
-      _hasUnread = unread;
+      _photos = photos;
       _reportRestricted(false);
       _reportFullScreen(wasWaiting); // the just-linked success page is full screen too
       setState(() {
@@ -171,40 +179,101 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (mounted) _load();
   }
 
-  Future<void> _open(Job job) async {
+  Future<void> _open(Job job, {JobAction? action}) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => JobScreen(job: job, api: widget.api),
+        builder: (_) => JobScreen(job: job, api: widget.api, initialAction: action),
       ),
     );
-    if (mounted) _load();
+    if (mounted) _load(silent: true);
   }
 
-  /// Ref 13 is a state page of its own: no greeting, break bar or counters, only the unavailable block.
-  Widget _unavailablePage(Strings s) {
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        key: const Key('dashboard-unavailable'),
-        padding: const EdgeInsets.fromLTRB(24, 36, 24, ZSpace.md),
-        children: [
-          DashboardUnavailableBlock(
-            s: s,
-            onBecomeAvailable: () async {
-              final messenger = ScaffoldMessenger.of(context);
-              try {
-                final updated = await widget.api.setAvailability(true);
-                if (mounted) setState(() => _me = updated);
-              } catch (_) {
-                messenger.showSnackBar(
-                  SnackBar(content: Text(s['availabilityFailed'])),
-                );
-              }
-            },
-          ),
-        ],
-      ),
+  Future<TodayPhotos> _readPhotos(List<Job> jobs) async {
+    final now = CityTime.now();
+    final focus = TodayFocus.from(DashboardDay.from(jobs, now), now);
+    final job = focus.current ?? focus.fresh;
+    if (job == null) return const TodayPhotos();
+    final client = await problemPhotosOf(widget.api)
+        ?.problemPhotos(job.id)
+        .then<int?>((ids) => ids.length, onError: (_) => null);
+    if (job.status.index < JobStatus.arrived.index) return TodayPhotos(client: client);
+    try {
+      final done = (await widget.api.photos(job.id)).where((p) => p.status == PhotoStatus.uploaded);
+      return TodayPhotos(
+        client: client,
+        before: done.where((p) => p.kind == PhotoKind.before).length,
+        after: done.where((p) => p.kind == PhotoKind.after).length,
+      );
+    } on Object {
+      return TodayPhotos(client: client);
+    }
+  }
+
+  /// Slide actions of the Today screen. Completing goes through the final report of the job screen; the other
+  /// steps are sent here and the server's answer replaces the job.
+  Future<void> _step(Job job, JobAction action) async {
+    if (_stepping) return;
+    if (action == JobAction.complete) return _open(job, action: action);
+    final s = Strings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final sharing = LocationSharingScope.read(context);
+    setState(() => _stepping = true);
+    try {
+      final result = await widget.api.act(job.id, action);
+      ZHaptics.success();
+      if (result is Job) {
+        await sharing?.observe(result);
+        if (mounted) setState(() => _jobs = [for (final j in _jobs) j.id == result.id ? result : j]);
+        if (action == JobAction.accept) messenger.showSnackBar(SnackBar(content: Text(s['todayAccepted'])));
+      }
+    } on JobsApiException catch (e) {
+      final key = e.estimatePending
+          ? 'pricePending'
+          : e.invalidState || e.notFound
+          ? 'actionStale'
+          : 'actionFailed';
+      messenger.showSnackBar(SnackBar(content: Text(s[key])));
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(s['actionFailed'])));
+    }
+    await _load(silent: true);
+    if (mounted) setState(() => _stepping = false);
+  }
+
+  Future<void> _decline(Job job) async {
+    final s = Strings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await Navigator.of(context).push<Object>(
+      MaterialPageRoute<Object>(builder: (_) => JobDeclineScreen(api: widget.api, job: job)),
     );
+    if (!mounted || result == null) return;
+    messenger.showSnackBar(SnackBar(content: Text(s[result is JobsApiException ? 'actionFailed' : 'handedBack'])));
+    await _load(silent: true);
+  }
+
+  Future<void> _call(Job job) async {
+    CallSession? session;
+    try {
+      session = await widget.api.requestCall(job.id);
+    } on Object {
+      session = null;
+    }
+    if (mounted) await showJobCallDialog(context, session);
+  }
+
+  void _chat(ChatServices chat, Job job) => Navigator.of(context).push(
+    ChatScreen.route(services: chat, bookingId: job.id, loadHeader: jobChatHeaderLoader(widget.api, job.id)),
+  );
+
+  Future<void> _setAvailable() async {
+    final s = Strings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final updated = await widget.api.setAvailability(true);
+      if (mounted) setState(() => _me = updated);
+    } on Object {
+      messenger.showSnackBar(SnackBar(content: Text(s['availabilityFailed'])));
+    }
   }
 
   @override
@@ -220,7 +289,6 @@ class _DashboardScreenState extends State<DashboardScreen>
   );
 
   Widget _content(BuildContext context) {
-    final s = Strings.of(context);
     if (_loading && _me == null && _error == null) {
       return const DashboardLoadingSkeleton();
     }
@@ -250,46 +318,35 @@ class _DashboardScreenState extends State<DashboardScreen>
       );
     }
     final me = _me!;
-    final day = DashboardDay.from(_jobs, CityTime.now());
-    final fresh = day.fresh;
-    final detailed = _hasUnread && fresh.isNotEmpty;
-    final next = day.next;
-    if (!me.available) return _unavailablePage(s);
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, ZSpace.md),
-        children: [
-          AvailabilityCard(
-            api: widget.api,
-            initialAvailable: me.available,
-            caption: Text(
-              '${me.name} · ${me.specialtyFor(s.lang) ?? me.partnerName}',
-              key: const Key('dashboard-greeting'),
-            ),
-            onChanged: (updated) {
-              if (mounted) setState(() => _me = updated);
-            },
-            onOpenSettings: () => _openAvailability(me),
-          ),
-          // Ref 14 banner: an assigned order awaits acceptance and the feed has an unread entry (quiet state = ref 10).
-          if (detailed) ...[
-            const SizedBox(height: ZSpace.md),
-            DashboardNewJobBanner(
-              key: const Key('new-job-banner'),
-              title: s['newJobBanner'],
-              body: s['newJobBannerBody'],
-              onOpen: () => _open(fresh.first),
-            ),
-          ],
-          DashboardToday(day: day, income: _incomeToday),
-          DashboardCurrentWork(
-            jobs: detailed ? [fresh.first] : next.take(3).toList(),
-            detailed: detailed,
-            onViewAll: widget.openJobs,
-            onOpen: _open,
-          ),
-        ],
+    final now = CityTime.now();
+    final day = DashboardDay.from(_jobs, now);
+    final chat = ChatScope.maybeOf(context);
+    return TodayView(
+      me: me,
+      day: day,
+      focus: TodayFocus.from(day, now),
+      photos: _photos,
+      income: _incomeToday,
+      busy: _stepping,
+      availability: AvailabilityCard(
+        compact: true,
+        api: widget.api,
+        initialAvailable: me.available,
+        onChanged: (updated) {
+          if (mounted) setState(() => _me = updated);
+        },
+        onOpenSettings: () => _openAvailability(me),
+      ),
+      actions: TodayActions(
+        refresh: _load,
+        open: _open,
+        step: _step,
+        decline: _decline,
+        call: _call,
+        chat: chat == null ? null : (job) => _chat(chat, job),
+        route: (job) => openJobMap(context, job),
+        becomeAvailable: _setAvailable,
+        openOrders: widget.openJobs,
       ),
     );
   }

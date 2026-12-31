@@ -60,3 +60,28 @@ class DashboardDay {
   /// Jobs that are neither completed nor cancelled, soonest first.
   final List<Job> next;
 }
+
+/// What the Today screen is about: the job in progress, or a new assignment awaiting the answer, and what follows.
+class TodayFocus {
+  const TodayFocus._(this.current, this.fresh, this.later);
+
+  factory TodayFocus.from(DashboardDay day, DateTime now) {
+    const onTheWay = [JobStatus.inProgress, JobStatus.arrived, JobStatus.enRoute];
+    Job? current;
+    for (final status in onTheWay) {
+      current ??= day.next.where((j) => j.status == status).firstOrNull;
+    }
+    final fresh = current == null ? day.fresh.firstOrNull : null;
+    // An accepted job of a later day is not «now»: it gets no action until its day.
+    final endOfToday = DateTime(now.year, now.month, now.day + 1);
+    if (fresh == null) {
+      current ??= day.next.where((j) => j.status == JobStatus.accepted && j.slot.isBefore(endOfToday)).firstOrNull;
+    }
+    final later = day.next.where((j) => j.id != current?.id && j.id != fresh?.id).take(2).toList();
+    return TodayFocus._(current, fresh, later);
+  }
+
+  final Job? current;
+  final Job? fresh;
+  final List<Job> later;
+}

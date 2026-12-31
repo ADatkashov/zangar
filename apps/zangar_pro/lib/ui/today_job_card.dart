@@ -1,0 +1,209 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../jobs/models.dart';
+import 'job_status.dart';
+import 'strings.dart';
+
+/// V3.1 JobCard: the one current job of the Today screen. Only what the job returned.
+class TodayJobCard extends StatelessWidget {
+  const TodayJobCard({super.key, required this.job, required this.onOpen, required this.onCall, required this.onChat});
+  final Job job;
+  final VoidCallback onOpen;
+  final VoidCallback? onCall;
+
+  /// Null where the app has no chat (the button is absent, never dead).
+  final VoidCallback? onChat;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZangarColors.of(context);
+    final working = job.status == JobStatus.inProgress;
+    final started = job.startedAt;
+    final status = working && started != null
+        ? s['todayWorkingSince'].replaceFirst('{t}', clockOf(started))
+        : statusLabel(s, job.status);
+    final name = job.customerName;
+    final note = job.note;
+    final buttons = [
+      if (onChat != null)
+        _RoundButton(
+          key: const Key('today-chat'),
+          icon: Icons.chat_bubble_outline,
+          label: s['todayChat'],
+          onTap: onChat!,
+        ),
+      if (onCall != null)
+        _RoundButton(
+          key: const Key('today-call'),
+          icon: Icons.phone_outlined,
+          label: s['callCustomer'],
+          onTap: onCall!,
+        ),
+    ];
+    return Material(
+      color: z.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: z.primary, width: 1.5),
+      ),
+      child: InkWell(
+        key: const Key('today-job-open'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  TodayTag(status),
+                  if (job.orderNumber != null)
+                    Text('${s['orderWord']} №${job.orderNumber}  ›', style: TextStyle(fontSize: 13, color: z.muted)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (!working)
+                Text(
+                  clockOf(job.slot),
+                  style: TextStyle(fontSize: 46, height: 1.1, fontWeight: FontWeight.w700, color: z.ink),
+                ),
+              Text(
+                job.serviceTitle,
+                style: TextStyle(fontSize: 19, height: 1.25, fontWeight: FontWeight.w700, color: z.ink),
+              ),
+              const SizedBox(height: 8),
+              if (working)
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(job.address, style: TextStyle(fontSize: 15, color: z.ink)),
+                          if (name != null) Text(name, style: TextStyle(fontSize: 13, color: z.muted)),
+                        ],
+                      ),
+                    ),
+                    for (final b in buttons) ...[const SizedBox(width: 8), b],
+                  ],
+                )
+              else ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.location_on_outlined, size: 20, color: z.primary),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(job.address, style: TextStyle(fontSize: 15, color: z.ink)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Divider(height: 1, color: z.outline),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    if (name != null) ...[
+                      ExcludeSemantics(
+                        child: CircleAvatar(
+                          radius: 20,
+                          backgroundColor: z.primaryContainer,
+                          child: Text(
+                            initialsOf(name),
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: z.onPrimaryContainer),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name ?? s['customer'],
+                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: z.ink),
+                          ),
+                          if (note != null && note.isNotEmpty)
+                            Text(
+                              note,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13, color: z.muted),
+                            ),
+                        ],
+                      ),
+                    ),
+                    for (final b in buttons) ...[const SizedBox(width: 8), b],
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({super.key, required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return IconButton(
+      onPressed: onTap,
+      tooltip: label,
+      style: IconButton.styleFrom(backgroundColor: z.neutral.bg, fixedSize: const Size(48, 48)),
+      icon: Icon(icon, color: z.primary),
+    );
+  }
+}
+
+/// The soft status tag of V3.1: icon and word.
+class TodayTag extends StatelessWidget {
+  const TodayTag(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+      decoration: BoxDecoration(color: z.primaryContainer, borderRadius: BorderRadius.circular(8)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.info_outline, size: 14, color: z.onPrimaryContainer),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: z.onPrimaryContainer),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String clockOf(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+String initialsOf(String name) => name
+    .split(RegExp(r'\s+'))
+    .where((part) => part.isNotEmpty)
+    .take(2)
+    .map((part) => part.characters.first.toUpperCase())
+    .join();

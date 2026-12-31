@@ -42,11 +42,14 @@ import 'location_sharing_scope.dart';
 
 /// One job. Big one-hand buttons for the next step only; every press goes to the server and the screen shows the server's answer.
 class JobScreen extends StatefulWidget {
-  const JobScreen({super.key, required this.job, required this.api, this.picker, this.uploader});
+  const JobScreen({super.key, required this.job, required this.api, this.picker, this.uploader, this.initialAction});
   final Job job;
   final JobsApi api;
   final PhotoPicker? picker;
   final PhotoUploader? uploader;
+
+  /// Opens straight into this step (the Today screen's «Работа выполнена» goes to the final report).
+  final JobAction? initialAction;
 
   @override
   State<JobScreen> createState() => _JobScreenState();
@@ -71,6 +74,12 @@ class _JobScreenState extends State<JobScreen> {
   void initState() {
     super.initState();
     _loadEstimates();
+    final first = widget.initialAction;
+    if (first != null && _job.nextActions.contains(first)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _confirmThenRun(first);
+      });
+    }
   }
 
   Future<void> _loadEstimates() async {
