@@ -196,9 +196,7 @@ class _ThreadViewState extends State<ThreadView> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final ctl = _ctl!;
-    // A typed reply or attached photos are not thrown away by Back without asking.
-    bool dirty() => ctl.canPost && (_text.text.trim().isNotEmpty || ctl.photos.isNotEmpty);
-    return UnsavedChangesGuard(listenable: Listenable.merge([_text, ctl]), dirty: dirty, child: RealtimeRefresh(topics: const {RealtimeTopics.chat}, bookingId: _bookingId, onRefresh: () => ctl.load(silent: true), child: Scaffold(
+    return _keepingDraft(ctl, RealtimeRefresh(topics: const {RealtimeTopics.chat}, bookingId: _bookingId, onRefresh: () => ctl.load(silent: true), child: Scaffold(
       key: const Key('thread-screen'), backgroundColor: ZHomeColors.of(context).page,
       body: LayoutBuilder(
         builder: (context, box) {
@@ -423,6 +421,10 @@ class _ThreadViewState extends State<ThreadView> {
       ),
     )));
   }
+
+  /// A typed reply or attached photos are not thrown away by Back without asking.
+  Widget _keepingDraft(ThreadController ctl, Widget child) =>
+      UnsavedChangesGuard(listenable: Listenable.merge([_text, ctl]), dirty: () => ctl.canPost && (_text.text.trim().isNotEmpty || ctl.photos.isNotEmpty), child: child);
 
   /// Composer while the server accepts messages (behind «Добавить сообщение» on ref 26), otherwise the frozen banner.
   Widget _bottomBar(BuildContext context, ThreadController ctl) {
