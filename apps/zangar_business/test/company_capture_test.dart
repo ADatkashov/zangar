@@ -14,6 +14,10 @@ import 'package:zangar_business/shell/company_profile.dart';
 import 'package:zangar_business/shell/company_screen.dart';
 import 'package:zangar_business/shell/profile_screen.dart';
 import 'package:zangar_business/ui/orders_scope.dart';
+import 'package:zangar_business/ui/payment_period_sheet.dart';
+import 'package:zangar_business/ui/payment_settings_screen.dart';
+import 'package:zangar_business/ui/payment_sheets.dart';
+import 'package:zangar_business/ui/payments_screen.dart';
 import 'package:zangar_design/zangar_design.dart' show Feed;
 
 import 'order_fixtures.dart' show FakeApi;
@@ -102,6 +106,37 @@ void main() {
         logical: _frame,
         mode: mode,
       );
+    });
+
+    for (final (name, status) in [('bz-112', 'processing'), ('bz-112-received', 'succeeded')]) {
+      testWidgets('capture $name$suffix', skip: !shotsEnabled, (t) async {
+        await captureScreen(t, '$name$suffix', pushed(PaymentsScreen(api: PaymentsServer(status: status, amount: 9500).api)), logical: _frame, mode: mode);
+      });
+    }
+
+    for (final (name, open) in <(String, Future<Object?> Function(BuildContext))>[
+      ('bz-113', (c) => showConfirmReceiptSheet(c, orderNumber: 'Z-100042', amountTenge: 9500, methods: const ['kaspi_qr', 'cash', 'remote'], selected: 'kaspi_qr')),
+      ('bz-114', showRejectClaimSheet),
+      ('bz-115', (c) => showRecordReturnSheet(c, maxTenge: 9500, methods: const ['cash', 'kaspi_qr'])),
+      ('bz-117', (c) => showPaymentPeriodSheet(c, initial: DateTimeRange(start: DateTime(2026, 12), end: DateTime(2026, 12, 30)))),
+    ]) {
+      testWidgets('capture $name$suffix', skip: !shotsEnabled, (t) async {
+        await captureScreen(
+          t,
+          '$name$suffix',
+          Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => open(c), child: const Text('open')))),
+          logical: _frame,
+          mode: mode,
+          settle: (t) async {
+            await t.tap(find.text('open'));
+            await t.pumpAndSettle();
+          },
+        );
+      });
+    }
+
+    testWidgets('capture payment settings$suffix', skip: !shotsEnabled, (t) async {
+      await captureScreen(t, 'bz-116$suffix', pushed(PaymentSettingsScreen(api: PaymentsServer().api)), logical: _frame, mode: mode);
     });
 
     testWidgets('capture settings$suffix', skip: !shotsEnabled, (t) async {

@@ -3,14 +3,14 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../payments/payment_models.dart';
 import '../payments/payments_api.dart';
-import 'biz_chrome.dart';
-import 'biz_hero.dart';
-import 'biz_kit.dart';
 import 'order_payment_section.dart';
+import 'payment_period_sheet.dart';
 import 'payment_settings_screen.dart';
 import 'payment_widgets.dart';
 import 'price_format.dart';
 import 'strings.dart';
+import 'v31_company_kit.dart';
+import 'v31_work_theme.dart';
 import '../realtime/live_reload.dart';
 
 /// Company payments. In direct mode: money received, awaiting confirmation and returned, commission 0%
@@ -35,12 +35,17 @@ const _filters = <(String?, String)>[
 ];
 const _page = 50;
 
+/// The segments over the figures; a period chosen by hand selects none of them.
+enum _Range { week, month, all }
+
 class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<PaymentsScreen> {
   PaymentSettings? _settings;
   PaymentsPage? _data;
   final List<PaymentListItem> _items = [];
   String? _status;
-  DateTimeRange? _period;
+  _Range? _range = _Range.month;
+  DateTimeRange? _period = _rangeOf(_Range.month);
+  List<PaymentListItem> _awaiting = const [];
   bool _failed = false;
   Object? _startError;
   bool _loading = false;
@@ -62,8 +67,10 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
       limit: limit,
       offset: 0,
     );
+    final claims = await _claims();
     if (!mounted || generation != _generation) return;
     setState(() {
+      _awaiting = claims;
       _data = page;
       _items.replaceRange(0, _items.length < limit ? _items.length : limit, page.items);
       _failed = false;
@@ -93,6 +100,25 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
     }
   }
 
+  static DateTimeRange? _rangeOf(_Range range) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return switch (range) {
+      _Range.week => DateTimeRange(start: today.subtract(const Duration(days: 6)), end: today),
+      _Range.month => DateTimeRange(start: DateTime(now.year, now.month), end: today),
+      _Range.all => null,
+    };
+  }
+
+  Future<void> _setRange(_Range range) async {
+    _range = range;
+    _period = _rangeOf(range);
+    await _load();
+  }
+
+  /// Claims to check, whatever period the figures show.
+  Future<List<PaymentListItem>> _claims() async => (await widget.api.payments(status: 'processing', limit: _page)).items;
+
   static String _day(DateTime d) => d.toIso8601String().substring(0, 10);
 
   Future<void> _load({bool more = false}) async {
@@ -113,8 +139,10 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
         limit: _page,
         offset: more ? _items.length : 0,
       );
+      final claims = more || _status != null ? null : await _claims();
       if (!mounted || generation != _generation) return;
       setState(() {
+        if (claims != null) _awaiting = claims;
         _data = page;
         _items.addAll(page.items);
         _loading = false;
@@ -129,13 +157,9 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
   }
 
   Future<void> _choosePeriod() async {
-    final s = Strings.of(context);
-    final next = await showDateRangePicker(context: context, initialDateRange: _period, firstDate: DateTime(2020), lastDate: DateTime.now());
+    final next = await showPaymentPeriodSheet(context, initial: _period);
     if (next == null || !mounted) return;
-    if (next.duration.inDays > 365) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['payPeriodTooLong'])));
-      return;
-    }
+    _range = null;
     _period = next;
     await _load();
   }
@@ -156,76 +180,59 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
 
   @override
   Widget build(BuildContext context) {
-    final s = Strings.of(context);
     final settings = _settings;
     if (settings != null && settings.mode == 'online' && widget.onlineBuilder != null) return widget.onlineBuilder!(context);
-    return Scaffold(
-      appBar: BizAppBar(
-        title: Text(s['v2Finance']),
-        actions: [
-          if (settings != null)
-            IconButton(
-              key: const Key('pay-settings-open'),
-              tooltip: s['paySettingsTitle'],
-              icon: const Icon(Icons.settings_outlined),
-              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PaymentSettingsScreen(api: widget.api))),
-            ),
-        ],
-      ),
-      body: settings == null
+    return V31WorkTheme(child: Builder(builder: _screen));
+  }
+
+  Widget _screen(BuildContext context) {
+    final s = Strings.of(context);
+    return V31Page(
+      title: s['payHubTitle'],
+      backLabel: s['back'],
+      body: _settings == null
           ? _failed
                 ? ZErrorState(key: const Key('pay-hub-failed'), title: s['payLoadFailed'], message: payLoadErrorBody(s, _startError), retryLabel: s['retry'], onRetry: _start)
-                : ListView(padding: const EdgeInsets.all(ZSpace.md), children: const [ZSkeleton(height: 120)])
-          : RefreshIndicator(onRefresh: _load, child: _body(s)),
+                : ListView(padding: const EdgeInsets.all(v31Gutter), children: const [ZSkeleton(height: 120)])
+          : RefreshIndicator(onRefresh: _load, child: _body(context, s)),
     );
   }
 
-  Widget _body(Strings s) {
-    final t = Theme.of(context).textTheme;
+  Widget _body(BuildContext context, Strings s) {
     final data = _data;
     final localizations = MaterialLocalizations.of(context);
     final period = _period;
+    // With no status filter the claims to check lead the screen and are not repeated below.
+    final waiting = _status == null ? _awaiting : const <PaymentListItem>[];
+    final waitingIds = {for (final i in waiting) i.payment.id};
+    final operations = [for (final i in _items) if (!waitingIds.contains(i.payment.id)) i];
     return ListView(
       key: const Key('pay-hub'),
-      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.xl),
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(v31Gutter, 8, v31Gutter, 24),
       children: [
-        if (data != null) ...[
-          BizHero(key: const Key('pay-received'), gradient: moneyHeroGradient, children: [
-            Text(s['v2Income'], style: TextStyle(color: Colors.white.withValues(alpha: .75))),
-            Text(formatPrice(data.receivedTenge), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-            Text(s['v2DirectPayments'], style: TextStyle(color: Colors.white.withValues(alpha: .75), fontSize: 12)),
-          ]),
-          SectionTitle(s['v2FinanceOverview']),
-          const SizedBox(height: ZSpace.sm),
-          MetricRow([
-            Metric(key: const Key('pay-operations'), label: s['v2Operations'], value: '${data.total}', icon: Icons.receipt_long_outlined),
-            Metric(label: s['v2Commission'], value: s['payCommissionZero'], icon: Icons.check),
-          ]),
-          const SizedBox(height: 10),
-          _tiles(s, data),
-          SectionTitle(s['v2Operations']),
-          const SizedBox(height: ZSpace.sm),
-        ],
-        OutlinedButton.icon(
-          key: const Key('pay-period'),
-          icon: const Icon(Icons.date_range),
-          onPressed: _choosePeriod,
-          label: Text(
-            period == null ? s['payPeriodAll'] : '${localizations.formatShortDate(period.start)} – ${localizations.formatShortDate(period.end)}',
-            textAlign: TextAlign.center,
-          ),
+        V31Segments(
+          labels: [s['payWeek'], s['payMonth'], s['payAllTime']],
+          keys: const [Key('pay-range-week'), Key('pay-range-month'), Key('pay-period-clear')],
+          selected: _range?.index ?? -1,
+          onSelected: (i) => _setRange(_Range.values[i]),
         ),
-        if (period != null)
-          TextButton(
-            key: const Key('pay-period-clear'),
-            onPressed: () {
-              _period = null;
-              _load();
-            },
-            child: Text(s['payPeriodAll']),
+        const SizedBox(height: 12),
+        if (data != null) ...[
+          V31StatPair(
+            V31Stat(key: const Key('pay-received'), label: s['payConfirmed'], value: formatPrice(data.receivedTenge), hint: s['payDirectOnly']),
+            V31Stat(key: const Key('pay-returned'), label: s['payReturned'], value: formatPrice(data.returnedTenge)),
           ),
-        const SizedBox(height: ZSpace.md),
-        // Ref 16: one scrollable row of filters.
+          const SizedBox(height: 12),
+          V31Fact(s['payCommission'], data.commissionTenge == 0 ? '0%' : formatPrice(data.commissionTenge)),
+          const SizedBox(height: 8),
+          V31Note('${s['payDirectNote']}\n${s['payReceipt']}'),
+        ],
+        if (waiting.isNotEmpty) ...[
+          KeyedSubtree(key: const Key('pay-awaiting'), child: V31Heading(s['hubAwaiting'])),
+          ..._rows(context, s, waiting, awaiting: true),
+        ],
+        KeyedSubtree(key: const Key('pay-operations'), child: V31Heading(s['v2Operations'])),
         SingleChildScrollView(
           key: const Key('pay-filters'),
           scrollDirection: Axis.horizontal,
@@ -233,7 +240,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
             children: [
               for (final (status, label) in _filters)
                 Padding(
-                  padding: const EdgeInsets.only(right: ZSpace.sm),
+                  padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
                     key: Key('pay-filter-${status ?? 'all'}'),
                     label: Text(s[label]),
@@ -247,56 +254,62 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
             ],
           ),
         ),
-        const SizedBox(height: ZSpace.md),
+        const SizedBox(height: 8),
         if (_failed) ...[
-          Text(s['payLoadFailed'], key: const Key('pay-list-failed'), textAlign: TextAlign.center, style: t.bodyMedium),
+          Text(s['payLoadFailed'], key: const Key('pay-list-failed'), textAlign: TextAlign.center),
           TextButton(onPressed: _load, child: Text(s['retry'])),
         ] else if (_loading && _items.isEmpty)
           const ZSkeleton(height: 96)
-        else if (_items.isEmpty)
+        else if (_items.isEmpty && waiting.isEmpty)
           ZEmptyState(key: const Key('pay-empty'), title: s['payEmpty'], message: s['payEmptyBody'])
         else ...[
-          for (final item in _items) Padding(padding: const EdgeInsets.only(bottom: 10), child: _row(s, item)),
+          ..._rows(context, s, operations),
           if (data != null && _items.length < data.total)
             TextButton(key: const Key('pay-more'), onPressed: _loading ? null : () => _load(more: true), child: Text(s['payMore'])),
         ],
-        const SizedBox(height: ZSpace.sm),
-        BizNote('${s['payDirectNote']}\n${s['payReceipt']}'),
+        const SizedBox(height: 16),
+        ZV31ListRow(
+          key: const Key('pay-period'),
+          title: s['payPeriod'],
+          subtitle: period == null ? s['payPeriodAll'] : '${localizations.formatShortDate(period.start)} – ${localizations.formatShortDate(period.end)}',
+          leading: const V31Tile(Icons.date_range),
+          onTap: _choosePeriod,
+        ),
+        const Divider(),
+        ZV31ListRow(
+          key: const Key('pay-settings-open'),
+          title: s['paySettingsTitle'],
+          leading: const V31Tile(Icons.settings_outlined),
+          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PaymentSettingsScreen(api: widget.api))),
+        ),
       ],
     );
   }
 
-  /// Awaiting and returned amounts; received is the hero.
-  Widget _tiles(Strings s, PaymentsPage data) => MetricRow([
-        Metric(key: const Key('pay-awaiting'), label: s['payAwaiting'], value: '${data.awaitingConfirmation}', icon: Icons.schedule),
-        Metric(key: const Key('pay-returned'), label: s['payReturnedTotal'], value: formatPrice(data.returnedTenge), icon: Icons.undo),
-      ]);
+  List<Widget> _rows(BuildContext context, Strings s, List<PaymentListItem> items, {bool awaiting = false}) => [
+    for (final (i, item) in items.indexed) ...[if (i > 0) const Divider(), _row(context, s, item, awaiting)],
+  ];
 
-  Widget _row(Strings s, PaymentListItem item) {
-    final t = Theme.of(context).textTheme;
+  Widget _row(BuildContext context, Strings s, PaymentListItem item, bool awaiting) {
     final p = item.payment;
     final at = p.confirmedAt ?? p.claimedAt ?? p.createdAt;
+    final number = p.orderNumber ?? '';
+    final name = number.isEmpty ? item.serviceTitle : '№$number';
     final openReturns = item.returns.where((r) => r.state == 'requested' || r.state == 'sent' || r.state == 'rejected');
-    return PayCard(
+    // With large text the amount moves under the title: the shared row keeps its trailing text on one line.
+    final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
+    return ZV31ListRow(
       key: Key('pay-item-${p.id}'),
+      title: '${awaiting && number.isNotEmpty ? s['payOrderNumber'].replaceAll('{number}', number) : name} · ${payMethodLabel(s, p.method)}',
+      subtitle: [
+        if (stacked) formatPrice(p.amountTenge),
+        if (!awaiting) payStatusLabel(s, p.status),
+        for (final r in openReturns) payReturnStateLabel(s, r.state),
+        if (at != null) awaiting ? payMoment(s, at) : MaterialLocalizations.of(context).formatShortMonthDay(at),
+      ].join(' · '),
+      leading: V31Tile(awaiting ? Icons.receipt_long_outlined : p.received ? Icons.check : Icons.payments_outlined),
+      trailing: stacked ? null : formatPrice(p.amountTenge),
       onTap: () => _open(item),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PayRow(p.orderNumber == null || p.orderNumber!.isEmpty ? item.serviceTitle : '№${p.orderNumber}', formatPrice(p.amountTenge), strong: true),
-          if (p.orderNumber != null && p.orderNumber!.isNotEmpty) Text(item.serviceTitle, style: t.bodyMedium),
-          Text([payMethodLabel(s, p.method), if (at != null) payMoment(s, at)].join(' · '), style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
-          const SizedBox(height: ZSpace.sm),
-          Wrap(
-            spacing: ZSpace.sm,
-            runSpacing: ZSpace.xs,
-            children: [
-              PayPill(status: p.status, label: payStatusLabel(s, p.status)),
-              for (final r in openReturns) PayPill(status: r.state, label: payReturnStateLabel(s, r.state)),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
@@ -310,17 +323,25 @@ class PaymentOrderScreen extends StatelessWidget {
   final String serviceTitle;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: BizAppBar(title: Text(orderNumber.isEmpty ? Strings.of(context)['payTitle'] : '№$orderNumber')),
-    body: ListView(
-      padding: const EdgeInsets.all(ZSpace.md),
-      children: [
-        if (serviceTitle.isNotEmpty) ...[
-          Text(serviceTitle, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: ZSpace.md),
-        ],
-        OrderPaymentSection(api: api, orderId: orderId, orderNumber: orderNumber),
-      ],
+  Widget build(BuildContext context) => V31WorkTheme(
+    child: Builder(
+      builder: (context) {
+        final s = Strings.of(context);
+        return V31Page(
+          title: orderNumber.isEmpty ? s['payTitle'] : '№$orderNumber',
+          backLabel: s['back'],
+          body: ListView(
+            padding: const EdgeInsets.all(v31Gutter),
+            children: [
+              if (serviceTitle.isNotEmpty) ...[
+                Text(serviceTitle, style: ZV31Text.subtitle.copyWith(color: ZV31.of(context).ink)),
+                const SizedBox(height: ZSpace.md),
+              ],
+              OrderPaymentSection(api: api, orderId: orderId, orderNumber: orderNumber),
+            ],
+          ),
+        );
+      },
     ),
   );
 }
