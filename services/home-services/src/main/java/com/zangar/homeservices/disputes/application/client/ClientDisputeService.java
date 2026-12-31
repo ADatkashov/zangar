@@ -93,7 +93,6 @@ public class ClientDisputeService {
     }
 
     /** Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent. */
-    @Transactional
     public ThreadPhotoView confirmDisputePhoto(String consumer, UUID bookingId, UUID disputeId, UUID photoId) {
         ownDispute(consumer, bookingId, disputeId);
         return threads.confirmPhoto(consumer, disputeId, photoId);

@@ -109,7 +109,7 @@ public class SupportPhotoService {
             }
             photos.markUploaded(photoId, key);
         }
-        var done = photos.photo(photoId).orElseThrow();
+        var done = photos.photo(photoId).orElseThrow(this::photoNotFound); // deleted while the image was copied
         return new ThreadPhotoView(done.id(), done.contentType(), done.sizeBytes(), done.status(), done.createdAt());
     }
 
