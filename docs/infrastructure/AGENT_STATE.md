@@ -50,6 +50,9 @@ ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance
 
 ## Следующие шаги
 
+Трассы и логи приложений на узел мониторинга (по запросу ZANGAR-SRE): код и локальная проверка есть, в облаке не
+проверено, память агента не измерена (DEPLOYMENT.md, «Трассы и логи приложений»).
+
 Без расходов: клиент метрик и `oauth2` вместе с ZANGAR-SRE и
 ZANGAR-SECURITY (DEPLOYMENT.md, «Мониторинг»). Шаблоны
 `release.gitlab-ci.yml` и `terraform.gitlab-ci.yml` прошли CI Lint одноразового GitLab 19.7.0 без предупреждений; как
@@ -73,4 +76,5 @@ bastion; копии GitLab на загрузочном диске и без iden
 PR: #1111, #1122, #1126, #1141, #1149. Тесты: `tests/test_infrastructure_deploy.py`, `tests/test_infrastructure_release.py`, `tests/test_infrastructure_cost.py`,
 `tests/test_infrastructure_monitoring.py`,
 `tests/test_infrastructure_tls.py`,
+`tests/test_infrastructure_telemetry.py`,
 `infrastructure/terraform/cloud/modules/*/tests`.

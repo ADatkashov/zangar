@@ -1,0 +1,11 @@
+# Added on the monitoring host when it has a certificate for the collector: app hosts send traces and logs to
+# 4318, over TLS only, on the private address only.
+services:
+  collector:
+    ports: ["${ZANGAR_HOST_IP:?}:4318:4318"]
+    command:
+      - --config=/etc/otelcol-contrib/config.yaml
+      - --config=/etc/otel-tls.yaml
+    volumes:
+      - ${ZANGAR_DEPLOY_DIR:?}/monitoring-otlp-tls.yaml:/etc/otel-tls.yaml:ro
+      - ./credentials/otlp:/etc/otel-certs:ro
