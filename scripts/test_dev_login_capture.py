@@ -106,8 +106,8 @@ class DeviceCaptureTest(unittest.TestCase):
             capture_script["BUSINESS_TODAY_ORDERS"],
             {"Orders today", "Заказы сегодня", "Бүгінгі тапсырыстар"},
         )
-        # The order card titles shipped by the app, followed by the order number.
-        self.assertEqual(capture_script["BUSINESS_ORDER_TITLES"], ("Order №", "Заказ №", "Тапсырыс №"))
+        # Order screens name the order by its number.
+        self.assertEqual(capture_script["BUSINESS_ORDER_TITLES"], ("№Z-",))
         self.assertIn("Әзірге өтінім жоқ", capture_script["BUSINESS_EMPTY_ORDERS"])
 
     def test_walker_labels_are_the_ones_the_apps_ship(self):
@@ -122,7 +122,11 @@ class DeviceCaptureTest(unittest.TestCase):
             ("zangar_business", "v2Today", "BUSINESS_HOME_TAB"),
             ("zangar_pro", "reviewsEmptyTitle", "PRO_REVIEWS_EMPTY"),
             ("zangar_pro", "scheduleWeek", "PRO_SCHEDULE_READY"),
-            ("zangar_business", "tabProfile", "PROFILE_TAB"),
+            ("zangar_business", "companyTitle", "BUSINESS_COMPANY_ROW"),
+            ("zangar_business", "companySaveChanges", "BUSINESS_COMPANY_SAVE"),
+            ("zangar_business", "employeeProfile", "BUSINESS_EMPLOYEE_TITLE"),
+            ("zangar_business", "hubTeamAnalytics", "BUSINESS_TEAM_ANALYTICS_ROW"),
+            ("zangar_business", "workScheduleTitle", "BUSINESS_EMPLOYEE_SCHEDULE_ROW"),
             ("zangar_business", "employeeActivityTitle", "BUSINESS_ACTIVITY_CALENDAR"),
             ("zangar_business", "companyEdit", "BUSINESS_COMPANY_EDIT"),
             ("zangar_pro", "tabCalendar", "PRO_SCHEDULE_TAB"),
@@ -130,6 +134,11 @@ class DeviceCaptureTest(unittest.TestCase):
         ):
             with self.subTest(key=key):
                 self.assertEqual(shipped(app, key), capture_script[constant])
+        # The Business profile tab is renamed to the hub title; both names are accepted.
+        self.assertLessEqual(shipped("zangar_business", "tabProfile"), capture_script["BUSINESS_PROFILE"])
+        self.assertLessEqual(shipped("zangar_business", "hubTitle"), capture_script["BUSINESS_PROFILE"])
+        hub = (apps / "zangar_business/lib/shell/profile_screen.dart").read_text(encoding="utf-8")
+        self.assertIn(f"identifier: '{capture_script['BUSINESS_SETTINGS_ID']}'", hub)
         # The Client is driven in Russian only; its Russian table comes first.
         client = "".join(p.read_text(encoding="utf-8") for p in sorted((apps / "zangar_client/lib").rglob("*.dart")))
         self.assertIn({re.search(r"'tabCatalog': '([^']*)'", client).group(1)}, [capture_script["CLIENT_SERVICES_TAB"]])
@@ -143,8 +152,8 @@ class DeviceCaptureTest(unittest.TestCase):
         for template in ratings:
             with self.subTest(rating=template):
                 self.assertIsNotNone(capture_script["PRO_RATING_LABEL"].fullmatch(template.replace("{n}", "4,8")))
-        card = (apps / "zangar_business/lib/ui/order_summary_card.dart").read_text(encoding="utf-8")
-        self.assertIn(f"identifier: '{capture_script['BUSINESS_CALL_CUSTOMER_ID']}'", card)
+        card = (apps / "zangar_business/lib/ui/order_rows.dart").read_text(encoding="utf-8")
+        self.assertIn(f"identifier: canCall ? '{capture_script['BUSINESS_CALL_CUSTOMER_ID']}' : null", card)
 
     def test_missing_secret_stops_before_running_adb(self):
         with patch.dict(os.environ, {}, clear=True), patch("subprocess.run") as adb:
@@ -425,33 +434,6 @@ class BusinessFlowOrderTest(unittest.TestCase):
         flow = inspect.getsource(capture_script["_business_flow"])
         tail = flow[flow.index('capture_png(screen("today-summary"))'):]
         self.assertEqual(1, tail.count("capture_png("), "only the summary itself is captured from here on")
-
-
-class CompanyMenuTest(unittest.TestCase):
-    BUTTON = {"content-desc": "Edit company", "bounds": "[922,160][1027,265]"}
-    ITEM = {"content-desc": "Edit company", "bounds": "[500,160][1060,290]"}
-
-    def open_menu(self, trees):
-        open_company_menu = capture_script["_open_company_menu"]
-        taps = []
-
-        def wait_for(_package, match, description, _seconds):
-            found = match(trees.pop(0))
-            if found is None:
-                raise RuntimeError(f"Timed out waiting for {description}")
-            return found
-
-        with patch.dict(open_company_menu.__globals__, {"wait_for": wait_for, "tap": taps.append}), patch("builtins.print"):
-            return open_company_menu("pkg"), taps
-
-    def test_a_lost_tap_is_repeated_and_the_header_is_not_taken_for_the_item(self):
-        item, taps = self.open_menu([[self.BUTTON], [self.BUTTON], [self.ITEM]])
-        self.assertEqual(self.ITEM, item)
-        self.assertEqual([self.BUTTON, self.BUTTON], taps)
-
-    def test_a_menu_that_never_opens_still_fails(self):
-        with self.assertRaisesRegex(RuntimeError, "menu item"):
-            self.open_menu([[self.BUTTON]] * 4)
 
 
 class HomeScrollTest(unittest.TestCase):

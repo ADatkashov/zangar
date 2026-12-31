@@ -88,10 +88,7 @@ void registerServicesCaptures() {
       EmployeeScreen(api: captureOrdersApi(), specialist: inactive),
       settle: (t) async {
         await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('employee-tab-actions')));
-        await t.pumpAndSettle();
-        await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 120);
-        await t.pumpAndSettle();
+        // The employment action is pinned under the profile.
         await t.tap(find.byKey(const Key('employee-toggle')));
         await t.pumpAndSettle();
       },

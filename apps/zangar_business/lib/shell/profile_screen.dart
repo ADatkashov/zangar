@@ -198,11 +198,15 @@ class _ProfileScreenState extends State<ProfileScreen> with LiveReload<ProfileSc
         padding: const EdgeInsets.fromLTRB(v31Gutter, 12, 8, 12),
         child: Row(children: [
           Expanded(child: Semantics(header: true, child: Text(s['hubTitle'], style: ZV31Text.headline.copyWith(color: z.ink)))),
-          IconButton(
-            key: const Key('open-app-settings'),
-            tooltip: s['settingsTitle'],
-            onPressed: () => _push(AppSettingsScreen(settings: widget.settings, onSignOut: widget.onSignOut)),
-            icon: Icon(Icons.wb_sunny_outlined, color: z.ink),
+          Semantics(
+            // The identifier is a test hook for the DEV capture: a tooltip is not readable there.
+            identifier: 'open-app-settings',
+            child: IconButton(
+              key: const Key('open-app-settings'),
+              tooltip: s['settingsTitle'],
+              onPressed: () => _push(AppSettingsScreen(settings: widget.settings, onSignOut: widget.onSignOut)),
+              icon: Icon(Icons.wb_sunny_outlined, color: z.ink),
+            ),
           ),
           if (widget.onOpenNotifications != null)
             ZV31IconButton(
