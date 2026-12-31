@@ -20,7 +20,7 @@ class ReviewTable extends StatelessWidget {
   final List<ControlReview> items;
   final bool busy;
   final void Function(ControlReview review) onOpen;
-  final void Function(ControlReview review, bool published) onToggle;
+  final void Function(ControlReview review, bool published)? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -81,6 +81,7 @@ class ReviewTable extends StatelessWidget {
                             onPressed: busy ? null : () => onOpen(r),
                             icon: const Icon(Icons.visibility_outlined),
                           ),
+                          if (onToggle != null)
                           IconButton(
                             key: Key(
                               'review-${r.published ? 'unpublish' : 'publish'}-${r.id}',
@@ -91,7 +92,7 @@ class ReviewTable extends StatelessWidget {
                                     : 'reviewPublish'],
                             onPressed: busy
                                 ? null
-                                : () => onToggle(r, !r.published),
+                                : () => onToggle!(r, !r.published),
                             icon: Icon(
                               r.published
                                   ? Icons.visibility_off_outlined

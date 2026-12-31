@@ -1,3 +1,5 @@
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -116,7 +118,7 @@ class _SpecialistRequestsViewState extends State<SpecialistRequestsView> {
       details: [
         if ((r.phone ?? '').isNotEmpty) Text(r.phone!, style: t.bodySmall?.copyWith(color: z.muted)),
         if ((r.reason ?? '').isNotEmpty) Text('${w['spqReason']}: ${r.reason}', style: t.bodySmall),
-        if (r.status == RequestStatus.newRequest)
+        if (r.status == RequestStatus.newRequest && AccessScope.can(context, Perm.partnersManage))
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
@@ -127,13 +129,13 @@ class _SpecialistRequestsViewState extends State<SpecialistRequestsView> {
           ),
       ],
       actions: [
-        if (open)
+        if (open && AccessScope.can(context, Perm.partnersManage))
           FilledButton(
             key: Key('spq-approve-${r.id}'),
             onPressed: busy ? null : () => _decide(r, RequestStatus.approved),
             child: Text(w['spqApprove']),
           ),
-        if (open)
+        if (open && AccessScope.can(context, Perm.partnersManage))
           OutlinedButton(
             key: Key('spq-reject-${r.id}'),
             style: OutlinedButton.styleFrom(foregroundColor: z.danger),

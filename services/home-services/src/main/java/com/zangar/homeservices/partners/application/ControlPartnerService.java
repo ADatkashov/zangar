@@ -6,11 +6,13 @@ import com.zangar.homeservices.partners.application.PartnerDtos.Entry;
 import com.zangar.homeservices.partners.application.PartnerDtos.PartnerView;
 import com.zangar.homeservices.partners.infrastructure.PartnerAuditRepository;
 import com.zangar.homeservices.partners.infrastructure.PartnerRepository;
+import com.zangar.homeservices.shared.ControlEventLog;
 import com.zangar.homeservices.web.ApiException;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,15 +22,20 @@ public class ControlPartnerService {
     private final PartnerRepository partners;
     private final PartnerAuditRepository audit;
 
-    ControlPartnerService(PartnerRepository partners, PartnerAuditRepository audit) {
+    private final ControlEventLog events;
+
+    ControlPartnerService(PartnerRepository partners, PartnerAuditRepository audit, ControlEventLog events) {
+        this.events = events;
         this.partners = partners;
         this.audit = audit;
     }
 
     @Transactional
-    public PartnerView createPartner(CreatePartner req) {
+    public PartnerView createPartner(Jwt actor, CreatePartner req) {
         try {
-            return new PartnerView(partners.createPartner(req.name().strip(), req.memberSubject().strip()), req.name().strip());
+            UUID id = partners.createPartner(req.name().strip(), req.memberSubject().strip());
+            events.record(actor, "partner.created", id);
+            return new PartnerView(id, req.name().strip());
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "already_linked", "The subject already belongs to a partner");
         }
