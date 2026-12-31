@@ -51,6 +51,12 @@ const serviceLifecycleRu = <String, String>{
   'svcRecentFailed': 'Не удалось загрузить заказы',
   'svcToday': 'Сегодня',
   'svcYesterday': 'Вчера',
+  'svcRowPublished': 'опубликована',
+  'svcRowModeration': 'на модерации',
+  'svcRowRejected': 'отклонена',
+  'svcRowHidden': 'неактивна',
+  'svcRowArchived': 'Архив · клиенты не видят',
+  'svcArchiveKept': 'История заказов, отзывы и статистика сохранены.',
 };
 
 const serviceLifecycleKk = <String, String>{
@@ -106,6 +112,12 @@ const serviceLifecycleKk = <String, String>{
   'svcRecentFailed': 'Тапсырыстарды жүктеу мүмкін болмады',
   'svcToday': 'Бүгін',
   'svcYesterday': 'Кеше',
+  'svcRowPublished': 'жарияланды',
+  'svcRowModeration': 'модерацияда',
+  'svcRowRejected': 'қабылданбады',
+  'svcRowHidden': 'белсенді емес',
+  'svcRowArchived': 'Мұрағат · клиенттер көрмейді',
+  'svcArchiveKept': 'Тапсырыс тарихы, пікірлер мен статистика сақталды.',
 };
 
 const serviceLifecycleEn = <String, String>{
@@ -161,4 +173,10 @@ const serviceLifecycleEn = <String, String>{
   'svcRecentFailed': 'Could not load orders',
   'svcToday': 'Today',
   'svcYesterday': 'Yesterday',
+  'svcRowPublished': 'published',
+  'svcRowModeration': 'in review',
+  'svcRowRejected': 'rejected',
+  'svcRowHidden': 'inactive',
+  'svcRowArchived': 'Archive · hidden from customers',
+  'svcArchiveKept': 'Order history, reviews and statistics are kept.',
 };

@@ -20,6 +20,13 @@ Future<void> confirmDeactivate(WidgetTester t) async {
   await t.pumpAndSettle();
 }
 
+Future<void> showAll(WidgetTester t) async {
+  await t.ensureVisible(find.byKey(const Key('svc-filter-all')));
+  await t.pumpAndSettle();
+  await t.tap(find.byKey(const Key('svc-filter-all')));
+  await t.pumpAndSettle();
+}
+
 Future<void> pump(WidgetTester t, FakeServices api, {Size size = const Size(400, 800), double textScale = 1}) async {
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
@@ -45,8 +52,11 @@ void main() {
     final api = FakeServices([offer(), offer(id: 'o2', active: false)]);
     await pump(t, api);
     expect(find.byKey(const Key('service-o1')), findsOneWidget);
-    expect(find.text('Активна'), findsOneWidget);
-    expect(find.text('Неактивна'), findsOneWidget);
+    // V3.1 (BZ-V3-090): the list opens on «Активные»; a hidden offer sits under «Неактивные».
+    expect(find.text('опубликована'), findsOneWidget);
+    expect(find.byKey(const Key('service-o2')), findsNothing);
+    await showAll(t);
+    expect(find.text('неактивна'), findsOneWidget);
     expect(find.textContaining('8 000 ₸'), findsNWidgets(2));
     await t.tap(find.byKey(const Key('service-o1')));
     await t.pumpAndSettle();
@@ -199,6 +209,7 @@ void main() {
   testWidgets('catalog visibility changes from the card only after the server accepts it', (t) async {
     final api = FakeServices([offer()]);
     await pump(t, api);
+    await showAll(t);
     Future<void> action() async {
       await t.tap(find.byKey(const Key('service-menu-o1')));
       await t.pumpAndSettle();
@@ -212,16 +223,16 @@ void main() {
     expect(find.byKey(const Key('svc-deactivate-title')), findsOneWidget);
     expect(api.calls, isEmpty);
     await confirmDeactivate(t);
-    expect(find.text('Активна'), findsOneWidget);
+    expect(find.text('опубликована'), findsOneWidget);
     expect(find.textContaining('Не удалось сохранить'), findsOneWidget);
     expect(find.byKey(const Key('svc-save')), findsNothing);
 
     api.saveError = null;
     await action();
     await confirmDeactivate(t);
-    expect(find.text('Неактивна'), findsOneWidget);
+    expect(find.text('неактивна'), findsOneWidget);
     await action();
-    expect(find.text('Активна'), findsOneWidget);
+    expect(find.text('опубликована'), findsOneWidget);
     expect(api.calls, ['active:o1:false', 'active:o1:false', 'active:o1:true']);
   });
 

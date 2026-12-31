@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
-import 'biz_chrome.dart';
 import 'service_archive.dart';
 import 'service_categories_screen.dart';
 import 'service_details_screen.dart';
@@ -12,6 +11,7 @@ import 'service_deactivation.dart';
 import 'service_form_screen.dart';
 import 'service_publication.dart';
 import 'service_offer_card.dart';
+import 'service_v31.dart';
 import 'strings.dart';
 import '../realtime/live_reload.dart';
 
@@ -173,7 +173,7 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
   }
 
   final _query = TextEditingController();
-  _SvcFilter _filter = _SvcFilter.all;
+  _SvcFilter _filter = _SvcFilter.active;
 
   @override
   void dispose() {
@@ -181,234 +181,164 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    return Scaffold(body: _body(s));
+  Future<void> _openCategories() async {
+    if (_busy) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => ServiceCategoriesScreen(api: widget.api)),
+    );
+    if (mounted) await _load();
   }
 
-  Widget _header(Strings s) => BizHeader(
-    title: s['v2Catalog'],
-    trailing: [
-      IconButton(
-        key: const Key('open-categories'),
-        tooltip: s['svcCategories'],
-        onPressed: _busy
-            ? null
-            : () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => ServiceCategoriesScreen(api: widget.api),
-                  ),
-                );
-                if (mounted) await _load();
-              },
-        icon: const Icon(Icons.category_outlined),
-      ),
-      IconButton(
-        key: const Key('refresh-services'),
-        tooltip: s['refresh'],
-        onPressed: _busy ? null : _load,
-        icon: const Icon(Icons.refresh),
-      ),
-    ],
-    bottom: BizSearchField(
-      fieldKey: const Key('services-search'),
-      controller: _query,
-      hint: s['svcSearch'],
-      onChanged: (_) => setState(() {}),
-    ),
+  @override
+  Widget build(BuildContext context) => ServicePage(
+    title: Strings.of(context)['svcTitle'],
+    builder: (context) => _body(context, Strings.of(context)),
   );
 
-  Widget _filterChips(Strings s, List<OfferService> offers) {
-    final entries = [
-      for (final f in _SvcFilter.values)
-        (f, s[f.labelKey], offers.where(f.matches).length),
-    ];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-      child: Row(
-        children: [
-          for (final (f, label, n) in entries) ...[
-            ChoiceChip(
-              key: Key('svc-filter-${f.name}'),
-              selected: _filter == f,
-              showCheckmark: false,
-              label: Text('$label $n'),
-              labelStyle: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: _filter == f
-                    ? Colors.white
-                    : ZangarColors.of(context).ink,
-              ),
-              selectedColor: ZangarColors.of(context).primary,
-              backgroundColor: ZangarColors.of(context).card,
-              side: BorderSide(
-                color: _filter == f
-                    ? Colors.transparent
-                    : ZangarColors.of(context).outline,
-              ),
-              onSelected: (_) => setState(() => _filter = f),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-            const SizedBox(width: ZSpace.sm),
-          ],
-        ],
-      ),
-    );
-  }
+  Widget _keptNote(Strings s, ZV31 z) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text(s['svcArchiveKept'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+  );
 
-  Widget _body(Strings s) {
+  Widget _body(BuildContext context, Strings s) {
     final offers = _list;
-    if (_failed && offers == null) {
-      return Column(
-        children: [
-          _header(s),
-          Expanded(
-            child: ZErrorState(
-              key: const Key('services-error'),
-              title: s['svcLoadFailed'],
-              message: s['loadFailedBody'],
-              retryLabel: s['retry'],
-              onRetry: _load,
-            ),
-          ),
-        ],
-      );
-    }
     if (offers == null) {
-      return Column(
-        children: [
-          _header(s),
-          const Expanded(child: Center(child: CircularProgressIndicator())),
-        ],
+      if (!_failed) return const Center(child: CircularProgressIndicator());
+      return ZErrorState(
+        key: const Key('services-error'),
+        title: s['svcLoadFailed'],
+        message: s['loadFailedBody'],
+        retryLabel: s['retry'],
+        onRetry: _load,
       );
     }
 
-    final q = _query.text.trim().toLowerCase();
+    final z = ZV31.of(context);
+    final canWrite = PartnerAccessScope.of(context).canWriteOffers;
+    final archive = _filter == _SvcFilter.archive;
+    final q = archive ? '' : _query.text.trim().toLowerCase();
     final shown = [
       for (final o in offers)
-        if (_filter.matches(o) &&
-            (q.isEmpty ||
-                o.title.toLowerCase().contains(q) ||
-                o.summary.toLowerCase().contains(q)))
-          o,
+        if (_filter.matches(o) && (q.isEmpty || o.title.toLowerCase().contains(q) || o.summary.toLowerCase().contains(q))) o,
     ];
-    return Column(
-      children: [
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: _load,
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverToBoxAdapter(child: _header(s)),
-                const SliverToBoxAdapter(child: SizedBox(height: ZSpace.sm)),
-                if (PartnerAccessScope.of(context).canWriteOffers)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-                      child: FilledButton.icon(
-                        key: const Key('add-service'),
-                        onPressed: _busy ? null : () => _edit(),
-                        icon: const Icon(Icons.add),
-                        label: Text(s['svcAdd']),
-                      ),
-                    ),
-                  ),
-                if (offers.isNotEmpty)
-                  SliverToBoxAdapter(child: _filterChips(s, offers)),
-                const SliverToBoxAdapter(child: SizedBox(height: ZSpace.sm)),
-                if (_failed)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: ZSpace.md,
-                      ),
-                      child: Text(
-                        s['svcLoadFailed'],
-                        style: TextStyle(
-                          color: ZangarColors.of(context).danger,
-                        ),
-                      ),
-                    ),
-                  ),
-                if (offers.isEmpty)
-                  SliverToBoxAdapter(
-                    child: ZEmptyState(
-                      key: const Key('services-empty'),
-                      title: s['svcEmptyTitle'],
-                      message: s['svcEmptyBody'],
-                      actionLabel: s['refresh'],
-                      onAction: _load,
-                    ),
-                  )
-                else if (shown.isEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.all(ZSpace.lg),
-                      child: Text(
-                        _filter == _SvcFilter.archive && q.isEmpty
-                            ? s['svcEmptyArchive']
-                            : s['svcNoMatch'],
-                        key: const Key('services-no-match'),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  )
-                else
-                  SliverPadding(
-                    padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-                    sliver: SliverList.separated(
-                      itemCount: shown.length,
-                      separatorBuilder: (_, _) =>
-                          const SizedBox(height: ZSpace.sm),
-                      itemBuilder: (_, i) {
-                        final offer = shown[i];
-                        return ServiceOfferCard(
-                          offer: offer,
-                          orders: _ordersOf(offer.id),
-                          busy: _busy,
-                          busyHere: _changingOffer == offer.id,
-                          onOpen: () => _openDetails(offer),
-                          canWrite: PartnerAccessScope.of(context).canWriteOffers,
-                          onEdit: () => _edit(offer),
-                          onChangeVisibility: () => _changeVisibility(offer),
-                          onArchive: () => _changeArchive(offer),
-                          onRestore: () => _changeArchive(offer),
-                        );
-                      },
-                    ),
-                  ),
-                const SliverToBoxAdapter(child: SizedBox(height: ZSpace.md)),
-              ],
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        children: [
+          if (!archive) ...[
+            ServiceSearchField(
+              key: const Key('services-search'),
+              controller: _query,
+              hint: s['svcSearch'],
+              onChanged: (_) => setState(() {}),
             ),
-          ),
-        ),
-      ],
+            const SizedBox(height: 8),
+          ],
+          if (offers.isNotEmpty)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final f in _SvcFilter.values) ...[
+                    ServiceChip(
+                      key: Key('svc-filter-${f.name}'),
+                      label: s[f.labelKey],
+                      selected: _filter == f,
+                      onTap: () => setState(() => _filter = f),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                ],
+              ),
+            ),
+          if (!archive)
+            ZV31ListRow(
+              key: const Key('open-categories'),
+              title: s['svcCategories'],
+              leading: Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
+                child: Icon(Icons.grid_view_outlined, size: 20, color: z.ink),
+              ),
+              onTap: _openCategories,
+            ),
+          if (_failed) Text(s['svcLoadFailed'], style: ZV31Text.body.copyWith(color: z.dangerFg)),
+          if (offers.isEmpty)
+            ZEmptyState(
+              key: const Key('services-empty'),
+              title: s['svcEmptyTitle'],
+              message: s['svcEmptyBody'],
+              actionLabel: s['refresh'],
+              onAction: _load,
+            )
+          else if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(ZSpace.lg),
+              child: Text(
+                archive ? s['svcEmptyArchive'] : s['svcNoMatch'],
+                key: const Key('services-no-match'),
+                textAlign: TextAlign.center,
+              ),
+            )
+          else
+            for (final (i, offer) in shown.indexed) ...[
+              if (i > 0) const Divider(height: 1),
+              ServiceOfferRow(
+                offer: offer,
+                orders: _ordersOf(offer.id),
+                busy: _busy,
+                busyHere: _changingOffer == offer.id,
+                onOpen: () => _openDetails(offer),
+                canWrite: canWrite,
+                onEdit: () => _edit(offer),
+                onChangeVisibility: () => _changeVisibility(offer),
+                onArchive: () => _changeArchive(offer),
+              ),
+              if (archive && i == shown.length - 1) _keptNote(s, z),
+              if (archive && canWrite)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: OutlinedButton(
+                    key: Key('service-restore-${offer.id}'),
+                    onPressed: _busy ? null : () => _changeArchive(offer),
+                    child: Text(s['svcRestore']),
+                  ),
+                ),
+            ],
+          if (!archive && canWrite)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: FilledButton.icon(
+                key: const Key('add-service'),
+                onPressed: _busy ? null : () => _edit(),
+                icon: const Icon(Icons.add),
+                label: Text(s['svcAdd']),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
 
-/// Filters partition the list: archived offers live only under [archive]; the others split
-/// into waiting-for-moderation, in-catalog and hidden/rejected.
+/// Archived offers live only under [archive]. [active] is everything in the catalog or on its way there
+/// (the frame lists an offer under moderation among them); [inactive] is hidden or rejected.
 enum _SvcFilter {
-  all('svcFilterAll'),
   active('svcFilterActive'),
   inactive('svcFilterInactive'),
+  archive('svcFilterArchive'),
   moderation('svcFilterModeration'),
-  archive('svcFilterArchive');
+  all('svcFilterAll');
 
   const _SvcFilter(this.labelKey);
   final String labelKey;
 
   bool matches(OfferService o) => switch (this) {
     all => !o.archived,
-    active => !o.archived && o.active && !o.rejected && !o.awaitsModeration,
+    active => !o.archived && (o.awaitsModeration || (o.active && !o.rejected)),
     inactive => !o.archived && (!o.active || o.rejected) && !o.awaitsModeration,
     moderation => !o.archived && o.awaitsModeration,
     archive => o.archived,

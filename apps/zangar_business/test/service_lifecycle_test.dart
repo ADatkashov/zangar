@@ -146,13 +146,10 @@ void main() {
       offer(id: 'o4', archived: true, active: false, title: 'Старая'),
     ]);
     await pumpWidgetUnder(t, ServicesScreen(api: api));
-    expect(find.text('Все 3'), findsOneWidget);
-    expect(find.text('Активные 1'), findsOneWidget);
-    expect(find.text('Неактивные 1'), findsOneWidget);
-    expect(find.text('На модерации 1'), findsOneWidget);
-    expect(find.text('Архив 1'), findsOneWidget);
-    expect(t.widget<Text>(find.byKey(const Key('service-pill-o3'))).data, 'На модерации');
-    expect(find.byKey(const Key('service-o4')), findsNothing); // archived never in «Все»
+    // V3.1 chips carry no counts; «Активные» also lists the offer waiting for moderation (BZ-V3-090).
+    expect(find.byKey(const Key('service-o2')), findsNothing);
+    expect(t.widget<Text>(find.byKey(const Key('service-pill-o3'))).data, 'на модерации');
+    expect(find.byKey(const Key('service-o4')), findsNothing); // archived only under «Архив»
 
     // archive o1 with a confirmation
     await t.tap(find.byKey(const Key('service-menu-o1')));
@@ -170,16 +167,15 @@ void main() {
     await t.tap(find.byKey(const Key('svc-archive-confirm')));
     await t.pumpAndSettle();
     expect(api.calls, contains('archive:o1'));
-    expect(find.text('Архив 2'), findsOneWidget);
+    expect(find.byKey(const Key('service-o1')), findsNothing);
 
     // restore it from the archive: back paused (inactive), not published
     await tapKey(t, 'svc-filter-archive');
     await t.pumpAndSettle();
     expect(find.byKey(const Key('service-o1')), findsOneWidget);
-    expect(t.widget<Text>(find.byKey(const Key('service-pill-o1'))).data, 'В архиве');
-    await t.tap(find.byKey(const Key('service-menu-o1')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('service-edit-o1')), findsNothing); // an archived offer cannot be edited
+    expect(t.widget<Text>(find.byKey(const Key('service-pill-o1'))).data, 'Архив · клиенты не видят');
+    expect(find.byKey(const Key('service-menu-o1')), findsNothing); // an archived offer cannot be edited
+    await t.ensureVisible(find.byKey(const Key('service-restore-o1')));
     await t.tap(find.byKey(const Key('service-restore-o1')));
     await t.pumpAndSettle();
     expect(api.calls, contains('restore:o1'));
