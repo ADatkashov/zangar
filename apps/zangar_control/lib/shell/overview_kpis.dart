@@ -10,7 +10,6 @@ class OverviewKpis extends StatelessWidget {
   const OverviewKpis({
     super.key,
     required this.ordersFuture,
-    required this.attention,
     required this.clients,
     required this.partners,
     required this.period,
@@ -24,7 +23,6 @@ class OverviewKpis extends StatelessWidget {
   final DashboardPeriod? report;
   final Future<String?> clients;
   final Future<String?> partners;
-  final int? attention;
 
   /// (length in days, days ago).
   final (int, int) period;
@@ -40,9 +38,6 @@ class OverviewKpis extends StatelessWidget {
         ? null
         : periodCounts(orders, period.$1, period.$2, now);
     final capped = report == null && orders != null && orders.length >= ServerCaps.orders;
-    final problems =
-        attention ??
-        (orders == null ? null : problemOrders(orders, now).length);
     final t = Theme.of(context).textTheme;
     Widget card(
       String label,
@@ -89,15 +84,6 @@ class OverviewKpis extends StatelessWidget {
         return Text(v, style: t.headlineMedium);
       },
     );
-    Widget plainValue(int? v) {
-      if (report == null &&
-          ordersFuture.connectionState != ConnectionState.done) {
-        return const ZSkeleton(width: 56, height: 28);
-      }
-      if (v == null) return Text(s['overviewUnavailable'], style: t.bodyMedium);
-      return Text(capped ? '≥$v' : '$v', style: t.headlineMedium);
-    }
-
     Widget ordersValue() {
       if (report == null &&
           ordersFuture.connectionState != ConnectionState.done) {
@@ -150,16 +136,10 @@ class OverviewKpis extends StatelessWidget {
         card(s['tabClients'], Icons.people_outline, countValue(clients));
     Widget businessCard() =>
         card(s['tabBusiness'], Icons.business_outlined, countValue(partners));
-    Widget problemsCard() => card(
-      s['dashNeedsAttention'],
-      Icons.warning_amber_outlined,
-      plainValue(problems),
-      onTap: onOrders,
-    );
     return LayoutBuilder(
       builder: (context, bounds) {
-        final perRow = bounds.maxWidth >= 980
-            ? 4
+        final perRow = bounds.maxWidth >= 840
+            ? 3
             : bounds.maxWidth >= 560
             ? 2
             : 1;
@@ -171,7 +151,6 @@ class OverviewKpis extends StatelessWidget {
             SizedBox(width: width, child: ordersCard()),
             SizedBox(width: width, child: clientsCard()),
             SizedBox(width: width, child: businessCard()),
-            SizedBox(width: width, child: problemsCard()),
           ],
         );
       },
