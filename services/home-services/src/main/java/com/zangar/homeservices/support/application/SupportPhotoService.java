@@ -108,6 +108,7 @@ public class SupportPhotoService {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
             photos.markUploaded(photoId, key);
+            if (photos.photo(photoId).isEmpty()) uploads.forget(key); // removed meanwhile
         }
         var done = photos.photo(photoId).orElseThrow(this::photoNotFound); // deleted while the image was copied
         return new ThreadPhotoView(done.id(), done.contentType(), done.sizeBytes(), done.status(), done.createdAt());

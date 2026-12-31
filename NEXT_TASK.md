@@ -1,5 +1,12 @@
 # Next task
 
+## ZANGAR-HOME-SERVICES: order integrity (2026-12-31, branch `claude/vigilant-cannon-3b760s`)
+
+Backend audit done; fixed overlapping specialist jobs, unchecked reschedule, partner-typed ratings, unorderable
+services in the catalogue, photo confirmation inside transactions and an
+assignment/deactivation race. PR #1113, no migration. State, open defects and owner decisions:
+`docs/home-services/`. Next: money rules (after #1094), estimate revisions.
+
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
 ## Database platform: stage 5 modules integrated (2026-12-30, #1102, ZANGAR-DB)

@@ -43,7 +43,7 @@ public class CatalogBrowseRepository {
         String matches = """
                 AND (strpos(lower(concat_ws(' ', c.title_ru, c.catalog_title_ru, c.title_kk, c.title_en,
                        c.description_ru, c.description_kk, c.description_en)), lower(:query)) > 0
-                     OR EXISTS (SELECT 1 FROM service_offer o WHERE o.active AND o.city = :city
+                     OR EXISTS (SELECT 1 FROM service_offer o WHERE o.active AND o.moderation_state = 'approved' AND o.city = :city
                        AND o.category_id = c.id AND strpos(lower(o.title), lower(:query)) > 0))
                 """;
         List<Category> categories = jdbc.sql("""
@@ -80,7 +80,7 @@ public class CatalogBrowseRepository {
         String title = language.equals("ru") ? "o.title" : "coalesce(o.title_" + language + ", o.title)";
         String summary = language.equals("ru") ? "o.summary" : "coalesce(o.summary_" + language + ", o.summary)";
         String where = """
-                o.active AND o.city = :city
+                o.active AND o.moderation_state = 'approved' AND o.city = :city
                   AND (CAST(:category AS uuid) IS NULL OR o.category_id = :category)
                   AND (o.category_id IS NULL OR (c.active AND (c.cities IS NULL OR :city = ANY(c.cities))))
                   AND (:query = '' OR strpos(lower(concat_ws(' ', o.title, o.title_kk, o.title_en, o.summary, o.summary_kk, o.summary_en)), lower(:query)) > 0)
@@ -147,7 +147,7 @@ public class CatalogBrowseRepository {
         String where = """
                 s.active
                   AND EXISTS (SELECT 1 FROM service_offer o LEFT JOIN service_category c ON c.id = o.category_id
-                              WHERE o.partner_id = s.partner_id AND o.active AND o.city = :city
+                              WHERE o.partner_id = s.partner_id AND o.active AND o.moderation_state = 'approved' AND o.city = :city
                                 AND (o.category_id IS NULL OR (c.active AND (c.cities IS NULL OR :city = ANY(c.cities)))))
                   AND (:query = '' OR strpos(lower(concat_ws(' ', s.name, s.specialty_ru, s.specialty_kk, s.specialty_en)), lower(:query)) > 0)
                 """;
@@ -178,7 +178,7 @@ public class CatalogBrowseRepository {
     public CompanyPage companies(String citySlug, String query, int page, int size, UnaryOperator<String> images) {
         String where = """
                 EXISTS (SELECT 1 FROM service_offer o LEFT JOIN service_category c ON c.id = o.category_id
-                        WHERE o.partner_id = p.id AND o.active AND o.city = :city
+                        WHERE o.partner_id = p.id AND o.active AND o.moderation_state = 'approved' AND o.city = :city
                           AND (o.category_id IS NULL OR (c.active AND (c.cities IS NULL OR :city = ANY(c.cities)))))
                   AND (:query = '' OR strpos(lower(p.name), lower(:query)) > 0)
                 """;
@@ -186,10 +186,10 @@ public class CatalogBrowseRepository {
                 .param("city", citySlug).param("query", query.strip()).query(Long.class).single();
         List<CompanyItem> rows = jdbc.sql("""
                 SELECT p.id, p.name,
-                       (SELECT count(*) FROM service_offer o WHERE o.partner_id = p.id AND o.active AND o.city = :city) AS services,
+                       (SELECT count(*) FROM service_offer o WHERE o.partner_id = p.id AND o.active AND o.moderation_state = 'approved' AND o.city = :city) AS services,
                        (SELECT coalesce((SELECT g.image_key FROM service_offer_image g WHERE g.offer_id = o2.id AND g.available
                                          ORDER BY g.sort_order, g.id LIMIT 1), o2.image_key)
-                        FROM service_offer o2 WHERE o2.partner_id = p.id AND o2.active AND o2.city = :city
+                        FROM service_offer o2 WHERE o2.partner_id = p.id AND o2.active AND o2.moderation_state = 'approved' AND o2.city = :city
                         ORDER BY o2.featured DESC, o2.created_at, o2.id LIMIT 1) AS image_key,
                        rt.rating, coalesce(rt.n, 0) AS reviews
                 FROM partner p

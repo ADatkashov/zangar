@@ -35,7 +35,7 @@ class ControlDisputeThreadController {
     @PostMapping("/control/disputes/{id}/resolve")
     @PreAuthorize(DISPUTES_RESOLVE)
     DisputeView resolveDispute(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ResolveDispute body) {
-        return disputes.resolveDispute(jwt.getSubject(), id, body);
+        return disputes.resolveDirectly(jwt, id, body);
     }
 
     @GetMapping("/control/disputes/{id}/messages")

@@ -10,6 +10,12 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class InMemoryPhotoStorage implements PhotoStorage {
     public final Map<String, byte[]> objects = new ConcurrentHashMap<>();
     public volatile boolean failPut;
+    /** Object content is remote and slow in real storage, so no test may reach it while a transaction holds a connection. */
+    private static void outsideTransaction() {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("storage called inside a database transaction");
+        }
+    }
     /** Whether a database transaction was open when an image was last written. */
     public volatile boolean wroteInTransaction;
 
@@ -21,12 +27,13 @@ public class InMemoryPhotoStorage implements PhotoStorage {
     }
     @Override public void putImage(String key, String contentType, byte[] bytes) {
         wroteInTransaction = TransactionSynchronizationManager.isActualTransactionActive();
+        outsideTransaction();
         if (failPut) throw new IllegalStateException("storage down");
         objects.put(key, bytes);
     }
     @Override public void deleteImage(String key) { objects.remove(key); }
     @Override public boolean contentAccess() { return true; }
     @Override public byte[] readImage(String key, long sizeBytes) { return exists(key, sizeBytes) ? objects.get(key) : null; }
-    @Override public boolean holds(String key) { return objects.containsKey(key); }
-    @Override public boolean exists(String key, long sizeBytes) { return objects.containsKey(key) && objects.get(key).length == sizeBytes; }
+    @Override public boolean holds(String key) { outsideTransaction(); return objects.containsKey(key); }
+    @Override public boolean exists(String key, long sizeBytes) { outsideTransaction(); return objects.containsKey(key) && objects.get(key).length == sizeBytes; }
 }

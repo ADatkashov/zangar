@@ -26,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 /** A company's order book: the list and history, the decision, assignment, cancellation and reschedule. */
 @Service
 public class PartnerBookingService {
+    private static final Set<String> ASSIGNABLE_FROM = Set.of("confirmed", "assigned", "accepted");
+
     private final BookingRepository repo;
     private final BookingEventRepository events;
     private final BookingAccess access;
@@ -67,12 +69,12 @@ public class PartnerBookingService {
         return events.partnerTimeline(id);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = DecisionWindowClosed.class) // the automatic decline must survive the refusal
     public PartnerBookingView decide(String subject, UUID id, boolean confirm, DeclineRequest decline) {
         UUID partner = partners.require(subject, Permission.BOOKINGS_WRITE);
         repo.partnerBooking(partner, id).orElseThrow(BookingAccess::notFound);
         if (expiry.expireIfDue(id)) {
-            throw new ApiException(HttpStatus.CONFLICT, "decision_deadline_expired", "The decision window has expired");
+            throw new DecisionWindowClosed();
         }
         String detail = confirm || decline == null ? null : BookingLifecycle.declineDetail(decline.reason(), decline.comment());
         transitions.move(BookingScope.ofPartner(partner), id, "business", subject, confirm ? "confirm" : "decline", Set.of("pending"),
@@ -89,15 +91,24 @@ public class PartnerBookingService {
         }
         // Personal weekly hours gate assignment only (the slot grid stays bookable by anyone);
         // an out-of-schedule specialist is refused before any transition is attempted.
-        PartnerBookingView current = repo.partnerBooking(partner, id).orElse(null);
-        if (current != null) {
-            int slotMinutes = current.slotMinutes();
-            if (!specialists.withinSchedule(specialistId, OffsetDateTime.parse(current.slot()), slotMinutes)) {
+        if (repo.partnerBooking(partner, id).isPresent()) {
+            repo.lockForTransition(id); // the booking first, then the specialist: every path keeps this order
+            PartnerBookingView current = repo.partnerBooking(partner, id).orElseThrow(BookingAccess::notFound);
+            OffsetDateTime start = OffsetDateTime.parse(current.slot());
+            if (!specialists.withinSchedule(specialistId, start, current.slotMinutes())) {
                 throw new ApiException(HttpStatus.CONFLICT, "specialist_not_available", "The specialist does not work at this time");
+            }
+            if (ASSIGNABLE_FROM.contains(current.status())
+                    && !specialists.claimTime(specialistId, start.toInstant(), current.slotMinutes(), id)) {
+                throw new ApiException(HttpStatus.CONFLICT, "specialist_busy", "The specialist already has a job at this time");
+            }
+            // asked again under the specialist's lock: a deactivation may have finished in the meantime
+            if (!specialists.assignable(partner, specialistId)) {
+                throw new ApiException(HttpStatus.NOT_FOUND, "specialist_not_found", "Specialist not found");
             }
         }
         try {
-            transitions.move(BookingScope.ofPartner(partner), id, "business", subject, "assign", Set.of("confirmed", "assigned", "accepted"),
+            transitions.move(BookingScope.ofPartner(partner), id, "business", subject, "assign", ASSIGNABLE_FROM,
                     "assigned", specialistId, "Only a confirmed or assigned request can be assigned", specialists.name(specialistId).map(PublicName::of).orElse(null));
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "specialist_busy", "The specialist already has a job at this time");
@@ -127,5 +138,11 @@ public class PartnerBookingService {
         if (OffsetDateTime.parse(current.slot()).toInstant().equals(slot.toInstant())) return current;
         transitions.rescheduleTo(BookingScope.ofPartner(partner), id, "business", subject, slot, reason);
         return repo.partnerBooking(partner, id).orElseThrow();
+    }
+
+    private static final class DecisionWindowClosed extends ApiException {
+        DecisionWindowClosed() {
+            super(HttpStatus.CONFLICT, "decision_deadline_expired", "The decision window has expired");
+        }
     }
 }
