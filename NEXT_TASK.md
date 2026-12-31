@@ -30,6 +30,9 @@ data of Kazakhstan users must be stored in Kazakhstan, so Render/Neon (Frankfurt
 decisions and next steps: `docs/infrastructure/AGENT_STATE.md`.
 An independent review of PR #1111 found first-deployment defects (database role names, lost hosts, registry access,
 Keycloak clustering, backups); they are fixed and checked locally, not on a cloud.
+2026-12-31: release scripts, a monitoring host, TLS from the load balancer to the hosts (#1122, #1141, #1149) and
+Telegram secret delivery; still nothing provisioned. Before PROD the owner decides on the unverified backend
+certificates (`docs/security/PRODUCTION_READINESS.md`); monitoring hosting options: `docs/infrastructure/COST_MODEL.md`.
 
 ## ZANGAR-CONTROL: first audit batch (2026-12-30, branch `claude/beautiful-bell-vb9imu`)
 

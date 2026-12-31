@@ -81,6 +81,17 @@ def platform():
     }
 
 
+def monitoring_options():
+    """One environment; data disk next to the 20 GB boot disk. Sizes are assumptions, nothing is measured."""
+    rows = {f"Отдельный узел 2/4, диск данных {d} ГБ": vm(2, 4, 20 + d) for d in (50, 100, 200)}
+    rows.update({"Отдельный узел 2/8, диск данных 100 ГБ": vm(2, 8, 120),
+                 "Отдельный узел 4/8, диск данных 100 ГБ": vm(4, 8, 120),
+                 "Отдельный узел 4/8, диск данных 200 ГБ": vm(4, 8, 220),
+                 "Вместе с узлом приложений или Keycloak (+4 ГБ, +50 ГБ)": 4 * RAM * HOURS + 50 * SSD_MONTH,
+                 "Вместе с bastion (+2 ГБ, +50 ГБ)": 2 * RAM * HOURS + 50 * SSD_MONTH})
+    return rows
+
+
 def money(value):
     return f"{round(value / 100) * 100:,}".replace(",", " ")
 
@@ -104,6 +115,8 @@ def render():
     return "\n\n".join([
         "### PROD: три конфигурации", table(prod),
         "### DEV и STAGE в облаке (необязательны: сегодня DEV бесплатен на Render/Neon)", table(non_prod),
+        "### Мониторинг: варианты на одно окружение",
+        "\n".join(["| Вариант | ₸/мес |", "|---|---:|"] + [f"| {k} | {money(v)} |" for k, v in monitoring_options().items()]),
         "### Self-managed GitLab",
         "\n".join(["| Статья | ₸/мес |", "|---|---:|"] + [f"| {k} | {money(v)} |" for k, v in gitlab.items()]
                   + [f"| **Итого** | **{money(sum(gitlab.values()))}** |"]),
