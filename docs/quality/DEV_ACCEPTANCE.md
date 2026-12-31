@@ -15,9 +15,9 @@ that a screen offers the action. `PARTIAL` means some of it passed. Numbers in "
 | H01 | Sign in with phone and SMS code | all four | UI, API | PASS | UI sign-ins of the H19 runs; identity smoke 53016590823 | SECURITY |
 | H02 | Client finds a service and places an order | Client | UI | PASS | 53016580926, order Z-100129 (run red: the emulator died after the order was placed) | CLIENT |
 | H03 | Company accepts the order and assigns a specialist | Business | UI | PASS | 53021047616, Z-100129. Two earlier runs used an APK older than the walker (test error) | BUSINESS |
-| H04 | Specialist accepts, travels, arrives, works, completes | Pro | UI | NOT RUN | Last pass 2026-12-30 (Z-100111). Today blocked: a walker test fails on main since #1162, so no capture run starts (53021928962); fix in #1198 | PRO |
-| H05 | Client sees the order as completed | Client | UI | NOT RUN | Last pass 2026-12-30 (Z-100111) | CLIENT |
-| H06 | Client approves the final amount before completion (owner decision 2026-12-31), then reviews | Client, Pro | API | NOT RUN | API smoke 53015699435 passed estimate, completion and review; no UI step for the approval, and the smoke predates the decision | HOME-SERVICES |
+| H04 | Specialist accepts, travels, arrives, works, completes | Pro | UI | PASS | 53031481178 (accept to arrive), 53034266636 (work to completion), Z-100129, final sum 9 000 ₸ | PRO |
+| H05 | Client sees the order as completed | Client | UI | PASS | 53035911420, Z-100129 listed as done with 9 000 ₸ | CLIENT |
+| H06 | Client approves the final amount before completion (owner decision 2026-12-31), then reviews | Client, Pro | UI, API | PARTIAL | Approval in the apps: 53031481178 (proposed), 53033761665 (approved), completed afterwards. Review only by API (53015699435). The server refusing completion without approval is not yet in main | HOME-SERVICES |
 | H07 | Company cancels; the client sees it | Business, Client | UI | PASS | 52988796679, 52989328471 (Z-100122) | BUSINESS, CLIENT |
 | H08 | Client cancels; company and specialist see it | Client | UI | NO CHECK | | CLIENT |
 | H09 | Order is rescheduled | Client, Business | UI | NO CHECK | | CLIENT, BUSINESS |
@@ -69,3 +69,4 @@ Keycloak allows 5 SMS per phone per hour, so runs are dispatched one after anoth
   deployed and the app is built after it: HOME-SERVICES.
 - A company cancellation reads "Причина не указана" for the client and "Cancelled by company" for the company
   (runs 52988796679, 52989328471): CLIENT, BUSINESS.
+- While an estimate of 9 000 ₸ waits for the client, "Документы заказа" shows "Смета 0 ₸" (run 53032198484): CLIENT.
