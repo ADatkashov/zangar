@@ -2,6 +2,9 @@
 !platform/db-routing/settings.gradle
 !platform/db-routing/build.gradle
 !platform/db-routing/src
+!platform/global-data/settings.gradle
+!platform/global-data/build.gradle
+!platform/global-data/src
 !services/beauty/gradlew
 !services/beauty/settings.gradle
 !services/beauty/build.gradle

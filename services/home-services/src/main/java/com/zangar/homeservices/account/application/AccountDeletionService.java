@@ -5,6 +5,8 @@ import com.zangar.homeservices.account.domain.PersonalDataErasure;
 import com.zangar.homeservices.account.infrastructure.AccountDeletionRepository;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.operators.application.OperatorDirectory;
+import com.zangar.homeservices.shared.AccountErasure;
+import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.shared.Shards;
 import com.zangar.homeservices.web.ApiException;
@@ -14,6 +16,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -31,7 +34,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * orders, reviews and payments are business records and stay. Nothing is executed unless the sweeper is switched on.
  */
 @Service
-public class AccountDeletionService {
+public class AccountDeletionService implements AccountErasure {
     private static final Logger log = LoggerFactory.getLogger(AccountDeletionService.class);
     private static final int BATCH = 100;
 
@@ -46,10 +49,11 @@ public class AccountDeletionService {
     private final TransactionTemplate outside;
     private final Shards shards;
     private final SecurityEvents events;
+    private final GlobalSync global;
     private final List<PersonalDataErasure> erasures;
 
     public AccountDeletionService(AccountDeletionRepository requests, IdentityAdminClient identities, PhotoStorage storage, OperatorDirectory operators, Clock clock, Shards shards,
-                           @Value("${zangar.account-deletion.grace-days:30}") int graceDays, PlatformTransactionManager transactions, SecurityEvents events,
+                           @Value("${zangar.account-deletion.grace-days:30}") int graceDays, PlatformTransactionManager transactions, SecurityEvents events, GlobalSync global,
                            List<PersonalDataErasure> erasures) {
         if (graceDays < 0 || graceDays > 365) throw new IllegalStateException("zangar.account-deletion.grace-days must be 0..365");
         this.requests = requests;
@@ -58,6 +62,7 @@ public class AccountDeletionService {
         this.operators = operators;
         this.clock = clock;
         this.events = events;
+        this.global = global;
         this.erasures = erasures;
         this.grace = Duration.ofDays(graceDays);
         this.transaction = new TransactionTemplate(transactions);
@@ -126,7 +131,18 @@ public class AccountDeletionService {
             log.warn("account deletion needs manual handling: the user also has a business, specialist or operator role");
             return false;
         }
-        identities.disableUser(subject); // first: when Identity is unavailable nothing is deleted
+        // One Identity user serves every domain. With the identity channel on, only the platform knows whether the
+        // person works elsewhere, so the sign-in is disabled once it has decided the erasure (ADR-025). Without it
+        // only this service's own roles are checked, above.
+        boolean waits = global.signInWaits();
+        if (!waits) identities.disableUser(subject); // first: when Identity is unavailable nothing is deleted
+        erase(subject, others);
+        if (waits) global.accountPurged(subject);
+        requests.complete(subject, now());
+        return true;
+    }
+
+    private void erase(String subject, List<String> others) {
         requests.avatarKeys(subject).forEach(storage::deletePhoto); // a storage failure aborts this request
         // Every other shard erases in its own transaction. All of it can be repeated, and the request stays pending
         // until the primary commits.
@@ -135,6 +151,7 @@ public class AccountDeletionService {
                 deleteUnattachedPhotos(subject);
                 requests.purgeCityData(subject);
                 events.subjectErased(subject);
+                global.personPurged(subject);
                 return true;
             });
         }
@@ -143,8 +160,27 @@ public class AccountDeletionService {
         erasures.forEach(e -> e.erase(subject));
         requests.purgePersonData(subject);
         events.subjectErased(subject);
+        global.personPurged(subject);
+    }
+
+    @Override
+    public Optional<String> obstacle(String subject) {
+        if (unreachableData()) return Optional.of("shard_unreachable");
+        List<String> others = otherShards();
+        if (anywhere(others, () -> requests.hasActiveOrders(subject))) return Optional.of("active_orders");
+        if (operators.isBootstrap(subject)) return Optional.of("operator_role");
+        return anywhere(others, () -> requests.isStaffMember(subject)) ? Optional.of("staff_role") : Optional.empty();
+    }
+
+    @Override
+    public void purge(String subject) {
+        erase(subject, otherShards());
         requests.complete(subject, now());
-        return true;
+    }
+
+    @Override
+    public void disableSignIn(String subject) {
+        identities.disableUser(subject);
     }
 
     /** Erasing now would leave data behind, so the request waits. */

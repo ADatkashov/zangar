@@ -21,6 +21,25 @@ Open requests to other agents:
   (`strings.dart` `weekdaysKk`), Control (`catalog.dart` `wdSun`), Business (`common.dart` `wd7`). ZANGAR-FLUTTER-DS
   chose CLDR on 2026-12-31 at the orchestrator's suggestion; the owner can override.
 
+## Porting V3.1 (allowed from 2026-12-31, design not accepted)
+
+```dart
+Theme(
+  data: zangarV31Theme(ZV31Family.client, Theme.of(context).brightness), // Business, Pro, Control: ZV31Family.work
+  child: ...,
+)
+```
+
+- Colours beyond `ColorScheme` and radii: `ZV31.of(context)`; text: `Theme.of(context).textTheme` or `ZV31Text`.
+  Orange text uses `accentText`, never `accent`.
+- Do not hard-code colours, styles or radii; ask here for a missing shared widget.
+- Record each ported screen's V3.1 node in `registry/readiness.json`; compare with the frame as AGENTS.md requires.
+- Built: `ZV31NavBar` (Client tabs), `ZV31AppBar.root` / `.back`, `ZV31IconButton`, `ZV31ListRow`, `ZV31ListGroup`,
+  `ZV31Icon` (line icons). Not yet: StatusTag, order and service cards, price bar, Search, Segmented, Avatar, the Home
+  app bar (the logo is not approved), the Work tab bar.
+- Deviations: icons are drawn from the Figma SVG path data (no SVG dependency); the tab bar shadow is the client ink
+  at 7 % in every mode.
+
 ## Requesting a shared component
 
 Add a row here in your pull request (or to an issue). A widget belongs in `zangar_design` when two apps or two business
@@ -40,6 +59,7 @@ answers with: reuse, extend, build, or keep in your module.
 |---|---|---|
 | 1.0.0 | 2026-12-29 | snapshot of the values in the apps |
 | 1.1.0 | 2026-12-30 | breakpoints; additive |
+| 1.2.0 | 2026-12-31 | V3.1 colour, shape and type tokens (not accepted); additive |
 
 A removed or renamed token needs a `deprecated` entry and a major version (CI). A widget to be replaced gets
 `@Deprecated` with the replacement, which the apps' analyzer reports. Details: [CHANGELOG.md](CHANGELOG.md).
@@ -60,5 +80,5 @@ The apps' own screens, by what their tests loop over (read from the test files, 
 
 ## Deviations from the accepted design
 
-None can be recorded: no V3.1 block is accepted. Current screens follow V2 or older references; their differences are
+No V3.1 block is accepted, so nothing is judged against an accepted design. Current screens follow V2 or older references; their differences are
 in the implementation matrices, not here. After acceptance each row is: screen, element, difference, reason, owner.

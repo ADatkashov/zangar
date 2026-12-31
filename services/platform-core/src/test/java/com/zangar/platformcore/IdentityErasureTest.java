@@ -124,6 +124,38 @@ class IdentityErasureTest extends IdentityFixture {
     }
 
     @Test
+    void theSameDeletionDeliveredConcurrentlyIsExecutedOnce() throws Exception {
+        everythingAbout(ALICE, PHONE_1);
+        List<Envelope> events = List.of("home", "beauty").stream().map(source -> event(source,
+                "identity.account.erased", "account", ALICE, false, json().put("subject", ALICE), T3)).toList();
+        var start = new java.util.concurrent.CountDownLatch(1);
+        List<Delivery.Result> results = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(4)) {
+            var workers = new java.util.ArrayList<java.util.concurrent.Future<?>>();
+            for (int i = 0; i < 4; i++) {
+                Envelope erased = events.get(i % 2);
+                workers.add(pool.submit(() -> {
+                    start.await();
+                    results.add(inbox.receive(erased.source(), erased));
+                    return null;
+                }));
+            }
+            start.countDown();
+            for (var worker : workers) {
+                worker.get();
+            }
+        }
+        // A loser of the race may be told to try again; each domain's event is applied exactly once.
+        events.forEach(event -> inbox.receive(event.source(), event));
+        assertThat(results).filteredOn(r -> r.status() == Delivery.Status.APPLIED)
+                .extracting(Delivery.Result::eventId).doesNotHaveDuplicates();
+        assertThat(count("core.identity_erasure")).isOne();
+        assertThat(count("core.identity_erasure_ack")).isEqualTo(2);
+        assertThat(count("core.identity_erasure_request")).isZero();
+        assertThat(account(ALICE)).isNull();
+    }
+
+    @Test
     void erasingTheLaterOwnerOfADeviceDoesNotHandItBackToTheEarlierOne() {
         state("home", "device", "client:" + PHONE_1, device(ALICE, PHONE_1, TOKEN, T1));
         state("beauty", "device", "client:" + PHONE_1, device(BORIS, PHONE_1, TOKEN, T2));

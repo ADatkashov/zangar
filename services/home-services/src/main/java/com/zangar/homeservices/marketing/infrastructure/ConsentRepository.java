@@ -1,5 +1,6 @@
 package com.zangar.homeservices.marketing.infrastructure;
 
+import com.zangar.homeservices.shared.GlobalSwitches;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -7,6 +8,7 @@ import org.springframework.stereotype.Repository;
 import com.zangar.homeservices.marketing.application.ConsentModels.ChannelStats;
 import com.zangar.homeservices.marketing.application.ConsentModels.DeliveryPref;
 import com.zangar.homeservices.marketing.domain.Audience;
+import com.zangar.homeservices.marketing.domain.QuietHours;
 
 /**
  * Marketing consent, its hashed history and delivery preferences, per audience. Customers (CLIENT) keep their original
@@ -16,8 +18,11 @@ import com.zangar.homeservices.marketing.domain.Audience;
 public class ConsentRepository {
     private final JdbcClient jdbc;
 
-    ConsentRepository(JdbcClient jdbc) {
+    private final GlobalSwitches switches;
+
+    ConsentRepository(JdbcClient jdbc, GlobalSwitches switches) {
         this.jdbc = jdbc;
+        this.switches = switches;
     }
 
     public Optional<DeliveryPref> deliveryPref(Audience audience, String subject) {
@@ -52,11 +57,40 @@ public class ConsentRepository {
                 .query((rs, n) -> new ChannelStats(rs.getString(1), rs.getLong(2), rs.getLong(3))).list();
     }
 
+    /** The person's consent for the audience in force: the stored one, unless the platform published a withdrawal. */
     public boolean granted(Audience audience, String subject, String channel) {
-        String sql = audience == Audience.CLIENT
-                ? "SELECT granted FROM mkt_consent WHERE subject = :s AND channel = :c"
-                : "SELECT granted FROM mkt_audience_consent WHERE subject = :s AND audience = :a AND channel = :c";
-        return jdbc.sql(sql).param("s", subject).param("a", audience.name()).param("c", channel).query(Boolean.class).optional().orElse(false);
+        return allowed(audience, subject, channel, "");
+    }
+
+    /** May a message be sent now: the consent, and no pending deletion. */
+    public boolean sendable(Audience audience, String subject, String channel) {
+        return allowed(audience, subject, channel, switches.marketingHold("subject"));
+    }
+
+    private boolean allowed(Audience audience, String subject, String channel, String also) {
+        String from = audience == Audience.CLIENT ? " FROM mkt_consent WHERE subject = :s AND channel = :c"
+                : " FROM mkt_audience_consent WHERE subject = :s AND audience = :a AND channel = :c";
+        return jdbc.sql("SELECT granted AND home_consent_allowed(subject, :a, channel)" + also + from)
+                .param("s", subject).param("a", audience.name()).param("c", channel)
+                .query(Boolean.class).optional().orElse(false);
+    }
+
+    public int weeklyCap(Audience audience, String subject) {
+        return jdbc.sql("SELECT home_marketing_cap(:s, :a)").param("s", subject).param("a", audience.name())
+                .query(Integer.class).single();
+    }
+
+    /** The quiet window the platform published for the audience, if any. */
+    public Optional<QuietHours.Window> publishedQuiet(Audience audience, String subject) {
+        return jdbc.sql("SELECT start_minute, end_minute FROM home_marketing_quiet(:s, :a)").param("s", subject)
+                .param("a", audience.name())
+                .query((rs, n) -> new QuietHours.Window(rs.getInt(1), rs.getInt(2))).optional();
+    }
+
+    /** The person allowed it again here, as this audience. */
+    public void lift(Audience audience, String subject, String kind, String name) {
+        jdbc.sql("SELECT home_restriction_lift(:s, :k, :a, :n)").param("s", subject).param("k", kind)
+                .param("a", audience.name()).param("n", name).query(rs -> { });
     }
 
     public void save(Audience audience, String subject, String channel, boolean granted) {

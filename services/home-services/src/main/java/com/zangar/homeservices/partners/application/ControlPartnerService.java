@@ -1,5 +1,6 @@
 package com.zangar.homeservices.partners.application;
 
+import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.partners.application.PartnerDtos.ControlPartnerView;
 import com.zangar.homeservices.partners.application.PartnerDtos.CreatePartner;
 import com.zangar.homeservices.partners.application.PartnerDtos.Entry;
@@ -22,9 +23,12 @@ public class ControlPartnerService {
     private final PartnerRepository partners;
     private final PartnerAuditRepository audit;
 
+    private final GlobalSync global;
     private final ControlEventLog events;
 
-    ControlPartnerService(PartnerRepository partners, PartnerAuditRepository audit, ControlEventLog events) {
+    ControlPartnerService(PartnerRepository partners, PartnerAuditRepository audit, GlobalSync global,
+            ControlEventLog events) {
+        this.global = global;
         this.events = events;
         this.partners = partners;
         this.audit = audit;
@@ -34,6 +38,7 @@ public class ControlPartnerService {
     public PartnerView createPartner(Jwt actor, CreatePartner req) {
         try {
             UUID id = partners.createPartner(req.name().strip(), req.memberSubject().strip());
+            global.changed(GlobalSync.Record.COMPANY, id);
             events.record(actor, "partner.created", id);
             return new PartnerView(id, req.name().strip());
         } catch (DuplicateKeyException e) {

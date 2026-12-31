@@ -14,13 +14,17 @@ subagents are named `ZANGAR-FLUTTER-DS-<ROLE>`. Other agents' identifiers are no
 
 A change in `zangar_design` reaches all four apps: keep it additive, or agree it with the app agents first.
 
-## Gates for porting screens
+## Porting screens
 
-1. The block (app x direction) is `FIGMA_ACCEPTED` in `registry/readiness.json`, with the acceptance team's record.
-2. The owner has given permission to implement that block (`ownerPermission`, the date).
-3. The accepted V3.1 node of each screen is recorded (`screens.<id>.v31NodeId`).
+On 2026-12-31 the owner replaced the earlier gates (acceptance first, then permission). To the orchestrator, then to
+this session directly, translated from Russian: "start porting your Flutter screens from Figma 3.1 now, without
+waiting for the mockups' acceptance; this replaces my earlier condition".
 
-On 2026-12-30 no block passes gate 1, so no screen was ported.
+- Each app agent ports its own screens. Permission is recorded per block in `registry/readiness.json`.
+- No block is accepted: none may be marked `FIGMA_ACCEPTED` without the acceptance team's record. Frames may still
+  change, so a ported screen records the node it was built from (`screens.<id>.v31NodeId`) and is re-checked later.
+- The new logo is not approved: do not swap it.
+- Not changed: business logic, the 6-digit OTP, no Beauty activation in Production, real backend data only.
 
 ## Checkpoint 2026-12-30
 
@@ -38,7 +42,9 @@ Kazakh weekdays follow Unicode CLDR (Sunday `Жс`); the owner can override.
 Merged by #1128 (squash `1f58eed`, 2026-12-31): `zWeekdayShort`, `zDayMonth`, `zClock` with CLDR words; `ci-gate` green
 on head `52e0f6f`.
 
-Next: the shared unsaved-changes guard (request R1) needs the four app agents' agreement; Code Connect templates need the
+V3.1 foundations (tokens 1.2.0): `zangarV31Theme`, `ZV31`, `ZV31Text`, Golos Text; opt-in, no screen changed.
+
+Next: shared components the app agents ask for (COORDINATION.md). The shared unsaved-changes guard (request R1) needs the four app agents' agreement; Code Connect templates need the
 published V3.1 library; screen porting and new V3.1 components need an accepted block and the owner's permission.
 
 Owner's split (2026-12-30): app agents implement their screens; new reusable widgets are built here. Reports start with

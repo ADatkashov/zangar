@@ -1,0 +1,109 @@
+import 'package:material_ui/material_ui.dart';
+
+/// V3.1 line icons (24 px grid, stroke 1.6). The geometry is the SVG path of the Figma `V3/Icon/*` components, moved
+/// to the 24 grid where Figma exported it at another size. Absolute M, L, H, V, C and Z only.
+enum ZV31Glyph {
+  home('M4 11L12 4L20 11V20H15V14H9V20H4V11Z'),
+  search(
+    'M16 16L21 21M11 4C10.0807 4 9.17049 4.18106 8.32122 4.53284C7.47194 4.88463 6.70026 5.40024 6.05025 6.05025'
+    'C5.40024 6.70026 4.88463 7.47194 4.53284 8.32122C4.18106 9.17049 4 10.0807 4 11C4 11.9193 4.18106 12.8295 '
+    '4.53284 13.6788C4.88463 14.5281 5.40024 15.2997 6.05025 15.9497C6.70026 16.5998 7.47194 17.1154 8.32122 '
+    '17.4672C9.17049 17.8189 10.0807 18 11 18C12.8565 18 14.637 17.2625 15.9497 15.9497C17.2625 14.637 18 12.8565 '
+    '18 11C18 9.14348 17.2625 7.36301 15.9497 6.05025C14.637 4.7375 12.8565 4 11 4Z',
+  ),
+  list('M10 9H14M10 13H14M7 4H17V20H7V4Z'),
+  user(
+    'M4 21C5 16 19 16 20 21M12 4C10.9391 4 9.92172 4.42143 9.17157 5.17157C8.42143 5.92172 8 6.93913 8 8C8 9.06087 '
+    '8.42143 10.0783 9.17157 10.8284C9.92172 11.5786 10.9391 12 12 12C13.0609 12 14.0783 11.5786 14.8284 10.8284'
+    'C15.5786 10.0783 16 9.06087 16 8C16 6.93913 15.5786 5.92172 14.8284 5.17157C14.0783 4.42143 13.0609 4 12 4Z',
+  ),
+  arrowLeft('M20 12H4M10 18L4 12L10 6'),
+  chevronRight('M9 5L16 12L9 19'),
+  chevronDown('M5 9L12 16L19 9'),
+  bell(
+    'M10 21H14M6 17V11C6 9.4087 6.63214 7.88258 7.75736 6.75736C8.88258 5.63214 10.4087 5 12 5C13.5913 5 15.1174 '
+    '5.63214 16.2426 6.75736C17.3679 7.88258 18 9.4087 18 11V17L20 19H4L6 17Z',
+  ),
+  mapPin(
+    'M12 21C12 21 5 15 5 10C5 8.14348 5.7375 6.36301 7.05025 5.05025C8.36301 3.7375 10.1435 3 12 3C13.8565 3 15.637 '
+    '3.7375 16.9497 5.05025C18.2625 6.36301 19 8.14348 19 10C19 15 12 21 12 21ZM12 8C11.4696 8 10.9609 8.21071 '
+    '10.5858 8.58579C10.2107 8.96086 10 9.46957 10 10C10 10.5304 10.2107 11.0391 10.5858 11.4142C10.9609 11.7893 '
+    '11.4696 12 12 12C12.5304 12 13.0391 11.7893 13.4142 11.4142C13.7893 11.0391 14 10.5304 14 10C14 9.46957 13.7893 '
+    '8.96086 13.4142 8.58579C13.0391 8.21071 12.5304 8 12 8Z',
+  );
+
+  const ZV31Glyph(this.data);
+
+  final String data;
+
+  /// The path on the 24 grid.
+  Path get path {
+    final out = Path();
+    var x = 0.0, y = 0.0;
+    for (final match in RegExp('([MLHVCZ])([^MLHVCZ]*)').allMatches(data)) {
+      final n = [
+        for (final v in match[2]!.trim().split(' '))
+          if (v.isNotEmpty) double.parse(v),
+      ];
+      switch (match[1]) {
+        case 'M':
+          out.moveTo(x = n[0], y = n[1]);
+        case 'L':
+          out.lineTo(x = n[0], y = n[1]);
+        case 'H':
+          out.lineTo(x = n[0], y);
+        case 'V':
+          out.lineTo(x, y = n[0]);
+        case 'C':
+          out.cubicTo(n[0], n[1], n[2], n[3], x = n[4], y = n[5]);
+        case 'Z':
+          out.close();
+      }
+    }
+    return out;
+  }
+}
+
+/// Draws a [ZV31Glyph]; colour and size default to the ambient [IconTheme]. Decorative unless [semanticLabel] is set.
+class ZV31Icon extends StatelessWidget {
+  const ZV31Icon(this.glyph, {super.key, this.size, this.color, this.semanticLabel});
+
+  final ZV31Glyph glyph;
+  final double? size;
+  final Color? color;
+  final String? semanticLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = IconTheme.of(context);
+    final side = size ?? theme.size ?? 24;
+    return Semantics(
+      label: semanticLabel,
+      child: CustomPaint(size: Size.square(side), painter: _GlyphPainter(glyph, color ?? theme.color!)),
+    );
+  }
+}
+
+class _GlyphPainter extends CustomPainter {
+  const _GlyphPainter(this.glyph, this.color);
+
+  final ZV31Glyph glyph;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.scale(size.width / 24, size.height / 24);
+    canvas.drawPath(
+      glyph.path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlyphPainter old) => old.glyph != glyph || old.color != color;
+}

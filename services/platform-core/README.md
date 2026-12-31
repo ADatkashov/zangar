@@ -41,13 +41,14 @@ Both are off by default. The control API needs role `control`; an empty admin li
 ## Runbook
 - A domain reports dead letters (`zangar_global_outbox_dead`): read `last_error` in its `global_outbox`, fix the cause,
   `requeue`.
-- `platform_db` restored from a backup: run `UPDATE core.global_stream SET epoch = gen_random_uuid();` before traffic,
-  then have the domains re-append state changed after the backup.
+- `platform_db` restored from a backup: see "Restore" under "Identity module". Without that module, run
+  `UPDATE core.global_stream SET epoch = gen_random_uuid();` before traffic, then have the domains re-append state
+  changed after the backup.
 - Rollback: deploy the previous digest; migrations are additive.
 
 ## Identity module
-Package `identity`, migration V30. No domain sends it anything yet and it must stay off on real data until the owner
-approves that wiring.
+Package `identity`, migration V30. Home and Beauty are wired to it, both off by default; it must stay off on real data
+until the owner approves switching it on.
 
 **Events** (source `home` or `beauty`, payload version 1, unknown fields ignored). State events
 `identity.{profile,address,operator,device,delivery_pref}.state` carry `subject`, `changedAt` (the row's own time, never
@@ -74,8 +75,8 @@ person made that act: a permission without it never overrides a restriction.
 no domain that has not purged holds an active operator role or (companies module on) a company membership. Until then it
 is pending: `core.identity_erasure_request` (`waiting_for`, `blocked_by`), the `erasure` aggregate, and the gauges
 `zangar.identity.erasure.pending` / `.blocked`. A domain that reads the aggregate answers `cleared` or `blocked`; obstacles
-that end without an identity event are picked up by the periodic job. No domain answers yet, so with both domains
-required every deletion stays pending until they are wired. A domain must not disable the shared Identity sign-in before
+that end without an identity event are picked up by the periodic job. A deletion stays pending while a required domain
+has its channel off or is down. A domain must not disable the shared Identity sign-in before
 the platform's account tombstone.
 
 **Retention** (`ZANGAR_CORE_IDENTITY_RETENTION_*`, ISO-8601, at least a day; job every `INTERVAL`, default `PT1H`).
@@ -95,8 +96,36 @@ channel's `global_source_version`; the inbox keeps a digest of each event.
 **Operate.** `zangar.identity.erasure.unacknowledged` counts executed erasures a required domain has not confirmed; `zangar.identity.erasure.residual` must be zero. Reconcile with
 `/internal/v1/identity/reconciliation/*`.
 
-**Restore** of `platform_db`: before reads are reopened, have each required domain send `identity.account.erased` (or
-`cleared`) again for every deletion completed after the backup, then rotate the stream epochs, then re-append current state.
+**Restore** of `platform_db`. A backup taken before a deletion still holds the person, and the platform cannot know
+it was erased later. Each domain keeps the pseudonymous account ids of the erasures carried out there
+(`global_erasure_log`, never names or contacts) and sends them again on request. Until step 5 is clean, treat the
+restored data as containing erased people: do not import from it, copy it or serve it to anyone.
+
+1. Restore the database and start platform-core with the identity module on and the same
+   `ZANGAR_CORE_IDENTITY_ERASURE_DOMAINS`.
+2. On `platform_db`: `UPDATE core.global_stream SET epoch = gen_random_uuid();`
+3. Each domain in the list runs with its channel and identity switch on. On its database (the primary shard):
+
+       UPDATE global_erasure SET answer = NULL;  -- answers to pending deletions are sent again
+       UPDATE global_erasure_log SET replay = true
+        WHERE erased_at >= TIMESTAMPTZ '<time of the backup>' - INTERVAL '1 day'
+           OR subject IN (SELECT subject FROM global_erasure);
+
+   Leaving out the `WHERE` replays everything, which is also safe. The domain queues `identity.account.erased` for the
+   marked rows and unmarks them in one transaction; running the statements again changes nothing on the platform.
+4. An erasure executes only when every required domain has answered. A domain without the person answers a pending
+   one by itself. Acknowledgements that arrived before their erasure was replayed are retried; `requeue` any that
+   became dead letters.
+5. Check: no `replay` row left and `global_erasure` empty in the domains (unless a deletion really is pending);
+   `core.identity_erasure_request` holds no replayed subject; `zangar.identity.erasure.residual` and `.unacknowledged`
+   are 0.
+6. Have the domains re-append current state (Home: `DELETE FROM global_backfill;`; Beauty: raise the backfill
+   generation).
+
+A replayed erasure is final: an account id the platform erased stays erased, even if its sign-in was re-enabled by hand.
+The logs are kept without limit; they are needed only as long as the oldest backup that could be restored (retention is
+an owner decision). Not covered: a domain database restored from its own backup also loses newer log rows.
+`scripts/global-channel-e2e.py` runs steps 1-3 and 5 after a real `pg_restore`.
 
 **Rollback.** Switch the module off: events are refused as retryable and become dead letters after the relay's attempts
 (`requeue` later); the domain tables remain the source of truth. To remove its data, drop the `identity_*` tables and
@@ -115,6 +144,6 @@ arrive later; only a SHA-256 digest of the subject is kept. The domains' own `se
 Control: `GET /api/v1/control/security/audit/events` and `/summary`, for a token with the Control audience and the
 `control` role whose subject is a listed reader. Records are removed only by retention.
 
-Sender side (Home): `ZANGAR_GLOBAL_ENABLED`, `ZANGAR_PLATFORM_CORE_URL`, `ZANGAR_GLOBAL_TOKEN_URL`,
+Sender side (Home and Beauty, see their READMEs; `ZANGAR_GLOBAL_ENABLED` alone sends only audit events): `ZANGAR_GLOBAL_ENABLED`, `ZANGAR_PLATFORM_CORE_URL`, `ZANGAR_GLOBAL_TOKEN_URL`,
 `ZANGAR_GLOBAL_CLIENT_ID`, `ZANGAR_GLOBAL_CLIENT_SECRET`, `ZANGAR_GLOBAL_RELAY_INTERVAL`. Enable platform-core's
 `trust` module first: an unknown type is retried ten times and then becomes a dead letter.

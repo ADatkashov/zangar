@@ -17,6 +17,9 @@ public class DeviceRepository {
         this.db = db;
     }
 
+    /** One registration. */
+    public record Key(String app, UUID installationId) { }
+
     public boolean isActivePartnerMember(String subject) {
         return linked("SELECT m.city_id FROM partner_member m JOIN partner p ON p.id=m.partner_id AND p.active "
                 + "WHERE m.subject=?", subject);
@@ -35,11 +38,12 @@ public class DeviceRepository {
     }
 
     /** Rebinding a token or installation to another subject destroys the previous account's pending deliveries. */
-    public void removeOtherBindings(String subject, Device d) {
-        db.sql("""
+    public java.util.List<Key> removeOtherBindings(String subject, Device d) {
+        return db.sql("""
                 DELETE FROM notification_device WHERE (token=? OR (app=? AND installation_id=?))
-                AND (subject<>? OR app<>? OR installation_id<>?)
-                """).params(d.token(), d.app(), d.installationId(), subject, d.app(), d.installationId()).update();
+                AND (subject<>? OR app<>? OR installation_id<>?) RETURNING app, installation_id
+                """).params(d.token(), d.app(), d.installationId(), subject, d.app(), d.installationId())
+                .query((rs, i) -> new Key(rs.getString(1), rs.getObject(2, UUID.class))).list();
     }
 
     /** Returns zero when the installation was concurrently bound to another subject. */
@@ -51,9 +55,10 @@ public class DeviceRepository {
                 """).params(UUID.randomUUID(), subject, d.app(), d.installationId(), d.token(), d.locale()).update();
     }
 
-    public void delete(String subject, String app, UUID installationId) {
-        db.sql("DELETE FROM notification_device WHERE subject=? AND app=? AND installation_id=?")
-                .params(subject, app, installationId).update();
+    /** False when the subject had no such registration. */
+    public boolean delete(String subject, String app, UUID installationId) {
+        return db.sql("DELETE FROM notification_device WHERE subject=? AND app=? AND installation_id=?")
+                .params(subject, app, installationId).update() > 0;
     }
 
     public Optional<Boolean> pushEnabled(String subject, String app) {

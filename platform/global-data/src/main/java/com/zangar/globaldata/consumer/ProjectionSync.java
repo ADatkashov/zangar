@@ -37,13 +37,19 @@ public final class ProjectionSync {
 
     public ProjectionSync(DataSource dataSource, ChangeFeed.Source source, ProjectionHandler handler, int pageSize,
             MeterRegistry meters) {
+        this(dataSource, source, handler, pageSize, meters, Tags.empty());
+    }
+
+    /** {@code tags} tell apart the gauges of several projections of one stream in one service, one per shard. */
+    public ProjectionSync(DataSource dataSource, ChangeFeed.Source source, ProjectionHandler handler, int pageSize,
+            MeterRegistry meters, Tags tags) {
         this.jdbc = new JdbcTemplate(dataSource);
         this.transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
         this.source = source;
         this.handler = handler;
         this.pageSize = Math.clamp(pageSize, 1, ChangeFeed.MAX_PAGE);
         Gauge.builder("zangar.global.projection.lag", lag, AtomicLong::get)
-                .tags(Tags.of("stream", handler.stream())).register(meters);
+                .tags(tags.and("stream", handler.stream())).register(meters);
     }
 
     /** Reads until the stream has nothing new; returns how many states changed the projection. */
@@ -130,7 +136,7 @@ public final class ProjectionSync {
     private void removeOrphans(long generation) {
         jdbc.query("SELECT aggregate_type, aggregate_id FROM global_projection WHERE stream = ? AND generation < ?",
                 (rs, i) -> List.of(rs.getString(1), rs.getString(2)), handler.stream(), generation)
-                .forEach(key -> handler.remove(key.get(0), key.get(1), jdbc));
+                .forEach(key -> handler.orphan(key.get(0), key.get(1), jdbc));
         jdbc.update("DELETE FROM global_projection WHERE stream = ? AND generation < ?", handler.stream(),
                 generation);
     }
