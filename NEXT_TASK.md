@@ -72,7 +72,8 @@ shows the raw provider mode (QA-0027, Business). Next action: check Today summar
 
 Independent retest of fixed defects (ZANGAR-QA): 14 moved to VERIFIED. New guards for QA-0018, QA-0019 and QA-0020
 (Java, Pro and Control tests), each shown to fail with its fix reverted. Open: QA-0004..0006, 0012, 0015 (NEW),
-QA-0021..0027 (TRIAGED, owning streams). Next: final report of the quality platform task.
+QA-0021..0027 (TRIAGED, owning streams). Merged as `c930f582` (#1144). Final report: `docs/quality/FINAL_REPORT.md`; the task is not fully
+done, its last section lists the rest (Beauty UI E2E first). `main` is not protected on GitHub (owner action).
 
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
 
