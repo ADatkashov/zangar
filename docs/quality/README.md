@@ -64,8 +64,13 @@ One order goes through the three apps in the Android emulator against live DEV. 
 | 3 | pro | `verify_pro_lifecycle`, `order_number` | accept, depart, arrive, start, complete |
 | 4 | client | `chain_step: client-result`, `order_number` | the order is under completed orders |
 
-Cancellation by the company (not yet run on DEV): step 1, then `chain_step: business-cancel` (role business; a pending
+Cancellation by the company (passed on DEV 2026-12-31, order Z-100122: runs 52987542027, 52988796679, 52989328471;
+the first is red because the emulator died after the order was placed): step 1, then `chain_step: business-cancel` (role business; a pending
 order is accepted first), then `chain_step: client-cancelled` (role client), both with `order_number`.
+
+Beauty, without the Client app while its entry is off on DEV (not yet run): `chain_step: beauty-walk-in` (business; prints
+`BK-…`), `beauty-perform` (pro) and `beauty-result` (business), the last two with that number as `order_number`. The
+salon and the linked specialist come from `beauty-dev-demo.yml`; a start is accepted from 30 minutes before the slot.
 
 Run the steps one after another: each needs the state the previous one left. The data is synthetic; if the fixture
 business has no active offer, run `home-services-dev-device-fixtures.yml` first. Keycloak allows 5 SMS per phone per

@@ -6,7 +6,7 @@ module holds only what each app has to show and do.
 import re
 import time
 
-ORDER_NUMBER = re.compile(r"Z-\d{6,}\Z")
+ORDER_NUMBER = re.compile(r"(Z|BK)-\d{6,}\Z")
 
 # Business runs in the emulator's locale (English) unless a capture switches it; Client and Pro are switched to Russian.
 CONFIRM = {"Подтвердить", "Confirm", "Растау"}
@@ -128,10 +128,10 @@ def client_cancelled(ui, package, number, shot):
     _client_lists(ui, package, number, CLIENT_CANCELLED_TAB, "cancelled", shot)
 
 
-# Chain step name -> (the app it drives, what it does).
+# Chain step name -> (the app it drives, what it does, whether it needs the number an earlier step printed).
 STEPS = {
-    "business-dispatch": ("business", business_dispatch),
-    "business-cancel": ("business", business_cancel),
-    "client-result": ("client", client_result),
-    "client-cancelled": ("client", client_cancelled),
+    "business-dispatch": ("business", business_dispatch, True),
+    "business-cancel": ("business", business_cancel, True),
+    "client-result": ("client", client_result, True),
+    "client-cancelled": ("client", client_cancelled, True),
 }
