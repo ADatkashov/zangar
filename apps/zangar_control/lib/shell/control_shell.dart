@@ -159,7 +159,7 @@ class _ControlShellState extends State<ControlShell> {
       ? _showInfrastructure
       : _domain != null
       ? section == ControlSection.settings || _domain!.covers(section)
-      : section.isVisible(
+      : _permits(section) && section.isVisible(
           hasOrders: widget.orders != null,
           hasCatalog: widget.catalog != null,
           showAdmins: widget.access?.showAdmins ?? true,
@@ -169,6 +169,14 @@ class _ControlShellState extends State<ControlShell> {
           hasSecurity: widget.accountSecurity != null,
           showTrust: ControlBackends.maybeOf(context)?.trust != null && (widget.access?.can(TrustPerm.read) ?? false),
         );
+
+  /// Applied once the permissions are known: while they load, or after a failed load (shown with a retry), the menu
+  /// stays whole and the server answers for each section.
+  bool _permits(ControlSection section) {
+    final access = widget.access;
+    final needed = section.readPermissions;
+    return access?.me == null || needed.isEmpty || needed.any(access!.can);
+  }
 
   List<ControlSection> get _destinations => ControlSection.values.where(_isVisible).toList();
 
@@ -215,6 +223,24 @@ class _ControlShellState extends State<ControlShell> {
         onToggleCollapse: onToggleCollapse,
         popOnSelect: popOnSelect,
       );
+
+  /// Permissions that failed to load hide guarded sections and actions; say so and let the operator ask again.
+  Widget _withAccessState(Strings s, Widget sections) {
+    final access = widget.access;
+    return Column(
+      children: [
+        if (access != null && access.error != null)
+          MaterialBanner(
+            key: const Key('access-failed'),
+            content: Text(s['accessFailed']),
+            actions: [
+              TextButton(key: const Key('access-retry'), onPressed: access.loading ? null : access.load, child: Text(s['retry'])),
+            ],
+          ),
+        Expanded(key: const ValueKey('sections'), child: sections),
+      ],
+    );
+  }
 
   Widget _header(Strings s, {required bool showAdminChip}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -332,7 +358,7 @@ class _ControlShellState extends State<ControlShell> {
                             ),
                           ),
                         ),
-                      Expanded(child: SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => ShellTitle(child: _body(s, ControlSection.values[i])))),
+                      Expanded(child: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => ShellTitle(child: _body(s, ControlSection.values[i]))))),
                     ],
                   ),
                 ),
@@ -375,7 +401,7 @@ class _ControlShellState extends State<ControlShell> {
           drawer: Drawer(
             child: _sidebar(s, collapsed: false, popOnSelect: true),
           ),
-          body: SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, build: (i) => _body(s, ControlSection.values[i])),
+          body: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, build: (i) => _body(s, ControlSection.values[i]))),
           bottomNavigationBar: NavigationBar(
             selectedIndex: primaryIndex >= 0 ? primaryIndex : primary.length,
             onDestinationSelected: (index) {

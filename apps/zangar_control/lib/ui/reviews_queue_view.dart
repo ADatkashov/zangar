@@ -1,3 +1,5 @@
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show SynchronousFuture;
@@ -300,7 +302,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
         items: items,
         busy: _busyId != null,
         onOpen: _open,
-        onToggle: _setPublished,
+        onToggle: AccessScope.can(context, Perm.disputesResolve) ? _setPublished : null,
       );
     }
     return ListView.separated(
@@ -312,7 +314,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
         review: items[index],
         busy: _busyId != null,
         onOpen: _open,
-        onToggle: _setPublished,
+        onToggle: AccessScope.can(context, Perm.disputesResolve) ? _setPublished : null,
       ),
     );
   }
@@ -364,8 +366,9 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
             body = ReviewDetailBody(
               detail: loaded,
               busy: busy,
-              onToggle: () =>
-                  _setPublished(loaded.review, !loaded.review.published),
+              onToggle: !AccessScope.can(context, Perm.disputesResolve)
+                  ? null
+                  : () => _setPublished(loaded.review, !loaded.review.published),
               photoViewUrl: widget.api.photoViewUrl,
             );
           }

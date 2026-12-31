@@ -1,7 +1,7 @@
 name: Observability
 on:
   pull_request:
-    paths: ['infrastructure/observability/**', 'scripts/reliability/**', '.github/workflows/observability.yml']
+    paths: ['infrastructure/observability/**', 'scripts/reliability/**', 'services/*/monitoring/**', 'platform/identity/monitoring/**', '.github/workflows/observability.yml']
 permissions:
   contents: read
 concurrency:

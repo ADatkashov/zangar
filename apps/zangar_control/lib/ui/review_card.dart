@@ -13,7 +13,7 @@ class ReviewCard extends StatelessWidget {
   final ControlReview review;
   final bool busy;
   final void Function(ControlReview review) onOpen;
-  final void Function(ControlReview review, bool published) onToggle;
+  final void Function(ControlReview review, bool published)? onToggle;
 
   @override
   Widget build(BuildContext context) {
@@ -94,17 +94,18 @@ class ReviewCard extends StatelessWidget {
                 : s['reviewsPending'],
           ),
           const SizedBox(height: ZSpace.sm),
+          if (onToggle != null)
           Align(
             alignment: Alignment.centerRight,
             child: r.published
                 ? OutlinedButton(
                     key: Key('review-unpublish-${r.id}'),
-                    onPressed: busy ? null : () => onToggle(r, false),
+                    onPressed: busy ? null : () => onToggle!(r, false),
                     child: Text(s['reviewUnpublish']),
                   )
                 : FilledButton(
                     key: Key('review-publish-${r.id}'),
-                    onPressed: busy ? null : () => onToggle(r, true),
+                    onPressed: busy ? null : () => onToggle!(r, true),
                     child: Text(s['reviewPublish']),
                   ),
           ),

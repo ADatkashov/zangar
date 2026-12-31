@@ -63,7 +63,8 @@ public class MarketingScheduler {
         try {
             step.run();
         } catch (RuntimeException e) {
-            LOG.warn("marketing scheduler {} skipped for campaign {}: {}", what, id, e.toString());
+            // The class only: an exception message can carry SQL values.
+            LOG.warn("marketing scheduler {} skipped for campaign {} error={}", what, id, e.getClass().getSimpleName());
         }
     }
 }
