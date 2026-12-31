@@ -33,6 +33,11 @@ Not ported yet (RU frames BZ-V3): 031, 033-039, 050-058, 200-205 (orders); 040-0
 060-069 (schedule); 070-081 (team); 090-107, 206-207 (services); 110-134 (hub, finance, disputes, reviews, profile);
 140-176 (salon); 180-191, 208-209 (states); 001-013 (sign-in, registration).
 
+DEV gaps passed on by ZANGAR-HOME-SERVICES (2026-12-31), still open: partner invitations and member roles (a company
+cannot add staff); service KK/EN content, image and specialist links; partner verifications; support chat is not
+connected; events `reschedule_requested` and `problem_reported` show a generic label. Done: completion answering
+409 `estimate_required` now says to agree an estimate first.
+
 Requested by ZANGAR-BEAUTY (after #1183 is on DEV): final price for `priceType=from`, specialists of a service, feed
 texts for price_accept/price_decline, check that the membership probe does not read 403 feature_disabled as "not a
 member".
