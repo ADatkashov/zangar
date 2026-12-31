@@ -276,7 +276,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> wit
                       child: Text(s['scheduleExceptionsUnavailable'], key: const Key('spec-exceptions-note'), style: t.bodyMedium?.copyWith(color: z.muted)),
                     )
                   else ...[
-                    IgnorePointer(ignoring: !PartnerAccessScope.of(context).canWriteSchedule, child: ZCard(
+                    ExcludeFocus(excluding: !PartnerAccessScope.of(context).canWriteSchedule, child: IgnorePointer(ignoring: !PartnerAccessScope.of(context).canWriteSchedule, child: ZCard(
                       child: Column(
                         children: [
                           for (var i = 0; i < 7; i++) ...[
@@ -317,7 +317,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> wit
                           ],
                         ],
                       ),
-                    )),
+                    ))),
                     const SizedBox(height: ZSpace.md),
                     Container(
                       padding: const EdgeInsets.all(ZSpace.md),

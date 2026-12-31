@@ -464,7 +464,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
                 evidence: _allPhotos,
                 thumbnail: _photoThumb,
                 onFiles: () => setState(() => _tab = DisputeTab.files),
-                onComment: _frozen
+                onComment: _frozen || !PartnerAccessScope.of(context).canReplyDisputes
                     ? null
                     : () {
                         setState(() => _tab = DisputeTab.thread);
