@@ -307,3 +307,7 @@ Order of work: A. sample-data alignment (X-1..X-15), B. KK Dark / EN Dark and ot
 - Collapsed sidebar in 109 dark 200 %/1024 frames was still light (instance had its own light mode); now follows the frame.
 - 200 % coverage extended with 16 layouts in six variants, see "200 % templates". Promo card label "Зарезервировано" hyphenated (RU).
 - Link and theme check of the 200 % template sections after this round: 1 242 links, 0 broken, 0 theme mismatches; 50 flows. The full-page link check was not repeated. No Presentation run.
+
+## "Roles and permissions" chip (script finding, checked 2026-12-31)
+
+Not a defect, nothing changed. The chips in RU Dark, KK Light and EN Light lead to `365:228952`, `365:229614` and `365:230276`. These are the same-variant roles screens (RU dark, KK light, EN light by frame text and colour mode), but they sit in the shared section `365:232807` "V3.1 · роли и права", which `verify_variants.py` counts as RU Light. All 24 links on each of the three screens lead back into its own variant. The script should classify these frames by colour mode and text, not by section.
