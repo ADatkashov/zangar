@@ -2,14 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_workspaces/zangar_workspaces.dart';
 
-
 export '../ui/biz_kit.dart';
+export 'salon_v31.dart';
 
-/// Beauty headers and accents of Business Design V2; shared blocks are in ui/biz_kit.dart. The gradients have no token yet.
-const beautyHeroGradient = LinearGradient(colors: [Color(0xFF6E2E60), Color(0xFF9B4E82), Color(0xFFBC749B)], stops: [0, .7, 1]);
-const beautyAccentLine = Color(0xFFBC6F9C);
-
-/// Title row on the page background, then the domain control (root screens) and the screen's own filters.
+/// The V3.1 salon header: a large title with the domain control on root screens, a centred title with a back arrow on
+/// pushed ones.
 class BeautyHeader extends StatelessWidget {
   const BeautyHeader({super.key, this.title, this.titleWidget, this.subtitle, this.pills, this.actions, this.onBack});
   final String? title;
@@ -21,61 +18,42 @@ class BeautyHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
+    final back = onBack;
+    final trailing = actions ?? const <Widget>[];
+    final heading = titleWidget ??
+        Semantics(
+          header: true,
+          child: Text(title!,
+              textAlign: back == null ? TextAlign.start : TextAlign.center,
+              style: (back == null ? ZV31Text.headline : ZV31Text.subtitle).copyWith(color: z.ink)),
+        );
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, ZSpace.xs),
+        padding: EdgeInsets.fromLTRB(back == null ? 20 : 8, 6, back == null ? 8 : 8, 4),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            if (onBack != null) ...[
-              SoftIconButton(
-                  key: const Key('biz-back'),
-                  icon: Icons.chevron_left,
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  onPressed: onBack!),
-              const SizedBox(width: ZSpace.sm),
-            ],
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                titleWidget ??
-                    Text(title!, style: t.titleLarge?.copyWith(fontSize: 23, fontWeight: FontWeight.w800, color: z.ink)),
-                if (subtitle != null) Text(subtitle!, style: t.bodySmall?.copyWith(color: z.muted)),
-              ]),
-            ),
-            ...?actions,
-          ]),
-          if (onBack == null) const WorkspaceSegments(padding: EdgeInsets.only(top: 12)),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(children: [
+              if (back != null)
+                ZV31IconButton(
+                    key: const Key('biz-back'),
+                    glyph: ZV31Glyph.arrowLeft,
+                    label: MaterialLocalizations.of(context).backButtonTooltip,
+                    onPressed: back),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  heading,
+                  if (subtitle != null) Text(subtitle!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                ]),
+              ),
+              if (back != null && trailing.isEmpty) const SizedBox(width: 48) else ...trailing,
+            ]),
+          ),
+          if (back == null) const Padding(padding: EdgeInsets.only(right: 12), child: WorkspaceSegments(padding: EdgeInsets.only(top: 8))),
           if (pills != null) Padding(padding: const EdgeInsets.only(top: 12), child: pills),
         ]),
-      ),
-    );
-  }
-}
-
-/// The soft square button of the headers.
-class SoftIconButton extends StatelessWidget {
-  const SoftIconButton({super.key, required this.icon, required this.tooltip, required this.onPressed, this.badge});
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-  final Widget? badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(left: ZSpace.xs),
-      child: IconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        style: IconButton.styleFrom(
-          backgroundColor: z.primaryContainer,
-          foregroundColor: z.primary,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        ),
-        icon: badge ?? Icon(icon),
       ),
     );
   }

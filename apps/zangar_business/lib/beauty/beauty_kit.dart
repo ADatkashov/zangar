@@ -35,7 +35,8 @@ class BeautyPage extends StatelessWidget {
             if (bottom != null)
               SafeArea(
                 top: false,
-                child: Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm), child: bottom),
+                minimum: const EdgeInsets.only(bottom: 12),
+                child: Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: bottom),
               ),
           ],
         ),
@@ -190,7 +191,7 @@ class BeautyList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
         itemCount: children.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) => children[i],

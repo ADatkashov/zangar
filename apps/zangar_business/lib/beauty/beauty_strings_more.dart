@@ -88,26 +88,20 @@ const beautyStringsMore = <String, List<String>>{
 };
 /// Texts of the V2 layout.
 const beautyStringsV2 = <String, List<String>>{
+  'waitingShort': ['Ждёт', 'Күтуде', 'Waiting'],
+  'paidShort': ['Оплачено', 'Төленді', 'Paid'],
+  'laterToday': ['Дальше сегодня', 'Бүгін әрі қарай', 'Later today'],
+  'newBooking': ['Новая', 'Жаңа', 'New'],
+  'allMasters': ['Все мастера', 'Барлық шебер', 'All specialists'],
+  'freeWindow': ['Свободное окно', 'Бос уақыт аралығы', 'Free window'],
+  'noRecords': ['Нет записей', 'Жазба жоқ', 'No bookings'],
+  'waitsShort': ['ждут подтверждения', 'растауды күтуде', 'awaiting confirmation'],
+  'showAllMasters': ['Показать всех', 'Барлығын көрсету', 'Show all'],
   'navToday': ['Сегодня', 'Бүгін', 'Today'],
   'navRecords': ['Записи', 'Жазбалар', 'Bookings'],
   'navCalendar': ['Календарь', 'Күнтізбе', 'Calendar'],
   'navProfile': ['Профиль', 'Профиль', 'Profile'],
-  'yourBusiness': ['Ваш бизнес', 'Сіздің бизнесіңіз', 'Your business'],
-  'activeNow': ['активных', 'белсенді', 'active'],
-  'revenue': ['Выручка', 'Түсім', 'Revenue'],
-  'confirmedNote': ['Подтверждено сегодня', 'Бүгін расталды', 'Confirmed today'],
-  'activeLabel': ['Активные', 'Белсенді', 'Active'],
-  'activeNote': ['В процессе', 'Орындалуда', 'In progress'],
-  'newLabel': ['Новые', 'Жаңа', 'New'],
-  'newNote': ['Требуют внимания', 'Назар аудару қажет', 'Need attention'],
-  'doneLabel': ['Завершены', 'Аяқталды', 'Completed'],
-  'doneNote': ['За сегодня', 'Бүгін', 'Today'],
-  'attention': ['Требуют внимания', 'Назар аудару қажет', 'Need attention'],
-  'seeAll': ['Все', 'Барлығы', 'All'],
   'quickActions': ['Быстрые действия', 'Жылдам әрекеттер', 'Quick actions'],
-  'fNew': ['Новые', 'Жаңа', 'New'],
-  'fDone': ['Завершённые', 'Аяқталған', 'Completed'],
-  'fCancelled': ['Отменённые', 'Бас тартылған', 'Cancelled'],
   'agenda': ['Список', 'Тізім', 'Agenda'],
   'byMaster': ['По мастерам', 'Шеберлер бойынша', 'By specialist'],
   'dayBookings': ['Записи на', 'Жазбалар:', 'Bookings for'],
@@ -143,6 +137,13 @@ const beautyStringsV2 = <String, List<String>>{
 
 /// Visits entered by the salon, specialist hours and server reports.
 const beautyStringsBackend = <String, List<String>>{
+  'newVisit': ['Новая запись', 'Жаңа жазба', 'New visit'],
+  'saveVisit': ['Сохранить запись', 'Жазбаны сақтау', 'Save the visit'],
+  'visitNote': [
+    'Запись будет отмечена как внесённая салоном, не подтверждённая клиентом.',
+    'Жазба салон енгізген, клиент растамаған деп белгіленеді.',
+    'The visit is marked as entered by the salon, not verified by the client.'
+  ],
   'addVisit': ['Добавить запись', 'Жазба қосу', 'Add a visit'],
   'clientName': ['Имя клиента', 'Клиенттің аты', 'Client name'],
   'clientPhone': ['Телефон (необязательно)', 'Телефон (міндетті емес)', 'Phone (optional)'],

@@ -21,6 +21,9 @@ class FakeBeauty {
 
   /// The server sends the client's name and masked phone (only some deployments do).
   bool withClient = false;
+
+  /// Days from today of the first two visits; captures put them on today.
+  int firstDay = 1;
   String? contactSource;
   int unread = 2;
 
@@ -70,11 +73,11 @@ class FakeBeauty {
       ? []
       : [
           {
-            ...visit('1', appointmentStatus, 1, 11, 'Стрижка и укладка', 'Айгерим С.', 9000),
+            ...visit('1', appointmentStatus, firstDay, 11, 'Стрижка и укладка', 'Айгерим С.', 9000),
             ...?finalPrice,
             if (withClient) ...{'clientName': 'Алия Т.', 'clientPhoneMasked': '+7 7** *** 12 34', 'clientContactSource': contactSource},
           },
-          visit('2', 'confirmed', 1, 14, 'Маникюр с покрытием', 'Дана К.', 7000),
+          visit('2', 'confirmed', firstDay, 14, 'Маникюр с покрытием', 'Дана К.', 7000),
           visit('3', 'pending', 2, 10, 'Окрашивание волос', null, 18000),
           visit('4', 'completed', -1, 15, 'Уход за лицом', 'Айгерим С.', 12000, payment: paymentStatus, method: 'transfer'),
         ];

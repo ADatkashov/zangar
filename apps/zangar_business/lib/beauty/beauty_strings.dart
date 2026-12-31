@@ -49,7 +49,7 @@ class BeautyStrings {
     'fWaiting': ['Ждут', 'Күтуде', 'Pending'],
     'fActive': ['В работе', 'Белсенді', 'Active'],
     'fClosed': ['Закрытые', 'Жабылған', 'Closed'],
-    's_pending': ['Ожидает', 'Күтуде', 'Pending'],
+    's_pending': ['Ожидает подтверждения', 'Растауды күтуде', 'Awaiting confirmation'],
     's_confirmed': ['Подтверждена', 'Расталды', 'Confirmed'],
     's_assigned': ['Назначена', 'Тағайындалды', 'Assigned'],
     's_accepted': ['Принята мастером', 'Шебер қабылдады', 'Accepted'],
