@@ -32,6 +32,8 @@ for _ in $(seq 30); do
   sleep 3
 done
 test "${disk:-}" = ok
+api 'datasources/proxy/uid/prom/api/v1/query?query=count(node_filesystem_size_bytes%7Binstance%3D%22monitoring%22%2Cmountpoint%3D~%22%2Fetc%2F.*%22%7D)' |
+  python3 -c 'import json,sys; assert json.load(sys.stdin)["data"]["result"]==[]'
 # Inhibition: an unreachable instance mutes its own symptoms and nothing of a healthy one.
 amtool() { docker compose exec -T alertmanager amtool --alertmanager.url=http://localhost:9093 "$@"; }
 amtool alert add alertname=TargetDown job=demo instance=a
