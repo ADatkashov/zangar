@@ -1,3 +1,4 @@
+import 'package:zangar_client/orders/work_report.dart';
 import 'dart:async';
 
 import 'dart:typed_data';
@@ -262,6 +263,16 @@ void main() {
       await reveal(t, 'work-photos-empty');
       expect(find.byKey(const Key('work-photos-empty')), findsOneWidget);
       expect(find.byKey(const Key('photo-kind-before')), findsNothing);
+    });
+
+    testWidgets('work stages and the master comment are shown when the server has them', (t) async {
+      final api = await openOrders(t, [withWork()]);
+      api.report = const WorkReport(stages: [WorkStage(title: 'Диагностика', status: 'done')], comment: 'Заменил кран');
+      await openHistory(t, 'h1');
+      await reveal(t, 'history-master-comment');
+      expect(find.text('Диагностика'), findsOneWidget);
+      expect(find.text('Готово'), findsOneWidget);
+      expect(find.text('Заменил кран'), findsOneWidget);
     });
 
     testWidgets("the customer's own problem photos are shown when the order has them, and only then", (t) async {

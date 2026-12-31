@@ -32,6 +32,7 @@ import 'orders_widgets.dart';
 import 'problem_photos.dart';
 import 'review_screen.dart';
 import 'scope.dart';
+import 'work_report.dart';
 
 /// Screen №9 "История заказа": the order, its real history, the master's photos, documents and the actions the server allows.
 class OrderHistoryScreen extends StatefulWidget {
@@ -278,6 +279,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       if (!terminal || d.completionConfirmedAt != null)
         OrderPromoSection(key: const ValueKey('order-promo'), api: orderPaymentsApi(api), orderId: o.id, revision: d, onChanged: () => ctl.load(silent: true)),
       _Timeline(events: d.events, current: !terminal),
+      if (workReportApi(api) case final reports?) WorkReportSection(key: const ValueKey('work-report'), orderId: o.id, api: reports, revision: d),
       if (o.street.trim().isNotEmpty) OrderDestination(orderId: widget.orderId, address: o.address),
       if (problemPhotosApi(api) case final own?) ProblemPhotoSection(orderId: o.id, count: d.problemPhotoCount, api: own),
       OrderSectionTitle(s['orHPhotos']),
