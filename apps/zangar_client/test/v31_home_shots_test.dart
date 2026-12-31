@@ -1,17 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_client/home/home_api.dart';
 import 'package:zangar_client/home/home_models.dart';
 import 'package:zangar_client/search/search_api.dart';
 import 'package:zangar_client/search/search_models.dart';
 import 'package:zangar_client/catalog/catalog_repository.dart' show CatalogServicePage;
-import 'package:zangar_client/shell/scope.dart';
 
 import 'booking_test.dart' show FakeBackend, pause, signedIn;
 import 'search_test.dart' show FakeSearchApi;
 import 'support/shot.dart';
 
 /// Opt-in captures of the V3.1 Home, Services, search and details screens (see support/shot.dart). TEST data only.
-class _Backend extends FakeBackend implements SearchApi {
+class _Backend extends FakeBackend implements SearchApi, HomeBrowseApi {
+  @override
+  Future<HomeSectionPage> section(String key, {required String lang, String? city, int page = 0, List<String> recent = const []}) async => HomeSectionPage(items: _data.popular, hasMore: false);
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
   final search = FakeSearchApi();
   @override
   Future<CatalogServicePage> searchServices({required String lang, String? city, required String query, required String sort, required int page, int size = 20, int? minPrice, int? maxPrice, double? minRating}) =>
@@ -91,6 +95,5 @@ void main() {
       Navigator.of(t.element(find.byType(Scaffold).last)).pop();
       await pause(t);
     }
-    ShellScope.of(t.element(find.byKey(const Key('super-home'), skipOffstage: false))).settings;
   });
 }

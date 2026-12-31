@@ -4,6 +4,7 @@ import '../marketing/search_reporter.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../verticals/direction_closed.dart';
+import '../account/account_widgets.dart' show AccountTheme;
 import '../auth/auth_guard.dart';
 import '../catalog/catalog_controller.dart';
 import '../catalog/catalog_repository.dart';
@@ -172,93 +173,73 @@ class _CatalogTabState extends State<CatalogTab> {
     );
   }
 
-  Widget _buildCatalog(BuildContext context, Widget? child) {
-    final u = context.hpx;
-    final colors = ZHomeColors.of(context);
+  Widget _buildCatalog(BuildContext context, Widget? child) => AccountTheme(builder: _catalogBody);
+
+  Widget _catalogBody(BuildContext context) {
+    final z = ZV31.of(context);
     final s = Strings.of(context);
+    OutlineInputBorder border([Color? color]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(z.radiusControl),
+          borderSide: color == null ? BorderSide.none : BorderSide(color: color, width: 2),
+        );
     return ColoredBox(
-      color: colors.page,
+      color: z.bg,
       child: Column(
         children: [
           Padding(
-            padding: EdgeInsets.only(top: u(8), bottom: u(20)),
-            child: Column(
-              children: [
-                LayoutBuilder(
-                  builder: (context, box) => ZHomeScale(
-                    unit: ZHomeScale.unitFor(box.maxWidth),
-                    child: Builder(builder: (context) => ZPageHeader(
-                  title: s['verticalHome'],
-                  backKey: const Key('catalog-back'),
-                  backLabel: s['back'],
-                  onBack: () {
-                    _reportSearch();
-                    widget.onBack();
-                  },
-                  trailing: IconButton(
-                    key: const Key('catalog-favorites-open'),
-                    tooltip: s['homeFavorite'],
-                    onPressed: () {
-                      final api = CheckoutScope.of(context).api;
-                      final favoritesApi = api is FavoritesApi ? api as FavoritesApi : const NotConnectedFavoritesApi();
-                      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FavoritesScreen(api: favoritesApi)));
-                    },
-                    icon: Icon(Icons.favorite_border_rounded, color: colors.accent, size: context.hpx(48)),
-                  ),
-                )),
-                  ),
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+            child: Row(children: [
+              ZV31IconButton(
+                key: const Key('catalog-back'),
+                glyph: ZV31Glyph.arrowLeft,
+                label: s['back'],
+                onPressed: () {
+                  _reportSearch();
+                  widget.onBack();
+                },
+              ),
+              Expanded(child: Semantics(header: true, child: Text(s['verticalHome'], textAlign: TextAlign.center, style: ZV31Text.subtitle.copyWith(color: z.ink)))),
+              IconButton(
+                key: const Key('catalog-favorites-open'),
+                tooltip: s['homeFavorite'],
+                constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+                onPressed: () {
+                  final api = CheckoutScope.of(context).api;
+                  final favoritesApi = api is FavoritesApi ? api as FavoritesApi : const NotConnectedFavoritesApi();
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FavoritesScreen(api: favoritesApi)));
+                },
+                icon: Icon(Icons.favorite_border_rounded, color: z.ink, size: 24),
+              ),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            child: ValueListenableBuilder(
+              valueListenable: _search,
+              builder: (context, value, _) => TextField(
+                key: const Key('catalog-search'),
+                controller: _search,
+                focusNode: _searchFocus,
+                onChanged: _searchChanged,
+                onSubmitted: (_) => _openSearch(),
+                maxLength: 120,
+                textInputAction: TextInputAction.search,
+                style: ZV31Text.bodyStrong.copyWith(color: z.ink),
+                decoration: InputDecoration(
+                  counterText: '',
+                  hintText: s['searchHome'],
+                  hintStyle: ZV31Text.body.copyWith(color: z.inkMuted),
+                  filled: true,
+                  fillColor: z.surfaceAlt,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                  border: border(),
+                  enabledBorder: border(),
+                  focusedBorder: border(z.primary),
+                  prefixIconConstraints: const BoxConstraints(minWidth: 50, minHeight: 56),
+                  prefixIcon: Center(widthFactor: 1, child: ZV31Icon(ZV31Glyph.search, size: 22, color: z.ink)),
+                  suffixIcon: value.text.isEmpty ? null : ZV31IconButton(glyph: ZV31Glyph.close, label: s['catalogClear'], onPressed: _clear),
                 ),
-                SizedBox(height: u(2)),
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: u(23)),
-                  child: ValueListenableBuilder(
-                    valueListenable: _search,
-                    builder: (context, value, _) => TextField(
-                      key: const Key('catalog-search'),
-                      controller: _search,
-                      focusNode: _searchFocus,
-                      onChanged: _searchChanged,
-                      onSubmitted: (_) => _openSearch(),
-                      maxLength: 120,
-                      textInputAction: TextInputAction.search, textAlignVertical: TextAlignVertical.center,
-                      style: zHomeText(size: u(20), color: colors.ink),
-                      decoration: InputDecoration(
-                        constraints: const BoxConstraints(minHeight: 48), counterText: '',
-                        isDense: true,
-                        prefixIconConstraints: const BoxConstraints(),
-                        contentPadding: EdgeInsets.symmetric(vertical: u(10.5)),
-                        hintText: s['searchHome'],
-                        hintStyle: zHomeText(size: u(20), color: colors.ink),
-                        prefixIcon: Padding(
-                          padding: EdgeInsets.symmetric(horizontal: u(20)),
-                          child: Icon(
-                            Icons.search_rounded,
-                            size: u(33),
-                            color: colors.ink,
-                          ),
-                        ),
-                        suffixIcon: value.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: s['catalogClear'],
-                                onPressed: _clear,
-                                icon: Icon(
-                                  Icons.close_rounded,
-                                  color: colors.ink,
-                                ),
-                              ),
-                        filled: true,
-                        fillColor: colors.field,
-                        border: _searchBorder,
-                        enabledBorder: _searchBorder,
-                        focusedBorder: _searchBorder.copyWith(
-                          borderSide: BorderSide(color: colors.accent),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           CatalogFilters(
@@ -270,13 +251,13 @@ class _CatalogTabState extends State<CatalogTab> {
           ),
           if (_catalog.servicesMode && _catalog.total != null)
             Padding(
-              padding: EdgeInsets.fromLTRB(u(26), 0, u(26), u(14)),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
                   _resultsTitle(s),
                   key: const Key('catalog-results-title'),
-                  style: zHomeText(size: u(24), color: colors.ink),
+                  style: ZV31Text.caption.copyWith(color: z.inkMuted),
                 ),
               ),
             ),
@@ -291,7 +272,7 @@ class _CatalogTabState extends State<CatalogTab> {
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 slivers: [
                   SliverPadding(
-                    padding: EdgeInsets.fromLTRB(u(23), 0, u(21), u(24)),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                     sliver: _results(context),
                   ),
                   if (!_catalog.servicesMode && _catalog.error == null) ?catalogPopular(context, widget.home),
@@ -315,14 +296,8 @@ class _CatalogTabState extends State<CatalogTab> {
     return '$label (${_catalog.total})';
   }
 
-  static const _searchBorder = OutlineInputBorder(
-    borderRadius: BorderRadius.all(Radius.circular(60)),
-    borderSide: BorderSide.none,
-  );
-
   Widget _results(BuildContext context) {
-    final u = context.hpx;
-    final colors = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final s = Strings.of(context);
     final services = _catalog.servicesMode;
     final count = services ? _catalog.services.length : _catalog.items.length;
@@ -332,12 +307,9 @@ class _CatalogTabState extends State<CatalogTab> {
         key: const Key('catalog-loading'),
         itemCount: 5,
         itemBuilder: (context, index) => Container(
-          height: u(124),
-          margin: EdgeInsets.only(bottom: u(12)),
-          decoration: BoxDecoration(
-            color: colors.tile,
-            borderRadius: BorderRadius.circular(u(21)),
-          ),
+          height: 112,
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusCard)),
         ),
       );
     }
@@ -382,7 +354,7 @@ class _CatalogTabState extends State<CatalogTab> {
             });
           }
           return Padding(
-            padding: EdgeInsets.only(bottom: u(12)),
+            padding: const EdgeInsets.only(bottom: 10),
             child: CatalogServiceCard(
               key: Key('service-${item.id}'),
               item: item,
@@ -408,7 +380,7 @@ class _CatalogTabState extends State<CatalogTab> {
         }
         final item = _catalog.items[index];
         return Padding(
-          padding: EdgeInsets.only(bottom: u(12)),
+          padding: const EdgeInsets.only(bottom: 10),
           child: CatalogCategoryCard(
             key: Key('catalog-category-${item.id}'),
             item: item,
