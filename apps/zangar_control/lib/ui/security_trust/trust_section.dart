@@ -13,11 +13,12 @@ import 'trust_dashboard.dart';
 import 'trust_events.dart';
 import 'trust_fraud.dart';
 import 'trust_incidents.dart';
+import 'trust_policies.dart';
 import 'trust_rules.dart';
 import 'trust_strings.dart';
 import 'verification_view.dart';
 
-enum _Tab { dashboard, events, incidents, fraud, rules, roles, deletions, verification }
+enum _Tab { dashboard, events, incidents, fraud, rules, policies, roles, deletions, verification }
 
 /// Security & Trust: shown to operators with SECURITY_READ; changes are offered only with SECURITY_MANAGE.
 class TrustSection extends StatefulWidget {
@@ -79,6 +80,7 @@ class _TrustSectionState extends State<TrustSection> {
     _Tab.incidents => TrustIncidentsView(api: widget.api, canManage: canManage, assignees: _assignees),
     _Tab.fraud => TrustFraudView(api: widget.api, canManage: canManage),
     _Tab.rules => TrustRulesView(api: widget.api, canManage: canManage),
+    _Tab.policies => TrustPoliciesView(api: widget.api, canManage: canManage, operator: widget.access.me?.subject),
     _Tab.roles => TrustRolesView(api: widget.api),
     _Tab.deletions => TrustDeletionsView(api: widget.api),
     _Tab.verification => VerificationView(api: widget.verification!, canManage: widget.access.can('VERIFICATION_MANAGE')),
@@ -101,6 +103,7 @@ class _TrustSectionState extends State<TrustSection> {
       _Tab.incidents: s['tabIncidents'],
       _Tab.fraud: s['tabFraud'],
       _Tab.rules: s['tabRules'],
+      _Tab.policies: s['tabPolicies'],
       _Tab.roles: s['tabRoles'],
       _Tab.deletions: s['tabDeletions'],
       _Tab.verification: s['v.tab'],

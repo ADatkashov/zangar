@@ -136,7 +136,6 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
       context,
       api: widget.api,
       order: o,
-      notificationsBuilder: (_) => NotificationsScreen(api: widget.api),
     );
     if (mounted) _load(); // the list always reflects the server
   }

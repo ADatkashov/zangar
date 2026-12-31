@@ -11,8 +11,8 @@ columns are shown; a box without columns belongs to another module.
 | cross-shard | global or replicated on one side, not on the other: blocker | 0 |
 | replica-required | parent is another database but replicated: needs a local replica | 6 |
 | colocation-risk | both shard-local, city derived from different roots: needs an invariant | 6 |
-| local | stays a database foreign key | 169 |
-| total |  | 181 |
+| local | stays a database foreign key | 184 |
+| total |  | 196 |
 
 **Blockers (cross-database + cross-shard): 0.**
 
@@ -193,6 +193,14 @@ erDiagram
     }
     partner ||--o{ specialist_schedule : "partner_id"
     specialist ||--o{ specialist_schedule : "specialist_id, partner_id"
+    specialist_service {
+        uuid service_id PK, FK
+        uuid specialist_id PK, FK
+        uuid partner_id FK
+    }
+    partner ||--o{ specialist_service : "partner_id"
+    service_offer ||--o{ specialist_service : "service_id, partner_id"
+    specialist ||--o{ specialist_service : "specialist_id, partner_id"
     specialist_time_off {
         uuid id PK
         uuid specialist_id FK
@@ -1261,6 +1269,21 @@ erDiagram
         uuid case_id FK
     }
     fraud_case ||--o{ fraud_case_event : "case_id"
+    global_aggregate_version {
+        text aggregate_type PK
+        text aggregate_id PK
+    }
+    global_cursor {
+        text stream PK
+    }
+    global_outbox {
+        bigint seq PK
+    }
+    global_projection {
+        text stream PK
+        text aggregate_type PK
+        text aggregate_id PK
+    }
     risk_rule {
         text rule_key PK
         integer version PK
@@ -1282,6 +1305,15 @@ erDiagram
         uuid incident_id FK
     }
     security_incident ||--o{ security_incident_event : "incident_id"
+    security_policy_decision {
+        text policy_key PK, FK
+        integer version PK, FK
+    }
+    security_policy_version ||--o| security_policy_decision : "policy_key, version"
+    security_policy_version {
+        text policy_key PK
+        integer version PK
+    }
 ```
 
 ### home-services: verification
@@ -1333,11 +1365,116 @@ erDiagram
 
 ## platform-core
 
+### platform-core: cities
+
+```mermaid
+erDiagram
+    city_audit {
+        bigint id PK
+    }
+    city_import {
+        uuid id PK
+    }
+    city_import_item {
+        uuid import_id PK, FK
+        uuid city_id PK, FK
+    }
+    geo_city ||--o{ city_import_item : "city_id"
+    city_import ||--o{ city_import_item : "import_id"
+    geo_city {
+        uuid id PK
+        uuid region_id FK
+    }
+    geo_region |o--o{ geo_city : "region_id"
+    geo_region {
+        uuid id PK
+    }
+```
+
+### platform-core: companies
+
+```mermaid
+erDiagram
+    company {
+        uuid id PK
+        uuid merged_into FK
+    }
+    company |o--o{ company : "merged_into"
+    company_audit {
+        bigint id PK
+    }
+    company_import {
+        uuid id PK
+    }
+    company_import_item {
+        uuid import_id PK, FK
+        text domain PK, FK
+        uuid profile_id PK, FK
+    }
+    company_profile ||--o{ company_import_item : "domain, profile_id"
+    company_import ||--o{ company_import_item : "import_id"
+    company_profile {
+        text domain PK
+        uuid profile_id PK
+        uuid company_id FK
+        uuid origin_company_id FK
+    }
+    company ||--o{ company_profile : "company_id"
+    company ||--o{ company_profile : "origin_company_id"
+```
+
+### platform-core: identity
+
+```mermaid
+erDiagram
+    identity_choice {
+        bigint id PK
+    }
+    identity_consent_evidence {
+        bigint id PK
+        text subject_hash FK
+    }
+    identity_erasure ||--o{ identity_consent_evidence : "subject_hash"
+    identity_erasure {
+        text subject_hash PK
+    }
+    identity_erasure_ack {
+        text subject_hash PK, FK
+        text domain PK
+    }
+    identity_erasure ||--o{ identity_erasure_ack : "subject_hash"
+    identity_erasure_answer {
+        text subject_hash PK, FK
+        text domain PK
+    }
+    identity_erasure_request ||--o{ identity_erasure_answer : "subject_hash"
+    identity_erasure_request {
+        text subject_hash PK
+    }
+    identity_record {
+        text source PK
+        text kind PK
+        text record_id PK
+    }
+```
+
 ### platform-core: reference
 
 ```mermaid
 erDiagram
     reference_item {
         text item_id PK
+    }
+```
+
+### platform-core: trust
+
+```mermaid
+erDiagram
+    trust_audit_event {
+        bigint id PK
+    }
+    trust_erased_subject {
+        text subject_hash PK
     }
 ```

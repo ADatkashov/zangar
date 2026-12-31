@@ -16,12 +16,26 @@ defects: ticking countdown, Beauty loader, partial reviews, dark history rows, g
 #1161 (`a515985`) - Home orders list in the V3.1 layout (frame `127:141359`, BZ-V3-030), compared on the host capture
 harness (RU light, 512x1024). Kept differences: no Home/Beauty switch; completed and cancelled orders in their own
 section; existing search placeholder; fonts, colours and tab bar labels wait for the V3.1 foundations (#1160) and the
-tab screens - move this screen onto the shared theme once #1160 is in. Not checked: dark, KK and EN captures, DEV,
+tab screens - move this screen onto the shared theme once #1160 is in. Dark checked on the same harness. Not checked: KK and EN captures, DEV,
 a device.
 
-Branch `claude/kind-mayer-uor83j`, next PR: VIEWER no longer sees order revenue in team statistics and service
-analytics (`revenueTenge` is null without `FINANCE_READ`; two allowlisted contract changes, expiring 2027-01-31: an
-older Business build shows its load error on those screens for a VIEWER).
+#1168 (`6161e93`) - VIEWER no longer sees order revenue in team statistics and service analytics (two allowlisted
+contract changes, expiring 2027-01-31).
+
+#1176 (`93ddc20`) - new-order decision screen in V3.1 (BZ-V3-032) on the shared V3.1 work theme; the app uses the fonts
+bundled with `zangar_design`. Host captures RU light and dark only; not yet checked on DEV or a device. The orders
+list and all other screens still use the old theme.
+
+Current task (ORCHESTRATOR, 2026-12-31): finish the Business app on DEV - all screens on V3.1, flows verified against
+the DEV backend with screenshots; no PROD or store work.
+
+Not ported yet (RU frames BZ-V3): 031, 033-039, 050-058, 200-205 (orders); 040-048 (accept and assign); 020, 025;
+060-069 (schedule); 070-081 (team); 090-107, 206-207 (services); 110-134 (hub, finance, disputes, reviews, profile);
+140-176 (salon); 180-191, 208-209 (states); 001-013 (sign-in, registration).
+
+Requested by ZANGAR-BEAUTY (after #1183 is on DEV): final price for `priceType=from`, specialists of a service, feed
+texts for price_accept/price_decline, check that the membership probe does not read 403 feature_disabled as "not a
+member".
 
 ## Audit backlog (2026-12-30, static reading; verify before fixing)
 

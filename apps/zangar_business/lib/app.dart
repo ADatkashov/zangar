@@ -100,7 +100,7 @@ ThemeData _businessTheme(ThemeData base, ZangarColors z) => base.copyWith(
 
 /// Light theme for ZANGAR Business: shared layout/typography, violet accent.
 ThemeData businessLightTheme() => _businessTheme(
-      zangarLightTheme(),
+      zangarLightTheme(bundledFonts: true),
       _businessColors(
         ZangarColors.light,
         background: const Color(0xFFF8F7FC),
@@ -114,7 +114,7 @@ ThemeData businessLightTheme() => _businessTheme(
 
 /// Dark theme for ZANGAR Business: light violet primary on the shared dark ground.
 ThemeData businessDarkTheme() => _businessTheme(
-      zangarDarkTheme(),
+      zangarDarkTheme(bundledFonts: true),
       _businessColors(
         ZangarColors.dark,
         primary: BizColors.violetPale,

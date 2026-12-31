@@ -283,6 +283,41 @@ void main() {
     expect(find.byKey(const Key('case-confirm')), findsNothing);
   });
 
+  testWidgets('policies: another operator\'s draft can be approved, then an earlier text restored', (t) async {
+    final api = await _open(t, tab: 'policies');
+    await _tap(t, 'policy-backup');
+    expect(find.byKey(const Key('policy-new')), findsNothing);
+    await _tap(t, 'policy-approve-2');
+    await _confirm(t, 'проверено');
+    expect(api.calls, contains('decide-policy:backup:2:APPROVED:проверено'));
+    await _tap(t, 'policy-restore-1');
+    await _confirm(t, 'вернуть');
+    expect(api.calls, contains('draft:backup:2:1:вернуть'));
+  });
+
+  testWidgets('policies: an author cannot approve their own draft', (t) async {
+    await _open(t, trust: FakeTrust()..policyAuthor = 'me-1', tab: 'policies');
+    await _tap(t, 'policy-backup');
+    expect(find.byKey(const Key('policy-approve-2')), findsNothing);
+    expect(find.byKey(const Key('policy-reject-2')), findsOneWidget);
+  });
+
+  testWidgets('policies: an empty one is written; without SECURITY_MANAGE nothing is offered', (t) async {
+    final api = await _open(t, trust: FakeTrust()..empty = true, tab: 'policies');
+    await _tap(t, 'policy-backup');
+    await _tap(t, 'policy-new');
+    await t.enterText(find.byKey(const Key('policy-title')), 'Копии');
+    await t.enterText(find.byKey(const Key('policy-body')), 'Текст');
+    await t.pumpAndSettle();
+    await _confirm(t, 'первая');
+    expect(api.calls, contains('draft:backup:0:Копии|Текст:первая'));
+    await _tap(t, 'trust-back');
+    await _open(t, perms: {'SECURITY_READ'}, tab: 'policies');
+    await _tap(t, 'policy-backup');
+    expect(find.byKey(const Key('policy-new')), findsNothing);
+    expect(find.byKey(const Key('policy-approve-2')), findsNothing);
+  });
+
   testWidgets('rules: history and a new version', (t) async {
     final api = await _open(t, tab: 'rules');
     // ENFORCE is offered only for the rule whose refusal the server implements.

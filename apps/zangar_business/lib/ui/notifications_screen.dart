@@ -115,7 +115,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
       context,
       api: widget.api,
       order: found,
-      notificationsBuilder: (_) => NotificationsScreen(api: widget.api),
     );
     if (mounted) await _load();
   }

@@ -14,7 +14,7 @@ that a screen offers the action. `PARTIAL` means some of it passed. Numbers in "
 |---|---|---|---|---|---|---|
 | H01 | Sign in with phone and SMS code | all four | UI, API | PASS | UI sign-ins of the H19 runs; identity smoke 53016590823 | SECURITY |
 | H02 | Client finds a service and places an order | Client | UI | PASS | 53016580926, order Z-100129 (run red: the emulator died after the order was placed) | CLIENT |
-| H03 | Company accepts the order and assigns a specialist | Business | UI | NOT RUN | Last full chain 2026-12-30 (Z-100111). Today the walker could not press "Accept order" (53018973095, 53019827328) | BUSINESS |
+| H03 | Company accepts the order and assigns a specialist | Business | UI | NOT RUN | Last full chain 2026-12-30 (Z-100111). 53018973095 and 53019827328 failed on an APK older than the new-order screen the walker expects (test error, not a product failure) | BUSINESS |
 | H04 | Specialist accepts, travels, arrives, works, completes | Pro | UI | NOT RUN | Last pass 2026-12-30 (Z-100111) | PRO |
 | H05 | Client sees the order as completed | Client | UI | NOT RUN | Last pass 2026-12-30 (Z-100111) | CLIENT |
 | H06 | Price estimate, client's confirmation of completion, review | Client, Pro | API | PASS | 53015699435, 53018183690 | HOME-SERVICES |
