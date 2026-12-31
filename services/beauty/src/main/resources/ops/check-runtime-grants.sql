@@ -175,3 +175,32 @@ BEGIN
   END LOOP;
 END
 $$;
+DO $$
+DECLARE
+  app name := current_setting('zangar.runtime_role');
+  target regclass;
+BEGIN
+  IF to_regclass('public.global_outbox') IS NULL THEN
+    RETURN;
+  END IF;
+  FOREACH target IN ARRAY ARRAY['global_outbox'::regclass, 'global_projection', 'global_city',
+      'global_push_restriction', 'global_device_suppression', 'global_erasure'] LOOP
+    IF NOT has_table_privilege(app, target, 'SELECT,INSERT,UPDATE,DELETE') OR
+       has_table_privilege(app, target, 'TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected runtime privileges on %', target;
+    END IF;
+  END LOOP;
+  FOREACH target IN ARRAY ARRAY['global_aggregate_version'::regclass, 'global_cursor', 'global_sync_state',
+      'global_backfill', 'global_erasure_log'] LOOP
+    IF NOT has_table_privilege(app, target, 'SELECT,INSERT,UPDATE') OR
+       has_table_privilege(app, target, 'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected runtime privileges on %', target;
+    END IF;
+  END LOOP;
+  IF NOT has_function_privilege(app, 'beauty_erase_subject(text)', 'EXECUTE') OR
+     EXISTS (SELECT 1 FROM pg_proc p, aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+             WHERE p.pronamespace = 'public'::regnamespace AND p.proname = 'beauty_erase_subject' AND a.grantee = 0) THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on the erasure function';
+  END IF;
+END
+$$;

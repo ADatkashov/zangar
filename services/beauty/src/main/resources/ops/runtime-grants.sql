@@ -57,3 +57,16 @@ BEGIN
   END IF;
 END
 $$;
+-- V40: global data channel (ADR-025). Skipped on a schema that predates it.
+DO $$
+BEGIN
+  IF to_regclass('public.global_outbox') IS NOT NULL THEN
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON global_outbox, global_projection, global_city, '
+                   'global_push_restriction, global_device_suppression, global_erasure TO %I',
+                   current_setting('zangar.grant_role'));
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE ON global_aggregate_version, global_cursor, global_sync_state, '
+                   'global_backfill, global_erasure_log TO %I', current_setting('zangar.grant_role'));
+    EXECUTE format('GRANT EXECUTE ON FUNCTION beauty_erase_subject(text) TO %I', current_setting('zangar.grant_role'));
+  END IF;
+END
+$$;

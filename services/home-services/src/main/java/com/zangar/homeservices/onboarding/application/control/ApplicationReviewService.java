@@ -1,5 +1,6 @@
 package com.zangar.homeservices.onboarding.application.control;
 
+import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.media.domain.PhotoStorage;
 import com.zangar.homeservices.onboarding.application.OnboardingModels.Application;
 import com.zangar.homeservices.onboarding.application.OnboardingModels.Decision;
@@ -23,7 +24,10 @@ public class ApplicationReviewService {
     private final BusinessApplicationRepository applications;
     private final PhotoStorage storage;
 
-    ApplicationReviewService(BusinessApplicationRepository applications, PhotoStorage storage) {
+    private final GlobalSync global;
+
+    ApplicationReviewService(BusinessApplicationRepository applications, PhotoStorage storage, GlobalSync global) {
+        this.global = global;
         this.applications = applications;
         this.storage = storage;
     }
@@ -86,6 +90,7 @@ public class ApplicationReviewService {
         applications.createPartner(partner, row.tradeName().strip());
         int inserted = applications.addMember(row.subject(), partner);
         if (inserted != 1) throw conflict("already_linked", "An organization is already linked");
+        global.changed(GlobalSync.Record.COMPANY, partner);
         applications.event(row.id(), operator, "APPROVED", null, null, null, null);
         applications.markActive(row.id(), partner);
         applications.event(row.id(), operator, "ACTIVE", null, null, null, null);

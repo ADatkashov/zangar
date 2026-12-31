@@ -255,10 +255,22 @@ BEGIN
      has_table_privilege(app, 'global_outbox', 'TRUNCATE,REFERENCES,TRIGGER') OR
      NOT has_table_privilege(app, 'global_aggregate_version', 'SELECT,INSERT,UPDATE') OR
      has_table_privilege(app, 'global_aggregate_version', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
-     NOT has_table_privilege(app, 'global_projection', 'SELECT') OR
-     has_table_privilege(app, 'global_projection', 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
-     NOT has_table_privilege(app, 'global_cursor', 'SELECT') OR
-     has_table_privilege(app, 'global_cursor', 'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+     NOT has_table_privilege(app, 'global_projection', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_projection', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_cursor', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_cursor', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_restriction', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_restriction', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_erasure', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_erasure', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_city', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_city', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_company', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_company', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_backfill', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_backfill', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_reconciliation', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_reconciliation', 'TRUNCATE,REFERENCES,TRIGGER') THEN
     RAISE EXCEPTION 'unexpected runtime privileges on global channel tables';
   END IF;
 

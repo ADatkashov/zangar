@@ -64,10 +64,11 @@ public class PushRepository {
                 .param("s", subject).param("app", audience.app()).query((rs, n) -> new Device(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3))).list();
     }
 
-    /** The person has not switched push off altogether in the audience's application. */
+    /** The person has not switched push off altogether in the audience's application, here or on the platform. */
     public boolean pushEnabled(Audience audience, String subject) {
-        return jdbc.sql("SELECT push_enabled FROM notification_preference WHERE subject = :s AND app = :app")
-                .param("s", subject).param("app", audience.app()).query(Boolean.class).optional().orElse(true);
+        return jdbc.sql("SELECT coalesce((SELECT push_enabled FROM notification_preference WHERE subject = :s AND app = :app), true)"
+                        + " AND home_notification_allowed(:s, :app, 'push')")
+                .param("s", subject).param("app", audience.app()).query(Boolean.class).single();
     }
 
     public void deleteDevice(UUID id, String token) {
