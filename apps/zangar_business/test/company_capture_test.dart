@@ -13,6 +13,8 @@ import 'package:zangar_business/shell/company_edit_screen.dart';
 import 'package:zangar_business/shell/company_profile.dart';
 import 'package:zangar_business/shell/company_screen.dart';
 import 'package:zangar_business/shell/profile_screen.dart';
+import 'package:zangar_business/ui/dispute_detail_screen.dart';
+import 'package:zangar_business/ui/disputes_screen.dart';
 import 'package:zangar_business/ui/orders_scope.dart';
 import 'package:zangar_business/ui/payment_period_sheet.dart';
 import 'package:zangar_business/ui/payment_settings_screen.dart';
@@ -138,6 +140,44 @@ void main() {
     testWidgets('capture payment settings$suffix', skip: !shotsEnabled, (t) async {
       await captureScreen(t, 'bz-116$suffix', pushed(PaymentSettingsScreen(api: PaymentsServer().api)), logical: _frame, mode: mode);
     });
+
+    testWidgets('capture disputes$suffix', skip: !shotsEnabled, (t) async {
+      PartnerDisputeItem item(String id, String number, String title, DisputeStatus status, int day) =>
+          PartnerDisputeItem(id: id, bookingId: 'o1', orderNumber: number, serviceTitle: title, reason: 'quality', description: 'x', status: status, createdAt: DateTime(2026, 12, day));
+      final api = _HubApi()
+        ..disputeListData = [item('d1', 'Z-100028', 'Уборка квартиры', DisputeStatus.open, 29), item('d2', 'Z-100009', 'Монтаж люстры', DisputeStatus.resolved, 12)];
+      await captureScreen(t, 'bz-118$suffix', pushed(DisputesScreen(api: api)), logical: _frame, mode: mode);
+    });
+
+    for (final (name, status) in [('bz-119', DisputeStatus.open), ('bz-120', DisputeStatus.resolved)]) {
+      testWidgets('capture $name$suffix', skip: !shotsEnabled, (t) async {
+        final now = DateTime(2026, 12, 29, 12);
+        final api = _HubApi()
+          ..disputeThreads['o1:d1'] = [
+            ThreadMessage(id: 'm1', authorRole: 'consumer', body: 'Окна остались грязными.', photos: const [], createdAt: now),
+            ThreadMessage(id: 'm2', authorRole: 'business', body: 'Мастер приедет переделать 31 декабря.', photos: const [], createdAt: now),
+          ];
+        await captureScreen(
+          t,
+          '$name$suffix',
+          pushed(DisputeDetailScreen(
+            api: api,
+            bookingId: 'o1',
+            disputeId: 'd1',
+            orderNumber: 'Z-100028',
+            serviceTitle: 'Уборка квартиры',
+            priceLabel: '18 000 ₸',
+            reason: 'quality',
+            description: 'Окна остались грязными после уборки',
+            status: status,
+            resolution: status == DisputeStatus.resolved ? 'Исправлено по гарантии' : null,
+            createdAt: now,
+          )),
+          logical: _frame,
+          mode: mode,
+        );
+      });
+    }
 
     testWidgets('capture settings$suffix', skip: !shotsEnabled, (t) async {
       await captureScreen(t, 'bz-132$suffix', pushed(AppSettingsScreen(settings: AppSettings(), onSignOut: () {})), logical: _frame, mode: mode);

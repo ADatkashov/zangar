@@ -1,14 +1,13 @@
-import 'biz_chrome.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import 'biz_colors.dart';
-import 'biz_kit.dart';
 import 'dispute_detail_screen.dart';
-import 'dispute_labels.dart' show disputeReasonLabel;
+import 'dispute_labels.dart';
 import 'strings.dart';
+import 'v31_company_kit.dart';
+import 'v31_work_theme.dart';
 import '../realtime/live_reload.dart';
 
 /// All disputes on the company's bookings (`GET /partner/disputes`), filterable by status.
@@ -28,7 +27,6 @@ class _DisputesScreenState extends State<DisputesScreen> with LiveReload<Dispute
   bool _loading = true;
   DisputeStatus? _filter;
   String _query = '';
-  Map<DisputeStatus, int>? _counts;
   final TextEditingController _searchController = TextEditingController();
 
   @override
@@ -57,19 +55,9 @@ class _DisputesScreenState extends State<DisputesScreen> with LiveReload<Dispute
     final filter = _filter;
     try {
       final disputes = await widget.api.partnerDisputes(status: filter?.name);
-      // Chip counts (ref 31) come from one unfiltered read, best-effort: the
-      // list itself stays server-filtered as before.
-      Map<DisputeStatus, int>? counts;
-      try {
-        final all = _filter == null ? disputes : await widget.api.partnerDisputes();
-        counts = {for (final status in DisputeStatus.values) status: all.where((d) => d.status == status).length};
-      } catch (_) {
-        counts = null;
-      }
       if (!mounted || filter != _filter) return;
       setState(() {
         _disputes = disputes;
-        _counts = counts;
         _loading = false;
       });
     } catch (e) {
@@ -102,98 +90,69 @@ class _DisputesScreenState extends State<DisputesScreen> with LiveReload<Dispute
     if (mounted) await _load();
   }
 
-  String _statusLabel(Strings s, DisputeStatus status) => switch (status) {
-        DisputeStatus.open => s['disputeOpenShort'],
-        DisputeStatus.resolved => s['disputeResolvedShort'],
-        DisputeStatus.rejected => s['disputeRejectedShort'],
-        DisputeStatus.cancelled => s['disputeCancelledShort'],
-      };
-
-  Widget _chip(Strings s, {required Key key, required String label, required bool selected, required VoidCallback onTap, int? count}) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(right: ZSpace.sm),
-      child: Material(
-        color: selected ? BizColors.brand : colors.card,
-        borderRadius: BorderRadius.circular(999),
-        child: InkWell(
-          key: key,
-          borderRadius: BorderRadius.circular(999),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 10),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: selected ? Colors.white : colors.ink, fontWeight: FontWeight.w700)),
-              if (count != null) ...[
-                const SizedBox(width: ZSpace.xs),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                  decoration: BoxDecoration(color: selected ? Colors.white.withValues(alpha: 0.28) : colors.skeleton, borderRadius: BorderRadius.circular(999)),
-                  child: Text('$count', style: theme.textTheme.bodySmall?.copyWith(color: selected ? Colors.white : colors.muted, fontWeight: FontWeight.w700)),
-                ),
-              ],
-            ]),
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => V31WorkTheme(child: Builder(builder: _screen));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
-    final colors = ZangarColors.of(context);
-    final total = _counts?.values.fold<int>(0, (a, b) => a + b);
-    return Scaffold(
-      appBar: BizAppBar(
-        title: Text(s['disputesTitle']),
-        subtitle: s['disputesSubtitle'],
-        actions: [
-          IconButton(
-            key: const Key('refresh-disputes'),
-            tooltip: s['refresh'],
-            onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
+    final z = ZV31.of(context);
+    OutlineInputBorder plain(Color color) => OutlineInputBorder(borderRadius: BorderRadius.circular(z.radiusControl), borderSide: BorderSide(color: color));
+    return V31Page(
+      title: s['disputesTitle'],
+      backLabel: s['back'],
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
+            padding: const EdgeInsets.fromLTRB(v31Gutter, 8, v31Gutter, 0),
             child: TextField(
               key: const Key('dispute-search'),
               controller: _searchController,
               onChanged: (value) => setState(() => _query = value.trim()),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: colors.card,
-                prefixIcon: Icon(Icons.search, color: colors.muted),
+                fillColor: z.surfaceAlt,
+                prefixIcon: Icon(Icons.search, color: z.inkMuted),
                 hintText: s['disputesSearchHint'],
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide.none),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(999), borderSide: BorderSide(color: colors.outline.withValues(alpha: 0.5))),
-                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                border: plain(Colors.transparent),
+                enabledBorder: plain(Colors.transparent),
               ),
             ),
           ),
-          const SizedBox(height: ZSpace.sm),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, 0),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _chip(s, key: const Key('dispute-filter-all'), label: s['disputeAll'], selected: _filter == null, count: total, onTap: () => _setFilter(null)),
-                  for (final status in DisputeStatus.values)
-                    _chip(s, key: Key('dispute-filter-${status.name}'), label: _statusLabel(s, status), selected: _filter == status, count: _counts?[status], onTap: () => _setFilter(status)),
-                ],
-              ),
+          // One scrollable row: wrapping chips would take the screen away from the list at large text.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(v31Gutter, 12, v31Gutter, 4),
+            child: Row(
+              children: [
+                _chip(context, key: const Key('dispute-filter-all'), label: s['disputeAll'], status: null),
+                for (final status in DisputeStatus.values)
+                  _chip(context, key: Key('dispute-filter-${status.name}'), label: s['disputeFilter_${status.name}'], status: status),
+              ],
             ),
           ),
           Expanded(child: _body(s)),
         ],
+      ),
+    );
+  }
+
+  Widget _chip(BuildContext context, {required Key key, required String label, required DisputeStatus? status}) {
+    final z = ZV31.of(context);
+    final selected = _filter == status;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: ChoiceChip(
+        key: key,
+        label: Text(label),
+        showCheckmark: false,
+        selected: selected,
+        selectedColor: z.primarySoft,
+        backgroundColor: z.surface,
+        labelStyle: ZV31Text.captionStrong.copyWith(color: selected ? z.onPrimarySoft : z.ink),
+        side: BorderSide(color: selected ? z.primary : z.controlBorder),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(z.radiusChip)),
+        onSelected: (_) => _setFilter(status),
       ),
     );
   }
@@ -271,80 +230,31 @@ class _DisputesScreenState extends State<DisputesScreen> with LiveReload<Dispute
       );
     }
     return RefreshIndicator(
+      key: const Key('refresh-disputes'),
       onRefresh: _load,
       child: ListView.separated(
-        padding: const EdgeInsets.all(ZSpace.md),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(v31Gutter, 8, v31Gutter, 24),
         itemCount: disputes.length,
-        separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
-        itemBuilder: (context, i) => _card(s, disputes[i]),
+        separatorBuilder: (_, _) => const Divider(),
+        itemBuilder: (context, i) => _row(s, disputes[i]),
       ),
     );
   }
 
-  Widget _card(Strings s, PartnerDisputeItem d) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final (IconData icon, Color tint, Color fg) = switch (d.status) {
-      DisputeStatus.open => (Icons.chat_bubble_outline, dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface, BizColors.danger),
-      DisputeStatus.resolved => (Icons.check_circle_outline, dark ? const Color(0xFF123524) : BizColors.successSurface, BizColors.successStrong),
-      DisputeStatus.rejected => (Icons.highlight_off_outlined, dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface, BizColors.danger),
-      DisputeStatus.cancelled => (Icons.info_outline, colors.skeleton, colors.muted),
-    };
-    return BizCard(
-      key: Key('dispute-card-${d.id}'),
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        onTap: () => _open(d),
-        child: Padding(
-          padding: const EdgeInsets.all(13),
-          child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(14)),
-            child: Icon(icon, color: fg, size: 22),
-          ),
-          const SizedBox(width: ZSpace.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(d.serviceTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                if (d.orderNumber.isNotEmpty)
-                  Text('${s['orderWord']} №${d.orderNumber}', style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
-                const SizedBox(height: ZSpace.xs),
-                Text(disputeReasonLabel(s, d.reason), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
-                if (d.description.isNotEmpty) Text(d.description, style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
-                if ((d.resolution ?? '').isNotEmpty) ...[
-                  const SizedBox(height: ZSpace.xs),
-                  Text(d.resolution!, style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: ZSpace.sm),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Container(
-                key: Key('dispute-status-${d.id}'),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(999)),
-                child: Text(_statusLabel(s, d.status), style: theme.textTheme.bodySmall?.copyWith(color: fg, fontWeight: FontWeight.w700)),
-              ),
-              const SizedBox(height: ZSpace.xs),
-              Text(formatDayTime(s, d.createdAt), style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
-            ],
-          ),
-          const SizedBox(width: 2),
-          const Padding(padding: EdgeInsets.only(top: 24), child: Icon(Icons.chevron_right, color: BizColors.brand)),
-        ],
-      ),
-        ),
-      ),
-    );
-  }
+  Widget _row(Strings s, PartnerDisputeItem d) => ZV31ListRow(
+    key: Key('dispute-card-${d.id}'),
+    title: [if (d.orderNumber.isNotEmpty) '№${d.orderNumber}', if (d.serviceTitle.isNotEmpty) d.serviceTitle else disputeReasonLabel(s, d.reason)].join(' · '),
+    subtitle: '${disputeStatusLabel(s, d.status)} · ${MaterialLocalizations.of(context).formatShortMonthDay(d.createdAt)}',
+    leading: V31Tile(
+      key: Key('dispute-status-${d.id}'),
+      switch (d.status) {
+        DisputeStatus.open => Icons.verified_user_outlined,
+        DisputeStatus.resolved => Icons.check,
+        DisputeStatus.rejected => Icons.close,
+        DisputeStatus.cancelled => Icons.info_outline,
+      },
+    ),
+    onTap: () => _open(d),
+  );
 }

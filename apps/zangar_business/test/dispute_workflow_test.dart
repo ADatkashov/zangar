@@ -31,7 +31,8 @@ void main() {
     await t.tap(find.byKey(const Key('open-disputes')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('dispute-card-d1')), findsOneWidget);
-    expect(find.text('Розетка не работает'), findsOneWidget);
+    // BZ-V3-118: a row names the order and the service; the description is on the dispute itself.
+    expect(find.text('№Z-100030 · Электрик'), findsOneWidget);
     expect(find.byKey(const Key('dispute-search')), findsOneWidget);
     expect(find.byKey(const Key('dispute-status-d1')), findsOneWidget);
     await t.enterText(find.byKey(const Key('dispute-search')), 'zzz-no-match');
@@ -45,12 +46,14 @@ void main() {
     await t.tap(find.byKey(const Key('dispute-filter-resolved')));
     await t.pumpAndSettle();
     expect(api.calls, contains('partnerDisputes:resolved'));
+    await t.ensureVisible(find.byKey(const Key('dispute-filter-all')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('dispute-filter-all')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('dispute-card-d1')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('dispute-reason')), findsOneWidget); // the dispute detail opened (ref 32)
-    expect(find.byKey(const Key('dispute-tab-thread')), findsOneWidget);
+    expect(find.byKey(const Key('dispute-reason')), findsOneWidget); // the dispute detail opened
+    expect(find.text('Розетка не работает'), findsOneWidget);
   });
 
   testWidgets('dispute detail: essence, positions, thread send with a photo, decided freeze', (t) async {
@@ -95,39 +98,25 @@ void main() {
       await t.pumpAndSettle();
     }
 
+    // BZ-V3-119: one page with the facts, the thread and its photos; no tabs.
     await open(DisputeStatus.open);
     expect(find.byKey(const Key('dispute-reason')), findsOneWidget);
-    await t.scrollUntilVisible(find.text('Просьба устранить протечку'), 100, scrollable: find.byType(Scrollable).last);
-    await t.pumpAndSettle();
-    expect(find.text('Просьба устранить протечку'), findsOneWidget); // consumer position (details tab)
-    expect(find.text('Готовы выехать повторно'), findsOneWidget); // company position
-    await t.scrollUntilVisible(find.byKey(const Key('dispute-evidence-tp-open')), -100, scrollable: find.byType(Scrollable).last);
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('dispute-evidence-tp-open')), findsOneWidget);
-    // thread: send a text reply as the business
-    await t.tap(find.byKey(const Key('dispute-tab-thread')));
-    await t.pumpAndSettle();
+    expect(find.text('Просьба устранить протечку'), findsOneWidget);
+    expect(find.text('Готовы выехать повторно'), findsOneWidget);
+    expect(find.byKey(const Key('dispute-photo-tp-open')), findsOneWidget);
     await t.enterText(find.byKey(const Key('dispute-composer-input')), 'Мастер приедет завтра в 10:00');
     await t.tap(find.byKey(const Key('dispute-send')));
     await t.pumpAndSettle();
     expect(api.calls.any((c) => c.startsWith('partnerPostDisputeMessage:d1:')), isTrue);
-    await t.drag(find.byType(ListView).first, const Offset(0, -400));
-    await t.pumpAndSettle();
-    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Мастер приедет завтра в 10:00'), 100, scrollable: find.byType(Scrollable).first);
     expect(find.text('Мастер приедет завтра в 10:00'), findsOneWidget);
     expect(api.disputeThreads['done1:d1']!.last.authorRole, 'business');
-    // files tab lists the thread photos
-    await t.tap(find.byKey(const Key('dispute-tab-files')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('dispute-file-tp-open')), findsOneWidget);
 
     // decided dispute: composer frozen, resolution visible
+    await t.pumpWidget(const SizedBox());
     await open(DisputeStatus.resolved, resolution: 'Мастер устранил по гарантии');
-    await t.tap(find.byKey(const Key('dispute-tab-resolution')));
-    await t.pumpAndSettle();
-    expect(find.text('Мастер устранил по гарантии'), findsWidgets); // banner subtitle + resolution tab
-    await t.tap(find.byKey(const Key('dispute-tab-thread')));
-    await t.pumpAndSettle();
+    expect(find.text('Мастер устранил по гарантии'), findsOneWidget);
+    await t.scrollUntilVisible(find.byKey(const Key('dispute-closed-banner')), 100, scrollable: find.byType(Scrollable).first);
     expect(find.byKey(const Key('dispute-closed-banner')), findsOneWidget);
     expect(find.byKey(const Key('dispute-composer-input')), findsNothing);
   });
@@ -156,8 +145,6 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('dispute-tab-thread')));
-    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('dispute-attach-photo')));
     await t.pumpAndSettle();
     expect(api.calls, contains('partnerReserveDisputePhoto:d9'));
@@ -168,6 +155,7 @@ void main() {
     await t.tap(find.byKey(const Key('dispute-send')));
     await t.pumpAndSettle();
     expect(api.disputeThreads['b1:d9']!.single.photos.single.id, 'tp1');
+    await t.scrollUntilVisible(find.byKey(const Key('dispute-photo-tp1')), 100, scrollable: find.byType(Scrollable).first);
     expect(find.byKey(const Key('dispute-photo-tp1')), findsOneWidget);
   });
 }
