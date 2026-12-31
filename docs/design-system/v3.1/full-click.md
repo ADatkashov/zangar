@@ -1,8 +1,8 @@
 # V3.1: полный прогон нажатий в Figma Presentation
 
-**Исполнитель: ZANGAR-FIGMA-CLICK** — полный прогон нажатий (временный агент ZANGAR-FIGMA). Состояние задачи: этот файл и `qa-state/results`; скрипты: `qa-state/runner`.
+**Исполнитель: ZANGAR-FIGMA-CLICK-CONTROL** (временный агент ZANGAR-FIGMA), с 2026-12-31 05:09 UTC ведёт прогон всех четырёх приложений. Состояние задачи: этот файл и `qa-state/results`; скрипты: `qa-state/runner` (`run_all.js`, `go_all.sh`, `decode_all.py`, `report.py`).
 
-**Статус: ПРОМЕЖУТОЧНО. Приёмкой не является.** На 21:10 UTC свежие выгрузки (после последних правок страниц): Business RU Light, Pro RU Light, Pro EN Dark. Остальные варианты Business и Pro надо выгрузить заново непосредственно перед прогоном: страницы менялись. В таблице такие варианты стоят как «не выгружен», прежние их результаты не засчитываются. Client и Control прогоняют ZANGAR-FIGMA-CLICK-CLIENT и ZANGAR-FIGMA-CLICK-CONTROL.
+**Статус: ПРОМЕЖУТОЧНО. Приёмкой не является.** Прогон идёт в фоне тремя процессами в порядке: оверлеи Client (все шесть вариантов), затем RU Light всех приложений, затем остальные варианты, затем Control. Колонка «ещё не запускалось» — это ещё не проверенные нажатия. Не выгружены: Business KK Dark, EN Light, EN Dark; Pro KK Light, KK Dark, EN Light, EN Dark; Control все варианты, кроме RU Light.
 
 Разобрано как не дефект (Business): строки 14:00 под шторками, «Назад» к «Заказам» после принятия/замены в шторке, «Выйти» на `127:144686`.
 
@@ -32,9 +32,9 @@
 
 ## Как продолжить
 
-1. Выгрузка: `qa-state/runner/export.figma.js` через `use_figma` (PID, V, C; для Control нарезка A, B), затем `python3 decode.py`.
-2. Прогон: `sh go.sh 4 data/<page>_<V>.json ...`; PASS пропускается, только если отпечатки кадра-источника и назначения не изменились.
-3. Сводка: `python3 report.py`; контрольная точка: `qa-state/checkpoint.sh`.
+1. Выгрузка: `use_figma` (только чтение), формат `LZA|`, затем `python3 -I decode_all.py`.
+2. Прогон: `go_all.sh` (3 процесса; останов — создать `logs/stop_all`; Control — после `logs/control_ready`). PASS пропускается, только если отпечатки кадра-источника и назначения не изменились.
+3. Сводка: `python3 -I report.py`; контрольная точка: `qa-state/checkpoint.sh`.
 
 ## Что значит статус
 
@@ -54,53 +54,47 @@
 ## Счёт
 
 <!-- generated -->
-Сгенерировано 2026-12-30 20:59 UTC скриптом `qa-state/runner/report.py`.
+Сгенерировано 2026-12-31 06:10 UTC скриптом `qa-state/runner/report.py`.
 
 | Приложение | Вариант | Проверок в плане | PASS | FAIL | SKIPPED | NOT TESTED: проверить не удалось | NOT TESTED: ещё не запускалось | Выгрузка / прогон, UTC |
 |---|---|---|---|---|---|---|---|---|
-| Client | RU Light | 4312 | 0 | 0 | 0 | 0 | 4312 | 20:45 / — |
-| Client | RU Dark | 3228 | 0 | 0 | 0 | 0 | 3228 | 20:38 / — |
-| Client | KK Light | 3408 | 0 | 0 | 0 | 0 | 3408 | 20:14 / — |
-| Client | KK Dark | 6096 | 84 | 0 | 3 | 27 | 5982 | 20:20 / 20:57–20:59 |
-| Client | EN Light | 3228 | 0 | 0 | 0 | 0 | 3228 | 20:30 / — |
-| Client | EN Dark | 6096 | 0 | 0 | 0 | 0 | 6096 | 20:34 / — |
-| Business | RU Light | 1954 | 1056 | 17 | 153 | 29 | 699 | 20:59 / 20:01–20:56 |
-| Business | RU Dark | не выгружен | — | — | — | — | — | — |
-| Business | KK Light | не выгружен | — | — | — | — | — | — |
+| Client | RU Light | 4312 | 1501 | 0 | 244 | 275 | 2292 | 05:09 / 05:09–05:57 |
+| Client | RU Dark | 3228 | 1351 | 0 | 46 | 38 | 1793 | 05:12 / 05:50–06:10 |
+| Client | KK Light | 3408 | 364 | 0 | 2 | 0 | 3042 | 05:14 / 06:09–20:57 |
+| Client | KK Dark | 3048 | 94 | 0 | 9 | 0 | 2945 | 05:17 / 20:57–21:02 |
+| Client | EN Light | 3228 | 0 | 0 | 0 | 0 | 3228 | 05:22 / — |
+| Client | EN Dark | 3048 | 0 | 0 | 0 | 0 | 3048 | 05:22 / — |
+| Business | RU Light | 1954 | 1651 | 0 | 230 | 0 | 73 | 05:29 / 20:01–21:27 |
+| Business | RU Dark | 1814 | 0 | 0 | 0 | 0 | 1814 | 05:48 / — |
+| Business | KK Light | 1816 | 0 | 0 | 0 | 0 | 1816 | 05:50 / — |
 | Business | KK Dark | не выгружен | — | — | — | — | — | — |
 | Business | EN Light | не выгружен | — | — | — | — | — | — |
 | Business | EN Dark | не выгружен | — | — | — | — | — | — |
-| Pro | RU Light | 2648 | 175 | 0 | 29 | 18 | 2426 | 20:56 / 19:50–20:59 |
-| Pro | RU Dark | не выгружен | — | — | — | — | — | — |
+| Pro | RU Light | 2648 | 724 | 0 | 49 | 0 | 1875 | 05:30 / 19:50–23:07 |
+| Pro | RU Dark | 1794 | 0 | 0 | 0 | 0 | 1794 | 05:49 / — |
 | Pro | KK Light | не выгружен | — | — | — | — | — | — |
 | Pro | KK Dark | не выгружен | — | — | — | — | — | — |
 | Pro | EN Light | не выгружен | — | — | — | — | — | — |
-| Pro | EN Dark | 1825 | 0 | 0 | 0 | 0 | 1825 | 20:59 / — |
-| Control | RU Light | 8775 | 55 | 0 | 0 | 0 | 8720 | 20:45 / 20:56–20:59 |
+| Pro | EN Dark | не выгружен | — | — | — | — | — | — |
+| Control | RU Light | 9329 | 0 | 0 | 0 | 0 | 9329 | 05:47 / 20:56–23:03 |
 | Control | RU Dark | не выгружен | — | — | — | — | — | — |
 | Control | KK Light | не выгружен | — | — | — | — | — | — |
 | Control | KK Dark | не выгружен | — | — | — | — | — | — |
 | Control | EN Light | не выгружен | — | — | — | — | — | — |
 | Control | EN Dark | не выгружен | — | — | — | — | — | — |
-| **Итого по выгруженному** | | 41570 | 1370 | 17 | 185 | 74 | 39924 | |
+| **Итого по выгруженному** | | 39627 | 5685 | 0 | 580 | 313 | 33049 | |
 
 ### FAIL по видам (предварительно, до разбора)
 
-| Приложение | Что наблюдалось | Нажатий | Примеры: кадр, элемент, ожидалось, получено (скриншот в `full31/`) |
-|---|---|---|---|
-| Business | Back went elsewhere | 5 | `127:141498` «back» → `127:141441`, `127:141359` shots/127-140442_R_127_141498_0_.png (RU Light); `171:321054` «back» → `127:141024`, `127:141359` shots/127-140442_R_171_321054_0_.png (RU Light); `171:318177` «back» → `171:317258`, `127:141359` shots/127-140442_R_171_318177_0_.png (RU Light) |
-| Business | click did nothing | 3 | `127:142030` «14:00» → `127:141472`, `127:142030` shots/127-140442_R_127_142030_6_.png (RU Light); `127:141959` «14:00» → `127:141472`, `127:141959` shots/127-140442_R_127_141959_7_.png (RU Light); `127:142228` «14:00» → `127:141472`, `127:142228` shots/127-140442_R_127_142228_6_.png (RU Light) |
-| Business | below the visible area (y 875, bottom 844) and the frame does not scroll | 2 | `127:142030` «16:00» → `171:319376`, `` shots/127-140442_R_127_142030_10_.png (RU Light); `127:142228` «16:00» → `171:319376`, `` shots/127-140442_R_127_142228_10_.png (RU Light) |
-| Business | below the visible area (y 937, bottom 844) and the frame does not scroll | 2 | `127:142030` «17:00» → `171:322052`, `` shots/127-140442_R_127_142030_11_.png (RU Light); `127:142228` «17:00» → `171:322052`, `` shots/127-140442_R_127_142228_11_.png (RU Light) |
-| Business | below the visible area (y 999, bottom 844) and the frame does not scroll | 2 | `127:142030` «17:30» → `171:321054`, `` shots/127-140442_R_127_142030_12_.png (RU Light); `127:142228` «17:30» → `171:321054`, `` shots/127-140442_R_127_142228_12_.png (RU Light) |
-| Business | Back did nothing | 2 | `171:410391` «Закрыть» → `171:410816`, `171:410391` shots/127-140442_R_171_410391_19_.png (RU Light); `815:473998` «Закрыть» → `171:410996`, `815:473998` shots/127-140442_R_815_473998_16_.png (RU Light) |
-| Business | below the visible area (y 772, bottom 765) and the frame does not scroll | 1 | `127:144686` «Выйти» → `127:140457`, `` shots/127-140442_R_127_144686_8_.png (RU Light) |
+Пока нет.
 
 ### SKIPPED по причинам
 
 | Причина | Нажатий |
 |---|---|
-| layer is invisible with no variable binding | 113 |
-| fully covered by child hotspots | 65 |
-| flow entry frame: nothing to go back to | 7 |
+| layer is invisible with no variable binding | 247 |
+| no visible path into this frame, Back has no history | 234 |
+| fully covered by child hotspots | 88 |
+| flow entry frame: nothing to go back to | 10 |
+| navigates to itself: no observable effect | 1 |
 <!-- /generated -->
