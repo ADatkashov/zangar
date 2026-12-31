@@ -26,7 +26,8 @@ FLYWAY_IMAGE = "flyway/flyway:11-alpine@sha256:df06535dfd6559ae5f0628c4761013dfa
 
 
 class Domain:
-    def __init__(self, key, service, role_prefix, canary, probes, bad_migration, bad_update, extra=None):
+    def __init__(self, key, service, role_prefix, canary, probes, bad_migration, bad_update, extra=None,
+                 schema=None, extra_first=False):
         self.key, self.service = key, service
         self.db = f"zangar_{key}"
         self.migrator, self.app = f"{role_prefix}_migrator", f"{role_prefix}_app"
@@ -40,6 +41,8 @@ class Domain:
         self.seed = HERE / "seed" / f"{key}.sql"
         # A second migration set of the same database with its own history table: (directory, table).
         self.extra = (ROOT / extra[0], extra[1]) if extra else None
+        # The schema both histories live in (None: public), and whether the second set migrates before the service's own.
+        self.schema, self.extra_first = schema, extra_first
         self.canary, self.probes, self.bad_migration, self.bad_update = canary, probes, bad_migration, bad_update
 
     def present(self):
@@ -70,10 +73,19 @@ DOMAINS = [
            bad_update="UPDATE feature_flag SET enabled = true",
            # platform_db also holds the shard registry, migrated by the same job from the routing library.
            extra=("platform/db-routing/src/main/resources/zangar-routing/db/migration/platform", "flyway_history_platform")),
-    # Planned: no service or migrations exist yet. It joins the drill automatically when migrations appear.
-    Domain("platform", "platform", "platform",
-           canary="CREATE TABLE drill_canary_{tag} (x int)", probes=[],
-           bad_migration="CREATE TABLE drill_junk (x int);", bad_update=None),
+    # The core schema of platform_db (ADR-025). On a real database it sits beside the feature-flags tables; the drill
+    # restores it on its own. The channel tables migrate first, with their own history, as PlatformMigrationConfig does.
+    Domain("platform_core", "platform-core", "platform_core",
+           canary="INSERT INTO core.trust_erased_subject (subject_hash, pseudonym) "
+                  "VALUES (md5('{tag}') || md5('{tag}'), 'erased:canary-{tag}')",
+           probes=[("P0001", "UPDATE core.trust_audit_event SET action = 'changed'"),
+                   ("23505", "INSERT INTO core.trust_erased_subject SELECT * FROM core.trust_erased_subject LIMIT 1")],
+           bad_migration="DROP TRIGGER trust_audit_no_change ON core.trust_audit_event; "
+                         "DELETE FROM core.trust_audit_event; CREATE TABLE core.drill_junk (x int);",
+           bad_update="UPDATE core.trust_audit_event SET actor_subject = 'erased:wrong-' || id",
+           extra=("platform/global-data/src/main/resources/zangar-global/db/migration/platform-core",
+                  "flyway_history_global"),
+           schema="core", extra_first=True),
 ]
 
 
@@ -243,15 +255,24 @@ class Drill:
         pg.psql("postgres", f"REVOKE ALL ON DATABASE {name} FROM PUBLIC; GRANT CONNECT ON DATABASE {name} TO {d.app}")
 
     def flyway(self, pg, d, db, command, migrations=None, ok=True):
+        schema = (f"-defaultSchema={d.schema}", f"-schemas={d.schema}", "-baselineOnMigrate=true",
+                  "-baselineVersion=0") if d.schema else ()
+
         def one(directory, *options):
             return run(["docker", "run", "--rm", "--network", self.network, "-e", "FLYWAY_PASSWORD",
                         "-v", f"{directory}:/flyway/sql:ro", FLYWAY_IMAGE,
-                        f"-url=jdbc:postgresql://{pg.name}:5432/{db}", f"-user={d.migrator}", *options, command],
+                        f"-url=jdbc:postgresql://{pg.name}:5432/{db}", f"-user={d.migrator}", *schema, *options, command],
                        env={"FLYWAY_PASSWORD": self.password}, ok=ok)
 
+        def second():
+            baseline = () if d.schema else ("-baselineOnMigrate=true", "-baselineVersion=0")
+            one(d.extra[0], f"-table={d.extra[1]}", *baseline)
+
+        if d.extra and d.extra_first and not migrations:
+            second()
         result = one(migrations or d.migrations)
-        if d.extra and not migrations:
-            one(d.extra[0], f"-table={d.extra[1]}", "-baselineOnMigrate=true", "-baselineVersion=0")
+        if d.extra and not d.extra_first and not migrations:
+            second()
         return result
 
     def migrate(self, d):
