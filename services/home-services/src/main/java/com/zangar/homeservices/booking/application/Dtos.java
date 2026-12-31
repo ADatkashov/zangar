@@ -104,7 +104,7 @@ public final class Dtos {
                              String note, int version, String orderNumber, boolean urgent, boolean materialsNeeded,
                              int problemPhotoCount, Double latitude, Double longitude, String cancelReasonCategory,
                              String customerName, String slotEnd, String startedAt, String acceptedAt, String enRouteAt,
-                             String arrivedAt) {}
+                             String arrivedAt, Long agreedAmountTenge, Long paidTenge, String paidAt) {}
 
     /**
      * A platform-mediated call session (B2). {@code mode} is the provider's honesty label: {@code mock} on

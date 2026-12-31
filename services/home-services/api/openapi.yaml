@@ -8929,6 +8929,9 @@ components:
       description: A job as the specialist sees it. No consumer identity.
       required: [id, status, serviceTitle, slot, street, apartment, version]
       properties:
+        agreedAmountTenge: {type: [integer, 'null'], description: "Price the customer agreed to before discounts: approved estimate and extras, or a fixed listed price; null while none is agreed"}
+        paidTenge: {type: [integer, 'null'], description: "Confirmed payments of the order minus refunds; null while nothing is confirmed"}
+        paidAt: {type: [string, 'null'], format: date-time, description: "When the latest payment was confirmed; null while nothing is confirmed"}
         id: {type: string, format: uuid}
         status: {type: string, description: "A Status, or `declined` in the response of the decline action"}
         serviceTitle: {type: string}

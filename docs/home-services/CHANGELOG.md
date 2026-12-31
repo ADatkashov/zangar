@@ -8,6 +8,7 @@
 - A specialist can remove their own wrong work photo while the job is open (`DELETE /pro/jobs/{id}/photos/{photoId}`).
 - The specialist's schedule also returns their own weekly hours (`ownDays`).
 - The company's order history shows the time a specialist asked to move to and the reason code of a problem report.
+- The specialist's job carries `agreedAmountTenge`, `paidTenge` and `paidAt`.
 - No call session is opened for a completed or cancelled order (409 `invalid_state`).
 - Payment endpoints of the specialist answer `account_restricted` / `specialist_deactivated` like the other Pro
   endpoints, instead of `not_a_specialist`.
