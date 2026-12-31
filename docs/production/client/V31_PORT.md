@@ -17,6 +17,7 @@ current tokens until they are ported.
 | Notifications | `127:104337` | `shell/notifications_screen.dart`, `verticals/notice_row.dart` | `design_shots_test.dart` P7 `18-notifications` |
 | Settings | `127:104349` | `shell/settings_screen.dart` | `design_shots_test.dart` P7 `34-settings`, `account_shots_test.dart` `settings`, `settings-dark` |
 | Support · hub, create, my tickets, FAQ | `127:104528`, `127:104537`, `127:104551`, `127:104578` | `shell/support_*.dart` | `design_shots_test.dart` P7 `41-support-hub`, `42-create-appeal`, `43-my-appeals`, `45-faq` |
+| Addresses | `127:104305` | `shell/addresses_screen.dart` | `design_shots_test.dart` P7 `19-addresses` |
 
 Each was compared by eye with the Figma screenshot over two rounds, on host captures, not on a device. The row, group
 and back bar are the same widgets on the other account screens (privacy, notification settings, my reviews, referral),
@@ -46,6 +47,8 @@ which changed with them and are not yet compared with their own frames.
 | Support · create | note on replies, counter | kept | phone notifications are not sent; the server limits the length |
 | Support · FAQ | call to action | a button without the tinted box | minor |
 | Support · thread | whole screen | not ported yet | shared with disputes, ported with them |
+| Addresses | row action | a "..." menu, not a chevron | delete and "open in maps" live there; tapping the row edits |
+| Addresses | map preview, "pick on map" row | removed | the frame has neither; "add address" opens the same map-first form |
 
 The V3.1 card has no order number, photo, category or progress steps: the number is read out by screen readers and
 shown in the order itself, and the progress stays in the order history. The count of active orders is read out, not drawn.

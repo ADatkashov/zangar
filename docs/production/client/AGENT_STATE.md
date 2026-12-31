@@ -94,7 +94,7 @@ Not checked: devices, emulator and iOS build locally (CI builds both), DEV backe
 Notifications and the shared V3.1 theme on the account screens: the next PR from the same branch.
 
 Next PR (branch `claude/elegant-ptolemy-rzicjw`, after #1187): work stages and the master's comment on the order,
-account restrictions with appeal, legal acceptance recorded at registration, V3.1 support screens. Owner decision
+account restrictions with appeal, legal acceptance recorded at registration, V3.1 support screens and saved addresses. Owner decision
 2026-12-31: a Home Services order is completed only after the client approved the final amount; the client already
 has estimate approve/reject, the server contract is being agreed with ZANGAR-HOME-SERVICES.
 

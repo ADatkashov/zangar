@@ -216,7 +216,7 @@ void main() {
       expect(find.byKey(const Key('addresses-empty')), findsNothing);
       expect(find.text('ул. Абая 10'), findsOneWidget);
 
-      await t.tap(find.byKey(const Key('checkout-back')));
+      await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)).last);
       await pause(t);
       await tapTab(t, 'tab-home');
       await openHomeServices(t);
