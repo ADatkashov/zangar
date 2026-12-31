@@ -26,7 +26,6 @@ class JobDeclineScreen extends StatefulWidget {
 
 class _DeclineScreenState extends State<JobDeclineScreen> {
   static const _reasons = ['busy', 'far', 'specialty', 'personal', 'other'];
-  static const _commentLimit = 240;
   String? _reason;
   final _comment = TextEditingController();
   bool _busy = false;
@@ -108,10 +107,10 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
             controller: _comment,
             minLines: 1,
             maxLines: 4,
-            maxLength: _commentLimit,
+            maxLength: 240,
             decoration: InputDecoration(
               hintText: s['declineCommentHint'],
-              helperText: s['declineCommentLimit'].replaceAll('{n}', '$_commentLimit'),
+              helperText: s['declineCommentLimit'].replaceAll('{n}', '240'),
               counterText: '',
             ),
           ),
