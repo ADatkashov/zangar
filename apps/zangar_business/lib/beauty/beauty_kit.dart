@@ -137,33 +137,28 @@ Future<bool> beautyRun(BuildContext context, Future<Object?> Function() action) 
   }
 }
 
-Future<bool> beautyConfirm(BuildContext context, {required String title, required String body, required String action, String? keep}) async {
+/// A question with the action on top and the way out under it.
+Future<bool> beautyConfirm(BuildContext context,
+    {required String title, required String body, required String action, String? keep, bool danger = true}) async {
   final s = BeautyStrings.of(context);
-  final scheme = Theme.of(context).colorScheme;
+  final z = ZV31.of(context);
   return await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 32),
           title: Text(title),
           content: Text(body),
           actions: [
-            Row(children: [
-              Expanded(
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
-                  onPressed: () => Navigator.pop(context, false),
-                  child: Text(keep ?? s['cancel'], textAlign: TextAlign.center, maxLines: 2),
-                ),
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, spacing: 8, children: [
+              FilledButton(
+                key: const Key('beauty-dialog-ok'),
+                style: danger ? FilledButton.styleFrom(backgroundColor: z.dangerBg, foregroundColor: z.dangerFg) : null,
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(action, textAlign: TextAlign.center),
               ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: FilledButton(
-                  key: const Key('beauty-dialog-ok'),
-                  style: FilledButton.styleFrom(
-                      backgroundColor: scheme.error, foregroundColor: scheme.onError, padding: const EdgeInsets.symmetric(horizontal: 4)),
-                  onPressed: () => Navigator.pop(context, true),
-                  child: Text(action),
-                ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(keep ?? s['cancel'], textAlign: TextAlign.center),
               ),
             ]),
           ],
