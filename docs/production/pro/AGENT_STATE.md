@@ -56,8 +56,16 @@ Job details of an accepted job (`127:202813`): ported; captures `v31_job_accepte
 Deviations: the chat stays a row with its unread badge instead of the card button; client photos keep their titled
 card; no «Срочно» tag (no urgency in the job); the calendar entry stays where the platform offers it. A job of another day also
 shows its date, and the materials flag keeps its line. The depart confirm screen (ref 28) is no longer reached; its
-branch in `job_action_screen.dart` is to be removed with the other job states. Next: assigned
-details and decline (`127:202639`, `127:202659`), then arrived and in progress.
+branch in `job_action_screen.dart` is to be removed with the other job states. 
+New assignment (`127:202765`) and decline (`127:202659`): ported; captures `v31_job_assigned*`, `v31_job_decline*`.
+Accept is one press, as on «Today». Deviations: the call button stays on the address row (the map screen has no client
+card without coordinates); reschedule and problem stay as text buttons; the route is one tap deeper, on the map screen.
+Left to remove with the other job states: the unreachable accept and depart branches of `job_action_screen.dart`.
+Next: en route, arrived and in progress.
+
+Fonts: Manrope (owned by ZANGAR-FLUTTER-DS) lacks Kazakh ғ қ ң ұ ә; reported to the coordinator on 2026-12-31. From
+the code (not checked on a device): Pro uses the theme without `bundledFonts`, so the brand fonts likely do not resolve
+on devices; move Pro to `bundledFonts: true` in its own change after the fallback fix in `zangar_design`.
 
 ## Open findings (from the audit, not fixed yet)
 
