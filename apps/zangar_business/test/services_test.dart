@@ -20,6 +20,14 @@ Future<void> confirmDeactivate(WidgetTester t) async {
   await t.pumpAndSettle();
 }
 
+Future<void> openPhotos(WidgetTester t) async {
+  await t.scrollUntilVisible(find.byKey(const Key('svc-photos-row')), 100, scrollable: find.byType(Scrollable).first);
+  await t.ensureVisible(find.byKey(const Key('svc-photos-row')));
+  await t.pumpAndSettle();
+  await t.tap(find.byKey(const Key('svc-photos-row')));
+  await t.pumpAndSettle();
+}
+
 Future<void> showAll(WidgetTester t) async {
   await t.ensureVisible(find.byKey(const Key('svc-filter-all')));
   await t.pumpAndSettle();
@@ -128,14 +136,16 @@ void main() {
     await t.enterText(find.byKey(const Key('svc-title')), 'Сантехник');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Устраним протечку');
     await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
+    await next();
+    // Step 3: price and working hours.
+    await t.ensureVisible(find.byKey(const Key('svc-start')));
     await t.enterText(find.byKey(const Key('svc-start')), '25:00');
     await next();
     expect(find.text('Формат ЧЧ:ММ'), findsOneWidget);
-    await t.enterText(find.byKey(const Key('svc-start')), '09:30');
-    await next();
-    // Step 3: price.
-    await next();
     expect(find.text('Введите целое число'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('svc-start')));
+    await t.enterText(find.byKey(const Key('svc-start')), '09:30');
+    await t.ensureVisible(find.byKey(const Key('svc-price')));
     await t.enterText(find.byKey(const Key('svc-price')), '12000');
     await next();
     // Step 4: photos are optional; step 5 reviews the real payload and publishes.
@@ -177,8 +187,7 @@ void main() {
     expect(find.byKey(const Key('svc-error')), findsOneWidget);
     expect(find.textContaining('Часы работы нельзя менять'), findsOneWidget);
     api.saveError = null;
-    await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), 100, scrollable: find.byType(Scrollable).first);
-    await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), 100, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), -100, scrollable: find.byType(Scrollable).first);
     await t.pumpAndSettle();
     // Ref 44: cancelling the confirmation sheet sends nothing to the server.
     await t.tap(find.byKey(const Key('svc-toggle')));
@@ -187,23 +196,23 @@ void main() {
     await t.tap(find.byKey(const Key('svc-deactivate-cancel')));
     await t.pumpAndSettle();
     expect(api.calls, isNot(contains('active:o1:false')));
-    await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), 100, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), -100, scrollable: find.byType(Scrollable).first);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('svc-toggle')));
     await t.pumpAndSettle();
     await confirmDeactivate(t);
     expect(api.calls.last, 'active:o1:false');
-    await t.scrollUntilVisible(find.text('Вернуть в каталог'), 100, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.text('Скрыта из каталога'), -100, scrollable: find.byType(Scrollable).first);
     await t.pumpAndSettle();
-    expect(find.text('Вернуть в каталог'), findsOneWidget);
-    await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), 100, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Скрыта из каталога'), findsOneWidget);
+    await t.scrollUntilVisible(find.byKey(const Key('svc-toggle')), -100, scrollable: find.byType(Scrollable).first);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('svc-toggle')));
     await t.pumpAndSettle();
     expect(api.calls.last, 'active:o1:true');
-    await t.scrollUntilVisible(find.text('Убрать из каталога'), 100, scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.text('Видна клиентам в каталоге'), -100, scrollable: find.byType(Scrollable).first);
     await t.pumpAndSettle();
-    expect(find.text('Убрать из каталога'), findsOneWidget);
+    expect(find.text('Видна клиентам в каталоге'), findsOneWidget);
   });
 
   testWidgets('catalog visibility changes from the card only after the server accepts it', (t) async {
@@ -265,7 +274,7 @@ void main() {
     );
     await t.pumpAndSettle();
 
-    await t.scrollUntilVisible(find.byKey(const Key('svc-photos-add')), 100, scrollable: find.byType(Scrollable).first);
+    await openPhotos(t);
     await t.ensureVisible(find.byKey(const Key('svc-photos-add')));
     expect(find.textContaining('не отображаются'), findsNothing); // read side exists since API 1.32.0: no stale note
     await t.tap(find.byKey(const Key('svc-photos-add')));
@@ -310,14 +319,14 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('svc-photos-add')), 100, scrollable: find.byType(Scrollable).first);
+    await openPhotos(t);
     expect(find.byKey(const Key('svc-gallery-g1')), findsOneWidget); // available row renders
     expect(find.byKey(const Key('svc-gallery-g2')), findsNothing); // hidden row is not offered for deletion again
     await t.ensureVisible(find.byKey(const Key('svc-gallery-delete-g1')));
     await t.tap(find.byKey(const Key('svc-gallery-delete-g1')));
     await t.pumpAndSettle();
-    expect(find.text('Убрать фотографию?'), findsOneWidget);
-    await t.tap(find.text('Назад'));
+    expect(find.text('Удалить фото?'), findsOneWidget);
+    await t.tap(find.text('Отмена'));
     await t.pumpAndSettle();
     expect(api.galleryDeleted, isEmpty); // cancel sends nothing
     await t.tap(find.byKey(const Key('svc-gallery-delete-g1')));
@@ -405,6 +414,8 @@ void main() {
       addTearDown(t.platformDispatcher.clearLocalesTestValue);
       await t.pumpWidget(
         MaterialApp(
+          // A fresh app per pump: the photo page pushed by the previous one must not stay on top.
+          key: ValueKey('app-${bytes.length}-${bytes.first}'),
           theme: zangarLightTheme(),
           supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -419,7 +430,7 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      await t.scrollUntilVisible(find.byKey(const Key('svc-photos-add')), 100, scrollable: find.byType(Scrollable).first);
+      await openPhotos(t);
       await t.ensureVisible(find.byKey(const Key('svc-photos-add')));
     }
 

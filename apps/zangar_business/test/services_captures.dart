@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_business/orders/models.dart';
@@ -8,6 +10,7 @@ import 'package:zangar_business/ui/service_status_screen.dart';
 import 'package:zangar_business/ui/service_categories_screen.dart';
 import 'package:zangar_business/ui/services_screen.dart';
 import 'package:zangar_business/ui/service_details_screen.dart';
+import 'package:zangar_business/ui/service_photos.dart';
 import 'package:zangar_business/ui/service_stats_screen.dart';
 
 import 'package:zangar_business/services/services_api.dart';
@@ -162,6 +165,8 @@ void registerServicesCaptures() {
   }
 }
 
+final _v31Png = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=');
+
 FakeServices _v31Services() {
   OfferService row(String id, String title, int price, int slot, {String moderation = 'approved', bool active = true, bool archived = false, String category = 'c1'}) => OfferService(
     id: id,
@@ -241,28 +246,42 @@ void _registerV31Captures() {
   shot('bz090', (a) => ServicesScreen(api: a));
   shot('bz091', (a) => ServiceDetailsScreen(api: a, offer: a.items.first));
   Future<void> wizard(WidgetTester t, int step) async {
+    Future<void> unfocus() async {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await t.pumpAndSettle();
+    }
+
     await _tapKey(t, 'wiz-category-c1');
     if (step == 1) return;
     await _tapKey(t, 'wiz-next');
     await t.enterText(find.byKey(const Key('svc-title')), 'Замена смесителя');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Демонтаж и установка');
-    await t.enterText(find.byKey(const Key('svc-master')), 'Ерлан');
     await t.enterText(find.byKey(const Key('svc-included')), 'Монтаж, проверка протечек');
-    FocusManager.instance.primaryFocus?.unfocus();
-    await t.pumpAndSettle();
-    if (step == 2) return;
+    await _tapKey(t, 'svc-addon-add');
+    await t.enterText(find.byKey(const Key('svc-addon-title')), 'Гибкая подводка');
+    await t.enterText(find.byKey(const Key('svc-addon-price')), '750');
+    await _tapKey(t, 'svc-addon-confirm');
+    await t.scrollUntilVisible(find.byKey(const Key('svc-master')), 200, scrollable: find.byType(Scrollable).first);
+    await t.enterText(find.byKey(const Key('svc-master')), 'Ерлан');
+    await unfocus();
+    if (step == 2) {
+      await t.drag(find.byType(ListView).first, const Offset(0, 2000));
+      return;
+    }
     await _tapKey(t, 'wiz-next');
     await t.enterText(find.byKey(const Key('svc-price')), '8000');
-    FocusManager.instance.primaryFocus?.unfocus();
-    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('svc-end')), '19:00');
+    await unfocus();
     if (step == 3) return;
     await _tapKey(t, 'wiz-next');
+    await _tapKey(t, 'wiz-photo-add');
+    await _tapKey(t, 'wiz-photo-add');
     if (step == 4) return;
     await _tapKey(t, 'wiz-next');
   }
 
   for (var step = 1; step <= 5; step++) {
-    shot('bz${(91 + step).toString().padLeft(3, '0')}', (a) => ServiceWizardScreen(api: a), then: (t) => wizard(t, step));
+    shot('bz${(91 + step).toString().padLeft(3, '0')}', (a) => ServiceWizardScreen(api: a, photoPicker: FakePhotoPicker(_v31Png)), then: (t) => wizard(t, step));
   }
   shot('bz097', (a) => ServicePublishedScreen(api: a, offer: a.items[2]));
   shot('bz098', (a) => ServiceFormScreen(api: a, existing: a.items.first));
@@ -272,5 +291,11 @@ void _registerV31Captures() {
   shot('bz102', (a) => ServiceStatsScreen(api: a, offer: a.items.first, categoryName: 'Сантехника'));
   shot('bz103', (a) => ServiceCategoriesScreen(api: a));
   shot('bz104', (a) => ServiceCategoriesScreen(api: a), then: (t) => _tapKey(t, 'category-c1'));
+  shot('bz105', (a) => ServicePhotosScreen(api: a, serviceId: 's1'));
+  shot('bz107', (a) => ServiceWizardScreen(api: a), api: () => _v31Services()..companyCity = null, then: (t) async {
+    await wizard(t, 3);
+    await _tapKey(t, 'svc-city');
+    await t.tap(find.text('Алматы'));
+  });
   shot('bz106', (a) => ServiceWizardScreen(api: a), api: () => _v31Services()..companyCity = null, then: (t) => wizard(t, 3));
 }

@@ -4,7 +4,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
 import 'price_format.dart';
+import 'service_v31.dart';
 import 'strings.dart';
+import 'v31_work_theme.dart';
 
 const maxServiceAddons = 10;
 
@@ -16,114 +18,108 @@ int? parseVisitFee(String text) {
   return v == null || v < 0 || v > 100000000 ? null : v;
 }
 
-/// «Дополнительно (по желанию)» (ref 36): the specialist visit with its fee (`visitFee`)
-/// and paid add-on options (`addons`, max 10). Add-ons are edited locally and written with
-/// `PUT /partner/services/{id}/addons` after the service itself is saved.
-class ServiceExtrasCard extends StatefulWidget {
-  const ServiceExtrasCard({super.key, required this.visitFee, required this.visitInvalid, required this.addons, required this.onAddons});
-  final TextEditingController visitFee;
-  final bool visitInvalid;
+/// The paid add-on options (`addons`, max 10) as the «Дополнения» list of the add and edit frames.
+/// They are edited locally and written with `PUT /partner/services/{id}/addons` after the service is saved.
+class ServiceAddonsSection extends StatelessWidget {
+  const ServiceAddonsSection({super.key, required this.addons, required this.onAddons});
   final List<ServiceAddon> addons;
   final ValueChanged<List<ServiceAddon>> onAddons;
 
+  Future<void> _add(BuildContext context) async {
+    final added = await showDialog<ServiceAddon>(context: context, builder: (_) => V31WorkTheme(child: const _AddonDialog()));
+    if (added != null) onAddons([...addons, added]);
+  }
+
   @override
-  State<ServiceExtrasCard> createState() => _ServiceExtrasCardState();
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    final full = addons.length >= maxServiceAddons;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: Text(s['svcAddonsTitle'], style: ZV31Text.section.copyWith(color: z.ink))),
+            TextButton(
+              key: const Key('svc-addon-add'),
+              onPressed: full ? null : () => _add(context),
+              child: Text(full ? s['svcAddonMax'] : s['svcAddonAddShort']),
+            ),
+          ],
+        ),
+        for (var i = 0; i < addons.length; i++)
+          Row(
+            key: Key('svc-addon-$i'),
+            children: [
+              Expanded(
+                child: ZV31ListRow(title: addons[i].title, subtitle: '+${formatPrice(addons[i].price)}', leading: const ServiceTile(Icons.add)),
+              ),
+              IconButton(
+                key: Key('svc-addon-remove-$i'),
+                tooltip: s['svcAddonRemove'],
+                icon: Icon(Icons.close, color: z.inkMuted),
+                onPressed: () => onAddons([...addons]..removeAt(i)),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
 }
 
-class _ServiceExtrasCardState extends State<ServiceExtrasCard> {
-  late bool _visit = (parseVisitFee(widget.visitFee.text) ?? 1) > 0;
+/// The specialist visit and its fee (`visitFee`).
+class ServiceVisitFee extends StatefulWidget {
+  const ServiceVisitFee({super.key, required this.visitFee, required this.invalid});
+  final TextEditingController visitFee;
+  final bool invalid;
 
-  Future<void> _add() async {
-    final added = await showDialog<ServiceAddon>(context: context, builder: (_) => const _AddonDialog());
-    if (added != null) widget.onAddons([...widget.addons, added]);
-  }
+  @override
+  State<ServiceVisitFee> createState() => _ServiceVisitFeeState();
+}
+
+class _ServiceVisitFeeState extends State<ServiceVisitFee> {
+  late bool _visit = (parseVisitFee(widget.visitFee.text) ?? 1) > 0;
 
   void _setVisit(bool on) => setState(() {
     _visit = on;
     if (!on) widget.visitFee.clear();
   });
 
-  Widget _visitField(Strings s, ZangarColors z) => TextField(
-    key: const Key('svc-visit-fee'),
-    controller: widget.visitFee,
-    keyboardType: TextInputType.number,
-    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-    decoration: InputDecoration(
-      isDense: true,
-      hintText: s['svcVisitFee'],
-      prefixText: '+ ',
-      suffixText: '₸',
-      errorText: widget.visitInvalid ? s['svcVisitInvalid'] : null,
-    ),
-  );
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    final text = Theme.of(context).textTheme;
+    final z = ZV31.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(s['svcExtras'], style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 20)),
-        const SizedBox(height: ZSpace.xs),
-        Row(
-          children: [
-            Expanded(
-              child: InkWell(
-                key: const Key('svc-visit-check'),
-                onTap: () => _setVisit(!_visit),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
-                  child: Row(
-                    children: [
-                      Checkbox(value: _visit, onChanged: (v) => _setVisit(v ?? false)),
-                      Expanded(child: Text(s['svcVisit'], style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            if (_visit && !widget.visitInvalid)
-              SizedBox(width: 128, child: _visitField(s, z)),
-          ],
-        ),
-        // An invalid sum needs the full width for its message.
-        if (_visit && widget.visitInvalid) _visitField(s, z),
-        for (var i = 0; i < widget.addons.length; i++) ...[
-          const Divider(height: 1),
-          Padding(
-            key: Key('svc-addon-$i'),
-            padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
+        InkWell(
+          key: const Key('svc-visit-check'),
+          onTap: () => _setVisit(!_visit),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
             child: Row(
               children: [
-                Checkbox(value: true, onChanged: (_) => widget.onAddons([...widget.addons]..removeAt(i))),
-                Expanded(child: Text(widget.addons[i].title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700))),
-                DecoratedBox(
-                  decoration: BoxDecoration(color: z.primaryContainer, borderRadius: BorderRadius.circular(999)),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    child: Text('+${formatPrice(widget.addons[i].price)}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                  ),
-                ),
-                IconButton(
-                  key: Key('svc-addon-remove-$i'),
-                  tooltip: s['svcAddonRemove'],
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(Icons.close, color: z.muted),
-                  onPressed: () => widget.onAddons([...widget.addons]..removeAt(i)),
-                ),
+                Expanded(child: Text(s['svcVisit'], style: ZV31Text.subtitle.copyWith(color: z.ink))),
+                Checkbox(value: _visit, onChanged: (v) => _setVisit(v ?? false)),
               ],
             ),
           ),
-        ],
-        const SizedBox(height: ZSpace.xs),
-        OutlinedButton.icon(
-          key: const Key('svc-addon-add'),
-          onPressed: widget.addons.length >= maxServiceAddons ? null : _add,
-          icon: const Icon(Icons.add),
-          label: Text(widget.addons.length >= maxServiceAddons ? s['svcAddonMax'] : s['svcAddonAdd']),
         ),
+        if (_visit)
+          TextField(
+            key: const Key('svc-visit-fee'),
+            controller: widget.visitFee,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: InputDecoration(
+              hintText: s['svcVisitFee'],
+              prefixText: '+ ',
+              suffixText: '₸',
+              errorText: widget.invalid ? s['svcVisitInvalid'] : null,
+              errorMaxLines: 2,
+            ),
+          ),
       ],
     );
   }

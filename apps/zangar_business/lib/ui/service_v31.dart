@@ -290,3 +290,26 @@ Future<bool> confirmServiceSheet(
   );
   return confirmed ?? false;
 }
+
+/// A form field under its caption, as the add and edit frames label inputs.
+class ServiceField extends StatelessWidget {
+  const ServiceField({super.key, required this.label, required this.child});
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(label, style: ZV31Text.captionStrong.copyWith(color: z.inkMuted)),
+          const SizedBox(height: 6),
+          child,
+        ],
+      ),
+    );
+  }
+}

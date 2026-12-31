@@ -300,20 +300,22 @@ void main() {
     await t.enterText(find.byKey(const Key('svc-summary')), 'Замена');
     await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
     await tapKey(t, 'svc-type-office');
-    await tapKey(t, 'wiz-next');
-    await t.enterText(find.byKey(const Key('svc-price')), '3000');
-    await tapKey(t, 'svc-visit-check');
-    await t.enterText(find.byKey(const Key('svc-visit-fee')), '1000');
+    // V3.1 (BZ-V3-093): add-ons are part of the details step.
     await tapKey(t, 'svc-addon-add');
     await t.enterText(find.byKey(const Key('svc-addon-title')), 'Срочный вызов');
     await t.enterText(find.byKey(const Key('svc-addon-price')), '2000');
     await t.tap(find.byKey(const Key('svc-addon-confirm')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('svc-addon-0')), findsOneWidget);
+    await tapKey(t, 'wiz-next');
+    await t.enterText(find.byKey(const Key('svc-price')), '3000');
+    await tapKey(t, 'svc-visit-check');
+    await t.enterText(find.byKey(const Key('svc-visit-fee')), '1000');
     await tapKey(t, 'wiz-next'); // photos
     await tapKey(t, 'wiz-next'); // review
     expect(find.byKey(const Key('wiz-review-type')), findsOneWidget);
-    expect(find.textContaining('Срочный вызов +${formatPrice(2000)}'), findsOneWidget);
+    // V3.1 (BZ-V3-096): the review counts the add-ons.
+    expect(find.descendant(of: find.byKey(const Key('wiz-review-extras')), matching: find.text('1')), findsOneWidget);
     await tapKey(t, 'svc-publish');
     expect(api.lastInput!.serviceType, ServiceType.office);
     expect(api.lastInput!.visitFee, 1000);
@@ -329,18 +331,19 @@ void main() {
     await t.enterText(find.byKey(const Key('svc-title')), 'Розетка');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Замена');
     await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
+    await tapKey(t, 'svc-addon-add');
+    await t.enterText(find.byKey(const Key('svc-addon-title')), 'Опция');
+    await t.tap(find.byKey(const Key('svc-addon-confirm')));
+    await t.pumpAndSettle();
+    expect(find.text('Укажите название и цену от 0'), findsOneWidget);
+    await tapKey(t, 'svc-addon-cancel');
     await tapKey(t, 'wiz-next');
     await t.enterText(find.byKey(const Key('svc-price')), '3000');
     await tapKey(t, 'svc-visit-check');
     await t.enterText(find.byKey(const Key('svc-visit-fee')), '999999999999');
     await tapKey(t, 'wiz-next');
     expect(find.text('Укажите сумму от 0 до 100 000 000'), findsOneWidget);
-    expect(find.byKey(const Key('svc-addon-add')), findsOneWidget); // still on the price step
-    await tapKey(t, 'svc-addon-add');
-    await t.enterText(find.byKey(const Key('svc-addon-title')), 'Опция');
-    await t.tap(find.byKey(const Key('svc-addon-confirm')));
-    await t.pumpAndSettle();
-    expect(find.text('Укажите название и цену от 0'), findsOneWidget);
+    expect(find.byKey(const Key('svc-visit-fee')), findsOneWidget); // still on the price step
   });
 
   testWidgets('edit: type, visit fee and add-ons prefill from the server row and save together', (t) async {

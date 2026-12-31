@@ -1,127 +1,59 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import 'biz_colors.dart';
-
 Widget wizardHeading(BuildContext context, String text) => Padding(
-  padding: const EdgeInsets.only(bottom: ZSpace.sm),
-  child: Text(text, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 20)),
+  padding: const EdgeInsets.only(bottom: 12),
+  child: Text(text, style: ZV31Text.title.copyWith(color: ZV31.of(context).ink)),
 );
 
-Widget wizardCard(BuildContext context, Widget child) {
-  final z = ZangarColors.of(context);
-  return DecoratedBox(
-    decoration: BoxDecoration(
-      color: z.card,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: z.outline.withValues(alpha: .6)),
-      boxShadow: const [BoxShadow(color: BizColors.shadow, blurRadius: 12, offset: Offset(0, 3))],
-    ),
-    child: Padding(padding: const EdgeInsets.all(ZSpace.md), child: child),
-  );
-}
+/// The explanation line under a field or a list.
+Widget wizardInfo(BuildContext context, String text) => Padding(
+  padding: const EdgeInsets.only(bottom: 12),
+  child: Text(text, style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
+);
 
-Widget wizardInfo(BuildContext context, String text) {
-  final z = ZangarColors.of(context);
-  return DecoratedBox(
-    decoration: BoxDecoration(color: z.primaryContainer, borderRadius: BorderRadius.circular(14)),
-    child: Padding(
-      padding: const EdgeInsets.all(ZSpace.sm + 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.info_outline, size: 20, color: z.primary),
-          const SizedBox(width: ZSpace.sm),
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.bodySmall)),
-        ],
-      ),
-    ),
-  );
-}
-
+/// The five-segment progress bar with «Шаг n из 5».
 class ServiceStepper extends StatelessWidget {
-  const ServiceStepper({super.key, required this.step, required this.labels});
+  const ServiceStepper({super.key, required this.step, required this.labels, required this.caption});
   final int step;
+
+  /// Step names, read out by assistive technology.
   final List<String> labels;
+  final String caption;
 
   @override
   Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return DecoratedBox(
+    final z = ZV31.of(context);
+    return Semantics(
       key: const Key('wiz-stepper'),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [BoxShadow(color: BizColors.shadowStrong, blurRadius: 12, offset: Offset(0, 4))],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.3,
-          child: Row(
-            children: [
-              for (var i = 0; i < labels.length; i++)
-                Expanded(
-                  child: Semantics(
-                    label: labels[i],
-                    selected: i == step,
-                    child: Column(
+      container: true,
+      label: '$caption, ${labels[step]}',
+      child: ExcludeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                for (var i = 0; i < labels.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 4),
+                  Expanded(
+                    child: Container(
                       key: Key('wiz-step-$i'),
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                height: 2,
-                                color: i == 0 ? Colors.transparent : (i <= step ? z.primary : const Color(0xFFD9D4EA)),
-                              ),
-                            ),
-                            _dot(i, z),
-                            Expanded(
-                              child: Container(
-                                height: 2,
-                                color: i == labels.length - 1
-                                    ? Colors.transparent
-                                    : (i < step ? z.primary : const Color(0xFFD9D4EA)),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          labels[i],
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: i == step ? FontWeight.w700 : FontWeight.w500,
-                            color: i == step ? z.primary : const Color(0xFF3A3A5C),
-                          ),
-                        ),
-                      ],
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: i <= step ? z.primary : z.surfaceAlt,
+                        borderRadius: BorderRadius.circular(z.radiusFull),
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(caption, style: ZV31Text.captionStrong.copyWith(color: z.inkMuted)),
+          ],
         ),
       ),
-    );
-  }
-
-  Widget _dot(int i, ZangarColors z) {
-    final done = i < step;
-    final active = i == step;
-    return Container(
-      width: 16,
-      height: 16,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: done ? z.primary : Colors.white,
-        border: Border.all(color: (done || active) ? z.primary : const Color(0xFFC9C3E0), width: active ? 4.5 : 2),
-      ),
-      child: done ? const Icon(Icons.check, size: 11, color: Colors.white) : null,
     );
   }
 }
