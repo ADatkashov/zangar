@@ -1,0 +1,44 @@
+name: Beauty DEV Demo
+# Manual, main only, DEV only. Leaves ONE synthetic salon with two services and two specialists on the DEV Beauty service and walks
+# one booking through it (create, repeat the same key, confirm, cancel). Through the public and Control APIs, no SQL.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: beauty-dev-smoke
+  cancel-in-progress: false
+jobs:
+  demo:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: dev
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: '3.12'}
+      - run: python -m pip install "PyJWT[crypto]==2.10.1"
+      - name: Resolve origins and credentials (masked)
+        run: |
+          set -euo pipefail
+          idsvc=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-identity-dev&limit=5")
+          sid=$(echo "$idsvc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.id // empty')
+          kc=$(echo "$idsvc" | jq -r '[.[]|select(.service.name=="zangar-identity-dev")][0].service.serviceDetails.url // empty'); kc=${kc%/}
+          beauty=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-dev-beauty&limit=5" \
+                   | jq -r '[.[]|select(.service.name=="zangar-dev-beauty")][0].service | select(.serviceDetails.plan=="free") | .serviceDetails.url // empty'); beauty=${beauty%/}
+          [ -n "$sid" ] && [ -n "$kc" ] && [ -n "$beauty" ] || { echo "::error::Identity or Beauty (free) service not found"; exit 1; }
+          export SID=$sid
+          edge=$(python3 platform/identity/scripts/render_env.py get ZANGAR_ADMIN_EDGE_SECRET); echo "::add-mask::$edge"
+          { echo "SID=$sid"; echo "KC_URL=$kc"; echo "KC_REALM=zangar-dev"; echo "KC_HTTP_TIMEOUT=240"; echo "BEAUTY_URL=$beauty"; echo "DEV_EDGE_SECRET=$edge"
+            echo "KC_ADMIN_USER=$(python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_USERNAME)"
+            python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
+      - name: Wake Identity (Render Free may be asleep)
+        run: for i in $(seq 1 120); do curl -fsS -m 30 "$KC_URL/health/ready" >/dev/null 2>&1 && break; sleep 5; done
+      - name: Seed the demo salon and check one booking
+        run: |
+          set -o pipefail
+          python -u services/beauty/ops/dev_demo.py 2>&1 | tee /tmp/beauty-demo.log
+          { echo "### Beauty DEV demo"; grep -E 'DEMO_' /tmp/beauty-demo.log | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
