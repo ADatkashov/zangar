@@ -85,6 +85,16 @@ class _BeautyLoadState<T> extends State<BeautyLoad<T>> {
         _loading = false;
       });
       if (_data != null) showBeautyError(context, e);
+    } on Object catch (error, stack) {
+      // An answer the app cannot read must end in an error state, not an endless skeleton.
+      FlutterError.reportError(FlutterErrorDetails(exception: error, stack: stack, library: 'zangar_business'));
+      if (!mounted || generation != _generation) return;
+      const e = BeautyException('unexpected');
+      setState(() {
+        _error = e;
+        _loading = false;
+      });
+      if (_data != null) showBeautyError(context, e);
     }
   }
 
