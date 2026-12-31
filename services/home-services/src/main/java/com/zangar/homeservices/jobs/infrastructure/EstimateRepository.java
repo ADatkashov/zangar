@@ -27,6 +27,14 @@ public class EstimateRepository implements OpenEstimates {
     }
 
     @Override
+    public boolean awaitsEstimate(UUID booking) {
+        return jdbc.sql("""
+                SELECT EXISTS (SELECT 1 FROM booking_request b WHERE b.id = :b AND b.price_type IS DISTINCT FROM 'fixed'
+                  AND NOT EXISTS (SELECT 1 FROM estimate e WHERE e.booking_id = b.id AND e.kind = 'estimate' AND e.status = 'approved'))""")
+                .param("b", booking).query(Boolean.class).single();
+    }
+
+    @Override
     public boolean hasOpenEstimate(UUID booking) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM estimate WHERE booking_id = :b AND status = 'proposed')")
                 .param("b", booking).query(Boolean.class).single();

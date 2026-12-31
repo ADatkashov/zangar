@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,6 +45,22 @@ final class JobFlow {
     }
 
     void finish(Job j) throws Exception {
-        for (String a : List.of("start", "complete")) mvc.perform(post("/api/v1/pro/jobs/" + j.id() + "/" + a).with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/pro/jobs/" + j.id() + "/start").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isOk());
+        agreePrice(mvc, j.pro(), j.client(), j.id());
+        mvc.perform(post("/api/v1/pro/jobs/" + j.id() + "/complete").with(BookingApiTest.as(j.pro(), "pro"))).andExpect(status().isOk());
+    }
+
+    /** What a completion needs on an order without a fixed price: the specialist's final amount, approved by the customer. */
+    static void agreePrice(MockMvc mvc, String pro, String client, UUID id) throws Exception {
+        JsonNode listed = BookingApiTest.JSON.readTree(mvc.perform(get("/api/v1/pro/jobs/" + id + "/estimates").with(BookingApiTest.as(pro, "pro")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        for (JsonNode e : listed) {
+            if ("estimate".equals(e.get("kind").asString()) && "approved".equals(e.get("status").asString())) return;
+        }
+        String eid = BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/pro/jobs/" + id + "/estimates").with(BookingApiTest.as(pro, "pro"))
+                        .contentType("application/json").content("{\"kind\":\"estimate\",\"title\":\"Работа\",\"amountTenge\":8000}"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString();
+        mvc.perform(post("/api/v1/booking-requests/" + id + "/estimates/" + eid + "/approve").with(BookingApiTest.as(client, "consumer")))
+                .andExpect(status().isOk());
     }
 }

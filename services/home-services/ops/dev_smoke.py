@@ -229,8 +229,6 @@ def main():
         for action, then in (("accept", None), ("depart", crew.on_the_way), ("arrive", crew.arrived)):
             s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/{action}", pt); expect(s == 200, f"pro {action} {s} {jb}")
             if then: then(jid)
-        s, est = call("POST", f"/api/v1/pro/jobs/{jid}/estimates", pt, {"kind": "extra", "title": "Smoke extra work", "amountTenge": 5000}); expect(s in (200, 201), f"estimate {s} {est}")
-        s, ap = call("POST", f"/api/v1/booking-requests/{jid}/estimates/{est['id']}/approve", a); expect(s == 200 and ap["status"] == "approved", f"approve {s} {ap}")
         jpeg = synthetic_jpeg()
         s, ph = call("POST", f"/api/v1/pro/jobs/{jid}/photos", pt, {"kind": "before", "contentType": "image/jpeg", "sizeBytes": len(jpeg)})
         photo_status = s
@@ -240,6 +238,10 @@ def main():
         if s == 201:
             photo_round_trip(jid, pt, a, p, ph, jpeg)
         s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/start", pt); expect(s == 200, f"start {s} {jb}")
+        # An order without a fixed price is not completed until the customer approved the final amount.
+        s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/complete", pt); expect(s == 409 and jb["code"] == "estimate_required", f"complete without an estimate {s} {jb}")
+        s, est = call("POST", f"/api/v1/pro/jobs/{jid}/estimates", pt, {"kind": "estimate", "title": "Smoke final amount", "amountTenge": 15000}); expect(s in (200, 201), f"estimate {s} {est}")
+        s, ap = call("POST", f"/api/v1/booking-requests/{jid}/estimates/{est['id']}/approve", a); expect(s == 200 and ap["status"] == "approved", f"approve {s} {ap}")
         s, jb = call("POST", f"/api/v1/pro/jobs/{jid}/complete", pt); expect(s == 200, f"complete {s} {jb}")
         step("realtime", signals=crew.finished(jid), location="shared_en_route_only", stranger="nothing")
         step("pro_lifecycle", job=jid, estimate="approved", photo_request=photo_status)

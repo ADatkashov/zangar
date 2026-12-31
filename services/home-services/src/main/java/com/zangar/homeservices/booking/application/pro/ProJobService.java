@@ -57,8 +57,13 @@ public class ProJobService {
             case "start" -> transitions.move(scope, id, "pro", subject, action, Set.of("arrived"), "in_progress", BookingLifecycle.KEEP, "Arrive first");
             case "complete" -> {
                 repo.lockBooking(id);
-                if (repo.proJob(sp, id).isPresent() && estimates.hasOpenEstimate(id)) {
+                // only for a job of this specialist in progress: anything else keeps its own answer below
+                var job = repo.proJob(sp, id);
+                if (job.isPresent() && estimates.hasOpenEstimate(id)) {
                     throw new ApiException(HttpStatus.CONFLICT, "estimate_pending", "The customer has not decided on the proposed price yet");
+                }
+                if (job.isPresent() && "in_progress".equals(job.get().status()) && estimates.awaitsEstimate(id)) {
+                    throw new ApiException(HttpStatus.CONFLICT, "estimate_required", "The customer has to approve an estimate before the job is completed");
                 }
                 transitions.move(scope, id, "pro", subject, action, Set.of("in_progress"), "completed", BookingLifecycle.KEEP, "The work has not started");
             }

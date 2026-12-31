@@ -60,6 +60,7 @@ class ProWorkspaceApiTest extends IntegrationBase {
     }
 
     private void proAct(Team t, String action, UUID id) throws Exception {
+        if (action.equals("complete")) JobFlow.agreePrice(mvc, t.pro(), t.client(), id);
         mvc.perform(post("/api/v1/pro/jobs/" + id + "/" + action).with(BookingApiTest.as(t.pro(), "pro"))).andExpect(status().isOk());
     }
 
