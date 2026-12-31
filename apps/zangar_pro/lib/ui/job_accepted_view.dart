@@ -36,7 +36,7 @@ class JobAcceptedView extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
-    final note = job.note;
+    final note = job.note?.trim();
     final soft = FilledButton.styleFrom(
       minimumSize: const Size.fromHeight(48),
       backgroundColor: z.primaryContainer,
@@ -79,25 +79,14 @@ class JobAcceptedView extends StatelessWidget {
         ),
         ClientPhotosCard(key: ValueKey('client-photos-${job.id}'), api: api, jobId: job.id),
         JobChatEntry(key: const ValueKey('job-chat-entry'), api: api, job: job),
+        if (job.materialsNeeded) ...[
+          const SizedBox(height: 12),
+          // The contract carries only a flag, not a list.
+          _Line(key: const Key('job-materials'), icon: Icons.layers_outlined, text: '${s['materialsTitle']}. ${s['materialsClarify']}'),
+        ],
         if (note != null && note.isNotEmpty) ...[
           const SizedBox(height: 12),
-          Container(
-            key: const Key('job-note'),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(color: z.neutral.bg, borderRadius: BorderRadius.circular(12)),
-            child: Row(
-              children: [
-                Icon(Icons.chat_bubble_outline, size: 20, color: z.primary),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    '«$note»',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: z.ink),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _Line(key: const Key('job-note'), icon: Icons.chat_bubble_outline, text: '«$note»'),
         ],
         const SizedBox(height: 12),
         TextButton.icon(
@@ -131,6 +120,31 @@ class _QuickActions extends StatelessWidget {
       children: [
         for (final (i, child) in children.indexed) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: child)],
       ],
+    );
+  }
+}
+
+/// One quiet line: an icon and a sentence.
+class _Line extends StatelessWidget {
+  const _Line({super.key, required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(color: z.neutral.bg, borderRadius: BorderRadius.circular(12)),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: z.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: z.ink)),
+          ),
+        ],
+      ),
     );
   }
 }

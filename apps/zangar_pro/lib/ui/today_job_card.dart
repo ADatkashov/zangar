@@ -84,6 +84,13 @@ class TodayJobCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
+              // A job of another day must say so: the time alone would read as today.
+              if (details && !_isToday(job.slot))
+                Text(
+                  formatDayLong(s.lang, job.slot),
+                  key: const Key('job-date'),
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: z.ink),
+                ),
               if (!working)
                 // One line at any text size: the time shrinks to the card instead of breaking apart.
                 FittedBox(
@@ -118,7 +125,10 @@ class TodayJobCard extends StatelessWidget {
                 InkWell(
                   key: onMap == null ? null : const Key('map-show'),
                   onTap: onMap,
-                  child: Row(
+                  child: ConstrainedBox(
+                    // A full touch target, so a near miss does not open the client instead.
+                    constraints: BoxConstraints(minHeight: onMap == null ? 0 : 48),
+                    child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(Icons.location_on_outlined, size: 20, color: z.primary),
@@ -127,6 +137,7 @@ class TodayJobCard extends StatelessWidget {
                       child: Text(job.address, key: const Key('job-address'), style: TextStyle(fontSize: 15, color: z.ink)),
                     ),
                   ],
+                ),
                 ),
                 ),
                 const SizedBox(height: 8),
@@ -221,6 +232,11 @@ class TodayTag extends StatelessWidget {
       ),
     );
   }
+}
+
+bool _isToday(DateTime t) {
+  final now = CityTime.now();
+  return t.year == now.year && t.month == now.month && t.day == now.day;
 }
 
 String clockOf(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';

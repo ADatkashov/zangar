@@ -54,6 +54,15 @@ void main() {
       expect(f.fresh, isNull);
       expect(f.later.first.id, 'week');
     });
+
+    test('a leftover of an earlier day does not push a new assignment aside', () {
+      final f = focus([
+        job(JobStatus.accepted, id: 'old', slot: _today(10).subtract(const Duration(days: 1))),
+        job(JobStatus.assigned, id: 'next', slot: _today(10).add(const Duration(days: 1))),
+      ]);
+      expect(f.fresh?.id, 'next');
+      expect(f.current, isNull);
+    });
   });
 
   testWidgets('off the line a waiting assignment stays listed', (t) async {

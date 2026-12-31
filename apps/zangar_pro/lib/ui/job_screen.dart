@@ -196,7 +196,9 @@ class _JobScreenState extends State<JobScreen> {
         final fresh = (await widget.api.list()).where((j) => j.id == _job.id);
         if (!mounted) return;
         if (fresh.isEmpty) {
-          Navigator.of(context).pop();
+          // Not a bare pop: the specialist may have opened another screen while the request was on its way.
+          setState(() => _busy = false);
+          _leave();
           return;
         }
         setState(() {

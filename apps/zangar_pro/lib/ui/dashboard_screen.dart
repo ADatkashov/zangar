@@ -146,7 +146,8 @@ class _DashboardScreenState extends State<DashboardScreen>
       final jobs = await widget.api.list();
       final income = await _readIncomeToday(jobs);
       final photos = await _readPhotos(jobs);
-      if (!mounted || generation != _generation) return;
+      if (!mounted) return;
+      if (generation != _generation) return _superseded(silent);
       _incomeToday = income;
       _photos = photos;
       _reportRestricted(false);
@@ -159,13 +160,19 @@ class _DashboardScreenState extends State<DashboardScreen>
         if (wasWaiting) _justLinked = true;
       });
     } catch (e) {
-      if (!mounted || silent || generation != _generation) return;
+      if (!mounted || silent) return;
+      if (generation != _generation) return _superseded(silent);
       showRefreshFailed(context, e, _me);
       _reportRestricted(e is JobsApiException && e.restricted);
       _reportFullScreen(e is JobsApiException && (e.deactivated || e.notLinked));
       _error = e;
       setState(() => _loading = false);
     }
+  }
+
+  /// A newer reload replaced this one: its answer is dropped, but a visible load must not stay «loading» for ever.
+  void _superseded(bool silent) {
+    if (!silent) setState(() => _loading = false);
   }
 
   void _continueFromLinked() {
