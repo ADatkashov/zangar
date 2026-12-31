@@ -23,9 +23,12 @@ public_of_key=$(base64 -d <<<"$key" | openssl pkey -pubout 2>/dev/null)
 [[ -n $public_of_cert && $public_of_cert == "$public_of_key" ]] || die "certificate and key do not match; nothing changed"
 
 mkdir -p "$dir"
+# Written beside the target and renamed: `install /dev/stdin <existing file>` fails with uutils coreutils (Ubuntu 26.04).
 for pair in "cert.pem:$cert" "key.pem:$key"; do
-  base64 -d <<<"${pair#*:}" | install -m 0400 -o "$uid" -g "${ZANGAR_PROXY_GID:-$uid}" /dev/stdin "$dir/${pair%%:*}" ||
-    die "cannot write ${pair%%:*}"
+  file=$dir/${pair%%:*}
+  rm -f "$file.new"
+  base64 -d <<<"${pair#*:}" | install -m 0400 -o "$uid" -g "${ZANGAR_PROXY_GID:-$uid}" /dev/stdin "$file.new" &&
+    mv -f "$file.new" "$file" || die "cannot write ${pair%%:*}"
 done
 
 servers="" ports=()
