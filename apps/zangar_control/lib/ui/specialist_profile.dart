@@ -1,3 +1,4 @@
+import 'confirm_action.dart';
 import '../admin/access_scope.dart';
 import '../admin/access.dart';
 import 'package:flutter/services.dart';
@@ -93,10 +94,12 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
     () => _g.copyWith(verified: v),
   );
 
-  Future<void> _setRestricted(bool v) => _run(
-    () => widget.api.setSpecialistRestricted(_g.id, v),
-    () => _g.copyWith(restricted: v),
-  );
+  Future<void> _setRestricted(bool v) async {
+    final s = Strings.of(context);
+    if (v && !await confirmAction(context, question: s['spRestrictAsk'], detail: _g.name, action: s['spRestrict'])) return;
+    if (!mounted) return;
+    await _run(() => widget.api.setSpecialistRestricted(_g.id, v), () => _g.copyWith(restricted: v));
+  }
 
   Future<void> _link() {
     final subject = _subject.text.trim();
