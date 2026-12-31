@@ -10,6 +10,16 @@ Revenue now counts direct payments (follow-up PR). Next: estimate revision appro
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
+## Database platform: Home DEV at V131, platform-core pipelines (2026-12-31, ZANGAR-DB)
+
+Home DEV: V121-V124, V130, V131 applied (migrate 53022019296 after rehearsal 53021621879 and Neon snapshot
+`snap-cool-salad-bgrtd243`), deploy 53022546185, DEV smoke 53023600524; redeploy of #1188 53030906073. platform-core has
+image, DB and deploy workflows and a Terraform plan input, all manual; nothing of it runs on DEV.
+Next: rehearse Platform Core DB on a `zangar-platform-dev` Neon branch; Beauty V40/V41 (ZANGAR-BEAUTY, after #1183).
+Owner: Terraform Apply for platform-core (shared free Render hours), switching the channel on, retention periods, readers
+of the central audit. Home migrations V132/V133 are ZANGAR-HOME-SERVICES'; the next free number is V134.
+The section below is the earlier state of the same day.
+
 ## Database platform: stage 5 merged, Home rehearsed (2026-12-31, ZANGAR-DB)
 
 All stage 5 code is in `main` (#1148, `0a0b2f32`), off by default; the entries below that say "not pushed" are history. Home
