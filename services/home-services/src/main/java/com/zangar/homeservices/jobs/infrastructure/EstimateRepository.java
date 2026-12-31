@@ -73,11 +73,11 @@ public class EstimateRepository implements OpenEstimates {
                 .query(Boolean.class).single();
     }
 
-    /** Consumer decision: only the owner of the booking, only while proposed. */
+    /** Consumer decision: only the owner of the booking, only while proposed. Without a revision, only a price never revised. */
     public boolean decideEstimate(String consumer, UUID booking, UUID estimate, String to, Integer expectedRevision) {
         return jdbc.sql("""
                 UPDATE estimate SET status = :to, decided_at = current_timestamp
-                WHERE id = :e AND booking_id = :b AND status = 'proposed' AND (CAST(:rev AS integer) IS NULL OR revision = :rev)
+                WHERE id = :e AND booking_id = :b AND status = 'proposed' AND revision = COALESCE(CAST(:rev AS integer), 1)
                   AND EXISTS (SELECT 1 FROM booking_request r WHERE r.id = :b AND r.consumer_subject = :c)""")
                 .param("to", to).param("e", estimate).param("b", booking).param("c", consumer).param("rev", expectedRevision).update() == 1;
     }

@@ -4,6 +4,10 @@
 - An order whose assigned specialist is restricted or deactivated is not moved (409 `specialist_unavailable`); the
   company assigns another specialist first.
 
+## 2026-12-31, estimate decision
+- A revised estimate is decided only with its `revision` (the Client app sends it); without one the server answers 409
+  `estimate_revised`. An estimate that was never revised still accepts a decision without it.
+
 ## 2026-12-31, favourites
 - Favourites list only services that can be ordered now; a hidden one stays saved and returns when it can.
 

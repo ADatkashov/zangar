@@ -2996,7 +2996,7 @@ paths:
       parameters:
         - {$ref: '#/components/parameters/Id'}
         - {$ref: '#/components/parameters/EstimateId'}
-        - {name: revision, in: query, required: false, schema: {type: integer, minimum: 1}, description: 'The estimate revision the customer saw; 409 estimate_revised when the price changed since'}
+        - {name: revision, in: query, required: false, schema: {type: integer, minimum: 1}, description: 'The estimate revision the customer saw; 409 estimate_revised when the price changed since. Omitted means revision 1, so a revised price cannot be decided without it'}
       responses:
         '200': {description: "approved", content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
         '404': {description: "booking_not_found | estimate_not_found"}
@@ -3007,7 +3007,7 @@ paths:
       parameters:
         - {$ref: '#/components/parameters/Id'}
         - {$ref: '#/components/parameters/EstimateId'}
-        - {name: revision, in: query, required: false, schema: {type: integer, minimum: 1}, description: 'The estimate revision the customer saw; 409 estimate_revised when the price changed since'}
+        - {name: revision, in: query, required: false, schema: {type: integer, minimum: 1}, description: 'The estimate revision the customer saw; 409 estimate_revised when the price changed since. Omitted means revision 1, so a revised price cannot be decided without it'}
       responses:
         '200': {description: "rejected", content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
         '404': {description: "booking_not_found | estimate_not_found"}
