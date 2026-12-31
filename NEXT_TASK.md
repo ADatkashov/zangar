@@ -1,11 +1,14 @@
 # Next task
 
-## ZANGAR-PRO: specialist app audit and first defect fixes (2026-12-30, PR #1106)
+## Cloud platform for Kazakhstan and self-managed GitLab (2026-12-30, ZANGAR-CLOUD)
 
-The specialist job list lost new assignments after 200 jobs (`GET /api/v1/pro/jobs`), a cancelled photo upload was
-still confirmed, and offline, Beauty push, reschedule and localisation defects. Local runs, no failures: Pro 425 passed
-(64 skipped), Home Services 733 (1 skipped). Not DEV or device verified. Open findings and next actions:
-`docs/production/pro/AGENT_STATE.md`.
+Added and locally verified, nothing provisioned: Yandex Cloud KZ Terraform (`infrastructure/terraform/cloud`, roots
+`kz-dev|stage|prod|platform`), release/rollback scripts (`infrastructure/deploy`), GitLab CE server, runner, backup and
+restore (`infrastructure/gitlab`), cost model and docs (`docs/infrastructure`), ADR-026 (proposed). Finding: personal
+data of Kazakhstan users must be stored in Kazakhstan, so Render/Neon (Frankfurt) cannot hold PROD data. Owner
+decisions and next steps: `docs/infrastructure/AGENT_STATE.md`.
+An independent review of PR #1111 found first-deployment defects (database role names, lost hosts, registry access,
+Keycloak clustering, backups); they are fixed and checked locally, not on a cloud.
 
 ## ZANGAR-CONTROL: first audit batch (2026-12-30, branch `claude/beautiful-bell-vb9imu`)
 
@@ -30,14 +33,14 @@ Audit 2026-12-30 (`docs/beauty/CAPABILITY_MATRIX.md`, no P0 found by code readin
 always answered 404, and uploaded Beauty photos are now recorded as a copy without location and device metadata (not on
 DEV yet). Next: specialist-to-service link (migration after #1094), final amount for "from" prices.
 
-## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
+## Quality: Business and Pro screen walkers repaired (2026-12-31, PRs #1088, #1091, #1093)
 
-On main `a17856c` against DEV, `--verify-pro` (run 52809319682) and `--verify-business` (run 52809323244) pass. Passing
-runs still skipped best-effort steps, so they do not cover these screens: Pro reviews and Business call-through (causes
-found in the code: the rating header hides the captions the walker waited for, and a tooltip-only button has no label
-for uiautomator; fixed in #1093, not yet verified on DEV), Business today summary (cause not established; a failed step
-now uploads a screenshot), and the company edit form in the later run only (it was not skipped in run 52794935714).
-Next action: after #1093 merges and new APKs exist, rerun both walkers and read the skipped steps.
+DEV on main with `169f703`: `--verify-pro` (run 52905920856) passes and captured Pro reviews; `--verify-business`
+(run 52905918418) passes and captured the Business call-through (test-mode dialog). Two Business best-effort steps were
+still skipped, both walker faults: Today summary never passed because the home link reads `Details ›` while the walker
+waited for `Details`; the company edit menu tap is sometimes lost and the walker then tapped the header again. Both are
+fixed in the walker with unit tests, not yet verified on DEV (the workflow runs from main).
+Next action: after merge, rerun `--verify-business` and confirm `today-summary` and `company-edit` are captured.
 
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
 
@@ -1098,3 +1101,18 @@ Home Services now copies each confirmed upload (and the company logo) without lo
 object key and removes the uploaded original; no migration or API change. Local tests with synthetic images and an
 in-memory storage only; not deployed, not run against a real bucket. Open: the same for Beauty catalog media (owner of
 `services/beauty`), a separately approved clean-up of already stored photos and of originals that were never confirmed.
+
+## ZANGAR-FLUTTER-DS: shared Flutter foundation for Design V3.1 (2026-12-30)
+
+Added to `zangar_design` (additive, no screen changed): breakpoint tokens 1.1.0, window classes, reduced motion,
+loading / no access / session expired states, `zTenge`, component showcase with a matrix test; readiness registry
+(`docs/design-system/registry/readiness.json`, checked in CI), apps audit and port plan. No block of V3.1 is accepted,
+so nothing was ported. State and next action: `docs/design-system/ZANGAR-FLUTTER-DS.md`. App agents: P1 findings for
+your apps are in `docs/design-system/APPS_AUDIT.md`.
+
+## ZANGAR-PRO: specialist app audit and first defect fixes (2026-12-30, PR #1106)
+
+The specialist job list lost new assignments after 200 jobs (`GET /api/v1/pro/jobs`), a cancelled photo upload was
+still confirmed, and offline, Beauty push, reschedule and localisation defects. Local runs, no failures: Pro 425 passed
+(64 skipped), Home Services 733 (1 skipped). Not DEV or device verified. Open findings and next actions:
+`docs/production/pro/AGENT_STATE.md`.

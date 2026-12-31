@@ -115,7 +115,8 @@ public class NotificationOutboxRepository {
               AND (o.booking_id IS NULL OR d.app='control'
                 OR (d.app='client' AND b.consumer_subject=d.subject)
                 OR (d.app='business' AND EXISTS (SELECT FROM partner_member m
-                      WHERE m.subject=d.subject AND m.partner_id=b.partner_id))
+                      WHERE m.subject=d.subject AND m.partner_id=b.partner_id
+                        AND (m.role<>'STAFF' OR m.specialist_id=b.specialist_id)))
                 OR (d.app='pro' AND EXISTS (SELECT FROM specialist s
                       WHERE s.subject=d.subject AND s.id=b.specialist_id AND s.active AND NOT s.restricted))
                 OR (o.action='unassign' AND d.app='pro' AND EXISTS (SELECT FROM specialist s

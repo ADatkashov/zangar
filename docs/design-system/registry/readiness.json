@@ -1,0 +1,19 @@
+{
+ "version": 1,
+ "note": "Figma V3.1 acceptance per block (app x direction). Only the acceptance team's record and the owner's permission move a block to FIGMA_ACCEPTED. See docs/design-system/V31_MIGRATION.md.",
+ "blocks": [
+  {"app": "client", "direction": "home-services", "agent": "Client", "figma": "FIGMA_QA_IN_PROGRESS", "acceptanceRecord": null, "ownerPermission": null},
+  {"app": "client", "direction": "beauty", "agent": "Client", "figma": "FIGMA_QA_IN_PROGRESS", "acceptanceRecord": null, "ownerPermission": null},
+  {"app": "client", "direction": "platform", "agent": "Client", "figma": "FIGMA_QA_IN_PROGRESS", "acceptanceRecord": null, "ownerPermission": null},
+  {"app": "business", "direction": "home-services", "agent": "Business", "figma": "FIGMA_QA_IN_PROGRESS", "acceptanceRecord": null, "ownerPermission": null},
+  {"app": "business", "direction": "beauty", "agent": "Business", "figma": "FIGMA_QA_IN_PROGRESS", "acceptanceRecord": null, "ownerPermission": null},
+  {"app": "business", "direction": "platform", "agent": "Business", "figma": "FIGMA_QA_IN_PROGRESS", "acceptanceRecord": null, "ownerPermission": null},
+  {"app": "pro", "direction": "home-services", "agent": "Pro", "figma": "FIGMA_QA_IN_PROGRESS", "acceptanceRecord": null, "ownerPermission": null},
+  {"app": "pro", "direction": "beauty", "agent": "Pro", "figma": "FIGMA_QA_IN_PROGRESS", "acceptanceRecord": null, "ownerPermission": null},
+  {"app": "pro", "direction": "platform", "agent": "Pro", "figma": "FIGMA_QA_IN_PROGRESS", "acceptanceRecord": null, "ownerPermission": null},
+  {"app": "control", "direction": "home-services", "agent": "Control", "figma": "FIGMA_QA_IN_PROGRESS", "acceptanceRecord": null, "ownerPermission": null},
+  {"app": "control", "direction": "beauty", "agent": "Control", "figma": "FIGMA_QA_IN_PROGRESS", "acceptanceRecord": null, "ownerPermission": null},
+  {"app": "control", "direction": "platform", "agent": "Control", "figma": "FIGMA_QA_IN_PROGRESS", "acceptanceRecord": null, "ownerPermission": null}
+ ],
+ "screens": {}
+}
