@@ -19,6 +19,13 @@ Owner of global data (ADR-025): schema `core` of `platform_db`. Not deployed; ev
 Database order: role (`infrastructure/scripts/beauty-bootstrap-role.sql` with `app=platform_core_app`), migration job,
 `ops/runtime-grants.sql`, `ops/check-runtime-grants.sql`.
 
+Delivery (DEV, each step manual, main only): **Platform Core Image** (signed, on push to `main`) → Terraform Plan with
+`platform_core_free` and Apply (owner approval; creates `zangar-dev-platform-core`, plan free) → **Platform Core DB**
+`mode=rotate` → **Platform Core Deploy**. Before the service exists, the database steps can be rehearsed on a Neon branch of
+`zangar-platform-dev` (`mode=verify`, `neon_branch_id`). The free instance hours are shared by the whole Render workspace
+(750 a month), so one more service can suspend others; check the usage before the Apply. Every module stays off after the
+deploy until its setting above is set.
+
 Build and test: `./gradlew test` (Docker); image from the repository root: `docker build -f services/platform-core/Dockerfile .`
 
 ## Cities and companies

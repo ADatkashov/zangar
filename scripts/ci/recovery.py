@@ -23,13 +23,14 @@ ALLOWED = (
     "app-lock-package.yml", "architecture.yml", "beauty-api-package.yml", "beauty-image.yml", "beauty-ops.yml",
     "beauty.yml", "business-app.yml", "chat-package.yml", "client-app.yml", "control-app.yml",
     "ai-tower.yml", "database-isolation.yml", "db-routing.yml", "design-package.yml", "feature-flags-image.yml",
-    "feature-flags.yml", "home-services-image.yml", "home-services.yml", "identity-extended.yml",
+    "feature-flags.yml", "home-services-image.yml", "platform-core-image.yml", "home-services.yml", "identity-extended.yml",
     "identity-image.yml", "identity.yml", "maps-launcher-package.yml", "phone-signin-package.yml",
     "pro-app.yml", "push-package.yml", "realtime-package.yml", "secret-scan.yml", "template.yml",
     "terraform.yml", "workspaces-package.yml",
 )
 # Their publish job runs after a re-run build succeeds, so only pull_request runs may be re-run.
-PUBLISHING = ("beauty-image.yml", "feature-flags-image.yml", "home-services-image.yml", "identity-image.yml")
+PUBLISHING = ("beauty-image.yml", "feature-flags-image.yml", "home-services-image.yml", "identity-image.yml",
+              "platform-core-image.yml")
 FORBIDDEN_JOBS = re.compile(r"deploy|terraform apply|release|provision|migrate", re.I)
 EVENTS = ("push", "pull_request")
 # class -> (highest run attempt that may be created, first backoff in seconds; doubles per attempt)

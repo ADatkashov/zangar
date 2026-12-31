@@ -128,9 +128,9 @@ def main():
             if photo_count(job, "before") == 0:
                 work_photo(job, "before", "svc-faucet-repair.jpg")
             estimates = call("GET", f"/booking-requests/{job}/estimates", client)
-            if not any(e.get("status") == "approved" for e in estimates):
+            if not any(e.get("kind") == "estimate" and e.get("status") == "approved" for e in estimates):
                 proposed = next((e for e in estimates if e.get("status") == "proposed"), None)
-                est = proposed or call("POST", f"/pro/jobs/{job}/estimates", pro, {"kind": "extra", "title": "Замена прокладок", "amountTenge": 2500}, statuses=(200, 201))
+                est = proposed or call("POST", f"/pro/jobs/{job}/estimates", pro, {"kind": "estimate", "title": title, "amountTenge": df.OFFERS[index][2]}, statuses=(200, 201))
                 call("POST", f"/booking-requests/{job}/estimates/{est['id']}/approve", client)
             if done and photo_count(job, "after") == 0 and status == "in_progress":
                 work_photo(job, "after", "faucet.jpg")

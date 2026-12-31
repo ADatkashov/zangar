@@ -1,5 +1,10 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2026-12-31, final amount before completion (owner decision, variant A)
+- An order without a fixed price is completed only after the customer approved an estimate: otherwise 409
+  `estimate_required`, for the specialist and for the company. Extra work alone does not count. Fixed-price orders
+  are not affected.
+
 ## 2026-12-31, moving an order
 - An order whose assigned specialist is restricted or deactivated is not moved (409 `specialist_unavailable`); the
   company assigns another specialist first.

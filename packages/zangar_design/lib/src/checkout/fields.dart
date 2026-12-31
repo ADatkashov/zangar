@@ -200,6 +200,7 @@ class ZCheckoutTextArea extends StatelessWidget {
                 cursorColor: c.accent,
                 decoration: InputDecoration(
                   isCollapsed: true,
+                  filled: false,
                   // All states borderless: the card around the field is the border (reference). The theme's
                   // outline otherwise shows through as an inner box.
                   border: InputBorder.none,

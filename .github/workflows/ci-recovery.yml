@@ -20,6 +20,7 @@ on:
       - 'DB Routing'
       - 'Design package'
       - 'Feature Flags Image'
+      - 'Platform Core Image'
       - 'Feature Flags'
       - 'Home Services Image'
       - 'Home Services'

@@ -18,10 +18,15 @@ class ZV31NavItem {
   final String label;
 }
 
-/// `V3/NavBar/Client`: the Client bottom tabs, with a pill behind the active icon. Docked (e.g. as
+/// The bottom tabs. The default is `V3/NavBar/Client`, with a pill behind the active icon; [ZV31NavBar.work] is
+/// `V3/NavBar/Business` (also Pro and Control), with a line over the active tab. Docked (e.g. as
 /// `Scaffold.bottomNavigationBar`): it takes its own space and never covers content.
 class ZV31NavBar extends StatelessWidget {
-  const ZV31NavBar({super.key, required this.items, required this.index, required this.onSelected});
+  const ZV31NavBar({super.key, required this.items, required this.index, required this.onSelected}) : _work = false;
+
+  const ZV31NavBar.work({super.key, required this.items, required this.index, required this.onSelected}) : _work = true;
+
+  final bool _work;
 
   final List<ZV31NavItem> items;
   final int index;
@@ -31,13 +36,18 @@ class ZV31NavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final z = ZV31.of(context);
     return DecoratedBox(
-      decoration: BoxDecoration(
-        color: z.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(z.radiusMedia)),
-        boxShadow: ZV31.dockShadow,
-      ),
+      decoration: _work
+          ? BoxDecoration(
+              color: z.surface,
+              border: Border(top: BorderSide(color: z.divider)),
+            )
+          : BoxDecoration(
+              color: z.surface,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(z.radiusMedia)),
+              boxShadow: ZV31.dockShadow,
+            ),
       child: Padding(
-        padding: EdgeInsets.fromLTRB(8, 10, 8, math.max(20, MediaQuery.viewPaddingOf(context).bottom)),
+        padding: EdgeInsets.fromLTRB(8, _work ? 0 : 10, 8, math.max(20, MediaQuery.viewPaddingOf(context).bottom)),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -54,17 +64,27 @@ class ZV31NavBar extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 56,
-                          height: 32,
-                          alignment: Alignment.center,
-                          decoration: ShapeDecoration(
-                            color: i == index ? z.primarySoft : null,
-                            shape: const StadiumBorder(),
+                        if (_work) ...[
+                          Container(width: 32, height: 3, color: i == index ? z.primary : null),
+                          const SizedBox(height: 6),
+                          SizedBox(
+                            height: 28,
+                            child: ZV31Icon(item.glyph, size: 24, color: i == index ? z.primary : z.inkMuted),
                           ),
-                          child: ZV31Icon(item.glyph, size: 24, color: i == index ? z.onPrimarySoft : z.inkMuted),
-                        ),
-                        const SizedBox(height: 4),
+                          const SizedBox(height: 6),
+                        ] else ...[
+                          Container(
+                            width: 56,
+                            height: 32,
+                            alignment: Alignment.center,
+                            decoration: ShapeDecoration(
+                              color: i == index ? z.primarySoft : null,
+                              shape: const StadiumBorder(),
+                            ),
+                            child: ZV31Icon(item.glyph, size: 24, color: i == index ? z.onPrimarySoft : z.inkMuted),
+                          ),
+                          const SizedBox(height: 4),
+                        ],
                         Text(
                           item.label,
                           textAlign: TextAlign.center,
