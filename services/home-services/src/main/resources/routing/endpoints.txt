@@ -605,6 +605,9 @@ POST /api/v1/control/marketing/deep-links primary
 POST /api/v1/control/marketing/deep-links/{code}/deactivate primary
 GET /api/v1/links/{code} primary
 POST /api/v1/links/{code}/events primary
+GET /l/{code} primary
+GET /.well-known/assetlinks.json primary
+GET /.well-known/apple-app-site-association primary
 POST /api/v1/control/marketing/providers/{key}/campaigns primary
 GET /api/v1/control/marketing/providers/{key}/cost primary
 POST /api/v1/control/marketing/providers/{key}/dry-run primary

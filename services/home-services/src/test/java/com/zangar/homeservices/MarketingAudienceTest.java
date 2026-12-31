@@ -14,12 +14,14 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -231,5 +233,61 @@ class MarketingAudienceTest extends IntegrationBase {
                             + "\"action\":{\"type\":\"push\",\"campaignId\":\"" + UUID.randomUUID() + "\"}}}"))
                     .andExpect(status().isOk());
         }
+    }
+
+    private String beautyDevice(String subject, String app, int expected) throws Exception {
+        String installation = UUID.randomUUID().toString();
+        mvc.perform(put("/api/v1/notifications/devices")
+                        .with(jwt().jwt(j -> j.subject(subject).claim("azp", "zangar-" + app)).authorities(new SimpleGrantedAuthority("ROLE_" + app)))
+                        .contentType("application/json")
+                        .content("{\"app\":\"" + app + "\",\"installationId\":\"" + installation
+                                + "\",\"platform\":\"android\",\"token\":\"" + token(app, subject) + "\",\"locale\":\"kk\"}"))
+                .andExpect(status().is(expected));
+        return installation;
+    }
+
+    private long memberships(String subject) {
+        return jdbc.sql("SELECT count(*) FROM mkt_audience_member WHERE subject = :s").param("s", subject).query(Long.class).single();
+    }
+
+    @Test void aBeautyMemberIsKeptOnlyWithConsentAndThenReceivesTheCampaign() throws Exception {
+        String member = "beauty-only-" + UUID.randomUUID();
+        String beauty = "{\"membership\":{\"direction\":\"beauty\",\"city\":\"almaty\"}}";
+
+        grant(PRO, member, "pro", beauty);
+        assertThat(memberships(member)).as("no consent, nothing stored").isZero();
+        beautyDevice(member, "pro", 403);
+
+        grant(PRO, member, "pro", "{\"push\":true,\"membership\":{\"direction\":\"beauty\",\"city\":\"almaty\"},\"maxPerWeek\":7,"
+                + "\"quietStartMinute\":0,\"quietEndMinute\":0}");
+        assertThat(memberships(member)).isEqualTo(1);
+        assertThat(jdbc.sql("SELECT count(*) FROM mkt_audience_consent WHERE subject = :s AND audience <> 'PRO'")
+                .param("s", member).query(Long.class).single()).isZero();
+        beautyDevice(member, "pro", 204);
+        beautyDevice(member, "business", 403);
+
+        flag(true);
+        UUID unknownHistory = campaign("PRO", segment("PRO", "{\"all\":[{\"field\":\"orders_completed\",\"op\":\"eq\",\"value\":0},"
+                + "{\"field\":\"direction\",\"op\":\"in\",\"value\":[\"beauty\"]}]}"));
+        dispatch(unknownHistory, 200);
+        assertThat(tokensOf(member)).as("jobs of another service are unknown, not zero").isEmpty();
+        UUID beautyOnly = campaign("PRO", segment("PRO", "{\"all\":[{\"field\":\"direction\",\"op\":\"in\",\"value\":[\"beauty\"]},"
+                + "{\"field\":\"city\",\"op\":\"in\",\"value\":[\"almaty\"]}]}"));
+        dispatch(beautyOnly, 200);
+        assertThat(tokensOf(member)).containsExactly(token("pro", member));
+
+        grant(PRO, member, "pro", "{\"push\":false}");
+        assertThat(memberships(member)).isZero();
+        flag(false);
+    }
+
+    @Test void onlyKnownDirectionsAndCityCodesAreAccepted() throws Exception {
+        String s = "beauty-bad-" + UUID.randomUUID();
+        for (String membership : List.of("{\"direction\":\"home_services\"}", "{\"direction\":\"beauty\",\"city\":\"Алматы, Абая 1\"}",
+                "{\"city\":\"almaty\"}")) {
+            mvc.perform(put(BUSINESS).with(BookingApiTest.as(s, "business")).contentType("application/json")
+                    .content("{\"push\":true,\"membership\":" + membership + "}")).andExpect(status().isBadRequest());
+        }
+        assertThat(memberships(s)).isZero();
     }
 }

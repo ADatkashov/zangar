@@ -119,6 +119,11 @@ def marketing(controller, name):
     return F(f"{MARKETING}{controller}.java", name)
 
 
+def deep_link(pattern, plus=0):
+    """A length from a regexp of the deep link body; `plus` counts the characters before the bounded group."""
+    return lambda: java(f"{MARKETING}DeepLinkControlController.java", pattern) + plus
+
+
 def slug():
     """`^[a-z][a-z-]{1,N}$`: one leading letter plus N."""
     return java(f"{MARKETING}BudgetControlController.java", r'SLUG = "[^"]*\{1,(\d+)\}') + 1
@@ -258,8 +263,21 @@ APPS = {
         F(BANNER, "BannerInput.ctaRu"), F(BANNER, "BannerInput.titleRu"), F(BANNER, "BannerInput.subtitleRu")],
     "apps/zangar_control/lib/ui/marketing/ops/budget_forms.dart": [
         J("marketing/application/control/MarketingListingService.java", r"Math\.min\(Math\.max\(limit, 1\), (\d+)\)"),
-        marketing("BudgetControlController", "BudgetBody.key"), marketing("BudgetControlController", "BudgetBody.note"),
-        slug, slug, marketing("BudgetControlController", "SpendBody.sourceNote")],
+        marketing("BudgetControlController", "BudgetBody.note"),
+        marketing("BudgetControlController", "SpendBody.sourceNote")],
+    "apps/zangar_control/lib/marketing/ops/campaigns_api.dart": [marketing("CampaignControlController", "CampaignBody.name")],
+    "apps/zangar_control/lib/marketing/ops/rule_fields.dart": [
+        lambda: java("marketing/domain/SegmentRule.java", r"MAX_CONDITIONS = (\d+)")],
+    "apps/zangar_control/lib/ui/marketing/ops/automation_form.dart": [
+        marketing("AutomationControlController", "CreateBody.name"),
+        J("marketing/application/AutomationDefinitions.java", r"taskTitle\(\)\.length\(\) > (\d+)")],
+    "apps/zangar_control/lib/ui/marketing/ops/campaign_form.dart": [
+        marketing("CampaignControlController", "CampaignBody.landingDeepLink")],
+    "apps/zangar_control/lib/ui/marketing/ops/link_form.dart": [
+        deep_link(r"\^\[a-z0-9\]\[a-z0-9-\]\{2,(\d+)\}", 1), deep_link(r"\^\[A-Za-z0-9_-\]\{1,(\d+)\}"),
+        *[deep_link(r'SLUG = "\^\[a-z0-9\]\[a-z0-9_-\]\{0,(\d+)\}', 1)] * 4],
+    "apps/zangar_control/lib/ui/marketing/ops/segment_form.dart": [
+        marketing("SegmentControlController", "SegmentBody.name")],
     "apps/zangar_control/lib/ui/marketing/ops/content_links_fields.dart": [
         J("marketing/application/control/MarketingListingService.java", r"Math\.min\(Math\.max\(limit, 1\), (\d+)\)")],
     "apps/zangar_control/lib/ui/marketing/ops/market_forms.dart": [
@@ -269,7 +287,7 @@ APPS = {
         observation("title"), observation("body"), observation("sourceUrl")],
     "apps/zangar_control/lib/ui/marketing/ops/ops_dialogs.dart": [marketing("EmergencyStopController", "ReasonBody.reason")],
     "apps/zangar_control/lib/ui/marketing/ops/partner_form.dart": [
-        slug, lead("organisationName"), lead("contactName"),
+        lead("organisationName"), lead("contactName"),
         J(f"{MARKETING}PartnerLeadControlController.java", r"\{7,(\d+)\}"), lead("contactEmail"), lead("consentNote"),
         lead("nextAction")],
     "apps/zangar_control/lib/ui/marketing/promo_form.dart": [F("marketing/api/control/PromoControlController.java", "PromoBody.code")],

@@ -25,6 +25,7 @@ import 'checkout/photo_io.dart';
 import 'checkout/scope.dart';
 import 'disputes/scope.dart';
 import 'disputes/threads_api.dart';
+import 'marketing/deep_links.dart';
 import 'marketing/growth_api.dart';
 import 'orders/order_chat_route.dart';
 import 'orders/orders_api.dart';
@@ -77,6 +78,7 @@ class ZangarApp extends StatefulWidget {
     this.lock,
     this.realtime,
     this.chat,
+    this.links,
   });
 
   final AuthController controller;
@@ -138,6 +140,9 @@ class ZangarApp extends StatefulWidget {
   /// Order chat with the specialist (null in tests that do not use it: the order screen then has no chat entry).
   final ChatServices? chat;
 
+  /// Marketing deep links. Defaults to the calls of [api] when it is the real backend.
+  final DeepLinkApi? links;
+
   @override
   State<ZangarApp> createState() => _ZangarAppState();
 }
@@ -169,6 +174,15 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
   bool _showSignIn = false;
   bool _openReported = false;
 
+  late final _deepLinks = DeepLinkOpener(
+    api: widget.links ?? deepLinkApiFrom(widget.api),
+    navigator: _navigator,
+    verticals: _verticals,
+    signedIn: () => widget.controller.phase == SignInPhase.signedIn,
+    leaveRootScreens: () {
+      if (_showLoggedOut) setState(() => _showLoggedOut = false);
+    },
+  );
   late final Passkeys _passkeys = widget.passkeys ?? SessionPasskeys(widget.controller.session);
 
   @override
@@ -185,6 +199,10 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
         }
       },
       open: (uri) => _openFromPush(PushMessage(eventId: 'link', action: 'open', bookingId: destinationBooking(uri))),
+      linkScheme: _deepLinks.scheme,
+      linkHost: deepLinkHost,
+      linkReady: () => widget.controller.phase != SignInPhase.restoring,
+      openLink: (code) => unawaited(_deepLinks.open(code)),
     );
     _disposeRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore())?.dispose;
     WidgetsBinding.instance.addObserver(this);
@@ -281,6 +299,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
       _reportAppOpen();
       _reportLogin();
       unawaited(widget.push?.signedIn());
+      _deepLinks.signedInNow();
       // One offer at a time: the biometric lock first, then the passkey.
       unawaited(maybeOfferAppLock(widget.lock, _navigator).then((_) => maybeOfferPasskey(_passkeys, _navigator)));
     } else if (phase != SignInPhase.signedIn && _phase == SignInPhase.signedIn) {

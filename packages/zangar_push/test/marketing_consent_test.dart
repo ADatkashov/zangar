@@ -8,6 +8,7 @@ import 'package:zangar_push/zangar_push.dart';
 /// In-memory stand-in for the consent endpoint.
 class _Server {
   final calls = <String>[];
+  final bodies = <Map<String, dynamic>>[];
   final stored = <String, Object>{'push': false, 'sms': false, 'email': false, 'quietStartMinute': 1260, 'quietEndMinute': 540, 'maxPerWeek': 3};
   int status = 200;
 
@@ -16,7 +17,8 @@ class _Server {
         send: (build) async {
           final r = build() as http.Request;
           calls.add('${r.method} ${r.url.path}');
-          if (status == 200 && r.method == 'PUT') stored.addAll((jsonDecode(r.body) as Map<String, dynamic>).cast<String, Object>());
+          if (r.method == 'PUT') bodies.add(jsonDecode(r.body) as Map<String, dynamic>);
+          if (status == 200 && r.method == 'PUT') stored.addAll({...bodies.last}..remove('membership'));
           return http.Response(jsonEncode(stored), status);
         },
       ));
@@ -69,5 +71,42 @@ void main() {
     expect(find.byKey(const Key('marketing-consent-save-failed')), findsOneWidget);
     expect(t.widget<SwitchListTile>(find.byKey(const Key('marketing-push-switch'))).value, isFalse);
     expect(server.calls.first, 'GET /api/v1/partner/marketing/consent');
+  });
+
+  testWidgets('a workspace of another direction sends it only with consent, then asks for this phone to be registered', (t) async {
+    final server = _Server();
+    var registered = 0;
+    var reachable = true;
+    Widget screen() => MaterialApp(
+        home: AccountMarketingScreen(
+            key: UniqueKey(),
+            app: PushApp.pro,
+            api: server.api(),
+            languageCode: 'ru',
+            membership: () async => reachable ? const MarketingMembership('beauty', 'almaty') : throw StateError('offline'),
+            onMember: () async => registered++));
+    await t.pumpWidget(screen());
+    await t.pumpAndSettle();
+    expect(server.bodies, isEmpty, reason: 'no consent, nothing about the work is sent');
+    final toggle = find.byKey(const Key('marketing-push-switch'));
+    await t.tap(toggle);
+    await t.pumpAndSettle();
+    expect(server.bodies.single, {'push': true, 'membership': {'direction': 'beauty', 'city': 'almaty'}});
+    expect(registered, 1);
+
+    await t.pumpWidget(screen());
+    await t.pumpAndSettle();
+    expect(server.bodies.last, {'membership': {'direction': 'beauty', 'city': 'almaty'}}, reason: 'consent already on');
+    expect(registered, 2);
+
+    await t.tap(toggle);
+    await t.pumpAndSettle();
+    expect(server.bodies.last, {'push': false});
+
+    reachable = false;
+    await t.tap(toggle);
+    await t.pumpAndSettle();
+    expect(server.bodies.last, {'push': true}, reason: 'the consent does not wait for the other backend');
+    expect(registered, 2);
   });
 }
