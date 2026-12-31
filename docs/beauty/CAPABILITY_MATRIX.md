@@ -27,6 +27,7 @@ P0: потеря данных, безопасность, двойная запи
 | B12 | P2 | Названия услуг в уведомлениях и отзывах всегда `ru`; кабинеты салона и мастера не принимают `lang` | `NotificationFeedRepository.java:34`, `appointment/infrastructure/ReviewRows.java:15` |
 | B13 | P3 | Presigned PUT остаётся действительным после `confirm` (TTL 5 мин): проверенный файл можно перезаписать | `media/infrastructure/S3PhotoStorage.java` |
 | B14 | P3 | Владелец салона может записаться к себе, завершить визит и оставить отзыв; защита только ручная модерация | `appointment/application/AppointmentReviewService.java:33` |
+| B15 | P2 | **Пока сервис флагов спит, кабинет салона отвечает «Beauty отключён».** Запрос кабинета ждёт флаг 3 с и при молчании получает 403 `feature_disabled` вместо 503 `direction_unavailable`. Наблюдалось на DEV (Beauty DEV Demo, 2026-12-31; флаги в БД включены) | `featureflags/api/PartnerFeatureFlagInterceptor.java`, `featureflags/infrastructure/HttpFeatureFlagProvider.java` |
 
 ## Каталог
 
