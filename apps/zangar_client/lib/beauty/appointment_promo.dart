@@ -28,7 +28,18 @@ class _AppointmentPromoState extends State<AppointmentPromo> {
   @override
   void initState() {
     super.initState();
-    if (_open && _visit.promoCode == null && !_visit.priceFrom) unawaited(_load());
+    _loadIfNeeded();
+  }
+
+  /// A re-read visit keeps this widget, so a code being typed survives it; a removed code asks about the switch again.
+  @override
+  void didUpdateWidget(AppointmentPromo old) {
+    super.didUpdateWidget(old);
+    _loadIfNeeded();
+  }
+
+  void _loadIfNeeded() {
+    if (!_enabled && _open && _visit.promoCode == null && !_visit.priceFrom) unawaited(_load());
   }
 
   Future<void> _load() async {

@@ -51,6 +51,10 @@ scrape_configs:
       credentials_file: /run/credentials/bff
     file_sd_configs:
       - files: [targets/bff-*.json]
+  # Host metrics from node_exporter, private network only (targets are written by the infrastructure code).
+  - job_name: node
+    file_sd_configs:
+      - files: [targets/node-*.json]
   # Outside-in checks of public URLs (blackbox exporter). No target files, no probes: add targets/probe-*.json only for
   # environments you are allowed to call. Probing a free Render instance keeps it awake and uses its free hours.
   - job_name: synthetic

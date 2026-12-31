@@ -85,6 +85,11 @@ public class BookingEventRepository {
                         WireTime.iso(rs.getObject(3, OffsetDateTime.class)))).list();
     }
 
+    public boolean rescheduled(UUID booking) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM booking_event WHERE booking_id = :id AND action = 'reschedule')")
+                .param("id", booking).query(Boolean.class).single();
+    }
+
     /** True when the latest completion of the booking was made by the business (idempotent replay of a business completion). */
     public boolean completedByBusiness(UUID booking) {
         return jdbc.sql("SELECT actor_role FROM booking_event WHERE booking_id = :b AND action = 'complete' AND to_status = 'completed' ORDER BY id DESC LIMIT 1")

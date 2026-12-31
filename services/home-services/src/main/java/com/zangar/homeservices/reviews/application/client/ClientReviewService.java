@@ -125,6 +125,7 @@ public class ClientReviewService {
                 throw new ApiException(HttpStatus.CONFLICT, "not_uploaded", "The file has not reached storage yet");
             }
             photos.markPhotoUploaded(id, key);
+            if (photos.photo(id).isEmpty()) uploads.forget(key); // removed meanwhile
         }
         return ReviewPhotoRepository.view(photos.photo(id).orElseThrow(ClientReviewService::photoNotFound));
     }

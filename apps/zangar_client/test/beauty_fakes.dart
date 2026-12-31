@@ -100,6 +100,9 @@ Map<String, dynamic> appointment({
 
 /// An in-memory Beauty service behind the real client: requests are recorded, answers are the server's shapes.
 class FakeBeauty {
+  Map<String, dynamic>? ownReview;
+  int failVisitReads = 0;
+  List<Map<String, dynamic>> signals = [];
   final List<http.BaseRequest> requests = [];
   final List<Map<String, dynamic>> bodies = [];
   List<Map<String, dynamic>> salons = [salonCard(), salonCard(id: 's2', name: 'Barber Club', rating: null, count: 0)];
@@ -214,6 +217,7 @@ class FakeBeauty {
       favorites = method == 'PUT' ? [salonCard(id: id)] : [for (final f in favorites) if (f['id'] != id) f];
       return http.Response('', 204);
     }
+    if (path == '/consumer/realtime/events') return _json({'events': signals, 'cursor': '1', 'reset': false});
     if (path == '/me/notifications') return _json({'unread': notices.where((n) => n['read'] != true).length, 'items': notices});
     if (path == '/me/notifications/read') {
       notices = [for (final n in notices) {...n, 'read': true}];
@@ -238,6 +242,10 @@ class FakeBeauty {
         appointments[index] = {...visit, 'promoCode': null, 'discountTenge': 0, 'payableTenge': 6000};
         return http.Response('', 204);
       case ('GET', ''):
+        if (failVisitReads > 0) {
+          failVisitReads--;
+          return _json({'code': 'unavailable'}, 503);
+        }
         return _json(visit);
       case ('POST', '/cancel'):
         visit['status'] = 'cancelled';
@@ -247,6 +255,10 @@ class FakeBeauty {
         visit['slotEnd'] = body['slotStart'];
       case ('POST', '/confirm-completion'):
         visit['completionConfirmedAt'] = '2026-12-05T16:00:00+05:00';
+      case ('GET', '/review'):
+        return ownReview == null
+            ? _json({'code': 'review_not_found'}, 404)
+            : _json(ownReview!);
       case ('POST', '/review'):
         visit['reviewed'] = true;
         appointments[index] = visit;

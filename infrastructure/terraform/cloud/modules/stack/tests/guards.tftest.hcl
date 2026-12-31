@@ -63,3 +63,14 @@ run "prod_pins_the_os_image" {
   }
   expect_failures = [terraform_data.spend_guard]
 }
+
+run "monitoring_host_is_optional" {
+  command = plan
+  variables {
+    monitoring = true
+  }
+  assert {
+    condition     = length(module.monitoring) == 1
+    error_message = "the monitoring host is created when asked for"
+  }
+}

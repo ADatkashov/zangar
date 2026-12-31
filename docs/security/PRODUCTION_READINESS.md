@@ -23,6 +23,7 @@ Statuses: NOT_STARTED, IN_PROGRESS, IMPLEMENTED, LOCALLY_VERIFIED, CI_VERIFIED, 
 | SAST, DAST, mobile security testing | NOT_STARTED | |
 | External penetration test | NOT_STARTED | |
 | Shared or edge rate limiting, WAF | NOT_STARTED | |
+| Load balancer verifies backend certificates (Kazakhstan platform) | BLOCKED | owner accepts or rejects the risk: per Yandex documentation the ALB does not, so an impostor inside the VPC stays possible if security groups, routing or the account are compromised. Traffic is encrypted (`docs/infrastructure/DEPLOYMENT.md`, not applied). Change audit of target groups, routes and security groups and least-privilege rights for them: not set up |
 | Monitoring and alerting | IMPLEMENTED | alert files and `infrastructure/observability`; delivery on a deployment unverified |
 | Security alerting (incidents, fraud signals) | NOT_STARTED | |
 | Off-provider backups | BLOCKED | owner decision |

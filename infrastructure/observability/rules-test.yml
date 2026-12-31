@@ -309,3 +309,32 @@ tests:
             exp_annotations:
               summary: SyntheticProbeFailed on https://example.invalid/health
               runbook: docs/engineering/observability/RUNBOOKS.md#syntheticprobefailed
+  - interval: 30s
+    input_series:
+      - series: 'node_filesystem_avail_bytes{job="node",instance="a",fstype="ext4"}'
+        values: '5x70'
+      - series: 'node_filesystem_size_bytes{job="node",instance="a",fstype="ext4"}'
+        values: '100x70'
+      - series: 'node_filesystem_avail_bytes{job="node",instance="a",fstype="tmpfs"}'
+        values: '0x70'
+      - series: 'node_filesystem_size_bytes{job="node",instance="a",fstype="tmpfs"}'
+        values: '100x70'
+      - series: 'node_memory_MemAvailable_bytes{job="node",instance="a"}'
+        values: '5x70'
+      - series: 'node_memory_MemTotal_bytes{job="node",instance="a"}'
+        values: '100x70'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: HostDiskFull
+        exp_alerts:
+          - exp_labels: {job: node, instance: a, severity: critical, fstype: ext4}
+            exp_annotations:
+              summary: HostDiskFull on a
+              runbook: docs/engineering/observability/RUNBOOKS.md#hostdiskfull
+      - eval_time: 30m
+        alertname: HostMemoryLow
+        exp_alerts:
+          - exp_labels: {job: node, instance: a, severity: warning}
+            exp_annotations:
+              summary: HostMemoryLow on a
+              runbook: docs/engineering/observability/RUNBOOKS.md#hostmemorylow

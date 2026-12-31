@@ -125,7 +125,9 @@ public class ClientBookingService {
         }
         // The order belongs to the city of the service; there is no default city.
         routing.ifAvailable(r -> r.requireWritableCity(offer.city()));
-        UUID id = repo.insertBooking(offer, consumer, slot, req, key, clock.instant().plus(policy.decisionWindow()));
+        // A request nobody answered before the visit time is declined at that time at the latest.
+        Instant deadline = clock.instant().plus(policy.decisionWindow());
+        UUID id = repo.insertBooking(offer, consumer, slot, req, key, deadline.isBefore(slot) ? deadline : slot);
         if (!checkout.attachProblemPhotos(consumer, id, photoIds)) {
             // not the customer's, not uploaded, or already used by another order: the whole request is refused and nothing is kept
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is missing, not uploaded or already used");
@@ -157,7 +159,7 @@ public class ClientBookingService {
 
     private Created replayOf(BookingRepository.Row row, CreateBooking req) {
         BookingView v = row.view();
-        BookingReplay.requireMatch(v, req, checkout);
+        BookingReplay.requireMatch(v, req, checkout, events.rescheduled(v.id()));
         return new Created(withImage(v), true);
     }
 

@@ -1,5 +1,12 @@
 # Next task
 
+## ZANGAR-HOME-SERVICES: order integrity (2026-12-31, branch `claude/vigilant-cannon-3b760s`)
+
+Backend audit done; fixed overlapping specialist jobs, unchecked reschedule, partner-typed ratings, unorderable
+services in the catalogue, photo confirmation inside transactions and an
+assignment/deactivation race. PR #1113, no migration. State, open defects and owner decisions:
+`docs/home-services/`. Next: money rules (after #1094), estimate revisions.
+
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
 ## Database platform: stage 5 modules integrated (2026-12-30, #1102, ZANGAR-DB)
@@ -70,6 +77,11 @@ attempt 2 signed in and captured 16 screens including `company-edit`, then the e
 partner columns, so the DEV fixture company most likely has no profile (not checked in the database). The call dialog
 shows the raw provider mode (QA-0027, Business). Next action: check Today summary on a real Android phone.
 
+Independent retest of fixed defects (ZANGAR-QA): 14 moved to VERIFIED. New guards for QA-0018, QA-0019 and QA-0020
+(Java, Pro and Control tests), each shown to fail with its fix reverted. Open: QA-0004..0006, 0012, 0015 (NEW),
+QA-0021..0027 (TRIAGED, owning streams). Merged as `c930f582` (#1144). Final report: `docs/quality/FINAL_REPORT.md`; the task is not fully
+done, its last section lists the rest (Beauty UI E2E first). `main` is not protected on GitHub (owner action).
+
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
 
 Owner accepted the six global database decisions. Added `platform/global-data` (outbox, inbox, state streams,
@@ -88,11 +100,11 @@ PROD. Stage 5 is not finished: decisions needed before a cutover are listed in `
 Local runs, no failures: db-routing 58, Home 718 (1 skipped), Beauty 203, feature-flags 36, python 456 (6 skipped),
 migrations check and architecture, layering, hardcode and complexity scripts. Next action: push, CI, review.
 
-## CI/CD platform (2026-12-30, ZANGAR-CICD)
+## CI/CD platform (2026-12-31, ZANGAR-CICD)
 
-Agent state and open items: `docs/ci-cd/AGENT_STATE.md`. Merged: #1039, #1055, #1071, #1083, #1086, #1087, #1090,
-#1096, #1098, #1099; Dependabot #1041, #1043, #1044, #1045, #1049. #1048 needs its iOS
-builds. `main` is not protected until the owner imports `.github/rulesets/main.json`.
+Agent state and open items: `docs/ci-cd/AGENT_STATE.md`. Dependabot now watches every Java service and library under
+`services/` and `platform/`. #1048 waits for the owner's `@dependabot rebase`. `main` is not protected until the owner
+imports `.github/rulesets/main.json`.
 
 ## Database platform: stage 8 metrics and alerts (2026-12-30, branch `db-metrics`, local, not pushed)
 
@@ -281,6 +293,13 @@ Next action: get CI green on PR #1034 and merge. Then wave 2: AI agent registry 
 providers, content management, deep links and app-side events, Client, Pro and Business screens, Control analytics screens.
 Owner decisions needed: promo discount settlement, partner-lead retention periods, data localisation before PROD
 (see `docs/marketing/launch/LEGAL_REVIEW.md`).
+
+## ZANGAR-CLIENT: audit fixes (2026-12-31, branch `claude/elegant-ptolemy-rzicjw`)
+
+Batch 1 merged (#1108). Batch 2: own Beauty review and live updates of an open Beauty visit (564 passed, 46 skipped;
+not run on a device or DEV). Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`. Account
+deletion still ignores Beauty and must be fixed before execution is switched on. Next action: merge batch 2, then
+review disputes, support, chat, payments and profile.
 
 ## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 
