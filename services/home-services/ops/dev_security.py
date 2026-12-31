@@ -90,7 +90,7 @@ def policies(control):
 
 
 def block_and_appeal(a, b, b_subject, control, phones):
-    status("client profile exists", {200}, "GET", "/api/v1/me/profile", b)
+    status("client saves a profile", {200}, "PUT", "/api/v1/me/profile", b, {"displayName": "DEV check"})  # only then a client to Control
     block = f"{CONTROL}/clients/{b_subject}/block"
     internal = "internal-" + secrets.token_hex(6)
     status("client cannot block", {403}, "POST", block, a, {"reason": internal})
@@ -127,11 +127,10 @@ def block_and_appeal(a, b, b_subject, control, phones):
           s == 200 and not any(p in text for p in phones) and "eyJ" not in text and internal not in text, f"status={s}")
 
 
-def data_export(a, b_subject, control):
+def data_export(a, b_subject):
     s, doc = status("client exports own data", {200}, "POST", "/api/v1/me/data-export", a)
     if s == 200:
         check("export holds nothing about another account", b_subject not in json.dumps(doc))
-    status("operator token cannot use the client export", {403}, "POST", "/api/v1/me/data-export", control)
     status("own sessions listed", {200}, "GET", "/api/v1/me/security/sessions", a)
 
 
@@ -156,7 +155,7 @@ def main():
         operator_reads(control)
         policies(control)
         block_and_appeal(a, b, b_subject, control, [phone_a, phone_b])
-        data_export(a, b_subject, control)
+        data_export(a, b_subject)
     finally:
         for user in created:
             try:

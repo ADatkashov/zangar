@@ -51,7 +51,10 @@ class ZMiniField extends StatelessWidget {
               cursorColor: c.accent,
               decoration: InputDecoration(
                 isCollapsed: true,
+                filled: false,
                 border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
                 counterText: '',
                 hintText: label,
                 hintStyle: zHomeText(
@@ -132,7 +135,10 @@ class ZCommentField extends StatelessWidget {
                   cursorColor: c.accent,
                   decoration: InputDecoration(
                     isCollapsed: true,
+                    filled: false,
                     border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
                     counterText: '',
                     hintText: hint,
                     hintStyle: zHomeText(

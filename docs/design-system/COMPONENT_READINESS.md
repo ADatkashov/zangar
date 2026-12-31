@@ -5,7 +5,7 @@ exact component name only; `—` means no such name, not that the design lacks i
 accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme styling through
 `zangarLightTheme` counts as named only where the theme builder is.
 
-125 registry components, 63 with a Flutter symbol, 62 without.
+129 registry components, 67 with a Flutter symbol, 62 without.
 
 | Component | Category | Flutter | V3.1 node | Showcase | Golden |
 |---|---|---|---|---|---|
@@ -134,3 +134,7 @@ accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme
 | Search | Inputs | ZV31Search | 127:99527 | no | no |
 | Segmented | Inputs | ZV31Segmented | 127:99591 | no | no |
 | PriceBar | Navigation | ZV31PriceBar | 127:102021 | no | no |
+| State | Feedback | ZV31State<br>ZV31Skeleton | — | no | no |
+| StageBar | Data display | ZV31StageBar | 127:100346 | no | no |
+| Dialog | Overlays | ZV31Dialog | 127:100489 | no | no |
+| SheetHeader | Overlays | ZV31SheetHeader | 127:102047 | no | no |
