@@ -32,17 +32,21 @@ public class AuditLogRepository {
         this.mapper = mapper;
     }
 
-    public void append(String actor, String actorRole, String action, String targetType, String targetId,
+    public record Appended(long id, java.time.Instant at) { }
+
+    public Appended append(String actor, String actorRole, String action, String targetType, String targetId,
                        Map<String, Object> before, Map<String, Object> after, String reason) {
-        jdbc.sql("""
+        return jdbc.sql("""
                         INSERT INTO control_audit_log (actor_subject, actor_role, action, target_type, target_id,
                             before_state, after_state, reason)
                         VALUES (:actor, :role, :action, :type, :target, CAST(:before AS jsonb), CAST(:after AS jsonb), :reason)
+                        RETURNING id, created_at
                         """)
                 .param("actor", actor).param("role", actorRole).param("action", action)
                 .param("type", targetType).param("target", targetId)
                 .param("before", json(before)).param("after", json(after)).param("reason", reason)
-                .update();
+                .query((rs, i) -> new Appended(rs.getLong(1), rs.getObject(2, OffsetDateTime.class).toInstant()))
+                .single();
     }
 
     public long count(AuditFilter filter) {

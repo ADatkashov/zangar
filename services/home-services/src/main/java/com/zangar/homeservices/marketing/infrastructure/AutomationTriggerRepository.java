@@ -2,6 +2,7 @@ package com.zangar.homeservices.marketing.infrastructure;
 
 import com.zangar.homeservices.marketing.domain.AutomationTrigger;
 import com.zangar.homeservices.marketing.domain.SegmentRule;
+import com.zangar.homeservices.shared.GlobalSwitches;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -25,8 +26,11 @@ public class AutomationTriggerRepository {
 
     private final JdbcClient jdbc;
 
-    AutomationTriggerRepository(JdbcClient jdbc) {
+    private final GlobalSwitches switches;
+
+    AutomationTriggerRepository(JdbcClient jdbc, GlobalSwitches switches) {
         this.jdbc = jdbc;
+        this.switches = switches;
     }
 
     /** Queues new occurrences (at most {@code limit}); the unique key drops any that are already queued. */
@@ -60,7 +64,7 @@ public class AutomationTriggerRepository {
         params.put("a", automationId);
         String consented = q.trigger().subject().audience()
                 .map(a -> "count(DISTINCT c.ref) FILTER (WHERE EXISTS (SELECT 1 FROM (SELECT c.ref AS subject) u WHERE "
-                        + AudienceQueries.consented(a) + "))")
+                        + AudienceQueries.consented(a, switches) + "))")
                 .orElse("0");
         return jdbc.sql("SELECT count(DISTINCT c.ref), count(DISTINCT c.ref) FILTER (WHERE EXISTS (SELECT 1 FROM mkt_automation_job j "
                         + "WHERE j.automation_id = CAST(:a AS uuid) AND j.subject_ref = c.ref AND j.occurrence_key = c.occ)), " + consented + " "
@@ -102,7 +106,7 @@ public class AutomationTriggerRepository {
         return switch (trigger) {
             case CONSENTED_NO_ORDER -> """
                     SELECT k.subject AS ref, 'consented_no_order' AS occ, k.updated_at AS anchor FROM mkt_consent k
-                    WHERE k.channel = 'push' AND k.granted
+                    WHERE k.channel = 'push' AND k.granted AND home_consent_allowed(k.subject, 'CLIENT', 'push')
                       AND NOT EXISTS (SELECT 1 FROM booking_request b WHERE b.consumer_subject = k.subject)""";
             case CHECKOUT_NOT_COMPLETED -> """
                     SELECT d.owner_subject AS ref, 'checkout:' || d.offer_id AS occ, d.updated_at AS anchor FROM order_draft d
@@ -130,12 +134,12 @@ public class AutomationTriggerRepository {
                     WHERE s.active AND s.subject IS NULL""";
             case SPECIALIST_CONSENTED_NO_JOBS -> """
                     SELECT k.subject AS ref, 'no_jobs' AS occ, k.updated_at AS anchor FROM mkt_audience_consent k
-                    WHERE k.audience = 'PRO' AND k.channel = 'push' AND k.granted
+                    WHERE k.audience = 'PRO' AND k.channel = 'push' AND k.granted AND home_consent_allowed(k.subject, 'PRO', 'push')
                       AND EXISTS (SELECT 1 FROM specialist s WHERE s.subject = k.subject AND s.active AND NOT s.restricted
                                     AND NOT EXISTS (SELECT 1 FROM booking_request b WHERE b.specialist_id = s.id AND b.status = 'completed'))""";
             case BUSINESS_USER_WITHOUT_SERVICES -> """
                     SELECT k.subject AS ref, 'without_services' AS occ, k.updated_at AS anchor FROM mkt_audience_consent k
-                    WHERE k.audience = 'BUSINESS' AND k.channel = 'push' AND k.granted
+                    WHERE k.audience = 'BUSINESS' AND k.channel = 'push' AND k.granted AND home_consent_allowed(k.subject, 'BUSINESS', 'push')
                       AND EXISTS (SELECT 1 FROM partner_member pm WHERE pm.subject = k.subject
                                     AND NOT EXISTS (SELECT 1 FROM service_offer o WHERE o.partner_id = pm.partner_id AND o.active))""";
             case REGISTERED_NO_ORDER, BEAUTY_BOOKING_NOT_COMPLETED -> throw new IllegalStateException("No data for " + trigger.code());

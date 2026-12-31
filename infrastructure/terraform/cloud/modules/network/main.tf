@@ -119,6 +119,12 @@ resource "yandex_vpc_security_group" "monitoring" {
     port              = 22
     security_group_id = yandex_vpc_security_group.bastion.id
   }
+  ingress {
+    description    = "traces and logs from the app hosts (TLS)"
+    protocol       = "TCP"
+    port           = 4318
+    v4_cidr_blocks = [local.cidr.app]
+  }
   dynamic "egress" {
     for_each = toset([for p in concat(var.service_ports, [9100]) : tostring(p)])
     content {
@@ -221,6 +227,12 @@ resource "yandex_vpc_security_group" "app" {
     protocol       = "UDP"
     port           = 123
     v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+  egress {
+    description       = "traces and logs to the monitoring host"
+    protocol          = "TCP"
+    port              = 4318
+    security_group_id = yandex_vpc_security_group.monitoring.id
   }
   egress {
     description    = "registry, secrets, SMS and push providers through NAT"

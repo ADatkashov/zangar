@@ -1,5 +1,6 @@
 package com.zangar.homeservices.marketing.infrastructure;
 
+import com.zangar.homeservices.shared.GlobalSwitches;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
@@ -21,7 +22,10 @@ public class SegmentRepository {
     private final JdbcClient jdbc;
     private final ObjectMapper mapper;
 
-    SegmentRepository(JdbcClient jdbc, ObjectMapper mapper) {
+    private final GlobalSwitches switches;
+
+    SegmentRepository(JdbcClient jdbc, ObjectMapper mapper, GlobalSwitches switches) {
+        this.switches = switches;
         this.jdbc = jdbc;
         this.mapper = mapper;
     }
@@ -51,12 +55,12 @@ public class SegmentRepository {
 
     /** Of the segment, who agreed to marketing push as this audience and has push switched on. */
     public long pushReachable(Audience audience, SegmentRule.Compiled c) {
-        return count(audience, c, " AND " + AudienceQueries.consented(audience) + " AND " + AudienceQueries.pushOn(audience));
+        return count(audience, c, " AND " + AudienceQueries.consented(audience, switches) + " AND " + AudienceQueries.pushOn(audience));
     }
 
     /** Of the reachable, who has a device registered by this audience's app. */
     public long withDevice(Audience audience, SegmentRule.Compiled c) {
-        return count(audience, c, " AND " + AudienceQueries.consented(audience) + " AND " + AudienceQueries.pushOn(audience)
+        return count(audience, c, " AND " + AudienceQueries.consented(audience, switches) + " AND " + AudienceQueries.pushOn(audience)
                 + " AND EXISTS (SELECT 1 FROM notification_device d WHERE d.subject = u.subject AND d.app = '" + audience.app() + "')");
     }
 
@@ -67,7 +71,7 @@ public class SegmentRepository {
 
     public List<String> pushAudience(Audience audience, SegmentRule.Compiled c, int limit, UUID excludeHandledInCampaign) {
         return jdbc.sql(universe(audience) + "SELECT DISTINCT u.subject FROM u WHERE (" + c.where() + ")"
-                + " AND " + AudienceQueries.consented(audience) + " AND " + AudienceQueries.pushOn(audience)
+                + " AND " + AudienceQueries.consented(audience, switches) + " AND " + AudienceQueries.pushOn(audience)
                 + " AND NOT EXISTS (SELECT 1 FROM mkt_push_send x WHERE x.campaign_id = :xcampaign AND x.subject = u.subject)"
                 + " ORDER BY u.subject LIMIT " + Math.min(Math.max(limit, 0), 100_000))
                 .params(withExclusion(c.params(), excludeHandledInCampaign)).query(String.class).list();

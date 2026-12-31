@@ -1,5 +1,6 @@
 package com.zangar.homeservices.addresses.application;
 
+import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.addresses.application.AddressModels.AddressInput;
 import com.zangar.homeservices.addresses.application.AddressModels.AddressView;
 import com.zangar.homeservices.addresses.infrastructure.AddressRepository;
@@ -18,7 +19,12 @@ public class AddressService {
 
     private final AddressRepository addresses;
 
-    public AddressService(AddressRepository addresses) { this.addresses = addresses; }
+    private final GlobalSync global;
+
+    public AddressService(AddressRepository addresses, GlobalSync global) {
+        this.addresses = addresses;
+        this.global = global;
+    }
 
     public List<AddressView> list(String owner) {
         return addresses.list(owner);
@@ -45,6 +51,7 @@ public class AddressService {
         } else {
             addresses.update(id, owner, label, street, apartment, in, entrance, floor, comment);
         }
+        global.changed(GlobalSync.Record.ADDRESS, id);
         return new Result(new AddressView(id, label, street, apartment, in.latitude(), in.longitude(), entrance, floor, comment), created);
     }
 
@@ -52,6 +59,7 @@ public class AddressService {
     @Transactional
     public void delete(String owner, UUID id) {
         addresses.delete(owner, id);
+        global.changed(GlobalSync.Record.ADDRESS, id);
     }
 
     private static String blank(String v) { return v == null || v.isBlank() ? null : v.strip(); }

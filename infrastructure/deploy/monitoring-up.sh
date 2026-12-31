@@ -40,7 +40,30 @@ else
   echo "monitoring-up: Telegram is not configured; alerts are not sent anywhere" >&2
 fi
 
+# Traces and logs from the app hosts: the collector listens for them only with its own certificate.
+otlp=$stack/credentials/otlp
+compose_files=(-f "$stack/compose.yaml" -f "$here/monitoring-compose.yaml")
+otlp_cert=$(sed -n "s/^OTLP_TLS_CERT_B64=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
+otlp_key=$(sed -n "s/^OTLP_TLS_KEY_B64=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
+# A pair that does not match would leave the collector restarting; alerting must still come up.
+pubkey() { base64 -d <<<"$1" 2>/dev/null | openssl "$2" -pubout 2>/dev/null || true; }
+cert_pub=$(base64 -d <<<"$otlp_cert" 2>/dev/null | openssl x509 -noout -pubkey 2>/dev/null || true)
+if [[ -n $cert_pub && $cert_pub == "$(pubkey "$otlp_key" pkey)" ]]; then
+  uid=${ZANGAR_COLLECTOR_UID:-10001}
+  mkdir -p "$otlp"
+  chmod 0755 "$otlp"
+  base64 -d <<<"$otlp_cert" | install -m 0444 /dev/stdin "$otlp/cert.pem"
+  base64 -d <<<"$otlp_key" | install -m 0400 -o "$uid" -g "${ZANGAR_COLLECTOR_GID:-$uid}" /dev/stdin "$otlp/key.pem"
+  export ZANGAR_DEPLOY_DIR=$here
+  ZANGAR_HOST_IP=${ZANGAR_HOST_IP:-$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')}
+  export ZANGAR_HOST_IP
+  compose_files+=(-f "$here/monitoring-otlp.yaml")
+else
+  rm -rf "$otlp"
+  echo "monitoring-up: no usable collector certificate and key; traces and logs from the app hosts are not received" >&2
+fi
+
 # Compose reads the secret file itself: its quoting is not shell quoting. --force-recreate: the configs are bind
 # mounted files, and a container keeps the old file after a release replaced it.
 ALERTMANAGER_CONFIG=$alertmanager_config ENVIRONMENT=$environment docker compose --env-file "$env_dir/monitoring.env" --project-directory "$stack" \
-  -f "$stack/compose.yaml" -f "$here/monitoring-compose.yaml" up -d --force-recreate
+  "${compose_files[@]}" up -d --force-recreate

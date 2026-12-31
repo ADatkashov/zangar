@@ -195,8 +195,12 @@ GRANT DELETE ON mkt_partner_lead, mkt_partner_stage_event, mkt_partner_contact_e
 GRANT SELECT, INSERT, UPDATE ON mkt_provider_usage, mkt_provider_campaign TO :runtime_role;
 -- Deep link registry and its anonymous daily counters (V119).
 GRANT SELECT, INSERT, UPDATE ON mkt_deep_link, mkt_deep_link_daily TO :runtime_role;
--- Global data channel (V120): delivered outbox rows are purged; versions are kept. The projection tables are read only
--- until this service consumes a stream.
+-- Global data channel (V120, V130): delivered outbox rows are purged; versions are kept. Projections of the platform
+-- streams are replaced and removed; erasure work ends by deleting its row.
 GRANT SELECT, INSERT, UPDATE, DELETE ON global_outbox TO :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON global_aggregate_version TO :runtime_role;
-GRANT SELECT ON global_projection, global_cursor TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON global_projection, global_cursor, global_restriction TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON global_erasure, global_backfill, global_reconciliation TO :runtime_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON global_city, global_company TO :runtime_role;
+-- The erasure log is never deleted from by the service.
+GRANT SELECT, INSERT, UPDATE ON global_erasure_log TO :runtime_role;

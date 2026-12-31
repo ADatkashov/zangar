@@ -18,6 +18,19 @@ services:
     image: prom/blackbox-exporter:v0.27.0
     command: [--config.file=/etc/blackbox.yml]
     volumes: ["./blackbox.yml:/etc/blackbox.yml:ro"]
+  # The monitoring host's own disk and memory (Loki, Prometheus and Tempo grow here). No published port.
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    # Its own uid: the host filesystem is visible to it, and 65534 owns the secrets of Prometheus and Alertmanager.
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # The default exclusions, plus Docker's per-container files and data root: they repeat the disk they live on.
+    command:
+      - --path.rootfs=/host
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/credentials/.+|var/lib/docker/.+|var/lib/containers/storage/.+|srv/monitoring/docker/.+|etc/(hostname|hosts|resolv\.conf))($$|/)
+    volumes: ["/:/host:ro"]
   alertmanager:
     image: prom/alertmanager:v0.32.0
     volumes:

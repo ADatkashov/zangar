@@ -26,6 +26,10 @@ for pair in "${tls[@]}" "${pairs[@]}"; do
   fi
   if [[ $service == tls ]]; then
     "$here/tls-proxy.sh" "${services[@]}" || failed=1
+    # Before the services start, so that they start with it.
+    if grep -q '^ZANGAR_MONITORING_IP=.' "$env_dir/telemetry.env" 2>/dev/null; then
+      "$here/otel-agent.sh" || echo "boot: services start without telemetry"
+    fi
     continue
   fi
   image=$(sed -n "s/^ZANGAR_IMAGE='\(.*\)'$/\1/p" "$env_dir/$service.env")

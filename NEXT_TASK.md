@@ -10,24 +10,25 @@ Next: direct payments in revenue, estimate revision approval. New Home migration
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
-## Database platform: stage 5 modules integrated (2026-12-30, #1102, ZANGAR-DB)
+## Database platform: stage 5, global channel per marketing audience (2026-12-31, branch `s5-audience`, local, not pushed, ZANGAR-DB-AUDIENCE)
 
-Cities, companies, identity and trust are merged on the stage 5 foundation (#1097). Added: a deletion asked by one
-domain stays pending until every required domain agrees; one minimised identity stream per domain; company profiles
-forget an erased account; `scripts/global-channel-e2e.py` (local, disposable: Home to platform-core, outage, module off,
-Home switch off; passed once). Off by default, nothing deployed. Merge after #1094: its Home V106-V119 are below this
-branch's V120 (CityMoveTest and the channel tests passed with those files added). Not done: wiring Beauty or Home to
-identity, cities or companies; Home's account deletion still disables the shared sign-in without asking the platform.
+#1094 (with main up to `c029bb05`) is merged into the stage 5 work. Home sends consents and delivery preferences of
+CLIENT, PRO and BUSINESS with their audience, applies platform withdrawals, limits, quiet hours, app push opt-outs and
+deletion holds to each audience on its own, backfills and reconciles all three, and purges the new tables on erasure.
+Beauty erasure also deletes refused promo code attempts. Off by default; no DEV/PROD, no paid resources, synthetic data.
 
-## Database platform: stage 5, central Security & Trust (2026-12-30, #1102, ZANGAR-DB)
+Checked locally: Java suites home-services 806 (1 skipped), beauty 239, platform-core 64, global-data 27, db-routing 58,
+0 failures; `unittest discover -s tests` 508 (6 skipped); registry, hardcode, architecture, layering, complexity and API
+contract checks; `migrations.py check` and `validate` (home-services, beauty, platform-core: clean, upgrade from main,
+shards); `global-channel-e2e.py`; Home `ci-db-privileges.sh` (image built from the local jar, not the CI Dockerfile).
+Not run: CI, the Dockerfile builds, Flutter suites (no Flutter change of this work).
 
-platform-core module `trust` (`core` V40): append-only central audit, pseudonymisation on erasure, optional retention,
-Control read API. Home queues security events and account erasures for it (`V120`, `ZANGAR_GLOBAL_ENABLED`, off by
-default). Nothing deployed; no realm client, no reader list, no retention period. Before merge: #1094 uses Home
-V106-V119 and #1095 edits `AccountDeletionService`; merge `V120` after #1094, or one of the two is renumbered. Not done:
-Beauty wiring, incidents and fraud in platform-core, removal from the domain journals on erasure.
+Open:
+- Merge order: V120 (#1102, open) must reach main and DEV before Home V121-V124 (#1103, open), or one is renumbered.
+- `mkt_audience_member` is not sent and nothing feeds it: separate decision.
+- Retention of `beauty_promo_redemption` of erased accounts is undecided (kept under the pseudonymous id).
 
-## Database platform: stage 5 foundation, ADR-025 (2026-12-30, merged #1097, ZANGAR-DB)
+Next: after #1102 merges, push `s5-audience` as the stage 5 wiring pull request (after #1103 if it is ready first).
 
 ## Cloud platform for Kazakhstan and self-managed GitLab (2026-12-30, ZANGAR-CLOUD)
 
@@ -87,6 +88,67 @@ attempt 2 signed in and captured 16 screens including `company-edit`, then the e
 (QA-0026), so the run is red. `company-edit` shows empty name and phone: `GET /partner/profile` returns the stored
 partner columns, so the DEV fixture company most likely has no profile (not checked in the database). The call dialog
 shows the raw provider mode (QA-0027, Business). Next action: check Today summary on a real Android phone.
+
+## Database platform: stage 5, split switches, erasure replay, channel e2e in CI (2026-12-30, branch `s5-final`, local, not pushed, ZANGAR-DB-FINAL)
+
+`s5-domains` + `claude/zealous-davinci-dkx1ic` (the merge changed no file), plus: Beauty has separate identity, companies
+and cities switches on top of `ZANGAR_GLOBAL_ENABLED` (all off; the channel alone sends only audit events); Home and
+Beauty keep pseudonymous ids of erasures (`global_erasure_log`, in the unreleased `V130`/`V40`) and replay them on
+request after a platform restore (platform-core README, "Restore"); `platform-core.yml` builds Home and Beauty and runs
+`scripts/global-channel-e2e.py`. Main up to #1110 and #1112 is merged in (Home keeps main's pooled
+`taskScheduler`; `SchedulingConfig` stays the only scheduling switch). Local runs on the merged tree, synthetic data, no failures:
+Beauty 227, Home 756 (1 skipped), platform-core 64, global-data 26, db-routing 58, python 469 (6 skipped), scripts 58
+(control and dev tests), e2e 13 steps including `pg_restore` with the replay (3 min
+16 s without builds); gitleaks and the quality, migration and API contract checks passed. Nothing on DEV or PROD; the
+workflow change has not run on GitHub. Merge after #1094 (unchanged). `docs/ci-cd/DEPENDENCY_GRAPH.md` was not
+regenerated (shared CI owner).
+
+## Database platform: stage 5, both domains integrated and checked locally (2026-12-30, branch `s5-domains`, not pushed, ZANGAR-DB-MERGE)
+
+#1102 head + `s5-home` + `s5-beauty` + main (#1093, #1095, #1098). Fixed: the migration job of platform-core (identity
+or trust on) and of Home (account deletion execution on) did not exit. Local runs, synthetic data: Java 1150 tests (1
+skipped), python 467 (6 skipped), scripts 90, no failures; `scripts/global-channel-e2e.py` (Home, Beauty,
+platform-core, includes a `pg_restore` of platform_db) passed; migrations validate, three images and both privilege
+scripts passed. Nothing on DEV or PROD, no CI run. Both gaps noted then (one Beauty switch, no replay of deletions after a
+platform restore) are closed on `s5-final` above. Merge after #1094 (#1094 must renumber Home V106-V119 if #1102 goes first).
+
+## Database platform: stage 5, Home wired to identity, companies and cities (2026-12-30, branch `s5-home`, local, not pushed, ZANGAR-DB-HOME)
+
+Home sends identity records, consents, settings, account deletion and company profiles, applies withdrawals and
+erasures, backfills and reconciles; `V130`; every part off by default (`services/home-services/README.md`, "Global data
+channel"). Local evidence only: Home tests and `scripts/global-channel-e2e.py` against a real platform-core, synthetic
+data; nothing on DEV or PROD. Before it can be used: realm client, platform and Home switches, the erasure domain list
+(`home,beauty`), retention decision. Remaining: #1094 is open, so its Pro and Business audience consents
+are not sent or restricted; when it merges, renumbering is not needed (V130 is above V120) but its consent tables need
+the same capture, restriction and hold, and `city_move_catalog()` must be checked. Not done: consuming identity
+profiles, addresses and devices; reporting deletions completed before the switch; several-shard end-to-end run with a
+real platform-core.
+
+## Database platform: stage 5, Beauty wired to platform-core (2026-12-30, branch `s5-beauty`, local, not pushed)
+
+ZANGAR-DB-BEAUTY. Beauty `V40`, off by default (`ZANGAR_GLOBAL_ENABLED`): outbox, relay, city and identity projections, deletion answers
+and purge, backfill and reconciliation (`services/beauty/README.md`, "Global data channel"). Nothing on DEV or PROD, no
+realm client. Merge order: `V40` after #1094 (Beauty `V25`), or #1094 renumbers above it. Before switching on: realm
+client, platform-core modules, retention approval.
+
+## Database platform: stage 5 modules integrated (2026-12-30, #1102, ZANGAR-DB)
+
+Cities, companies, identity and trust are merged on the stage 5 foundation (#1097). Added: a deletion asked by one
+domain stays pending until every required domain agrees; one minimised identity stream per domain; company profiles
+forget an erased account; `scripts/global-channel-e2e.py` (local, disposable: Home to platform-core, outage, module off,
+Home switch off; passed once). Off by default, nothing deployed. Merge after #1094: its Home V106-V119 are below this
+branch's V120 (CityMoveTest and the channel tests passed with those files added). Not done: wiring Beauty or Home to
+identity, cities or companies; Home's account deletion still disables the shared sign-in without asking the platform.
+
+## Database platform: stage 5, central Security & Trust (2026-12-30, #1102, ZANGAR-DB)
+
+platform-core module `trust` (`core` V40): append-only central audit, pseudonymisation on erasure, optional retention,
+Control read API. Home queues security events and account erasures for it (`V120`, `ZANGAR_GLOBAL_ENABLED`, off by
+default). Nothing deployed; no realm client, no reader list, no retention period. Before merge: #1094 uses Home
+V106-V119 and #1095 edits `AccountDeletionService`; merge `V120` after #1094, or one of the two is renumbered. Not done:
+Beauty wiring, incidents and fraud in platform-core, removal from the domain journals on erasure.
+
+## Database platform: stage 5 foundation, ADR-025 (2026-12-30, merged #1097, ZANGAR-DB)
 
 Independent retest of fixed defects (ZANGAR-QA): 14 moved to VERIFIED. New guards for QA-0018, QA-0019 and QA-0020
 (Java, Pro and Control tests), each shown to fail with its fix reverted. Open: QA-0004..0006, 0012, 0015 (NEW),
@@ -1238,12 +1300,12 @@ DEV (2026-12-31): Home Services is on `5469c56e`, schema V120. Rehearsal run 529
 `restore-point-pre-v106-2026-12-31`, migrate run 52977977210, deploy run 52978261883. Health is 200, marketing endpoints refuse
 anonymous calls, deep link association files are 404 until signing data is configured. Beauty DEV (V26, includes promo codes
 V25) was migrated and deployed by the Beauty session. Smoke run 52978879716 failed because the script uploaded bytes that
-are no longer a readable image; fixed in the script, rerun after merge.
+are no longer a readable image; fixed in #1170, rerun 52985656449 passed on `a6756274`.
 
 Not verified: signed-in marketing flows (promo application, consent, audiences, campaigns) on DEV and on a device; the flags
 for them are off.
 
-Next: rerun Home Services DEV smoke; DEV scenario for promo codes; alerts; design comparison for the new screens; Beauty
+Next: run the marketing checks of the DEV smoke (`ops/dev_marketing.py`: consents, business promo code); alerts; design comparison for the new screens; Beauty
 promo administration in Control; referral invitations. The Neon DEV project has 10 of 10 branches: the owner decides which
 old ones to delete before the next rehearsal.
 External: provider accounts, deep link domain and signing data, legal review.
