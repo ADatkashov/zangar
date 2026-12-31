@@ -1,0 +1,35 @@
+name: DEV Reliability Check
+# Once a day and on demand: read-only requests to the DEV services (scripts/reliability/dev_check.py). Once a day,
+# not more: every run wakes the sleeping Render Free services and spends their shared free hours.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dev-reliability
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check DEV
+        env:
+          # Optional repository secrets; without them a failure shows only in GitHub.
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # A repository variable of the same name wins over .github/dev.env.
+          IDENTITY_ISSUER: ${{ vars.IDENTITY_ISSUER }}
+          FEATURE_FLAGS_URL: ${{ vars.FEATURE_FLAGS_URL }}
+          HOME_SERVICES_URL: ${{ vars.HOME_SERVICES_URL }}
+          BEAUTY_URL: ${{ vars.BEAUTY_URL }}
+          CONTROL_URL: ${{ vars.CONTROL_URL }}
+        run: |
+          set -euo pipefail
+          endpoints=$(bash .github/dev-endpoints.sh)
+          while IFS= read -r line; do export "${line?}"; done <<< "$endpoints"
+          python3 -m scripts.reliability.dev_check

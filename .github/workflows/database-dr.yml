@@ -22,8 +22,9 @@ on:
       - 'platform/db-routing/src/main/resources/zangar-routing/db/migration/platform/**'
       - 'services/ai-tower/src/main/resources/db/migration/**'
       - 'services/ai-tower/src/main/resources/ops/**'
-      - 'services/platform/src/main/resources/db/migration/**'
-      - 'services/platform/src/main/resources/ops/**'
+      - 'services/platform-core/src/main/resources/db/migration/**'
+      - 'services/platform-core/src/main/resources/ops/**'
+      - 'platform/global-data/src/main/resources/zangar-global/db/migration/platform-core/**'
 permissions:
   contents: read
 concurrency:

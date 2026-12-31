@@ -1,3 +1,5 @@
+import 'package:zangar_client/account/account_widgets.dart' show AccountHeader;
+import 'package:zangar_design/zangar_design.dart' show ZV31IconButton;
 import 'dart:convert';
 
 import 'package:flutter/widgets.dart';
@@ -100,7 +102,7 @@ void main() {
     expect(api.markCalls, 1);
     expect(center.unread, 0);
     backend.unread = 0; // the server's count after the read marker moved
-    await t.tap(find.byKey(const Key('checkout-back')));
+    await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)));
     await pause(t);
     expect(find.byKey(const Key('unread-dot')), findsNothing);
   });

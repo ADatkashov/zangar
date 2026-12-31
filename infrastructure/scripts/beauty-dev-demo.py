@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "platform/identity/tests"), str(ROOT / "services/home-services/ops")]
 # The DEV fixture helpers import the Home Services smoke, which reads HS_URL on import; nothing here calls Home Services.
 os.environ.setdefault("HS_URL", "http://unused.invalid")
+import beauty_demo_promo  # noqa: E402
 import dev_curated  # noqa: E402
 import kc  # noqa: E402
 import test_dev_smoke as ds  # noqa: E402  (admin edge-secret header + tolerant sign-in)
@@ -219,10 +220,14 @@ def check_booking(salon, service, owner):
         return {"booking": booked["id"], "statuses": [booked["status"], confirmed["status"], cancelled["status"]],
                 "phoneMasked": True}
     finally:
-        status, users = kc.adm("GET", "/users?" + urllib.parse.urlencode({"q": f"phone_number:{phone}"}))
-        if status == 200:
-            for user in users:
-                kc.delete_user(user)
+        delete_client(phone)
+
+
+def delete_client(phone):
+    status, users = kc.adm("GET", "/users?" + urllib.parse.urlencode({"q": f"phone_number:{phone}"}))
+    if status == 200:
+        for user in users:
+            kc.delete_user(user)
 
 
 def main():
@@ -236,6 +241,9 @@ def main():
     expect(salon in json.dumps(public), "the demo salon is not in the public catalogue")
     print("DEMO_RESULT", json.dumps({"salon": salon, "services": services, **check_booking(salon, services[0], owner)}))
     print("DEMO_QA_FIXTURES", json.dumps(ensure_qa_fixtures()))
+    promo = beauty_demo_promo.run(sys.modules[__name__], os.environ["FLAGS_URL"].rstrip("/"),
+                                  dev_curated.control_token(kc), owner, salon, services[0])
+    print("DEMO_PROMO", json.dumps(promo))
 
 
 if __name__ == "__main__":

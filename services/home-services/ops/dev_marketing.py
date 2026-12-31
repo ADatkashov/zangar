@@ -3,6 +3,8 @@ Direct Payment order. Promo codes are switched on for the run and put back to wh
 import datetime as dt
 import secrets
 
+import dev_marketing_center
+
 PROMO_FLAG = "marketing.promo_codes"
 
 
@@ -32,15 +34,15 @@ def _consents(call, step, tokens):
     step("marketing_consents", audiences=sorted(paths))
 
 
-def _flag(call, control):
+def _flag(call, control, key):
     s, flags = call("GET", "/api/v1/control/marketing/flags", control)
     _expect(s == 200, f"marketing flags {s} {flags}")
-    return any(f["key"] == PROMO_FLAG and f["enabled"] for f in flags)
+    return any(f["key"] == key and f["enabled"] for f in flags)
 
 
-def _set_flag(call, control, enabled):
-    s, body = call("PUT", f"/api/v1/control/marketing/flags/{PROMO_FLAG}", control, {"enabled": enabled})
-    _expect(s == 200 and body["enabled"] is enabled, f"set {PROMO_FLAG}={enabled} {s} {body}")
+def _set_flag(call, control, key, enabled):
+    s, body = call("PUT", f"/api/v1/control/marketing/flags/{key}", control, {"enabled": enabled})
+    _expect(s == 200 and body["enabled"] is enabled, f"set {key}={enabled} {s} {body}")
 
 
 def _promo(call, step, tokens, service_id, day):
@@ -93,12 +95,13 @@ def run(call, step, tokens, service_id, day):
     """``tokens``: client, business, pro and control access tokens of this smoke run."""
     _consents(call, step, tokens)
     control = tokens["control"]
-    before = _flag(call, control)
-    _set_flag(call, control, True)
+    before = _flag(call, control, PROMO_FLAG)
+    _set_flag(call, control, PROMO_FLAG, True)
     try:
         _promo(call, step, tokens, service_id, day)
     finally:
-        _set_flag(call, control, before)
+        _set_flag(call, control, PROMO_FLAG, before)
     if not before:
         s, body = call("POST", "/api/v1/me/marketing/promo/quote", tokens["client"], {"code": "SMOKEOFF", "serviceId": service_id})
         _expect(s == 404 and body["code"] == "feature_disabled", f"promo codes must be off again {s} {body}")
+    dev_marketing_center.run(call, step, control, _flag, _set_flag)

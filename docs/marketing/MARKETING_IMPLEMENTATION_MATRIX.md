@@ -1,9 +1,25 @@
 # Marketing & Growth: implementation matrix
 
 Statuses: NOT_STARTED, IN_PROGRESS, IMPLEMENTED (code, no own test), TESTED (automated tests), DEV_VERIFIED, BLOCKED_EXTERNAL,
-PRODUCTION_READY. Nothing in this platform is DEV_VERIFIED or PRODUCTION_READY: it has not been deployed or run on a device.
+PRODUCTION_READY. Nothing is PRODUCTION_READY. DEV_VERIFIED applies only to what the table below names: the Home Services
+server API. No marketing screen has been run against DEV or on a device.
 
-## Status on 2026-12-30 (waves 1-5, migrations V92-V119 and Beauty V25)
+## DEV verified (2026-12-31, Home Services API, smoke run 53030689663 on `e94dc6e8`)
+
+| Area | What the smoke checked (status of exactly this: DEV_VERIFIED) |
+|---|---|
+| Consent | client, specialist and business switch push marketing consent on and off; anonymous and cross-role calls are refused; audiences for all three |
+| Promo codes | business-funded 10% code on a fixed-price Direct Payment order: quote, apply twice (one reservation), discount on the order, release; code deactivated |
+| Spend protection | a 0 KZT paid campaign is approved and scheduled but its launch is refused (`budget_zero`, `paid_ads_disabled`, `spend_not_confirmed`); provider dry run |
+| Content | RU/KK/EN draft submitted; the author cannot approve it; archived, not published |
+| Partner leads | synthetic lead created and erased |
+| Deep links | a guest resolves a link; it stops resolving after deactivation |
+| AI agents | a draft comes from the mock provider, needs a person, and is rejected |
+
+The checks are in `services/home-services/ops/dev_marketing.py` and `dev_marketing_center.py`; they switch the flags they need
+on and put back the previous values. Everything else in the table below keeps its test-based status.
+
+## Status by area (waves 1-6, migrations V92-V120 and Beauty V25)
 
 | Area | Status | Where / gap |
 |---|---|---|

@@ -10,10 +10,10 @@
 
 | Item | State |
 |---|---|
-| Stage 5 copy of global tables (#1092), foundation (#1097), modules (#1102) | merged |
-| Home and Beauty domain wiring (Home V130, Beauty V40) | second PR; merge after #1103 and Beauty V26 (#1142) |
-| Rehearsal on an isolated DEV copy | not started; schema only, DEV may hold real personal data |
+| Stage 5 code: #1092, #1097, #1102, #1148 (`0a0b2f32`) | merged; every switch off by default; nothing changed in PROD |
+| `main` CI on `0a0b2f32` | 10 push workflows green, including the Home + Beauty + platform-core end-to-end run |
+| Home rehearsal on a Neon copy of DEV (V121–V124, V130) | passed, run 53007761754, branch `br-ancient-mountain-bgqtdnwh`; DEV itself stays on V120 |
+| Beauty rehearsal (V40, V41) | ZANGAR-BEAUTY runs it after #1183 |
+| DEV apply of V130 / V40 | not done; needs a free Neon branch for a restore point (10 of 10 used; deleting one needs the owner) |
+| platform-core on DEV | not deployed; no service uses `platform_db` |
 
-Owner decisions still needed: retention periods, including Beauty `beauty_promo_redemption` of erased accounts (kept under the pseudonymous id like payments); which operator roles read the central audit; whether an account deletion may stop waiting for a silent domain.
-
-Open before any switch-on: no Identity service clients exist; retention of `global_erasure_log` is not decided.

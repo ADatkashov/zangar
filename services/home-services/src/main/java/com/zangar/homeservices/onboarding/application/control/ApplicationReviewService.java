@@ -17,6 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 import static com.zangar.homeservices.onboarding.domain.ApplicationRules.conflict;
 import static com.zangar.homeservices.onboarding.domain.ApplicationRules.invalid;
 import static com.zangar.homeservices.onboarding.domain.ApplicationRules.requireStatus;
+import com.zangar.homeservices.shared.ControlEventLog;
+import org.springframework.security.oauth2.jwt.Jwt;
+import java.util.Locale;
 
 /** Control's side of onboarding: the queue, history and the moderation decision that creates a partner. */
 @Service
@@ -25,8 +28,10 @@ public class ApplicationReviewService {
     private final PhotoStorage storage;
 
     private final GlobalSync global;
+    private final ControlEventLog audit;
 
-    ApplicationReviewService(BusinessApplicationRepository applications, PhotoStorage storage, GlobalSync global) {
+    ApplicationReviewService(BusinessApplicationRepository applications, PhotoStorage storage, GlobalSync global, ControlEventLog audit) {
+        this.audit = audit;
         this.global = global;
         this.applications = applications;
         this.storage = storage;
@@ -46,7 +51,8 @@ public class ApplicationReviewService {
     }
 
     @Transactional
-    public Application moderate(UUID id, String operator, Decision input) {
+    public Application moderate(UUID id, Jwt actor, Decision input) {
+        String operator = actor.getSubject();
         ApplicationRow row = applications.byId(id, true).orElseThrow(ApplicationRules::notFound);
         if (!input.submissionId().equals(row.submissionId())) {
             throw conflict("stale_application", "Reload the application before making a decision");
@@ -78,6 +84,8 @@ public class ApplicationReviewService {
             }
             default -> throw invalid("invalid_action", "Unsupported moderation decision");
         }
+        // The operator audit log shows who decided; reasons and applicant data stay in the application's own history.
+        audit.record(actor, "business_application." + input.action().toLowerCase(Locale.ROOT), id);
         return load(id).view();
     }
 
