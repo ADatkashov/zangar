@@ -1,6 +1,7 @@
 package com.zangar.homeservices.marketing.infrastructure;
 
 import com.zangar.homeservices.marketing.domain.Audience;
+import com.zangar.homeservices.shared.GlobalSwitches;
 
 /**
  * The people of each audience, one row per (subject, direction), with the attributes segment rules may name. Only data this
@@ -64,17 +65,21 @@ final class AudienceQueries {
         };
     }
 
-    /** SQL: the person {@code u.subject} agreed to marketing push as this audience. */
-    static String consented(Audience audience) {
-        return audience == Audience.CLIENT
-                ? "EXISTS (SELECT 1 FROM mkt_consent k WHERE k.subject = u.subject AND k.channel = 'push' AND k.granted)"
-                : "EXISTS (SELECT 1 FROM mkt_audience_consent k WHERE k.subject = u.subject AND k.audience = '" + audience.name()
-                        + "' AND k.channel = 'push' AND k.granted)";
+    /**
+     * SQL: the person {@code u.subject} agreed to marketing push as this audience, the platform published no withdrawal
+     * for it, and no deletion is pending.
+     */
+    static String consented(Audience audience, GlobalSwitches switches) {
+        String stored = audience == Audience.CLIENT
+                ? "mkt_consent k WHERE k.subject = u.subject"
+                : "mkt_audience_consent k WHERE k.subject = u.subject AND k.audience = '" + audience.name() + "'";
+        return "EXISTS (SELECT 1 FROM " + stored + " AND k.channel = 'push' AND k.granted AND home_consent_allowed(k.subject, '"
+                + audience.name() + "', 'push')" + switches.marketingHold("k.subject") + ")";
     }
 
-    /** SQL: the person has not switched push off altogether in this audience's app. */
+    /** SQL: push is switched off altogether in this audience's app neither here nor on the platform. */
     static String pushOn(Audience audience) {
         return "NOT EXISTS (SELECT 1 FROM notification_preference n WHERE n.subject = u.subject AND n.app = '" + audience.app()
-                + "' AND NOT n.push_enabled)";
+                + "' AND NOT n.push_enabled) AND home_notification_allowed(u.subject, '" + audience.app() + "', 'push')";
     }
 }

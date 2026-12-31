@@ -1,5 +1,6 @@
 package com.zangar.homeservices.operators.application;
 
+import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.shared.SecurityEvents;
 import com.zangar.homeservices.operators.application.AdminDtos.*;
 import com.zangar.homeservices.operators.domain.OperatorRole;
@@ -23,7 +24,11 @@ public class AdminService {
 
     private final SecurityEvents events;
 
-    public AdminService(OperatorRepository operators, OperatorDirectory directory, ControlAuditLog audit, SecurityEvents events) {
+    private final GlobalSync global;
+
+    public AdminService(OperatorRepository operators, OperatorDirectory directory, ControlAuditLog audit, SecurityEvents events,
+                        GlobalSync global) {
+        this.global = global;
         this.events = events;
         this.operators = operators;
         this.directory = directory;
@@ -105,6 +110,8 @@ public class AdminService {
     }
 
     private void report(SecurityEvents.Type type, String action, String subject) {
+        // Every change of an operator is reported here, after it was made and in its transaction.
+        global.changed(GlobalSync.Record.OPERATOR, subject);
         events.record(SecurityEvents.Event.of(type, action, "operator", subject));
     }
 

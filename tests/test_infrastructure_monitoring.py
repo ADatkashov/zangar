@@ -1,4 +1,5 @@
 """The monitoring host's target generator and release (infrastructure/deploy), with stubbed cloud and SSH."""
+import base64
 import json
 import os
 import re
@@ -107,7 +108,7 @@ class ReleaseTest(Sandbox):
         self.assertEqual("CA", (secret.parent / "app-ca.crt").read_text())
 
     def start_stack(self, secrets):
-        self.stub("docker", 'echo "$ALERTMANAGER_CONFIG" > "$STUB/alertmanager.log"\n')
+        self.stub("docker", 'echo "$ALERTMANAGER_CONFIG" > "$STUB/alertmanager.log"\necho "$*" > "$STUB/compose.log"\n')
         self.stub("systemctl", 'exit 0\n')
         here = self.root / "host"
         here.mkdir(exist_ok=True)
@@ -121,7 +122,9 @@ class ReleaseTest(Sandbox):
         (stack / "alertmanager.telegram.yml").write_text("")
         result = self.run_script(here / "monitoring-up.sh", "prod", ZANGAR_ENV_DIR=str(self.root),
                                  ZANGAR_STACK_DIR=str(self.root / "stack"),
-                                 ZANGAR_PROMETHEUS_UID=str(os.getuid()), ZANGAR_PROMETHEUS_GID=str(os.getgid()))
+                                 ZANGAR_PROMETHEUS_UID=str(os.getuid()), ZANGAR_PROMETHEUS_GID=str(os.getgid()),
+                                 ZANGAR_COLLECTOR_UID=str(os.getuid()), ZANGAR_COLLECTOR_GID=str(os.getgid()),
+                                 ZANGAR_HOST_IP="10.0.1.250")
         self.assertEqual(0, result.returncode, result.stderr)
         return (self.root / "alertmanager.log").read_text().strip(), stack / "credentials/alerting"
 
@@ -133,6 +136,20 @@ class ReleaseTest(Sandbox):
         config, files = self.start_stack("TELEGRAM_BOT_TOKEN='1:abc'\nALERTMANAGER_CONFIG='alertmanager.telegram.yml'\n")
         self.assertEqual("alertmanager.yml", config)
         self.assertEqual([], list(files.iterdir()))
+
+    def test_the_collector_opens_only_with_a_matching_certificate_and_key(self):
+        self.start_stack("TELEGRAM_BOT_TOKEN=''\n")
+        self.assertNotIn("monitoring-otlp.yaml", (self.root / "compose.log").read_text())
+        for pair, matching in ((("a", "b"), False), (("a", "a"), True)):
+            for name in set(pair):
+                subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256",
+                                "-nodes", "-subj", "/CN=t", "-keyout", str(self.root / f"{name}.key"),
+                                "-out", str(self.root / f"{name}.crt")], check=True, capture_output=True)
+            cert = base64.b64encode((self.root / f"{pair[0]}.crt").read_bytes()).decode()
+            key = base64.b64encode((self.root / f"{pair[1]}.key").read_bytes()).decode()
+            _, files = self.start_stack(f"OTLP_TLS_CERT_B64='{cert}'\nOTLP_TLS_KEY_B64='{key}'\n")
+            self.assertEqual(matching, "monitoring-otlp.yaml" in (self.root / "compose.log").read_text())
+        self.assertEqual(0o400, (files.parent / "otlp/key.pem").stat().st_mode & 0o777)
 
     def test_every_service_of_the_stack_restarts_with_the_host(self):
         def services(path):

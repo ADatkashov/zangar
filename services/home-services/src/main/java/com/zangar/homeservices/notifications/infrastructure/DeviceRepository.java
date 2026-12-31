@@ -1,5 +1,6 @@
 package com.zangar.homeservices.notifications.infrastructure;
 
+import java.util.List;
 import com.zangar.homeservices.notifications.application.DeviceModels.Device;
 import com.zangar.homeservices.notifications.application.DeviceModels.Preferences;
 import java.util.Optional;
@@ -28,20 +29,23 @@ public class DeviceRepository {
         return db.sql(sql).param(subject).query(Boolean.class).single();
     }
 
-    /** Returns the number of rows written: 0 when the installation belongs to another account. */
-    public int register(String subject, Device d) {
+    /** {@code changed}: rows written, 0 when the installation belongs to another account. {@code removed}: record ids. */
+    public record Registration(int changed, List<String> removed) { }
+
+    public Registration register(String subject, Device d) {
         // Rebinding destroys pending deliveries for the previous account. Rotation preserves the queue.
-        db.sql("""
+        List<String> removed = db.sql("""
                 DELETE FROM notification_device WHERE (token=? OR (app=? AND installation_id=?))
-                AND (subject<>? OR app<>? OR installation_id<>?)
-                """).params(d.token(), d.app(), d.installationId(), subject, d.app(), d.installationId()).update();
+                AND (subject<>? OR app<>? OR installation_id<>?) RETURNING app || ':' || installation_id
+                """).params(d.token(), d.app(), d.installationId(), subject, d.app(), d.installationId())
+                .query(String.class).list();
         int changed = db.sql("""
                 INSERT INTO notification_device(id,subject,app,installation_id,platform,token,locale) VALUES (?,?,?,?,?,?,?)
                 ON CONFLICT(app,installation_id) DO UPDATE SET platform=excluded.platform,token=excluded.token,
                   locale=excluded.locale,updated_at=now()
                 WHERE notification_device.subject=excluded.subject
                 """).params(UUID.randomUUID(),subject,d.app(),d.installationId(),d.platform(),d.token(),d.locale()).update();
-        return changed;
+        return new Registration(changed, removed);
     }
 
     public void delete(String subject, String app, UUID installationId) {
@@ -53,9 +57,27 @@ public class DeviceRepository {
         return new Preferences(r.getBoolean(1), r.getBoolean(2), r.getBoolean(3), r.getBoolean(4), r.getBoolean(5));
     }
 
+    /** The settings in force: the stored ones, narrowed by an opt-out the platform published. */
     public Optional<Preferences> preferences(String subject, String app) {
         return db.sql("SELECT " + PREF_COLUMNS + " FROM notification_preference WHERE subject=? AND app=?")
                 .params(subject,app).query((r,i) -> prefs(r)).optional();
+    }
+
+    public Preferences restricted(String subject, String app, Preferences p) {
+        return db.sql("""
+                SELECT ? AND home_notification_allowed(?, ?, 'push'),
+                       ? OR NOT home_notification_allowed(?, ?, 'details'),
+                       ? AND home_notification_allowed(?, ?, 'orders'),
+                       ? AND home_notification_allowed(?, ?, 'reminders'),
+                       ? AND home_notification_allowed(?, ?, 'support')""")
+                .params(p.pushEnabled(), subject, app, p.hideDetails(), subject, app, p.ordersEnabled(), subject, app,
+                        p.remindersEnabled(), subject, app, p.supportEnabled(), subject, app)
+                .query((r,i) -> prefs(r)).single();
+    }
+
+    /** The person allowed a setting here. */
+    public void lift(String subject, String app, String setting) {
+        db.sql("SELECT home_restriction_lift(?, 'notification', ?, ?)").params(subject, app, setting).query(rs -> { });
     }
 
     public Preferences savePreferences(String subject, String app, Preferences p) {

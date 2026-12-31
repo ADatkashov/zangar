@@ -6,18 +6,14 @@
 - **Use it** to open status reports and in messages to other agents, PR descriptions and task records.
 - **On resume:** read this file, `NEXT_TASK.md`, `docs/database/DATABASE_MASTER_PLAN.md` and ADR-025.
 
-## State (2026-12-30)
+## State (2026-12-31)
 
 | Item | State |
 |---|---|
-| Stage 5 copy of global tables (#1092) | merged |
-| Stage 5 foundation, `platform-core` (#1097) | merged |
-| Cities, companies, identity, central audit (#1102) | CI green; merge after #1094 (Flyway order) |
-| Home domain wiring (`ZANGAR-DB-HOME`, branch `s5-home`) | in progress, not pushed |
-| Beauty domain wiring (`ZANGAR-DB-BEAUTY`, branch `s5-beauty`) | in progress, not pushed |
-| End-to-end checks and rollback | partial (audit channel only) |
+| Stage 5 copy of global tables (#1092), foundation (#1097), modules (#1102) | merged |
+| Home and Beauty domain wiring (Home V130, Beauty V40) | second PR; merge after #1103 and Beauty V26 (#1142) |
 | Rehearsal on an isolated DEV copy | not started; schema only, DEV may hold real personal data |
 
-Migration numbers taken: Home V120 (#1102), V130+ (`s5-home`); Beauty V40+ (`s5-beauty`). Home V106–V119 and Beauty V25 belong to #1094; Home V121+ to Security & Trust.
+Owner decisions still needed: retention periods, including Beauty `beauty_promo_redemption` of erased accounts (kept under the pseudonymous id like payments); which operator roles read the central audit; whether an account deletion may stop waiting for a silent domain.
 
-Owner decisions still needed: retention periods; which operator roles read the central audit; whether an account deletion may stop waiting for a silent domain.
+Open before any switch-on: no Identity service clients exist; retention of `global_erasure_log` is not decided.

@@ -14,7 +14,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -24,7 +23,6 @@ import org.springframework.stereotype.Component;
  * A failure never stops the service; rows of an uncovered month land in the default partition.
  */
 @Component
-@EnableScheduling
 @ConditionalOnProperty(name = "zangar.partitions.enabled", havingValue = "true", matchIfMissing = true)
 public class PartitionMaintenance {
     static final List<String> TABLES = List.of("booking_event", "control_audit_log", "mkt_campaign_event", "realtime_event");

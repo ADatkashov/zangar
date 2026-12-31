@@ -19,6 +19,10 @@ variable "instance_group_ids" {
   description = "Groups to scrape: keys apps and identity."
   type        = map(string)
 }
+variable "address" {
+  description = "Fixed private address: app hosts send traces and logs to it."
+  type        = string
+}
 variable "disk_gb" {
   description = "Container images, Prometheus and Grafana data. Not yet measured."
   type        = number
@@ -29,7 +33,8 @@ locals {
   deploy_dir = "${path.module}/../../../../deploy"
   cloud_init = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     ssh_public_key = var.ssh_public_key
-    files = { for f in ["fetch-secrets.sh", "monitoring-targets.sh", "monitoring-up.sh", "monitoring-compose.yaml"] :
+    files = { for f in ["fetch-secrets.sh", "monitoring-targets.sh", "monitoring-up.sh", "monitoring-compose.yaml",
+      "monitoring-otlp.yaml", "monitoring-otlp-tls.yaml"] :
     f => base64encode(file("${local.deploy_dir}/${f}")) }
     secret_id = var.secret_id
     groups    = join(" ", [for k, v in var.instance_group_ids : "${k}=${v}"])
@@ -94,6 +99,7 @@ resource "yandex_compute_instance" "this" {
   }
   network_interface {
     subnet_id          = var.subnet_id
+    ip_address         = var.address
     security_group_ids = [var.security_group_id]
     nat                = false
   }
