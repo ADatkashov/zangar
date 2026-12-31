@@ -11,7 +11,10 @@ import 'beauty_ui.dart';
 
 /// Payment goes straight to the salon: the client chooses how, pays, and says so; the salon confirms.
 class PaymentSection extends StatefulWidget {
-  const PaymentSection({super.key, required this.store, required this.item, required this.onChanged});
+  const PaymentSection({super.key, required this.version, required this.store, required this.item, required this.onChanged});
+
+  /// Grows when the visit was read again; the payment is then read again too.
+  final int version;
   final BeautyStore store;
   final ClientAppointment item;
   final Future<void> Function() onChanged;
@@ -26,6 +29,7 @@ class _PaymentSectionState extends State<PaymentSection> {
   Payment? _payment;
   bool _failed = false;
   bool _busy = false;
+  bool _outdated = false;
 
   bool get _relevant => !const {'cancelled', 'declined', 'no_show'}.contains(widget.item.visit.status);
 
@@ -33,6 +37,18 @@ class _PaymentSectionState extends State<PaymentSection> {
   void initState() {
     super.initState();
     if (_relevant) unawaited(_load());
+  }
+
+  @override
+  void didUpdateWidget(PaymentSection old) {
+    super.didUpdateWidget(old);
+    if (old.version == widget.version) return;
+    // Not while an action is in flight: its answer must reach the screen first.
+    if (_busy) {
+      _outdated = true;
+    } else if (_relevant) {
+      unawaited(_load());
+    }
   }
 
   Future<void> _load() async {
@@ -57,7 +73,10 @@ class _PaymentSectionState extends State<PaymentSection> {
       messenger.showSnackBar(SnackBar(content: Text(errorText(s, e))));
       await widget.onChanged();
     }
-    if (mounted) setState(() => _busy = false);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (_outdated && _relevant) unawaited(_load());
+    _outdated = false;
   }
 
   String _state(Strings s, Payment p) => s[switch (p.status) {

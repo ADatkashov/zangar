@@ -286,6 +286,13 @@ providers, content management, deep links and app-side events, Client, Pro and B
 Owner decisions needed: promo discount settlement, partner-lead retention periods, data localisation before PROD
 (see `docs/marketing/launch/LEGAL_REVIEW.md`).
 
+## ZANGAR-CLIENT: audit fixes (2026-12-31, branch `claude/elegant-ptolemy-rzicjw`)
+
+Batch 1 merged (#1108). Batch 2: own Beauty review and live updates of an open Beauty visit (564 passed, 46 skipped;
+not run on a device or DEV). Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`. Account
+deletion still ignores Beauty and must be fixed before execution is switched on. Next action: merge batch 2, then
+review disputes, support, chat, payments and profile.
+
 ## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 
 Audit and status: `docs/security/`. Fixed the findings listed in `SECURITY_AUDIT.md` (apps session handling, Home

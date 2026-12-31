@@ -8,6 +8,7 @@ import '../ui/strings.dart';
 import 'beauty_store.dart';
 import 'beauty_text.dart';
 import 'beauty_ui.dart';
+import 'own_review.dart';
 import 'reschedule_screen.dart';
 import 'review_screen.dart';
 
@@ -111,7 +112,7 @@ class _AppointmentActionsState extends State<AppointmentActions> {
         if (_changeable && !cancellable && !reschedulable) _line(context, s['beWindowClosed']),
         for (final b in buttons) Padding(padding: EdgeInsets.only(bottom: u(16)), child: b),
         if (done && item.completionConfirmed) Text(s['beCompletionDone'], style: zHomeText(size: u(26), color: c.hint)),
-        if (done && a.reviewed) Text(s['beRated'], style: zHomeText(size: u(26), color: c.hint)),
+        if (done && a.reviewed) OwnReview(store: widget.store, id: a.id),
       ]),
     );
   }
