@@ -23,7 +23,6 @@ import com.zangar.homeservices.marketing.application.PushModels.Device;
 import com.zangar.homeservices.marketing.application.PushModels.DispatchResult;
 import com.zangar.homeservices.marketing.application.PushModels.Report;
 import com.zangar.homeservices.marketing.domain.PushCreative;
-import com.zangar.homeservices.marketing.domain.QuietHours;
 import com.zangar.homeservices.marketing.infrastructure.PushRepository;
 
 /**
@@ -142,9 +141,8 @@ public class MarketingPushService {
     }
 
     private OffsetDateTime quietEnd(String subject, OffsetDateTime now) {
-        var pref = consents.deliveryPref(subject);
         ZonedDateTime local = now.atZoneSameInstant(ZONE);
-        int wait = QuietHours.minutesUntilEnd(pref.quietStartMinute(), pref.quietEndMinute(), local.getHour() * 60 + local.getMinute());
+        int wait = consents.quietMinutesLeft(subject, local.getHour() * 60 + local.getMinute());
         return now.plusMinutes(Math.max(wait, 1));
     }
 
@@ -192,7 +190,7 @@ public class MarketingPushService {
         if (!retry && repository.alreadyClaimed(campaignId, subject)) return Outcome.HANDLED;
         var pref = consents.deliveryPref(subject);
         ZonedDateTime local = now.atZoneSameInstant(ZONE);
-        if (QuietHours.isQuiet(pref.quietStartMinute(), pref.quietEndMinute(), local.getHour() * 60 + local.getMinute())) return Outcome.QUIET;
+        if (consents.quietMinutesLeft(subject, local.getHour() * 60 + local.getMinute()) > 0) return Outcome.QUIET;
         long recent = repository.sentSince(subject, now.minusDays(7));
         if (recent >= pref.maxPerWeek()) return Outcome.CAPPED;
         // Claim before any I/O: a unique conflict means another dispatch got there first.

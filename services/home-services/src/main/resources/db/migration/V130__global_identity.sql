@@ -2,11 +2,11 @@
 -- switched on; with all of them off every table here stays empty and the functions answer "allowed". Expand-only.
 SET LOCAL lock_timeout = '10s';
 
--- Withdrawals, opt-outs and message limits the platform published for a person. They only ever restrict, and they stay
+-- Withdrawals, opt-outs, message limits and quiet hours the platform published for a person. They only ever restrict, and they stay
 -- in force when the switch is turned off again: a withdrawal already received is not forgotten.
 CREATE TABLE global_restriction (
     subject text    NOT NULL CHECK (length(subject) BETWEEN 1 AND 128),
-    kind    text    NOT NULL CHECK (kind IN ('marketing', 'notification', 'limit')),
+    kind    text    NOT NULL CHECK (kind IN ('marketing', 'notification', 'limit', 'quiet')),
     scope   text    NOT NULL,
     name    text    NOT NULL,
     value   integer,
@@ -92,6 +92,16 @@ CREATE FUNCTION home_marketing_cap(p_subject text) RETURNS integer
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
     SELECT coalesce(min(value), 7) FROM public.global_restriction
     WHERE subject = p_subject AND kind = 'limit' AND scope = 'CLIENT'
+$$;
+
+-- The quiet window the platform published, in minutes after local midnight; no row when it published none. It is applied
+-- beside the person's own window, never instead of it.
+CREATE FUNCTION home_marketing_quiet(p_subject text) RETURNS TABLE (start_minute integer, end_minute integer)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp AS $$
+    SELECT s.value, e.value FROM public.global_restriction s
+    JOIN public.global_restriction e ON e.subject = s.subject AND e.kind = 'quiet' AND e.scope = s.scope
+        AND e.name = 'quietEndMinute'
+    WHERE s.subject = p_subject AND s.kind = 'quiet' AND s.scope = 'CLIENT' AND s.name = 'quietStartMinute'
 $$;
 
 CREATE FUNCTION home_notification_allowed(p_subject text, p_app text, p_setting text) RETURNS boolean

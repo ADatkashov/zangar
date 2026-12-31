@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.zangar.globaldata.consumer.ProjectionHandler;
 import com.zangar.globaldata.consumer.ProjectionSync;
 import com.zangar.globaldata.hub.StateStreams;
+import io.micrometer.core.instrument.Tags;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -62,6 +63,20 @@ class ProjectionTest {
         assertThat(db.copy()).containsExactly("a=one-new", "c=three");
         assertThat(db.platformDb.queryForObject("SELECT payload::text FROM global_state WHERE aggregate_id = 'b'",
                 String.class)).isEqualTo("{}");
+    }
+
+    @Test
+    void projectionsToldApartByTagsReportTheirOwnLag() throws Exception {
+        db.publish("a", "one");
+        db.publish("b", "two");
+        db.publish("c", "three");
+        ProjectionSync behind = new ProjectionSync(db.domain, failingOnRead(2), db.projection(), 2, db.meters,
+                Tags.of("shard", "one"));
+        assertThatThrownBy(behind::pull).isInstanceOf(IOException.class);
+        new ProjectionSync(db.domain, db.feed(), db.projection(), 2, db.meters, Tags.of("shard", "two")).pull();
+
+        assertThat(db.meters.get("zangar.global.projection.lag").tag("shard", "one").gauge().value()).isEqualTo(1);
+        assertThat(db.meters.get("zangar.global.projection.lag").tag("shard", "two").gauge().value()).isZero();
     }
 
     @Test

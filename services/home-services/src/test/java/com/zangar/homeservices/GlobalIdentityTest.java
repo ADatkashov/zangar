@@ -15,6 +15,7 @@ import com.zangar.homeservices.globalsync.application.ErasureWorker;
 import com.zangar.homeservices.globalsync.application.StreamPulls;
 import com.zangar.homeservices.marketing.application.ConsentService;
 import com.zangar.homeservices.trust.infrastructure.CentralAuditRelay;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -203,6 +204,46 @@ class GlobalIdentityTest extends IntegrationBase {
         assertThat(of("identity.consent.recorded", subject)).singleElement()
                 .satisfies(e -> assertThat(e.get("payload").get("allowed").asBoolean()).isTrue());
         assertThat(of("identity.preference.recorded", subject)).hasSize(1);
+    }
+
+    @Test void quietHoursSetElsewhereApplyBesideThoseSetHere() throws Exception {
+        String subject = person("quiet");
+        ok(put("/api/v1/me/marketing/consent").with(client(subject)).contentType("application/json")
+                .content("{\"push\":true,\"quietStartMinute\":60,\"quietEndMinute\":120}"));
+        PLATFORM.publish("identity-home", "account", subject, "{\"marketing\":{\"CLIENT\":{\"delivery\":"
+                + "{\"quietStartMinute\":100,\"quietEndMinute\":200,\"maxPerWeek\":3}}}}");
+        streams.pull();
+
+        assertThat(consents.quietMinutesLeft(subject, 60)).isEqualTo(140);
+        assertThat(consents.quietMinutesLeft(subject, 199)).isOne();
+        assertThat(consents.quietMinutesLeft(subject, 200)).isZero();
+        // What the person stored and sees here is untouched.
+        assertThat(json(get("/api/v1/me/marketing/consent").with(client(subject))).get("quietEndMinute").asInt())
+                .isEqualTo(120);
+
+        // Another limit chosen here says nothing about quiet hours.
+        ok(put("/api/v1/me/marketing/consent").with(client(subject)).contentType("application/json")
+                .content("{\"maxPerWeek\":2}"));
+        assertThat(consents.quietMinutesLeft(subject, 150)).isEqualTo(50);
+        // A window chosen here is newer than the published one.
+        ok(put("/api/v1/me/marketing/consent").with(client(subject)).contentType("application/json")
+                .content("{\"quietStartMinute\":0,\"quietEndMinute\":0}"));
+        assertThat(consents.quietMinutesLeft(subject, 150)).isZero();
+
+        // The platform publishing no window removes what was copied.
+        PLATFORM.publish("identity-home", "account", subject, "{\"marketing\":{\"CLIENT\":{\"delivery\":"
+                + "{\"quietStartMinute\":100,\"quietEndMinute\":200,\"maxPerWeek\":7}}}}");
+        streams.pull();
+        assertThat(number("SELECT count(*) FROM global_restriction WHERE subject = ? AND kind = 'quiet'", subject))
+                .isEqualTo(2);
+        PLATFORM.publish("identity-home", "account", subject, "{\"marketing\":{\"CLIENT\":{\"delivery\":"
+                + "{\"quietStartMinute\":0,\"quietEndMinute\":0,\"maxPerWeek\":7}}}}");
+        streams.pull();
+        assertThat(number("SELECT count(*) FROM global_restriction WHERE subject = ?", subject)).isZero();
+        // One database, one projection: its lag gauge needs no shard.
+        assertThat(context.getBean(MeterRegistry.class).get("zangar.global.projection.lag")
+                .tag("stream", "identity-home").gauges()).singleElement()
+                .satisfies(g -> assertThat(g.getId().getTag("shard")).isNull());
     }
 
     @Test void whatAResynchronisationNoLongerFindsIsNotTreatedAsErased() throws Exception {

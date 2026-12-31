@@ -66,10 +66,7 @@ public final class IdentityProjection implements ProjectionHandler {
         for (Map.Entry<String, JsonNode> scope : payload.path("marketing").properties()) {
             for (Map.Entry<String, JsonNode> entry : scope.getValue().properties()) {
                 if ("delivery".equals(entry.getKey())) {
-                    int cap = entry.getValue().path("maxPerWeek").asInt(7);
-                    if (cap >= 0 && cap < 7) {
-                        add(jdbc, subject, "limit", scope.getKey(), "maxPerWeek", cap);
-                    }
+                    delivery(subject, scope.getKey(), entry.getValue(), jdbc);
                 } else if (refused(entry.getValue())) {
                     add(jdbc, subject, "marketing", scope.getKey(), entry.getKey(), null);
                 }
@@ -81,6 +78,20 @@ public final class IdentityProjection implements ProjectionHandler {
                     add(jdbc, subject, "notification", scope.getKey(), entry.getKey(), null);
                 }
             }
+        }
+    }
+
+    /** The weekly limit and the quiet window; equal start and end means no window. */
+    private static void delivery(String subject, String scope, JsonNode pref, JdbcTemplate jdbc) {
+        int cap = pref.path("maxPerWeek").asInt(7);
+        if (cap >= 0 && cap < 7) {
+            add(jdbc, subject, "limit", scope, "maxPerWeek", cap);
+        }
+        int start = pref.path("quietStartMinute").asInt(-1);
+        int end = pref.path("quietEndMinute").asInt(-1);
+        if (start >= 0 && start < 1440 && end >= 0 && end < 1440 && start != end) {
+            add(jdbc, subject, "quiet", scope, "quietStartMinute", start);
+            add(jdbc, subject, "quiet", scope, "quietEndMinute", end);
         }
     }
 

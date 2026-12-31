@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import com.zangar.homeservices.marketing.application.ConsentModels.ChannelStats;
 import com.zangar.homeservices.marketing.application.ConsentModels.DeliveryPref;
+import com.zangar.homeservices.marketing.domain.QuietHours;
 
 /** Marketing consent, its hashed history and delivery preferences. */
 @Repository
@@ -56,6 +57,12 @@ public class ConsentRepository {
 
     public int weeklyCap(String subject) {
         return jdbc.sql("SELECT home_marketing_cap(:s)").param("s", subject).query(Integer.class).single();
+    }
+
+    /** The quiet window the platform published, if any. */
+    public Optional<QuietHours.Window> publishedQuiet(String subject) {
+        return jdbc.sql("SELECT start_minute, end_minute FROM home_marketing_quiet(:s)").param("s", subject)
+                .query((rs, n) -> new QuietHours.Window(rs.getInt(1), rs.getInt(2))).optional();
     }
 
     /** The person allowed it again here. */

@@ -104,11 +104,16 @@ class MarketingPushTest extends IntegrationBase {
             String noDevice = user("nd", true, false, "ru");
             String quiet = user("q", true, true, "ru");
             String capped = user("cap", true, true, "ru");
+            // No quiet hours here, but the platform published a window from elsewhere that covers now.
+            String quietElsewhere = user("qe", true, true, "ru");
             ZonedDateTime now = ZonedDateTime.now(ZoneId.of("Asia/Almaty"));
             int m = now.getHour() * 60 + now.getMinute();
             jdbc.sql("UPDATE mkt_delivery_pref SET quiet_start_minute = :a, quiet_end_minute = :b WHERE subject = :s")
                     .param("s", quiet).param("a", (m + 1440 - 30) % 1440).param("b", (m + 120) % 1440).update();
             jdbc.sql("UPDATE mkt_delivery_pref SET max_per_week = 0 WHERE subject = :s").param("s", capped).update();
+            jdbc.sql("INSERT INTO global_restriction (subject, kind, scope, name, value) VALUES "
+                            + "(:s, 'quiet', 'CLIENT', 'quietStartMinute', :a), (:s, 'quiet', 'CLIENT', 'quietEndMinute', :b)")
+                    .param("s", quietElsewhere).param("a", (m + 1440 - 30) % 1440).param("b", (m + 120) % 1440).update();
             UUID seg = segment();
             UUID c = campaign(seg, "ACTIVE", "approved", CREATIVE);
             SENT.clear();
@@ -125,7 +130,7 @@ class MarketingPushTest extends IntegrationBase {
             assertThat(kk.content().category()).isEqualTo("zangar_marketing");
             assertThat(kk.data()).containsEntry("domain", "marketing").containsEntry("campaignId", c.toString());
             assertThat(SENT.stream().filter(x -> x.token().equals(token(okEn))).findFirst().orElseThrow().content().title()).isEqualTo("Discount");
-            assertThat(tokens).doesNotContain(token(noConsent), token(quiet), token(capped));
+            assertThat(tokens).doesNotContain(token(noConsent), token(quiet), token(capped), token(quietElsewhere));
             // At-most-once: a second dispatch reaches nobody it already handled. Deferred people stay deferred.
             SENT.clear();
             JsonNode again = dispatch(c, 200);

@@ -92,7 +92,7 @@ metrics carry types, ids and error classes, never payloads. A consumer that was 
 still receives tombstones, because they are kept.
 
 **Metrics.** `zangar.global.outbox.pending|dead|oldest.seconds`, `zangar.global.relay{result}`,
-`zangar.global.inbound{source,type,result}`, `zangar.global.projection.lag{stream}`.
+`zangar.global.inbound{source,type,result}`, `zangar.global.projection.lag{stream}` (with several shards Home adds `shard`).
 
 ## Rollback
 Everything is opt-in; Home Services is wired behind switches that are off by default. Turning a domain integration off stops the relay (rows wait in the
@@ -153,6 +153,9 @@ streams, each under its own switch (`services/beauty/README.md`, "Global data ch
 - Merging copies: the result is opted in only if the latest unambiguous act is an opt-in. A withdrawal or opt-out wins
   over an older one, over an equal timestamp and over a row without a time. Last-writer-wins by arrival is not allowed:
   consent changes are `FACT` events merged with this rule, and the history is kept.
+- Quiet hours and the weekly limit (`delivery`): the platform publishes the latest preference per audience. A domain
+  applies it only to narrow its own: Home waits out its own window and the published one together, until the person
+  chooses a window there again. Home is the only domain with quiet hours; Beauty has none and sends no marketing.
 - Devices: key `(app, installation_id)`, token unique; the registration seen last wins the token, and losing a device
   never loses a preference or a consent, which belong to the subject.
 - Erasure publishes tombstones and calls `Outbox.erase` in the domain. Retention periods and the erasure process must be

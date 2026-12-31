@@ -8,6 +8,7 @@ import com.zangar.homeservices.globalsync.application.ErasureWorker;
 import com.zangar.homeservices.globalsync.application.StreamPulls;
 import com.zangar.homeservices.shared.Shards;
 import com.zangar.homeservices.trust.infrastructure.CentralAuditRelay;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -51,6 +52,7 @@ class GlobalIdentityShardedTest {
     @Autowired Backfill backfill;
     @Autowired CentralAuditRelay relay;
     @Autowired Shards shards;
+    @Autowired MeterRegistry meters;
     @MockitoBean IdentityAdminClient identities;
 
     @Test
@@ -82,6 +84,21 @@ class GlobalIdentityShardedTest {
         Mockito.verify(identities).disableUser(subject);
         assertThat(PLATFORM.allOfType("identity.erasure.acknowledged")).hasSize(1);
         assertThat(PLATFORM.allOfType("identity.profile.state")).hasSize(1);
+    }
+
+    @Test
+    void quietHoursReachEveryShardAndEachShardReportsItsOwnLag() {
+        String subject = "quiet-" + BookingApiTest.uid();
+        PLATFORM.publish("identity-home", "account", subject, "{\"marketing\":{\"CLIENT\":{\"delivery\":"
+                + "{\"quietStartMinute\":1320,\"quietEndMinute\":420,\"maxPerWeek\":7}}}}");
+        streams.pull();
+
+        for (var database : List.of(CLUSTER.sql, new JdbcTemplate(SECOND.owner()))) {
+            assertThat(database.queryForList("SELECT value FROM global_restriction WHERE subject = ? "
+                    + "AND kind = 'quiet' ORDER BY name", Integer.class, subject)).containsExactly(420, 1320);
+        }
+        assertThat(meters.get("zangar.global.projection.lag").tag("stream", "identity-home").gauges())
+                .extracting(g -> g.getId().getTag("shard")).containsExactlyInAnyOrder("home-1", "home-2");
     }
 
     private void send() {

@@ -10,6 +10,7 @@ import com.zangar.homeservices.globalsync.infrastructure.IdentityProjection;
 import com.zangar.homeservices.shared.GlobalSwitches;
 import com.zangar.homeservices.shared.Shards;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Tags;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -102,6 +103,7 @@ public class StreamPulls {
                     .forEach(e -> tombstoned.add(e.aggregateId()));
             return page;
         };
-        return new Pull(new ProjectionSync(target, source, handler, PAGE, meters), tombstoned);
+        Tags shard = code == null ? Tags.empty() : Tags.of("shard", code);
+        return new Pull(new ProjectionSync(target, source, handler, PAGE, meters, shard), tombstoned);
     }
 }

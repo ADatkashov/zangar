@@ -2,6 +2,7 @@ package com.zangar.homeservices.marketing.application;
 
 import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.web.ApiException;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -10,6 +11,7 @@ import com.zangar.homeservices.marketing.application.ConsentModels.ChannelStats;
 import com.zangar.homeservices.marketing.application.ConsentModels.Consent;
 import com.zangar.homeservices.marketing.application.ConsentModels.DeliveryPref;
 import com.zangar.homeservices.marketing.application.ConsentModels.Update;
+import com.zangar.homeservices.marketing.domain.QuietHours;
 import com.zangar.homeservices.marketing.infrastructure.ConsentRepository;
 
 /**
@@ -44,6 +46,18 @@ public class ConsentService {
                 Math.min(own.maxPerWeek(), repository.weeklyCap(subject)));
     }
 
+    /**
+     * Minutes until the person may be messaged again as far as quiet hours go: their window here (the default one until
+     * they choose) together with the one the platform published. 0 outside both.
+     */
+    public int quietMinutesLeft(String subject, int minuteOfDay) {
+        DeliveryPref own = stored(subject);
+        List<QuietHours.Window> windows = new ArrayList<>();
+        windows.add(new QuietHours.Window(own.quietStartMinute(), own.quietEndMinute()));
+        repository.publishedQuiet(subject).ifPresent(windows::add);
+        return QuietHours.minutesUntilAllEnd(windows, minuteOfDay);
+    }
+
     private DeliveryPref stored(String subject) {
         return repository.deliveryPref(subject).orElse(DeliveryPref.DEFAULT);
     }
@@ -67,6 +81,10 @@ public class ConsentService {
             }
             repository.saveDeliveryPref(subject, start, end, cap);
             if (u.maxPerWeek() != null) repository.lift(subject, "limit", "maxPerWeek");
+            if (u.quietStartMinute() != null || u.quietEndMinute() != null) {
+                repository.lift(subject, "quiet", "quietStartMinute");
+                repository.lift(subject, "quiet", "quietEndMinute");
+            }
             global.changed(GlobalSync.Record.DELIVERY_PREF, subject + ":CLIENT");
         }
         return get(subject);

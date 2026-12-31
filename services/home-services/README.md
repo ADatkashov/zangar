@@ -57,7 +57,7 @@ platform-core have their own switches on top of it:
 
 | Switch | What Home does |
 |---|---|
-| `ZANGAR_GLOBAL_IDENTITY_ENABLED` | sends profiles, addresses, operators, devices, delivery preferences, consents, notification settings and account deletion; applies the platform's withdrawals and erasures |
+| `ZANGAR_GLOBAL_IDENTITY_ENABLED` | sends profiles, addresses, operators, devices, delivery preferences, consents, notification settings and account deletion; applies the platform's withdrawals, message limits, quiet hours and erasures |
 | `ZANGAR_GLOBAL_COMPANIES_ENABLED` | sends company profiles (partner and its members); copies the platform's companies |
 | `ZANGAR_GLOBAL_CITIES_ENABLED` | copies the platform's cities and compares them with `city`; `city` stays the source |
 
@@ -71,8 +71,9 @@ deletion (default `home,beauty`): a domain listed there with its channel off kee
   checksum of the local rows per kind in `global_reconciliation`. Identity records and choices are compared by
   platform-core; company profiles are sent again and those missing from the published companies counted; cities are
   only counted.
-- Restrictions (`global_restriction`) narrow consents, message limits and notification settings without rewriting the
-  stored rows. Allowing something again here removes the restriction on the primary shard; another shard drops it when
+- Restrictions (`global_restriction`) narrow consents, message limits, quiet hours and notification settings without
+  rewriting the stored rows. Marketing waits until neither the window stored here (21:00 to 09:00 until the person
+  chooses) nor the published one applies; the consent screen keeps showing the stored window. Allowing something again here removes the restriction on the primary shard; another shard drops it when
   the platform publishes the new state.
 - While a deletion is pending (here or on the platform) no marketing is sent to the person.
 - With identity on, Home purges its own data but does not disable the shared sign-in: it does so when the platform has
@@ -95,8 +96,7 @@ sign-in stays enabled until the switch is on again or an operator disables it.
 
 Limits: consumed profiles, addresses and devices are not copied into Home (its own rows stay the source; a device that
 moved to another account in another domain is not removed here); only the CLIENT audience is sent (Pro and Business
-audiences arrive with #1094); quiet hours set elsewhere are not applied; the projection lag gauge shows the first shard
-only; deletions completed before the switch are not reported to the platform.
+audiences arrive with #1094); deletions completed before the switch are not reported to the platform.
 
 Local end-to-end run with Beauty and platform-core (Docker, openssl, Java 21):
 
