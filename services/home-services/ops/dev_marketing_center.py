@@ -45,7 +45,9 @@ def _paid_campaign_is_blocked(call, step, control):
 def _content_and_lead(call, step, control):
     item = _ok(call, control, "POST", "/content", {
         "type": "social_post", "name": "DEV smoke " + secrets.token_hex(3),
-        "variants": {"ru": {"title": "Проверка", "body": "Черновик проверки DEV, не публикуется."}}}, status=201)
+        "variants": {"ru": {"title": "Проверка", "body": "Черновик проверки DEV, не публикуется."},
+                     "kk": {"title": "Тексеру", "body": "DEV тексеру жобасы, жарияланбайды."},
+                     "en": {"title": "Check", "body": "DEV check draft, not published."}}}, status=201)
     submitted = _ok(call, control, "POST", f"/content/{item['id']}/submit", {"version": item["version"]})
     s, own = call("POST", f"{API}/content/{item['id']}/approve", control, {"version": submitted["version"]})
     _expect(s == 403 and own["code"] == "self_approval", f"an author must not approve their own content {s} {own}")
