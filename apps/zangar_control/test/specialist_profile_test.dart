@@ -86,6 +86,8 @@ void main() {
       );
       await t.tap(find.byKey(const Key('sp-restrict-sp1')));
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('action-confirm')));
+      await t.pumpAndSettle();
       expect(
         find.descendant(
           of: find.byKey(const Key('sp-hero')),
