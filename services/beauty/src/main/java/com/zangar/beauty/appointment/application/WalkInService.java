@@ -60,7 +60,7 @@ public class WalkInService {
         if (!visit.partnerId().equals(partnerId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");
         }
-        slots.validateSlot(new SlotQuery(partnerId, visit.zone(), visit.occupiedMinutes(), request.specialistId(), null),
+        slots.validateSlot(new SlotQuery(partnerId, visit.zone(), visit.occupiedMinutes(), request.specialistId(), null, request.serviceIds()),
                 request.slotStart().toInstant(), STARTED_ALREADY.negated());
         UUID id = UUID.randomUUID();
         writes.insertFromSalon(id, subject, key, request, visit, ClientContact.of(clientName, clientPhone, "salon"));

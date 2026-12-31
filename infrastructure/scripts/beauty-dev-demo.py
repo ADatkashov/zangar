@@ -34,7 +34,7 @@ def expect(condition, message):
         raise SystemExit("DEMO_FAILED " + message)
 
 
-def call(method, path, token=None, body=None, key=None):
+def request_once(method, path, token=None, body=None, key=None):
     headers = {"Accept": "application/json"}
     if token: headers["Authorization"] = "Bearer " + token
     if key: headers["Idempotency-Key"] = key
@@ -48,6 +48,16 @@ def call(method, path, token=None, body=None, key=None):
     except urllib.error.HTTPError as error:
         status, raw = error.code, error.read()
     return status, (json.loads(raw) if raw[:1] in (b"{", b"[") else None)
+
+
+def call(method, path, token=None, body=None, key=None):
+    """While the free DEV flag service wakes, Beauty refuses before running anything, so the same request is safe to repeat."""
+    for attempt in range(24):
+        status, answer = request_once(method, path, token, body, key)
+        code = answer.get("code") if isinstance(answer, dict) else None
+        if code not in ("feature_disabled", "direction_unavailable") or attempt == 23:
+            return status, answer
+        time.sleep(5)
 
 
 def ok(method, path, token=None, body=None, key=None, statuses=(200,)):
