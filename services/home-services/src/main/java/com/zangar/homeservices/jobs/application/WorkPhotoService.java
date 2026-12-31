@@ -83,7 +83,7 @@ public class WorkPhotoService {
     }
 
     private void record(String subject, UUID sp, UUID id, UUID photoId, String key) {
-        ProJobView job = bookings.proJob(sp, id).orElseThrow(BookingAccess::notFound); // may have moved on while copying
+        ProJobView job = bookings.proJob(sp, id).orElseThrow(BookingAccess::notFound); // re-checks that the job is still this specialist's
         if (repo.markUploaded(photoId, key)) {
             bookings.addEvent(id, "pro", subject, "photo_uploaded", job.status(), job.status(), null);
         }
