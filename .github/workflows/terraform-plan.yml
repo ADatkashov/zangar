@@ -142,6 +142,13 @@ jobs:
             TF_VAR_deployed_backends=$(python3 "$GITHUB_WORKSPACE/infrastructure/scripts/terraform_dev_scope.py" backends <<< "$state")
             export TF_VAR_deployed_backends
           fi
+          # A service already in the state stays in the plan whatever the inputs say: otherwise a plain run proposes to destroy it.
+          if [ "${{ inputs.environment }}" = identity-dev ] && [ -z "$V_DEPLOY" ]; then
+            state=$(terraform state list)
+            if grep -q '^module\.render\[0\]\.' <<< "$state"; then
+              V_DEPLOY=true; V_PLAN=${V_PLAN:-free}; V_IMAGE=${V_IMAGE:-ghcr.io/adatkashov/zangar-identity}; V_HOST=${V_HOST:-$IDENTITY_ORIGIN}
+            fi
+          fi
           if [ "$CREATE_FREE" = true ] && [ "$WHAT_IF" != true ]; then
             [[ "$IMAGE_TAG" =~ ^[A-Za-z0-9_.-]{1,128}$ ]]
             V_DEPLOY=true; V_PLAN=free; V_IMAGE=ghcr.io/adatkashov/zangar-identity; V_HOST=$IDENTITY_ORIGIN
