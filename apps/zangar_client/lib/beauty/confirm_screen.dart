@@ -6,6 +6,7 @@ import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../auth/auth_guard.dart';
+import '../ui/route_guard.dart';
 import '../ui/strings.dart';
 import 'appointment_screen.dart' show openAppointment;
 import 'beauty_store.dart';
@@ -56,26 +57,33 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
   Future<void> _confirm() async {
     final s = Strings.of(context);
     final draft = widget.draft;
+    final messenger = ScaffoldMessenger.of(context);
+    final route = ModalRoute.of(context);
+    final navigator = Navigator.of(context);
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      final created = await widget.store.api.book(_key, serviceIds: draft.ids, specialistId: draft.master?.id, slotStart: draft.slot!.wire);
-      final promoRefused = await _applyPromo(created.visit.id);
-      await widget.store.loadAppointments();
-      if (!mounted) return;
-      final navigator = Navigator.of(context);
-      if (promoRefused != null) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['bePromoNotApplied'].replaceAll('{e}', errorText(s, promoRefused)))));
+      final store = widget.store;
+      final created = await store.api.book(_key, serviceIds: draft.ids, specialistId: draft.master?.id, slotStart: draft.slot!.wire);
+      final promoRefused = await _applyPromo(store, created.visit.id);
+      await store.loadAppointments();
+      final refused = promoRefused == null ? null : s['bePromoNotApplied'].replaceAll('{e}', errorText(s, promoRefused));
+      // Back was pressed, or another screen was opened over this one, while booking: the visit exists, so say so.
+      if (!mounted || !(route?.isCurrent ?? false)) {
+        messenger.showSnackBar(SnackBar(content: Text(refused ?? s['beCreated'])));
+        closeRoute(navigator, route);
+        return;
       }
+      if (refused != null) messenger.showSnackBar(SnackBar(content: Text(refused)));
       navigator.pop();
-      openAppointment(navigator, widget.store, created.visit.id, created: true);
+      openAppointment(navigator, store, created.visit.id, created: true);
     } on BeautyException catch (e) {
       if (!mounted) return;
       final lost = _lostTime[e.code];
-      if (lost != null) {
-        Navigator.of(context).pop(lost);
+      if (lost != null && (route?.isCurrent ?? false)) {
+        navigator.pop(lost);
         return;
       }
       setState(() {
@@ -86,11 +94,11 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
   }
 
   /// The booking stands even when the code is refused; the refusal is returned to be shown.
-  Future<BeautyException?> _applyPromo(String appointmentId) async {
+  Future<BeautyException?> _applyPromo(BeautyStore store, String appointmentId) async {
     final promo = _promo;
     if (promo == null || promo.indicative) return null;
     try {
-      await widget.store.api.applyPromo(appointmentId, promo.code);
+      await store.api.applyPromo(appointmentId, promo.code);
       return null;
     } on BeautyException catch (e) {
       return e;

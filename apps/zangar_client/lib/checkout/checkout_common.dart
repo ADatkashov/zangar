@@ -72,7 +72,7 @@ String priceLabel(Strings s, String? type, int? tenge) {
     case 'fixed':
       return tenge == null ? s['coPriceNegotiable'] : formatPrice(tenge);
     default:
-      return tenge == null ? s['coPriceNegotiable'] : '${s['priceFrom']} ${formatPrice(tenge)}';
+      return tenge == null ? s['coPriceNegotiable'] : s['priceFrom'].replaceAll('{p}', formatPrice(tenge));
   }
 }
 

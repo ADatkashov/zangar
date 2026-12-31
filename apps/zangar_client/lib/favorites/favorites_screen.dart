@@ -205,7 +205,7 @@ class _FavoriteCard extends StatelessWidget {
       'fixed' => formatPrice(item.priceFromTenge),
       'negotiable' => s['detailsPriceNegotiable'],
       'after_diagnostics' => s['detailsPriceDiagnostics'],
-      _ => '${s['priceFrom']} ${formatPrice(item.priceFromTenge)}',
+      _ => s['priceFrom'].replaceAll('{p}', formatPrice(item.priceFromTenge)),
     };
     return Material(
       color: c.card,

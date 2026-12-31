@@ -16,6 +16,9 @@ services:
   # Owner of global data: schema `core` of platform_db (ADR-025). Own pipeline (platform-core.yml); no domain service
   # calls it yet. Not deployed.
   platform-core: {implementation: own-pipeline, kind: platform, database: platform_db, dependencies: [], scope: platform}
+  # Internal engineering platform that manages the development agents (ADR-026, owner request 2026-12-30). Not part of the
+  # product, no consumer or domain service calls it. Own pipeline (ai-tower.yml). Runs locally; not deployed.
+  ai-tower: {implementation: own-pipeline, kind: platform, database: zangar_ai_tower, dependencies: [], scope: platform}
   taxi: {kind: business, database: zangar_taxi, dependencies: [], implementation: planned}
   delivery: {kind: business, database: zangar_delivery, dependencies: [], implementation: planned}
   food: {kind: business, database: zangar_food, dependencies: [], implementation: planned}

@@ -15,10 +15,9 @@ String _priceOf(Strings s, CatalogService item) => switch (item.priceType) {
       'fixed' => formatPrice(item.priceFromTenge),
       'negotiable' => s['detailsPriceNegotiable'],
       'after_diagnostics' => s['detailsPriceDiagnostics'],
-      _ => '${s['priceFrom']} ${formatPrice(item.priceFromTenge)}',
+      _ => s['priceFrom'].replaceAll('{p}', formatPrice(item.priceFromTenge)),
     };
 
-/// «Найдено 12 услуг» for the services tab (plural forms live in the strings table); other tabs keep the generic label.
 /// A service in the search results.
 class SearchServiceCard extends StatelessWidget {
   const SearchServiceCard({super.key, required this.item, required this.ctl, required this.onOpen});

@@ -41,6 +41,8 @@ class PartnerInvitationsApiTest extends IntegrationBase {
 
     static final Map<String, String> VERIFIED = new ConcurrentHashMap<>();
 
+    static final Map<String, Boolean> ASKED_IN_TRANSACTION = new ConcurrentHashMap<>();
+
     @TestConfiguration
     static class Fake {
         @Bean @Primary
@@ -50,7 +52,10 @@ class PartnerInvitationsApiTest extends IntegrationBase {
                 @Override public void deleteSession(String userId, String sessionId) {}
                 @Override public java.util.List<Credential> credentials(String userId) { return java.util.List.of(); }
                 @Override public void deleteCredential(String userId, String credentialId) {}
-                @Override public Optional<String> verifiedPhone(String userId) { return Optional.ofNullable(VERIFIED.get(userId)); }
+                @Override public Optional<String> verifiedPhone(String userId) {
+                    ASKED_IN_TRANSACTION.put(userId, org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
+                    return Optional.ofNullable(VERIFIED.get(userId));
+                }
             };
         }
     }
@@ -76,6 +81,13 @@ class PartnerInvitationsApiTest extends IntegrationBase {
 
     private ResultActions accept(String subject) throws Exception {
         return mvc.perform(post("/api/v1/business-onboarding/invitation/accept").with(applicant(subject)));
+    }
+
+    @Test void identityIsAskedWithoutHoldingADatabaseConnection() throws Exception {
+        String guest = "guest-tx-" + BookingApiTest.uid();
+        VERIFIED.put(guest, "+77000000001"); // nobody invited this number
+        accept(guest).andExpect(status().isNotFound());
+        org.assertj.core.api.Assertions.assertThat(ASKED_IN_TRANSACTION.get(guest)).isFalse();
     }
 
     @Test

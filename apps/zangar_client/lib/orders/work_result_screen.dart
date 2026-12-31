@@ -10,6 +10,7 @@ import 'scope.dart';
 import 'orders_api.dart';
 import 'orders_models.dart';
 import 'orders_widgets.dart' show GradientPill;
+import '../ui/ref_colors.dart';
 
 /// Work result (ref 13, full page): service card, before/after photo report, the
 /// master's completion comment when the server carries one (the `complete` event
@@ -206,7 +207,7 @@ class _WorkResultScreenState extends State<WorkResultScreen> {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: u(24), vertical: u(10)),
                     decoration: BoxDecoration(color: kind == 'after' ? c.accent : Colors.black54, borderRadius: BorderRadius.circular(u(40))),
-                    child: Text(_kindLabel(s, kind), style: zHomeText(size: u(26), weight: FontWeight.w800, color: Colors.white)),
+                    child: Text(_kindLabel(s, kind), style: zHomeText(size: u(26), weight: FontWeight.w800, color: kind == 'after' ? onAccent(context) : Colors.white)),
                   ),
                 ),
               ],

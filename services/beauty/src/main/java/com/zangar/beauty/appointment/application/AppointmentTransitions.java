@@ -57,7 +57,7 @@ class AppointmentTransitions {
         ZoneId zone = slots.rescheduleZone(locked.partnerId(), locked.items().stream().map(AppointmentItem::serviceId).toList());
         int occupied = locked.durationMinutes() + locked.bufferMinutes();
         slots.validateSlot(new SlotQuery(locked.partnerId(), zone, occupied, finalSpecialist, locked.id()), newSlot, lead);
-        String to = AppointmentLifecycle.statusAfterReschedule(locked.status());
+        String to = AppointmentLifecycle.statusAfterReschedule(locked.status(), finalSpecialist != null);
         calendar.claimMove(locked.id(), newSlot, newSlot.plusSeconds(occupied * 60L));
         OffsetDateTime requested = newSlot.atOffset(ZoneOffset.UTC);
         if (writes.reschedule(scope, requested, requested.plusMinutes(occupied), finalSpecialist, locked.version(),

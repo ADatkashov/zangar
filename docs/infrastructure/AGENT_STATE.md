@@ -3,6 +3,8 @@
 Постоянный идентификатор: **ZANGAR-CLOUD** (не менять). Роль: Cloud Infrastructure & Self-Managed GitLab DevOps.
 Начинать каждый отчёт с идентификатора. Ветка: `claude/confident-heisenberg-tqfrmp`.
 
+PR #1111 (`62e46506`, `main-gate` зелёный) и #1122 (`8112be88`) слиты 2026-12-31.
+
 ## Запреты без разрешения владельца
 
 Платные ресурсы, покупки, финансовые обязательства, production cutover, перенос реальных данных, отключение
@@ -40,10 +42,12 @@ ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance
 
 Нет облачного аккаунта, бюджета и домена. Всё, что требует их, не выполнено и не проверено.
 
-## Следующие шаги без расходов
+## Следующие шаги
 
-Pipeline выкладки по узлам (с обновлением `ZANGAR_IMAGE`) и зеркалирование образов; job зеркала из GitHub; job шаблона Terraform
-на GitLab; сбор метрик узлов вместе с ZANGAR-SRE.
+Без расходов: сбор метрик и логов узлов (вместе с ZANGAR-SRE, ждёт решения, куда их отправлять). Шаблоны
+`release.gitlab-ci.yml` и `terraform.gitlab-ci.yml` прошли CI Lint одноразового GitLab 19.7.0 без предупреждений; как
+настоящие jobs они не запускались. Остальное требует решений и расходов из раздела «Ожидает владельца», а job
+выкладки ещё и отдельного runner с постоянным адресом.
 
 ## Независимый review PR #1111
 
@@ -59,5 +63,5 @@ bastion; копии GitLab на загрузочном диске и без iden
 
 ## PR и тесты
 
-PR: #1111. Тесты: `tests/test_infrastructure_deploy.py`, `tests/test_infrastructure_cost.py`,
+PR: #1111, #1122. Тесты: `tests/test_infrastructure_deploy.py`, `tests/test_infrastructure_release.py`, `tests/test_infrastructure_cost.py`,
 `infrastructure/terraform/cloud/modules/*/tests`.

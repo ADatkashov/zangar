@@ -479,6 +479,7 @@ class _CenterState extends StatelessWidget {
   }
 }
 
+/// «Найдено 12 услуг» for the services tab (plural forms live in the strings table); other tabs keep the generic label.
 String _foundText(Strings s, CatalogSearchController ctl, int n) {
   if (ctl.tab != SearchTab.services) return '${s['srFound']} $n';
   final mod10 = n % 10, mod100 = n % 100;

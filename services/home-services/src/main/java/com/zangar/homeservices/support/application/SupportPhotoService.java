@@ -94,8 +94,10 @@ public class SupportPhotoService {
         return new ThreadPhotoUpload(new ThreadPhotoView(p.id(), p.contentType(), p.sizeBytes(), p.status(), p.createdAt()), target.url(), target.expiresAt().toString());
     }
 
-    /** Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent. */
-    @Transactional
+    /**
+     * Becomes `uploaded` only after storage holds an object of the announced size and image type. Idempotent.
+     * Not transactional: copying the image must not hold a pooled connection; the one write is conditional on `requested`.
+     */
     public ThreadPhotoView confirmPhoto(String owner, UUID supportId, UUID photoId) {
         ownOrPending(owner, supportId);
         var p = photos.owned(photoId, owner, supportId)
@@ -107,7 +109,7 @@ public class SupportPhotoService {
             }
             photos.markUploaded(photoId, key);
         }
-        var done = photos.photo(photoId).orElseThrow();
+        var done = photos.photo(photoId).orElseThrow(this::photoNotFound); // deleted while the image was copied
         return new ThreadPhotoView(done.id(), done.contentType(), done.sizeBytes(), done.status(), done.createdAt());
     }
 

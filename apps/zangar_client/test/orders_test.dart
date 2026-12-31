@@ -277,6 +277,39 @@ void main() {
       expect(find.byKey(const Key('photo-kind-before')), findsNothing);
     });
 
+    testWidgets("the customer's own problem photos are shown when the order has them, and only then", (t) async {
+      final api = await openOrders(t, [withWork()]);
+      api.problemPhotos = ['q1', 'q2'];
+      await openHistory(t, 'h1');
+      await reveal(t, 'problem-photos');
+      expect(find.byKey(const ValueKey('problem-thumb-q1')), findsOneWidget);
+      expect(api.photoViews, contains('problem-q1'));
+      await t.tap(find.byKey(const ValueKey('problem-thumb-q2')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('photo-viewer')), findsOneWidget);
+      expect(find.textContaining('2 из 2'), findsOneWidget);
+      expect(t.getCenter(find.byKey(const Key('photo-viewer-close'))).dy, lessThan(120)); // the header stays at the top
+    });
+
+    testWidgets('an order without problem photos draws no section; a failed list offers a retry', (t) async {
+      final api = await openOrders(t, [withWork()]);
+      await openHistory(t, 'h1');
+      expect(find.byKey(const Key('problem-photos')), findsNothing);
+      await t.tap(find.byKey(const Key('checkout-back')));
+      await pause(t);
+      api
+        ..problemPhotos = ['q1']
+        ..problemPhotosError = const BookingApiException(503, 'storage_not_configured');
+      await openHistory(t, 'h1');
+      await reveal(t, 'problem-photos-retry');
+      api.problemPhotosError = null;
+      await tapKey(t, 'problem-photos-retry', settle: false);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.byKey(const ValueKey('problem-thumb-q1')), findsOneWidget);
+    });
+
     testWidgets('a storage outage on a photo is shown with a retry, the screen stays usable', (t) async {
       final api = await openOrders(t, [withWork()]);
       api.photoError = const BookingApiException(503, 'storage_not_configured');

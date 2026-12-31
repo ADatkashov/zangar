@@ -35,7 +35,7 @@ String homePriceText(Strings s, String priceType, int tenge) => switch (priceTyp
       'fixed' => formatPrice(tenge),
       'negotiable' => s['detailsPriceNegotiable'],
       'after_diagnostics' => s['detailsPriceDiagnostics'],
-      _ => '${s['priceFrom']} ${formatPrice(tenge)}',
+      _ => s['priceFrom'].replaceAll('{p}', formatPrice(tenge)),
     };
 
 /// Opens a service and reloads Home afterwards, so "recently viewed" and favourites are current.
