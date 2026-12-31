@@ -6,7 +6,6 @@ import '../orders/orders_api.dart';
 import '../realtime/live_reload.dart';
 import 'biz_chrome.dart';
 import 'calendar_week.dart';
-import 'notifications_screen.dart';
 import 'order_navigation.dart';
 import 'order_tile.dart';
 import 'schedule_screen.dart';
@@ -58,7 +57,6 @@ class _CalendarScreenState extends State<CalendarScreen> with LiveReload<Calenda
       context,
       api: widget.api,
       order: order,
-      notificationsBuilder: (_) => NotificationsScreen(api: widget.api),
     );
     if (mounted) await _load();
   }

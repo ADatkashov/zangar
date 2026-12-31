@@ -1,24 +1,22 @@
-import 'biz_chrome.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import 'biz_colors.dart';
 import 'decline_screen.dart';
 import 'order_screen.dart';
 import 'order_presentation.dart' show orderAddress, priceText, DeadlineTicker;
-import 'order_map_actions.dart';
+import 'order_problem_photos.dart';
 import 'strings.dart';
 import '../realtime/live_reload.dart';
 
-/// Ref 17 — the incoming-order decision screen: what the customer asked, how long is left to
+/// V3.1 «Новый заказ» (BZ-V3-032) — the incoming-order decision screen: what the customer asked, how long is left to
 /// decide (server deadline, B1), and Accept / Decline. Accepting returns to the queue; the
 /// assignment happens from the order detail as before.
 class IncomingOrderScreen extends StatefulWidget {
-  const IncomingOrderScreen({super.key, required this.api, required this.order, required this.notificationsBuilder});
-  final WidgetBuilder notificationsBuilder;
+  const IncomingOrderScreen({super.key, required this.api, required this.order});
   final OrdersApi api;
   final Order order;
 
@@ -148,15 +146,25 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
     if (mounted) Navigator.pop(context, true);
   }
 
-  /// Countdown chip content (ref 17): mm:ss to the server deadline (the server auto-declines past it).
-  String _deadlineChipText(Strings s) {
-    final deadline = _order.decisionDeadline!;
-    final remaining = deadline.difference(CityTime.now());
-    if (remaining.isNegative || remaining == Duration.zero) return s['decisionExpired'];
-    final mm = remaining.inMinutes.toString().padLeft(2, '0');
-    final ss = (remaining.inSeconds % 60).toString().padLeft(2, '0');
-    return '$mm:$ss';
+  /// Null when there is neither a point nor an address: the row then offers nothing.
+  VoidCallback? _mapAction(Strings s) {
+    final point = MapDestination.tryParse(_order.latitude, _order.longitude);
+    final address = _order.street.trim().isEmpty ? null : orderAddress(s, _order);
+    if (point == null && address == null) return null;
+    return () => openInMaps(context, action: MapAction.show, destination: point, address: address);
   }
+
+  Widget _countdown(Strings s) => DeadlineTicker(
+    deadline: _order.decisionDeadline!,
+    builder: (context) {
+      final left = _order.decisionDeadline!.difference(CityTime.now());
+      return ZStatusBadge(
+        key: const Key('incoming-deadline'),
+        kind: ZStatusKind.danger,
+        label: left.inSeconds <= 0 ? s['decisionExpired'] : s['decisionLeft'].replaceAll('{n}', '${(left.inSeconds / 60).ceil()}'),
+      );
+    },
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -164,194 +172,138 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final colors = Theme.of(context).colorScheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final access = PartnerAccessScope.of(context);
+    final price = priceText(s, _order);
+    final note = _order.note?.trim() ?? '';
+    final canCall = access.canWriteJob;
     return Scaffold(
-      // Ref 17: lockup with the notifications bell, no title (the card carries it).
-      appBar: BizAppBar(
-        actions: [
-          IconButton(
-            key: const Key('incoming-bell'),
-            tooltip: s['notificationsTitle'],
-            icon: const Icon(Icons.notifications_none_rounded),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: widget.notificationsBuilder)),
+      appBar: AppBar(title: Text(s['incomingHeader']), centerTitle: true, backgroundColor: Theme.of(context).scaffoldBackgroundColor, scrolledUnderElevation: 0),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
+        children: [
+          if (_order.decisionDeadline != null || _order.urgent)
+            Padding(
+              padding: const EdgeInsets.only(bottom: ZSpace.sm),
+              child: Wrap(spacing: ZSpace.xs, runSpacing: ZSpace.xs, children: [
+                if (_order.decisionDeadline != null) _countdown(s),
+                if (_order.urgent) ZStatusBadge(kind: ZStatusKind.danger, label: s['urgentOrder']),
+              ]),
+            ),
+          // The full order (history, earlier messages) stays one tap away behind the title.
+          InkWell(
+            key: const Key('incoming-details'),
+            onTap: _openDetails,
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  if (_order.orderNumber.isNotEmpty)
+                    Text('№${_order.orderNumber}', key: const Key('incoming-order-number'), style: t.bodyMedium?.copyWith(color: z.muted)),
+                  Text(_order.serviceTitle, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                ]),
+              ),
+              Icon(Icons.chevron_right, color: z.muted),
+            ]),
           ),
+          const SizedBox(height: ZSpace.xs),
+          Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: ZSpace.sm, children: [
+            Text(formatSlotRange(s, _order.slot, _order.slotMinutes), key: const Key('incoming-when'), style: t.bodyLarge?.copyWith(color: z.muted)),
+            if (price != null) Text(price, key: const Key('incoming-price'), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          ]),
+          const SizedBox(height: ZSpace.sm),
+          if (_order.customerName != null) ...[
+            _Row(
+              key: const Key('incoming-call'),
+              icon: Icons.call_outlined,
+              title: _order.customerName!,
+              subtitle: canCall ? s['customerCallHint'] : s['customer'],
+              onTap: canCall && !_busy ? _call : null,
+            ),
+            Divider(height: 1, color: z.outline),
+          ],
+          _Row(
+            key: const Key('incoming-open-map'),
+            icon: Icons.location_on_outlined,
+            title: orderAddress(s, _order),
+            subtitle: s['openOnMapHint'],
+            onTap: _mapAction(s),
+          ),
+          if (note.isNotEmpty) ...[
+            const SizedBox(height: ZSpace.sm),
+            Container(
+              key: const Key('incoming-note'),
+              padding: const EdgeInsets.all(ZSpace.sm),
+              decoration: BoxDecoration(color: colors.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s['customerComment'], style: t.bodySmall?.copyWith(color: z.muted, fontWeight: FontWeight.w700)),
+                const SizedBox(height: ZSpace.xs),
+                Text(note, style: t.bodyLarge),
+              ]),
+            ),
+          ],
+          OrderProblemPhotos(api: widget.api, order: _order, plain: true),
         ],
       ),
-      body: ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
-        // Ref 17: one white card — bolt header, number/price, facts, comment, actions.
-        ZCard(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: const BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: [Color(0xFFFF7A1A), Color(0xFFF44336)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
-                child: const Icon(Icons.bolt, color: Colors.white, size: 28),
-              ),
-              const SizedBox(width: ZSpace.md),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(s['newOrderTitle'], style: t.titleLarge?.copyWith(color: BizColors.urgent, fontWeight: FontWeight.w800)),
-                  Text(s['needsDecision'], style: t.bodyMedium?.copyWith(color: z.muted)),
-                ]),
-              ),
-              if (_order.decisionDeadline != null)
-                DeadlineTicker(
-                  deadline: _order.decisionDeadline!,
-                  builder: (context) => Container(
-                  key: const Key('incoming-deadline'),
-                  padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.xs),
-                  decoration: BoxDecoration(color: dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface, borderRadius: BorderRadius.circular(999)),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.schedule_outlined, size: 16, color: BizColors.urgent),
-                    const SizedBox(width: 4),
-                    Semantics(
-                      label: '${s['decisionRemaining']} ${_deadlineChipText(s)}',
-                      child: ExcludeSemantics(
-                        child: Text(_deadlineChipText(s), style: t.bodyMedium?.copyWith(color: BizColors.urgent, fontWeight: FontWeight.w800)),
-                      ),
-                    ),
-                  ]),
-                ),
-                ),
-            ]),
-            const SizedBox(height: ZSpace.md),
-            Divider(height: 1, color: z.outline.withValues(alpha: 0.6)),
-            const SizedBox(height: ZSpace.md),
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(
-                    _order.orderNumber.isEmpty ? _order.serviceTitle : '№${_order.orderNumber}',
-                    key: const Key('incoming-order-number'),
-                    style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  Text(_order.serviceTitle, style: t.bodyLarge?.copyWith(color: z.muted)),
-                ]),
-              ),
-              if (priceText(s, _order) != null)
-                Text(priceText(s, _order)!, key: const Key('incoming-price'), style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-            ]),
-            const SizedBox(height: ZSpace.md),
-            _Fact(
-              icon: Icons.location_on_outlined,
-              label: s['address'],
-              value: orderAddress(s, _order),
-              trailing: IconButton(
-                key: const Key('incoming-open-map'),
-                tooltip: s['orderDetails'],
-                onPressed: _openDetails,
-                icon: const Icon(Icons.map_outlined, color: BizColors.brand),
-                style: IconButton.styleFrom(backgroundColor: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
-              ),
-            ),
-            OrderMapActions(order: _order, padding: const EdgeInsets.only(bottom: ZSpace.sm)),
-            _Fact(icon: Icons.calendar_month_outlined, label: s['desiredTime'], value: formatSlotRange(s, _order.slot, _order.slotMinutes), valueKey: const Key('incoming-when')),
-            if (_order.customerName != null)
-              _Fact(
-                icon: Icons.person_outline,
-                label: s['customer'],
-                value: _order.customerName!,
-                trailing: !PartnerAccessScope.of(context).canWriteJob ? null : IconButton(
-                  key: const Key('incoming-call'),
-                  tooltip: s['callCustomer'],
-                  onPressed: _busy ? null : _call,
-                  icon: const Icon(Icons.call_outlined, color: BizColors.brand),
-                  style: IconButton.styleFrom(backgroundColor: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
-                ),
-              ),
-            if (_order.note != null && _order.note!.trim().isNotEmpty) ...[
-              const SizedBox(height: ZSpace.sm),
-              Row(children: [
-                const Icon(Icons.chat_bubble_outline, color: BizColors.brand, size: 20),
-                const SizedBox(width: ZSpace.xs),
-                Text(s['customerComment'], style: t.bodyMedium?.copyWith(color: z.muted)),
-              ]),
-              const SizedBox(height: ZSpace.xs),
-              Container(
-                key: const Key('incoming-note'),
-                padding: const EdgeInsets.all(ZSpace.sm),
-                decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : const Color(0xFFEAECFB), borderRadius: BorderRadius.circular(12)),
-                child: Text(_order.note!, style: t.bodyMedium),
-              ),
-            ],
-            const SizedBox(height: ZSpace.md),
-            if (PartnerAccessScope.of(context).canDecideOrders) Row(children: [
-              Expanded(
-                child: OutlinedButton(
-                  key: const Key('incoming-decline'),
-                  onPressed: _busy || _gone ? null : _decline,
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-                    foregroundColor: BizColors.brand,
-                    side: const BorderSide(color: BizColors.brand),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                  child: Text(s['decline']),
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: FilledButton(
-                  key: const Key('incoming-accept'),
-                  onPressed: _busy || _gone ? null : _accept,
-                  style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                  child: Text(s['acceptOrder']),
-                ),
-              ),
-            ]),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.sm),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (_error != null) ...[
+              Text(_error!, key: const Key('incoming-error'), textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: colors.error, fontWeight: FontWeight.w600)),
               const SizedBox(height: ZSpace.sm),
-              Text(_error!, key: const Key('incoming-error'), style: t.bodyMedium?.copyWith(color: colors.error, fontWeight: FontWeight.w600)),
+            ],
+            if (access.canDecideOrders) ...[
+              FilledButton(
+                key: const Key('incoming-accept'),
+                onPressed: _busy || _gone ? null : _accept,
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                child: Text(s['incomingAccept']),
+              ),
+              TextButton(
+                key: const Key('incoming-decline'),
+                onPressed: _busy || _gone ? null : _decline,
+                style: TextButton.styleFrom(minimumSize: const Size.fromHeight(ZSpace.minTarget)),
+                child: Text(s['decline']),
+              ),
             ],
           ]),
         ),
-        const SizedBox(height: ZSpace.md),
-        Container(
-          padding: const EdgeInsets.all(ZSpace.sm),
-          decoration: BoxDecoration(color: colors.secondaryContainer, borderRadius: BorderRadius.circular(ZSpace.radius)),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.info_outline, color: colors.onSecondaryContainer),
-            const SizedBox(width: ZSpace.sm),
-            Expanded(child: Text(s['incomingInfoNote'], style: t.bodyMedium)),
-          ]),
-        ),
-      ]),
+      ),
     );
   }
 }
 
-class _Fact extends StatelessWidget {
-  const _Fact({required this.icon, required this.label, required this.value, this.trailing, this.valueKey});
+class _Row extends StatelessWidget {
+  const _Row({super.key, required this.icon, required this.title, required this.subtitle, this.onTap});
   final IconData icon;
-  final String label;
-  final String value;
-  final Widget? trailing;
-  final Key? valueKey;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: ZSpace.xs),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface, borderRadius: BorderRadius.circular(999)),
-          child: Icon(icon, color: BizColors.brand),
-        ),
-        const SizedBox(width: ZSpace.sm),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: t.bodySmall?.copyWith(color: z.muted)),
-            if (value.isNotEmpty) Text(value, key: valueKey, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
-          ]),
-        ),
-        ?trailing,
-      ]),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
+        child: Row(children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(10)),
+            child: Icon(icon, size: 20),
+          ),
+          const SizedBox(width: ZSpace.sm),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
+              Text(subtitle, style: t.bodySmall?.copyWith(color: z.muted)),
+            ]),
+          ),
+          if (onTap != null) Icon(Icons.chevron_right, color: z.muted),
+        ]),
+      ),
     );
   }
 }

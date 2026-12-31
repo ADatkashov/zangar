@@ -33,20 +33,12 @@ void main() {
         find.byKey(const Key('incoming-note')),
         findsNothing,
       ); // namedOrder carries no note
-      expect(find.text('Новый заказ'), findsWidgets);
-      expect(find.text('Требуется ваше решение'), findsOneWidget);
       expect(find.text('№Z-100050'), findsOneWidget);
       expect(find.text('18 000 ₸'), findsOneWidget);
       expect(find.text('Айгерим Н.'), findsWidgets);
       expect(find.byKey(const Key('incoming-call')), findsOneWidget);
       expect(find.byKey(const Key('incoming-accept')), findsOneWidget);
       expect(find.byKey(const Key('incoming-decline')), findsOneWidget);
-      await t.tap(find.byKey(const Key('incoming-bell')));
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('notifications-empty')), findsOneWidget);
-      expect(await t.binding.handlePopRoute(), isTrue);
-      await t.pumpAndSettle();
-      expect(find.text('№Z-100050'), findsOneWidget);
       final impacts = <Object?>[];
       ZHaptics.resetForTest();
       t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
