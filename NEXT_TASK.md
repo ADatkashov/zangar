@@ -6,7 +6,8 @@ Control pushes now go only to active operators with `ORDERS_READ`; access grants
 `control_configuration_event`; the app no longer offers actions the role lacks, confirms session revocation and shows a
 failed permission load. Local: Control 551 Flutter tests, Home Services suite, green. Not verified on DEV. State, open
 defects and owner decisions: `docs/production/control/AGENT_STATE.md`. Menu sections follow the read permissions.
-Next action: the open defects listed in the agent state file.
+Merged as #1109 (`151c8c2`). Analytics now says when data is partial. Next action: the open defects listed in the agent
+state file.
 
 ## Beauty stream (ZANGAR-BEAUTY): DEV migrations up to Home V105 / registry V6 (2026-12-30)
 
