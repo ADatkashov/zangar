@@ -9,7 +9,7 @@ P0: потеря данных, безопасность, двойная запи
 
 ## Дефекты
 
-Обновление после среза (2026-12-30): B1 и B4 исправлены, с тестами (`CrossRoleLifecycleApiTest.aDecliningSpecialistHandsTheVisitBackToTheSalon`, `SealedUploadsTest`, `SealedUploadApiTest`); на DEV ещё не развёрнуто. B1 воспроизведён тестом до исправления. Уже загруженные фото не перекодируются. B9 исправлен вместе с B1, B7 исправлен (`CrossRoleLifecycleApiTest.movingAConfirmedVisitToASpecialistAssignsIt`).
+Обновление после среза (2026-12-30): B1 и B4 исправлены, с тестами (`CrossRoleLifecycleApiTest.aDecliningSpecialistHandsTheVisitBackToTheSalon`, `SealedUploadsTest`, `SealedUploadApiTest`); на DEV ещё не развёрнуто. B1 воспроизведён тестом до исправления. Уже загруженные фото не перекодируются. B2 исправлен на сервере: салон задаёт мастеров услуги (`PUT /partner/services/{id}/specialists`, `ServiceSpecialistApiTest`), услуга без списка доступна всем; экрана в Business ещё нет. B9 исправлен вместе с B1, B7 исправлен (`CrossRoleLifecycleApiTest.movingAConfirmedVisitToASpecialistAssignsIt`).
 
 | ID | P | Дефект и сценарий отказа | Доказательство |
 |---|---|---|---|

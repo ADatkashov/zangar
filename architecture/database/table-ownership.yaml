@@ -2332,6 +2332,19 @@ tables:
       dependencies: [partner, specialist]
       migration: add-city-key
       note: created with city_id in V21
+    specialist_service:
+      domain: beauty
+      module: com.zangar.beauty.appointment
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist_service.partner_id -> partner.city
+      partition_key: none
+      dependencies: [partner, specialist, service_offer]
+      migration: add-city-key
+      note: created with city_id in V26
     specialist_time_off:
       domain: beauty
       module: com.zangar.beauty.appointment
