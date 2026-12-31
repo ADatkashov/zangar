@@ -2,33 +2,43 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../../restrictions/restrictions_api.dart';
-import '../restrictions/restrict_dialog.dart';
 import '../../admin/access.dart';
-import '../../admin/admin_errors.dart';
 import '../../clients/client_directory_api.dart';
-import '../admins/admin_parts.dart';
-import '../admins/operator_dialogs.dart';
 import '../localization/admin_strings.dart';
+import '../localization/people_loc.dart';
 import '../paged_view.dart';
+import '../people_v31.dart';
+import 'client_dialogs.dart';
 import 'client_overview.dart';
 import 'client_tabs.dart';
 import '../../realtime/live.dart';
 
-enum _CardTab { overview, orders, addresses, reviews, disputes }
+enum ClientCardTab { overview, orders, addresses, reviews, disputes }
 
 /// Opens the card above the section (full page with Back, as the other detail pages).
-Future<void> openClientCard(BuildContext context, ControlAccess access, String subject, String? displayName) =>
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => ClientCardScreen(access: access, subject: subject, displayName: displayName),
-      ),
-    );
+Future<void> openClientCard(
+  BuildContext context,
+  ControlAccess access,
+  String subject,
+  String? displayName, {
+  ClientCardTab tab = ClientCardTab.overview,
+}) => Navigator.of(context).push<void>(
+  MaterialPageRoute<void>(
+    builder: (_) => ClientCardScreen(access: access, subject: subject, displayName: displayName, initialTab: tab),
+  ),
+);
 
 /// Client card (010-014): overview, orders, addresses, reviews and disputes tabs, block/unblock with a mandatory
 /// reason. Tabs and the block button follow the operator's permissions.
 class ClientCardScreen extends StatefulWidget {
-  const ClientCardScreen({super.key, required this.access, required this.subject, this.displayName});
+  const ClientCardScreen({
+    super.key,
+    required this.access,
+    required this.subject,
+    this.displayName,
+    this.initialTab = ClientCardTab.overview,
+  });
+  final ClientCardTab initialTab;
   final ControlAccess access;
   final String subject;
   final String? displayName;
@@ -40,7 +50,7 @@ class ClientCardScreen extends StatefulWidget {
 class _ClientCardScreenState extends State<ClientCardScreen> {
   ClientOverview? _overview;
   Object? _error;
-  _CardTab _tab = _CardTab.overview;
+  late ClientCardTab _tab = widget.initialTab;
   bool _busy = false;
   int _generation = 0;
 
@@ -68,122 +78,122 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
     }
   }
 
-  void _toast(String text) => ScaffoldMessenger.maybeOf(context)
-    ?..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
-
   Future<void> _toggleBlock(bool block) async {
-    final a = AdminStrings.of(context);
-    RestrictionTerms? terms;
-    String? reason;
-    if (block) {
-      terms = await showRestrictDialog(context, title: a['cdBlock'], confirm: a['cdBlock'], body: a['cdBlockAsk']);
-      reason = terms?.reason;
-    } else {
-      reason = await showReasonDialog(
-        context,
-        title: a['cdUnblock'],
-        body: a['cdUnblockAsk'],
-        confirm: a['cdUnblock'],
-        label: a['cdReasonRequired'],
-        required: true,
-      );
-    }
-    if (reason == null || !mounted) return;
-    setState(() => _busy = true);
-    try {
-      if (block) {
-        await _api.block(widget.subject, terms!);
-      } else {
-        await _api.unblock(widget.subject, reason: reason);
-      }
-      if (!mounted) return;
-      widget.access.clients?.setBlocked(widget.subject, block);
-      _toast(a[block ? 'cdDoneBlock' : 'cdDoneUnblock']);
-    } on Object catch (e) {
-      if (mounted) _toast(a[adminErrorKey(e)]);
-    }
-    if (!mounted) return;
+    final done = await changeClientBlock(
+      context,
+      widget.access,
+      widget.subject,
+      block: block,
+      onStart: () => setState(() => _busy = true),
+    );
+    if (!done || !mounted) return;
     setState(() => _busy = false);
     await _load();
   }
 
-  List<_CardTab> get _tabs => [
-    _CardTab.overview,
-    _CardTab.orders,
-    if (widget.access.can(Perm.clientsAddressesRead)) _CardTab.addresses,
-    _CardTab.reviews,
-    _CardTab.disputes,
+  List<ClientCardTab> get _tabs => [
+    ClientCardTab.overview,
+    ClientCardTab.orders,
+    if (widget.access.can(Perm.clientsAddressesRead)) ClientCardTab.addresses,
+    ClientCardTab.reviews,
+    ClientCardTab.disputes,
   ];
 
-  String _label(AdminStrings a, _CardTab t) => switch (t) {
-    _CardTab.overview => a['cdTabOverview'],
-    _CardTab.orders => a['cdTabOrders'],
-    _CardTab.addresses => a['cdTabAddresses'],
-    _CardTab.reviews => a['cdTabReviews'],
-    _CardTab.disputes => a['cdTabDisputes'],
+  String _label(AdminStrings a, ClientCardTab t) => switch (t) {
+    ClientCardTab.overview => a['cdTabOverview'],
+    ClientCardTab.orders => a['cdTabOrders'],
+    ClientCardTab.addresses => a['cdTabAddresses'],
+    ClientCardTab.reviews => a['cdTabReviews'],
+    ClientCardTab.disputes => a['cdTabDisputes'],
   };
 
-  Widget _content(_CardTab tab) => switch (tab) {
-    _CardTab.overview =>
+  Widget _content(ClientCardTab tab) => switch (tab) {
+    ClientCardTab.overview =>
       _error != null
           ? LoadFailure(error: _error!, onRetry: _load)
           : _overview == null
           ? const Padding(padding: EdgeInsets.all(ZSpace.md), child: ZSkeleton(height: 96))
           : ClientOverviewTab(overview: _overview!),
-    _CardTab.orders => ClientOrdersTab(api: _api, subject: widget.subject),
-    _CardTab.addresses => ClientAddressesTab(api: _api, subject: widget.subject),
-    _CardTab.reviews => ClientReviewsTab(api: _api, subject: widget.subject),
-    _CardTab.disputes => ClientDisputesTab(api: _api, subject: widget.subject),
+    ClientCardTab.orders => ClientOrdersTab(api: _api, subject: widget.subject),
+    ClientCardTab.addresses => ClientAddressesTab(api: _api, subject: widget.subject),
+    ClientCardTab.reviews => ClientReviewsTab(api: _api, subject: widget.subject),
+    ClientCardTab.disputes => ClientDisputesTab(api: _api, subject: widget.subject),
   };
 
-  Widget _header(AdminStrings a) {
-    final t = Theme.of(context).textTheme;
+  Widget _header(BuildContext context, AdminStrings a) {
+    final z = ZV31.of(context);
     final name = (widget.displayName?.trim().isNotEmpty ?? false)
         ? widget.displayName!
         : (_overview?.displayName?.trim().isNotEmpty ?? false)
         ? _overview!.displayName!
         : a['cdUnnamed'];
+    return Row(
+      children: [
+        IconButton(
+          key: const Key('card-back'),
+          tooltip: a['cdBack'],
+          icon: const ZV31Icon(ZV31Glyph.arrowLeft),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, key: const Key('card-name'), style: ZV31Text.title.copyWith(color: z.ink)),
+              Text('ID ${maskedId(widget.subject)}', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Tab chips at the start, block state and action at the end.
+  Widget _toolbar(BuildContext context, AdminStrings a, List<ClientCardTab> tabs, ClientCardTab tab) {
     final blocked = _overview?.block != null;
     final canBlock = widget.access.can(Perm.clientsBlock) && _overview != null;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-      child: Wrap(
-        spacing: ZSpace.sm,
-        runSpacing: ZSpace.sm,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          InitialsAvatar(name: name, radius: 24),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 360),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(name, key: const Key('card-name'), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-                Text(
-                  '${a['cdSubject']}: ${shortId(widget.subject)}',
-                  style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted),
-                ),
-              ],
-            ),
+    final chips = Wrap(
+      spacing: 8,
+      children: [
+        for (final t in tabs)
+          KeyedSubtree(
+            key: Key('card-tab-${t.name}'),
+            child: PChip(label: _label(a, t), selected: t == tab, onTap: () => setState(() => _tab = t)),
           ),
-          if (blocked) ZStatusBadge(key: const Key('card-blocked'), kind: ZStatusKind.danger, label: a['cdBlockedBadge']),
-          if (canBlock)
-            blocked
-                ? OutlinedButton(
-                    key: const Key('client-unblock'),
-                    style: inlineButton,
-                    onPressed: _busy ? null : () => _toggleBlock(false),
-                    child: Text(a['cdUnblock']),
-                  )
-                : FilledButton.tonal(
-                    key: const Key('client-block'),
-                    style: inlineButton,
-                    onPressed: _busy ? null : () => _toggleBlock(true),
-                    child: Text(a['cdBlock']),
-                  ),
-        ],
-      ),
+      ],
+    );
+    final actions = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (blocked)
+          PTag(key: const Key('card-blocked'), tone: PTone.danger, label: a['cdBlockedBadge'])
+        else if (_overview != null)
+          PTag(tone: PTone.success, label: PeopleStrings.of(context)['active']),
+        if (canBlock)
+          blocked
+              ? OutlinedButton(
+                  key: const Key('client-unblock'),
+                  style: outlineButton(context),
+                  onPressed: _busy ? null : () => _toggleBlock(false),
+                  child: Text(a['cdUnblock']),
+                )
+              : FilledButton(
+                  key: const Key('client-block'),
+                  style: dangerSoftButton(context),
+                  onPressed: _busy ? null : () => _toggleBlock(true),
+                  child: Text(PeopleStrings.of(context)['blockConfirm']),
+                ),
+      ],
+    );
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 16,
+      runSpacing: 8,
+      children: [chips, actions],
     );
   }
 
@@ -200,52 +210,27 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
 
   @override
   Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.client, onRefresh: _refreshLive, child: _screen(context));
+      RealtimeRefresh(topics: LiveTopics.client, onRefresh: _refreshLive, child: PeopleTheme(builder: _screen));
 
   Widget _screen(BuildContext context) {
     final a = AdminStrings.of(context);
     final tabs = _tabs;
     final tab = tabs.contains(_tab) ? _tab : tabs.first;
+    final compact = MediaQuery.sizeOf(context).width < 700;
+    final side = compact ? 12.0 : 24.0;
     return Scaffold(
       body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 980),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.sm, 0),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: IconButton(
-                      key: const Key('card-back'),
-                      tooltip: a['cdBack'],
-                      icon: const Icon(Icons.arrow_back),
-                      onPressed: () => Navigator.of(context).maybePop(),
-                    ),
-                  ),
-                ),
-                _header(a),
-                const SizedBox(height: ZSpace.sm),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      for (final t in tabs)
-                        KeyedSubtree(
-                          key: Key('card-tab-${t.name}'),
-                          child: TopTab(label: _label(a, t), selected: t == tab, onTap: () => setState(() => _tab = t)),
-                        ),
-                    ],
-                  ),
-                ),
-                const Divider(height: 1),
-                Expanded(child: _content(tab)),
-              ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(padding: EdgeInsets.fromLTRB(side - 8, 16, side, 0), child: _header(context, a)),
+            Padding(padding: EdgeInsets.fromLTRB(side, 12, side, 0), child: _toolbar(context, a, tabs, tab)),
+            const SizedBox(height: 4),
+            // PagedView pads its rows by 16.
+            Expanded(
+              child: Padding(padding: EdgeInsets.symmetric(horizontal: side - ZSpace.md < 0 ? 0 : side - ZSpace.md), child: _content(tab)),
             ),
-          ),
+          ],
         ),
       ),
     );
