@@ -100,11 +100,20 @@ class IosWorkflowSafetyTest(unittest.TestCase):
         self.assertIn("github.event.workflow_run.head_sha || github.sha", workflow["run-name"])
         self.assertEqual(runner_recovery.GATE_JOB, workflow["jobs"]["gate"]["name"])
 
-    def test_ci_gate_requires_ios_build_only_for_relevant_paths(self):
+    def test_app_changes_need_ios_only_after_merge(self):
+        # Owner decision 2026-12-31. Restore the pull request requirement before TestFlight is set up.
         workflows = load_workflows()
-        self.assertIn("ios.yml", required_workflows(workflows, ["apps/zangar_pro/ios/Runner/Info.plist"]))
-        self.assertIn("ios.yml", required_workflows(workflows, ["packages/zangar_push/pubspec.yaml"]))
-        self.assertNotIn("ios.yml", required_workflows(workflows, ["apps/zangar_pro/android/build.gradle"]))
+        for path in ("apps/zangar_pro/ios/Runner/Info.plist", "packages/zangar_push/pubspec.yaml"):
+            self.assertNotIn("ios.yml", required_workflows(workflows, [path]))
+            self.assertIn("ios.yml", required_workflows(workflows, [path], event="push"))
+        self.assertNotIn("ios.yml",
+                         required_workflows(workflows, ["apps/zangar_pro/android/build.gradle"], event="push"))
+
+    def test_ci_gate_still_requires_ios_build_for_changes_to_the_ios_pipeline(self):
+        workflows = load_workflows()
+        for path in (".github/workflows/ios.yml", "scripts/ios/affected_apps.py",
+                     ".github/actions/ios-flutter-setup/action.yml"):
+            self.assertIn("ios.yml", required_workflows(workflows, [path]))
 
 
 if __name__ == "__main__":
