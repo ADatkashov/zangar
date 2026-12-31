@@ -52,8 +52,9 @@ class AppointmentFacts extends StatelessWidget {
         if (upcoming) MapActionButtons(latitude: item.latitude, longitude: item.longitude, address: item.address),
       ]),
       block(s['bePriceLabel'], [
-        Text(priceText(s, a.payable, from: a.priceFrom), key: const Key('appointment-price'), style: strong),
+        Text(priceText(s, a.payable, from: showsFrom(a)), key: const Key('appointment-price'), style: strong),
         if (a.discount > 0) Text(s['bePromoDiscount'].replaceAll('{d}', formatPrice(a.discount)).replaceAll('{c}', a.promoCode ?? ''), style: plain),
+        if (showsFrom(a)) Text(s['beFromNote'], key: const Key('appointment-from-note'), style: plain),
         Text(s['bePayNote'], style: zHomeText(size: u(25), color: c.hint)),
       ]),
       if (a.cancelReason != null && a.cancelReason!.isNotEmpty) block(s['beCancelReason'], [Text(a.cancelReason!, style: plain)]),

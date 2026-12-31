@@ -14,6 +14,7 @@ import 'beauty_status.dart';
 import 'beauty_store.dart';
 import 'beauty_text.dart';
 import 'beauty_ui.dart';
+import 'final_price.dart';
 import 'payment_section.dart';
 
 /// Opens one visit, never stacking the same screen twice (a push tapped again).
@@ -81,7 +82,9 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     if (shown == null || _loading) return;
     for (final a in widget.store.appointments) {
       if (a.visit.id != widget.id) continue;
-      if (a.visit.version > shown.version) unawaited(_load());
+      final v = a.visit;
+      final answered = v.finalPrice != shown.finalPrice || v.finalPriceStatus != shown.finalPriceStatus;
+      if (v.version > shown.version || (v.version == shown.version && answered)) unawaited(_load());
       return;
     }
   }
@@ -157,6 +160,8 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
               if (widget.created) Padding(padding: EdgeInsets.fromLTRB(u(37), 0, u(37), u(18)), child: Text(s['beCreated'], key: const Key('appointment-created'), style: zHomeText(size: u(32), weight: FontWeight.w800, color: ZHomeColors.of(context).ink))),
               Padding(padding: EdgeInsets.symmetric(horizontal: u(37)), child: Align(alignment: Alignment.centerLeft, child: BeautyStatus(status: item.visit.status))),
               SizedBox(height: u(20)),
+              FinalPriceNotice(visit: item.visit),
+              FinalPriceAnswer(store: widget.store, visit: item.visit, onChanged: _changed),
               AppointmentFacts(item: item),
               AppointmentPromo(store: widget.store, item: item, onChanged: _changed),
               PaymentSection(version: _version, store: widget.store, item: item, onChanged: _changed),

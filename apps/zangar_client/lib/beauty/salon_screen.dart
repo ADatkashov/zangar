@@ -228,6 +228,8 @@ class _SalonScreenState extends State<SalonScreen> {
         openWeekdays: detail.hours.isEmpty ? null : {for (final h in detail.hours) h.weekday},
         onSelected: (slot) => setState(() => _draft = _draft.withSlot(slot)),
       ),
+      if (_draft.priceFrom)
+        Padding(padding: EdgeInsets.fromLTRB(u(37), u(28), u(37), 0), child: Text(s['beFromNote'], key: const Key('salon-from-note'), style: zHomeText(size: u(26), color: c.hint, height: 1.3))),
       Padding(
         padding: EdgeInsets.fromLTRB(u(37), u(28), u(37), 0),
         child: Row(children: [
