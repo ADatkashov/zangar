@@ -197,7 +197,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final otherFailed = verticalFailed(registry, _filter);
     if (extra.isEmpty && (homeFailed || otherFailed && !homeWanted)) {
       return scroller([
-        SizedBox(height: u(60)),
+        const SizedBox(height: 40),
         _Message(key: const Key('orders-error'), icon: Icons.cloud_off_rounded, title: s['orLoadFailed'], body: s['orLoadFailedSub'], action: s['retry'], onAction: _refreshAll),
       ]);
     }
@@ -210,7 +210,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               OrdersTab.cancelled => (s['orEmptyCancelled'], s['orEmptyCancelledSub']),
             };
       return scroller([
-        SizedBox(height: u(60)),
+        const SizedBox(height: 40),
         _Message(
           key: const Key('orders-empty'),
           icon: searching ? Icons.search_off_rounded : Icons.receipt_long_outlined,
@@ -300,6 +300,7 @@ class _Search extends StatelessWidget {
   }
 }
 
+/// `V3/State/Empty` and its error variant. The design's 3D illustration is not in the app: a plain icon stands in.
 class _Message extends StatelessWidget {
   const _Message({super.key, required this.icon, required this.title, required this.body, this.action, this.onAction});
   final IconData icon;
@@ -309,17 +310,16 @@ class _Message extends StatelessWidget {
   final VoidCallback? onAction;
   @override
   Widget build(BuildContext context) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(70), vertical: u(30)),
+      padding: const EdgeInsets.fromLTRB(32, 0, 32, 24),
       child: Column(children: [
-        Container(width: u(300), height: u(300), decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle), child: Icon(icon, color: c.accent, size: u(150))),
-        SizedBox(height: u(44)),
-        Text(title, textAlign: TextAlign.center, style: zHomeText(size: u(46), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-        SizedBox(height: u(12)),
-        Text(body, textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.hint, height: 1.35)),
-        if (action != null) ...[SizedBox(height: u(36)), GradientPill(key: const Key('orders-empty-action'), label: action!, icon: Icons.search_rounded, onPressed: onAction)],
+        CircleAvatar(radius: 56, backgroundColor: z.primarySoft, child: Icon(icon, color: z.onPrimarySoft, size: 48)),
+        const SizedBox(height: 24),
+        Text(title, textAlign: TextAlign.center, style: ZV31Text.section.copyWith(color: z.ink)),
+        const SizedBox(height: 8),
+        Text(body, textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+        if (action != null) ...[const SizedBox(height: 20), FilledButton(key: const Key('orders-empty-action'), onPressed: onAction, child: Text(action!, textAlign: TextAlign.center))],
       ]),
     );
   }

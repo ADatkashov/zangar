@@ -83,4 +83,14 @@ void main() {
     await pause(t);
     await shotOf(t, key, 'review-sent');
   });
+
+  testWidgets('orders empty capture', skip: !shotsEnabled, (t) async {
+    await loadShotFonts();
+    phoneChrome(t);
+    final key = GlobalKey();
+    await signedIn(t, FakeBackend(services: [electrician]), openServices: false, size: shotLogical, orders: FakeOrdersApi([]), wrap: (app) => RepaintBoundary(key: key, child: app));
+    await t.tap(find.byKey(const Key('tab-requests')));
+    await pause(t);
+    await shotOf(t, key, 'list-empty');
+  });
 }
