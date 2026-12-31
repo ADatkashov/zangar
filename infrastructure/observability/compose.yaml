@@ -19,9 +19,10 @@ services:
     command: [--config.file=/etc/blackbox.yml]
     volumes: ["./blackbox.yml:/etc/blackbox.yml:ro"]
   alertmanager:
-    image: prom/alertmanager:v0.28.1
+    image: prom/alertmanager:v0.32.0
     volumes:
-      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./${ALERTMANAGER_CONFIG:-alertmanager.yml}:/etc/alertmanager/alertmanager.yml:ro
+      - ./credentials/alerting:/run/alerting:ro
   grafana:
     image: grafana/grafana:12.3.3
     ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
