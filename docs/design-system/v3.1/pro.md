@@ -356,3 +356,37 @@ re-inspected. These clicks stay to be re-run by the runner owner.
 - `127:211927` tab «Сегодня» with stage `arrived` (ZANGAR-FIGMA-PRO): not a defect. The runner screenshot shows the Figma
   player still loading ("This is taking some time… Reload"), so the click did not reach the prototype. The reaction is
   correct (`arrived` goes to `127:202410`, the same as on the main profile screen). Figma unchanged; re-run the click.
+
+### Read-only check: final amount approval (owner decision 2026-12-31; ZANGAR-FIGMA-PRO, RU Light only, Figma unchanged)
+**Verdict: does not conform (P1). Completion is possible without an approved amount.**
+- 17:00 job: `471:334029` «Работа выполнена» -> `471:334080` («Смета не добавлена: сумм по этому заказу нет», «Завершить
+  заказ» active; also via `471:334704`) -> `471:334094` («Суммы нет»). Drawn explicitly.
+- Main job: `127:202450` «Работа выполнена» -> `127:203292` -> «Завершить заказ» -> `127:203314` is linked whether or not an
+  estimate was sent or approved. The blocked state `127:203305` covers only «pending» and is reached only from the waiting
+  screen `127:203136`, not from the job. After «Отклонена» (`127:203160` -> «К заказу») completion is also open. No blocked
+  state for «no estimate» or «rejected».
+- Sequence is drawn: propose `127:203035`/`127:203055`/`127:203122` -> waiting `127:203136` -> approved `127:203148` ->
+  complete `127:203292`. Client: approve `127:103664`, `127:103853` («Подтвердить смету»/«Отклонить») -> confirm work
+  `127:103682`, `127:103878` -> pay `127:103703`.
+- Proposed fix: gate `127:203292`/`471:334080` on an approved estimate (blocked state for none/rejected/pending with
+  «Предложить смету»), give №Z-100047 an amount and approval, drop the «суммы нет» wording.
+
+**Beauty, «от» price with client confirmation of the final amount: not drawn.** «От» prices appear in Client `127:104758`
+and Business `127:142701`, `127:143971` («от 15 000 ₸»). Business finishes with a single «Завершить» (`127:143928`), Client
+`127:104955` only asks to confirm the visit and payment of a fixed 7 000 ₸; no screen to enter or confirm a final amount was
+found (text search of the main RU sections).
+
+### Block F done: completion requires an approved amount (ZANGAR-FIGMA-PRO, all six variants)
+- New variable `proto/estimate` (`VariableID:9035:83582`: none, pending, approved, rejected; default none). Set by the
+  waiting, approved and rejected price screens; «Отозвать» in the withdraw dialog sets none.
+- «Работа выполнена» (in-progress screen and its confirm overlay) opens the review only when approved; otherwise the
+  blocked screen for none, pending (`127:203305` and counterparts) or rejected. «Предложить смету» opens the editor.
+- New blocked screens (no estimate / rejected): RU `9035:83583`/`9035:83638`, Dark `9035:83763`/`9035:83815`, KK
+  `9035:83932`/`9035:83984`, EN `9035:84101`/`9035:84153`, KK Dark `9035:84270`/`9035:84322`, EN Dark
+  `9035:84439`/`9035:84491`.
+- №Z-100047 has an approved estimate of 5 000 ₸ (invented sample value; `sample-data.md` and other apps must adopt it):
+  review, waiting-for-confirmation and price screens (`471:334080`, `471:334094`, `1357:512738` and counterparts).
+- Changed: in-progress `127:202450`, overlay `171:365908`, price screens `127:203136`/`203148`/`203160`, withdraw dialog
+  `127:203186` button, and counterparts. Links from the gate screens stay inside the variant (126 checked, 0 leaving).
+- No 320 or 200% frames of the finish flow exist. Three RU screenshots checked; Presentation click-through NOT TESTED,
+  so the earlier main-flow run must now go through propose, send and approval before «Работа выполнена».
