@@ -254,7 +254,7 @@ const teamKk = <String, String>{
   'employeeReviewsAverage': 'Орташа баға',
   'employeeReviewsBreakdown': 'Бағалардың бөлінуі',
   'employeeReviewScore': '5-тен {n} · {service}',
-  'activityTitle': 'Бостық кестесі',
+  'activityTitle': 'Жұмыс уақыты',
   'proScreenTitle': 'ZANGAR Pro',
   'proEmployeePhone': 'Қызметкердің телефоны',
   'proStepsTitle': 'Қалай қосуға болады',

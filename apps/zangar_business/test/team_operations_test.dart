@@ -126,7 +126,7 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('employee-activity')));
     await t.tap(find.byKey(const Key('employee-activity')));
     await t.pumpAndSettle();
-    expect(find.text('Календарь занятости'), findsOneWidget);
+    expect(find.text('Занятость'), findsOneWidget);
     await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
     // Deterministic month: pump the calendar directly in December 2026 (the button flow

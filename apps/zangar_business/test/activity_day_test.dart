@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/activity_intervals.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/ui/activity_day.dart';
-import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_business/ui/v31_work_theme.dart';
 
 Order _o(String id, int hour, int? minutes, {int minute = 0}) => Order(
   id: id,
@@ -24,7 +24,7 @@ Future<void> _pump(WidgetTester t, List<Order> orders, {WorkDay? window = _windo
   addTearDown(t.view.reset);
   await t.pumpWidget(
     MaterialApp(
-      theme: zangarLightTheme(),
+      theme: businessTheme(Brightness.light),
       locale: const Locale('ru'),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -51,14 +51,13 @@ void main() {
     ]);
   });
 
-  testWidgets('booked and free slots sit on the time axis in order', (t) async {
+  testWidgets('booked and free slots are listed in time order', (t) async {
     await _pump(t, [_o('a', 9, 120), _o('b', 12, 120), _o('c', 15, 150)]);
     final a = t.getRect(find.byKey(const Key('activity-order-a')));
     final free = t.getRect(find.byKey(const Key('activity-free-660')));
     final b = t.getRect(find.byKey(const Key('activity-order-b')));
-    expect(free.top, greaterThan(a.bottom));
-    expect(b.top, greaterThan(free.bottom));
-    expect(t.getRect(find.text('12:00')).center.dy, closeTo(b.top, 8));
+    expect(free.top, greaterThanOrEqualTo(a.bottom));
+    expect(b.top, greaterThanOrEqualTo(free.bottom));
     expect(find.text('Свободно (1 ч 30 мин)'), findsOneWidget);
     expect(_value(t, 'activity-summary-free'), '3 ч 30 мин');
     expect(_value(t, 'activity-summary-load'), '65%');

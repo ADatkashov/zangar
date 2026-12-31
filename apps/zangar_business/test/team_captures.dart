@@ -259,4 +259,19 @@ void registerTeamCaptures() {
     const sp = Specialist(id: 'sp9', name: 'Данияр Омаров', active: true, linked: false, phone: '+77010000000', specialtyRu: 'Электрик', inviteStatus: 'expired');
     await captureScreen(t, 'invite_status', InviteStatusScreen(api: captureOrdersApi(), specialist: sp));
   });
+
+  testWidgets('capture employee toggle', skip: !shotsEnabled, (t) async {
+    final a = captureOrdersApi();
+    final sp = (await a.specialists()).first;
+    await captureScreen(
+      t,
+      'employee_toggle',
+      EmployeeScreen(api: a, specialist: sp),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('employee-toggle')));
+        await t.pumpAndSettle();
+      },
+    );
+  });
 }
