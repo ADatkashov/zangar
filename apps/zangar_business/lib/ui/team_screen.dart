@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_workspaces/zangar_workspaces.dart';
 
 import '../access/partner_access.dart';
 import '../orders/members_api.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
-import 'biz_chrome.dart';
 import 'employee_screen.dart';
 import 'members_screen.dart';
 import 'schedule_screen.dart';
@@ -14,6 +14,8 @@ import 'specialist_form.dart';
 import 'strings.dart';
 import 'team_specialist_card.dart';
 import 'team_stats_screen.dart';
+import 'team_v31.dart';
+import 'v31_work_theme.dart';
 import '../realtime/live_reload.dart';
 
 export 'specialist_form.dart';
@@ -32,19 +34,6 @@ class TeamScreen extends StatefulWidget {
 enum _TeamFilter { all, active, inactive }
 
 class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
-  static const _toolbarFont = 14.0;
-
-  double _captionWidth(BuildContext context, String text, TextStyle? style) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: (style ?? DefaultTextStyle.of(context).style).copyWith(fontSize: _toolbarFont)),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context),
-    )..layout();
-    final width = painter.width;
-    painter.dispose();
-    return width;
-  }
-
   List<Specialist>? _list;
   final Map<String, SpecialistStats> _stats = {};
   int _generation = 0;
@@ -167,159 +156,116 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => V31WorkTheme(child: Builder(builder: _page));
+
+  Widget _page(BuildContext context) {
     final s = Strings.of(context);
+    final z = ZV31.of(context);
     final l = _list;
+    final access = PartnerAccessScope.of(context);
     return Scaffold(
-      body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          BizHeader(
-            title: s['v2Specialists'],
-            trailing: [
-              PopupMenuButton<String>(
-                key: const Key('team-menu'),
-                tooltip: s['teamMenu'],
-                icon: const Icon(Icons.more_horiz),
-                onSelected: (v) {
-                  switch (v) {
-                    case 'stats':
-                      _push(TeamStatsScreen(api: widget.api));
-                    case 'schedule':
-                      _push(ScheduleScreen(api: widget.api));
-                    case 'invite':
-                      _invite();
-                    case 'members':
-                      _push(MembersScreen(members: widget.api as MembersApi, orders: widget.api));
-                    case 'refresh':
-                      _load();
-                  }
-                },
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 'stats', key: const Key('open-team-stats'), child: Text(s['teamStatsTitle'])),
-                  PopupMenuItem(value: 'schedule', key: const Key('open-schedule'), child: Text(s['scheduleTitle'])),
-                  if (PartnerAccessScope.of(context).canWriteSchedule)
-                    PopupMenuItem(value: 'invite', key: const Key('team-invite'), child: Text(s['inviteSpecialist'])),
-                  if (widget.api is MembersApi && PartnerAccessScope.of(context).allows('MEMBERS_INVITE_LOW'))
-                    PopupMenuItem(value: 'members', key: const Key('open-members'), child: Text(s['membersTitle'])),
-                  PopupMenuItem(value: 'refresh', key: const Key('refresh-team'), child: Text(s['refresh'])),
-                ],
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(header: true, child: Text(s['team'], style: ZV31Text.headline.copyWith(color: z.ink))),
+                ),
+                _menu(s, access),
+              ],
+            ),
+            const WorkspaceSegments(padding: EdgeInsets.only(top: 8)),
+            const SizedBox(height: 12),
+            ..._controls(context, s, l),
+            ..._body(s, l),
+            if (l != null) ...[
+              ZV31ListRow(
+                key: const Key('team-stats-row'),
+                leading: const TeamIconTile(Icons.bar_chart_outlined),
+                title: s['teamStatsTitle'],
+                subtitle: s['teamStatsHint'],
+                onTap: () => _push(TeamStatsScreen(api: widget.api)),
               ),
+              if (access.canWriteSchedule) ...[
+                const SizedBox(height: 8),
+                FilledButton.icon(
+                  key: const Key('add-specialist'),
+                  onPressed: () => _edit(),
+                  icon: const Icon(Icons.add),
+                  label: Text(s['teamAddEmployee'], textAlign: TextAlign.center),
+                ),
+              ],
             ],
-          ),
-          _controls(s, l),
-          ..._body(s, l),
-          const SizedBox(height: ZSpace.lg),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _controls(Strings s, List<Specialist>? l) {
-    final z = ZangarColors.of(context);
-    int count(bool? active) => l == null ? 0 : l.where((p) => active == null || p.active == active).length;
-    Widget pill(_TeamFilter f, String label, int n) {
-      final on = _filter == f;
-      return Expanded(
-        child: Material(
-          color: on ? z.primary : z.primaryContainer,
-          borderRadius: BorderRadius.circular(16),
-          child: InkWell(
-            key: Key('team-filter-${f.name}'),
-            borderRadius: BorderRadius.circular(16),
-            onTap: () => setState(() => _filter = f),
-            child: Container(
-              height: 48,
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.3,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    '$label ($n)',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: on ? Theme.of(context).colorScheme.onPrimary : z.ink),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+  Widget _menu(Strings s, PartnerPermissions access) => PopupMenuButton<String>(
+    key: const Key('team-menu'),
+    tooltip: s['teamMenu'],
+    icon: const Icon(Icons.more_horiz),
+    onSelected: (v) {
+      switch (v) {
+        case 'stats':
+          _push(TeamStatsScreen(api: widget.api));
+        case 'schedule':
+          _push(ScheduleScreen(api: widget.api));
+        case 'invite':
+          _invite();
+        case 'members':
+          _push(MembersScreen(members: widget.api as MembersApi, orders: widget.api));
+        case 'refresh':
+          _load();
+      }
+    },
+    itemBuilder: (_) => [
+      PopupMenuItem(value: 'stats', key: const Key('open-team-stats'), child: Text(s['teamStatsTitle'])),
+      PopupMenuItem(value: 'schedule', key: const Key('open-schedule'), child: Text(s['scheduleTitle'])),
+      if (access.canWriteSchedule) PopupMenuItem(value: 'invite', key: const Key('team-invite'), child: Text(s['inviteSpecialist'])),
+      if (widget.api is MembersApi && access.allows('MEMBERS_INVITE_LOW'))
+        PopupMenuItem(value: 'members', key: const Key('open-members'), child: Text(s['membersTitle'])),
+      PopupMenuItem(value: 'refresh', key: const Key('refresh-team'), child: Text(s['refresh'])),
+    ],
+  );
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.sm),
-      child: Column(
+  List<Widget> _controls(BuildContext context, Strings s, List<Specialist>? l) {
+    final z = ZV31.of(context);
+    OutlineInputBorder border(Color color) =>
+        OutlineInputBorder(borderRadius: BorderRadius.circular(z.radiusControl), borderSide: BorderSide(color: color));
+    TeamChip chip(_TeamFilter f, String label) =>
+        TeamChip(key: Key('team-filter-${f.name}'), label: label, selected: _filter == f, onTap: () => setState(() => _filter = f));
+    return [
+      TextField(
+        key: const Key('team-search'),
+        controller: _search,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          hintText: s['teamSearch'],
+          hintMaxLines: 2,
+          prefixIcon: Icon(Icons.search, color: z.inkMuted),
+          fillColor: z.surfaceAlt,
+          border: border(z.surfaceAlt),
+          enabledBorder: border(z.surfaceAlt),
+          focusedBorder: border(z.primary),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
-          LayoutBuilder(
-            builder: (context, c) {
-              final field = TextField(
-                key: const Key('team-search'),
-                controller: _search,
-                onChanged: (_) => setState(() {}),
-                decoration: InputDecoration(
-                  hintText: s['teamSearch'],
-                  hintStyle: const TextStyle(fontSize: _toolbarFont),
-                  prefixIcon: const Icon(Icons.search),
-                  filled: true,
-                  fillColor: z.primaryContainer,
-                  contentPadding: EdgeInsets.zero,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(color: z.primary),
-                  ),
-                ),
-              );
-              final add = FilledButton.icon(
-                key: const Key('add-specialist'),
-                onPressed: () => _edit(),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(0, 52),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                icon: const Icon(Icons.add),
-                label: Text(s['teamAddEmployee'], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: _toolbarFont)),
-              );
-              // Side by side as on ref 47 only while both captions fit; otherwise the search sits above the button.
-              final row = (c.maxWidth - ZSpace.sm) / 11;
-              final fits = _captionWidth(context, s['teamSearch'], Theme.of(context).textTheme.bodyLarge) + 56 <= row * 5 &&
-                  _captionWidth(context, s['teamAddEmployee'], Theme.of(context).textTheme.labelLarge) + 56 <= row * 6;
-              if (!PartnerAccessScope.of(context).canWriteSchedule) return SizedBox(height: 52, width: double.infinity, child: field);
-              if (!fits || MediaQuery.textScalerOf(context).scale(14) > 18) {
-                return Column(
-                  children: [
-                    SizedBox(height: 52, child: field),
-                    const SizedBox(height: ZSpace.sm),
-                    SizedBox(width: double.infinity, child: add),
-                  ],
-                );
-              }
-              return Row(
-                children: [
-                  Expanded(flex: 5, child: SizedBox(height: 52, child: field)),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(flex: 6, child: add),
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: ZSpace.sm),
-          Row(
-            children: [
-              pill(_TeamFilter.all, s['teamAll'], count(null)),
-              const SizedBox(width: ZSpace.sm),
-              pill(_TeamFilter.active, s['teamActive'], count(true)),
-              const SizedBox(width: ZSpace.sm),
-              pill(_TeamFilter.inactive, s['teamInactive'], count(false)),
-            ],
-          ),
+          chip(_TeamFilter.all, l == null ? s['teamAll'] : '${s['teamAll']} ${l.length}'),
+          chip(_TeamFilter.active, s['teamActive']),
+          chip(_TeamFilter.inactive, s['teamInactive']),
         ],
       ),
-    );
+      const SizedBox(height: 8),
+    ];
   }
 
   List<Widget> _body(Strings s, List<Specialist>? l) {
@@ -363,8 +309,10 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
       ];
     }
     return [
-      for (final p in v)
-        Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.xs), child: TeamSpecialistCard(person: p, stats: _stats[p.id], onTap: () => _openProfile(p))),
+      for (final p in v) ...[
+        TeamSpecialistCard(person: p, stats: _stats[p.id], onTap: () => _openProfile(p)),
+        const Divider(height: 1),
+      ],
     ];
   }
 }

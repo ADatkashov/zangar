@@ -2,30 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
-import 'biz_colors.dart';
 import 'strings.dart';
-
-
-/// Label above an employee-form field; required fields carry a red asterisk.
-class SpecialistFieldLabel extends StatelessWidget {
-  const SpecialistFieldLabel(this.text, {super.key, this.required = false});
-  final String text;
-  final bool required;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: ZSpace.xs),
-    child: Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(text: text),
-          if (required) const TextSpan(text: ' *', style: TextStyle(color: BizColors.danger)),
-        ],
-      ),
-      style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-    ),
-  );
-}
 
 /// Prefill of a new specialist's phone (refs 48/68).
 const specialistPhonePrefix = '+7 ';
@@ -45,19 +22,17 @@ class SpecialistPhoneField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
     return TextField(
       key: const Key('specialist-phone'),
       controller: controller,
       readOnly: locked,
       enableInteractiveSelection: !locked,
       keyboardType: TextInputType.phone,
-      style: locked ? TextStyle(color: z.muted) : null,
+      style: locked ? ZV31Text.body.copyWith(color: z.inkMuted) : null,
       decoration: InputDecoration(
-        filled: locked ? true : null,
-        fillColor: locked ? (Theme.of(context).brightness == Brightness.dark ? BizColors.brandPanelDark : BizColors.brandSurface) : null,
-        prefixIcon: Icon(Icons.phone_outlined, color: locked ? z.muted : BizColors.brand),
-        suffixIcon: locked ? Icon(Icons.lock_outline, key: const Key('specialist-phone-lock'), color: z.muted, size: 20) : null,
+        fillColor: locked ? z.surfaceAlt : null,
+        suffixIcon: locked ? Icon(Icons.lock_outline, key: const Key('specialist-phone-lock'), color: z.inkMuted, size: 20) : null,
         counterText: '',
       ),
     );
@@ -86,7 +61,6 @@ class _SpecialtyFieldState extends State<SpecialtyField> {
       maxLength: 80,
       decoration: InputDecoration(
         hintText: categories.isEmpty ? null : s['specialtyPick'],
-        prefixIcon: const Icon(Icons.handyman_outlined, color: BizColors.brand),
         suffixIcon: categories.isEmpty
             ? null
             : PopupMenuButton<String>(

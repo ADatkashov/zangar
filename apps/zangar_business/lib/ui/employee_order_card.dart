@@ -2,159 +2,61 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
-import 'order_presentation.dart' show kindOf, priceText, statusLabel;
-import 'biz_colors.dart';
-import 'order_map_actions.dart';
+import 'order_presentation.dart' show priceText, statusLabel;
 import 'strings.dart';
+import 'team_v31.dart';
 
-
-/// Ref 54 status pill: a check for finished orders, a dot otherwise.
-class StatusMarker extends StatelessWidget {
-  const StatusMarker({super.key, required this.kind, required this.label});
-  final ZStatusKind kind;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    final colors = switch (kind) {
-      ZStatusKind.pending || ZStatusKind.declined => z.pending,
-      ZStatusKind.confirmed => z.confirmed,
-      ZStatusKind.success => z.success,
-      ZStatusKind.neutral => z.neutral,
-      ZStatusKind.danger => ZStatusColors(fg: z.danger, bg: z.skeleton),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      decoration: BoxDecoration(color: colors.bg, borderRadius: BorderRadius.circular(999)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(kind == ZStatusKind.success ? Icons.check : Icons.circle, size: kind == ZStatusKind.success ? 14 : 8, color: colors.fg),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: colors.fg, fontSize: 11.5, fontWeight: FontWeight.w700, height: 1.2),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One order of the employee (ref 54): status over a service tile on the left
-/// (orders carry no photo), number and server price on top, then title, address
-/// and slot. No price line when the server sent none.
+/// One order of a specialist (BZ-V3-075/080): the start time, the service, the slot with the address or the
+/// server price, and the status. No price when the server sent none. The map is on the order screen.
 class EmployeeOrderCard extends StatelessWidget {
   const EmployeeOrderCard({super.key, required this.order, required this.onTap});
   final Order order;
   final VoidCallback onTap;
 
-  Widget _left(BuildContext context, Strings s) => SizedBox(
-    width: 108,
-    child: Column(
-      children: [
-        StatusMarker(kind: kindOf(order.status), label: statusLabel(s, order.status)),
-        const SizedBox(height: ZSpace.sm),
-        Container(
-          width: 88,
-          height: 64,
-          decoration: BoxDecoration(
-            color: Theme.of(context).brightness == Brightness.dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: const Icon(Icons.handyman_outlined, color: BizColors.brand, size: 28),
-        ),
-      ],
-    ),
-  );
-
-  Widget _numberAndPrice(BuildContext context, Strings s) {
-    final theme = Theme.of(context);
-    final price = priceText(s, order);
-    return Row(
-      children: [
-        Expanded(
-          flex: 2,
-          child: Text(
-            order.orderNumber.isEmpty ? '' : '#${order.orderNumber}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium?.copyWith(color: ZangarColors.of(context).muted),
-          ),
-        ),
-        if (price != null)
-          Expanded(
-            flex: 3,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerRight,
-              child: Text(
-                price,
-                key: Key('employee-order-price-${order.id}'),
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _fact(BuildContext context, IconData icon, String value) => Padding(
-    padding: const EdgeInsets.only(top: ZSpace.xs),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 17, color: BizColors.brand),
-        const SizedBox(width: ZSpace.xs),
-        Expanded(
-          child: Text(value, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: ZangarColors.of(context).muted)),
-        ),
-      ],
-    ),
-  );
+  TeamTone get _tone => switch (order.status) {
+    OrderStatus.completed => TeamTone.success,
+    OrderStatus.cancelled || OrderStatus.declined => TeamTone.neutral,
+    OrderStatus.pending => TeamTone.warning,
+    _ => TeamTone.info,
+  };
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    return ZCard(
+    final z = ZV31.of(context);
+    final price = priceText(s, order);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    final at = '${order.slot.hour.toString().padLeft(2, '0')}:${order.slot.minute.toString().padLeft(2, '0')}';
+    final roomy = MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) >= 340;
+    final tag = TeamTag(statusLabel(s, order.status), tone: _tone);
+    return InkWell(
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-        children: [
-          _left(context, s),
-          const SizedBox(width: ZSpace.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _numberAndPrice(context, s),
-                Text(
-                  order.serviceTitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                _fact(context, Icons.location_on_outlined, order.address),
-                _fact(context, Icons.calendar_today_outlined, formatSlotRange(s, order.slot, order.slotMinutes)),
-                if (order.urgent)
-                  Text(s['urgentOrder'], style: theme.textTheme.bodySmall?.copyWith(color: colors.danger, fontWeight: FontWeight.w600)),
-              ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48),
+              child: Text(at, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
             ),
-          ),
-          Icon(Icons.chevron_right, color: colors.muted),
-        ],
-          ),
-          if (order.isOpen) OrderMapActions(order: order),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(order.serviceTitle, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                  Text(formatSlotRange(s, order.slot, order.slotMinutes), style: muted),
+                  Text(order.address, style: muted),
+                  if (price != null) Text(price, key: Key('employee-order-price-${order.id}'), style: muted),
+                  if (order.urgent) Text(s['urgentOrder'], style: ZV31Text.captionStrong.copyWith(color: z.dangerFg)),
+                  if (!roomy) ...[const SizedBox(height: 4), tag],
+                ],
+              ),
+            ),
+            if (roomy) ...[const SizedBox(width: 8), ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: tag)],
+          ],
+        ),
       ),
     );
   }

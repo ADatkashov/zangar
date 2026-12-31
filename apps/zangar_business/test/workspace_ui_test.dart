@@ -65,10 +65,6 @@ void main() {
     await t.tap(find.byKey(const Key('specialist-sp1')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('employee-name')), findsOneWidget); // the card opens the employee profile
-    await t.tap(find.byKey(const Key('employee-tab-actions')));
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('employee-edit')), 100);
-    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-edit')));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('specialist-available')), 120, scrollable: find.byType(Scrollable).first);
@@ -80,23 +76,18 @@ void main() {
     await t.tap(find.byKey(const Key('specialist-save')));
     await t.pumpAndSettle();
     expect(api.calls, contains('updateSpecialist:sp1:Ерлан:true:false'));
-    await t.drag(find.byType(ListView), const Offset(0, 3000));
-    await t.pumpAndSettle();
     expect(find.text('Не на смене'), findsOneWidget);
     await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back') || (w is ZV31IconButton && w.glyph == ZV31Glyph.arrowLeft)));
     await t.pumpAndSettle();
     api.updateError = const OrdersApiException(409, 'has_live_jobs');
     await t.tap(find.byKey(const Key('specialist-sp2')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('employee-tab-actions')));
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 100);
-    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-toggle')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-toggle-confirm')));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('employee-error')), 100);
+    expect(find.byKey(const Key('deactivation-blocked')), findsOneWidget);
+    await t.tap(find.byKey(const Key('biz-back')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('employee-error')), findsOneWidget);
     expect(find.textContaining('текущие заказы'), findsWidgets);

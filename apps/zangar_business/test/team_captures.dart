@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_business/ui/deactivation_blocked_screen.dart';
 import 'package:zangar_business/ui/home_shell.dart';
+import 'package:zangar_business/ui/invite_status_screen.dart';
 import 'package:zangar_business/ui/employee_reviews_screen.dart';
 import 'package:zangar_business/ui/employee_screen.dart';
 import 'package:zangar_business/ui/specialist_schedule_screen.dart';
@@ -119,10 +121,6 @@ void registerTeamCaptures() {
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('specialist-sp1')));
         await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('employee-tab-actions')));
-        await t.pumpAndSettle();
-        await t.scrollUntilVisible(find.byKey(const Key('employee-edit')), 120);
-        await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('employee-edit')));
         await t.pumpAndSettle();
       },
@@ -184,8 +182,6 @@ void registerTeamCaptures() {
       EmployeeScreen(api: a, specialist: sp),
       settle: (t) async {
         await t.pumpAndSettle();
-        await t.scrollUntilVisible(find.byKey(const Key('employee-stats-open')), 120);
-        await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('employee-stats-open')));
         await t.pumpAndSettle();
       },
@@ -218,11 +214,49 @@ void registerTeamCaptures() {
       EmployeeScreen(api: a, specialist: sp),
       settle: (t) async {
         await t.pumpAndSettle();
-        await t.scrollUntilVisible(find.byKey(const Key('employee-pro-card')), 120);
+        await t.ensureVisible(find.byKey(const Key('employee-pro-card')));
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('employee-pro-card')));
         await t.pumpAndSettle();
       },
     );
+  });
+
+  testWidgets('capture team list', skip: !shotsEnabled, (t) async {
+    final a = captureOrdersApi();
+    await captureScreen(
+      t,
+      'team_list',
+      HomeShell(api: a, services: captureServicesApi(), onSignOut: () {}),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('tab-team')));
+        await t.pumpAndSettle();
+      },
+    );
+  });
+
+  testWidgets('capture deactivation blocked', skip: !shotsEnabled, (t) async {
+    final a = captureOrdersApi();
+    a.orders.add(
+      Order(
+        id: 'live1',
+        status: OrderStatus.assigned,
+        serviceTitle: 'Замена смесителя',
+        slot: DateTime(2026, 12, 16, 14),
+        slotMinutes: 60,
+        street: 'ул. Абая, 150',
+        apartment: '32',
+        version: 2,
+        specialistId: 'sp1',
+      ),
+    );
+    final sp = (await a.specialists()).first;
+    await captureScreen(t, 'deactivation_blocked', DeactivationBlockedScreen(api: a, specialist: sp));
+  });
+
+  testWidgets('capture invite status', skip: !shotsEnabled, (t) async {
+    const sp = Specialist(id: 'sp9', name: 'Данияр Омаров', active: true, linked: false, phone: '+77010000000', specialtyRu: 'Электрик', inviteStatus: 'expired');
+    await captureScreen(t, 'invite_status', InviteStatusScreen(api: captureOrdersApi(), specialist: sp));
   });
 }
