@@ -78,6 +78,13 @@ class RunnerTest(unittest.TestCase):
         self.assertIn('tool:Read README.md', outcome['evidence'])
         self.assertIn('attach the log', runtime.prompt)
 
+    def test_risk_work_gets_only_the_approved_text(self):
+        risky = {**ASSIGNMENT, 'task': {**ASSIGNMENT['task'], 'risk': 'PAID'}}
+        prompt = runner.build_prompt(risky, [{'sender': 'ZANGAR-DB', 'type': 'HANDOFF', 'subject': 's', 'body': 'extra'}])
+        self.assertNotIn('extra', prompt)
+        self.assertNotIn('attach the log', prompt)
+        self.assertIn(ASSIGNMENT['task']['title'], prompt)
+
     def test_no_model_answer_means_no_receipt_and_no_evidence(self):
         state, outcome, paths, _ = self.run_once(
             [{'type': 'result', 'subtype': 'success', 'is_error': True, 'result': 'auth'}])

@@ -19,8 +19,15 @@ SUMMARY_LIMIT = 4000
 EVIDENCE_LIMIT = 40
 
 
+def approved_text_only(task):
+    """The owner approved the title and description of risk work: nothing added later reaches the agent."""
+    return task.get('risk', 'NONE') != 'NONE'
+
+
 def build_prompt(assignment, messages):
     task, agent = assignment['task'], assignment['agent']
+    if approved_text_only(task):
+        messages, assignment = [], {**assignment, 'feedback': None}
     lines = [f"You are {agent['id']} ({agent['role']}), an agent of the ZANGAR company. {agent['description']}",
              f"Start your answer with: Agent: {agent['id']}",
              'You work read-only in a disposable checkout. If the task needs more, say what is blocked; do not pretend.',
@@ -108,7 +115,8 @@ class Runner:
 
         messages, path, commit, result = [], None, None, None
         try:
-            messages = self.tower.call('GET', agent_path + '/inbox') or []
+            if not approved_text_only(assignment['task']):  # otherwise the mail stays unread for a later task
+                messages = self.tower.call('GET', agent_path + '/inbox') or []
             path, commit = self.workspaces.open(assignment['task']['id'])
             result = self.runtime.run(build_prompt(assignment, messages), path, assignment['agent']['tools'],
                                       assignment.get('previousSessionId'), on_received, cancel)

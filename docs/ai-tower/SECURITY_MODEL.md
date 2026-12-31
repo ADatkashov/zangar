@@ -20,6 +20,7 @@
 - The asker of a decision picks its category, so it can steer who answers. Only the owner should rely on answers about
   money or production.
 - Sizes of descriptions, messages and reports are not bounded by the service.
+- Risk work is given only its approved title and description: the runner leaves out messages and review comments.
 - One owner token, no per-person accounts, no TLS: local use only.
 - A runner token authenticates the runner, not the individual agent: one runner can act for all agents on its list.
 - No per-token or per-task money limit is enforced (there is no metered runtime to enforce it on).
