@@ -310,6 +310,11 @@ void main() {
     await s.setHideDetails(true);
     expect(calls.bodies.single, {'hideDetails': true});
   });
+
+  test('a request that never answers fails instead of blocking later registrations', () async {
+    final api = PushApi(baseUrl: 'https://api.test', send: (_) => Completer<http.Response>().future, timeout: const Duration(milliseconds: 20));
+    await expectLater(api.revoke(app: PushApp.client, installationId: 'i'), throwsA(isA<TimeoutException>()));
+  });
 }
 
 class _Broken extends FakeTransport {

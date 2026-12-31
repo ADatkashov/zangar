@@ -2,13 +2,22 @@ name: zangar-monitor-${ENVIRONMENT:-dev}
 services:
   prometheus:
     image: prom/prometheus:v3.5.0
-    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=7d, --storage.tsdb.retention.size=1GB]
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=35d, --storage.tsdb.retention.size=2GB]
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./slo.yml:/etc/prometheus/slo.yml:ro
+      # Rules owned by the services; one stack loads them all.
+      - ../../services/home-services/monitoring/alerts.yml:/etc/prometheus/rules/home-services.yml:ro
+      - ../../services/beauty/monitoring/alerts.yml:/etc/prometheus/rules/beauty.yml:ro
+      - ../../platform/identity/monitoring/alerts.yml:/etc/prometheus/rules/identity.yml:ro
       - ./targets:/etc/prometheus/targets:ro
       - data:/prometheus
       - ./credentials:/run/credentials:ro
+  blackbox:
+    image: prom/blackbox-exporter:v0.27.0
+    command: [--config.file=/etc/blackbox.yml]
+    volumes: ["./blackbox.yml:/etc/blackbox.yml:ro"]
   alertmanager:
     image: prom/alertmanager:v0.28.1
     volumes:

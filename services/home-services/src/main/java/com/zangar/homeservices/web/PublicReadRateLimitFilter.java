@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -14,7 +15,8 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Minimal fixed-window rate limit for the anonymous (guest) read endpoints: 180 requests per minute per
- * client IP across the public GET surface. Authenticated traffic is not counted. This bounds scraping and
+ * client address across the public GET surface. Behind a reverse proxy the socket address is the proxy's, so the address
+ * is the one the outermost trusted proxy saw in X-Forwarded-For (zangar.rate-limit.trusted-proxy-hops). Authenticated traffic is not counted. This bounds scraping and
  * abuse of the public Nominatim-backed geo search; the provider itself additionally serializes and caches
  * upstream calls (see NominatimGeoProvider).
  */
@@ -25,8 +27,21 @@ class PublicReadRateLimitFilter extends OncePerRequestFilter {
     private final ObjectMapper mapper;
     private final Map<String, long[]> windows = new LinkedHashMap<>(256, 0.75f, true);
 
-    PublicReadRateLimitFilter(ObjectMapper mapper) {
+    private final int proxyHops;
+
+    PublicReadRateLimitFilter(ObjectMapper mapper, @Value("${zangar.rate-limit.trusted-proxy-hops:1}") int proxyHops) {
         this.mapper = mapper;
+        this.proxyHops = proxyHops;
+    }
+
+    /** Entries further left in X-Forwarded-For are sent by the caller and must not be trusted. */
+    String clientAddress(HttpServletRequest req) {
+        String forwarded = req.getHeader("X-Forwarded-For");
+        if (proxyHops > 0 && forwarded != null) {
+            String[] hops = forwarded.split(",");
+            if (hops.length > 0) return hops[Math.max(0, hops.length - proxyHops)].strip();
+        }
+        return req.getRemoteAddr();
     }
 
     static boolean isPublicRead(HttpServletRequest req) {
@@ -40,7 +55,7 @@ class PublicReadRateLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
         if (isPublicRead(req) && req.getHeader("Authorization") == null) {
-            String key = req.getRemoteAddr();
+            String key = clientAddress(req);
             long minute = System.currentTimeMillis() / 60_000L;
             boolean limited;
             synchronized (windows) {

@@ -19,7 +19,7 @@
       },
       "targets": [
         {
-          "expr": "up{job=\"identity\"}",
+          "expr": "up{job=\"zangar-identity\"}",
           "refId": "A"
         }
       ],
@@ -40,7 +40,7 @@
       },
       "targets": [
         {
-          "expr": "process_cpu_usage{job=\"identity\"}",
+          "expr": "process_cpu_usage{job=\"zangar-identity\"}",
           "refId": "A"
         }
       ],
@@ -61,7 +61,7 @@
       },
       "targets": [
         {
-          "expr": "jvm_memory_used_bytes{job=\"identity\"}",
+          "expr": "jvm_memory_used_bytes{job=\"zangar-identity\"}",
           "refId": "A"
         }
       ],
@@ -82,7 +82,7 @@
       },
       "targets": [
         {
-          "expr": "jvm_threads_live_threads{job=\"identity\"}",
+          "expr": "jvm_threads_live_threads{job=\"zangar-identity\"}",
           "refId": "A"
         }
       ],

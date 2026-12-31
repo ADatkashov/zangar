@@ -149,4 +149,17 @@ class ResilientSmsProviderTest {
         assertFalse(names.isEmpty());
         for (var m : names) m.getId().getTags().forEach(t -> assertTrue(t.getValue().matches("[a-z_]+"), t.getValue()));
     }
+
+    @Test void interruptedProbeDoesNotLeaveTheCircuitOpenForGood() throws Exception {
+        var s = p(pol(100, 100, 5000, 1, 1));
+        inner.script.add("retryable");
+        assertThrows(SmsProvider.SmsException.class, () -> s.send("+70000000001", "a"));   // opens the circuit
+        clock.advanceSeconds(31);
+        inner.script.add("hang");
+        Thread.currentThread().interrupt();                                                // the half-open probe is interrupted
+        assertThrows(SmsProvider.SmsException.class, () -> s.send("+70000000001", "b"));
+        assertTrue(Thread.interrupted());
+        s.send("+70000000001", "c");                                                       // the next probe is admitted
+        assertEquals("sent", events.get(events.size() - 1));
+    }
 }
