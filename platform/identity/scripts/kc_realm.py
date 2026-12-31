@@ -22,6 +22,8 @@ SECTIONS = {"roles", "clientScopes", "userProfile", "defaultRoleComposites", "bu
 # Service accounts that may only assign named realm roles (fine-grained admin permissions, never realm-management roles).
 GRANTABLE = "zangar.service-account.grantable-realm-roles"
 ROLE_GRANTERS = {"zangar-beauty-roles": ("pro",)}
+PLATFORM_ROLES = "zangar.service-account.platform-roles"
+METRICS_CLIENT = "zangar-metrics"
 
 
 def load_json(path):
@@ -84,6 +86,8 @@ def validate(env, realm, clients):
             errors.append("Business enrollment is enabled only on the Business client in DEV/local")
         if "{{" in json.dumps(c):
             errors.append(f"{cid}: unresolved placeholder")
+        if cid != METRICS_CLIENT and PLATFORM_ROLES in c.get("attributes", {}):
+            errors.append(f"{cid}: only {METRICS_CLIENT} holds platform roles as a service account")
         if cid == "zangar-api-admin":
             # The single service-account exception (lane D account-security seam in Home Services): a
             # confidential client-credentials client with no user flows and no API audience. Its shape is
@@ -104,6 +108,9 @@ def validate(env, realm, clients):
             continue
         if cid in ROLE_GRANTERS:
             errors += role_granter_errors(cid, c, realm)
+            continue
+        if cid == METRICS_CLIENT:
+            errors += metrics_client_errors(c)
             continue
         if GRANTABLE in c.get("attributes", {}):
             errors.append(f"{cid}: only {sorted(ROLE_GRANTERS)} may be granted role assignment")
@@ -142,6 +149,28 @@ def validate(env, realm, clients):
         errors.append("prod requires sslRequired=all")
     if errors:
         raise SystemExit("policy validation failed:\n  " + "\n  ".join(errors))
+
+
+def metrics_client_errors(c):
+    """The token Prometheus gets may read metrics and do nothing else."""
+    errors = []
+    if (c.get("publicClient") or not c.get("serviceAccountsEnabled") or c.get("standardFlowEnabled")
+            or c.get("directAccessGrantsEnabled") or c.get("implicitFlowEnabled") or c.get("redirectUris")):
+        errors.append(f"{METRICS_CLIENT}: must be confidential, service-account-only, without redirect URIs")
+    if c.get("fullScopeAllowed") or c["x-zangar"]["scopeRoles"] != ["metrics-reader"]:
+        errors.append(f"{METRICS_CLIENT}: its token carries exactly the role metrics-reader")
+    if c.get("attributes", {}).get(PLATFORM_ROLES) != "metrics-reader":
+        errors.append(f"{METRICS_CLIENT}: its service account holds exactly metrics-reader")
+    if set(c.get("defaultClientScopes") or []) != {"basic", "zangar-roles"} or c.get("optionalClientScopes"):
+        errors.append(f"{METRICS_CLIENT}: default scopes must be exactly basic+zangar-roles, no optional scopes")
+    audiences = [m.get("config", {}).get("included.custom.audience") for m in c.get("protocolMappers", [])]
+    if audiences != [METRICS_CLIENT]:
+        errors.append(f"{METRICS_CLIENT}: the only mapper adds the audience {METRICS_CLIENT}, never an API audience")
+    if c.get("attributes", {}).get("access.token.lifespan") != "300":
+        errors.append(f"{METRICS_CLIENT}: access tokens live 5 minutes")
+    if GRANTABLE in c.get("attributes", {}) or "zangar.service-account.realm-roles" in c.get("attributes", {}):
+        errors.append(f"{METRICS_CLIENT}: no administration rights")
+    return errors
 
 
 def role_granter_errors(cid, c, realm):
@@ -377,6 +406,14 @@ def reconcile_clients(a, realm_name, clients, destructive, builtin=None):
             reconcile_role_grants(a, R, c, cid, destructive)
         # Service-account roles (only zangar-api-admin declares them in its attribute): view-users/manage-users are
         # roles of Keycloak's built-in realm-management client, so they are granted as client role mappings.
+        platform = [r for r in c.get("attributes", {}).get(PLATFORM_ROLES, "").split(",") if r]
+        if platform:
+            sa_user = a.get(f"{R}/clients/{cid}/service-account-user")
+            held = {r["name"] for r in a.get(f"{R}/users/{sa_user['id']}/role-mappings/realm")}
+            wanted = [n for n in platform if n not in held]
+            if wanted:
+                reps = [a.get(f"{R}/roles/{n}") for n in wanted]
+                a.write("POST", f"{R}/users/{sa_user['id']}/role-mappings/realm", reps, f"grant service-account roles {wanted} to {c['clientId']}")
         sa_roles = [r.strip() for r in c.get("attributes", {}).get("zangar.service-account.realm-roles", "").split(",") if r.strip()]
         if sa_roles:
             # Read-only GETs are safe in dry/check mode too: only a real gap counts as drift (CI runs check after apply).
@@ -459,7 +496,7 @@ def flow_spec(client):
     control: NO SSO, password + TOTP (MFA) every time, role gate; accounts are provisioned by an identity admin."""
     role = client.get("x-zangar", {}).get("requiredRole")
     if not role:
-        return None  # service-account client (zangar-api-admin): no browser flow exists to bind
+        return None  # service-account client: no browser flow exists to bind
     enrollment = role == "business" and client.get("attributes", {}).get("zangar.business.enrollment") == "true"
     # A bound flow is never rebuilt in place (see reconcile_flows), so a changed declaration gets a new alias: "-v2" added the
     # passkey entry step. Control's flows are unchanged and keep their names.

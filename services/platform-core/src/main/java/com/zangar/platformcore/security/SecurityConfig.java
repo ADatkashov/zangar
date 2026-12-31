@@ -58,7 +58,6 @@ public class SecurityConfig {
         stateless(http, mapper, userTokens);
         http.authorizeHttpRequests(a -> {
             a.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();
-            a.requestMatchers("/actuator/prometheus", "/actuator/prometheus/").hasRole("metrics-reader");
             a.requestMatchers("/api/v1/control/**")
                     .access((auth, context) -> new AuthorizationDecision(hasAudience(auth.get(), CONTROL_AUDIENCE)));
             a.requestMatchers("/api/**").authenticated();

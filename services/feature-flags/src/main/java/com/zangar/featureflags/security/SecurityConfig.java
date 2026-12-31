@@ -46,7 +46,6 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> {
                 a.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();
-                a.requestMatchers("/actuator/prometheus", "/actuator/prometheus/").hasRole("metrics-reader");
                 a.requestMatchers("/actuator/**").denyAll();
                 if (apiDocsPublic) a.requestMatchers("/v3/api-docs", "/v3/api-docs/**").permitAll();
                 // Guests have no token: exactly the direction switches, GET only (see PublicFlags).
