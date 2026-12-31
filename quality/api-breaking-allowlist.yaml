@@ -56,5 +56,6 @@ entries:
     location: "GET /api/v1/partner/services/{id}/analytics response 200 body <ServiceAnalytics>.revenueTenge"
     reason: >-
       Null is sent only to roles without FINANCE_READ (VIEWER). OWNER and MANAGER get the same integer as before.
-      A Business build older than this change shows its load error on this one screen for a VIEWER.
+      For a VIEWER on an older Business build, service statistics shows its load error and the service
+      status screen leaves its views and orders tiles at a dash.
     expires: 2027-01-31
