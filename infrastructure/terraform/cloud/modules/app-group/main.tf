@@ -166,6 +166,7 @@ resource "yandex_compute_instance_group" "this" {
   depends_on = [yandex_resourcemanager_folder_iam_member.manager]
 }
 
+output "instance_group_id" { value = yandex_compute_instance_group.this.id }
 output "target_group_id" { value = yandex_compute_instance_group.this.application_load_balancer[0].target_group_id }
 output "services" { value = var.services }
 output "runtime_service_account_id" { value = yandex_iam_service_account.runtime.id }
