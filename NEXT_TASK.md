@@ -1177,3 +1177,9 @@ still confirmed, and offline, Beauty push, reschedule and localisation defects. 
 ## Customer business models (2026-12-31, documentation)
 
 Owner approved the customer value propositions for [Beauty](docs/strategy/BUSINESS_MODEL_BEAUTY.md) and [Home Services](docs/strategy/BUSINESS_MODEL_HOME-SERVICES.md). Document commits `685b01e8` and `8aae098f`. These are product acceptance targets, not implementation claims. No code, migrations, deployments or paid resources changed; no runtime tests run. Next: ZANGAR-ORCHESTRATOR and existing domain/app/QA agents use these documents to reconcile their current tasks and acceptance criteria, without duplicating work or changing the joint launch gate. Merge only after the required CI and review.
+
+## ZANGAR-FLUTTER-DS: V3.1 foundations, porting allowed (2026-12-31)
+
+The owner allowed every app agent to port its V3.1 screens before acceptance. `zangar_design` has the foundations
+(`zangarV31Theme`, tokens 1.2.0, Golos Text): see "Porting V3.1" in `docs/design-system/COORDINATION.md`. No screen
+is changed. Next: shared V3.1 components the app agents request.
