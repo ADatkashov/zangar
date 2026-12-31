@@ -282,6 +282,9 @@ class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi {
   @override
   Future<List<SupportReq>> supportRequests() async => List.of(supportData);
 
+  final supportIds = <String>[];
+  bool loseSupportAnswer = false;
+
   @override
   Future<SupportReq> createSupport(
     String id, {
@@ -290,6 +293,11 @@ class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi {
     String? bookingId,
   }) async {
     calls.add('support-create:$category');
+    supportIds.add(id);
+    if (loseSupportAnswer) {
+      loseSupportAnswer = false;
+      throw Exception('answer lost');
+    }
     final existing = supportData.where((r) => r.id == id);
     if (existing.isNotEmpty) return existing.first;
     final r = SupportReq(

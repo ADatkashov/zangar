@@ -224,6 +224,43 @@ void main() {
       expect(find.byKey(const Key('act-complete')), findsNothing);
     });
 
+    testWidgets('the visit buttons stay off until the new state is read', (t) async {
+      final fake = FakeBeauty();
+      await _boot(t, fake.workspace());
+      await _tap(t, 'visit-1');
+      final gate = Completer<void>();
+      fake.readGate = gate.future;
+      await t.tap(find.byKey(const Key('act-accept')));
+      await t.pump();
+      await t.pump();
+      await t.tap(find.byKey(const Key('act-accept')), warnIfMissed: false);
+      gate.complete();
+      await t.pumpAndSettle();
+      expect(fake.log.where((l) => l.startsWith('POST /api/v1/pro/appointments/1/accept')).length, 1);
+      expect(find.byKey(const Key('act-start')), findsOneWidget);
+    });
+
+    testWidgets('a refresh that overtakes the reload keeps the buttons off until it lands', (t) async {
+      final fake = FakeBeauty();
+      final workspace = fake.workspace();
+      await _boot(t, workspace);
+      await _tap(t, 'visit-1');
+      final first = Completer<void>(), second = Completer<void>();
+      fake.readGate = first.future;
+      await t.tap(find.byKey(const Key('act-accept')));
+      await t.pump();
+      await t.pump();
+      fake.readGate = second.future;
+      workspace.changes.bump();
+      first.complete();
+      await t.pump();
+      await t.pump();
+      await t.tap(find.byKey(const Key('act-accept')), warnIfMissed: false);
+      second.complete();
+      await t.pumpAndSettle();
+      expect(fake.log.where((l) => l.startsWith('POST /api/v1/pro/appointments/1/accept')).length, 1);
+    });
+
     testWidgets('a salon promo code shows what the client pays', (t) async {
       final fake = FakeBeauty()..discount = 1000;
       await _boot(t, fake.workspace());

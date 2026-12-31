@@ -1,0 +1,10 @@
+# Host settings added to infrastructure/observability/compose.yaml on the monitoring host: without a restart policy
+# the stack stays down after a reboot or a Docker upgrade. One entry per service of that file (tested).
+services:
+  prometheus: {restart: unless-stopped}
+  blackbox: {restart: unless-stopped}
+  alertmanager: {restart: unless-stopped}
+  grafana: {restart: unless-stopped}
+  tempo: {restart: unless-stopped}
+  loki: {restart: unless-stopped}
+  collector: {restart: unless-stopped}

@@ -48,7 +48,7 @@ class LocationSharingCard extends StatelessWidget {
             if (on && issue == null) ...[
               const SizedBox(height: 4),
               Text(
-                sentAt == null ? s['shareLocating'] : s['shareSentAt'].replaceAll('{time}', _hhmm(sentAt)),
+                sentAt == null ? s['shareLocating'] : s['shareSentAt'].replaceAll('{time}', _hhmm(CityTime.fromInstant(sentAt))),
                 key: const Key('location-sharing-status'),
                 style: t.bodyMedium?.copyWith(color: z.ink),
               ),
