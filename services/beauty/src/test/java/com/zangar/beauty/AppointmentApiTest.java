@@ -58,6 +58,7 @@ class AppointmentApiTest extends IntegrationBase {
         jdbc.sql("DELETE FROM service_offer_image").update();
         jdbc.sql("DELETE FROM service_offer").update();
         jdbc.sql("DELETE FROM partner_schedule").update();
+        jdbc.sql("DELETE FROM specialist_invite").update();
         jdbc.sql("DELETE FROM specialist").update();
         jdbc.sql("DELETE FROM partner_member").update();
         jdbc.sql("DELETE FROM partner").update();

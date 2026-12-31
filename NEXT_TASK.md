@@ -1,12 +1,19 @@
 # Next task
 
-## ZANGAR-FLUTTER-DS: shared Flutter foundation for Design V3.1 (2026-12-30)
+## Beauty stream (ZANGAR-BEAUTY): DEV migrations up to Home V105 / registry V6 (2026-12-30)
 
-Added to `zangar_design` (additive, no screen changed): breakpoint tokens 1.1.0, window classes, reduced motion,
-loading / no access / session expired states, `zTenge`, component showcase with a matrix test; readiness registry
-(`docs/design-system/registry/readiness.json`, checked in CI), apps audit and port plan. No block of V3.1 is accepted,
-so nothing was ported. State and next action: `docs/design-system/ZANGAR-FLUTTER-DS.md`. App agents: P1 findings for
-your apps are in `docs/design-system/APPS_AUDIT.md`.
+Agent state: `docs/beauty/AGENT_STATE_ZANGAR-BEAUTY.md`.
+
+DEV is migrated (Home V105, Beauty V24, platform_db 0,1,3,4,6) and runs the services of `ddee2df2`; all four apps signed
+in and showed DEV data. Record, restore points and run ids: `docs/database/DEV_ROLLOUT_2026-12-30.md`. Open: check the
+distributed Control APK on a real phone (it kills the CI emulator); Neon rehearsal and restore-point branches stay until
+the owner agrees to delete them; QA-0001 is VERIFIED on DEV (2026-12-30 19:13 UTC: with the flag
+service asleep Beauty answered `503 direction_unavailable`, the flag service took 100 s to wake, then Beauty answered
+200); a future move of Almaty is blocked by 40 companies with another profile city.
+
+Audit 2026-12-30 (`docs/beauty/CAPABILITY_MATRIX.md`, no P0 found by code reading): fixed the specialist decline that
+always answered 404, and uploaded Beauty photos are now recorded as a copy without location and device metadata (not on
+DEV yet). Next: specialist-to-service link (migration after #1094), final amount for "from" prices.
 
 ## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
 
@@ -1079,3 +1086,11 @@ Home Services now copies each confirmed upload (and the company logo) without lo
 object key and removes the uploaded original; no migration or API change. Local tests with synthetic images and an
 in-memory storage only; not deployed, not run against a real bucket. Open: the same for Beauty catalog media (owner of
 `services/beauty`), a separately approved clean-up of already stored photos and of originals that were never confirmed.
+
+## ZANGAR-FLUTTER-DS: shared Flutter foundation for Design V3.1 (2026-12-30)
+
+Added to `zangar_design` (additive, no screen changed): breakpoint tokens 1.1.0, window classes, reduced motion,
+loading / no access / session expired states, `zTenge`, component showcase with a matrix test; readiness registry
+(`docs/design-system/registry/readiness.json`, checked in CI), apps audit and port plan. No block of V3.1 is accepted,
+so nothing was ported. State and next action: `docs/design-system/ZANGAR-FLUTTER-DS.md`. App agents: P1 findings for
+your apps are in `docs/design-system/APPS_AUDIT.md`.
