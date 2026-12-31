@@ -44,6 +44,8 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
   late final _feed = AppointmentFeed(widget.store.api);
   Timer? _poll;
   bool _polling = false;
+  /// The feed announced a change that has not been read yet.
+  bool _stale = false;
 
   @override
   void initState() {
@@ -61,7 +63,8 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
     _polling = true;
     final changed = await _feed.changed(widget.id);
     _polling = false;
-    if (changed && mounted) await _changed();
+    _stale = _stale || changed;
+    if (_stale && mounted) await _changed();
   }
 
   @override
@@ -101,6 +104,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
       if (!mounted) return;
       setState(() {
         _item = item;
+        _stale = false;
         _version++;
       });
     } on BeautyException catch (e) {
@@ -153,7 +157,7 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
               Padding(padding: EdgeInsets.symmetric(horizontal: u(37)), child: Align(alignment: Alignment.centerLeft, child: BeautyStatus(status: item.visit.status))),
               SizedBox(height: u(20)),
               AppointmentFacts(item: item),
-              PaymentSection(key: ValueKey('payment-$_version'), store: widget.store, item: item, onChanged: _changed),
+              PaymentSection(version: _version, store: widget.store, item: item, onChanged: _changed),
               AppointmentActions(store: widget.store, item: item, onChanged: _changed),
             ],
           ),

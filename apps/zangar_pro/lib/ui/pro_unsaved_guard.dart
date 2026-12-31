@@ -6,9 +6,12 @@ import 'strings.dart';
 /// the app-bar arrow ask before leaving; a clean form pops normally (keeps the predictive back animation).
 /// A programmatic `Navigator.pop(result)` after a successful submit is never blocked.
 class ProUnsavedGuard extends StatelessWidget {
-  const ProUnsavedGuard({super.key, required this.isDirty, required this.child, this.listenable});
+  const ProUnsavedGuard({super.key, required this.isDirty, required this.child, this.listenable, this.onDiscard});
   final bool Function() isDirty;
   final Widget child;
+
+  /// Runs when the person confirms leaving, before the page pops.
+  final VoidCallback? onDiscard;
 
   /// Rebuilds the guard when typed text changes (merge the form's controllers).
   final Listenable? listenable;
@@ -20,7 +23,10 @@ class ProUnsavedGuard extends StatelessWidget {
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop) return;
         final leave = await confirmDiscard(context);
-        if (leave && context.mounted) Navigator.of(context).pop();
+        if (leave && context.mounted) {
+          onDiscard?.call();
+          Navigator.of(context).pop();
+        }
       },
       child: child,
     );

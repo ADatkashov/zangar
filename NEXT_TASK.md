@@ -40,7 +40,9 @@ DEV on main with `169f703`: `--verify-pro` (run 52905920856) passes and captured
 still skipped, both walker faults: Today summary never passed because the home link reads `Details ›` while the walker
 waited for `Details`; the company edit menu tap is sometimes lost and the walker then tapped the header again. Both are
 fixed in the walker with unit tests, not yet verified on DEV (the workflow runs from main).
-Next action: after merge, rerun `--verify-business` and confirm `today-summary` and `company-edit` are captured.
+Run 52917135935 after the merge of #1118 (two attempts): the walker now reaches Today summary and the CI emulator dies
+opening it (QA-0026), losing every later screen. The step now runs last. Next action: rerun `--verify-business` and
+confirm `company-edit`; check Today summary on a real Android phone.
 
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
 
@@ -253,6 +255,13 @@ Next action: get CI green on PR #1034 and merge. Then wave 2: AI agent registry 
 providers, content management, deep links and app-side events, Client, Pro and Business screens, Control analytics screens.
 Owner decisions needed: promo discount settlement, partner-lead retention periods, data localisation before PROD
 (see `docs/marketing/launch/LEGAL_REVIEW.md`).
+
+## ZANGAR-CLIENT: audit fixes (2026-12-31, branch `claude/elegant-ptolemy-rzicjw`)
+
+Batch 1 merged (#1108). Batch 2: own Beauty review and live updates of an open Beauty visit (563 passed, 46 skipped;
+not run on a device or DEV). Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`. Account
+deletion still ignores Beauty and must be fixed before execution is switched on. Next action: merge batch 2, then
+review disputes, support, chat, payments and profile.
 
 ## Security & Trust, hardening batch 1 (2026-12-29, branch `claude/vigilant-bohr-xih88j`)
 
@@ -1116,9 +1125,9 @@ Local agent management platform `services/ai-tower` with a Claude Code runner (A
 Not deployed, existing agent chats untouched, not complete.
 Recovery of agent chats after limit stops: `docs/ai-tower/RECOVERY.md` (not yet observed on a real stop). State and next step: `docs/ai-tower/AGENT_STATE.md`.
 
-## ZANGAR-CLIENT: audit fixes (2026-12-31, branch `claude/elegant-ptolemy-rzicjw`)
+## ZANGAR-PRO: specialist app audit and first defect fixes (2026-12-30, PR #1106)
 
-Batch 1 merged (#1108). Batch 2: own Beauty review and live updates of an open Beauty visit (563 passed, 46 skipped;
-not run on a device or DEV). Client state, open findings and owners: `docs/production/client/AGENT_STATE.md`. Account
-deletion still ignores Beauty and must be fixed before execution is switched on. Next action: merge batch 2, then
-review disputes, support, chat, payments and profile.
+The specialist job list lost new assignments after 200 jobs (`GET /api/v1/pro/jobs`), a cancelled photo upload was
+still confirmed, and offline, Beauty push, reschedule and localisation defects. Local runs, no failures: Pro 425 passed
+(64 skipped), Home Services 733 (1 skipped). Not DEV or device verified. Open findings and next actions:
+`docs/production/pro/AGENT_STATE.md`.

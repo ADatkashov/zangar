@@ -242,14 +242,16 @@ void main() {
     expect(beauty.count('GET', '/consumer/appointments/a1'), reads); // nothing announced: the visit is not re-read
     beauty
       ..appointments = [appointment(status: 'cancelled')]
+      ..failVisitReads = 1
       ..signals = [
         {'id': 5, 'topic': 'appointment', 'action': 'cancel', 'appointmentId': 'a1', 'occurredAt': '2026-12-03T07:00:00+05:00'}
       ];
+    await tick(); // the read fails: the announced change is not forgotten
     await tick();
-    expect(beauty.count('GET', '/consumer/appointments/a1'), reads + 1);
+    expect(beauty.count('GET', '/consumer/appointments/a1'), reads + 2);
     expect(find.byKey(const Key('appointment-cancel')), findsNothing);
-    await tick(); // the server repeats recent events: no second read
-    expect(beauty.count('GET', '/consumer/appointments/a1'), reads + 1);
+    await tick(); // the server repeats recent events: no further read
+    expect(beauty.count('GET', '/consumer/appointments/a1'), reads + 2);
   });
 
   testWidgets('a reviewed visit shows the client their own review and its moderation state', (t) async {

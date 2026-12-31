@@ -101,6 +101,7 @@ Map<String, dynamic> appointment({
 /// An in-memory Beauty service behind the real client: requests are recorded, answers are the server's shapes.
 class FakeBeauty {
   Map<String, dynamic>? ownReview;
+  int failVisitReads = 0;
   List<Map<String, dynamic>> signals = [];
   final List<http.BaseRequest> requests = [];
   final List<Map<String, dynamic>> bodies = [];
@@ -214,6 +215,10 @@ class FakeBeauty {
     final visit = {...appointments[index]};
     switch ((method, action)) {
       case ('GET', ''):
+        if (failVisitReads > 0) {
+          failVisitReads--;
+          return _json({'code': 'unavailable'}, 503);
+        }
         return _json(visit);
       case ('POST', '/cancel'):
         visit['status'] = 'cancelled';

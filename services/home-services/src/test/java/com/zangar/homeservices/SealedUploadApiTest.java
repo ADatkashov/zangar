@@ -50,4 +50,28 @@ class SealedUploadApiTest extends IntegrationBase {
                 .isEqualTo("avatars/" + id + ".clean");
         assertThat(STORAGE.objects).containsKey("avatars/" + id + ".clean").doesNotContainKey("avatars/" + id);
     }
+
+    @Test void orderReviewAndSupportPhotosAreCopiedOutsideATransaction() throws Exception {
+        String support = "/api/v1/me/support-requests/" + java.util.UUID.randomUUID() + "/photos";
+        for (String[] flow : new String[][] {
+                {"/api/v1/me/order-photos", "order-photos/", "order_photo"},
+                {"/api/v1/me/review-photos", "review-photos/", "review_photo"},
+                {support, null, "thread_photo"}}) {
+            var me = BookingApiTest.as("seal-" + BookingApiTest.uid(), "consumer");
+            byte[] photo = SyntheticImages.jpeg(6);
+            var created = BookingApiTest.JSON.readTree(mvc.perform(post(flow[0]).with(me).contentType("application/json")
+                            .content("{\"contentType\":\"image/jpeg\",\"sizeBytes\":" + photo.length + "}"))
+                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+            String url = created.get("uploadUrl").asString();
+            String key = url.substring("https://storage.test/".length());
+            String id = key.substring(key.lastIndexOf('/') + 1);
+            STORAGE.objects.put(key, photo);
+            STORAGE.wroteInTransaction = true;
+            mvc.perform(post(flow[0] + "/" + id + "/confirm").with(me)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("uploaded"));
+            assertThat(STORAGE.wroteInTransaction).as(flow[2]).isFalse();
+            assertThat(jdbc.sql("SELECT storage_key FROM " + flow[2] + " WHERE id = :id").param("id", java.util.UUID.fromString(id))
+                    .query(String.class).single()).isEqualTo(key + ".clean");
+        }
+    }
 }

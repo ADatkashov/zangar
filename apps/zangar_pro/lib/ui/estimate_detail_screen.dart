@@ -7,6 +7,7 @@ import 'job_estimate_banner.dart';
 import 'pro_chrome.dart';
 import 'pro_kit.dart';
 import 'strings.dart';
+import 'estimate_unit.dart';
 
 /// Dedicated estimate screen (refs 43/44/45): status banner, order link, itemised
 /// works and materials, total. Real estimate data only; cancelling is the existing withdraw.
@@ -407,7 +408,7 @@ class _Group extends StatelessWidget {
                               Text(l.title, style: text.copyWith(color: z.ink)),
                               if (!wide)
                                 Text(
-                                  '${l.qty} ${l.unit} × ${ProKit.money(l.unitPriceTenge)}',
+                                  '${l.qty} ${unitLabel(s, l.unit)} × ${ProKit.money(l.unitPriceTenge)}',
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     color: z.muted,
@@ -415,7 +416,7 @@ class _Group extends StatelessWidget {
                                 ),
                             ],
                           ),
-                          '${l.qty} ${l.unit}',
+                          '${l.qty} ${unitLabel(s, l.unit)}',
                           ProKit.money(l.unitPriceTenge),
                           ProKit.money(l.totalTenge),
                         ),
