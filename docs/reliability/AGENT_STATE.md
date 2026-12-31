@@ -62,7 +62,7 @@
   beauty ~281 МБ. Расход Java-агента не измерен.
 - Сбор метрик облачных узлов настроен после #1199: `prometheus.cloud.yml` (`cloud-config.sh`), нужны
   `METRICS_CLIENT_SECRET`, `TLS_CA_B64`, `METRICS_TOKEN_URL`. Проверено локально: настоящий Prometheus 3.5.0, тестовый
-  token endpoint и TLS-цель с CA из `tls-certificates.sh`; на облаке не проверено. Realm на DEV ещё не применён.
+  token endpoint и TLS-цель с CA из `tls-certificates.sh`; на облаке не проверено. Клиент применён в Keycloak DEV (run 53044983163, ZANGAR-SECURITY); образы с #1199 на DEV не выкачены.
 
 ## Изменено, но не подтверждено на DEV
 
