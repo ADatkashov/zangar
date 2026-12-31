@@ -247,7 +247,9 @@ class _JobScreenState extends State<JobScreen> {
         ),
       ),
     );
-    if (sent == true) await _loadEstimates();
+    if (sent != true) return;
+    if (mounted) setState(() => _message = null); // a refusal about the missing price no longer holds
+    await _loadEstimates();
   }
 
   Future<void> _confirmThenRun(JobAction action) async {

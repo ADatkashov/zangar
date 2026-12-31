@@ -129,6 +129,10 @@ class DeviceCaptureTest(unittest.TestCase):
         ):
             with self.subTest(key=key):
                 self.assertEqual(shipped(app, key), capture_script[constant])
+        for home in shipped("zangar_pro", "tabHome"):
+            for constant in (capture_script["PRO_HOME_TAB"], capture_script["HOME_LABELS"]["pro"]):
+                self.assertIn(home, constant)
+        self.assertTrue(shipped("zangar_pro", "tabHome") & capture_script["RUSSIAN_HOME_TAB"]["pro"])
         # The home section link is drawn with a chevron after its caption; a bare caption never matches.
         section = (apps / "zangar_business" / "lib" / "ui" / "overview_sections.dart").read_text(encoding="utf-8")
         self.assertIn("Text('$action ›')", section)

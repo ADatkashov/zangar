@@ -22,10 +22,11 @@ FIXTURE_NUMBERS = {
 HOME_LABELS = {
     "client": {"Home", "Главная", "Басты"},
     "business": {"Overview", "Обзор", "Шолу", "Requests", "Заявки", "Өтінімдер", "Home", "Главная", "Басты бет", "Orders", "Заказы", "Тапсырыстар"},
-    "pro": {"Jobs", "Задания", "Тапсырмалар", "Главная", "Home", "Басты бет", "Басты", "Заказы", "Orders", "Тапсырыстар", "Расписание", "Кесте", "Schedule"},
+    "pro": {"Jobs", "Задания", "Тапсырмалар", "Сегодня", "Today", "Бүгін", "Главная", "Home", "Басты бет", "Басты", "Заказы", "Orders", "Тапсырыстар", "Расписание", "Кесте", "Schedule"},
     "control": {"Overview", "Обзор", "Шолу", "Orders", "Заказы", "Тапсырыстар"},
 }
 PROFILE = {"Profile", "Профиль"}
+RUSSIAN_HOME_TAB = {"client": {"Главная"}, "pro": {"Сегодня", "Главная"}}  # Pro: Home Services, then the Beauty shell
 # Control has no Profile tab: its profile and settings live behind the "More" tab.
 CONTROL_MORE = {"More", "Ещё", "Тағы"}
 GET_CODE = {"Get code", "Получить код", "Код алу"}
@@ -562,7 +563,7 @@ def capture_pro_lifecycle(package, output, number=None):
 # Markers of the optional read-only Pro sub-screens (apps/zangar_pro strings: jobDetails*, reviewsTitle,
 # ratingAvgLabel, reviewsEmptyTitle). The reviews title equals the profile row label, so the loaded
 # reviews screen is recognised by its own content instead.
-PRO_HOME_TAB = {"Главная", "Home", "Басты бет", "Басты"}
+PRO_HOME_TAB = {"Сегодня", "Today", "Бүгін", "Главная", "Home", "Басты бет", "Басты"}  # the last four: the Beauty shell
 PRO_PROFILE_TOP = {"Мои данные", "My data", "Менің деректерім"}
 PRO_REVIEWS_ROW = {"Отзывы клиентов", "Customer reviews", "Клиенттер пікірлері"}
 PRO_REVIEWS_EMPTY = {"Пока нет отзывов", "No reviews yet", "Әзірге пікір жоқ"}
@@ -667,7 +668,7 @@ def capture_pro_screens(package, output):
         )
         time.sleep(3)
         capture_png(screen("profile", dark))
-        _tap_tab(package, {"Главная", "Home", "Басты бет", "Басты"}, None, "Pro home")
+        _tap_tab(package, PRO_HOME_TAB, None, "Pro home")
 
     adb("shell", "cmd", "uimode", "night", "no")
     time.sleep(10)  # dashboard content comes from the API: let it load before the picture
@@ -2203,7 +2204,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
             wait_for(
                 package,
-                lambda tree: labelled(tree, {"Главная"}) is not None and labelled(tree, {"Профиль"}) is not None,
+                lambda tree: labelled(tree, RUSSIAN_HOME_TAB[role]) is not None and labelled(tree, {"Профиль"}) is not None,
                 "Russian navigation",
             )
         if role == "business" and business_locale:
