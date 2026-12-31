@@ -54,16 +54,16 @@
 ## Счёт
 
 <!-- generated -->
-Сгенерировано 2026-12-31 07:32 UTC скриптом `qa-state/runner/report.py`.
+Сгенерировано 2026-12-31 08:13 UTC скриптом `qa-state/runner/report.py`.
 
 | Приложение | Вариант | Проверок в плане | PASS | FAIL | SKIPPED | NOT TESTED: проверить не удалось | NOT TESTED: ещё не запускалось | Выгрузка / прогон, UTC |
 |---|---|---|---|---|---|---|---|---|
-| Client | RU Light | 4312 | 1501 | 0 | 244 | 275 | 2292 | 05:09 / 05:09–05:57 |
+| Client | RU Light | 4312 | 1904 | 0 | 246 | 279 | 1883 | 05:09 / 05:09–08:13 |
 | Client | RU Dark | 3228 | 1392 | 0 | 63 | 55 | 1718 | 05:12 / 05:50–06:14 |
 | Client | KK Light | 3408 | 1698 | 0 | 94 | 55 | 1561 | 05:14 / 06:09–20:57 |
-| Client | KK Dark | 3048 | 1361 | 0 | 41 | 1 | 1645 | 05:17 / 07:12–21:02 |
-| Client | EN Light | 3228 | 192 | 0 | 4 | 0 | 3032 | 05:22 / 07:26–07:32 |
-| Client | EN Dark | 3048 | 0 | 0 | 0 | 0 | 3048 | 05:22 / — |
+| Client | KK Dark | 3048 | 1468 | 0 | 41 | 1 | 1538 | 05:17 / 07:12–21:02 |
+| Client | EN Light | 3228 | 1392 | 0 | 63 | 55 | 1718 | 05:22 / 07:26–07:53 |
+| Client | EN Dark | 3048 | 1392 | 0 | 32 | 1 | 1623 | 05:22 / 07:41–08:08 |
 | Business | RU Light | 1954 | 1651 | 0 | 230 | 0 | 73 | 05:29 / 20:01–21:27 |
 | Business | RU Dark | 1814 | 0 | 0 | 0 | 0 | 1814 | 05:48 / — |
 | Business | KK Light | 1816 | 0 | 0 | 0 | 0 | 1816 | 05:50 / — |
@@ -82,7 +82,7 @@
 | Control | KK Dark | не выгружен | — | — | — | — | — | — |
 | Control | EN Light | не выгружен | — | — | — | — | — | — |
 | Control | EN Dark | не выгружен | — | — | — | — | — | — |
-| **Итого по выгруженному** | | 39627 | 8519 | 0 | 725 | 386 | 29997 | |
+| **Итого по выгруженному** | | 39627 | 11621 | 0 | 818 | 446 | 26742 | |
 
 ### FAIL по видам (предварительно, до разбора)
 
@@ -92,9 +92,9 @@
 
 | Причина | Нажатий |
 |---|---|
-| layer is invisible with no variable binding | 317 |
-| no visible path into this frame, Back has no history | 307 |
-| fully covered by child hotspots | 90 |
-| flow entry frame: nothing to go back to | 10 |
+| layer is invisible with no variable binding | 373 |
+| no visible path into this frame, Back has no history | 339 |
+| fully covered by child hotspots | 93 |
+| flow entry frame: nothing to go back to | 12 |
 | navigates to itself: no observable effect | 1 |
 <!-- /generated -->
