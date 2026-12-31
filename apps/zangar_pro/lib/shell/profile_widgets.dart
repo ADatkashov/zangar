@@ -1,166 +1,69 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../ui/v2.dart';
+import '../ui/pro_v31.dart';
 
-/// Design V2: every row is its own card with a little air between them.
-class ProfileMenuCard extends StatelessWidget {
-  const ProfileMenuCard({super.key, required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < children.length; i++)
-          Padding(
-            padding: EdgeInsets.only(top: i == 0 ? 0 : ZSpace.sm),
-            child: Material(
-              color: z.card,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: z.outline),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: children[i],
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// One tappable profile row: icon, label, optional subtitle, value or pill.
+/// `V3/ListRow` of the profile screens: icon tile, title, optional subtitle and a value on the right. The shared row does
+/// not wrap its value, so a value that does not fit beside the title (narrow screen, large text) moves under it.
 class ProfileMenuRow extends StatelessWidget {
-  const ProfileMenuRow({
-    super.key,
-    required this.icon,
-    required this.label,
-    this.subtitle,
-    this.subtitleLines = 1,
-    this.value,
-    this.pill,
-    this.onTap,
-    this.verticalPadding = 10,
-  });
-  final double verticalPadding;
+  const ProfileMenuRow({super.key, required this.icon, required this.label, this.subtitle, this.value, this.onTap});
+
   final IconData icon;
   final String label;
   final String? subtitle;
-  final int subtitleLines;
   final String? value;
-  final Widget? pill;
   final VoidCallback? onTap;
+
+  /// Width of the row's fixed parts: icon tile, gaps and chevron.
+  static const _fixed = 96.0;
+
+  bool _fits(BuildContext context, double width) {
+    final value = this.value;
+    if (value == null) return false;
+    double measure(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final result = painter.width;
+      painter.dispose();
+      return result;
+    }
+
+    return _fixed + measure(label, ZV31Text.bodyStrong) + measure(value, ZV31Text.bodyStrong) <= width;
+  }
 
   @override
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
     return Semantics(
       button: onTap != null,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: 14,
-            vertical: verticalPadding,
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 28),
-            child: Row(
-              children: [
-                V2IconTile(icon),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w600,
-                          color: z.ink,
-                          height: 1.25,
-                        ),
-                      ),
-                      if (subtitle != null)
-                        Text(
-                          subtitle!,
-                          maxLines: subtitleLines,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: z.muted,
-                            height: 1.2,
-                          ),
-                        ),
-                    ],
-                  ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: ProV31(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final beside = _fits(context, box.maxWidth);
+              final under = [?subtitle, if (!beside) ?value].join(' · ');
+              return ZV31ListRow(
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: z.skeleton, borderRadius: BorderRadius.circular(10)),
+                  child: Icon(icon, size: 20, color: z.ink),
                 ),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 190),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (pill != null)
-                        Flexible(fit: FlexFit.loose, child: pill!),
-                      if (pill != null && value != null)
-                        const SizedBox(width: ZSpace.xs),
-                      if (value != null)
-                        Flexible(
-                          fit: FlexFit.loose,
-                          child: Text(
-                            value!,
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 13, color: z.muted),
-                          ),
-                        ),
-                      if (onTap != null)
-                        Icon(
-                          Icons.chevron_right,
-                          color: z.ink.withValues(alpha: 0.6),
-                          size: 22,
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+                title: label,
+                subtitle: under.isEmpty ? null : under,
+                trailing: beside ? value : null,
+                onTap: onTap,
+                showChevron: onTap != null,
+              );
+            },
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Lowercases the first letter so a capitalized label reads smoothly after a number («124 выполненных заказов»).
-String profileLowerFirst(String value) =>
-    value.isEmpty ? value : value[0].toLowerCase() + value.substring(1);
-
-/// White reference card (20dp radius) over the page background; theme-aware surface.
-class ProfileRefCard extends StatelessWidget {
-  const ProfileRefCard({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(ZSpace.md),
-  });
-
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Material(
-      color: z.card,
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(padding: padding, child: child),
     );
   }
 }

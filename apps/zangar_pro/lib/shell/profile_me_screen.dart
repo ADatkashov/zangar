@@ -72,9 +72,9 @@ class _ProfileMeScreenState extends State<ProfileMeScreen> {
               onRetry: _load,
             )
           : ListView(
-              padding: const EdgeInsets.all(ZSpace.md),
+              padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
               children: [
-                if (me == null) const ZSkeleton(height: 120),
+                if (me == null) const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: ZSkeleton(height: 120)),
                 if (me != null) ...widget.builder(context, me),
               ],
             ),
