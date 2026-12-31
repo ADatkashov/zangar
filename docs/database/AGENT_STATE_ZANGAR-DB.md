@@ -12,8 +12,8 @@
 |---|---|
 | Stage 5 code: #1092, #1097, #1102, #1148 (`0a0b2f32`) | merged; every switch off by default; nothing changed in PROD |
 | `main` CI on `0a0b2f32` | 10 push workflows green, including the Home + Beauty + platform-core end-to-end run |
-| Home rehearsal on a Neon copy of DEV (V121–V124, V130) | passed, run 53007761754, branch `br-ancient-mountain-bgqtdnwh`; DEV itself stays on V120 |
-| Beauty rehearsal (V40, V41) | ZANGAR-BEAUTY runs it after #1183 |
-| DEV apply of V130 / V40 | not done; needs a free Neon branch for a restore point (10 of 10 used; deleting one needs the owner) |
-| platform-core on DEV | not deployed; no service uses `platform_db` |
+| Home DEV at V131 (2026-12-31) | rehearsal 53021621879, restore point snapshot `snap-cool-salad-bgrtd243` (expires 2027-01-07, restore not exercised), migrate 53022019296, deploy 53022546185, DEV smoke 53023600524; 0 failed migrations, 0 invalid indexes, 105 orders all with a city; switches off |
+| Home DEV redeploy (#1188, no migration) | deploy 53030906073 |
+| Beauty rehearsal and DEV apply (V40, V41) | pending: ZANGAR-BEAUTY, after #1183 |
+| platform-core on DEV | pipelines and the Terraform switch exist; not deployed (the Apply is the owner's decision); no service uses `platform_db` |
 
