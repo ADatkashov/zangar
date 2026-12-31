@@ -25,8 +25,10 @@ write() { # job port labels-json addresses
 }
 
 failed=0
+# Also removes what a run that overlapped a config change may have left behind.
 service_targets=${ZANGAR_SERVICE_TARGETS:-}
 [[ ! -f $out/../prometheus.cloud.yml ]] || service_targets=1
+[[ $service_targets == 1 ]] || rm -f "$out"/{home,beauty,flags,core}-cloud.json
 for pair in $ZANGAR_GROUPS; do
   group=${pair%%=*} id=${pair#*=}
   [[ $group =~ ^(apps|identity)$ && $id =~ ^[a-z0-9]+$ ]] || die "invalid group: $pair"

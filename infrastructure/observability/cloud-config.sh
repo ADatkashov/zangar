@@ -4,7 +4,9 @@
 # Usage: cloud-config.sh <token URL> > prometheus.cloud.yml
 set -euo pipefail
 url=${1:-}
-[[ $url =~ ^https://[A-Za-z0-9._:/-]+$ ]] || { echo "cloud-config: the token URL must be https" >&2; exit 1; }
+# Port 443 only: the monitoring host's security group lets no other public port out.
+[[ $url =~ ^https://[A-Za-z0-9.-]+(:443)?/[A-Za-z0-9._/-]+$ ]] ||
+  { echo "cloud-config: the token URL must be https on port 443" >&2; exit 1; }
 awk -v url="$url" '
   $0 == "    authorization:" {
     getline # its credentials_file

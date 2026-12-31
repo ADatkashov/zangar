@@ -19,7 +19,15 @@ fi
 
 # The CA that signed the hosts' certificates, for Prometheus to verify them.
 ca=$(sed -n "s/^TLS_CA_B64=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
-[[ -z $ca ]] || base64 -d <<<"$ca" | install -m 0444 /dev/stdin "$stack/credentials/app-ca.crt"
+# A broken value must not stop the stack: alerting comes up without the services' metrics.
+if [[ -n $ca ]]; then
+  if pem=$(base64 -d <<<"$ca" 2>/dev/null) && openssl x509 -noout <<<"$pem" 2>/dev/null; then
+    printf '%s\n' "$pem" | install -m 0444 /dev/stdin "$stack/credentials/app-ca.crt"
+  else
+    echo "monitoring-up: TLS_CA_B64 is not a base64 PEM certificate; ignored" >&2
+    ca=""
+  fi
+fi
 
 # Service metrics: only with the client secret, the CA and the token URL; otherwise the services are not scraped.
 token_url=$(sed -n "s/^METRICS_TOKEN_URL=$quote\(.*\)$quote\$/\1/p" "$env_dir/monitoring.env")
