@@ -40,5 +40,5 @@ jobs:
       - name: Seed the demo salon and check one booking
         run: |
           set -o pipefail
-          python -u services/beauty/ops/dev_demo.py 2>&1 | tee /tmp/beauty-demo.log
+          python -u infrastructure/scripts/beauty-dev-demo.py 2>&1 | tee /tmp/beauty-demo.log
           { echo "### Beauty DEV demo"; grep -E 'DEMO_' /tmp/beauty-demo.log | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"

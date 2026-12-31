@@ -8,7 +8,7 @@ import datetime, json, os, re, sys, time, urllib.error, urllib.parse, urllib.req
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "platform/identity/tests"), str(ROOT / "services/home-services/ops")]
 import dev_curated  # noqa: E402
 import kc  # noqa: E402
