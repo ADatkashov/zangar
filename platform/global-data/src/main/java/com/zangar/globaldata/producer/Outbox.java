@@ -48,6 +48,19 @@ public final class Outbox {
                 ON CONFLICT (aggregate_type, aggregate_id)
                 DO UPDATE SET version = greatest(v.version + 1, excluded.version) RETURNING version""",
                 Long.class, change.aggregateType(), change.aggregateId());
+        return insert(change, version);
+    }
+
+    /**
+     * Records an event that nothing is ever ordered against ({@code FACT}: audit, commands), each usually an aggregate
+     * of its own, so no version is kept for it: the clock serves. The platform handler must be commutative.
+     */
+    public Envelope appendFact(Change change) {
+        requireTransaction();
+        return insert(change, System.currentTimeMillis());
+    }
+
+    private Envelope insert(Change change, long version) {
         Envelope event = new Envelope(UUID.randomUUID(), source, change.type(), change.schemaVersion(),
                 change.aggregateType(), change.aggregateId(), version, Instant.now(), change.cityId(),
                 change.deleted(), change.payload());
@@ -66,6 +79,15 @@ public final class Outbox {
         requireTransaction();
         return jdbc.update("DELETE FROM global_outbox WHERE aggregate_type = ? AND aggregate_id = ? "
                 + "AND delivered_at IS NULL", aggregateType, aggregateId);
+    }
+
+    /**
+     * Replaces one payload value of the dead letters that hold it, for an erasure: they are kept for a requeue, so they
+     * must not keep an erased subject. {@code field} is a payload property chosen by the caller's code.
+     */
+    public int redactDeadLetters(String field, String value, String replacement) {
+        return jdbc.update("UPDATE global_outbox SET payload = jsonb_set(payload, ARRAY[?], to_jsonb(?::text)) "
+                + "WHERE dead_at IS NOT NULL AND payload->>? = ?", field, replacement, field, value);
     }
 
     /** Returns a dead letter to the queue after its cause has been fixed. */

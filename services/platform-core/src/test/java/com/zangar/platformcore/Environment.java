@@ -88,6 +88,8 @@ final class Environment {
         script("src/main/resources/ops/runtime-grants.sql", "runtime_role=platform_core_app");
         admin("platform_db", "ALTER ROLE flags_app LOGIN");
         admin("platform_db", "ALTER ROLE platform_core_app LOGIN PASSWORD '" + PASSWORD + "'");
+        // One deployed instance stays inside the role's limit; the cached contexts of the test run do not.
+        admin("platform_db", "ALTER ROLE platform_core_app CONNECTION LIMIT 80");
         script("../feature-flags/src/main/resources/ops/check-runtime-grants.sql", "runtime_role=flags_app");
         script("src/main/resources/ops/check-runtime-grants.sql", "runtime_role=platform_core_app");
         Flyway.configure().dataSource(source("domain_db", POSTGRES.getUsername()))
@@ -137,7 +139,16 @@ final class Environment {
         return token("zangar-platform-core", client, List.of());
     }
 
+    /** A Control operator's token carries the API audience and the Control one. */
+    static String controlToken(String client, List<String> roles) {
+        return token(List.of("zangar-api", "zangar-control-api"), client, roles);
+    }
+
     static String token(String audience, String client, List<String> roles) {
+        return token(List.of(audience), client, roles);
+    }
+
+    private static String token(List<String> audience, String client, List<String> roles) {
         Date now = new Date();
         SignedJWT jwt = new SignedJWT(new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("test").build(),
                 new JWTClaimsSet.Builder().issuer(ISSUER).subject("subject-" + client).audience(audience)

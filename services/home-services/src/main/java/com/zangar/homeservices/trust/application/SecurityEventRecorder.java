@@ -8,6 +8,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -27,14 +28,17 @@ class SecurityEventRecorder implements SecurityEvents {
     private static final int REMEMBERED = 10_000;
 
     private final SecurityEventRepository events;
+    private final ObjectProvider<CentralAudit> central;
     private final Clock clock;
     private final TransactionTemplate savepoint;
     /** Spares the database during a flood; the unique dedupe key is what actually bounds the rows. */
     private final java.util.Set<String> seen = new java.util.HashSet<>();
     private long seenMinute;
 
-    SecurityEventRecorder(SecurityEventRepository events, Clock clock, PlatformTransactionManager transactions) {
+    SecurityEventRecorder(SecurityEventRepository events, Clock clock, PlatformTransactionManager transactions,
+                          ObjectProvider<CentralAudit> central) {
         this.events = events;
+        this.central = central;
         this.clock = clock;
         this.savepoint = new TransactionTemplate(transactions);
         this.savepoint.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
@@ -55,10 +59,28 @@ class SecurityEventRecorder implements SecurityEvents {
                 if (!firstThisMinute(dedupe, minute)) return;
             }
             var row = new SecurityEventRepository.Row(event, actor, role, MDC.get(CorrelationIdFilter.MDC_KEY), dedupe);
-            savepoint.executeWithoutResult(tx -> events.insert(row));
+            savepoint.executeWithoutResult(tx -> events.insert(row).ifPresent(stored -> forward(row, stored)));
         } catch (RuntimeException e) {
             log.warn("security event not recorded: {} {}", event.type(), e.getClass().getSimpleName());
         }
+    }
+
+    @Override
+    public void subjectErased(String subject) {
+        central.ifAvailable(audit -> audit.subjectErased(subject));
+    }
+
+    /** In a savepoint of its own: the local record never depends on the central one. */
+    private void forward(SecurityEventRepository.Row row, SecurityEventRepository.Stored stored) {
+        central.ifAvailable(audit -> {
+            try {
+                savepoint.executeWithoutResult(tx -> audit.forward(row, stored));
+            } catch (RuntimeException e) {
+                audit.notForwarded();
+                log.warn("security event not queued for the central audit: {} {}", row.event().type(),
+                        e.getClass().getSimpleName());
+            }
+        });
     }
 
     private synchronized boolean firstThisMinute(String key, long minute) {
