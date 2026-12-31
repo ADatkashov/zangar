@@ -24,11 +24,11 @@ contract changes, expiring 2027-01-31).
 
 Branch `claude/kind-mayer-uor83j`, next PR: new-order decision screen in the V3.1 layout (frame `127:141441`,
 BZ-V3-032), compared on the host capture harness (RU light). Kept differences: the title row opens the full order
-(route, history); urgent badge stays; theme and fonts wait for #1160. Not checked: dark, KK and EN captures, DEV,
+(route, history); urgent badge stays; Not checked: dark, KK and EN captures, DEV,
 a device.
 
-Reported by ZANGAR-FLUTTER-DS from code reading (not checked on a device): the app does not pass `bundledFonts: true`
-and declares no fonts, so it likely shows the platform font. Fix in a later change.
+The same PR makes the app use the fonts bundled with `zangar_design` (the unprefixed family names resolved only in
+the capture harness) and puts this screen on the shared V3.1 work theme (#1160); other screens still use the old theme.
 
 ## Audit backlog (2026-12-30, static reading; verify before fixing)
 
