@@ -376,7 +376,17 @@ def _tap_tab(package, labels, ready, description, seconds=90):
         wait_for(package, ready, description + " screen", seconds)
 
 
-PRO_ACTION_LABELS = {"Принять заказ", "Начать выезд", "Я на месте", "Начать выполнение работ", "Завершить работы"}
+# Job screen titles: the fixed ones, and «order number N» of an accepted or assigned job.
+PRO_JOB_TITLES = {
+    "Детали заказа", "Детали нового заказа", "Order details", "New job details",
+    "Тапсырыс мәліметтері", "Жаңа тапсырыс мәліметтері",
+    "Активный заказ", "Active order", "Белсенді тапсырыс",
+}
+PRO_NUMBER_TITLE = re.compile(r"(?:Заказ|Order|Тапсырыс) №\S+")
+PRO_ACTION_LABELS = {"Принять заказ", "Выезжаю", "Я на месте", "Начать выполнение работ", "Завершить работы"}
+PRO_ACCEPT_LABEL = {"Принять заказ"}  # sent at once; older builds ask to confirm
+# A slide control ignores a plain tap; this button under it marks the screen as having one.
+PRO_SLIDE_ALTERNATIVE = {"Нажать вместо свайпа"}
 # The confirmation screen of each step names its own button (apps/zangar_pro strings); "Подтвердить" is the dialog fallback.
 PRO_CONFIRM_LABELS = {
     "Принять заказ", "Подтвердить выезд", "Подтвердить прибытие", "Начать выполнение работ", "Подтвердить завершение",
@@ -393,6 +403,21 @@ def pro_primary_action(tree):
     return labelled(tree, PRO_ACTION_LABELS)
 
 
+def pro_slide(package, node):
+    """Drag the slide control's thumb from its start to the far end."""
+    x1, y = _bounds_point(node.get("bounds", ""), 0.08, 0.5)
+    x2, _ = _bounds_point(node.get("bounds", ""), 0.97, 0.5)
+    adb("shell", "input", "swipe", str(x1), str(y), str(x2), str(y), "600")
+
+
+def pro_job_screen(tree):
+    """The title of an open job screen: a fixed one, or the order number."""
+    fixed = labelled(tree, PRO_JOB_TITLES)
+    if fixed is not None:
+        return fixed
+    return next((node for node in tree for a in ("text", "content-desc") if PRO_NUMBER_TITLE.fullmatch(node.get(a) or "")), None)
+
+
 def pro_first_job(tree):
     """The first fixture job card still to be worked on (titles carry the '· DEV' marker): a finished or cancelled one
     cannot be driven through the lifecycle, so it is taken only when there is nothing else.
@@ -406,9 +431,6 @@ def pro_first_job(tree):
 # Titles of the map screen (ru): a new job shows the customer's address map, a started one the plain map.
 PRO_MAP_TITLES = {"Адрес на карте", "Адрес клиента на карте"}
 
-
-# Job screen titles (ru); the old "Задание" title no longer exists in the app.
-PRO_JOB_TITLES = {"Детали заказа", "Детали нового заказа"}
 
 
 def _pro_map_detour(package, screen):
@@ -439,7 +461,7 @@ def _pro_map_detour(package, screen):
     else:
         print("Pro E2E map detour: map screen did not appear, continuing from the job screen", flush=True)
         capture_png(screen("e2e-debug-map"))
-    wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro E2E back to job", 60)
+    wait_for(package, pro_job_screen, "Pro E2E back to job", 60)
 
 
 def capture_pro_lifecycle(package, output, number=None):
@@ -480,7 +502,7 @@ def capture_pro_lifecycle(package, output, number=None):
         raise
     tap_at(job, 0.5, 0.2)  # the top of the card: a new job carries its action button at the bottom
     time.sleep(2)
-    wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro E2E job screen", 90)
+    wait_for(package, pro_job_screen, "Pro E2E job screen", 90)
     capture_png(screen("e2e-job"))
     if number:
         wait_for(package, lambda tree: containing(tree, number), "Pro E2E chain order number", 30)
@@ -497,6 +519,19 @@ def capture_pro_lifecycle(package, output, number=None):
         if _any_text_startswith(tree, PRO_ESTIMATE_PENDING_PREFIX) is not None:
             raise RuntimeError("Pro E2E blocked: an open estimate awaits the customer on this fixture job")
         action = wait_for(package, lambda t: pro_primary_action(t), f"Pro E2E step {step} action", 90)
+        sliding = labelled(nodes(package), PRO_SLIDE_ALTERNATIVE) is not None
+        if sliding or labelled([action], PRO_ACCEPT_LABEL) is not None:
+            if sliding:
+                pro_slide(package, action)
+            else:
+                tap(action)
+                time.sleep(2)
+                confirm = labelled(nodes(package), PRO_CONFIRM_LABELS)
+                if confirm is not None:
+                    tap(confirm)
+            time.sleep(4)
+            capture_png(screen(f"e2e-step-{step}"))
+            continue
         tap(action)
         time.sleep(2)
         try:
@@ -529,10 +564,6 @@ def capture_pro_lifecycle(package, output, number=None):
 # reviews screen is recognised by its own content instead.
 PRO_HOME_TAB = {"Главная", "Home", "Басты бет", "Басты"}
 PRO_PROFILE_TOP = {"Мои данные", "My data", "Менің деректерім"}
-PRO_JOB_TITLES = {
-    "Детали заказа", "Детали нового заказа", "Order details", "New job details",
-    "Тапсырыс мәліметтері", "Жаңа тапсырыс мәліметтері",
-}
 PRO_REVIEWS_ROW = {"Отзывы клиентов", "Customer reviews", "Клиенттер пікірлері"}
 PRO_REVIEWS_EMPTY = {"Пока нет отзывов", "No reviews yet", "Әзірге пікір жоқ"}
 # With reviews the rating header is one accessibility label (the app's a11yRating); its captions are excluded.
@@ -554,7 +585,7 @@ def capture_pro_job(package, screen, dark):
     try:
         tap(wait_for(package, pro_first_job, "Pro first order card", 30))
         time.sleep(2)
-        wait_for(package, lambda tree: labelled(tree, PRO_JOB_TITLES), "Pro job details", 60)
+        wait_for(package, pro_job_screen, "Pro job details", 60)
         time.sleep(3)
         capture_png(screen("job", dark))
         adb("shell", "input", "swipe", "540", "1700", "540", "600", "400")
@@ -859,7 +890,7 @@ BUSINESS_HOME_TAB = {"Today", "Сегодня", "Бүгін"}
 BUSINESS_TODAY_LINK = {"Details ›", "Подробнее ›", "Толығырақ ›"}
 BUSINESS_ACTIVITY_CALENDAR = {"Busy calendar", "Календарь занятости", "Жұмыс күнтізбесі"}
 BUSINESS_COMPANY_EDIT = {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}
-PRO_SCHEDULE_TAB = {"Calendar", "Календарь", "Күнтізбе"}
+PRO_SCHEDULE_TAB = {"Schedule", "Расписание", "Кесте"}
 PRO_SCHEDULE_READY = {"Week", "Неделя", "Апта"}  # the day/week/month switch is on the screen in every mode
 BUSINESS_MONDAY = {"Monday", "Понедельник", "Дүйсенбі"}  # the weekly editor spells weekdays out
 # An icon-only button: Android 9+ reports its tooltip where uiautomator cannot read it, so it is found by id.
