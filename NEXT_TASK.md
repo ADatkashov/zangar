@@ -17,6 +17,10 @@ the owner agrees to delete them; QA-0001 is VERIFIED on DEV (2026-12-30 19:13 UT
 service asleep Beauty answered `503 direction_unavailable`, the flag service took 100 s to wake, then Beauty answered
 200); a future move of Almaty is blocked by 40 companies with another profile city.
 
+Audit 2026-12-30 (`docs/beauty/CAPABILITY_MATRIX.md`, no P0 found by code reading): fixed the specialist decline that
+always answered 404, and uploaded Beauty photos are now recorded as a copy without location and device metadata (not on
+DEV yet). Next: specialist-to-service link (migration after #1094), final amount for "from" prices.
+
 ## Quality: Business and Pro screen walkers repaired (2026-12-30, PRs #1088, #1091, #1093)
 
 On main `a17856c` against DEV, `--verify-pro` (run 52809319682) and `--verify-business` (run 52809323244) pass. Passing
