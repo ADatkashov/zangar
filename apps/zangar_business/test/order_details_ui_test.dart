@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zangar_design/zangar_design.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
 
@@ -74,12 +75,12 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('estimate-detail-total')), findsOneWidget);
     expect(find.text('Смета по заказу'), findsOneWidget);
-    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back') || (w is ZV31IconButton && w.glyph == ZV31Glyph.arrowLeft)));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('history-open')), 120);
     await t.tap(find.byKey(const Key('history-open')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('history-order-card')), findsOneWidget);
+    expect(find.byKey(const Key('order-history-screen')), findsOneWidget);
     expect(find.byKey(const Key('history-comments-row')), findsOneWidget);
   });
 

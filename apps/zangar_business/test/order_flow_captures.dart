@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_business/orders/models.dart';
+import 'package:zangar_business/orders/order_completion_api.dart';
+import 'package:zangar_business/ui/complete_order_screen.dart';
+import 'package:zangar_business/ui/order_history_screen.dart';
 import 'package:zangar_business/orders/work_report.dart';
 import 'package:zangar_business/ui/estimate_detail_screen.dart';
 import 'package:zangar_business/ui/estimate_edit_screen.dart';
@@ -159,5 +162,36 @@ void registerOrderEstimateCaptures() {
     final a = _WorkApi([flowOrder(OrderStatus.inProgress, master: 'sp1')])..estimateData = [flowEstimate];
     await captureScreen(t, 'v31_053', EstimateDetailScreen(api: a, order: a.orders.single, estimate: flowEstimate), logical: _logical);
     await captureScreen(t, 'v31_054', EstimateEditScreen(api: a, order: a.orders.single, estimate: flowEstimate), logical: _logical);
+  });
+}
+
+class _DoneApi extends _WorkApi implements OrderCompletionApi {
+  _DoneApi(super.orders);
+  @override
+  Future<bool> canComplete() async => true;
+  @override
+  Future<Order> complete(String id, String reason) async => orders.single;
+  @override
+  Future<WorkReport> report(String id) async =>
+      const WorkReport(note: MasterNote(comment: 'Заменил смеситель и подводку, протечки нет.', byBusiness: false));
+  @override
+  Future<List<OrderPhoto>> photos(String id) async => [
+    for (var i = 0; i < 4; i++) OrderPhoto(id: 'p$i', kind: i < 2 ? 'before' : 'after', sizeBytes: 1),
+  ];
+  @override
+  Future<List<OrderEvent>> events(String id) async {
+    OrderEvent e(String action, int h, int m, [String role = 'partner']) =>
+        OrderEvent(action: action, fromStatus: null, toStatus: '', actorRole: role, at: CityTime.now().copyWith(hour: h, minute: m));
+    return [e('create', 11, 2, 'customer'), e('confirm', 11, 8), e('assign', 11, 8), e('estimate_approved', 14, 20, 'customer'), e('reschedule', 14, 25)];
+  }
+}
+
+void registerOrderReportCaptures() {
+  testWidgets('capture photo report, completion and history', skip: !shotsEnabled, (t) async {
+    final o = flowOrder(OrderStatus.inProgress, master: 'sp1');
+    final a = _DoneApi([o])..estimateData = [flowEstimate];
+    await captureScreen(t, 'v31_055', OrderPhotosScreen(api: a, order: o), logical: _logical);
+    await captureScreen(t, 'v31_056', CompleteOrderScreen(api: a, order: o), logical: _logical);
+    await captureScreen(t, 'v31_057', OrderHistoryScreen(api: a, order: o), logical: _logical);
   });
 }
