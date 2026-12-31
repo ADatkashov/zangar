@@ -1,5 +1,5 @@
 name: Beauty DEV Demo
-# Manual, main only, DEV only. Leaves ONE synthetic salon with two services and two specialists on the DEV Beauty service and walks
+# Manual, main only, DEV only. Leaves ONE synthetic salon with two services and two specialists on the DEV Beauty service (plus a second salon for the Business and Pro fixtures) and walks
 # one booking through it (create, repeat the same key, confirm, cancel). Through the public and Control APIs, no SQL.
 on:
   workflow_dispatch:

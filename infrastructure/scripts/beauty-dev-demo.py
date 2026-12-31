@@ -27,6 +27,9 @@ SERVICES = (
      "priceType": "from", "priceFromTenge": 12000, "durationMinutes": 120, "bufferMinutes": 15, "active": True},
 )
 SPECIALISTS = ("[DEV demo] Алия", "[DEV demo] Мадина")
+# UI E2E: the Business and Pro fixture accounts of the device fixtures get a salon and a specialist of their own.
+QA_SALON = "[DEV demo] Beauty QA Salon"
+QA_SPECIALIST = "[DEV demo] Ерлан"
 
 
 def expect(condition, message):
@@ -111,14 +114,14 @@ def owner_token():
         kc.sms_code = previous
 
 
-def ensure_salon(owner):
+def ensure_salon(owner, name=SALON):
     status, me = call("GET", "/api/v1/partner/me", owner)
     if status == 200:
         return me["id"]
     control = dev_curated.control_token(kc)
     subject = kc.verify(owner)["sub"]
     return ok("POST", "/api/v1/control/partners", control, {
-        "name": SALON, "city": "almaty", "addressText": "DEV demo, Алматы", "latitude": 43.238, "longitude": 76.889,
+        "name": name, "city": "almaty", "addressText": "DEV demo, Алматы", "latitude": 43.238, "longitude": 76.889,
         "timezone": "Asia/Almaty", "memberSubject": subject}, statuses=(201,))["id"]
 
 
@@ -136,6 +139,41 @@ def ensure_catalog(owner):
         ids.append(found[0]["id"] if found else
                    ok("POST", "/api/v1/partner/services", owner, service, statuses=(200, 201))["id"])
     return ids
+
+
+def fixture_tokens():
+    """Tokens of the existing Business and Pro DEV fixtures, with the DEV test code the device fixtures use."""
+    import dev_device_fixtures as fixtures
+
+    expect(fixtures.render_var("ZANGAR_ENV") == "dev", "DEV Identity only")
+    code = fixtures.render_var("ZANGAR_OTP_TEST_CODE")
+    previous = kc.sms_code
+    kc.sms_code = lambda phone: code
+    try:
+        return [kc.tokens(client, {"username": name, "phone": phone})["access_token"] for client, name, phone in (
+            ("zangar-business", "zangar-demo-business", fixtures.BUSINESS_PHONE),
+            ("zangar-pro", "zangar-demo-pro", fixtures.PRO_PHONE))]
+    finally:
+        kc.sms_code = previous
+
+
+def ensure_qa_fixtures():
+    business, pro = fixture_tokens()
+    salon = ensure_salon(business, QA_SALON)
+    ensure_catalog(business)
+
+    def specialists():
+        return [s for s in ok("GET", "/api/v1/partner/specialists", business) if s["name"] == QA_SPECIALIST]
+
+    found = specialists()
+    specialist = found[0] if found else ok("POST", "/api/v1/partner/specialists", business,
+                                           {"name": QA_SPECIALIST}, statuses=(201,))
+    if not specialist["linked"]:
+        invite = ok("POST", f"/api/v1/partner/specialists/{specialist['id']}/invite", business, statuses=(201,))
+        ok("POST", "/api/v1/pro/invite/accept", pro, {"code": invite["code"]})
+    linked = specialists()
+    expect(linked and linked[0]["linked"], "the Pro fixture is not linked")
+    return {"salon": salon, "specialist": specialist["id"]}
 
 
 def free_slot(salon, service):
@@ -197,6 +235,7 @@ def main():
     public = ok("GET", "/api/v1/public/salons?city=almaty")
     expect(salon in json.dumps(public), "the demo salon is not in the public catalogue")
     print("DEMO_RESULT", json.dumps({"salon": salon, "services": services, **check_booking(salon, services[0], owner)}))
+    print("DEMO_QA_FIXTURES", json.dumps(ensure_qa_fixtures()))
 
 
 if __name__ == "__main__":
