@@ -17,7 +17,7 @@ that a screen offers the action. `PARTIAL` means some of it passed. Numbers in "
 | H03 | Company accepts the order and assigns a specialist | Business | UI | PASS | 53021047616, Z-100129. Two earlier runs used an APK older than the walker (test error) | BUSINESS |
 | H04 | Specialist accepts, travels, arrives, works, completes | Pro | UI | NOT RUN | Last pass 2026-12-30 (Z-100111). Today blocked: a walker test fails on main since #1162, so no capture run starts (53021928962); fix in #1198 | PRO |
 | H05 | Client sees the order as completed | Client | UI | NOT RUN | Last pass 2026-12-30 (Z-100111) | CLIENT |
-| H06 | Price estimate, client's confirmation of completion, review | Client, Pro | API | PASS | 53015699435, 53018183690 | HOME-SERVICES |
+| H06 | Client approves the final amount before completion (owner decision 2026-12-31), then reviews | Client, Pro | API | NOT RUN | API smoke 53015699435 passed estimate, completion and review; no UI step for the approval, and the smoke predates the decision | HOME-SERVICES |
 | H07 | Company cancels; the client sees it | Business, Client | UI | PASS | 52988796679, 52989328471 (Z-100122) | BUSINESS, CLIENT |
 | H08 | Client cancels; company and specialist see it | Client | UI | NO CHECK | | CLIENT |
 | H09 | Order is rescheduled | Client, Business | UI | NO CHECK | | CLIENT, BUSINESS |
@@ -34,18 +34,27 @@ that a screen offers the action. `PARTIAL` means some of it passed. Numbers in "
 
 ## Beauty
 
+Beauty is a product equal to Home Services and both launch together (owner decision 2026-12-31), so each counts the
+same here.
+
 | ID | Scenario | Apps | Method | Status | Evidence | Owner if it fails |
 |---|---|---|---|---|---|---|
 | B01 | Service is up, direction enabled, public catalogue answers, private paths refuse | - | API | PASS | 53018166688 | BEAUTY |
 | B02 | Client books, salon confirms, client cancels | Client, Business | API | PASS | 53020416230 | BEAUTY |
 | B03 | Salon adds a walk-in, specialist performs it, salon sees it completed | Business, Pro | UI | NOT RUN | 52992504286 reached the choice of time; no slot was left that day | BEAUTY, BUSINESS, PRO |
-| B04 | Client books a salon in the Client app | Client | UI | BLOCKED | The "beauty" entry of the Home Services catalogue is off on DEV; switching it on is the owner's decision | CLIENT, BEAUTY |
+| B04 | Client books a salon in the Client app | Client | UI | NOT RUN | The "beauty" vertical is on in Home Services DEV since 2026-12-31 18:40 UTC (run 53020259243 shows the tile); no walker step yet | CLIENT, BEAUTY |
 | B05 | Visit is rescheduled | Client, Business | - | NO CHECK | | BEAUTY |
 | B06 | Client reviews a completed visit | Client | - | NO CHECK | | BEAUTY |
 | B07 | Direct payment: client claims, salon confirms | Client, Business | - | NO CHECK | | BEAUTY |
 | B08 | "From" price: client confirms the final amount | Client, Business | - | NO CHECK | | BEAUTY |
 | B09 | Favourite salons, notifications, live updates | Client, Business, Pro | - | NO CHECK | | BEAUTY |
 | B10 | Operator manages salons and admins | Control | - | NO CHECK | | CONTROL, BEAUTY |
+| B11 | Client opens Beauty from the Client home and sees salons | Client | UI | NOT RUN | | CLIENT, BEAUTY |
+| B12 | Salon declines a new booking | Business | - | NO CHECK | | BEAUTY |
+| B13 | Salon cancels; the client sees it | Business, Client | - | NO CHECK | | BEAUTY |
+| B14 | A taken time slot cannot be booked again | Client | - | NO CHECK | | BEAUTY |
+| B15 | Salon registers and is approved | Business, Control | - | NO CHECK | | BEAUTY, CONTROL |
+| B16 | Main Beauty screens of each app open with DEV data | all four | UI | NO CHECK | | each app's agent |
 
 ## How to run
 
