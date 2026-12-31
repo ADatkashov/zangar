@@ -63,7 +63,7 @@ A screen for a new area needs an owner reference or an accepted V3.1 block.
 
 ## Tests
 Batch 1 with the problem photos (merged): 561 passed, 46 skipped, CI green on `4b7b589`.
-Batch 2: analyze clean, 563 passed, 46 skipped.
+Batch 2: analyze clean, 564 passed, 46 skipped.
 Not checked: devices, emulator and iOS build locally (CI builds both), DEV backend.
 
 ## Pull requests
