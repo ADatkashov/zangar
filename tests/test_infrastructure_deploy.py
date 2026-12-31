@@ -110,6 +110,14 @@ class DeployTest(unittest.TestCase):
         self.assertIn("no secrets for home-services", result.stdout)
         self.assertEqual(GOOD, self.running())
 
+    def test_restore_does_not_keep_the_rejected_image_as_rollback_target(self):
+        (self.root / "beauty.env").write_text("A='1'\n")
+        for image in ("a", "b"):
+            self.assertEqual(0, self.deploy("release", "beauty", f"registry.test/beauty@sha256:{image * 64}").returncode)
+        older = "registry.test/beauty@sha256:" + "c" * 64
+        self.assertEqual(0, self.deploy("restore", "beauty", "registry.test/beauty@sha256:" + "a" * 64, older).returncode)
+        self.assertIn(older, self.deploy("status", "beauty").stdout)
+
     def test_releasing_one_service_uses_only_its_compose_project(self):
         self.deploy("release", "beauty", GOOD)
         compose = [line for line in (self.root / "docker.log").read_text().splitlines() if line.startswith("compose")]

@@ -5,6 +5,7 @@ name: CI recovery
 on:
   workflow_run:
     workflows:
+      - 'AI Tower'
       - 'App lock package'
       - 'Architecture Gate'
       - 'Beauty API package'
