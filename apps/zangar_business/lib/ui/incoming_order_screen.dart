@@ -10,6 +10,7 @@ import 'order_screen.dart';
 import 'order_presentation.dart' show orderAddress, priceText, DeadlineTicker;
 import 'order_problem_photos.dart';
 import 'strings.dart';
+import 'v31_work_theme.dart';
 import '../realtime/live_reload.dart';
 
 /// V3.1 «Новый заказ» (BZ-V3-032) — the incoming-order decision screen: what the customer asked, how long is left to
@@ -175,8 +176,11 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
     },
   );
 
+  /// The V3.1 theme for this screen; the builder gives its children a context that sees it.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => V31WorkTheme(child: Builder(builder: _content));
+
+  Widget _content(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);

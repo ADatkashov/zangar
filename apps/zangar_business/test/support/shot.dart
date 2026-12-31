@@ -30,6 +30,11 @@ Future<void> loadShotFonts() async {
   final d = Platform.environment['ZANGAR_DESIGN_FONTS'];
   await _font('Inter', '$d/Inter-Variable.ttf');
   await _font('Manrope', '$d/Manrope-Variable.ttf');
+  final golos = FontLoader('packages/zangar_design/Golos Text');
+  for (final weight in const ['400Regular', '500Medium', '600SemiBold', '700Bold']) {
+    golos.addFont(Future.value(ByteData.sublistView(File('$d/GolosText_$weight.ttf').readAsBytesSync())));
+  }
+  await golos.load();
 }
 
 /// Renders [screen] in the Pro theme at [logical] size x dpr 2 (reference
