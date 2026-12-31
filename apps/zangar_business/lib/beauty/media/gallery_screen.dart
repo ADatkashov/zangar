@@ -6,7 +6,7 @@ import '../beauty_kit.dart';
 import '../beauty_strings.dart';
 import 'beauty_media.dart';
 
-/// Photos of one service: a two-column grid with remove and add.
+/// Photos of one service: a three-column grid with remove, and add below.
 class GalleryScreen extends StatefulWidget {
   const GalleryScreen({super.key, required this.api, required this.service, this.media = const BeautyMedia()});
   final BeautyApi api;
@@ -41,28 +41,38 @@ class _GalleryScreenState extends State<GalleryScreen> {
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final z = ZV31.of(context);
     return BeautyPage(
       title: s['photos'],
       subtitle: widget.service.title,
+      bottom: FilledButton(
+        key: const Key('add-photo'),
+        onPressed: _busy
+            ? null
+            : () => _change(() => widget.media.addImage(context, widget.api, ImageTarget.gallery(widget.service.id))),
+        child: _busy
+            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+            : Text(s['addPhoto']),
+      ),
       body: BeautyLoad<List<GalleryImage>>(
         key: ValueKey(_revision),
         load: () => widget.api.gallery(widget.service.id),
-        builder: (context, images, _) => ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
+        builder: (context, images, _) => ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 16), children: [
           GridView.count(
-            crossAxisCount: 2,
+            crossAxisCount: 3,
             shrinkWrap: true,
+            padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
             children: [
               for (final image in images.where((i) => i.available))
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(ZSpace.radius),
+                  borderRadius: BorderRadius.circular(z.radiusMedia),
                   child: Stack(fit: StackFit.expand, children: [
-                    ColoredBox(color: scheme.primaryContainer),
+                    ColoredBox(color: z.surfaceAlt),
                     Image.network(image.url,
-                        fit: BoxFit.cover, errorBuilder: (_, _, _) => Icon(Icons.image_outlined, color: scheme.primary)),
+                        fit: BoxFit.cover, errorBuilder: (_, _, _) => Icon(Icons.image_outlined, color: z.inkMuted)),
                     Positioned(
                       top: 0,
                       right: 0,
@@ -75,25 +85,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
                     ),
                   ]),
                 ),
-              OutlinedButton(
-                key: const Key('add-photo'),
-                style: OutlinedButton.styleFrom(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ZSpace.radius))),
-                onPressed: _busy
-                    ? null
-                    : () => _change(() => widget.media.addImage(context, widget.api, ImageTarget.gallery(widget.service.id))),
-                child: _busy
-                    ? const CircularProgressIndicator()
-                    : Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.photo_camera_outlined),
-                        const SizedBox(height: ZSpace.xs),
-                        Text(s['addPhoto'], textAlign: TextAlign.center),
-                      ]),
-              ),
             ],
           ),
           const SizedBox(height: 12),
-          BizNote(s['photoRules'], icon: Icons.verified_user_outlined),
+          Text(s['photoRules'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
         ]),
       ),
     );
