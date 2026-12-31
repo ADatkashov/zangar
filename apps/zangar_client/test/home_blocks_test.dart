@@ -102,7 +102,8 @@ void main() {
     expect(find.text('Скидка 10%'), findsOneWidget);
     expect(find.text('−10%'), findsOneWidget);
     expect(find.text('на услугу «Установка смесителя»'), findsOneWidget);
-    expect(find.textContaining(formatPrice(6000), findRichText: true), findsOneWidget);
+    // The offer card and the recommended card both show the old price.
+    expect(find.textContaining(formatPrice(6000), findRichText: true), findsNWidgets(2));
   });
 
   testWidgets('"All" opens the block page by page', (t) async {
