@@ -20,9 +20,16 @@
 
 Free достаточно для старта. Только в Premium (29 USD за пользователя в месяц): merge trains, protected environments,
 подтверждение деплоя, pull mirroring. На Free защита apply: защищённая ветка, защищённые переменные, ручной job,
-переключатель `TF_APPLY_ENABLED`. Зеркало из GitHub: push с hosted runners GitHub не пройдёт через `allowed_cidrs`
-(их адреса меняются), поэтому на стороне GitLab нужен pipeline по расписанию, который сам забирает ветки с GitHub
-(`git fetch` + push в свой проект). Это исходящее соединение; job ещё не написан.
+переключатель `TF_APPLY_ENABLED`.
+
+## Зеркало из GitHub (фаза 1)
+
+Push с hosted runners GitHub не пройдёт через `allowed_cidrs` (их адреса меняются), поэтому `server/mirror.sh` на
+стороне GitLab сам забирает ветки и теги (только исходящее соединение) по cron, например раз в 5 минут:
+`SOURCE_URL=https://github.com/ADAtkashov/zangar.git TARGET_URL=<проект в GitLab> ./mirror.sh`. Доступ к GitLab —
+project access token через git credential helper или deploy key, не в URL. Проект-зеркало: только этот токен может
+писать в защищённые ветки, и ему разрешён force push. Пустой источник или источник, в `main` которого нет `main` зеркала, ничего не меняет. Проверено на локальных
+bare-репозиториях.
 
 ## Установка (после одобрения бюджета)
 

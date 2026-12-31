@@ -179,6 +179,8 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
       signedIn: () => widget.controller.phase == SignInPhase.signedIn,
       signIn: () {
         if (widget.controller.phase != SignInPhase.restoring && !_showSignIn) {
+          // The sign-in screen replaces the home route, so routes opened above it have to close first.
+          _navigator.currentState?.popUntil((route) => route.isFirst);
           setState(() { _showLoggedOut = false; _showSignIn = true; });
         }
       },
@@ -312,8 +314,14 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
         locale: _settings.locale,
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        localeResolutionCallback: (l, supported) =>
-            supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
+        localeListResolutionCallback: (preferred, supported) {
+          for (final l in preferred ?? const <Locale>[]) {
+            for (final s in supported) {
+              if (s.languageCode == l.languageCode) return s;
+            }
+          }
+          return const Locale('ru');
+        },
         builder: (context, child) => ChatScope(services: widget.chat, child: RealtimeGate(client: widget.realtime, controller: widget.controller, notifications: _notifications, lock: widget.lock, child: AppLockGate(lock: widget.lock, navigator: _navigator, /* «Sign in another way»: a full sign-out, then the sign-in screen rather than the guest shell. */ signOut: () async {
           await widget.controller.logout();
           if (mounted) setState(() { _showLoggedOut = false; _showSignIn = true; });

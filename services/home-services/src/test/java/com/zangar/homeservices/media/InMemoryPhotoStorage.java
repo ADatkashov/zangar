@@ -4,6 +4,7 @@ import com.zangar.homeservices.media.domain.PhotoStorage;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /** Object storage with content access, kept in memory. */
 public class InMemoryPhotoStorage implements PhotoStorage {
@@ -11,10 +12,12 @@ public class InMemoryPhotoStorage implements PhotoStorage {
     public volatile boolean failPut;
     /** Object content is remote and slow in real storage, so no test may reach it while a transaction holds a connection. */
     private static void outsideTransaction() {
-        if (org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("storage called inside a database transaction");
         }
     }
+    /** Whether a database transaction was open when an image was last written. */
+    public volatile boolean wroteInTransaction;
 
     @Override public UploadTarget prepareUpload(String key, String contentType, long sizeBytes) {
         return new UploadTarget("https://storage.test/" + key, Instant.parse("2030-01-01T00:00:00Z"));
@@ -23,6 +26,7 @@ public class InMemoryPhotoStorage implements PhotoStorage {
         return new UploadTarget("https://storage.test/view/" + key, Instant.parse("2030-01-01T00:00:00Z"));
     }
     @Override public void putImage(String key, String contentType, byte[] bytes) {
+        wroteInTransaction = TransactionSynchronizationManager.isActualTransactionActive();
         outsideTransaction();
         if (failPut) throw new IllegalStateException("storage down");
         objects.put(key, bytes);

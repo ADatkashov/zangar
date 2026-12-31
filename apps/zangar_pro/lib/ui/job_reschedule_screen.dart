@@ -24,11 +24,15 @@ class JobRescheduleScreen extends StatefulWidget {
 }
 
 class _JobRescheduleScreenState extends State<JobRescheduleScreen> {
-  late DateTime _date = DateTime(
-    widget.job.slot.year,
-    widget.job.slot.month,
-    widget.job.slot.day,
-  ).add(const Duration(days: 1));
+  late DateTime _date = _initialDate();
+
+  /// The day after the order's slot, but never in the past for an overdue order.
+  DateTime _initialDate() {
+    final now = CityTime.now();
+    final afterSlot = DateTime(widget.job.slot.year, widget.job.slot.month, widget.job.slot.day + 1);
+    final tomorrow = DateTime(now.year, now.month, now.day + 1);
+    return afterSlot.isAfter(tomorrow) ? afterSlot : tomorrow;
+  }
   TimeOfDay _time = const TimeOfDay(hour: 10, minute: 0);
   final _reason = TextEditingController();
   String? _error;
@@ -46,13 +50,16 @@ class _JobRescheduleScreenState extends State<JobRescheduleScreen> {
 
   Future<void> _pickDate() async {
     final now = CityTime.now();
+    // An order booked further ahead than two months keeps its range after a nearer date was picked.
+    var last = now.add(const Duration(days: 60));
+    for (final d in [_initialDate(), _date]) {
+      if (d.isAfter(last)) last = d;
+    }
     final picked = await showDatePicker(
       context: context,
-      initialDate: _date.isAfter(now)
-          ? _date
-          : now.add(const Duration(days: 1)),
+      initialDate: _date,
       firstDate: now,
-      lastDate: now.add(const Duration(days: 60)),
+      lastDate: last,
     );
     if (picked != null && mounted) setState(() => _date = picked);
   }

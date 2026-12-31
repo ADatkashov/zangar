@@ -5,6 +5,7 @@ import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../auth/auth_guard.dart';
+import '../ui/route_guard.dart';
 import '../ui/strings.dart';
 import 'appointment_screen.dart' show openAppointment;
 import 'beauty_store.dart';
@@ -34,6 +35,9 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
   Future<void> _confirm() async {
     final s = Strings.of(context);
     final draft = widget.draft;
+    final messenger = ScaffoldMessenger.of(context);
+    final route = ModalRoute.of(context);
+    final navigator = Navigator.of(context);
     setState(() {
       _busy = true;
       _error = null;
@@ -41,15 +45,19 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
     try {
       final created = await widget.store.api.book(_key, serviceIds: draft.ids, specialistId: draft.master?.id, slotStart: draft.slot!.wire);
       await widget.store.loadAppointments();
-      if (!mounted) return;
-      final navigator = Navigator.of(context);
+      // Back was pressed, or another screen was opened over this one, while booking: the visit exists, so say so.
+      if (!mounted || !(route?.isCurrent ?? false)) {
+        messenger.showSnackBar(SnackBar(content: Text(s['beCreated'])));
+        closeRoute(navigator, route);
+        return;
+      }
       navigator.pop();
       openAppointment(navigator, widget.store, created.visit.id, created: true);
     } on BeautyException catch (e) {
       if (!mounted) return;
       final lost = _lostTime[e.code];
-      if (lost != null) {
-        Navigator.of(context).pop(lost);
+      if (lost != null && (route?.isCurrent ?? false)) {
+        navigator.pop(lost);
         return;
       }
       setState(() {

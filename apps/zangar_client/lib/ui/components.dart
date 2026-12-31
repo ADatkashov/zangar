@@ -64,7 +64,7 @@ class TimeSlotChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = !available ? ZangarColors.of(context).background : (selected ? ZangarColors.of(context).primary : ZangarColors.of(context).card);
-    final fg = !available ? ZangarColors.of(context).muted : (selected ? Colors.white : ZangarColors.of(context).ink);
+    final fg = !available ? ZangarColors.of(context).muted : (selected ? Theme.of(context).colorScheme.onPrimary : ZangarColors.of(context).ink);
     return Semantics(
       button: true,
       selected: selected,
@@ -124,9 +124,9 @@ class DayChip extends StatelessWidget {
             border: Border.all(color: selected ? ZangarColors.of(context).primary : ZangarColors.of(context).outline),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(weekday, style: TextStyle(fontSize: 12, color: selected ? Colors.white : ZangarColors.of(context).muted)),
+            Text(weekday, style: TextStyle(fontSize: 12, color: selected ? Theme.of(context).colorScheme.onPrimary : ZangarColors.of(context).muted)),
             const SizedBox(height: 2),
-            Text(day, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: selected ? Colors.white : ZangarColors.of(context).ink)),
+            Text(day, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: selected ? Theme.of(context).colorScheme.onPrimary : ZangarColors.of(context).ink)),
           ]),
         ),
       ),

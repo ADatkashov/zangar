@@ -20,6 +20,8 @@ on:
       - 'services/feature-flags/src/main/resources/db/migration/**'
       - 'services/feature-flags/src/main/resources/ops/**'
       - 'platform/db-routing/src/main/resources/zangar-routing/db/migration/platform/**'
+      - 'services/ai-tower/src/main/resources/db/migration/**'
+      - 'services/ai-tower/src/main/resources/ops/**'
       - 'services/platform/src/main/resources/db/migration/**'
       - 'services/platform/src/main/resources/ops/**'
 permissions:

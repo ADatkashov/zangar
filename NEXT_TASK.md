@@ -47,7 +47,9 @@ DEV on main with `169f703`: `--verify-pro` (run 52905920856) passes and captured
 still skipped, both walker faults: Today summary never passed because the home link reads `Details ›` while the walker
 waited for `Details`; the company edit menu tap is sometimes lost and the walker then tapped the header again. Both are
 fixed in the walker with unit tests, not yet verified on DEV (the workflow runs from main).
-Next action: after merge, rerun `--verify-business` and confirm `today-summary` and `company-edit` are captured.
+Run 52917135935 after the merge of #1118 (two attempts): the walker now reaches Today summary and the CI emulator dies
+opening it (QA-0026), losing every later screen. The step now runs last. Next action: rerun `--verify-business` and
+confirm `company-edit`; check Today summary on a real Android phone.
 
 ## Database platform: stage 5 foundation, ADR-025 (2026-12-30, branch `s5-foundation`, local, not pushed)
 
@@ -1116,3 +1118,16 @@ loading / no access / session expired states, `zTenge`, component showcase with 
 (`docs/design-system/registry/readiness.json`, checked in CI), apps audit and port plan. No block of V3.1 is accepted,
 so nothing was ported. State and next action: `docs/design-system/ZANGAR-FLUTTER-DS.md`. App agents: P1 findings for
 your apps are in `docs/design-system/APPS_AUDIT.md`.
+
+## AI Tower (ZANGAR-ORCHESTRATOR): first working increment (2026-12-30, branch `claude/lucid-knuth-r70c5x`)
+
+Local agent management platform `services/ai-tower` with a Claude Code runner (ADR-026); piloted with real headless runs.
+Not deployed, existing agent chats untouched, not complete.
+Recovery of agent chats after limit stops: `docs/ai-tower/RECOVERY.md` (not yet observed on a real stop). State and next step: `docs/ai-tower/AGENT_STATE.md`.
+
+## ZANGAR-PRO: specialist app audit and first defect fixes (2026-12-30, PR #1106)
+
+The specialist job list lost new assignments after 200 jobs (`GET /api/v1/pro/jobs`), a cancelled photo upload was
+still confirmed, and offline, Beauty push, reschedule and localisation defects. Local runs, no failures: Pro 425 passed
+(64 skipped), Home Services 733 (1 skipped). Not DEV or device verified. Open findings and next actions:
+`docs/production/pro/AGENT_STATE.md`.

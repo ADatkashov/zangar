@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/jobs/jobs_api.dart';
 import 'package:zangar_pro/jobs/models.dart';
 
@@ -68,6 +70,15 @@ void main() {
       expect((caught as JobsApiException).status, 0);
     },
   );
+
+  test('an unreachable Identity during token refresh, or a timeout, is the offline error too', () async {
+    for (final failure in <Exception>[IdentityNetworkException('refresh'), TimeoutException('slow')]) {
+      await expectLater(
+        api((r) async => throw failure).list(),
+        throwsA(isA<JobsApiException>().having((e) => e.offline, 'offline', isTrue)),
+      );
+    }
+  });
 
   test(
     'list maps the customer point when the server sends coordinates',

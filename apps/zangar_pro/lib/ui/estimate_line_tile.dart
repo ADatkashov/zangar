@@ -4,6 +4,7 @@ import '../jobs/models.dart';
 import 'pro_chrome.dart';
 import 'pro_kit.dart';
 import 'strings.dart';
+import 'estimate_unit.dart';
 
 /// One position of the estimate editor (ref 38): kind glyph, title with qty x price, line total and a menu.
 /// The total shrinks instead of overflowing at 320 dp / 200 % text.
@@ -68,7 +69,7 @@ class EstimateLineTile extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${line.qty} ${line.unit} · ${ProKit.money(line.unitPriceTenge)}',
+                    '${line.qty} ${unitLabel(s, line.unit)} · ${ProKit.money(line.unitPriceTenge)}',
                     style: TextStyle(fontSize: 13.5, color: z.muted, height: 1.3),
                   ),
                 ],

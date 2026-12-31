@@ -2,6 +2,8 @@
 
 ## 2026-12-30, batch 2: photo confirmation
 - Confirming an uploaded photo no longer holds a database connection while object storage is read and written (QA-0021, photo part).
+  Order, review, support and dispute photos were fixed in parallel by ZANGAR-SRE (#1123); this change adds avatar, work
+  and catalogue photos.
 - A photo deleted while its confirmation runs leaves no cleaned copy behind.
 - An assignment that races a deactivation of the same specialist no longer leaves the order with them.
 - A dispute closed through the direct Control endpoint is written to the operator audit log.

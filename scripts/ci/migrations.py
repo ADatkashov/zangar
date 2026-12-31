@@ -61,6 +61,14 @@ DATABASES = {
         "ops": "services/platform-core/src/main/resources/ops",
         "check_grants": "services/platform-core/src/main/resources/ops/check-runtime-grants.sql",
         "seed": "infrastructure/database-dr/seed/platform_core.sql"},
+    # Local tool, not deployed (ADR-026); validated like every other database.
+    "ai-tower": {
+        "service": "services/ai-tower", "modules": ["services/ai-tower"],
+        "database": "zangar_ai_tower", "migrator": "ai_tower_migrator", "app": "ai_tower_app",
+        "bootstrap": "infrastructure/scripts/beauty-bootstrap-role.sql",
+        "ops": "services/ai-tower/src/main/resources/ops",
+        "check_grants": "services/ai-tower/src/main/resources/ops/check-runtime-grants.sql",
+        "seed": "infrastructure/database-dr/seed/ai_tower.sql"},
 }
 ALWAYS_AFFECTS_ALL = ("scripts/ci/migrations.py", ".github/workflows/migrations.yml")
 

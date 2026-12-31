@@ -42,10 +42,10 @@ class _JobFilterScreenState extends State<JobFilterScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (selected) ...[const Icon(Icons.check, color: Colors.white, size: 16), const SizedBox(width: 4)],
+            if (selected) ...[Icon(Icons.check, color: z.onPrimary, size: 16), const SizedBox(width: 4)],
             Text(
               label,
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: selected ? Colors.white : z.ink),
+              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: selected ? z.onPrimary : z.ink),
             ),
           ],
         ),
