@@ -137,6 +137,11 @@ const beautyStringsV2 = <String, List<String>>{
 
 /// Visits entered by the salon, specialist hours and server reports.
 const beautyStringsBackend = <String, List<String>>{
+  'worksSum': ['Сумма работ', 'Жұмыс сомасы', 'Work value'],
+  'byVisitDate': ['по дате визита', 'келу күні бойынша', 'by visit date'],
+  'toCheckCount': ['оплаты', 'төлем', 'payments'],
+  'paidForMonth': ['Оплачено за месяц', 'Осы айда төленген', 'Paid this month'],
+  'reviewsTotal': ['Отзывов', 'Пікірлер', 'Reviews'],
   'blockedNote': [
     'Заблокированные услуги клиентам не показываются.',
     'Бұғатталған қызметтер клиенттерге көрсетілмейді.',

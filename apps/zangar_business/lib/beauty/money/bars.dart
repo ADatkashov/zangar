@@ -13,8 +13,7 @@ class PaymentBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
     final buckets = stats.buckets();
     final top = buckets.fold(0, (m, b) => b.$3 > m ? b.$3 : m);
     final size = stats.bucketSize;
@@ -24,40 +23,39 @@ class PaymentBars extends StatelessWidget {
           Bucket.week => '${from.day}–${to.day}',
           Bucket.month => '${from.month}.${from.year % 100}',
         };
-    return BizCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(s[switch (size) { Bucket.day => 'byDays', Bucket.week => 'byWeeks', Bucket.month => 'byMonths' }],
-            style: t.bodySmall?.copyWith(color: z.muted)),
-        const SizedBox(height: ZSpace.sm),
-        SizedBox(
-          height: 130,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            for (final (from, to, sum) in buckets)
-              Expanded(
-                child: Semantics(
-                  label: '${label(from, to)}: ${money(sum)}',
-                  excludeSemantics: true,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                      if (sum > 0) FittedBox(fit: BoxFit.scaleDown, child: Text(_short(sum), style: t.labelSmall)),
-                      Container(
-                        height: top == 0 ? 2 : 2 + 90 * sum / top,
-                        decoration: BoxDecoration(
-                          color: sum == top && top > 0 ? z.primary : z.primary.withValues(alpha: .32),
-                          borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-                        ),
-                      ),
-                      FittedBox(fit: BoxFit.scaleDown, child: Text(label(from, to), style: t.labelSmall?.copyWith(color: z.muted))),
-                    ]),
-                  ),
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SalonSection(s[switch (size) { Bucket.day => 'byDays', Bucket.week => 'byWeeks', Bucket.month => 'byMonths' }]),
+      const SizedBox(height: 8),
+      SizedBox(
+        height: 150,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          for (final (from, to, sum) in buckets)
+            Expanded(
+              child: Semantics(
+                label: '${label(from, to)}: ${money(sum)}',
+                excludeSemantics: true,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+                    FittedBox(fit: BoxFit.scaleDown, child: Text(_thousands(sum), style: muted)),
+                    Container(
+                      height: 4 + 96 * (top == 0 ? 0 : sum / top),
+                      decoration: BoxDecoration(
+                          color: sum == 0 ? z.divider : z.primary, borderRadius: BorderRadius.circular(z.radiusTag)),
+                    ),
+                    FittedBox(fit: BoxFit.scaleDown, child: Text(label(from, to), style: muted)),
+                  ]),
                 ),
               ),
-          ]),
-        ),
-      ]),
-    );
+            ),
+        ]),
+      ),
+    ]);
   }
 
-  static String _short(int tenge) => tenge >= 1000 ? '${(tenge / 1000).round()}k' : '$tenge';
+  static String _thousands(int tenge) {
+    if (tenge % 1000 == 0) return '${tenge ~/ 1000}';
+    return (tenge / 1000).toStringAsFixed(1).replaceAll('.', ',');
+  }
 }

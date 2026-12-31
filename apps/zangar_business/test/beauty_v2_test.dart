@@ -240,7 +240,7 @@ void main() {
     await _tap(t, 'more-finance');
     await _tap(t, 'segment-2');
     expect(find.byKey(const Key('paid-total')), findsOneWidget);
-    await _tap(t, 'segment-3');
+    await _tap(t, 'segment-4');
     await _tap(t, 'period-apply');
     expect(find.byKey(const Key('paid-total')), findsOneWidget);
   });
