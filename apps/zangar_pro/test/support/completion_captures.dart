@@ -15,6 +15,7 @@ import 'package:zangar_pro/ui/estimate_line_screen.dart';
 import 'package:zangar_pro/ui/availability_screen.dart';
 
 import 'pushed.dart';
+import 'fake_jobs.dart' as ui;
 import 'shot.dart';
 
 import 'capture_fixtures.dart';
@@ -354,6 +355,34 @@ void registerCompletionCaptures() {
       logical: const Size(400, 800),
       settle: (_) => openKind('photo-kind-before'),
     );
+    // Customer's problem photos on a job (no owner reference shows them): tall canvas, block in context.
+    for (final (name, status) in [('pro21-client-photos', JobStatus.assigned), ('pro24-client-photos', JobStatus.accepted)]) {
+      final photoApi = tripApi()..problemPhotoIds = ['p0', 'p1', 'p2'];
+      PhotoThumb.provider = (url) => MemoryImage(base64Decode(_photoPngs[int.parse(url.substring(url.length - 1)) % 3]));
+      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+        await captureScreen(
+          t,
+          mode == ThemeMode.dark ? '${name}_dark' : name,
+          JobScreen(
+            key: ValueKey('$name-$mode'),
+            job: ui.job(status, id: 'a', slot: DateTime(2026, 12, 14, 14), title: 'Установка смесителя', orderNumber: '4587', customerName: 'Айнур М.'),
+            api: photoApi,
+          ),
+          logical: const Size(512, 1100),
+          mode: mode,
+          settle: (t) async {
+            await t.pumpAndSettle();
+            // image decoding happens outside the fake clock
+            await t.runAsync(() async {
+              for (final e in find.byType(Image).evaluate()) {
+                await precacheImage((e.widget as Image).image, e);
+              }
+            });
+            await t.pumpAndSettle();
+          },
+        );
+      }
+    }
     final afterApi = tripApi();
     for (var i = 0; i < 3; i++) {
       afterApi.photos_.add(

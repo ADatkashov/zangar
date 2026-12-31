@@ -53,6 +53,24 @@ void main() {
     ); // no coordinates on this wire body
   });
 
+  test('problem photos come from the job routes; only uploaded ones are listed', () async {
+    final log = <http.Request>[];
+    final photos = problemPhotosOf(
+      api((r) async => r.url.path.endsWith('/view')
+          ? json({'url': 'https://storage.test/x', 'expiresAt': '2026-12-08T10:05:00Z'})
+          : json([
+              {'id': 'p1', 'status': 'uploaded'},
+              {'id': 'p2', 'status': 'requested'},
+            ]), log),
+    )!;
+    expect(await photos.problemPhotos('j1'), ['p1']);
+    expect(await photos.problemPhotoUrl('j1', 'p1'), 'https://storage.test/x');
+    expect(log.map((r) => r.url.path), [
+      '/api/v1/pro/jobs/j1/problem-photos',
+      '/api/v1/pro/jobs/j1/problem-photos/p1/view',
+    ]);
+  });
+
   test(
     'a socket failure maps to the typed offline error, not a crash',
     () async {
