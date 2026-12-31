@@ -5,6 +5,7 @@
   company assigns another specialist first.
 
 ## 2026-12-31, specialist app requests
+- A specialist can remove their own wrong work photo while the job is open (`DELETE /pro/jobs/{id}/photos/{photoId}`).
 - No call session is opened for a completed or cancelled order (409 `invalid_state`).
 - Payment endpoints of the specialist answer `account_restricted` / `specialist_deactivated` like the other Pro
   endpoints, instead of `not_a_specialist`.

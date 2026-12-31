@@ -214,6 +214,7 @@ POST /api/v1/pro/jobs/{id}/estimates pro
 POST /api/v1/pro/jobs/{id}/estimates/{estimateId}/withdraw pro
 PUT /api/v1/pro/jobs/{id}/estimates/{estimateId} pro
 POST /api/v1/pro/jobs/{id}/photos pro
+DELETE /api/v1/pro/jobs/{id}/photos/{photoId} pro
 POST /api/v1/pro/jobs/{id}/photos/{photoId}/confirm pro
 GET /api/v1/pro/jobs/{id}/photos pro
 GET /api/v1/pro/jobs/{id}/photos/{photoId}/view pro

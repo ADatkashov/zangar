@@ -35,6 +35,13 @@ class ProWorkPhotoController {
         return service.confirmPhoto(jwt.getSubject(), id, photoId);
     }
 
+    @DeleteMapping("/pro/jobs/{id}/photos/{photoId}")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    ResponseEntity<Void> deletePhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID photoId) {
+        service.deletePhoto(jwt.getSubject(), id, photoId);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/pro/jobs/{id}/photos")
     @PreAuthorize("hasAuthority('ROLE_pro')")
     List<PhotoView> proPhotos(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.proPhotos(jwt.getSubject(), id); }

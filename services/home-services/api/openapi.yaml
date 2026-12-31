@@ -3159,6 +3159,16 @@ paths:
         '404': {description: "booking_not_found (also for another specialist's job)"}
         '409': {description: "invalid_state | photo_limit"}
         '503': {description: "storage_not_configured"}
+  /api/v1/pro/jobs/{id}/photos/{photoId}:
+    delete:
+      operationId: proDeletePhoto
+      summary: Removes the specialist's own work photo while the job still takes photos (arrived, in_progress)
+      parameters: [{$ref: '#/components/parameters/Id'}, {$ref: '#/components/parameters/PhotoId'}]
+      responses:
+        '204': {description: removed}
+        '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
+        '404': {description: "booking_not_found | photo_not_found"}
+        '409': {description: invalid_state}
   /api/v1/pro/jobs/{id}/photos/{photoId}/confirm:
     post:
       operationId: confirmPhoto
