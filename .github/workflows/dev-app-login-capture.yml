@@ -90,14 +90,11 @@ on:
         type: boolean
         default: false
 
-      verify_business_dispatch:
-        description: Business role, cross-app chain - confirm the order_number order and assign the DEV specialist
-        type: boolean
-        default: false
-      verify_client_result:
-        description: Client role, cross-app chain - the order_number order is listed as completed
-        type: boolean
-        default: false
+      chain_step:
+        description: Cross-app chain step on the order_number order or Beauty visit (scripts/dev_cross_app.py, scripts/dev_beauty_chain.py)
+        type: choice
+        options: [none, business-dispatch, business-cancel, client-result, client-cancelled, beauty-walk-in, beauty-perform, beauty-result]
+        default: none
       order_number:
         description: Cross-app chain - order number printed by verify_checkout (Z-100123); also selects the job for verify_pro_lifecycle
         type: string
@@ -229,7 +226,7 @@ jobs:
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }} ${{ inputs.verify_details && '--verify-details' || '' }} ${{ inputs.verify_checkout && '--verify-checkout' || '' }} ${{ inputs.verify_orders && '--verify-orders' || '' }} ${{ inputs.verify_city && '--verify-city' || '' }} ${{ inputs.verify_pay && '--verify-pay' || '' }} ${{ inputs.verify_pro && '--verify-pro' || '' }} ${{ inputs.verify_business && '--verify-business' || '' }} ${{ inputs.business_locale != 'none' && format('--business-locale {0}', inputs.business_locale) || '' }} ${{ inputs.verify_new_screens && '--verify-new-screens' || '' }} ${{ inputs.verify_pro_lifecycle && '--verify-pro-lifecycle' || '' }} ${{ inputs.verify_guest && '--verify-guest' || '' }} ${{ inputs.verify_notification_settings && '--verify-notification-settings' || '' }} ${{ inputs.verify_control && '--verify-control' || '' }} ${{ inputs.verify_control_sections && '--verify-control-sections' || '' }} ${{ inputs.client_tour != 'none' && format('--client-tour {0}', inputs.client_tour) || '' }} ${{ inputs.verify_business_dispatch && '--verify-business-dispatch' || '' }} ${{ inputs.verify_client_result && '--verify-client-result' || '' }}
+          script: python3 scripts/dev-login-capture.py "$APP_ROLE" apk/app-release.apk "shots/$APP_ROLE-home.png" ${{ inputs.verify_favorites && '--verify-favorites' || '' }} ${{ inputs.verify_catalog && '--verify-catalog' || '' }} ${{ inputs.verify_details && '--verify-details' || '' }} ${{ inputs.verify_checkout && '--verify-checkout' || '' }} ${{ inputs.verify_orders && '--verify-orders' || '' }} ${{ inputs.verify_city && '--verify-city' || '' }} ${{ inputs.verify_pay && '--verify-pay' || '' }} ${{ inputs.verify_pro && '--verify-pro' || '' }} ${{ inputs.verify_business && '--verify-business' || '' }} ${{ inputs.business_locale != 'none' && format('--business-locale {0}', inputs.business_locale) || '' }} ${{ inputs.verify_new_screens && '--verify-new-screens' || '' }} ${{ inputs.verify_pro_lifecycle && '--verify-pro-lifecycle' || '' }} ${{ inputs.verify_guest && '--verify-guest' || '' }} ${{ inputs.verify_notification_settings && '--verify-notification-settings' || '' }} ${{ inputs.verify_control && '--verify-control' || '' }} ${{ inputs.verify_control_sections && '--verify-control-sections' || '' }} ${{ inputs.client_tour != 'none' && format('--client-tour {0}', inputs.client_tour) || '' }} ${{ inputs.chain_step != 'none' && format('--chain-step {0}', inputs.chain_step) || '' }}
       - name: Why did the emulator die? (host kernel log)
         if: failure()
         run: |

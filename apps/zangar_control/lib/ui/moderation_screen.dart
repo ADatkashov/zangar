@@ -7,6 +7,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../applications/applications_api.dart';
 import '../applications/applications_screen.dart';
 import '../realtime/live.dart';
+import '../net/server_caps.dart';
 import '../reviews/reviews_api.dart';
 import '../specialists/specialist_requests_api.dart';
 import 'admins/operator_dialogs.dart' show showReasonDialog;
@@ -71,8 +72,11 @@ Widget _pill(BuildContext context, String label) => ZStatusBadge(kind: ZStatusKi
 
 /// The list frame of one queue: spinner, failure with retry, honest empty state.
 class _Queue<T> extends StatelessWidget {
-  const _Queue({required this.items, required this.error, required this.onReload, required this.card});
+  const _Queue({required this.items, required this.error, required this.onReload, required this.card, required this.cap});
   final List<T>? items;
+
+  /// Most records one request returns; reaching it means the queue may hold more than is shown.
+  final int cap;
   final Object? error;
   final Future<void> Function() onReload;
   final Widget Function(T item) card;
@@ -91,6 +95,12 @@ class _Queue<T> extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
+          if (list.length >= cap)
+            Padding(
+              key: const Key('mod-capped'),
+              padding: const EdgeInsets.only(bottom: ZSpace.md),
+              child: Text(s['modCapped'].replaceFirst('{n}', '$cap'), style: Theme.of(context).textTheme.bodySmall),
+            ),
           if (list.isEmpty)
             ZStateView(key: const Key('mod-empty'), icon: Icons.visibility_outlined, title: s['modEmpty'], message: s['modEmptyBody'])
           else
@@ -110,6 +120,7 @@ class _PartnerQueue extends StatefulWidget {
 }
 
 class _PartnerQueueState extends State<_PartnerQueue> {
+  static const _partnerPage = 100;
   List<ApplicationData>? _items;
   Object? _error;
 
@@ -121,7 +132,8 @@ class _PartnerQueueState extends State<_PartnerQueue> {
 
   Future<void> _load() async {
     try {
-      final all = await widget.api.list();
+      // The server sorts pending applications first, so the largest page holds as many as one request can.
+      final all = await widget.api.list(size: _partnerPage);
       if (!mounted) return;
       setState(() {
         _items = [for (final a in all) if (a['status'] == 'SUBMITTED' || a['status'] == 'UNDER_REVIEW') a];
@@ -142,6 +154,7 @@ class _PartnerQueueState extends State<_PartnerQueue> {
         items: _items,
         error: _error,
         onReload: _load,
+        cap: _partnerPage,
         card: (a) => DecisionCard(
           key: Key('mod-application-${a['id']}'),
           title: s['modNewPartner'].replaceFirst('{name}', (a['company'] as Map?)?['officialName']?.toString() ?? ''),
@@ -235,6 +248,7 @@ class _ReviewQueueState extends State<_ReviewQueue> {
         items: _items,
         error: _error,
         onReload: _load,
+        cap: ServerCaps.reviews,
         card: (r) => DecisionCard(
           key: Key('mod-review-${r.id}'),
           title: '${r.serviceTitle} · ${'★' * r.rating}',

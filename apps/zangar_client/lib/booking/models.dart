@@ -165,14 +165,20 @@ enum PriceStatus { proposed, approved, rejected, withdrawn }
 
 /// A price the master proposed on site. The customer decides; nothing is applied locally before the server answers.
 class PriceProposal {
-  const PriceProposal({required this.id, required this.kind, required this.title, required this.amountTenge, this.note, required this.status});
+  const PriceProposal({required this.id, required this.kind, required this.title, required this.amountTenge, this.note, required this.status, this.revision});
   final String id;
   final PriceKind kind;
   final String title;
   final int amountTenge;
   final String? note;
   final PriceStatus status;
+
+  /// Grows every time the master changes a price; the decision names the one the customer saw.
+  final int? revision;
 }
+
+/// Query of a price decision: the revision the customer saw, when known.
+Map<String, String>? revisionQuery(int? revision) => revision == null ? null : {'revision': '$revision'};
 
 /// The customer's single review of a completed order (the server allows one per order).
 class OrderReview {

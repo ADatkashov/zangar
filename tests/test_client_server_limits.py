@@ -372,6 +372,7 @@ CAPS = {
     "orders": J("booking/application/control/ControlBookingService.java", r"controlOrders\(status, specialistId, (\d+)\)"),
     "disputes": J("disputes/infrastructure/DisputeRepository.java", r"status = 'open' ORDER BY created_at, id LIMIT (\d+)"),
     "support": J("support/infrastructure/ControlSupportRepository.java", r"s\.created_at DESC, s\.id DESC LIMIT (\d+)"),
+    "reviews": J("reviews/application/control/ReviewModerationService.java", r"limit > (\d+)"),
     "clients": J("booking/infrastructure/ControlQueries.java", r"max\(b\.created_at\) DESC LIMIT (\d+)"),
     "partners": J("partners/infrastructure/PartnerRepository.java", r"p\.id DESC LIMIT (\d+)"),
 }

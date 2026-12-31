@@ -78,6 +78,14 @@ void main() {
     expect(reviews.publishCalls, isNotEmpty);
   });
 
+  testWidgets('moderation: a queue that fills a whole request says more may exist', (t) async {
+    final reviews = FakeReviews()..items = List.filled(200, _pending);
+    await _pump(t, requests: FakeRequests(), reviews: reviews);
+    await _go(t, 'tab-moderation');
+    await _go(t, 'mod-reviews');
+    expect(find.byKey(const Key('mod-capped')), findsOneWidget);
+  });
+
   testWidgets('notifications: the unread alert is marked read and opens its order', (t) async {
     final orders = FakeNoticeOrders();
     await _pump(t, orders: orders);

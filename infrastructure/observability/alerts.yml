@@ -73,6 +73,16 @@ groups:
     annotations:
       summary: SmsFailures on {{ $labels.job }}
       runbook: docs/engineering/observability/RUNBOOKS.md#smsfailures
+  # A wrong Telegram token or chat id otherwise only shows in the Alertmanager log, and is found when some alert is
+  # sent. An unconfigured channel (no integration at all) is not detected. This alert cannot arrive through the broken
+  # channel: see Grafana or Alertmanager. One failure (after Alertmanager's own retries) is enough, so no `for`.
+  - alert: AlertDeliveryFailing
+    expr: sum by(job, integration) (increase(alertmanager_notifications_failed_total[15m])) > 0
+    labels:
+      severity: critical
+    annotations:
+      summary: AlertDeliveryFailing on {{ $labels.integration }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#alertdeliveryfailing
   - alert: ProviderDown
     expr: zangar_provider_up == 0
     for: 2m

@@ -303,6 +303,8 @@ void main() {
       'POST /api/v1/booking-requests/b/estimates/e1/approve',
       'POST /api/v1/booking-requests/b/estimates/e1/reject',
     ]);
+    await backend.decidePrice('b', 'e1', approve: true, revision: 4);
+    expect(server.requests.last.url.query, 'revision=4');
   });
 
   test('review: 404 review_not_found means "no review yet"; one review is created; a second is refused with already_reviewed', () async {

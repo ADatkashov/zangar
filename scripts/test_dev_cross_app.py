@@ -101,6 +101,24 @@ class CrossAppChainTest(unittest.TestCase):
         chain.client_result(device.ui(), "app", "Z-100123", device.shots.append)
         self.assertEqual((device.swipes, device.shots), (1, ["completed"]))
 
+    def test_business_cancels_a_new_order_after_accepting_it(self):
+        device = Device(
+            [node("№ Z-100123")],
+            [node("New order"), node("Accept order", 900)],
+            [node("№ Z-100123")],
+            [node("Order №Z-100123"), node("Cancel order", 900)],
+            [node("Cancel this order?"), node("Cancel order", 900)],
+            [node("Cancelled order")],
+        )
+        chain.business_cancel(device.ui(), "app", "Z-100123", device.shots.append)
+        self.assertEqual(device.taps, ["№ Z-100123", "Accept order", "№ Z-100123", "Cancel order", "Cancel order"])
+        self.assertEqual(device.shots, ["1-before-cancel", "2-question", "3-cancelled"])
+
+    def test_client_lists_the_cancelled_order(self):
+        device = Device([node("Отменённые")], [node("№ Z-100123\nОтменён")])
+        chain.client_cancelled(device.ui(), "app", "Z-100123", device.shots.append)
+        self.assertEqual((device.taps, device.shots), (["Отменённые"], ["cancelled"]))
+
     def test_a_missing_order_fails_the_step(self):
         device = Device([node("№ Z-000001")])
         with self.assertRaisesRegex(RuntimeError, "the order"):

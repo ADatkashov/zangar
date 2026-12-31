@@ -56,6 +56,17 @@ class BusinessRolesApiTest extends IntegrationBase {
             mvc.perform(get(path).with(BookingApiTest.as("role-nobody", "business")))
                     .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("not_a_partner"));
         }
+
+        // Statistics stay readable for VIEWER, without the money.
+        UUID offer = jdbc.sql("SELECT id FROM service_offer WHERE partner_id = :p LIMIT 1").param("p", partner)
+                .query(UUID.class).single();
+        for (String path : new String[] {"/api/v1/partner/team-stats?from=2026-01-01&to=2026-12-31",
+                "/api/v1/partner/services/" + offer + "/analytics"}) {
+            mvc.perform(get(path).with(BookingApiTest.as("role-manager", "business")))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.revenueTenge").isNumber());
+            mvc.perform(get(path).with(BookingApiTest.as("role-viewer", "business")))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.revenueTenge").value(org.hamcrest.Matchers.nullValue()));
+        }
     }
 
     @Test
