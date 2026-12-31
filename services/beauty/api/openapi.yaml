@@ -4950,6 +4950,7 @@ components:
       - payableTenge
       - finalPriceTenge
       - finalPriceStatus
+      - agreedPriceTenge
       properties:
         promoCode:
           type:
@@ -4973,6 +4974,11 @@ components:
           - accepted
           - declined
           - null
+        agreedPriceTenge:
+          type:
+          - integer
+          - 'null'
+          format: int32
         payableTenge:
           type: integer
           format: int32
@@ -5993,6 +5999,7 @@ components:
       - priceType
       - finalPriceTenge
       - finalPriceStatus
+      - agreedPriceTenge
       - claimedAt
       - confirmedAt
       - rejectedAt
@@ -6046,6 +6053,11 @@ components:
           - accepted
           - declined
           - null
+        agreedPriceTenge:
+          type:
+          - integer
+          - 'null'
+          format: int32
         claimedAt:
           type:
           - string

@@ -18,8 +18,10 @@ public record PaymentView(
         String priceType,
         /** The salon's final amount for a "from" price, before any discount; null until it proposes one. */
         Integer finalPriceTenge,
-        /** {@code proposed}, {@code accepted} or {@code declined}; only an accepted amount is due. */
+        /** {@code proposed}, {@code accepted} or {@code declined}: the client's answer to the latest proposal. */
         String finalPriceStatus,
+        /** The last amount the client accepted, which is what is due before any discount; null until then. */
+        Integer agreedPriceTenge,
         OffsetDateTime claimedAt,
         OffsetDateTime confirmedAt,
         OffsetDateTime rejectedAt,

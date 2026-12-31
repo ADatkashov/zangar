@@ -135,9 +135,13 @@ abstract class BookingTestBase extends IntegrationBase {
     /** Drives a booking with a chosen specialist to a completed visit. */
     String completed(Salon salon, String consumer, String serviceId, String specialistId, String time) throws Exception {
         String id = book(consumer, serviceId, specialistId, slot(time));
-        for (String action : List.of("confirm", "start", "complete")) {
+        drive(salon, id, "confirm", "start", "complete");
+        return id;
+    }
+
+    void drive(Salon salon, String id, String... actions) throws Exception {
+        for (String action : actions) {
             ok(post("/api/v1/partner/appointments/" + id + "/" + action).with(as(salon.biz(), "business")));
         }
-        return id;
     }
 }

@@ -29,8 +29,11 @@ P0: потеря данных, безопасность, двойная запи
 | B14 | P3 | Владелец салона может записаться к себе, завершить визит и оставить отзыв; защита только ручная модерация | `appointment/application/AppointmentReviewService.java:33` |
 | B15 | P2 | **Пока сервис флагов спит, кабинет салона отвечает «Beauty отключён».** Запрос кабинета ждёт флаг 3 с и при молчании получает 403 `feature_disabled` вместо 503 `direction_unavailable`. Наблюдалось на DEV (Beauty DEV Demo, 2026-12-31; флаги в БД включены) | `featureflags/api/PartnerFeatureFlagInterceptor.java`, `featureflags/infrastructure/HttpFeatureFlagProvider.java` |
 
-B3, server side (2026-12-31): the salon proposes a final amount, the client accepts or declines it, and only an accepted
-amount is due. The app screens do not exist yet; the per-service report still shows booked prices.
+B3, server side (2026-12-31). Owner rules: fixed and "from" prices both stay, fixed is the default; the client sees the
+minimum and why it may change; an increase needs the client's consent before the work; without it the last agreed amount,
+else the booked price, is due; completing a visit never waits for that consent; payment is direct to the salon. The server
+keeps the agreed amount across newer proposals and refuses to propose or accept once the visit is completed. Missing: app
+screens, including the explanation of why a "from" price may change; the per-service report still shows booked prices.
 
 ## Каталог
 

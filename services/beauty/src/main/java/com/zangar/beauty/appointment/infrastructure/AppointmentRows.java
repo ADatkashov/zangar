@@ -16,7 +16,7 @@ final class AppointmentRows {
             a.id, a.appointment_number, a.status, a.service_id,
             a.service_title_ru, a.service_title_kk, a.service_title_en,
             a.partner_id, a.partner_name, a.city, a.specialist_id, sp.name AS specialist_name,
-            a.price_type, a.price_from_tenge, a.final_price_tenge, a.final_price_status, a.currency, a.duration_minutes, a.buffer_minutes,
+            a.price_type, a.price_from_tenge, a.final_price_tenge, a.final_price_status, a.agreed_price_tenge, a.currency, a.duration_minutes, a.buffer_minutes,
             a.slot_start, a.slot_end, a.version, a.created_at, a.updated_at, cc.confirmed_at AS completion_confirmed_at,
             a.consumer_cancel_reason, pt.address_text, pt.latitude, pt.longitude,
             pay.status AS payment_status, pay.method AS payment_method,
@@ -80,9 +80,10 @@ final class AppointmentRows {
                 rs.getString("source"),
                 rs.getString("promo_code"),
                 rs.getInt("discount_tenge"),
-                ("accepted".equals(rs.getString("final_price_status"))
-                        ? rs.getInt("final_price_tenge") : rs.getInt("price_from_tenge")) - rs.getInt("discount_tenge"),
+                (rs.getObject("agreed_price_tenge") != null
+                        ? rs.getInt("agreed_price_tenge") : rs.getInt("price_from_tenge")) - rs.getInt("discount_tenge"),
                 rs.getObject("final_price_tenge", Integer.class),
-                rs.getString("final_price_status"));
+                rs.getString("final_price_status"),
+                rs.getObject("agreed_price_tenge", Integer.class));
     }
 }

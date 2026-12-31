@@ -42,6 +42,7 @@ class Appointment {
     this.discount = 0,
     this.finalPrice,
     this.finalPriceStatus,
+    this.agreedPrice,
   });
 
   /// The salon promo code applied to the visit, and what it takes off [price].
@@ -54,11 +55,14 @@ class Appointment {
   /// `proposed`, `accepted` or `declined`; null until the salon proposes an amount.
   final String? finalPriceStatus;
 
-  /// The client has an amount to answer.
-  bool get finalPriceWaiting => finalPriceStatus == 'proposed';
+  /// The last amount the client accepted; a newer proposal or a refusal leaves it in force.
+  final int? agreedPrice;
 
-  /// What is due to the salon: an amount the client accepted, else the booked price, less the discount.
-  int get payable => (finalPriceStatus == 'accepted' ? finalPrice ?? price : price) - discount;
+  /// The client has an amount to answer; an unanswered one lapses when the visit is completed.
+  bool get finalPriceWaiting => finalPriceStatus == 'proposed' && status != 'completed' && status != 'cancelled' && status != 'no_show';
+
+  /// What is due to the salon: the agreed amount, else the booked price, less the discount.
+  int get payable => (agreedPrice ?? price) - discount;
 
   /// `account` (the client's own) or `salon` (typed by the salon, not verified).
   final String? clientContactSource;
@@ -121,6 +125,7 @@ class Appointment {
         discount: j['discountTenge'] as int? ?? 0,
         finalPrice: j['finalPriceTenge'] as int?,
         finalPriceStatus: j['finalPriceStatus'] as String?,
+        agreedPrice: j['agreedPriceTenge'] as int?,
       );
 }
 

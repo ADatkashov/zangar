@@ -15,19 +15,22 @@ void main() {
 
   setUp(() => sent = []);
 
-  Map<String, Object?> visit(String? status) => {
-        'id': '1', 'appointmentNumber': 'BK-1', 'status': 'completed', 'serviceId': 's', 'serviceTitle': 'Colour',
+  Map<String, Object?> visit(String? status, {int? agreed, String state = 'in_progress'}) => {
+        'id': '1', 'appointmentNumber': 'BK-1', 'status': state, 'serviceId': 's', 'serviceTitle': 'Colour',
         'priceType': 'from', 'priceFromTenge': 5000, 'durationMinutes': 60, 'version': 1, 'discountTenge': 500,
         'slotStart': '2026-12-30T10:00:00+05:00', 'slotEnd': '2026-12-30T11:00:00+05:00',
         'finalPriceTenge': status == null ? null : 8000, 'finalPriceStatus': status,
+        'agreedPriceTenge': agreed,
       };
 
-  test('only an accepted final amount changes what is due', () {
+  test('only an agreed amount changes what is due', () {
     expect(Appointment.fromJson(visit(null)).payable, 4500);
     expect(Appointment.fromJson(visit('proposed')).payable, 4500);
     expect(Appointment.fromJson(visit('proposed')).finalPriceWaiting, isTrue);
     expect(Appointment.fromJson(visit('declined')).payable, 4500);
-    expect(Appointment.fromJson(visit('accepted')).payable, 7500);
+    expect(Appointment.fromJson(visit('accepted', agreed: 8000)).payable, 7500);
+    expect(Appointment.fromJson(visit('declined', agreed: 7000)).payable, 6500);
+    expect(Appointment.fromJson(visit('proposed', state: 'completed')).finalPriceWaiting, isFalse);
   });
 
   test('the salon proposes, lists specialists of a service and saves them', () async {

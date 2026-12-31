@@ -31,7 +31,9 @@ Verify the state below against `main`, open PRs and CI before relying on it.
 
 1. B3, owner decision 2026-12-31: the client confirms the final amount. Server: `POST
    /api/v1/partner/appointments/{id}/final-price`, `POST /api/v1/consumer/appointments/{id}/final-price/accept|decline`
-   (migration V41, not on DEV yet). Client and Business screens are still to be built by their owners.
+   (migration V41, not on DEV yet). Owner rules 2026-12-31: an increase only with consent before the work; else the last
+   agreed amount, else the booked price; completion does not wait. Client (with the reasons a "from" price may change) and
+   Business screens are still to be built by their owners.
 2. `business` role for a salon owner and account deletion reaching Beauty (B5, B6; with Identity).
 3. Signed-in four-app checks with ZANGAR-QA and the app owners.
 4. Refresh [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md), a snapshot of 2026-12-29.

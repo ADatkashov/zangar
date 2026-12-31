@@ -23,7 +23,9 @@ class FinalPriceApiTest extends BookingTestBase {
                 .contentType("application/json").content("{\"categoryId\":\"" + BARBER + "\",\"titleRu\":\"Colour\","
                         + "\"priceType\":\"" + priceType + "\",\"priceFromTenge\":5000,\"durationMinutes\":60,"
                         + "\"bufferMinutes\":0,\"active\":true}")).get("id").asString();
-        return new Visit(salon, completed(salon, "consumer-1", service, master, "10:00"));
+        String id = book("consumer-1", service, master, slot("fixed".equals(priceType) ? "10:00" : "12:00"));
+        drive(salon, id, "confirm", "start");
+        return new Visit(salon, id);
     }
 
     private MockHttpServletRequestBuilder propose(Visit visit, int amount) {
@@ -72,8 +74,20 @@ class FinalPriceApiTest extends BookingTestBase {
                 .andExpect(jsonPath("$.finalPriceTenge").value(7500))
                 .andExpect(jsonPath("$.payableTenge").value(7500));
 
+        // Neither a newer proposal nor its refusal takes back the agreed amount.
+        assertThat(ok(propose(visit, 9000)).get("amountTenge").asInt()).isEqualTo(7500);
+        assertThat(ok(answer(visit, "consumer-1", "decline", 9000)).get("amountTenge").asInt()).isEqualTo(7500);
+        ok(propose(visit, 9500));
+
+        // The visit completes with a proposal unanswered, and no increase can be agreed afterwards.
+        drive(visit.salon(), visit.id(), "complete");
+        mvc.perform(answer(visit, "consumer-1", "accept", 9500)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("invalid_state"));
+        mvc.perform(propose(visit, 9900)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
+        mvc.perform(get("/api/v1/consumer/appointments/" + visit.id()).with(as("consumer-1", "consumer")))
+                .andExpect(jsonPath("$.agreedPriceTenge").value(7500))
+                .andExpect(jsonPath("$.payableTenge").value(7500));
         ok(confirmPaid(visit, 7500));
-        mvc.perform(propose(visit, 9000)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
     }
 
     @Test
