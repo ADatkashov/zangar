@@ -21,6 +21,9 @@ for f in sorted(glob.glob(D+'**/tool-results/*.txt',recursive=True),key=os.path.
     body=s[m.end():].encode('utf-16-le','surrogatepass')[:2*int(l)].decode('utf-16-le','surrogatepass')
     if int(c)==0: parts[v,int(A)]={}
     parts[v,int(A)][int(c)]=(int(n),body,int(L),os.path.getmtime(f),total)
+# sliced exports: drop slices left over from an earlier run of the same page#variant (older than its slice 0 by 10+ min)
+first={v:max(x[3] for x in p.values()) for (v,A),p in parts.items() if A==0}
+parts={(v,A):p for (v,A),p in parts.items() if v not in first or max(x[3] for x in p.values())>first[v]-600}
 def unlz(z):
     u=z.encode('utf-16-le','surrogatepass'); z=[chr(u[i]|u[i+1]<<8) for i in range(0,len(u),2)]
     o=[];i=0

@@ -58,15 +58,15 @@
 <!-- generated -->
 **Объём (решение владельца 2026-12-31): кликами проверяется только RU Light; остальные варианты — «проверено скриптом, не прокликано».**
 
-Сгенерировано 2026-12-31 17:29 UTC скриптом `qa-state/runner/report.py`.
+Сгенерировано 2026-12-31 17:37 UTC скриптом `qa-state/runner/report.py`.
 
 | Приложение | Вариант | Проверок в плане | PASS | FAIL | SKIPPED | NOT TESTED: проверить не удалось | NOT TESTED: ещё не запускалось | Выгрузка / прогон, UTC |
 |---|---|---|---|---|---|---|---|---|
 | Client | RU Light | 4326 | 3711 | 0 | 371 | 244 | 0 | 13:46 / 05:09–17:29 |
 | Business | RU Light | 1955 | 1647 | 12 | 233 | 31 | 32 | 13:47 / 08:29–21:27 |
-| Pro | RU Light | 2648 | 1625 | 2 | 67 | 890 | 64 | 05:30 / 08:42–23:07 |
-| Control | RU Light | 9329 | 9206 | 6 | 54 | 63 | 0 | 05:47 / 10:26–15:59 |
-| **Итого RU Light (клики)** | | 18258 | 16189 | 20 | 725 | 1228 | 96 | |
+| Pro | RU Light | 2648 | 1627 | 0 | 67 | 908 | 46 | 05:30 / 08:42–23:07 |
+| Control | RU Light | 9329 | 8934 | 2 | 40 | 41 | 312 | 17:37 / 10:26–15:59 |
+| **Итого RU Light (клики)** | | 18258 | 15919 | 14 | 711 | 1224 | 390 | |
 
 ### Остальные варианты: проверено скриптом, не прокликано
 
@@ -101,9 +101,7 @@
 |---|---|---|---|
 | Business | Back went elsewhere | 9 | `127:141498` «back» → `127:141441`, `127:141359` shots/127-140442_R_127_141498_0_.png (RU Light); `171:321054` «back» → `127:141024`, `127:141359` shots/127-140442_R_171_321054_0_.png (RU Light); `171:318177` «back» → `171:317258`, `127:141359` shots/127-140442_R_171_318177_0_.png (RU Light) |
 | Business | Back did nothing | 3 | `171:410391` «Закрыть» → `171:410816`, `171:410391` shots/127-140442_R_171_410391_19_.png (RU Light); `815:473998` «Закрыть» → `171:410996`, `815:473998` shots/127-140442_R_815_473998_16_.png (RU Light); `815:479167` «Закрыть» → `171:411113`, `815:479167` shots/127-140442_R_815_479167_17_.png (RU Light) |
-| Control | overlay shown differs from destination | 4 | `3690:785737` «Ограничить» → `670:664568`, `` shots/127-245566_R_3690_785737_5_.png (RU Light); `3690:785737` «№Z-100042 · Замена с» → `167:280549`, `` shots/127-245566_R_3690_785737_6_.png (RU Light); `3690:785737` «№Z-101055 · Засор» → `167:280574`, `` shots/127-245566_R_3690_785737_7_.png (RU Light) |
 | Control | Close did nothing | 2 | `1357:509692` «Понятно» → ``, `` shots/127-245566_R_1357_509692_0_.png (RU Light); `1357:509935` «Понятно» → ``, `` shots/127-245566_R_1357_509935_0_.png (RU Light) |
-| Pro | click did nothing | 2 | `127:211927` «Сегодня» → `127:202410`, `127:211927` shots/127-202323_R_127_211927_11_EQU_471_265869_arrived_.png (RU Light); `127:204344` «Сегодня» → `167:292575`, `127:204344` shots/127-202323_R_127_204344_6_EQU_471_265869_declined_.png (RU Light) |
 
 ### SKIPPED по причинам
 
@@ -111,8 +109,8 @@
 |---|---|
 | layer is invisible with no variable binding | 334 |
 | no visible path into this frame, Back has no history | 215 |
-| fully covered by child hotspots | 146 |
-| Close outside an overlay | 17 |
+| fully covered by child hotspots | 136 |
+| Close outside an overlay | 13 |
 | flow entry frame: nothing to go back to | 7 |
 | navigates to itself: no observable effect | 6 |
 <!-- /generated -->
