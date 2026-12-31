@@ -13,7 +13,7 @@ Start every report with the identifier. Subagents use it as a prefix.
 - Own branch, one pull request per group of related changes, merge only after required CI and review.
 
 ## Current task
-Batch 3: defects of disputes, support, payments and saved addresses.
+Porting Figma V3.1 (Profile, Settings, My orders done) with the batch 4 fixes.
 
 ## Audit 2026-12-30 (main `169f703`, read from code, not run on a device)
 Baseline: `flutter analyze --fatal-infos` clean; 550 tests passed, 46 skipped.
@@ -83,12 +83,15 @@ Batch 1 with the problem photos (merged): 561 passed, 46 skipped, CI green on `4
 Batch 2: analyze clean, 564 passed, 46 skipped.
 Batch 3: analyze clean, 577 passed, 46 skipped.
 Batch 4: analyze clean, 578 passed, 46 skipped.
+Price revision fix (merged): 578 passed, 46 skipped. V3.1 Profile, Settings and My orders: 581 passed, 46 skipped.
 Not checked: devices, emulator and iOS build locally (CI builds both), DEV backend.
 
 ## Pull requests
-#1108 merged 2026-12-31 (`1d42584`). Batch 2: #1134 merged 2026-12-31 (`53c5155`). Batch 3: the next PR from the same branch.
+#1108 merged 2026-12-31 (`1d42584`). Batch 2: #1134 merged 2026-12-31 (`53c5155`). Batch 3: #1155 merged
+2026-12-31 (`2a88722`). Price revision (the app approved a price without naming the revision it showed): #1166 merged
+2026-12-31 (`72312ca`). Batch 4 and the first V3.1 screens: the next PR from the same branch.
 
 ## Next
-1. Merge batch 3 after CI and review.
-2. The open client items above.
+1. Merge the V3.1 pull request after CI.
+2. The next V3.1 frames; DS components and tokens once they land; the open client items above.
 3. DEV verification with the existing login capture workflow.
