@@ -179,7 +179,7 @@ class DeviceCaptureTest(unittest.TestCase):
 
     def test_pro_primary_action_matches_each_lifecycle_label(self):
         pro_primary_action = capture_script["pro_primary_action"]
-        for label in ("Принять заказ", "Начать выезд", "Я на месте", "Начать выполнение работ", "Завершить работы"):
+        for label in ("Принять заказ", "Выезжаю", "Я на месте", "Начать выполнение работ", "Завершить работы"):
             tree = ElementTree.fromstring(
                 f"""<hierarchy><node text="Заказ"/><node text="{label}"/></hierarchy>"""
             )
@@ -227,12 +227,40 @@ class DeviceCaptureTest(unittest.TestCase):
 
     def test_pro_action_labels_match_the_job_action_bar(self):
         ui = Path(__file__).parent.parent / "apps/zangar_pro/lib/ui"
-        strings = (ui / "localization/job_actions.dart").read_text(encoding="utf-8")
+        strings = "".join((ui / f"localization/{name}.dart").read_text(encoding="utf-8") for name in ("job_actions", "dashboard"))
         bar = (ui / "job_action_bar.dart").read_text(encoding="utf-8")
-        renamed = dict(re.findall(r"JobAction\.(\w+): '(\w+)'", bar))  # actions whose button is not named after them
-        keys = (renamed.get(action, action) for action in ("accept", "depart", "arrive", "start", "complete"))
-        labels = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in keys}
-        self.assertEqual(labels, capture_script["PRO_ACTION_LABELS"])
+        renamed = dict(re.findall(r"JobAction\.(\w+): '(\w+)'", bar))  # buttons not named after their action
+        # Depart is offered only on the accepted screen's slide control, which is named after the action itself.
+        keys = ("accept", "depart", *(renamed.get(action, action) for action in ("arrive", "start", "complete")))
+
+        def ru(key):
+            return re.search(rf"'{key}': '([^']+)'", strings).group(1)
+
+        self.assertEqual({ru(key) for key in keys}, capture_script["PRO_ACTION_LABELS"])
+        self.assertEqual({ru("accept")}, capture_script["PRO_ACCEPT_LABEL"])
+        self.assertEqual({ru("todaySlideAlternative")}, capture_script["PRO_SLIDE_ALTERNATIVE"])
+
+    def test_pro_job_screen_is_recognised_by_a_fixed_or_numbered_title(self):
+        ui = Path(__file__).parent.parent / "apps/zangar_pro/lib/ui"
+        sources = "".join(p.read_text(encoding="utf-8") for p in [ui / "strings.dart", *(ui / "localization").glob("*.dart")])
+        numbered = re.findall(r"'orderNumberTitle': '([^']+)'", sources)
+        self.assertEqual(3, len(numbered))
+        for title in [t.replace("{n}", "Z-100042") for t in numbered] + re.findall(r"'activeOrderTitle': '([^']+)'", sources):
+            node = ElementTree.fromstring(f'<node content-desc="{title}"/>')
+            self.assertIs(capture_script["pro_job_screen"]([node]), node, title)
+        card = ElementTree.fromstring('<node content-desc="Замена розетки · DEV&#10;Заказ №Z-1"/>')
+        self.assertIsNone(capture_script["pro_job_screen"]([card]))
+
+    def test_pro_slide_drags_across_the_control(self):
+        calls = []
+        script = capture_script["pro_slide"].__globals__
+        real = script["adb"]
+        script["adb"] = lambda *args, **kwargs: calls.append(args)
+        try:
+            capture_script["pro_slide"]("pkg", ElementTree.fromstring('<node bounds="[0,100][1000,180]"/>'))
+        finally:
+            script["adb"] = real
+        self.assertEqual([("shell", "input", "swipe", "80", "140", "970", "140", "600")], calls)
 
     def test_first_found_keeps_a_leaf_element(self):
         leaf = ElementTree.fromstring('<node text="Выберите дату"/>')
