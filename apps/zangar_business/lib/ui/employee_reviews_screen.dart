@@ -126,40 +126,12 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
       );
     }
     final error = _error;
-    if (error != null && _rows == null) {
-      if (isOfflineError(error)) {
-        return ZOfflineState(
-          key: const Key('employee-reviews-offline'),
-          title: s['offlineTitle'],
-          message: s['offlineBody'],
-          retryLabel: s['retry'],
-          onRetry: _load,
-        );
-      }
-      return ZErrorState(
-        key: const Key('employee-reviews-error'),
-        title: s['reviewsFailed'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
-        onRetry: _load,
-      );
-    }
+    if (error != null && _rows == null) return ReviewsFailure(error: error, keyPrefix: 'employee-reviews', onRetry: _load);
     final all = _rows ?? const <_ReviewRow>[];
     final shown = [for (final row in all) if (_service == null || row.order.serviceTitle == _service) row];
     // A failed refresh or an unreadable order leaves the list incomplete: say so.
     final incomplete = _error != null || _unread > 0;
-    if (all.isEmpty && incomplete) {
-      if (_error != null && isOfflineError(_error!)) {
-        return ZOfflineState(key: const Key('employee-reviews-offline'), title: s['offlineTitle'], message: s['offlineBody'], retryLabel: s['retry'], onRetry: _load);
-      }
-      return ZErrorState(
-        key: const Key('employee-reviews-error'),
-        title: s['reviewsFailed'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
-        onRetry: _load,
-      );
-    }
+    if (all.isEmpty && incomplete) return ReviewsFailure(error: _error, keyPrefix: 'employee-reviews', onRetry: _load);
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(

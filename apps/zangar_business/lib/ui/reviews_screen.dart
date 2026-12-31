@@ -146,39 +146,11 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
       );
     }
     final error = _error;
-    if (error != null && _rows == null) {
-      if (isOfflineError(error)) {
-        return ZOfflineState(
-          key: const Key('reviews-offline'),
-          title: s['offlineTitle'],
-          message: s['offlineBody'],
-          retryLabel: s['retry'],
-          onRetry: _load,
-        );
-      }
-      return ZErrorState(
-        key: const Key('reviews-error'),
-        title: s['reviewsFailed'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
-        onRetry: _load,
-      );
-    }
+    if (error != null && _rows == null) return ReviewsFailure(error: error, keyPrefix: 'reviews', onRetry: _load);
     final rows = _rows ?? const [];
     // A failed refresh or an unreadable order leaves the list incomplete: say so.
     final incomplete = _error != null || _unread > 0;
-    if (rows.isEmpty && incomplete) {
-      if (_error != null && isOfflineError(_error!)) {
-        return ZOfflineState(key: const Key('reviews-offline'), title: s['offlineTitle'], message: s['offlineBody'], retryLabel: s['retry'], onRetry: _load);
-      }
-      return ZErrorState(
-        key: const Key('reviews-error'),
-        title: s['reviewsFailed'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
-        onRetry: _load,
-      );
-    }
+    if (rows.isEmpty && incomplete) return ReviewsFailure(error: _error, keyPrefix: 'reviews', onRetry: _load);
     if (rows.isEmpty) {
       return ZEmptyState(
         key: const Key('reviews-empty'),
