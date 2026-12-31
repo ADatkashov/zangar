@@ -28,7 +28,7 @@ import 'job_final_report_screen.dart';
 import 'job_decline_screen.dart';
 import 'job_action_screen.dart';
 import 'job_cancellation_card.dart';
-import 'job_estimate_tile.dart';
+import 'job_estimates_section.dart';
 import 'job_report_card.dart';
 import 'job_accepted_view.dart';
 import 'job_action_bar.dart';
@@ -69,7 +69,6 @@ class _JobScreenState extends State<JobScreen> {
 
   bool get _priceStage => _job.status == JobStatus.arrived || _job.status == JobStatus.inProgress;
 
-  bool get _hasOpen => _estimates.any((e) => e.status == EstimateStatus.proposed);
 
   @override
   void initState() {
@@ -391,9 +390,6 @@ class _JobScreenState extends State<JobScreen> {
     if (_justCompleted) {
       return CompletedJobScreen(job: _job, estimates: _estimates, api: widget.api);
     }
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final hasRejected = _estimates.any((e) => e.status == EstimateStatus.rejected);
     final bar = jobBottomBar(
       job: _job,
       busy: _busy,
@@ -467,28 +463,15 @@ class _JobScreenState extends State<JobScreen> {
             JobChatEntry(key: const ValueKey('job-chat-entry'), api: widget.api, job: _job),
           if (_job.status == JobStatus.assigned || _job.status == JobStatus.completed) JobProgress.of(_job, s),
           if (_job.status == JobStatus.inProgress) ...[const SizedBox(height: ZSpace.sm), _photosCard()],
-          if (_priceStage || _estimates.isNotEmpty) ...[
-            const SizedBox(height: ZSpace.md),
-            Text(s['priceTitle'], style: t.titleMedium),
-            const SizedBox(height: ZSpace.sm),
-            if (_estimates.isEmpty) Text(s['noEstimates'], style: t.bodyMedium?.copyWith(color: z.muted)),
-            for (final e in _estimates) JobEstimateTile(
-                estimate: e,
-                onWithdraw: _busy ? null : () => _withdraw(e),
-                onOpen: () => _openEstimate(e),
-              ),
-            if (_priceStage && !_hasOpen && hasRejected)
-              Padding(
-                padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                child: Text(s['rejectedHint'], style: t.bodyMedium?.copyWith(color: z.danger)),
-              ),
-            if (_priceStage && !_hasOpen)
-              OutlinedButton(
-                key: const Key('propose-price'),
-                onPressed: _busy ? null : _propose,
-                child: Text(hasRejected ? s['newEstimateAfterReject'] : s['proposePrice']),
-              ),
-          ],
+          if (_priceStage || _estimates.isNotEmpty)
+            JobEstimatesSection(
+              estimates: _estimates,
+              priceStage: _priceStage,
+              busy: _busy,
+              onWithdraw: _withdraw,
+              onOpen: _openEstimate,
+              onPropose: _propose,
+            ),
           if (_job.status == JobStatus.inProgress) ...[
             const SizedBox(height: ZSpace.md),
             JobReportCard(estimates: _estimates, photos: _photos),
