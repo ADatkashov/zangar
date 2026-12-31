@@ -32,7 +32,10 @@ registry and check; V3.1 component inventory; apps audit ([APPS_AUDIT.md](APPS_A
 Verified locally with Flutter 3.50.1: `zangar_design` analyze and tests; analyze of Business, Pro and Control; the
 design script tests. Not run: the apps' tests, Client analyze (its maps SDK comes from another repository), any device.
 
-Next, without waiting for acceptance: shared date formats after a native speaker settles the Kazakh weekdays; a shared
+Merged by #1104 (squash `ca23b94`, 2026-12-31; 29 checks and `ci-gate` green on head `89658341`). Nothing deployed.
+Kazakh weekdays follow Unicode CLDR (Sunday `Жс`); the owner can override.
+
+Next, without waiting for acceptance: shared date formats (`zangar_design`, CLDR weekdays); a shared
 unsaved-changes guard agreed with the four app agents; Code Connect templates once the V3.1 library is published.
 
 Owner's split (2026-12-30): app agents implement their screens; new reusable widgets are built here. Reports start with
