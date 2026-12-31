@@ -9,6 +9,8 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 /** Control's company list and registration. */
@@ -30,7 +32,8 @@ class ControlPartnerController {
 
     @PostMapping("/control/partners")
     @PreAuthorize(PARTNERS_MANAGE)
-    ResponseEntity<PartnerView> createPartner(@Valid @RequestBody CreatePartner body) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.createPartner(body));
+    ResponseEntity<PartnerView> createPartner(@AuthenticationPrincipal Jwt actor,
+                                              @Valid @RequestBody CreatePartner body) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createPartner(actor, body));
     }
 }

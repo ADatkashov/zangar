@@ -204,7 +204,7 @@ class _GeographyScreenState extends State<GeographyScreen> {
                 padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md),
                 child: ZCard(
                   key: Key('geo-city-${c.slug}'),
-                  onTap: () => _showCity(s, c),
+                  onTap: AccessScope.can(context, Perm.catalogWrite) ? () => _showCity(s, c) : null,
                   child: Row(
                     children: [
                       Container(

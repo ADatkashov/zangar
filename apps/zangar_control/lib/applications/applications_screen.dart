@@ -1,3 +1,5 @@
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
@@ -361,12 +363,12 @@ class _ApplicationDetailsState extends State<_ApplicationDetails> {
                   onPressed: _showLogo,
                   child: Text(_text('applicationLogo')),
                 ),
-            if (status == 'SUBMITTED')
+            if (status == 'SUBMITTED' && AccessScope.can(context, Perm.partnersManage))
               FilledButton(
                 onPressed: _busy ? null : () => _decide(application, 'START'),
                 child: Text(_text('applicationStart')),
               ),
-            if (status == 'UNDER_REVIEW') ...[
+            if (status == 'UNDER_REVIEW' && AccessScope.can(context, Perm.partnersManage)) ...[
               CheckboxListTile(
                 value: _authority,
                 onChanged: _busy

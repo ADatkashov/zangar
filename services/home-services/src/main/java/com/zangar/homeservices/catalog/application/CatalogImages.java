@@ -34,7 +34,7 @@ public class CatalogImages {
         try {
             return storage.viewUrl(key).url();
         } catch (ApiException e) {
-            log.info("catalog image unavailable: {}", e.getMessage());
+            log.info("catalog image unavailable error={}", e.getClass().getSimpleName());
             return null;
         }
     }
