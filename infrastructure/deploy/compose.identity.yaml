@@ -6,4 +6,8 @@ services:
       - "7800:7800"
       - "57800:57800"
     environment:
+      # keycloak_app is not the database owner: Keycloak works inside its own schema (DEPLOYMENT.md).
+      KC_DB_SCHEMA: keycloak
+      # Two nodes share the role's connection limit of 40.
+      KC_DB_POOL_MAX_SIZE: "18"
       KC_CACHE_EMBEDDED_NETWORK_EXTERNAL_ADDRESS: ${ZANGAR_HOST_IP:?set by deploy.sh}

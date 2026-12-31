@@ -69,7 +69,7 @@ else
 fi
 
 # The registry token from the VM's service account lives a few hours, so log in for every release.
-if [[ $target == cr.yandexcloud.kz/* ]]; then
+if [[ $target == registry.yandexcloud.kz/* ]]; then
   "$here/registry-login.sh" >/dev/null || die "cannot log in to the registry; $service left unchanged"
 fi
 

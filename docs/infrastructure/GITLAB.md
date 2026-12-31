@@ -33,12 +33,15 @@ Free достаточно для старта. Только в Premium (29 USD �
    включить 2FA.
 4. Runner: создать в UI, токен положить в файл, `runner/configure.sh https://<hostname> token /etc/gitlab-runner 10.90.0.10`,
    `docker compose up -d` на runner-сервере.
-5. Копии: AWS CLI ставит cloud-init; для сервисного аккаунта `zangar-gitlab-backup` (только загрузка в бакет и
-   шифрование) вручную выпустить статический ключ и положить на сервер. Cron ежедневно:
-   `AGE_RECIPIENT=… BACKUP_S3_URI=… BACKUP_S3_ENDPOINT=https://storage.yandexcloud.kz ./backup.sh`. Копии лежат на
-   диске данных (`/srv/gitlab/encrypted-backups`), после успешной загрузки остаются три последние. Крупный файл
-   грузится частями; хватит ли для этого роли `kms.keys.encrypter`, проверить при первой загрузке.
-6. Реестр: статический или авторизованный ключ `zangar-image-pusher` — в protected-переменную CI; окружениям доступ на
+5. Копии: `rclone` ставит cloud-init; для сервисного аккаунта `zangar-gitlab-backup` вручную выпустить статический
+   ключ (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`). Cron ежедневно:
+   `AGE_RECIPIENT=… BACKUP_S3_URI=s3://<бакет>/gitlab BACKUP_S3_ENDPOINT=https://storage.yandexcloud.kz ./backup.sh`.
+   Бакет с object lock требует `Content-MD5`: rclone 1.60 отправляет его для файла и каждой части (проверено на
+   локальной заглушке S3, не в облаке), регион по умолчанию `kz1`. Копии лежат на диске данных
+   (`/srv/gitlab/encrypted-backups`), после успешной загрузки остаются три последние. Хватит ли для загрузки частями
+   роли `kms.keys.encrypter`, проверить при первой загрузке.
+6. Cloud Registry (`registry.yandexcloud.kz`; старый Container Registry провайдер закрывает, сроки и наличие
+   Cloud Registry в регионе РК подтвердить у провайдера): статический или авторизованный ключ `zangar-image-pusher` — в protected-переменную CI; окружениям доступ на
    чтение даёт `puller_service_account_ids`.
 
 ## Обновление

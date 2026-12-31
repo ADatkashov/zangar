@@ -8,8 +8,14 @@ env_dir=${ZANGAR_ENV_DIR:-/etc/zangar}
 failed=0
 for pair in "$@"; do
   service=${pair%%=*}
-  if ! "$here/fetch-secrets.sh" "$service" "${pair#*=}"; then
-    echo "boot: secrets of $service are not set yet"
+  fetched=0
+  for _ in 1 2 3 4 5; do
+    "$here/fetch-secrets.sh" "$service" "${pair#*=}" && { fetched=1; break; }
+    sleep "${ZANGAR_RETRY_DELAY:-10}"
+  done
+  if ((!fetched)); then
+    echo "boot: no secrets for $service (not set yet, or Lockbox unreachable)"
+    failed=1
     continue
   fi
   image=$(sed -n "s/^ZANGAR_IMAGE='\(.*\)'$/\1/p" "$env_dir/$service.env")

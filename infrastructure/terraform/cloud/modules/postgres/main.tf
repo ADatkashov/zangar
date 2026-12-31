@@ -91,6 +91,11 @@ resource "yandex_mdb_postgresql_user" "app" {
   name              = each.key
   conn_limit        = var.app_conn_limit
   generate_password = true
+  # Same limits as the role bootstrap scripts (milliseconds); Keycloak runs its own schema migrations.
+  settings = {
+    statement_timeout                   = each.key == "keycloak_app" ? "300000" : "30000"
+    idle_in_transaction_session_timeout = each.key == "keycloak_app" ? "300000" : "60000"
+  }
   permission {
     database_name = yandex_mdb_postgresql_database.this[each.value].name
   }

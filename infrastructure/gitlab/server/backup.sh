@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 # Encrypted GitLab backup: application data and /etc/gitlab (without gitlab-secrets.json a backup cannot be
 # restored). Only the age PUBLIC key is on the server; the private key stays with the owner, offline.
-# Env: AGE_RECIPIENT (required), OUT_DIR, BACKUP_S3_URI + BACKUP_S3_ENDPOINT (optional upload with the aws CLI).
+# Env: AGE_RECIPIENT (required), OUT_DIR, BACKUP_S3_URI + BACKUP_S3_ENDPOINT (optional upload with rclone).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 : "${AGE_RECIPIENT:?public key that the backup is encrypted to}"
 out=${OUT_DIR:-/srv/gitlab/encrypted-backups} # data disk, not the boot disk
 keep=${KEEP_LOCAL:-3}
-# S3-compatible storage outside AWS may reject the newer default checksums.
-export AWS_REQUEST_CHECKSUM_CALCULATION=when_required
-PATH=$PATH:/snap/bin # cron does not have it; the AWS CLI is a snap
 compose=(docker compose -f "$here/compose.yaml")
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 umask 077
@@ -23,8 +20,14 @@ archive=/var/opt/gitlab/backups/${stamp}_gitlab_backup.tar
 (cd "$out" && sha256sum "$stamp"-*.age >"$stamp.sha256")
 
 if [[ -n ${BACKUP_S3_URI:-} ]]; then
+  # rclone sends Content-MD5 with every object and part; a bucket with a default object lock rejects uploads
+  # without it (the AWS CLI does not send it). Keys: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY.
+  export RCLONE_CONFIG=/dev/null RCLONE_CONFIG_BACKUP_TYPE=s3 RCLONE_CONFIG_BACKUP_PROVIDER=Other \
+    RCLONE_CONFIG_BACKUP_ENV_AUTH=true RCLONE_CONFIG_BACKUP_REGION="${BACKUP_S3_REGION:-kz1}" \
+    RCLONE_CONFIG_BACKUP_ENDPOINT="${BACKUP_S3_ENDPOINT:?}"
+  target=${BACKUP_S3_URI#s3://}
   for file in "$out/$stamp"-*.age "$out/$stamp.sha256"; do
-    aws --endpoint-url "${BACKUP_S3_ENDPOINT:?}" s3 cp --only-show-errors "$file" "$BACKUP_S3_URI/"
+    rclone copyto --s3-no-check-bucket --s3-no-head "$file" "backup:${target%/}/${file##*/}"
   done
 fi
 # Keep the newest sets locally. Reached only when the upload (if configured) succeeded.

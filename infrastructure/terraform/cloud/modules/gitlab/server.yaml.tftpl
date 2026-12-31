@@ -9,7 +9,7 @@ users:
       - ${ssh_public_key}
 ssh_pwauth: false
 package_update: true
-packages: [docker.io, docker-compose-v2, age, curl, jq, unattended-upgrades]
+packages: [docker.io, docker-compose-v2, age, rclone, curl, jq, unattended-upgrades]
 write_files:
   - path: /etc/ssh/sshd_config.d/10-zangar.conf
     content: |
@@ -22,7 +22,6 @@ bootcmd:
 mounts:
   - [/dev/disk/by-id/virtio-gitlab-data, /srv/gitlab, ext4, "defaults,nofail", "0", "2"]
 runcmd:
-  - snap install aws-cli --classic # backup upload
   - systemctl disable --now ssh.socket
   - systemctl enable --now ssh docker
   - systemctl restart ssh

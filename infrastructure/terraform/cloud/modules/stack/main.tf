@@ -203,19 +203,19 @@ module "edge" {
       host            = "flags", port = local.ports["feature-flags"], health_path = "/actuator/health/readiness"
       target_group_id = module.apps.target_group_id
       prefixes        = ["/"]
-      hidden_prefixes = ["/actuator"]
+      hidden_prefixes = ["/actuator", "/v3/api-docs", "/swagger-ui"]
     }
     home-services = {
       host            = "home", port = local.ports["home-services"], health_path = "/actuator/health/readiness"
       target_group_id = module.apps.target_group_id
       prefixes        = ["/"]
-      hidden_prefixes = ["/actuator"]
+      hidden_prefixes = ["/actuator", "/v3/api-docs", "/swagger-ui"]
     }
     beauty = {
       host            = "beauty", port = local.ports["beauty"], health_path = "/actuator/health/readiness"
       target_group_id = module.apps.target_group_id
       prefixes        = ["/"]
-      hidden_prefixes = ["/actuator"]
+      hidden_prefixes = ["/actuator", "/v3/api-docs", "/swagger-ui"]
     }
   }
 }

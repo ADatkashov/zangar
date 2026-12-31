@@ -319,8 +319,12 @@ resource "yandex_compute_instance" "runner" {
   }
 }
 
-resource "yandex_container_registry" "this" {
-  name = "zangar"
+# Cloud Registry: Yandex is sunsetting the older Container Registry.
+resource "yandex_cloudregistry_registry" "this" {
+  name      = "zangar"
+  folder_id = var.folder_id
+  kind      = "DOCKER"
+  type      = "LOCAL"
 }
 
 # The only writer of images. Its key is created out of band and stored as a protected CI variable.
@@ -328,20 +332,21 @@ resource "yandex_iam_service_account" "pusher" {
   name = "zangar-image-pusher"
 }
 
-resource "yandex_container_registry_iam_binding" "pusher" {
-  registry_id = yandex_container_registry.this.id
-  role        = "container-registry.images.pusher"
+resource "yandex_cloudregistry_registry_iam_binding" "pusher" {
+  registry_id = yandex_cloudregistry_registry.this.id
+  role        = "cloud-registry.artifacts.pusher"
   members     = ["serviceAccount:${yandex_iam_service_account.pusher.id}"]
 }
 
-resource "yandex_container_registry_iam_binding" "puller" {
+resource "yandex_cloudregistry_registry_iam_binding" "puller" {
   count       = length(var.puller_service_account_ids) > 0 ? 1 : 0
-  registry_id = yandex_container_registry.this.id
-  role        = "container-registry.images.puller"
+  registry_id = yandex_cloudregistry_registry.this.id
+  role        = "cloud-registry.artifacts.puller"
   members     = [for id in var.puller_service_account_ids : "serviceAccount:${id}"]
 }
 
-# Upload-only identity of backup.sh: it cannot read or delete backups. Its static key is created out of band.
+# Identity of backup.sh: uploads and encrypts. storage.uploader can also list and overwrite, but not delete, and
+# without a decrypter role it cannot read encrypted objects. Its static key is created out of band.
 resource "yandex_iam_service_account" "backup" {
   name = "zangar-gitlab-backup"
 }
@@ -367,4 +372,4 @@ module "backup" {
 }
 
 output "server_address" { value = yandex_vpc_address.server.external_ipv4_address[0].address }
-output "registry_id" { value = yandex_container_registry.this.id }
+output "registry_id" { value = yandex_cloudregistry_registry.this.id }

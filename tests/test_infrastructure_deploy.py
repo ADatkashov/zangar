@@ -89,7 +89,7 @@ class DeployTest(unittest.TestCase):
         (stub / "registry-login.sh").write_text("#!/usr/bin/env bash\nexit 1\n")
         (stub / "registry-login.sh").chmod(0o755)
         (self.root / "beauty.env").write_text("A='1'\n")
-        image = "cr.yandexcloud.kz/reg/beauty@sha256:" + "a" * 64
+        image = "registry.yandexcloud.kz/reg/beauty@sha256:" + "a" * 64
         result = subprocess.run(["bash", str(stub / "deploy.sh"), "release", "beauty", image], env=self.env,
                                 capture_output=True, text=True)
         self.assertNotEqual(0, result.returncode)
@@ -104,9 +104,10 @@ class DeployTest(unittest.TestCase):
         (stub / "fetch-secrets.sh").write_text("#!/usr/bin/env bash\n[[ $2 == ok ]]\n")
         (stub / "fetch-secrets.sh").chmod(0o755)
         (self.root / "beauty.env").write_text(f"ZANGAR_IMAGE='{GOOD}'\n")
-        result = subprocess.run(["bash", str(stub / "boot.sh"), "beauty=ok", "home-services=unset"], env=self.env,
+        result = subprocess.run(["bash", str(stub / "boot.sh"), "beauty=ok", "home-services=unset"], env={**self.env, "ZANGAR_RETRY_DELAY": "0"},
                                 capture_output=True, text=True)
-        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(1, result.returncode, "a service without secrets is reported")
+        self.assertIn("no secrets for home-services", result.stdout)
         self.assertEqual(GOOD, self.running())
 
     def test_releasing_one_service_uses_only_its_compose_project(self):

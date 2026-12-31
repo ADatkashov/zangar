@@ -15,7 +15,7 @@ ADR-026 (proposed): регион в РК, Yandex Cloud kz1, Docker на instance
 
 ## Сделано и проверено локально (2026-12-30)
 
-- Terraform: 4 корня проходят `validate`; `terraform test` 10/10 (mock-провайдер); Trivy HIGH/CRITICAL 0 (правил для
+- Terraform: 4 корня проходят `validate`; `terraform test` 11/11 (mock-провайдер); Trivy HIGH/CRITICAL 0 (правил для
   Yandex у него мало). Реальный `plan` против облака не выполнялся: нет аккаунта.
 - `infrastructure/deploy`: unit-тесты и прогон на настоящем Docker (релиз, сломанный релиз с автовозвратом, откат).
 - GitLab: см. GITLAB.md, раздел «Проверено».
@@ -52,6 +52,10 @@ Pipeline выкладки по узлам (с обновлением `ZANGAR_IMA
 bastion; копии GitLab на загрузочном диске и без identity; публичный маршрут flags для Control. Локально проверено:
 скрипты (unit), кавычки секретов через Docker Compose 5.8.1, кластер двух узлов Keycloak 26.8.4. Замена узлов
 группой, выдача прав в managed PostgreSQL и загрузка копий в облаке не проверены.
+
+Второй review (2026-12-30) исправлен 2026-12-31: копии через rclone (`Content-MD5` для бакета с object lock),
+таймауты ролей БД, схема Keycloak, Cloud Registry вместо закрываемого Container Registry, описания API не публичны,
+повтор получения секретов при загрузке узла. Подтвердить у провайдера: Cloud Registry и его адрес в регионе РК.
 
 ## PR и тесты
 

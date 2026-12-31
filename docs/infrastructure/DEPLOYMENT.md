@@ -9,14 +9,17 @@
 4. Выходы `runtime_service_account_ids` окружения добавить в `puller_service_account_ids` платформы и применить
    `kz-platform`: без этого узлы не смогут скачивать образы.
 5. Сгенерированные пароли ролей взять из Connection Manager и записать в Lockbox `zangar-<env>-<service>` вместе с
-   остальными переменными и записью `ZANGAR_IMAGE` = `cr.yandexcloud.kz/…@sha256:…`. Runtime-роли: `home_services_app`,
+   остальными переменными и записью `ZANGAR_IMAGE` = `registry.yandexcloud.kz/…@sha256:…`. Runtime-роли: `home_services_app`,
    `beauty_app`, `flags_app`, `platform_core_app`, `keycloak_app`; миграции: `home_services_migrator`,
    `beauty_migrator`, `platform_migrator`, `keycloak_migrator`.
    Для внутренних вызовов: `FEATURE_FLAGS_URL=http://host.docker.internal:8083`.
-6. Миграции Flyway под ролью-мигратором с узла приложения (только узлы приложений имеют доступ к БД), затем под той же
-   ролью `ops/runtime-grants.sql` каждого сервиса, подставив вместо `:runtime_role` его runtime-роль. Скрипты
-   `*bootstrap*role.sql` на managed PostgreSQL не запускать: роли уже созданы Terraform, а `ALTER ROLE` там недоступен.
-   Keycloak работает под `keycloak_app`; выдать этой роли права на схему, созданную мигратором, проверить на STAGE.
+6. С узла приложения (только узлы приложений имеют доступ к БД), под ролью-мигратором каждой базы:
+   - `REVOKE ALL ON DATABASE <база> FROM PUBLIC;` затем `GRANT CONNECT ON DATABASE <база> TO <runtime-роль>;`
+   - миграции Flyway, затем `ops/runtime-grants.sql` сервиса с его runtime-ролью вместо `:runtime_role`, затем
+     `ops/check-runtime-grants.sql`, где он есть;
+   - для базы `keycloak` вместо Flyway: `CREATE SCHEMA keycloak; GRANT USAGE, CREATE ON SCHEMA keycloak TO
+     keycloak_app;` (таблицы Keycloak создаёт сам; `KC_DB_SCHEMA` задан в `compose.identity.yaml`).
+   Скрипты `*bootstrap*role.sql` на managed PostgreSQL не запускать: роли и их таймауты уже задаёт Terraform.
 7. На каждом узле (через bastion): `fetch-secrets.sh <service> <secret-id>`, `deploy.sh release <service> <image>`.
 8. A-записи `id.`, `flags.`, `home.`, `beauty.<domain>` на `public_address`.
 9. Smoke-тесты и проверки `docs/*/PRODUCTION_READINESS.md`.
