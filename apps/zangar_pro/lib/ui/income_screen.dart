@@ -4,30 +4,33 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'job_screen.dart';
+import 'income_week.dart';
 import 'load_error_state.dart';
 import 'pro_kit.dart';
+import 'review_art.dart';
 import 'strings.dart';
-import 'week_bars.dart';
 
 /// A completed order whose payment a person has confirmed.
 class _Operation {
-  const _Operation(this.job, this.amount, this.at);
+  const _Operation(this.job, this.payment, this.at);
   final Job job;
-  final int amount;
+  final Payment payment;
   final DateTime at;
+
+  /// What stayed with the company: a confirmed return is taken off.
+  int get amount => payment.amountTenge - payment.refundedTenge;
 }
 
 class _Income {
-  const _Income(this.operations, this.completedThisMonth, this.truncated);
+  const _Income(this.operations, this.truncated);
 
   /// Confirmed payments, latest first.
   final List<_Operation> operations;
-  final int completedThisMonth;
   final bool truncated;
 }
 
-/// «Доход» (Design V2): built from the specialist's own completed orders and their direct payments. The server has no
-/// payout or commission data for a specialist, so neither is shown.
+/// «Доход» (Figma V3.1 `127:203630`): one month of the specialist's own completed orders and their direct payments.
+/// The server has no payout or commission data for a specialist, so neither is shown.
 class IncomeScreen extends StatefulWidget {
   const IncomeScreen({super.key, required this.api});
   final JobsApi api;
@@ -42,6 +45,9 @@ class IncomeScreen extends StatefulWidget {
 class _IncomeScreenState extends State<IncomeScreen> {
   _Income? _income;
   Object? _error;
+
+  /// How many months back from the current one is shown.
+  int _back = 0;
 
   @override
   void initState() {
@@ -77,17 +83,12 @@ class _IncomeScreenState extends State<IncomeScreen> {
       final answers = await Future.wait([for (final j in batch) payments.payment(j.id)]);
       for (var i = 0; i < batch.length; i++) {
         final p = answers[i].payment;
-        if (p == null || p.status != PaymentStatus.succeeded) continue;
-        operations.add(_Operation(batch[i], p.amountTenge - p.refundedTenge, p.confirmedAt ?? batch[i].slot));
+        if (p == null || !answers[i].paid) continue;
+        operations.add(_Operation(batch[i], p, p.confirmedAt ?? batch[i].slot));
       }
     }
     operations.sort((a, b) => b.at.compareTo(a.at));
-    final now = CityTime.now();
-    return _Income(
-      operations,
-      completed.where((j) => j.slot.year == now.year && j.slot.month == now.month).length,
-      completed.length > recent.length,
-    );
+    return _Income(operations, completed.length > recent.length);
   }
 
   @override
@@ -100,160 +101,161 @@ class _IncomeScreenState extends State<IncomeScreen> {
     }
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 24), children: _content(income)),
+      child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 24), children: _content(income)),
     );
   }
 
   List<Widget> _content(_Income income) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
     final now = CityTime.now();
+    final shown = DateTime(now.year, now.month - _back);
     final month = [
       for (final o in income.operations)
-        if (o.at.year == now.year && o.at.month == now.month) o,
+        if (o.at.year == shown.year && o.at.month == shown.month) o,
     ];
-    Widget heading(String text) => Padding(
-      padding: const EdgeInsets.only(top: 20, bottom: 10),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: z.ink),
-      ),
-    );
+    final hasEarlier = income.operations.any((o) => o.at.isBefore(shown));
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     return [
-      _Hero(total: month.fold(0, (a, o) => a + o.amount), month: monthLabel(s.lang, now)),
-      heading(s['incomeOverview']),
-      Row(
-        children: [
-          Expanded(child: _Metric(s['incomeOperations'], '${month.length}', s['incomeOperationsHint'])),
-          const SizedBox(width: 10),
-          Expanded(child: _Metric(s['incomeCompleted'], '${income.completedThisMonth}', monthLabel(s.lang, now))),
-        ],
-      ),
-      heading(s['incomeDynamics']),
-      _Card(child: _week(income, s)),
-      heading(s['incomeOperations']),
-      if (month.isEmpty) Text(s['incomeEmpty'], style: TextStyle(color: z.muted)),
-      for (final o in month) _operation(o, s, z),
-      const SizedBox(height: 12),
-      Text(s['incomeNote'], style: TextStyle(fontSize: 12.5, color: z.muted)),
-      if (income.truncated) Text(s['incomeLimited'], style: TextStyle(fontSize: 12.5, color: z.muted)),
+      _monthRow(s, shown, hasEarlier),
+      const SizedBox(height: 8),
+      if (month.isEmpty) ...[
+        const Center(child: IncomeWalletArt()),
+        const SizedBox(height: 32),
+        Text(
+          s['incomeEmptyTitle'],
+          textAlign: TextAlign.center,
+          style: ZV31Text.section.copyWith(color: z.ink),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          s['incomeEmpty'],
+          textAlign: TextAlign.center,
+          style: ZV31Text.body.copyWith(color: z.inkMuted),
+        ),
+      ] else ...[
+        Text(s['incomeConfirmed'], style: muted),
+        const SizedBox(height: 8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            ProKit.money(month.fold(0, (a, o) => a + o.amount)),
+            key: const Key('income-total'),
+            style: ZV31Text.display.copyWith(color: z.ink),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(s['incomeNote'], style: muted),
+        const SizedBox(height: 16),
+        _week(income, s, shown),
+        const SizedBox(height: 20),
+        Semantics(
+          header: true,
+          child: Text(s['incomeOperations'], style: ZV31Text.section.copyWith(color: z.ink)),
+        ),
+        const SizedBox(height: 16),
+        for (final (i, o) in month.indexed) ...[if (i > 0) const SizedBox(height: 8), _operation(o, s)],
+      ],
+      if (income.truncated) ...[const SizedBox(height: 16), _notice(s['incomeLimited'], z)],
     ];
   }
 
-  Widget _week(_Income income, Strings s) {
+  Widget _monthRow(Strings s, DateTime shown, bool hasEarlier) {
+    final z = ZV31.of(context);
+    final name = monthLabel(s.lang, shown);
+    Widget arrow(Key key, String label, VoidCallback? onPressed, {required bool back}) => IconButton(
+      key: key,
+      tooltip: label,
+      onPressed: onPressed,
+      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+      icon: Transform.flip(
+        flipX: back,
+        child: ZV31Icon(ZV31Glyph.chevronRight, size: 24, color: onPressed == null ? z.disabledInk : z.ink),
+      ),
+    );
+    return Row(
+      children: [
+        arrow(
+          const Key('income-prev'),
+          s['incomePrevMonth'],
+          hasEarlier ? () => setState(() => _back++) : null,
+          back: true,
+        ),
+        Expanded(
+          child: Text(
+            // The year is only said when it is not the current one.
+            shown.year == CityTime.now().year ? name.substring(0, name.lastIndexOf(' ')) : name,
+            key: const Key('income-month'),
+            textAlign: TextAlign.center,
+            style: ZV31Text.section.copyWith(color: z.ink),
+          ),
+        ),
+        arrow(
+          const Key('income-next'),
+          s['incomeNextMonth'],
+          _back > 0 ? () => setState(() => _back--) : null,
+          back: false,
+        ),
+      ],
+    );
+  }
+
+  /// Seven days ending today, or on the last day of an earlier month.
+  Widget _week(_Income income, Strings s, DateTime shown) {
     final now = CityTime.now();
+    final last = _back == 0 ? DateTime(now.year, now.month, now.day) : DateTime(shown.year, shown.month + 1, 0);
     final sums = List<int>.filled(7, 0);
     for (final o in income.operations) {
-      final day = DateTime(o.at.year, o.at.month, o.at.day);
-      final diff = day.difference(DateTime(now.year, now.month, now.day - now.weekday + 1)).inDays;
-      if (diff >= 0 && diff < 7) sums[diff] += o.amount;
+      final ago = last.difference(DateTime(o.at.year, o.at.month, o.at.day)).inDays;
+      if (ago >= 0 && ago < 7) sums[6 - ago] += o.amount;
     }
-    return WeekBars(
+    return IncomeWeek(
       sums: sums,
-      total: ProKit.money(sums.fold(0, (a, b) => a + b)),
+      last: last,
       lang: s.lang,
-      label: s['incomeDynamics'],
+      label: '${s['incomeDynamics']}: ${ProKit.money(sums.fold(0, (a, b) => a + b))}',
     );
   }
 
-  Widget _operation(_Operation o, Strings s, ZangarColors z) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: _Card(
-      padding: EdgeInsets.zero,
-      child: ListTile(
-        key: Key('income-${o.job.id}'),
-        leading: Icon(Icons.receipt_long_outlined, color: z.primary),
-        title: Text(
-          o.job.serviceTitle,
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: z.ink),
-        ),
-        subtitle: Text('${ProKit.money(o.amount)} · ${formatDayLong(s.lang, o.at)}'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => JobScreen(job: o.job, api: widget.api),
+  Widget _operation(_Operation o, Strings s) {
+    final how = switch (o.payment.status) {
+      PaymentStatus.refunded => s['payRefundedTitle'],
+      PaymentStatus.partiallyRefunded => s['payPartlyRefundedTitle'],
+      _ => o.payment.method == null ? null : s['payMethod_${o.payment.method!.wire}'],
+    };
+    final date = [formatDay(s.lang, o.at), ?how].join(' · ');
+    // With large text the amount goes under the title: beside it, it would break the service name mid-word.
+    return LayoutBuilder(
+      builder: (context, box) {
+        final narrow = box.maxWidth < 240 * MediaQuery.textScalerOf(context).scale(1);
+        return ZV31ListRow(
+          key: Key('income-${o.job.id}'),
+          title: o.job.serviceTitle,
+          subtitle: narrow ? '${ProKit.money(o.amount)}\n$date' : date,
+          trailing: narrow ? null : ProKit.money(o.amount),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => JobScreen(job: o.job, api: widget.api),
+            ),
           ),
+        );
+      },
+    );
+  }
+
+  Widget _notice(String text, ZV31 z) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusControl)),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ZV31Icon(ZV31Glyph.info, size: 20, color: z.primary),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Text(text, style: ZV31Text.captionStrong.copyWith(color: z.ink)),
         ),
-      ),
+      ],
     ),
   );
-}
-
-class _Card extends StatelessWidget {
-  const _Card({required this.child, this.padding = const EdgeInsets.all(14)});
-  final Widget child;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Material(
-      color: z.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: z.outline),
-      ),
-      child: Padding(padding: padding, child: child),
-    );
-  }
-}
-
-class _Metric extends StatelessWidget {
-  const _Metric(this.label, this.value, this.hint);
-  final String label;
-  final String value;
-  final String hint;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return _Card(
-      child: SizedBox(
-        width: double.infinity,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: TextStyle(fontSize: 12, color: z.muted)),
-            Text(
-              value,
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: z.ink),
-            ),
-            Text(hint, style: TextStyle(fontSize: 11.5, color: z.muted)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Hero extends StatelessWidget {
-  const _Hero({required this.total, required this.month});
-  final int total;
-  final String month;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final soft = TextStyle(fontSize: 12.5, color: Colors.white.withValues(alpha: .76));
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(colors: ZHomeColors.light.bannerGradient),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(s['incomeConfirmed'], style: soft),
-          Text(
-            ProKit.money(total),
-            key: const Key('income-total'),
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
-          ),
-          Text('$month · ${s['incomeDirect']}', style: soft),
-        ],
-      ),
-    );
-  }
 }
