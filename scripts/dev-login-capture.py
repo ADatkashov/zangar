@@ -982,12 +982,20 @@ def _business_flow(package, output):
             card = wait_for(package, lambda tree: containing(tree, "Z-"), "a Business order card", 60)
         tap(card)
         time.sleep(2)
-        wait_for(
+
+        def details(tree):
+            return first_found(*(containing(tree, title) for title in BUSINESS_ORDER_TITLES))
+
+        # A pending order opens the decision screen ("№Z-…"); the full order is behind its title row.
+        opened = wait_for(
             package,
-            lambda tree: first_found(*(containing(tree, title) for title in BUSINESS_ORDER_TITLES)),
-            "Business order details",
+            lambda tree: first_found(details(tree), containing(tree, "№Z-")),
+            "Business order or its decision screen",
             60,
         )
+        if "№" in f"{opened.get('text', '')}{opened.get('content-desc', '')}" and details([opened]) is None:
+            tap(opened)
+            wait_for(package, details, "Business order details", 60)
 
     def back():
         adb("shell", "input", "keyevent", "KEYCODE_BACK")

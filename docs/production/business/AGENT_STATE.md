@@ -22,13 +22,20 @@ a device.
 #1168 (`6161e93`) - VIEWER no longer sees order revenue in team statistics and service analytics (two allowlisted
 contract changes, expiring 2027-01-31).
 
-Branch `claude/kind-mayer-uor83j`, next PR: new-order decision screen in the V3.1 layout (frame `127:141441`,
-BZ-V3-032), compared on the host capture harness (RU light). Kept differences: the title row opens the full order
-(route, history); urgent badge stays. Dark checked on the same harness. Not checked: KK and EN captures, DEV,
-a device.
+#1176 (`93ddc20`) - new-order decision screen in V3.1 (BZ-V3-032) on the shared V3.1 work theme; the app uses the fonts
+bundled with `zangar_design`. Host captures RU light and dark only; not yet checked on DEV or a device. The orders
+list and all other screens still use the old theme.
 
-The same PR makes the app use the fonts bundled with `zangar_design` (the unprefixed family names resolved only in
-the capture harness) and puts this screen on the shared V3.1 work theme (#1160); other screens still use the old theme.
+Current task (ORCHESTRATOR, 2026-12-31): finish the Business app on DEV - all screens on V3.1, flows verified against
+the DEV backend with screenshots; no PROD or store work.
+
+Not ported yet (RU frames BZ-V3): 031, 033-039, 050-058, 200-205 (orders); 040-048 (accept and assign); 020, 025;
+060-069 (schedule); 070-081 (team); 090-107, 206-207 (services); 110-134 (hub, finance, disputes, reviews, profile);
+140-176 (salon); 180-191, 208-209 (states); 001-013 (sign-in, registration).
+
+Requested by ZANGAR-BEAUTY (after #1183 is on DEV): final price for `priceType=from`, specialists of a service, feed
+texts for price_accept/price_decline, check that the membership probe does not read 403 feature_disabled as "not a
+member".
 
 ## Audit backlog (2026-12-30, static reading; verify before fixing)
 
