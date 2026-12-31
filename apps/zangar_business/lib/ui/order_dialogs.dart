@@ -23,5 +23,5 @@ Future<void> showCallSession(BuildContext context, CallSession session, {Key? ke
 Future<Specialist?> chooseSpecialist(BuildContext context, OrdersApi api, Order order) async {
   final specialists = await api.specialists();
   if (!context.mounted) return null;
-  return pickSpecialist(context, specialists, assignedId: order.specialistId, api: api, slot: order.slot, order: order);
+  return pickSpecialist(context, specialists, order: order, api: api);
 }
