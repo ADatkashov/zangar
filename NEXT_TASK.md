@@ -1234,3 +1234,9 @@ audiences. No migration. Status per area: `docs/marketing/MARKETING_IMPLEMENTATI
 Next: DEV deploy and verification (coordinate with the Beauty and database sessions, restore point first; no Beauty PROD);
 alerts; design comparison for the new screens; Beauty promo administration in Control; referral invitations.
 External: provider accounts, deep link domain and signing data, legal review.
+
+## ZANGAR-SECURITY: DEV smoke after photo cleaning (2026-12-31)
+
+"Home Services DEV Smoke" failed on 39ab2384: since #1095 a confirmed photo is cleaned, and the smoke uploaded random bytes
+behind a JPEG signature. The server behaviour is unchanged; the smoke now uploads a real 8x8 JPEG (`DevSmokePhotoTest`
+keeps it byte-identical after cleaning). Next: confirm the smoke passes on main after the merge.
