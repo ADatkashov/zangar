@@ -175,7 +175,7 @@ class _JobPaymentCardState extends State<JobPaymentCard> {
           Text(
             ProKit.money(amount),
             key: const Key('payment-amount'),
-            style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w800, color: z.primary),
+            style: TextStyle(fontFamily: zV31FontFamily, fontSize: 22, fontWeight: FontWeight.w800, color: z.primary),
           ),
         ],
       ),

@@ -40,7 +40,7 @@ class JobSummaryHead extends StatelessWidget {
         Text(
           job.serviceTitle,
           style: TextStyle(
-            fontFamily: 'Manrope',
+            fontFamily: zV31FontFamily,
             fontSize: 22,
             fontWeight: FontWeight.w800,
             color: z.ink,
@@ -54,10 +54,12 @@ class JobSummaryHead extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(s['jobCost'], style: muted)),
-              Text(
-                ProKit.money(total),
-                key: const Key('job-approved-total'),
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: z.ink),
+              Flexible(
+                child: Text(
+                  ProKit.money(total),
+                  key: const Key('job-approved-total'),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: z.ink),
+                ),
               ),
             ],
           ),

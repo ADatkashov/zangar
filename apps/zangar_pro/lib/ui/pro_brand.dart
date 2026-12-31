@@ -71,7 +71,7 @@ class ProBrandRow extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textScaler: TextScaler.noScaling,
             style: TextStyle(
-              fontFamily: 'Manrope',
+              fontFamily: zV31FontFamily,
               fontSize: 23,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.1,
@@ -92,7 +92,7 @@ class ProBrandRow extends StatelessWidget {
             textScaler: TextScaler.noScaling,
             style: TextStyle(
               color: Colors.white,
-              fontFamily: 'Manrope',
+              fontFamily: zV31FontFamily,
               fontSize: 14,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.4,
@@ -239,7 +239,7 @@ class ProWordmark extends StatelessWidget {
         'ZANGAR',
         textScaler: TextScaler.noScaling,
         style: TextStyle(
-          fontFamily: 'Manrope',
+          fontFamily: zV31FontFamily,
           fontSize: 46 * scale,
           fontWeight: FontWeight.w900,
           letterSpacing: 3.4 * scale,
@@ -253,7 +253,7 @@ class ProWordmark extends StatelessWidget {
         'PRO',
         textScaler: TextScaler.noScaling,
         style: TextStyle(
-          fontFamily: 'Manrope',
+          fontFamily: zV31FontFamily,
           fontSize: 26 * scale,
           fontWeight: FontWeight.w500,
           letterSpacing: 16 * scale,
@@ -310,7 +310,7 @@ class ProLockup extends StatelessWidget {
                     'ZANGAR',
                     textScaler: TextScaler.noScaling,
                     style: TextStyle(
-                      fontFamily: 'Manrope',
+                      fontFamily: zV31FontFamily,
                       fontSize: 26,
                       fontWeight: FontWeight.w900,
                       color: ink,
@@ -376,7 +376,7 @@ class ProStackedLockup extends StatelessWidget {
           Text(
             'ZANGAR',
             textScaler: TextScaler.noScaling,
-            style: TextStyle(fontFamily: 'Manrope', fontSize: 26, fontWeight: FontWeight.w900, color: ink, height: 1.05, letterSpacing: 1),
+            style: TextStyle(fontFamily: zV31FontFamily, fontSize: 26, fontWeight: FontWeight.w900, color: ink, height: 1.05, letterSpacing: 1),
           ),
           const SizedBox(height: 4),
           Container(
@@ -415,7 +415,7 @@ class ProWordmarkLockup extends StatelessWidget {
               Text(
                 'ZANGAR',
                 textScaler: TextScaler.noScaling,
-                style: TextStyle(fontFamily: 'Manrope', fontSize: 34, fontWeight: FontWeight.w900, color: ink, height: 1.1),
+                style: TextStyle(fontFamily: zV31FontFamily, fontSize: 34, fontWeight: FontWeight.w900, color: ink, height: 1.1),
               ),
               const SizedBox(width: 8),
               Container(

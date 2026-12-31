@@ -89,7 +89,7 @@ class _AvailabilityScreenState extends State<AvailabilityScreen> {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final heading = TextStyle(
-      fontFamily: 'Manrope',
+      fontFamily: zV31FontFamily,
       fontWeight: FontWeight.w800,
       color: z.ink,
     );

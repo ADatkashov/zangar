@@ -1,41 +1,40 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
-/// Pro colours of Design V2 (design/home-services/pro/v2): indigo accent on a cool ground, green kept for
-/// «online» and success. The values are those of the V2 tokens in `zangar_design` (`ZHomeColors`), repeated here
-/// because the widgets need them as constants. App-local: shared tokens and the other apps keep their themes.
+/// The named Pro colours, taken from the V3.1 work tokens, for widgets that need them as constants.
 class ProPalette {
   const ProPalette._();
 
-  static const page = Color(0xFFF8F7FC);
-  static const ink = Color(0xFF201C31);
-  static const muted = Color(0xFF625C72);
-  static const line = Color(0xFFE7E4EE);
+  static const page = ZTokenV31WorkLight.surfaceAlt;
+  static const ink = ZTokenV31WorkLight.ink;
+  static const muted = ZTokenV31WorkLight.inkMuted;
+  static const line = ZTokenV31WorkLight.divider;
 
-  static const accent = Color(0xFF4C32BF);
-  static const accentBright = Color(0xFF5B40CF);
-  static const accentDeep = Color(0xFF34217F);
-  static const accentMid = Color(0xFF6244C9);
-  static const accentDark = Color(0xFFB9A9FF);
-  static const accentDarkOn = Color(0xFF171522);
+  static const accent = ZTokenV31WorkLight.primary;
+  static const accentBright = ZTokenV31WorkLight.primary;
+  static const accentDeep = ZTokenV31WorkLight.onPrimarySoft;
+  static const accentMid = ZTokenV31WorkLight.primary;
+  static const accentDark = ZTokenV31WorkDark.primary;
+  static const accentDarkOn = ZTokenV31WorkDark.onPrimary;
 
-  static const soft = Color(0xFFEFEDF9);
-  static const softDark = Color(0xFF322947);
+  static const soft = ZTokenV31WorkLight.primarySoft;
+  static const softDark = ZTokenV31WorkDark.primarySoft;
 
   static const tileLight = soft;
   static const tileDark = softDark;
   static const navIndicatorLight = soft;
   static const navIndicatorDark = softDark;
   static const tileMint = soft;
-  static const tileSelected = Color(0xFFE6E2F7);
-  static const tileSoft = Color(0xFFE6E2F7);
+  static const tileSelected = soft;
+  static const tileSoft = soft;
 
   /// «On the line», success and switches that are on.
-  static const onlineDeep = Color(0xFF115B46);
-  static const online = Color(0xFF167550);
-  static const onlineLight = Color(0xFF177A55);
-  static const switchTrack = Color(0xFF38A47F);
+  static const onlineDeep = ZTokenV31WorkLight.successFg;
+  static const online = ZTokenV31WorkLight.online;
+  static const onlineLight = ZTokenV31WorkLight.online;
+  static const switchTrack = ZTokenV31WorkLight.online;
 
-  static const badgeRed = Color(0xFFD92D4A);
+  static const badgeRed = ZTokenV31WorkLight.dangerFg;
 
   /// Fill of the solid action buttons.
   static const action = accent;
@@ -44,12 +43,12 @@ class ProPalette {
   static const forest = accent;
 
   /// Rating stars and warnings.
-  static const amber = Color(0xFFF59E0B);
+  static const amber = ZTokenV31WorkLight.accent;
 
-  static const dangerTintLight = Color(0xFFFDE9EE);
-  static const dangerTintDark = Color(0xFF4D293B);
-  static const weekendRed = Color(0xFFB64659);
-  static const alertRed = Color(0xFFB64659);
+  static const dangerTintLight = ZTokenV31WorkLight.dangerBg;
+  static const dangerTintDark = ZTokenV31WorkDark.dangerBg;
+  static const weekendRed = ZTokenV31WorkLight.dangerFg;
+  static const alertRed = ZTokenV31WorkLight.dangerFg;
 
   static Color tile(bool dark) => dark ? tileDark : tileLight;
 }

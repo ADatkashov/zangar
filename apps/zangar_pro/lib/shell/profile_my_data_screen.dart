@@ -48,7 +48,7 @@ class ProfileMyDataScreen extends StatelessWidget {
                   child: Text(
                     _initials(me.name),
                     style: TextStyle(
-                      fontFamily: 'Manrope',
+                      fontFamily: zV31FontFamily,
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
                       color: ZangarColors.of(context).primary,

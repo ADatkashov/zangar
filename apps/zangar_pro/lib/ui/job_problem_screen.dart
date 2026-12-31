@@ -193,10 +193,10 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    ProStatusPill(
+                    Flexible(child: ProStatusPill(
                       status: job.status,
                       label: statusLabel(s, job.status),
-                    ),
+                    )),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -237,7 +237,7 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
                       Text(
                         s['problemTitle'],
                         style: TextStyle(
-                          fontFamily: 'Manrope',
+                          fontFamily: zV31FontFamily,
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
                           color: z.ink,

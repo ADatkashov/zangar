@@ -114,7 +114,7 @@ class _WorkScheduleScreenState extends State<WorkScheduleScreen> {
       appBar: AppBar(
         title: Text(
           s['myWorkSchedule'],
-          style: const TextStyle(fontFamily: 'Manrope', fontSize: 18, fontWeight: FontWeight.w800),
+          style: const TextStyle(fontFamily: zV31FontFamily, fontSize: 18, fontWeight: FontWeight.w800),
         ),
       ),
       body: ListView(
@@ -159,7 +159,7 @@ class _WorkScheduleScreenState extends State<WorkScheduleScreen> {
         header: true,
         child: Text(
           formatWeekdayDate(s.lang, _selected),
-          style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w800, color: z.ink),
+          style: TextStyle(fontFamily: zV31FontFamily, fontSize: 19, fontWeight: FontWeight.w800, color: z.ink),
         ),
       ),
       const SizedBox(height: ZSpace.sm),

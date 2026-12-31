@@ -52,7 +52,7 @@ class ProfileHeaderBand extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontFamily: 'Manrope',
+                        fontFamily: zV31FontFamily,
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         color: z.ink,

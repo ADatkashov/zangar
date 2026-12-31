@@ -35,7 +35,7 @@ class ProCenteredState extends StatelessWidget {
                     const SizedBox(height: 14),
                     Text(
                       title,
-                      style: TextStyle(fontFamily: 'Manrope', fontSize: titleSize, fontWeight: FontWeight.w800, height: 1.2),
+                      style: TextStyle(fontFamily: zV31FontFamily, fontSize: titleSize, fontWeight: FontWeight.w800, height: 1.2),
                       textAlign: TextAlign.center,
                     ),
                     if (message != null) ...[

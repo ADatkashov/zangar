@@ -110,7 +110,7 @@ class JobStatusBanner extends StatelessWidget {
                             Text(
                               title,
                               key: status == JobStatus.enRoute ? const Key('job-status-title') : null,
-                              style: TextStyle(fontFamily: 'Manrope', fontSize: hero ? 26 : (working ? 15 : 18), fontWeight: FontWeight.w800, color: z.ink, height: 1.2),
+                              style: TextStyle(fontFamily: zV31FontFamily, fontSize: hero ? 26 : (working ? 15 : 18), fontWeight: FontWeight.w800, color: z.ink, height: 1.2),
                             ),
                             Text(
                               body,

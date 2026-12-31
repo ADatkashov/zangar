@@ -57,7 +57,7 @@ class EstimateDetailScreen extends StatelessWidget {
         title: Text(
           s['estimateTitle'],
           style: TextStyle(
-            fontFamily: 'Manrope',
+            fontFamily: zV31FontFamily,
             fontSize: 19,
             fontWeight: FontWeight.w700,
             color: z.ink,
@@ -167,7 +167,7 @@ class _TotalBand extends StatelessWidget {
             ProKit.money(amountTenge),
             key: const Key('estimate-detail-total'),
             style: TextStyle(
-              fontFamily: 'Manrope',
+              fontFamily: zV31FontFamily,
               fontSize: 21,
               fontWeight: FontWeight.w800,
               color: z.ink,
@@ -374,7 +374,7 @@ class _Group extends StatelessWidget {
                     Text(
                       title,
                       style: TextStyle(
-                        fontFamily: 'Manrope',
+                        fontFamily: zV31FontFamily,
                         fontSize: 17,
                         fontWeight: FontWeight.w800,
                         color: z.ink,

@@ -66,12 +66,15 @@ class _DateSeparator extends StatelessWidget {
       child: Row(
         children: [
           line,
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm),
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: z.muted),
+          Flexible(
+            flex: 6,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted),
+              ),
             ),
           ),
           line,

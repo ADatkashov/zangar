@@ -173,7 +173,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
 
   Widget _h(BuildContext context, String text) => Padding(
     padding: const EdgeInsets.only(top: 8, bottom: 6),
-    child: Text(text, style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w800, color: ZangarColors.of(context).ink)),
+    child: Text(text, style: TextStyle(fontFamily: zV31FontFamily, fontSize: 19, fontWeight: FontWeight.w800, color: ZangarColors.of(context).ink)),
   );
 
   @override
@@ -195,7 +195,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
       appBar: AppBar(
         toolbarHeight: 58,
         titleSpacing: 0,
-        title: Text(s['createEstimate'], style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w700, color: z.ink)),
+        title: Text(s['createEstimate'], style: TextStyle(fontFamily: zV31FontFamily, fontSize: 19, fontWeight: FontWeight.w700, color: z.ink)),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -332,10 +332,12 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
                 Expanded(
                   child: Text(s['estTotalShort'], style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: z.ink)),
                 ),
-                Text(
-                  ProKit.money(_total),
-                  key: const Key('est-total'),
-                  style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.ink),
+                Flexible(
+                  child: Text(
+                    ProKit.money(_total),
+                    key: const Key('est-total'),
+                    style: TextStyle(fontFamily: zV31FontFamily, fontSize: 24, fontWeight: FontWeight.w800, color: z.ink),
+                  ),
                 ),
               ],
             ),
@@ -364,8 +366,6 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
             onPressed: _busy ? null : _send,
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
-              backgroundColor: const Color(0xFF4C32BF),
-              foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               textStyle: t.labelLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
             ),

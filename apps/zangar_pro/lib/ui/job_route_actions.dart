@@ -32,8 +32,6 @@ class JobRouteActions extends StatelessWidget {
       label: Text(s['openNavigation'], maxLines: 1, overflow: TextOverflow.ellipsis),
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
-        backgroundColor: ProPalette.action,
-        foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: label,
       ),

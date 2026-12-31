@@ -64,7 +64,7 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
     final t = Theme.of(context).textTheme;
     final job = widget.job;
     final dark = ProKit.dark(context);
-    final heading = TextStyle(fontFamily: 'Manrope', fontSize: 17, fontWeight: FontWeight.w800, color: z.ink, height: 1.25);
+    final heading = TextStyle(fontFamily: zV31FontFamily, fontSize: 17, fontWeight: FontWeight.w800, color: z.ink, height: 1.25);
     // Pinned actions would leave almost no room for the amount and the warning at large text: there
     // they end the scrolled content instead.
     final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
@@ -138,7 +138,7 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
                 Text(
                   ProKit.money(widget.data.amountTenge!),
                   key: const Key('payment-confirm-amount'),
-                  style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: z.primary),
+                  style: TextStyle(fontFamily: zV31FontFamily, fontSize: 28, fontWeight: FontWeight.w800, color: z.primary),
                 ),
                 Divider(height: 24, color: z.outline.withValues(alpha: 0.6)),
                 Text(s['payReceivedMethod'], style: heading),

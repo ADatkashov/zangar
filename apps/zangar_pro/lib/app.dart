@@ -30,73 +30,48 @@ import 'ui/notifications_screen.dart';
 import 'ui/sign_in_screen.dart';
 import 'ui/pro_live_host.dart';
 
-/// Design V2 colours of Pro over the shared tokens (same app-local pattern as Business): only this app is recoloured.
-ZangarColors _proColors(ZHomeColors v, ZangarColors base, {required Color onPrimary}) => ZangarColors(
-  background: v.page,
-  card: v.card,
+/// The V3.1 work colours in the shared colour roles the Pro widgets already read (only this app is recoloured).
+ZangarColors _proColors(ZV31 v) => ZangarColors(
+  background: v.bg,
+  card: v.surface,
   ink: v.ink,
-  muted: v.hint,
-  outline: v.cardBorder,
-  // Soft violet instead of the beige base tone (chips, tracks, placeholders).
-  skeleton: v.accentSoft,
-  primary: v.accent,
-  onPrimary: onPrimary,
-  primaryContainer: v.accentSoft,
-  onPrimaryContainer: v.accent,
-  danger: base.danger,
-  onDanger: base.onDanger,
-  pending: base.pending,
-  confirmed: ZStatusColors(fg: v.accent, bg: v.accentSoft),
-  success: base.success,
-  neutral: ZStatusColors(fg: v.hint, bg: v.accentSoft),
+  muted: v.inkMuted,
+  outline: v.divider,
+  skeleton: v.surfaceAlt,
+  primary: v.primary,
+  onPrimary: v.onPrimary,
+  primaryContainer: v.primarySoft,
+  onPrimaryContainer: v.onPrimarySoft,
+  danger: v.dangerFg,
+  onDanger: v.surface,
+  pending: ZStatusColors(fg: v.warningFg, bg: v.warningBg),
+  confirmed: ZStatusColors(fg: v.onPrimarySoft, bg: v.primarySoft),
+  success: ZStatusColors(fg: v.successFg, bg: v.successBg),
+  neutral: ZStatusColors(fg: v.inkMuted, bg: v.surfaceAlt),
 );
 
-ThemeData _proTheme(ThemeData base, ZangarColors z) => base.copyWith(
-  scaffoldBackgroundColor: z.background,
-  // Design V2 header: a left-aligned heavy title and the back button in a soft tile.
-  appBarTheme: base.appBarTheme.copyWith(
-    backgroundColor: z.background,
-    centerTitle: false,
-    titleSpacing: 12,
-    titleTextStyle: TextStyle(fontFamily: 'Manrope', fontSize: 21, fontWeight: FontWeight.w800, color: z.ink),
-  ),
-  actionIconTheme: ActionIconThemeData(backButtonIconBuilder: (_) => const ProBackTile()),
-  colorScheme: base.colorScheme.copyWith(
-    primary: z.primary,
-    onPrimary: z.onPrimary,
-    primaryContainer: z.primaryContainer,
-    onPrimaryContainer: z.onPrimaryContainer,
-    secondary: z.primary,
-    secondaryContainer: z.primaryContainer,
-    onSecondaryContainer: z.onPrimaryContainer,
-  ),
-  extensions: [z],
-  textButtonTheme: TextButtonThemeData(
-    style: TextButton.styleFrom(
-      minimumSize: const Size(ZSpace.minTarget, ZSpace.minTarget),
-      foregroundColor: z.primary,
+ThemeData _proTheme(Brightness brightness) {
+  final base = zangarV31Theme(ZV31Family.work, brightness);
+  final v = base.extension<ZV31>()!;
+  final z = _proColors(v);
+  return base.copyWith(
+    // A left-aligned title and the back button in a soft tile.
+    appBarTheme: base.appBarTheme.copyWith(
+      centerTitle: false,
+      titleSpacing: 12,
+      titleTextStyle: ZV31Text.title.copyWith(color: v.ink),
     ),
-  ),
-  inputDecorationTheme: base.inputDecorationTheme.copyWith(
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(ZSpace.radius),
-      borderSide: BorderSide(color: z.primary, width: 2),
-    ),
-  ),
-  navigationBarTheme: NavigationBarThemeData(
-    backgroundColor: z.card,
-    indicatorColor: z.primaryContainer,
-    height: 68,
-  ),
-);
+    actionIconTheme: ActionIconThemeData(backButtonIconBuilder: (_) => const ProBackTile()),
+    extensions: [v, z],
+    navigationBarTheme: NavigationBarThemeData(backgroundColor: z.card, indicatorColor: z.primaryContainer, height: 68),
+  );
+}
 
 /// Light theme for ZANGAR Pro.
-ThemeData proLightTheme() =>
-    _proTheme(zangarLightTheme(), _proColors(ZHomeColors.light, ZangarColors.light, onPrimary: ZHomeColors.light.card));
+ThemeData proLightTheme() => _proTheme(Brightness.light);
 
 /// Dark theme for ZANGAR Pro.
-ThemeData proDarkTheme() =>
-    _proTheme(zangarDarkTheme(), _proColors(ZHomeColors.dark, ZangarColors.dark, onPrimary: ZHomeColors.dark.page));
+ThemeData proDarkTheme() => _proTheme(Brightness.dark);
 
 class ProApp extends StatefulWidget {
   const ProApp({

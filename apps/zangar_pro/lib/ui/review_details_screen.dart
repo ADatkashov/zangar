@@ -181,7 +181,7 @@ class ReviewDetailsScreen extends StatelessWidget {
                       child: Text(
                         ratingText(s, r.rating),
                         style: TextStyle(
-                          fontFamily: 'Manrope',
+                          fontFamily: zV31FontFamily,
                           fontSize: 26,
                           fontWeight: FontWeight.w800,
                           color: z.ink,

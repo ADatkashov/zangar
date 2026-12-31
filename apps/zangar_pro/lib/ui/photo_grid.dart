@@ -39,10 +39,12 @@ class PhotosHeader extends StatelessWidget {
         Flexible(child: Text(title, style: t.titleMedium)),
         if (count != null && max != null) ...[
           const SizedBox(width: 6),
-          Text(
-            '(${s['photoCounter'].replaceAll('{n}', '$count').replaceAll('{max}', '$max')})',
-            key: const Key('photos-counter'),
-            style: t.titleSmall?.copyWith(color: z.muted, fontWeight: FontWeight.w600),
+          Flexible(
+            child: Text(
+              '(${s['photoCounter'].replaceAll('{n}', '$count').replaceAll('{max}', '$max')})',
+              key: const Key('photos-counter'),
+              style: t.titleSmall?.copyWith(color: z.muted, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ],
