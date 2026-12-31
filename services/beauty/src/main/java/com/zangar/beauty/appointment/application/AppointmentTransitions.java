@@ -99,6 +99,11 @@ class AppointmentTransitions {
                 setConsumerReason ? consumerReason : null);
         // A visit that will not happen gives its promo code back.
         if (NO_VISIT.contains(to)) promos.releaseReservation(locked.id());
+        if (transition.clearsSpecialist()) {
+            // The specialist no longer matches their own scope: answer from the salon's, without the client's contact.
+            return reads.requiredScoped(AppointmentScope.partner(locked.partnerId(), locked.id()), language, includeReason)
+                    .withoutClientContact();
+        }
         return reads.requiredScoped(scope, language, includeReason);
     }
 

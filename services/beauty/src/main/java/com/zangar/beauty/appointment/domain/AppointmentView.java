@@ -55,4 +55,13 @@ public record AppointmentView(
                 clientName, clientPhoneMasked, clientContactSource, source,
                 promoCode, discountTenge, payableTenge);
     }
+
+    public AppointmentView withoutClientContact() {
+        return new AppointmentView(id, appointmentNumber, status, serviceId, serviceTitle, partnerId, partnerName, city,
+                specialistId, specialistName, priceType, priceFromTenge, currency, durationMinutes, bufferMinutes,
+                slotStart, slotEnd, version, createdAt, updatedAt, completionConfirmedAt, consumerCancelReason,
+                addressText, latitude, longitude, paymentStatus, paymentMethod, reviewed, items,
+                null, null, null, source,
+                promoCode, discountTenge, payableTenge);
+    }
 }
