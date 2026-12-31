@@ -44,7 +44,7 @@ enum ControlSection {
   static const primaryMobile = [overview, orders, moderation, clients];
 
   /// Whether the operator may read what the section shows (ADR-016); any one of the listed permissions opens it.
-  /// Empty: the section is open to every operator, or decides for itself (audit, administrators, trust).
+  /// Empty: the section is open to every operator, or decides for itself (audit, administrators, restrictions, trust).
   List<String> get readPermissions => switch (this) {
     overview || orders || moderation || business || specialists || catalog || homeScreen || analytics ||
     geography || reviews || notifications => const [Perm.ordersRead],
@@ -52,7 +52,7 @@ enum ControlSection {
     clients => const [Perm.clientsRead],
     finance => const [Perm.financeRead],
     marketing => const [Perm.marketingRead],
-    admins || securityTrust || infrastructure || flags || audit || settings || security => const [],
+    admins || restrictions || securityTrust || infrastructure || flags || audit || settings || security => const [],
   };
 
   /// Menu visibility only. Each screen still enforces its own access policy.
