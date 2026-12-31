@@ -1336,6 +1336,9 @@ is changed. Next: shared V3.1 components the app agents request.
 Update 2026-12-31: foundations merged (#1160, `1e6dcfd0`). In review: `ZV31NavBar`, `ZV31AppBar` (root, back),
 `ZV31ListRow`/`ZV31ListGroup`, line icons. Next: StatusTag, order and service cards, price bar, Search, Segmented, Avatar.
 
+Update 2026-12-31: #1180 merged (`4b94eaa5`). In review: StatusTag, Search, Segmented, Avatar, ServiceCard, OrderCard,
+PriceBar. Next: what the app agents request.
+
 ## ZANGAR-SECURITY: versioned security policies (V131, 2026-12-31)
 
 Control, Security & Trust, Policies: versions per policy, approval by another operator, restore of an earlier text,

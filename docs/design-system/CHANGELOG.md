@@ -3,6 +3,9 @@
 ## Unreleased (2026-12-31)
 
 - V3.1 components: `ZV31NavBar`, `ZV31AppBar`, `ZV31IconButton`, `ZV31ListRow`, `ZV31ListGroup`, `ZV31Icon`.
+- V3.1 components: `ZV31StatusTag`, `ZV31Search`, `ZV31Segmented`, `ZV31Avatar`, `ZV31ServiceCard`, `ZV31OrderCard`,
+  `ZV31PriceBar`. `zangarV31Theme` outlined buttons now use ink text and the control border.
+- `ZV31NavItem.key`, wrapped tab labels, `ZV31ListRow.destructive` / `.showChevron`, `ZV31ListGroup.dividers`.
 
 ## Tokens 1.2.0 (2026-12-31)
 
