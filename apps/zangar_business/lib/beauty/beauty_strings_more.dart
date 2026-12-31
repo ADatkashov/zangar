@@ -137,6 +137,11 @@ const beautyStringsV2 = <String, List<String>>{
 
 /// Visits entered by the salon, specialist hours and server reports.
 const beautyStringsBackend = <String, List<String>>{
+  'blockedNote': [
+    'Заблокированные услуги клиентам не показываются.',
+    'Бұғатталған қызметтер клиенттерге көрсетілмейді.',
+    'Blocked services are not shown to clients.'
+  ],
   'newMaster': ['Новый мастер', 'Жаңа шебер', 'New specialist'],
   'masterNameHint': ['Например, Айгерим', 'Мысалы, Айгерім', 'For example, Aigerim'],
   'invitation': ['Приглашение', 'Шақыру', 'Invitation'],

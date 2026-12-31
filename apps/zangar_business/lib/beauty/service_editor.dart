@@ -57,15 +57,13 @@ class _ServiceEditorState extends State<ServiceEditor> {
               // Photos belong to a saved service; a new one gets the row after the first save.
               photos: widget.service == null
                   ? null
-                  : BizRows(children: [
-                      BizRow(
-                        key: const Key('service-photos'),
-                        icon: Icons.image_outlined,
-                        title: s['photos'],
-                        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) => GalleryScreen(api: widget.api, service: widget.service!, media: widget.media))),
-                      ),
-                    ]),
+                  : ZV31ListRow(
+                      key: const Key('service-photos'),
+                      leading: const SalonIconTile(Icons.image_outlined),
+                      title: s['photos'],
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => GalleryScreen(api: widget.api, service: widget.service!, media: widget.media))),
+                    ),
               save: (body) async {
                 final ok = await beautyRun(context, () => widget.api.saveService(widget.service?.id, body));
                 if (ok && context.mounted) Navigator.of(context).pop(true);
