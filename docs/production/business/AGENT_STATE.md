@@ -13,7 +13,8 @@ Branch `claude/kind-mayer-uor83j`, draft PR #1107:
 - Business: order decisions, team, weekly hours, company profile and dispute replies are hidden from roles the server refuses.
 
 Local evidence: Business `flutter analyze` clean, 368 passed, 209 skipped (capture tests). Home Services full test run
-passed. Nothing deployed or DEV verified.
+passed. An independent agent review of the diff found three role gaps in the app (fixed) and item 8 below (open).
+Nothing deployed or DEV verified.
 
 ## Audit backlog (2026-12-30, static reading; verify before fixing)
 
@@ -27,7 +28,8 @@ Defects, in order:
 6. Home: invite delivery is mock only and the `prod` profile refuses to start with it.
 7. App: dark-theme row in order history; payment times in phone time zone; unformatted amounts; countdown does not
    tick; silent refresh failures; Beauty loader can hang on a parsing error; incomplete reviews list without warning.
-8. Service creation has no idempotency key. The Pro job list has the same cap ordering as the fixed partner list.
+8. Home: a STAFF member assigned to a booking can see its earlier notification events as already read (one event-id cursor).
+9. Service creation has no idempotency key. The Pro job list has the same cap ordering as the fixed partner list.
 
 Missing processes (no backend or no UI): branches, client base, chat with clients, payouts, campaigns, review replies,
 member invitation UI for managers/staff/viewers, workload planning; Beauty disputes.

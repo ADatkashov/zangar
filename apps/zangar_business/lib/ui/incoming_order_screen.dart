@@ -244,7 +244,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
                 icon: Icons.person_outline,
                 label: s['customer'],
                 value: _order.customerName!,
-                trailing: IconButton(
+                trailing: !PartnerAccessScope.of(context).canWriteJob ? null : IconButton(
                   key: const Key('incoming-call'),
                   tooltip: s['callCustomer'],
                   onPressed: _busy ? null : _call,

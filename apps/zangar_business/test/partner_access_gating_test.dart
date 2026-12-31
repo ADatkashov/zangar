@@ -143,6 +143,8 @@ void main() {
         expect(find.byKey(const Key('queue-confirm-p1')), matcher);
         await _pump(t, p, IncomingOrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()]), notificationsBuilder: (_) => const SizedBox()));
         expect(find.byKey(const Key('incoming-accept')), matcher);
+        await _pump(t, PartnerPermissions('VIEWER', _viewer.toSet()), IncomingOrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()]), notificationsBuilder: (_) => const SizedBox()));
+        expect(find.byKey(const Key('incoming-call')), findsNothing);
       }
     });
 

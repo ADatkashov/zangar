@@ -235,7 +235,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<Employe
   Widget _navRows(Strings s) {
     final theme = Theme.of(context);
     final z = ZangarColors.of(context);
-    Widget row(IconData icon, String title, String? sub, VoidCallback onTap, Key key, {Key? subKey}) => InkWell(
+    Widget row(IconData icon, String title, String? sub, VoidCallback? onTap, Key key, {Key? subKey}) => InkWell(
       key: key,
       borderRadius: BorderRadius.circular(20),
       onTap: _busy ? null : onTap,
@@ -283,7 +283,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<Employe
               Icons.work_outline,
               s['teamMainInfo'],
               _specialist.experienceYears == null ? null : '${s['specialistExperience']}: ${_specialist.experienceYears}',
-              _edit,
+              _canWrite ? _edit : null,
               const Key('employee-row-info'),
               subKey: const Key('employee-experience'),
             ),
@@ -291,7 +291,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<Employe
           const SizedBox(height: ZSpace.md),
           // No subtitle: the identity card already shows the specialty (ref 49),
           // and the contract has no separate specialization description to repeat it.
-          card(row(Icons.handyman_outlined, s['teamSpecializations'], null, _edit, const Key('employee-row-spec'))),
+          card(row(Icons.handyman_outlined, s['teamSpecializations'], null, _canWrite ? _edit : null, const Key('employee-row-spec'))),
         ],
       ),
     );
