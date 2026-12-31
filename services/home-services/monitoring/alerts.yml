@@ -23,12 +23,12 @@ groups:
   - name: home-services-partitions
     rules:
       - alert: PartitionCoverageLow
-        expr: min by (table) (zangar_partitions_months_ahead{job=~".*home-services.*"}) < 2
+        expr: min by (job, table) (zangar_partitions_months_ahead{job=~".*home-services.*"}) < 2
         for: 2h
         labels: {severity: warning}
         annotations: {summary: "Less than two future months of partitions for {{ $labels.table }}"}
       - alert: PartitionDefaultNotEmpty
-        expr: max by (table) (zangar_partitions_default_rows{job=~".*home-services.*"}) > 0
+        expr: max by (job, table) (zangar_partitions_default_rows{job=~".*home-services.*"}) > 0
         for: 1h
         labels: {severity: warning}
         annotations: {summary: "Rows in the default partition of {{ $labels.table }}; see docs/database/PARTITIONING.md"}

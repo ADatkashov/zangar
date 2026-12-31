@@ -1,3 +1,5 @@
+import '../admin/access_scope.dart';
+import '../admin/access.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -313,6 +315,7 @@ class _CommercialState extends State<CommercialPage> {
                     requestId = HttpDisputesApi.requestUuid();
                   }),
           ),
+          if (AccessScope.can(context, Perm.financeWrite))
           FilledButton(
             onPressed: busy ? null : save,
             child: Text(t('Сохранить тариф', 'Тарифті сақтау', 'Save rate')),
