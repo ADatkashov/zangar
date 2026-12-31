@@ -82,7 +82,12 @@ class _OrderProblemPhotosState extends State<OrderProblemPhotos> with LiveReload
   Widget _thumb(String id) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     const broken = Center(child: Icon(Icons.broken_image_outlined, color: BizColors.brand, size: 28));
-    return Material(
+    final s = Strings.of(context);
+    final number = (_ids?.indexOf(id) ?? 0) + 1;
+    return Semantics(
+      button: true,
+      label: '${s['clientPhotos'].replaceAll('{count}', '${_ids?.length ?? 1}')} $number',
+      child: Material(
       color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
       borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
@@ -101,6 +106,7 @@ class _OrderProblemPhotosState extends State<OrderProblemPhotos> with LiveReload
                 : Image.network(snap.data!, fit: BoxFit.cover, errorBuilder: (_, _, _) => broken),
           ),
         ),
+      ),
       ),
     );
   }

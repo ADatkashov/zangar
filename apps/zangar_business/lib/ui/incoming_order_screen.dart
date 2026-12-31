@@ -143,7 +143,16 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
     await Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => OrderScreen(order: _order, api: widget.api)),
     );
-    if (mounted) Navigator.pop(context, true);
+    // Only reading the order keeps the decision here; once it was decided there, leave for the queue.
+    Order? fresh;
+    try {
+      fresh = (await widget.api.list()).where((o) => o.id == _order.id).firstOrNull;
+    } catch (_) {
+      fresh = null;
+    }
+    if (!mounted) return;
+    if (fresh == null || !fresh.canDecide) return Navigator.pop(context, true);
+    setState(() => _order = fresh!);
   }
 
   /// Null when there is neither a point nor an address: the row then offers nothing.
@@ -190,7 +199,10 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
               ]),
             ),
           // The full order (history, earlier messages) stays one tap away behind the title.
-          InkWell(
+          Semantics(
+            button: true,
+            hint: s['orderDetails'],
+            child: InkWell(
             key: const Key('incoming-details'),
             onTap: _openDetails,
             child: Row(children: [
@@ -203,6 +215,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
               ),
               Icon(Icons.chevron_right, color: z.muted),
             ]),
+          ),
           ),
           const SizedBox(height: ZSpace.xs),
           Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: ZSpace.sm, children: [
@@ -223,7 +236,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
           _Row(
             key: const Key('incoming-open-map'),
             icon: Icons.location_on_outlined,
-            title: orderAddress(s, _order),
+            title: _order.street.trim().isEmpty ? s['address'] : orderAddress(s, _order),
             subtitle: s['openOnMapHint'],
             onTap: _mapAction(s),
           ),
@@ -283,7 +296,9 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    return InkWell(
+    return Semantics(
+      button: onTap != null,
+      child: InkWell(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
@@ -303,6 +318,7 @@ class _Row extends StatelessWidget {
           ),
           if (onTap != null) Icon(Icons.chevron_right, color: z.muted),
         ]),
+      ),
       ),
     );
   }

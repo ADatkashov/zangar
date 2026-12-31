@@ -28,6 +28,8 @@ void main() {
       await t.pumpAndSettle();
       // ref-17 composition: decision header, countdown chip, masked customer, accept/decline
       expect(find.byKey(const Key('incoming-deadline')), findsOneWidget);
+      expect(find.textContaining('Осталось '), findsOneWidget);
+      expect(find.text('Заказ'), findsWidgets);
       expect(find.byKey(const Key('incoming-when')), findsOneWidget);
       expect(
         find.byKey(const Key('incoming-note')),
