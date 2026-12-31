@@ -7,7 +7,6 @@
 - A dispute closed through the direct Control endpoint is written to the operator audit log.
 
 ## 2026-12-31, review follow-up
-- Beyond 200 open orders the company keeps the urgent and soonest ones.
 - Moving a pending order keeps its full decision window, and the deadline still never passes the visit.
 - The service details page hides a service of a switched-off category.
 
@@ -22,4 +21,4 @@ unapproved or switched-off services; a moved order can keep a specialist whom Co
 - A late decision is refused and the automatic decline stays saved; the decision deadline never passes the visit time.
 - Service rating and review count come only from published reviews; values typed by a partner are ignored.
 - Switched-off cities and categories and services not approved by moderation are neither listed nor orderable.
-- A company's order list keeps open orders when it holds more than 200.
+- The company order list cut-off at 200 was fixed in parallel by ZANGAR-BUSINESS (#1107); that implementation is kept.

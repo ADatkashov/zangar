@@ -18,7 +18,9 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * ADR 015 step 4: invitations into a business. An OWNER may invite any role except OWNER; a MANAGER only STAFF and VIEWER.
@@ -34,15 +36,18 @@ public class PartnerInvitationService {
     private final PartnerAuditRepository audit;
     private final Clock clock;
     private final IdentityAdminClient identities;
+    private final TransactionTemplate tx;
 
     PartnerInvitationService(PartnerAccess access, PartnerInvitationRepository invites, PartnerMemberRepository members,
-                             PartnerAuditRepository audit, Clock clock, IdentityAdminClient identities) {
+                             PartnerAuditRepository audit, Clock clock, IdentityAdminClient identities,
+                             PlatformTransactionManager transactions) {
         this.access = access;
         this.invites = invites;
         this.members = members;
         this.audit = audit;
         this.clock = clock;
         this.identities = identities;
+        this.tx = new TransactionTemplate(transactions);
     }
 
     private OffsetDateTime now() { return clock.instant().atOffset(ZoneOffset.UTC); }
@@ -109,17 +114,26 @@ public class PartnerInvitationService {
      * The verified phone of the caller (from Identity) claims the single outstanding invitation for that number. A person who
      * already belongs to a business, or has their own onboarding application, is refused: one person, one partner.
      * Returns the role joined with.
+     * Identity is asked before the transaction starts: waiting on it must not hold a pooled database connection.
      */
-    @Transactional
     public String accept(String subject) {
+        requireUnaffiliated(subject); // refuse without calling Identity
+        String phone = identities.verifiedPhone(subject)
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "invite_phone_not_verified", "No verified phone on this account"));
+        return tx.execute(status -> join(subject, phone));
+    }
+
+    private void requireUnaffiliated(String subject) {
         if (members.isMember(subject)) {
             throw new ApiException(HttpStatus.CONFLICT, "already_member", "This account already belongs to a business");
         }
         if (invites.hasOpenApplication(subject)) {
             throw ownApplication();
         }
-        String phone = identities.verifiedPhone(subject)
-                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "invite_phone_not_verified", "No verified phone on this account"));
+    }
+
+    private String join(String subject, String phone) {
+        requireUnaffiliated(subject); // may have changed while Identity answered
         List<Map<String, Object>> pending = invites.openFor(phone, now());
         if (pending.isEmpty()) throw new ApiException(HttpStatus.NOT_FOUND, "invite_not_found", "No invitation for this phone number");
         if (pending.size() > 1) throw new ApiException(HttpStatus.CONFLICT, "invite_conflict", "Several invitations match this phone number");

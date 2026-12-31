@@ -14,7 +14,6 @@ import java.time.Instant;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -162,17 +161,18 @@ public class BookingRepository {
                 v.decisionDeadline(), v.cancelReasonCategory(), r.customerName(), r.slotMinutes());
     }
 
-    /** At most 200 orders: open ones are kept (urgent, then soonest) before the newest history, then shown urgent first and in slot order. */
-    public List<PartnerBookingView> partnerBookings(UUID partnerId, String status) {
+    private static final String CLOSED = "b.status IN ('completed','declined','cancelled')";
+
+    /**
+     * Open bookings first (urgent, then soonest), then closed ones newest first, so the 200-row cap only ever cuts old
+     * history. {@code specialistId} narrows the list before the cap; null lists the whole company.
+     */
+    public List<PartnerBookingView> partnerBookings(UUID partnerId, String status, UUID specialistId) {
         var rows = jdbc.sql(BOOKING_SELECT + " WHERE b.partner_id = :p AND (CAST(:s AS text) IS NULL OR b.status = :s) "
-                        + "ORDER BY b.status IN ('completed','cancelled','declined'), "
-                        + "b.status NOT IN ('completed','cancelled','declined') AND b.urgent DESC, "
-                        + "CASE WHEN b.status NOT IN ('completed','cancelled','declined') THEN b.slot_start END, b.slot_start DESC, b.id LIMIT 200")
-                .param("p", partnerId).param("s", status).query(BookingRepository::bookingRow).list().stream()
-                .sorted(Comparator.comparing((Row r) -> !r.view().urgent())
-                        .thenComparing(r -> OffsetDateTime.parse(r.view().slot()).toInstant())
-                        .thenComparing(r -> r.view().id().toString()))
-                .toList();
+                        + "AND (CAST(:sp AS uuid) IS NULL OR b.specialist_id = :sp) "
+                        + "ORDER BY (" + CLOSED + "), (b.urgent AND NOT " + CLOSED + ") DESC, "
+                        + "CASE WHEN " + CLOSED + " THEN NULL ELSE b.slot_start END, b.slot_start DESC, b.id LIMIT 200")
+                .param("p", partnerId).param("s", status).param("sp", specialistId).query(BookingRepository::bookingRow).list();
         var cancelledBy = events.cancelledByOf(rows.stream().map(Row::view).map(BookingView::id).toList());
         return rows.stream().map(r -> partnerView(r, cancelledBy.get(r.view().id()))).toList();
     }
