@@ -45,7 +45,10 @@ class BeautyHeader extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   heading,
-                  if (subtitle != null) Text(subtitle!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                  if (subtitle != null)
+                    Text(subtitle!,
+                        textAlign: back == null ? TextAlign.start : TextAlign.center,
+                        style: ZV31Text.caption.copyWith(color: z.inkMuted)),
                 ]),
               ),
               if (back != null && trailing.isEmpty) const SizedBox(width: 48) else ...trailing,

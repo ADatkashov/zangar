@@ -156,7 +156,7 @@ class BeautyStrings {
     'acceptsBookings': ['Принимает записи', 'Жазба қабылдайды', 'Takes bookings'],
     'inviteCode': ['Код приглашения', 'Шақыру коды', 'Invite code'],
     'makeCode': ['Получить код приглашения', 'Шақыру кодын алу', 'Get invite code'],
-    'codeHint': ['Мастер вводит этот код в ZANGAR Pro. Код показывается только сейчас.', 'Шебер бұл кодты ZANGAR Pro-да енгізеді. Код тек қазір көрсетіледі.', 'The specialist enters this code in ZANGAR Pro. It is shown only now.'],
+    'codeHint': ['Мастер вводит этот код в ZANGAR Pro.', 'Шебер бұл кодты ZANGAR Pro-да енгізеді.', 'The specialist enters this code in ZANGAR Pro.'],
     'validUntil': ['Действует до', 'Дейін жарамды', 'Valid until'],
     'copy': ['Скопировать', 'Көшіру', 'Copy'],
     'copied': ['Скопировано', 'Көшірілді', 'Copied'],

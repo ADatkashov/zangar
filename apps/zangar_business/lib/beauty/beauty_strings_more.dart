@@ -137,6 +137,16 @@ const beautyStringsV2 = <String, List<String>>{
 
 /// Visits entered by the salon, specialist hours and server reports.
 const beautyStringsBackend = <String, List<String>>{
+  'newMaster': ['Новый мастер', 'Жаңа шебер', 'New specialist'],
+  'masterNameHint': ['Например, Айгерим', 'Мысалы, Айгерім', 'For example, Aigerim'],
+  'invitation': ['Приглашение', 'Шақыру', 'Invitation'],
+  'codeOnce': [
+    'Код приходит с сервера и показывается только сейчас.',
+    'Код серверден келеді және тек қазір көрсетіледі.',
+    'The server sends the code and it is shown only now.'
+  ],
+  'masterScheduleTitle': ['График мастера', 'Шебер кестесі', 'Specialist schedule'],
+  'breakWord': ['перерыв', 'үзіліс', 'break'],
   'ofFive': ['из 5', '/ 5', 'of 5'],
   'changeMaster': ['Сменить мастера', 'Шеберді ауыстыру', 'Change specialist'],
   'keepDecline': ['Не отклонять', 'Қабылдамау керек емес', 'Do not decline'],

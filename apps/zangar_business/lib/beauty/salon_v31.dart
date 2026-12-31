@@ -176,3 +176,75 @@ Future<T?> showSalonSheet<T>(BuildContext context, {required WidgetBuilder build
         child: builder(context),
       ),
     );
+
+/// A person's photo, or initials while there is none.
+class SalonPerson extends StatelessWidget {
+  const SalonPerson(this.name, {super.key, this.photoUrl});
+  final String name;
+  final String? photoUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = photoUrl;
+    if (url == null) return SalonInitials(name);
+    return Stack(children: [
+      SalonInitials(name),
+      Positioned.fill(
+        child: ClipOval(child: Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox())),
+      ),
+    ]);
+  }
+}
+
+/// The square icon tile of a list row, for glyphs the design system does not have.
+class SalonIconTile extends StatelessWidget {
+  const SalonIconTile(this.icon, {super.key});
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return Container(
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
+      child: Icon(icon, size: 20, color: z.ink),
+    );
+  }
+}
+
+/// Title and hint with a switch on the right.
+class SalonSwitchRow extends StatelessWidget {
+  const SalonSwitchRow(
+      {super.key, required this.title, this.subtitle, required this.value, required this.onChanged, this.switchKey, this.onTap});
+  final String title;
+  final String? subtitle;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final Key? switchKey;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return MergeSemantics(
+      child: InkWell(
+        onTap: onTap ?? () => onChanged(!value),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                if (subtitle != null) Text(subtitle!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+              ]),
+            ),
+            const SizedBox(width: 12),
+            Switch(key: switchKey, value: value, onChanged: onChanged),
+          ]),
+        ),
+      ),
+    );
+  }
+}
