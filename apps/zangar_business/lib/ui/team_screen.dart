@@ -198,7 +198,8 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
                 itemBuilder: (_) => [
                   PopupMenuItem(value: 'stats', key: const Key('open-team-stats'), child: Text(s['teamStatsTitle'])),
                   PopupMenuItem(value: 'schedule', key: const Key('open-schedule'), child: Text(s['scheduleTitle'])),
-                  PopupMenuItem(value: 'invite', key: const Key('team-invite'), child: Text(s['inviteSpecialist'])),
+                  if (PartnerAccessScope.of(context).canWriteSchedule)
+                    PopupMenuItem(value: 'invite', key: const Key('team-invite'), child: Text(s['inviteSpecialist'])),
                   if (widget.api is MembersApi && PartnerAccessScope.of(context).allows('MEMBERS_INVITE_LOW'))
                     PopupMenuItem(value: 'members', key: const Key('open-members'), child: Text(s['membersTitle'])),
                   PopupMenuItem(value: 'refresh', key: const Key('refresh-team'), child: Text(s['refresh'])),
@@ -287,6 +288,7 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
               final row = (c.maxWidth - ZSpace.sm) / 11;
               final fits = _captionWidth(context, s['teamSearch'], Theme.of(context).textTheme.bodyLarge) + 56 <= row * 5 &&
                   _captionWidth(context, s['teamAddEmployee'], Theme.of(context).textTheme.labelLarge) + 56 <= row * 6;
+              if (!PartnerAccessScope.of(context).canWriteSchedule) return SizedBox(height: 52, width: double.infinity, child: field);
               if (!fits || MediaQuery.textScalerOf(context).scale(14) > 18) {
                 return Column(
                   children: [
@@ -346,8 +348,8 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
           key: const Key('team-empty'),
           title: s['teamEmptyTitle'],
           message: s['teamEmptyBody'],
-          actionLabel: s['addSpecialist'],
-          onAction: _edit,
+          actionLabel: PartnerAccessScope.of(context).canWriteSchedule ? s['addSpecialist'] : null,
+          onAction: PartnerAccessScope.of(context).canWriteSchedule ? _edit : null,
         ),
       ];
     }

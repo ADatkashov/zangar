@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../access/partner_access.dart';
 import '../orders/models.dart';
 import 'biz_chrome.dart';
 import 'strings.dart';
@@ -34,7 +35,7 @@ class OrderHeader extends StatelessWidget {
       subtitle: specialTitle != null && order.orderNumber.isNotEmpty ? '${s['orderWord']} №${order.orderNumber}' : null,
       onBack: () => Navigator.of(context).maybePop(),
       trailing: [
-        if (order.canReschedule)
+        if (order.canReschedule && PartnerAccessScope.of(context).canDecideOrders)
           PopupMenuButton<String>(
             key: const Key('order-menu'),
             tooltip: s['reschedule'],

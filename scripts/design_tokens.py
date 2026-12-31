@@ -179,7 +179,8 @@ def render_dart(doc):
             for key, value in theme_colors(doc, tokens, theme, mode).items():
                 lines.append(f"  static const {camel(key)} = {dart_color(value)};")
             lines.append("}")
-    groups = (("ZTokenSpace", "spacing"), ("ZTokenRadius", "radius"), ("ZTokenSize", "size"), ("ZTokenDuration", "motion"))
+    groups = (("ZTokenSpace", "spacing"), ("ZTokenRadius", "radius"), ("ZTokenSize", "size"), ("ZTokenDuration", "motion"),
+              ("ZTokenBreakpoint", "breakpoint"))
     for cls, group in groups:
         lines += ["", f"abstract final class {cls} {{"]
         for key, leaf in doc["semantic"][group].items():
