@@ -2,6 +2,7 @@ import 'package:kunde_maps_sdk/kunde_maps_sdk.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../access/partner_access.dart';
 import '../orders/models.dart';
 import 'biz_colors.dart';
 import 'order_presentation.dart';
@@ -122,7 +123,7 @@ class OrderSummaryCard extends StatelessWidget {
           ]),
         ),
         // The identifier is a test hook: uiautomator cannot read a tooltip-only button.
-        Semantics(
+        if (PartnerAccessScope.of(context).canWriteJob) Semantics(
           identifier: 'order-call-customer',
           child: IconButton(
             key: const Key('order-call-customer'),
