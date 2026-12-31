@@ -147,6 +147,13 @@ class JobsApiException implements Exception {
 
   /// A job without a fixed price cannot be completed before the customer approved an estimate.
   bool get estimateRequired => status == 409 && code == 'estimate_required';
+
+  /// The message about the price that stops a completion; null for any other error.
+  String? get priceMessageKey => estimatePending
+      ? 'pricePending'
+      : estimateRequired
+      ? 'priceRequired'
+      : null;
   bool get notFound => status == 404;
   bool get storageUnavailable => status == 503;
   bool get photoLimit => status == 409 && code == 'photo_limit';
