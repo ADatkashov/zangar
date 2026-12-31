@@ -7,8 +7,8 @@
   signature, the workflow identity and that the commit is on `main`.
 - Android release bundles from the manual `android-release.yml`.
 
-The Control APK that CI launches on the emulator is built separately with Impeller off
-(`zangar-control-emulator-apk`, 3 days); the distributed APK is `zangar-control-dev-apk`
+The APKs CI drives on the emulator (Control smoke, DEV captures of every app) are built separately with Impeller off
+(`zangar-<app>-emulator-apk`, 14 days); the distributed APK is `zangar-<app>-dev-apk`
 ([Android reliability](ANDROID_RELIABILITY.md)).
 
 ## Release manifest
