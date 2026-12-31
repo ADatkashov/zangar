@@ -256,7 +256,7 @@ class TeamStats {
   });
   final int activeEmployees;
   final int completedOrders;
-  final int revenueTenge;
+  final int? revenueTenge; // null: the role may not see money
   final double? ratingAvg;
 
   /// One count per day in ascending order including zeros.

@@ -79,16 +79,23 @@ starts on `resync()`, when the head is behind the cursor, or when the stream epo
 platform after its backup was taken are lost from it and must be re-appended by their domains; delivered outbox rows
 keep no payload, so this cannot be done from the outbox.
 
+**Erasures after a restore.** A backup taken before a deletion brings the person back, and the platform cannot tell.
+Home and Beauty therefore keep the pseudonymous account id of every erasure carried out (`global_erasure_log`) and send
+`identity.account.erased` again for the rows an operator marks with SQL, the same way a resync is asked for. The steps,
+including the epoch rotation and the reset of already sent answers, are in the platform-core README, "Restore". The logs
+have no retention period yet (needed only as long as the oldest restorable backup), and a domain database restored from
+its own backup loses newer rows.
+
 **Personal data.** Delivered outbox rows keep no payload; inbox rows keep identifiers and a digest; the feed is the
 current state only, with no history; erasure replaces the state with an empty tombstone, which consumers apply. Logs and
 metrics carry types, ids and error classes, never payloads. A consumer that was offline longer than any backup retention
 still receives tombstones, because they are kept.
 
 **Metrics.** `zangar.global.outbox.pending|dead|oldest.seconds`, `zangar.global.relay{result}`,
-`zangar.global.inbound{source,type,result}`, `zangar.global.projection.lag{stream}`.
+`zangar.global.inbound{source,type,result}`, `zangar.global.projection.lag{stream}` (with several shards Home adds `shard`).
 
 ## Rollback
-Everything is opt-in. No domain service is wired yet. Turning a domain integration off stops the relay (rows wait in the
+Everything is opt-in; Home Services is wired behind switches that are off by default. Turning a domain integration off stops the relay (rows wait in the
 outbox) and the sync (the projection goes stale); the domain tables remain the source of truth until a cutover. platform-core
 can be rolled back by digest; `DROP SCHEMA core CASCADE` removes its data without touching `public`. A cutover of any
 table needs its own expand, backfill, reconcile, switch, contract plan and owner approval for PROD.
@@ -106,24 +113,65 @@ written by its current service.
 | not moved in stage 5 | Home CRM: `mkt_competitor`, `mkt_market_observation`, `mkt_partner_lead`, `mkt_partner_stage_event`, `mkt_partner_contact_event` | no owner decision covers marketing CRM |
 | feature-flags (`public`, unchanged) | `feature_flag`, `feature_flag_audit` | |
 
-PR #1094 (not merged when this was written) adds `mkt_audience_consent`, `mkt_audience_member`,
-`mkt_audience_delivery_pref` and an `audience` column (CLIENT, PRO, BUSINESS) on `mkt_consent_event`, `mkt_push_send` and
-`mkt_segment`, and lists the three tables as platform-bound. After it merges they belong to the identity module and the
-count is 36.
+#1094 (merged) added `mkt_audience_consent`, `mkt_audience_member`, `mkt_audience_delivery_pref` and an `audience` column
+(CLIENT, PRO, BUSINESS) on `mkt_consent_event`, `mkt_push_send` and `mkt_segment`, and lists the three tables as
+platform-bound. They belong to the identity module, and the count is 36. Home reports consents and delivery preferences
+of all three audiences and applies the platform's restrictions to each on its own. `mkt_audience_member` is not reported
+and nothing feeds it: a feed from the services that own those people (Beauty) needs its own decision.
+
+## Central Security & Trust (trust module)
+Events. A domain queues `trust.security_event.recorded` (`FACT`) beside each row of its own journal, in that
+transaction but in a savepoint of its own: the local record never depends on the channel, and a queueing failure is
+counted (`zangar.trust.forward.failed`). The event's `aggregateId` names the journal row (shard, id, time), so the same
+row is held once however often it is sent. platform-core keeps only the listed fields, records source domain and shard,
+and drops an optional field that does not have its expected shape.
+
+Erasure. The domain that erases an account sends `trust.subject.erased`. The audit replaces the subject, as actor and as
+resource, with a random pseudonym, also in events that arrive afterwards, and keeps a SHA-256 digest of the subject for
+that purpose only. The domain's own append-only journal is not rewritten; its retention is a separate open point.
+
+Retention. `ZANGAR_CORE_TRUST_RETENTION_DAYS`, 0 by default (keep): no period has been decided. The database refuses to
+remove a record younger than 30 days.
+
+Reading. Control audience, `control` role and a subject listed in `ZANGAR_CORE_TRUST_READERS` (empty: nobody). Operator
+roles live in the domain databases until the identity module owns operators; it then replaces the `SecurityReaders` bean.
+The identity module's operator records do not feed it: which roles may read the audit has not been decided.
+
+Not moved: incidents, fraud cases and risk rules stay in Home with their Control API.
+
+Home and Beauty are wired (off by default, `ZANGAR_GLOBAL_ENABLED`, which alone carries only audit events; identity,
+companies and cities have their own switches in both). Unlike the general rule below, Home creates the channel tables
+in its own history (`V120`), so that the migration job, shards and drills need no second location; a test keeps them
+equal to the library's. A later library migration is copied into a new Home version the same way. Beauty does the same in `V40` and reads the `cities` and `identity-beauty`
+streams, each under its own switch (`services/beauty/README.md`, "Global data channel").
 
 ## Rules for consent and notification data (identity module)
 - A consent is identified by `(subject, audience, channel, purpose)`. Client consent stays in
-  `mkt_consent`/`mkt_consent_event`/`mkt_delivery_pref`; Pro and Business audiences in the tables of #1094.
+  `mkt_consent`/`mkt_consent_event`/`mkt_delivery_pref`; Pro and Business audiences in `mkt_audience_consent`,
+  `mkt_consent_event` (`audience`) and `mkt_audience_delivery_pref`.
 - A withdrawal is propagated per audience; it never silently withdraws another audience, and no merge of one audience
   grants another.
 - Disabling push (`notification_preference`) also stops marketing push, whatever the marketing consent says.
 - Merging copies: the result is opted in only if the latest unambiguous act is an opt-in. A withdrawal or opt-out wins
   over an older one, over an equal timestamp and over a row without a time. Last-writer-wins by arrival is not allowed:
   consent changes are `FACT` events merged with this rule, and the history is kept.
+- Quiet hours and the weekly limit (`delivery`): the platform publishes the latest preference per audience. A domain
+  applies it only to narrow its own: Home waits out its own window and the published one together, until the person
+  chooses a window there again, per audience. Home is the only domain with quiet hours; Beauty has none and sends no
+  marketing.
 - Devices: key `(app, installation_id)`, token unique; the registration seen last wins the token, and losing a device
   never loses a preference or a consent, which belong to the subject.
 - Erasure publishes tombstones and calls `Outbox.erase` in the domain. Retention periods and the erasure process must be
   implemented and verified before personal data is copied; `globalCopy --include-personal` stays unused on real data.
+- One domain's deletion request does not erase a person. The module waits for every required domain to have purged or
+  cleared them, and stays pending while a domain refuses or one that has not purged holds an operator role or company
+  membership. The pending state is explicit (table, gauges, an `erasure` aggregate). Home and Beauty each answer when
+  their identity switch is on. A domain must not disable the shared Identity sign-in before the account tombstone.
+  Home waits for it with the switch on; with the switch off it still disables the sign-in after checking only its own
+  roles (`services/home-services/README.md`).
+- Data minimisation: one stream per domain (`identity-home`, `identity-beauty`), each readable only by it. A domain gets
+  the profile, its own role, its own addresses and its registered devices for people it has to do with; for anyone else
+  only withdrawals, opt-outs, message limits, pending deletions and erasures (details in the service README).
 
 ## Delivery plan and module boundaries
 Each module is a package `com.zangar.platformcore.<module>` that contributes beans; none of them edits the channel, the

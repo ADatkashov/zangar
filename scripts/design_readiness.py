@@ -4,7 +4,8 @@
   validate   readiness.json covers every block of screens.json, and nothing is marked accepted or ready without a record
   render     write docs/design-system/IMPLEMENTATION_READINESS.md from screens.json, readiness.json and the code
 
-`readiness.json` holds only what cannot be derived: the Figma acceptance per block and, per screen, the accepted V3.1
+`readiness.json` holds only what cannot be derived: per block the Figma acceptance and the owner's permission to
+port (with their words; it may precede acceptance, the block then stays not accepted), and per screen the V3.1
 node (`screens.<id>.v31NodeId`). Everything else comes from screens.json and the Flutter files it names.
 """
 import argparse
@@ -51,8 +52,8 @@ def validate(readiness, screens, root):
         if block.get("figma") == "FIGMA_ACCEPTED" and not (record and (root / record).is_file()):
             errors.append(f"{name}: FIGMA_ACCEPTED requires acceptanceRecord, a committed document")
         permission = block.get("ownerPermission")
-        if permission and block.get("figma") != "FIGMA_ACCEPTED":
-            errors.append(f"{name}: ownerPermission without FIGMA_ACCEPTED")
+        if permission and block.get("figma") != "FIGMA_ACCEPTED" and not block.get("permissionNote"):
+            errors.append(f"{name}: ownerPermission before FIGMA_ACCEPTED needs permissionNote, the owner's words")
     errors += [f"{app}/{direction}: screens exist but the block is not listed"
                for app, direction in sorted({block_key(s) for s in screens} - set(blocks))]
     known = {s["id"] for s in screens}
@@ -68,7 +69,8 @@ def validate(readiness, screens, root):
 def state(screen, block, extra):
     """Port state of one screen. The current app code predates V3.1, so it never counts as implemented here."""
     if block["figma"] != "FIGMA_ACCEPTED":
-        return block["figma"]
+        allowed = block.get("ownerPermission") and block["figma"] != "BLOCKED"
+        return "PORT_ALLOWED_UNACCEPTED" if allowed else block["figma"]
     if not block.get("ownerPermission"):
         return "FIGMA_ACCEPTED"
     return "READY_FOR_IMPLEMENTATION" if extra.get("v31NodeId") else "BLOCKED"

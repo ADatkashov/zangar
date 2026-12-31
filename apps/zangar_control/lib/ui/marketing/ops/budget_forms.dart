@@ -6,6 +6,7 @@ import '../../../marketing/ops/marketing_ops.dart';
 import '../../localization/loc.dart';
 import '../marketing_format.dart';
 import 'budget_labels.dart';
+import 'option_field.dart';
 import 'ops_form.dart';
 
 String? _amount(Loc l, String v, {bool negative = false}) {
@@ -40,7 +41,6 @@ class LimitForm extends StatefulWidget {
 class _LimitFormState extends State<LimitForm> with _Campaigns {
   String _scope = 'global';
   String _picked = '';
-  final _key = TextEditingController();
   final _amountText = TextEditingController();
   final _note = TextEditingController();
 
@@ -52,7 +52,6 @@ class _LimitFormState extends State<LimitForm> with _Campaigns {
 
   @override
   void dispose() {
-    _key.dispose();
     _amountText.dispose();
     _note.dispose();
     super.dispose();
@@ -67,7 +66,7 @@ class _LimitFormState extends State<LimitForm> with _Campaigns {
       submitLabel: l['mo.save'],
       submit: () => widget.ops.budget.setLimit(
         scope: _scope,
-        key: _scope == 'global' ? '' : (picker ? _picked : _key.text.trim()),
+        key: _scope == 'global' ? '' : _picked,
         month: widget.month,
         amount: int.parse(_amountText.text.trim()),
         note: _note.text.trim(),
@@ -90,8 +89,27 @@ class _LimitFormState extends State<LimitForm> with _Campaigns {
             ]),
           )
         else if (_scope != 'global')
-          opsField(l, 'limit-key', _key, l['mo.key.$_scope'], required: true, max: 40),
-        opsField(l, 'limit-amount', _amountText, l['mo.amountTenge'], required: true, keyboard: TextInputType.number, check: (v) => _amount(l, v)),
+          OptionField(
+            key: ValueKey(_scope),
+            fieldKey: 'limit-key',
+            label: l['mo.scope.$_scope'],
+            multi: false,
+            required: true,
+            load: _scope == 'city'
+                ? () => widget.ops.options.cities(l.lang)
+                : () => directionOptions(widget.ops.options, l.lang),
+            selected: _picked.isEmpty ? const [] : [_picked],
+            onChanged: (v) => setState(() => _picked = v.firstOrNull ?? ''),
+          ),
+        opsField(
+          l,
+          'limit-amount',
+          _amountText,
+          l['mo.amountTenge'],
+          required: true,
+          keyboard: TextInputType.number,
+          check: (v) => _amount(l, v),
+        ),
         opsField(l, 'limit-note', _note, l['mo.note'], max: 300),
       ],
     );
@@ -113,8 +131,8 @@ class _SpendFormState extends State<SpendForm> with _Campaigns {
   final _idempotency = HttpDisputesApi.requestUuid();
   final _date = TextEditingController(text: isoDate(businessNow()));
   final _amountText = TextEditingController();
-  final _city = TextEditingController();
-  final _service = TextEditingController();
+  String _city = '';
+  String _service = '';
   final _source = TextEditingController();
   String _channel = '';
   String _campaign = '';
@@ -127,7 +145,7 @@ class _SpendFormState extends State<SpendForm> with _Campaigns {
 
   @override
   void dispose() {
-    for (final c in [_date, _amountText, _city, _service, _source]) {
+    for (final c in [_date, _amountText, _source]) {
       c.dispose();
     }
     super.dispose();
@@ -142,8 +160,8 @@ class _SpendFormState extends State<SpendForm> with _Campaigns {
       'spentOn': _date.text.trim(),
       if (_channel.isNotEmpty) 'channel': _channel,
       if (_campaign.isNotEmpty) 'campaignId': _campaign,
-      if (_city.text.trim().isNotEmpty) 'city': _city.text.trim(),
-      if (_service.text.trim().isNotEmpty) 'service': _service.text.trim(),
+      if (_city.isNotEmpty) 'city': _city,
+      if (_service.isNotEmpty) 'service': _service,
     },
   };
 
@@ -170,8 +188,22 @@ class _SpendFormState extends State<SpendForm> with _Campaigns {
             key: ValueKey(campaigns.length),
             child: opsSelect('spend-campaign', l['mo.scope.campaign'], '', campaigns, (v) => _campaign = v ?? '', noneLabel: l['mo.none']),
           ),
-          opsField(l, 'spend-city', _city, l['mo.key.city'], max: 40),
-          opsField(l, 'spend-service', _service, l['mo.key.service'], max: 40),
+          OptionField(
+            fieldKey: 'spend-city',
+            label: l['mo.scope.city'],
+            multi: false,
+            load: () => widget.ops.options.cities(l.lang),
+            selected: _city.isEmpty ? const [] : [_city],
+            onChanged: (v) => setState(() => _city = v.firstOrNull ?? ''),
+          ),
+          OptionField(
+            fieldKey: 'spend-service',
+            label: l['mo.scope.service'],
+            multi: false,
+            load: () => directionOptions(widget.ops.options, l.lang),
+            selected: _service.isEmpty ? const [] : [_service],
+            onChanged: (v) => setState(() => _service = v.firstOrNull ?? ''),
+          ),
         ],
         opsField(l, 'spend-amount', _amountText, l['mo.amountTenge'], required: true, keyboard: const TextInputType.numberWithOptions(signed: true),
             check: (v) => _amount(l, v, negative: o != null)),

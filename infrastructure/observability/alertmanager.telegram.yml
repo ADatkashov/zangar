@@ -1,0 +1,31 @@
+# Real notifications: set ALERTMANAGER_CONFIG=alertmanager.telegram.yml and put the bot token and the chat id in
+# credentials/alerting/ (0400, owner uid 65534). Neither value belongs in Git.
+route:
+  receiver: responders
+  group_by: [job, severity]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+receivers:
+  - name: responders
+    telegram_configs:
+      - bot_token_file: /run/alerting/telegram-bot-token
+        chat_id_file: /run/alerting/telegram-chat-id
+        send_resolved: true
+        parse_mode: ''
+        message: '{{ .Status }} {{ .CommonLabels.severity }} {{ .CommonLabels.job }} {{ range .Alerts }}{{ .Labels.alertname }} {{ .Labels.instance }}; {{ end }}'
+# One fault, one notification: the cause silences its symptoms.
+inhibit_rules:
+  - source_matchers: ['alertname="TargetDown"']
+    target_matchers: ['alertname!="TargetDown"']
+    # Per instance: one unreachable target must not mute the alerts of the healthy ones. Alerts aggregated by job stay.
+    equal: [job, instance]
+  - source_matchers: ['alertname="ErrorBudgetFastBurn"']
+    target_matchers: ['alertname="ErrorBudgetSlowBurn"']
+    equal: [job]
+  - source_matchers: ['alertname="ShardUnreachable"']
+    target_matchers: ['alertname="ShardPoolExhausted"']
+    equal: [job, shard]
+  - source_matchers: ['alertname="RegistryExpired"']
+    target_matchers: ['alertname=~"RegistryExpiring|RegistryStale"']
+    equal: [job]

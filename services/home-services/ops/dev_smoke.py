@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "platform", "identity", "tests"))
 import kc  # noqa: E402
 import dev_curated  # noqa: E402  (same directory as this script)
+import dev_marketing  # noqa: E402
 import dev_realtime  # noqa: E402
 import test_dev_smoke as ds  # noqa: E402  (reuses the admin edge-secret header + tolerant admin login)
 
@@ -50,6 +51,13 @@ def put_object(url, data, content_type):
         return e.code
 
 
+def synthetic_jpeg():
+    """A structurally valid JPEG without metadata, so the server's cleaning keeps it byte for byte."""
+    jfif = b"\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    scan = secrets.token_bytes(300).replace(b"\xff", b"\x00")  # no 0xFF: nothing that reads as a marker
+    return b"\xff\xd8" + jfif + b"\xff\xda\x00\x02" + scan + b"\xff\xd9"
+
+
 def photo_round_trip(jid, pro_token, consumer_token, partner_token, reservation, jpeg):
     """Real object storage round trip: unconfirmed is hidden, wrong content is refused, right content is confirmed, then read back."""
     pid = reservation["photo"]["id"]
@@ -85,7 +93,7 @@ def client_account(token, reviewed_order, other_token):
     s, rv = call("GET", "/api/v1/me/reviews", token); expect(s == 200 and any(x["orderId"] == reviewed_order and x["rating"] == 5 for x in rv["items"]), f"own reviews {s} {rv}")
     s, rv = call("GET", "/api/v1/me/reviews", other_token); expect(s == 200 and rv["items"] == [], f"another user must not see the review {s}")
 
-    jpeg = bytes([0xFF, 0xD8, 0xFF, 0xE0, 0, 16]) + b"JFIF\0" + secrets.token_bytes(300)
+    jpeg = synthetic_jpeg()
     s, up = call("POST", "/api/v1/me/profile/avatar", token, {"contentType": "image/jpeg", "sizeBytes": len(jpeg)})
     if s == 503 and os.environ.get("HS_EXPECT_PHOTOS") != "1":
         step("avatar", storage="not_configured")
@@ -223,7 +231,7 @@ def main():
             if then: then(jid)
         s, est = call("POST", f"/api/v1/pro/jobs/{jid}/estimates", pt, {"kind": "extra", "title": "Smoke extra work", "amountTenge": 5000}); expect(s in (200, 201), f"estimate {s} {est}")
         s, ap = call("POST", f"/api/v1/booking-requests/{jid}/estimates/{est['id']}/approve", a); expect(s == 200 and ap["status"] == "approved", f"approve {s} {ap}")
-        jpeg = bytes([0xFF, 0xD8, 0xFF, 0xE0, 0, 16]) + b"JFIF\0" + secrets.token_bytes(300)   # synthetic bytes with a real JPEG signature
+        jpeg = synthetic_jpeg()
         s, ph = call("POST", f"/api/v1/pro/jobs/{jid}/photos", pt, {"kind": "before", "contentType": "image/jpeg", "sizeBytes": len(jpeg)})
         photo_status = s
         expect(s in (200, 201, 503), f"photo upload request must succeed or be honestly refused (no storage), got {s} {ph}")
@@ -294,6 +302,7 @@ def main():
         s, off = call("POST", f"/api/v1/partner/services/{oid0}/deactivate", p); expect(s == 200 and off["active"] is False, f"deactivate {s} {off}")
         s, on = call("POST", f"/api/v1/partner/services/{oid0}/activate", p); expect(s == 200 and on["active"] is True, f"activate {s} {on}")
         step("service-edit", id=oid0)
+        dev_marketing.run(call, step, {"client": a, "business": p, "pro": pt, "control": c}, sid, day)
         result["ok"] = True
     finally:
         for oid in my_offers:   # soft removal by ID, only what this run created (the runtime role has no DELETE)

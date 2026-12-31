@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
+
 import 'package:material_ui/material_ui.dart';
 import 'auth/keystore_store.dart';
 import 'verified_link_host.dart';
 import 'package:zangar_device/zangar_device.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_identity/zangar_identity.dart' show IdentityApp;
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 import 'package:zangar_push/zangar_push.dart';
@@ -97,7 +100,7 @@ ThemeData _businessTheme(ThemeData base, ZangarColors z) => base.copyWith(
 
 /// Light theme for ZANGAR Business: shared layout/typography, violet accent.
 ThemeData businessLightTheme() => _businessTheme(
-      zangarLightTheme(),
+      zangarLightTheme(bundledFonts: true),
       _businessColors(
         ZangarColors.light,
         background: const Color(0xFFF8F7FC),
@@ -111,7 +114,7 @@ ThemeData businessLightTheme() => _businessTheme(
 
 /// Dark theme for ZANGAR Business: light violet primary on the shared dark ground.
 ThemeData businessDarkTheme() => _businessTheme(
-      zangarDarkTheme(),
+      zangarDarkTheme(bundledFonts: true),
       _businessColors(
         ZangarColors.dark,
         primary: BizColors.violetPale,
@@ -122,11 +125,14 @@ ThemeData businessDarkTheme() => _businessTheme(
     );
 
 class BusinessApp extends StatefulWidget {
-  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding, this.push, this.access, this.maps, this.passkeys, this.lock, this.realtime, this.beauty});
+  const BusinessApp({super.key, required this.auth, required this.api, required this.services, this.settings, this.onboarding, this.push, this.access, this.maps, this.passkeys, this.lock, this.realtime, this.beauty, this.links});
   final BizAuth auth;
   final OrdersApi api;
   final ServicesApi services;
   final OnboardingApi? onboarding;
+
+  /// Marketing deep links (partner sign-up); null in tests that do not use them.
+  final DeepLinkApi? links;
 
   /// The Beauty workspace; null without a Beauty URL, and then the app is the Home Services app only.
   final BeautyWorkspace? beauty;
@@ -175,12 +181,25 @@ class _BusinessAppState extends State<BusinessApp> with WidgetsBindingObserver {
       role: 'business', host: verifiedLinkHost, lock: widget.lock, auth: widget.auth,
       signedIn: () => widget.auth.phase == BizAuthPhase.signedIn,
       open: (uri) => _openFromPush(PushMessage(eventId: 'link', action: 'open', bookingId: destinationBooking(uri))),
+      linkScheme: IdentityApp.business.redirectScheme,
+      linkReady: () => widget.auth.phase != BizAuthPhase.restoring,
+      openLink: (code) => unawaited(_openDeepLink(code)),
     );
     _disposeRecovery = PhotoRecovery.attach(widget.lock, _navigator, KeystoreStore())?.dispose;
     WidgetsBinding.instance.addObserver(this);
     widget.push?.onOpen = _openFromPush;
     widget.auth.addListener(_onAuth);
     _onAuth();
+  }
+
+  /// Partner sign-up links only. Whoever is not a partner yet already lands on sign-in or registration, so there is nothing to
+  /// navigate to: the open is counted and nothing else happens. Other targets belong to the client app and are ignored.
+  Future<void> _openDeepLink(String code) async {
+    final links = widget.links;
+    final link = await links?.resolve(code);
+    if (link == null || link.target != 'partner_signup') return;
+    final platform = switch (defaultTargetPlatform) { TargetPlatform.android => 'android', TargetPlatform.iOS => 'ios', _ => null };
+    if (platform != null) await links!.reportOpen(link.code, platform);
   }
 
   @override

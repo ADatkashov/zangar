@@ -42,6 +42,11 @@ variable "wait_for_services" {
   type        = bool
   default     = false
 }
+variable "monitoring" {
+  description = "A separate host for the monitoring stack. Without it nothing collects this environment's metrics."
+  type        = bool
+  default     = false
+}
 variable "size" {
   description = "Capacity of this environment."
   type = object({
@@ -77,6 +82,12 @@ locals {
     keycloak             = { owner = "keycloak_migrator", apps = ["keycloak_app"] }
   }
 
+  # The TLS proxy on every host (infrastructure/deploy/tls-proxy.sh): what the load balancer and monitoring reach.
+  tls_ports = { for s, p in local.ports : s => p + 1000 }
+
+  # A fixed address in the app subnet: the app hosts need it before the monitoring host exists.
+  monitoring_address = "${var.cidr_prefix}.1.250"
+
   app_services      = ["home-services", "beauty", "feature-flags", "platform-core"]
   identity_services = ["identity"]
 }
@@ -108,7 +119,7 @@ module "network" {
   zone          = var.zone
   cidr_prefix   = var.cidr_prefix
   admin_cidrs   = var.admin_cidrs
-  service_ports = [for s in concat(local.app_services, local.identity_services) : local.ports[s]]
+  service_ports = [for s in concat(local.app_services, local.identity_services) : local.tls_ports[s]]
 }
 
 # Empty containers only. Values are added out of band (console or `yc lockbox secret add-version`), never here.
@@ -118,23 +129,31 @@ resource "yandex_lockbox_secret" "service" {
   deletion_protection = local.prod
 }
 
+resource "yandex_lockbox_secret" "tls" {
+  name                = "${local.name}-tls"
+  deletion_protection = local.prod
+}
+
 module "apps" {
-  source            = "../app-group"
-  name              = "${local.name}-apps"
-  folder_id         = var.folder_id
-  zone              = var.zone
-  network_id        = module.network.network_id
-  subnet_id         = module.network.subnet_ids.app
-  security_group_id = module.network.security_group_ids.app
-  services          = local.app_services
-  secret_ids        = { for s in local.app_services : s => yandex_lockbox_secret.service[s].id }
-  cores             = var.size.app_cores
-  memory_gb         = var.size.app_memory_gb
-  min_size          = var.size.app_min
-  max_size          = var.size.app_max
-  ssh_public_key    = var.ssh_public_key
-  image_id          = var.image_id
-  wait_for_services = var.wait_for_services
+  source             = "../app-group"
+  name               = "${local.name}-apps"
+  folder_id          = var.folder_id
+  zone               = var.zone
+  network_id         = module.network.network_id
+  subnet_id          = module.network.subnet_ids.app
+  security_group_id  = module.network.security_group_ids.app
+  services           = local.app_services
+  secret_ids         = { for s in local.app_services : s => yandex_lockbox_secret.service[s].id }
+  cores              = var.size.app_cores
+  memory_gb          = var.size.app_memory_gb
+  min_size           = var.size.app_min
+  max_size           = var.size.app_max
+  ssh_public_key     = var.ssh_public_key
+  image_id           = var.image_id
+  wait_for_services  = var.wait_for_services
+  tls_secret_id      = yandex_lockbox_secret.tls.id
+  environment        = var.environment
+  monitoring_address = var.monitoring ? local.monitoring_address : ""
 }
 
 # Identity keeps its own hosts: its failure and release are independent of the business services (ADR-007).
@@ -155,6 +174,29 @@ module "identity" {
   ssh_public_key    = var.ssh_public_key
   image_id          = var.image_id
   wait_for_services = var.wait_for_services
+  tls_secret_id     = yandex_lockbox_secret.tls.id
+  environment       = var.environment
+}
+
+resource "yandex_lockbox_secret" "monitoring" {
+  count               = var.monitoring ? 1 : 0
+  name                = "${local.name}-monitoring"
+  deletion_protection = local.prod
+}
+
+module "monitoring" {
+  count              = var.monitoring ? 1 : 0
+  source             = "../monitoring"
+  name               = "${local.name}-monitoring"
+  folder_id          = var.folder_id
+  zone               = var.zone
+  subnet_id          = module.network.subnet_ids.app
+  security_group_id  = module.network.security_group_ids.monitoring
+  ssh_public_key     = var.ssh_public_key
+  image_id           = var.image_id
+  secret_id          = yandex_lockbox_secret.monitoring[0].id
+  address            = local.monitoring_address
+  instance_group_ids = { apps = module.apps.instance_group_id, identity = module.identity.instance_group_id }
 }
 
 module "database" {
@@ -194,25 +236,25 @@ module "edge" {
   certificate_id    = var.certificate_id
   routes = {
     identity = {
-      host            = "id", port = local.ports["identity"], health_path = "/health/ready"
+      host            = "id", port = local.tls_ports["identity"], health_path = "/health/ready"
       target_group_id = module.identity.target_group_id
       prefixes        = ["/realms/", "/resources/"]
       hidden_prefixes = ["/realms/master"]
     }
     feature-flags = {
-      host            = "flags", port = local.ports["feature-flags"], health_path = "/actuator/health/readiness"
+      host            = "flags", port = local.tls_ports["feature-flags"], health_path = "/actuator/health/readiness"
       target_group_id = module.apps.target_group_id
       prefixes        = ["/"]
       hidden_prefixes = ["/actuator", "/v3/api-docs", "/swagger-ui"]
     }
     home-services = {
-      host            = "home", port = local.ports["home-services"], health_path = "/actuator/health/readiness"
+      host            = "home", port = local.tls_ports["home-services"], health_path = "/actuator/health/readiness"
       target_group_id = module.apps.target_group_id
       prefixes        = ["/"]
       hidden_prefixes = ["/actuator", "/v3/api-docs", "/swagger-ui"]
     }
     beauty = {
-      host            = "beauty", port = local.ports["beauty"], health_path = "/actuator/health/readiness"
+      host            = "beauty", port = local.tls_ports["beauty"], health_path = "/actuator/health/readiness"
       target_group_id = module.apps.target_group_id
       prefixes        = ["/"]
       hidden_prefixes = ["/actuator", "/v3/api-docs", "/swagger-ui"]
@@ -263,6 +305,7 @@ output "runtime_service_account_ids" {
   description = "Give these to kz-platform (puller_service_account_ids) so the hosts can pull images."
   value       = [module.apps.runtime_service_account_id, module.identity.runtime_service_account_id]
 }
+output "monitoring_address" { value = one(module.monitoring[*].address) }
 output "public_address" { value = module.edge.public_address }
 output "database_cluster_id" { value = module.database.cluster_id }
 output "bucket_names" { value = module.storage.bucket_names }

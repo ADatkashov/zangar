@@ -18,10 +18,24 @@ services:
     image: prom/blackbox-exporter:v0.27.0
     command: [--config.file=/etc/blackbox.yml]
     volumes: ["./blackbox.yml:/etc/blackbox.yml:ro"]
+  # The monitoring host's own disk and memory (Loki, Prometheus and Tempo grow here). No published port.
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    # Its own uid: the host filesystem is visible to it, and 65534 owns the secrets of Prometheus and Alertmanager.
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # The default exclusions, plus Docker's per-container files and data root: they repeat the disk they live on.
+    command:
+      - --path.rootfs=/host
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/credentials/.+|var/lib/docker/.+|var/lib/containers/storage/.+|srv/monitoring/docker/.+|etc/(hostname|hosts|resolv\.conf))($$|/)
+    volumes: ["/:/host:ro"]
   alertmanager:
-    image: prom/alertmanager:v0.28.1
+    image: prom/alertmanager:v0.32.0
     volumes:
-      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./${ALERTMANAGER_CONFIG:-alertmanager.yml}:/etc/alertmanager/alertmanager.yml:ro
+      - ./credentials/alerting:/run/alerting:ro
   grafana:
     image: grafana/grafana:12.3.3
     ports: ["127.0.0.1:${GRAFANA_PORT:-3000}:3000"]
@@ -38,10 +52,11 @@ services:
   tempo:
     image: grafana/tempo:2.8.2
     command: [-config.file=/etc/tempo.yaml]
-    volumes: ["./tempo.yaml:/etc/tempo.yaml:ro"]
+    volumes: ["./tempo.yaml:/etc/tempo.yaml:ro", "tempo:/var/tempo"]
   loki:
     image: grafana/loki:3.5.5
     command: [-config.file=/etc/loki/local-config.yaml, -store.retention=168h, -compactor.retention-enabled=true, -compactor.delete-request-store=filesystem]
+    volumes: ["loki:/loki"]
   collector:
     environment: {NO_PROXY: "tempo,loki", no_proxy: "tempo,loki"}
     image: otel/opentelemetry-collector-contrib:0.136.0
@@ -49,3 +64,5 @@ services:
 volumes:
   data:
   grafana:
+  loki:
+  tempo:

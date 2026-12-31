@@ -16,6 +16,7 @@ Job job(
   String title = 'Электрик',
   int version = 1,
   String? customerName,
+  String note = 'Домофон 25',
   String? cancelReasonCategory,
   String? orderNumber,
 }) => Job(
@@ -30,7 +31,7 @@ Job job(
   arrivedAt: arrivedAt,
   street: 'Абая 10',
   apartment: '25',
-  note: 'Домофон 25',
+  note: note,
   version: version,
   customerName: customerName,
   cancelReasonCategory: cancelReasonCategory,
@@ -282,6 +283,9 @@ class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi {
   @override
   Future<List<SupportReq>> supportRequests() async => List.of(supportData);
 
+  final supportIds = <String>[];
+  bool loseSupportAnswer = false;
+
   @override
   Future<SupportReq> createSupport(
     String id, {
@@ -290,6 +294,11 @@ class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi {
     String? bookingId,
   }) async {
     calls.add('support-create:$category');
+    supportIds.add(id);
+    if (loseSupportAnswer) {
+      loseSupportAnswer = false;
+      throw Exception('answer lost');
+    }
     final existing = supportData.where((r) => r.id == id);
     if (existing.isNotEmpty) return existing.first;
     final r = SupportReq(

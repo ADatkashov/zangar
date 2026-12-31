@@ -5,7 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.ios.affected_apps import APPS, affected, shards
+import yaml
+
+from scripts.ios.affected_apps import APPS, PACKAGE_USERS, affected, shards
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -22,6 +24,31 @@ class ShardTest(unittest.TestCase):
     def test_recovery_script_is_not_a_build_input(self):
         self.assertEqual([], affected(["scripts/ios/runner_recovery.py"]))
         self.assertEqual(list(APPS), affected(["scripts/ios/build_app.sh"]))
+
+    def test_package_selection_matches_the_pubspecs(self):
+        def path_dependencies(directory, seen):
+            spec = yaml.safe_load((directory / "pubspec.yaml").read_text())
+            for section in ("dependencies", "dependency_overrides"):
+                for value in (spec.get(section) or {}).values():
+                    if isinstance(value, dict) and "path" in value:
+                        child = (directory / value["path"]).resolve()
+                        if child.name not in seen:
+                            seen.add(child.name)
+                            path_dependencies(child, seen)
+            return seen
+
+        used = {app: path_dependencies(ROOT / "apps" / f"zangar_{app}", set()) for app in APPS}
+        for package in sorted(set().union(*used.values())):
+            users = [app for app in APPS if package in used[app]]
+            self.assertEqual(users, affected([f"packages/{package}/lib/a.dart"]), package)
+        self.assertLessEqual(set(PACKAGE_USERS), set().union(*used.values()))
+
+    def test_files_the_ios_build_never_reads(self):
+        self.assertEqual([], affected(["packages/zangar_push/test/a_test.dart",
+                                       "packages/zangar_design/example/lib/main.dart",
+                                       "packages/zangar_app_lock/android/build.gradle",
+                                       "services/home-services/api/openapi.yaml"]))
+        self.assertEqual(list(APPS), affected(["packages/zangar_design/fonts/a.ttf"]))
 
     def test_workflow_runs_every_mandatory_check_for_each_app(self):
         workflow = (ROOT / ".github/workflows/ios.yml").read_text()

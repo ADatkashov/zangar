@@ -73,6 +73,16 @@ groups:
     annotations:
       summary: SmsFailures on {{ $labels.job }}
       runbook: docs/engineering/observability/RUNBOOKS.md#smsfailures
+  # A wrong Telegram token or chat id otherwise only shows in the Alertmanager log, and is found when some alert is
+  # sent. An unconfigured channel (no integration at all) is not detected. This alert cannot arrive through the broken
+  # channel: see Grafana or Alertmanager. One failure (after Alertmanager's own retries) is enough, so no `for`.
+  - alert: AlertDeliveryFailing
+    expr: sum by(job, integration) (increase(alertmanager_notifications_failed_total[15m])) > 0
+    labels:
+      severity: critical
+    annotations:
+      summary: AlertDeliveryFailing on {{ $labels.integration }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#alertdeliveryfailing
   - alert: ProviderDown
     expr: zangar_provider_up == 0
     for: 2m
@@ -225,3 +235,19 @@ groups:
     annotations:
       summary: CertificateExpiring on {{ $labels.instance }}
       runbook: docs/engineering/observability/RUNBOOKS.md#certificateexpiring
+  - alert: HostDiskFull
+    expr: node_filesystem_avail_bytes{job="node",fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{job="node",fstype!~"tmpfs|overlay|squashfs"} < 0.1
+    for: 15m
+    labels:
+      severity: critical
+    annotations:
+      summary: HostDiskFull on {{ $labels.instance }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#hostdiskfull
+  - alert: HostMemoryLow
+    expr: node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"} < 0.1
+    for: 10m
+    labels:
+      severity: warning
+    annotations:
+      summary: HostMemoryLow on {{ $labels.instance }}
+      runbook: docs/engineering/observability/RUNBOOKS.md#hostmemorylow

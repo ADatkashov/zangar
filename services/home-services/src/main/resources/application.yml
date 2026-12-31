@@ -45,6 +45,27 @@ zangar:
     primary-shard: ${ZANGAR_ROUTING_PRIMARY_SHARD:}
     # How often the shard that registered peers sends them its changes of company data.
     replication: ${ZANGAR_ROUTING_REPLICATION:PT2S}
+  global:
+    # Global data channel (ADR-025): security events are also queued for the central audit of platform-core and sent
+    # there. OFF by default: nothing is queued or sent. ON needs the platform URL and this service's own Identity client.
+    enabled: ${ZANGAR_GLOBAL_ENABLED:false}
+    url: ${ZANGAR_PLATFORM_CORE_URL:}
+    token-url: ${ZANGAR_GLOBAL_TOKEN_URL:}
+    client-id: ${ZANGAR_GLOBAL_CLIENT_ID:}
+    client-secret: ${ZANGAR_GLOBAL_CLIENT_SECRET:}
+    relay-interval: ${ZANGAR_GLOBAL_RELAY_INTERVAL:PT5S}
+    # Parts of the channel that copy data to platform-core, each OFF by default and only with `enabled` above
+    # (services/home-services/README.md, "Global data channel"). identity: people's records, consents and deletion.
+    identity:
+      enabled: ${ZANGAR_GLOBAL_IDENTITY_ENABLED:false}
+    companies:
+      enabled: ${ZANGAR_GLOBAL_COMPANIES_ENABLED:false}
+    cities:
+      enabled: ${ZANGAR_GLOBAL_CITIES_ENABLED:false}
+    pull-interval: ${ZANGAR_GLOBAL_PULL_INTERVAL:PT5S}
+    erasure-interval: ${ZANGAR_GLOBAL_ERASURE_INTERVAL:PT10S}
+    backfill-interval: ${ZANGAR_GLOBAL_BACKFILL_INTERVAL:PT30S}
+    reconcile-interval: ${ZANGAR_GLOBAL_RECONCILE_INTERVAL:PT1H}
   feature-flags:
     # ADR-023: base URL of the feature-flags service for the direction switch `home_services.enabled`.
     # Unset or unreachable before the first answer: the direction stays open.
@@ -79,6 +100,15 @@ zangar:
   marketing-links:
     # Public host of the deep links, for example https://go.example.kz; empty until a domain exists.
     base-url: ${ZANGAR_DEEP_LINK_BASE_URL:}
+    # Store pages offered by the landing page of a link; only https addresses are shown.
+    android-store-url: ${ZANGAR_DEEP_LINK_ANDROID_STORE_URL:}
+    ios-store-url: ${ZANGAR_DEEP_LINK_IOS_STORE_URL:}
+    # App association of the client app. A file is served only when its values are set and well formed.
+    android-package: ${ZANGAR_DEEP_LINK_ANDROID_PACKAGE:}
+    # Comma-separated SHA-256 certificate fingerprints (Play App Signing key, upload key).
+    android-sha256: ${ZANGAR_DEEP_LINK_ANDROID_SHA256:}
+    # <Apple Team ID>.<bundle id>
+    ios-app-id: ${ZANGAR_DEEP_LINK_IOS_APP_ID:}
   integrations:
     # External providers (docs/marketing/INTEGRATION_*.md). All off by default; keys come only from the environment. A missing
     # setting leaves the offline mock in place and GET /control/marketing/integrations reports "not_configured".

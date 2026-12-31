@@ -1,5 +1,6 @@
 package com.zangar.homeservices.catalog.infrastructure;
 
+import com.zangar.homeservices.shared.OrderAmount;
 import com.zangar.homeservices.catalog.application.CatalogDtos.*;
 import com.zangar.homeservices.catalog.application.OfferDtos.*;
 import java.time.LocalDate;
@@ -65,13 +66,14 @@ public class OfferLifecycleRepository {
         jdbc.sql("SELECT day, views FROM offer_view_daily WHERE offer_id = :o AND day >= :f").param("o", offerId).param("f", from)
                 .query((rs, n) -> { byDay.get(rs.getObject("day", LocalDate.class))[0] = rs.getLong("views"); return 0; }).list();
         long[] t = new long[5]; // orders, completed, cancelled, declined, revenue
-        jdbc.sql("SELECT created_at::date AS day, status, coalesce(price_from, 0) AS price FROM booking_request "
-                + "WHERE offer_id = :o AND partner_id = :p AND created_at::date >= :f")
+        jdbc.sql("SELECT b.created_at::date AS day, b.status, " + OrderAmount.SQL + " AS amount, d.discount_tenge "
+                + "FROM booking_request b LEFT JOIN LATERAL order_promo_discount(b.id) d ON true "
+                + "WHERE b.offer_id = :o AND b.partner_id = :p AND b.created_at::date >= :f")
                 .param("o", offerId).param("p", partnerId).param("f", from).query((rs, n) -> {
                     byDay.get(rs.getObject("day", LocalDate.class))[1]++;
                     t[0]++;
                     switch (rs.getString("status")) {
-                        case "completed" -> { t[1]++; t[4] += rs.getLong("price"); }
+                        case "completed" -> { t[1]++; t[4] += payable(rs.getLong("amount"), rs.getLong("discount_tenge")); }
                         case "cancelled" -> t[2]++;
                         case "declined" -> t[3]++;
                         default -> { }
@@ -82,6 +84,11 @@ public class OfferLifecycleRepository {
         long views = 0;
         for (var e : byDay.entrySet()) { views += e.getValue()[0]; daily.add(new AnalyticsDay(e.getKey().toString(), e.getValue()[0], e.getValue()[1])); }
         return new ServiceAnalytics(offerId, days, views, t[0], t[1], t[2], t[3], t[4], daily);
+    }
+
+    /** As payments charge it: no agreed price adds nothing, and a discount never takes an order below one tenge. */
+    private static long payable(long amount, long discount) {
+        return amount == 0 ? 0 : Math.max(1, amount - discount);
     }
 
     public boolean owns(UUID partnerId, UUID offerId) {

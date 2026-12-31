@@ -130,11 +130,11 @@ class ProWorkspaceApiTest extends IntegrationBase {
         // only Control may restrict (ref 8, ADR-011); the employing partner cannot
         mvc.perform(put("/api/v1/control/specialists/" + t.specialist() + "/restriction")
                         .with(BookingApiTest.as(t.business(), "business")).contentType("application/json")
-                        .content("{\"restricted\":true}"))
+                        .content("{\"restricted\":true,\"reason\":\"test\"}"))
                 .andExpect(status().isForbidden());
         mvc.perform(put("/api/v1/control/specialists/" + t.specialist() + "/restriction")
                         .with(BookingApiTest.control()).contentType("application/json")
-                        .content("{\"restricted\":true}"))
+                        .content("{\"restricted\":true,\"reason\":\"test\"}"))
                 .andExpect(status().isNoContent());
         // working endpoints answer the dedicated code (deactivation still wins over restriction)
         mvc.perform(get("/api/v1/pro/me").with(BookingApiTest.as(t.pro(), "pro")))
@@ -159,11 +159,11 @@ class ProWorkspaceApiTest extends IntegrationBase {
         // unknown specialist is a clean 404; lifting the restriction restores access
         mvc.perform(put("/api/v1/control/specialists/" + UUID.randomUUID() + "/restriction")
                         .with(BookingApiTest.control()).contentType("application/json")
-                        .content("{\"restricted\":true}"))
+                        .content("{\"restricted\":true,\"reason\":\"test\"}"))
                 .andExpect(status().isNotFound());
         mvc.perform(put("/api/v1/control/specialists/" + t.specialist() + "/restriction")
                         .with(BookingApiTest.control()).contentType("application/json")
-                        .content("{\"restricted\":false}"))
+                        .content("{\"restricted\":false,\"reason\":\"test\"}"))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/pro/me").with(BookingApiTest.as(t.pro(), "pro")))
                 .andExpect(status().isOk());

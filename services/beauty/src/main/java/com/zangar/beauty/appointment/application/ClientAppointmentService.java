@@ -92,7 +92,7 @@ public class ClientAppointmentService {
 
         slots.lockConsumer(consumer);
         requireBelowLimit(consumer);
-        slots.validateSlot(new SlotQuery(visit.partnerId(), visit.zone(), visit.occupiedMinutes(), request.specialistId(), null),
+        slots.validateSlot(new SlotQuery(visit.partnerId(), visit.zone(), visit.occupiedMinutes(), request.specialistId(), null, request.serviceIds()),
                 request.slotStart().toInstant(), settings.minLead());
         // The order belongs to the city of the service; there is no default city.
         String city = visit.primary().city();

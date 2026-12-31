@@ -4,10 +4,10 @@ name: Beauty Image
 # then verify signature and that the digest's revision label equals the commit. The package visibility is NOT changed here.
 on:
   pull_request:
-    paths: ['services/beauty/**', '!services/beauty/**/*.md', 'platform/db-routing/**', '.github/workflows/beauty-image.yml', '.dockerignore', 'scripts/ci/gradle_retry.sh', 'scripts/ci/resolve-dependencies.gradle']
+    paths: ['services/beauty/**', '!services/beauty/**/*.md', 'platform/db-routing/**', 'platform/global-data/**', '.github/workflows/beauty-image.yml', '.dockerignore', 'scripts/ci/gradle_retry.sh', 'scripts/ci/resolve-dependencies.gradle']
   push:
     branches: [main]
-    paths: ['services/beauty/**', '!services/beauty/**/*.md', 'platform/db-routing/**', '.github/workflows/beauty-image.yml', '.dockerignore', 'scripts/ci/gradle_retry.sh', 'scripts/ci/resolve-dependencies.gradle']
+    paths: ['services/beauty/**', '!services/beauty/**/*.md', 'platform/db-routing/**', 'platform/global-data/**', '.github/workflows/beauty-image.yml', '.dockerignore', 'scripts/ci/gradle_retry.sh', 'scripts/ci/resolve-dependencies.gradle']
     tags: ['beauty-v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 permissions:

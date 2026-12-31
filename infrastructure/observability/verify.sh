@@ -10,10 +10,7 @@ python3 panels.py | docker compose run --rm -T --entrypoint promtool prometheus 
 docker compose run --rm --entrypoint promtool prometheus check config --syntax-only /etc/prometheus/prometheus.yml
 docker compose run --rm --entrypoint sh prometheus -c 'promtool check rules /etc/prometheus/alerts.yml /etc/prometheus/slo.yml /etc/prometheus/rules/*.yml'
 docker compose run --rm --no-deps --entrypoint amtool alertmanager check-config /etc/alertmanager/alertmanager.yml
-# The example keeps placeholder recipients; amtool refuses chat_id 0, so check it with a stand-in.
-example=$(mktemp) && sed 's/chat_id: 0$/chat_id: 1/' alertmanager.external.example.yml > "$example" && chmod 644 "$example"
-docker compose run --rm --no-deps -v "$example:/tmp/check.yml:ro" --entrypoint amtool alertmanager check-config /tmp/check.yml
-rm -f "$example"
+docker compose run --rm --no-deps -v "$PWD/alertmanager.telegram.yml:/tmp/check.yml:ro" --entrypoint amtool alertmanager check-config /tmp/check.yml
 docker compose run --rm --entrypoint promtool -v "$PWD:/config:ro" -w /config prometheus test rules rules-test.yml
 docker compose run --rm collector validate --config=/etc/otelcol-contrib/config.yaml
 docker compose up -d
@@ -24,10 +21,19 @@ api() { curl -fsS -u "admin:$GRAFANA_PASSWORD" "$url/api/$1"; }
 sleep 5
 api 'search?type=dash-db' | python3 -c 'import json,sys; assert len(json.load(sys.stdin))==17'
 api 'datasources/proxy/uid/prom/api/v1/query?query=up' | python3 -c 'import json,sys; assert json.load(sys.stdin)["status"]=="success"'
-docker compose ps --services --status running | grep -c . | grep -x 7
+docker compose ps --services --status running | grep -c . | grep -x 8
 # The synthetic path end to end: the exporter probes a URL of the private network.
 probe='http://blackbox:9115/probe?module=http_2xx&target=http://prometheus:9090/-/healthy'
 docker compose exec -T prometheus wget -qO- "$probe" | grep -x 'probe_success 1'
+# The monitoring host watches its own disk.
+for _ in $(seq 30); do
+  api 'datasources/proxy/uid/prom/api/v1/query?query=node_filesystem_avail_bytes%7Binstance%3D%22monitoring%22%2Cmountpoint%3D%22%2F%22%7D' |
+    python3 -c 'import json,sys; sys.exit(not json.load(sys.stdin)["data"]["result"])' && disk=ok && break
+  sleep 3
+done
+test "${disk:-}" = ok
+api 'datasources/proxy/uid/prom/api/v1/query?query=count(node_filesystem_size_bytes%7Binstance%3D%22monitoring%22%2Cmountpoint%3D~%22%2Fetc%2F.*%22%7D)' |
+  python3 -c 'import json,sys; assert json.load(sys.stdin)["data"]["result"]==[]'
 # Inhibition: an unreachable instance mutes its own symptoms and nothing of a healthy one.
 amtool() { docker compose exec -T alertmanager amtool --alertmanager.url=http://localhost:9093 "$@"; }
 amtool alert add alertname=TargetDown job=demo instance=a

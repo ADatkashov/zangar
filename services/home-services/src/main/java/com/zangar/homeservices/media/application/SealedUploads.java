@@ -73,6 +73,15 @@ public class SealedUploads {
         throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "storage_unavailable", "Photo storage is temporarily unavailable");
     }
 
+    /** Removes what a confirmation stored for a record that was deleted while it was running. */
+    public void forget(String key) {
+        try {
+            storage.deletePhoto(key);
+        } catch (RuntimeException e) {
+            log.warn("could not remove the object of a removed photo"); // no row points at it, so it is never served
+        }
+    }
+
     private void discard(String key) {
         try {
             storage.deleteImage(key);

@@ -1,5 +1,5 @@
 name: Beauty DEV Demo
-# Manual, main only, DEV only. Leaves ONE synthetic salon with two services and two specialists on the DEV Beauty service and walks
+# Manual, main only, DEV only. Leaves ONE synthetic salon with two services and two specialists on the DEV Beauty service (plus a second salon for the Business and Pro fixtures) and walks
 # one booking through it (create, repeat the same key, confirm, cancel). Through the public and Control APIs, no SQL.
 on:
   workflow_dispatch:
@@ -31,12 +31,18 @@ jobs:
                    | jq -r '[.[]|select(.service.name=="zangar-dev-beauty")][0].service | select(.serviceDetails.plan=="free") | .serviceDetails.url // empty'); beauty=${beauty%/}
           [ -n "$sid" ] && [ -n "$kc" ] && [ -n "$beauty" ] || { echo "::error::Identity or Beauty (free) service not found"; exit 1; }
           export SID=$sid
+          flags=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-dev-feature-flags&limit=5" \
+                  | jq -r '[.[]|select(.service.name=="zangar-dev-feature-flags")][0].service.serviceDetails.url // empty'); flags=${flags%/}
+          [ -n "$flags" ] || { echo "::error::Feature Flags service not found"; exit 1; }
+          echo "FLAGS_URL=$flags" >> "$GITHUB_ENV"
           edge=$(python3 platform/identity/scripts/render_env.py get ZANGAR_ADMIN_EDGE_SECRET); echo "::add-mask::$edge"
           { echo "SID=$sid"; echo "KC_URL=$kc"; echo "KC_REALM=zangar-dev"; echo "KC_HTTP_TIMEOUT=240"; echo "BEAUTY_URL=$beauty"; echo "DEV_EDGE_SECRET=$edge"
             echo "KC_ADMIN_USER=$(python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_USERNAME)"
             python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
       - name: Wake Identity (Render Free may be asleep)
         run: for i in $(seq 1 120); do curl -fsS -m 30 "$KC_URL/health/ready" >/dev/null 2>&1 && break; sleep 5; done
+      - name: Wake Feature Flags (the salon cabinet stays closed while it sleeps)
+        run: for i in $(seq 1 60); do curl -fsS -m 30 "$FLAGS_URL/actuator/health/readiness" >/dev/null 2>&1 && break; sleep 5; done
       - name: Seed the demo salon and check one booking
         run: |
           set -o pipefail

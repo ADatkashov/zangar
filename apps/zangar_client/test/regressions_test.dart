@@ -5,8 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_client/beauty/push_fan_out.dart';
+import 'package:zangar_client/booking/http_backend.dart' show BookingApiException;
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/shell/address_book.dart';
+import 'package:zangar_client/shell/scope.dart';
+import 'package:zangar_client/payments/payment_widgets.dart' show openPaymentDispute;
 import 'package:zangar_client/ui/components.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_identity/zangar_identity.dart';
@@ -14,9 +17,10 @@ import 'package:zangar_push/zangar_push.dart';
 
 import 'beauty_fakes.dart';
 import 'beauty_test.dart' show reveal, start, tapKey;
-import 'booking_test.dart' show pause, signedIn;
+import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
 import 'orders_test.dart' show openHistory, openOrders;
+import 'shell_test.dart' show tapTab;
 
 /// Holds the answer of every request whose path ends with [hold] until [release].
 class SlowBeauty extends FakeBeauty {
@@ -190,5 +194,78 @@ void main() {
     expect(find.byKey(const Key('reschedule-confirm')), findsNothing);
     expect(find.byKey(const Key('appointment-page')), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('a feed signal during a slow payment claim does not throw its answer away', (t) async {
+    final beauty = SlowBeauty()
+      ..appointments = [appointment(status: 'completed', start: '2026-12-02T14:00:00+05:00')]
+      ..payment = {'appointmentId': 'a1', 'status': 'created', 'method': 'transfer', 'amountTenge': 6000, 'rejectionReason': null};
+    await start(t, beauty);
+    await tapKey(t, 'tab-requests');
+    await tapKey(t, 'orders-tab-completed');
+    await tapKey(t, 'beauty-order-a1');
+    await reveal(t, 'appointment-page', 'payment-claim');
+    beauty.hold = '/payment/claim';
+    await tapHeld(t, 'payment-claim');
+    beauty.signals = [
+      {'id': 9, 'topic': 'payment', 'action': 'update', 'appointmentId': 'a1', 'occurredAt': '2026-12-03T07:00:00+05:00'}
+    ];
+    await t.pump(const Duration(seconds: 21));
+    await t.pump(const Duration(seconds: 1));
+    beauty.release();
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('payment-processing')), findsOneWidget);
+    expect(beauty.count('POST', '/consumer/appointments/a1/payment/claim'), 1);
+  });
+
+  testWidgets('a street typed by hand does not keep the map point of the old street', (t) async {
+    await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
+    await tapTab(t, 'tab-profile');
+    final book = ShellScope.of(t.element(find.byKey(const Key('profile-list')))).addresses;
+    await book.save(label: '', street: 'ул. Абая 1', latitude: 43.2, longitude: 76.9);
+    await t.tap(find.byKey(const Key('menu-addresses')));
+    await pause(t);
+    await t.tap(find.byKey(Key('address-${book.items.single.id}')));
+    await pause(t);
+    await t.enterText(find.byKey(const Key('address-street')), 'ул. Сатпаева 45');
+    await t.tap(find.byKey(const Key('address-save')));
+    await pause(t);
+    expect(book.items.single.street, 'ул. Сатпаева 45');
+    expect(book.items.single.latitude, isNull);
+    expect(book.items.single.longitude, isNull);
+  });
+
+  testWidgets('a second dispute is not reported as sent: the form stays with the text', (t) async {
+    final backend = FakeBackend(services: [electrician])..disputeError = const BookingApiException(409, 'dispute_open', null);
+    await signedIn(t, backend, openServices: false);
+    final navigator = t.state<NavigatorState>(find.byType(Navigator).first);
+    unawaited(openPaymentDispute(navigator.context, 'b1'));
+    await pause(t);
+    await t.enterText(find.byType(TextField), 'Списали дважды');
+    await t.ensureVisible(find.byKey(const Key('fb-dispute-submit')));
+    await t.tap(find.byKey(const Key('fb-dispute-submit')));
+    await pause(t);
+    expect(backend.openedDisputes, hasLength(1));
+    expect(find.text('Списали дважды'), findsOneWidget);
+    expect(find.text('По заказу уже есть обращение на рассмотрении.'), findsOneWidget);
+  });
+
+  testWidgets('an address over the limit stays in the form with the reason', (t) async {
+    await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
+    await tapTab(t, 'tab-profile');
+    final book = ShellScope.of(t.element(find.byKey(const Key('profile-list')))).addresses;
+    await t.tap(find.byKey(const Key('menu-addresses')));
+    await pause(t);
+    await t.tap(find.byKey(const Key('add-address')));
+    await pause(t);
+    // The list filled up (another device) while the form was open.
+    for (var i = 0; i < AddressBook.maxAddresses; i++) {
+      await book.save(label: '', street: 'ул. $i');
+    }
+    await t.enterText(find.byKey(const Key('address-street')), 'ул. Новая 1');
+    await t.tap(find.byKey(const Key('address-save')));
+    await pause(t);
+    expect(find.byKey(const Key('address-limit')), findsOneWidget);
+    expect(find.text('ул. Новая 1'), findsOneWidget);
   });
 }

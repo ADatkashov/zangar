@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -42,6 +44,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   String? _defaultMethodLabel;
   bool _savedCards = false;
   bool _started = false;
+  // What the fields were last filled with: only an untouched field follows a later answer.
+  String _shownName = '', _shownSurname = '';
+
+  void _fill() {
+    final name = widget.profile.displayName ?? '', surname = widget.profile.surname ?? '';
+    if (name != _shownName && _name.text == _shownName) _name.text = name;
+    if (surname != _shownSurname && _surname.text == _shownSurname) _surname.text = surname;
+    _shownName = name;
+    _shownSurname = surname;
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _shownName = _name.text;
+    _shownSurname = _surname.text;
+    widget.profile.addListener(_fill);
+    // A profile that failed to load at start (offline) is asked for again; after this frame, as it notifies.
+    if (!widget.profile.loaded) unawaited(Future.microtask(widget.profile.load));
+  }
 
   @override
   void didChangeDependencies() {
@@ -55,6 +78,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   void dispose() {
+    widget.profile.removeListener(_fill);
     _name.dispose();
     _surname.dispose();
     super.dispose();

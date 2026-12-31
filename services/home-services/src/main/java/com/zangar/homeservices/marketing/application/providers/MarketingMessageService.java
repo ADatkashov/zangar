@@ -3,7 +3,6 @@ package com.zangar.homeservices.marketing.application.providers;
 import com.zangar.homeservices.marketing.application.ConsentService;
 import com.zangar.homeservices.marketing.application.MarketingFlags;
 import com.zangar.homeservices.marketing.application.SpendGate;
-import com.zangar.homeservices.marketing.domain.QuietHours;
 import com.zangar.homeservices.marketing.domain.SpendRules.Blocker;
 import com.zangar.homeservices.marketing.domain.providers.MessageProvider;
 import com.zangar.homeservices.marketing.domain.providers.MessageProvider.Delivery;
@@ -62,7 +61,7 @@ public class MarketingMessageService {
         if (!consents.granted(recipient, channel)) out.add(new Blocker("no_consent", "No marketing consent for this channel"));
         var pref = consents.get(recipient);
         ZonedDateTime local = clock.instant().atZone(WireTime.ZONE);
-        if (QuietHours.isQuiet(pref.quietStartMinute(), pref.quietEndMinute(), local.getHour() * 60 + local.getMinute())) {
+        if (consents.quietMinutesLeft(Audience.CLIENT, recipient, local.getHour() * 60 + local.getMinute()) > 0) {
             out.add(new Blocker("quiet_hours", "Quiet hours of the recipient"));
         }
         // The weekly cap counts what was really sent, which today is push only.

@@ -78,7 +78,7 @@ Future<void> _tap(WidgetTester t, Finder finder) async {
 }
 
 void main() {
-  testWidgets('app scope: the queue card builds a route from coordinates only and the choice is remembered in the settings store', (t) async {
+  testWidgets('app scope: an order opened from the list shows the point from coordinates only and the choice is remembered in the settings store', (t) async {
     _phone(t);
     final links = _Links();
     final store = InMemoryStore();
@@ -87,7 +87,8 @@ void main() {
     final launcher = MapsLauncher(store: settings.navigatorStore, links: links, platform: TargetPlatform.android, isWeb: false);
     await t.pumpWidget(BusinessApp(
       auth: auth,
-      api: FakeApi([_order(OrderStatus.confirmed)]),
+      // A pending request opens the decision screen, whose address row opens the point without an in-app map.
+      api: FakeApi([_order(OrderStatus.pending)]),
       services: FakeServices(),
       settings: settings,
       maps: launcher,
@@ -97,11 +98,12 @@ void main() {
     await t.tap(find.byKey(const Key('tab-queue')));
     await t.pumpAndSettle();
 
-    await _tap(t, find.byKey(const Key('map-route')));
+    await _tap(t, find.byKey(const Key('order-o1')));
+    await _tap(t, find.byKey(const Key('incoming-open-map')));
     await _tap(t, find.byKey(const Key('maps-remember')));
     await _tap(t, find.byKey(const Key('maps-app-dgis')));
 
-    expect(links.opened.single.toString(), 'dgis://2gis.ru/routeSearch/rsType/car/to/76.889709,43.238949');
+    expect(links.opened.single.toString(), 'dgis://2gis.ru/geo/76.889709,43.238949');
     expect(await store.read(NavigatorChoiceStore.key), 'dgis');
     await launcher.setPreferred(null);
     expect(await store.read(NavigatorChoiceStore.key), isNull);

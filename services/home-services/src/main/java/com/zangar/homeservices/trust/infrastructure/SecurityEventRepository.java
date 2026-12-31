@@ -8,12 +8,14 @@ import com.zangar.homeservices.trust.application.TrustDtos.CityCount;
 import com.zangar.homeservices.trust.application.TrustDtos.Count;
 import com.zangar.homeservices.trust.application.TrustDtos.DayCount;
 import com.zangar.homeservices.trust.application.TrustDtos.EventView;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BinaryOperator;
 import java.util.function.Function;
@@ -28,6 +30,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class SecurityEventRepository {
     public record Row(SecurityEvents.Event event, String actor, String role, String correlationId, String dedupeKey) {}
+
+    /** What the database added to a row. */
+    public record Stored(long id, Instant occurredAt, UUID cityId) {}
 
     /** Null fields do not filter. */
     public record Filter(String type, String severity, String result, String actor, String resourceType, String resourceId,
@@ -53,9 +58,10 @@ public class SecurityEventRepository {
         this.shards = shards;
     }
 
-    public void insert(Row row) {
+    /** Empty when the event was already counted (dedupe key). */
+    public Optional<Stored> insert(Row row) {
         var e = row.event();
-        db.sql("""
+        return db.sql("""
                 INSERT INTO security_event (type, actor_subject, actor_role, action, resource_type, resource_id, city_id,
                                             correlation_id, result, reason_code, severity, dedupe_key)
                 VALUES (:type, :actor, :role, :action, :rtype, :rid,
@@ -63,11 +69,15 @@ public class SecurityEventRepository {
                                  (SELECT city_id_of(p.city) FROM partner p WHERE p.id = CAST(:ref AS uuid)),
                                  (SELECT c.id FROM city c WHERE c.id = CAST(:ref AS uuid))),
                         :correlation, :result, :reason, :severity, :dedupe)
-                ON CONFLICT (dedupe_key) DO NOTHING""")
+                ON CONFLICT (dedupe_key) DO NOTHING
+                RETURNING id, occurred_at, city_id""")
                 .param("type", e.type().name().toLowerCase(java.util.Locale.ROOT)).param("actor", row.actor()).param("role", row.role())
                 .param("action", e.action()).param("rtype", e.resourceType()).param("rid", e.resourceId()).param("ref", e.cityRef())
                 .param("correlation", row.correlationId()).param("result", e.type().denied() ? "DENIED" : "SUCCESS")
-                .param("reason", e.reasonCode()).param("severity", e.type().severity()).param("dedupe", row.dedupeKey()).update();
+                .param("reason", e.reasonCode()).param("severity", e.type().severity()).param("dedupe", row.dedupeKey())
+                .query((rs, i) -> new Stored(rs.getLong("id"), rs.getObject("occurred_at", OffsetDateTime.class).toInstant(),
+                        rs.getObject("city_id", UUID.class)))
+                .optional();
     }
 
     private static JdbcClient.StatementSpec filtered(JdbcClient jdbc, String sql, Filter f) {

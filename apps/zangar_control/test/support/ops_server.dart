@@ -23,6 +23,9 @@ class OpsServer {
   String reviewStatus = 'PENDING';
   bool converted = false;
 
+  /// The one campaign a test opens; tests change its state.
+  Map<String, Object?> campaign = campaignFixture();
+
   HttpMarketingCenterApi center() => HttpMarketingCenterApi(baseUrl: 'https://test.invalid', send: send);
 
   Future<http.Response> send(http.BaseRequest Function() build) async {
@@ -68,7 +71,26 @@ class OpsServer {
     if (path == '/spend') return empty ? const [] : _spend;
     if (path == '/budgets/journal') return empty ? const [] : _journal;
     if (path == '/calendar') return {'items': empty ? const [] : _calendar, 'truncated': false};
+    if (path == '/api/v1/cities') return const [{'slug': 'test-city', 'name': 'Тестовый город'}, {'slug': 'other-city', 'name': 'Другой город'}];
+    if (path == '/api/v1/control/verticals') {
+      return const {'items': [{'code': 'home_services', 'titleRu': 'Услуги для дома', 'titleKk': 'Үй қызметтері', 'titleEn': 'Home services'}]};
+    }
+    if (path == '/api/v1/categories') return const [{'id': 'cleaning', 'titleRu': 'Уборка', 'titleKk': 'Тазалау', 'titleEn': 'Cleaning'}];
+    if (path == '/api/v1/services') return const [{'id': 'deep-cleaning', 'title': 'Генеральная уборка'}];
     if (path == '/campaigns/page') return _campaigns;
+    if (key == 'GET /campaigns') return empty ? const [] : [_automationCampaign];
+    if (key == 'GET /campaigns/c2') return campaign;
+    if (key == 'GET /campaigns/c2/history') return const [{'action': 'create', 'toStatus': 'DRAFT', 'actor': 'op', 'at': '2026-12-20T10:00:00+05:00'}];
+    if (path == '/segments/preview') return const {'size': 42, 'pushReachable': null, 'minCohort': 10};
+    if (path == '/automations/triggers') return _triggers;
+    if (path == '/automations/preview') return const {'matched': 25, 'alreadyEnrolled': null, 'pushConsented': 12, 'belowMinimum': true, 'minimumCohort': 10, 'actionType': 'push'};
+    if (key == 'GET /deep-links') return {'domainConfigured': false, 'enabled': true, 'items': empty ? const [] : [_link]};
+    if (path == '/content/export') return _export;
+    if (path == '/content/n1/check') return const {'problems': [{'locale': 'ru', 'field': 'title', 'code': 'too_long', 'limit': 30, 'length': 41}]};
+    if (key == 'GET /ai/settings') return _aiSettings;
+    if (path == '/ai/usage') return const {'monthMicroUsd': 1500000, 'monthLimitMicroUsd': 20000000, 'requestsThisMonth': 7, 'mockRequestsThisMonth': 7};
+    if (path == '/integrations') return const [{'key': 'meta_ads', 'kind': 'ads', 'configuration': 'not_configured', 'enabled': false, 'missingSettings': ['ZANGAR_META_ADS_ACCOUNT_ID']}];
+    if (key == 'GET /flags') return const [{'key': 'marketing.deep_links', 'enabled': false, 'updatedAt': '2026-12-20T10:00:00+05:00'}];
     if (path.endsWith('/spend-gate') || path.endsWith('/spend-confirmation')) return _gate(path.endsWith('confirmation'));
     if (path == '/automations/dead-letters') return empty ? const [] : _dead;
     if (path == '/automations/tasks') return empty ? const [] : _tasks;
@@ -202,6 +224,24 @@ class OpsServer {
     'confirmation': confirmed ? {'id': 'k', 'campaignId': 'c2', 'amountTenge': 200000, 'confirmedAt': '2026-12-20T10:00:00+05:00'} : null,
   };
 }
+
+Map<String, Object?> campaignFixture({String channel = 'meta_ads', String status = 'DRAFT', String approval = 'approved'}) => {
+  'id': 'c2',
+  'name': 'Тестовая платная кампания',
+  'objective': 'acquisition',
+  'channel': channel,
+  'status': status,
+  'approvalStatus': approval,
+  'services': ['home-services'],
+  'cities': ['test-city'],
+  'audience': {'recipients': 'CLIENT'},
+  'creative': <String, Object?>{},
+  'startsAt': '2027-01-10T00:00:00+05:00',
+  'endsAt': '2027-01-21T00:00:00+05:00',
+  'budgetTotalTenge': 200000,
+  'budgetDailyTenge': 0,
+  'createdBy': 'author',
+};
 
 Map<String, Object?> contentFixture({String status = 'review_required', String createdBy = 'author'}) => {
   'id': 'n1',
@@ -365,3 +405,27 @@ const _adDryRun = {
   'message': null,
 };
 const _messageDryRun = {'provider': 'email', 'dryRun': true, 'mock': true, 'ad': null, 'message': {'wouldSend': true, 'blockers': <Object>[]}};
+
+const _automationCampaign = {
+  'id': 'c1', 'name': 'Тестовый пуш', 'objective': 'retention', 'channel': 'push', 'status': 'DRAFT', 'approvalStatus': 'approved',
+  'audience': {'automation': true, 'recipients': 'CLIENT'},
+};
+const _triggers = [
+  {'trigger': 'inactive_customer', 'subjectType': 'consumer', 'description': 'Test trigger description', 'available': true, 'actionType': 'push'},
+  {'trigger': 'partner_without_services', 'subjectType': 'partner', 'description': 'Partner help', 'available': true, 'actionType': 'task'},
+  {'trigger': 'abandoned_booking', 'subjectType': 'consumer', 'description': '', 'available': false, 'unavailableReason': 'No funnel events', 'actionType': 'push'},
+];
+const _link = {
+  'link': {'code': 'test-link', 'target': 'home', 'vertical': 'home_services', 'utm': {'source': 'flyer', 'medium': 'qr'}, 'active': true},
+  'path': '/l/test-link',
+  'counts': {'opens': 17, 'installs': 3},
+};
+const _export = {
+  'verticalEnabled': null,
+  'items': [{'id': 'n1', 'name': 'Тестовый SEO', 'version': 2, 'texts': {'ru': {'title': 'Тестовый заголовок', 'summary': 'Коротко', 'description': 'Описание', 'keywords': 'тест'}}}],
+  'skipped': [{'id': 'n2', 'name': 'Тестовый пропуск', 'problems': [{'locale': 'kk', 'field': 'variant', 'code': 'locale_missing'}]}],
+};
+const _aiSettings = {
+  'autonomyLevel': 1, 'emergencyStop': false, 'externalOpsEnabled': false, 'autopilotEnabled': false,
+  'monthlyLimitMicroUsd': 20000000, 'maxDailySpendTenge': 0, 'maxTotalSpendTenge': 0, 'updatedBy': 'owner', 'updatedAt': '2026-12-20T10:00:00+05:00',
+};

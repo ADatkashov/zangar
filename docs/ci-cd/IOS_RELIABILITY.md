@@ -37,7 +37,7 @@ comes from the lost runners behind it.
    Trade-off: one lost or failed runner now takes two apps with it, and a two app change runs them in sequence.
 2. **Runner recovery covers pull requests** of this repository (not forks). A run is re-run only if the pull
    request is still open at that commit, checked before and after the pause, so a re-run can never cancel
-   the run of a newer commit. 4 attempts (was 3) with pauses of 10, 20 and 30 minutes. Detection is
+   the run of a newer commit. 6 attempts (was 3, then 4) with pauses of 10, 20, then 30 minutes. Detection is
    unchanged: build errors, timeouts and manual cancels stay red.
 3. **Gate diagnostics.** When the gate rejects a commit it says whether `ios.yml` lost its runners or a job
    failed. The verdict is unchanged.

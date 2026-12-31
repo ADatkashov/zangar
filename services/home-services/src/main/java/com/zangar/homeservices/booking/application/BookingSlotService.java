@@ -82,6 +82,16 @@ public class BookingSlotService {
         return out;
     }
 
+    /** A moved order keeps its specialist, so that specialist must work at the new time and be free then. */
+    public void requireAssignedSpecialistFree(UUID bookingId, Instant slot, int slotMinutes) {
+        repo.assignedSpecialist(bookingId).ifPresent(specialist -> {
+            if (!specialists.withinSchedule(specialist, slot.atOffset(java.time.ZoneOffset.UTC), slotMinutes)
+                    || !specialists.claimTime(specialist, slot, slotMinutes, bookingId)) {
+                throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The assigned specialist is not free at this time");
+            }
+        });
+    }
+
     /** Customers cannot book or move to a slot closer than the operator's minimum lead time; partners are not limited. */
     public void requireLeadTime(String role, Instant slot) {
         if ("consumer".equals(role) && !slot.isAfter(clock.instant().plus(policy.minLead()))) {

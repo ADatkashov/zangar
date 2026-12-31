@@ -5,15 +5,12 @@
 - **Temporary subagents:** `ZANGAR-GROWTH-<suffix>`.
 - **On resume:** read this file, `NEXT_TASK.md` and [MARKETING_IMPLEMENTATION_MATRIX.md](MARKETING_IMPLEMENTATION_MATRIX.md), then check `main`, open PRs and CI.
 
-## Tasks (2026-12-30)
+## Tasks (2026-12-31)
 
 | Task | State |
 |---|---|
 | Waves 1-4 | merged |
-| Wave 5, PR #1094 | open, waiting for CI and a green `main` |
-| `ZANGAR-GROWTH-CONTROL`: Control marketing screens | implemented locally, next PR |
-| `ZANGAR-GROWTH-DEEPLINK`: landing page and app handling | implemented locally, next PR |
-| `ZANGAR-GROWTH-BEAUTYAUD`: Beauty members in Pro/Business audiences | implemented locally, next PR |
-| DEV deployment and verification | not started |
-
-Coordination: Beauty `V25` is in PR #1094; the database session holds home-services `V120+` and Beauty `V40+` and merges after it.
+| Wave 5, PR #1094 | merged (`9928446b`) |
+| Wave 6, PR #1146 (`ZANGAR-GROWTH-CONTROL`, `-DEEPLINK`, `-BEAUTYAUD`) | merged (`5469c56e`) |
+| DEV deployment | Home Services `5469c56e` (V120); Beauty by the Beauty session |
+| DEV verification | health and anonymous refusals only; signed-in flows not verified |

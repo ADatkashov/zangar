@@ -27,7 +27,12 @@ public final class OfferDtos {
     public record AnalyticsDay(String date, long views, long orders) {}
 
     public record ServiceAnalytics(UUID serviceId, int days, long views, long orders, long completed, long cancelled,
-                                   long declined, long revenueTenge, List<AnalyticsDay> daily) {}
+                                   long declined, Long revenueTenge, List<AnalyticsDay> daily) {
+        /** For a role without FINANCE_READ: the counters without the money. */
+        public ServiceAnalytics withoutRevenue() {
+            return new ServiceAnalytics(serviceId, days, views, orders, completed, cancelled, declined, null, daily);
+        }
+    }
 
     public record ModerationDecision(@NotBlank @Pattern(regexp = "^(approve|reject)$") String decision, @Size(max = 300) String reason) {}
 
@@ -38,6 +43,7 @@ public final class OfferDtos {
             @NotNull @Min(0) @Max(100_000_000) Integer priceFrom,
             @NotBlank @Size(max = 120) String masterName,
             @Pattern(regexp = "^https://\\S{1,492}$") String masterPhotoUrl,
+            // Accepted for older apps and ignored: ratings come only from published reviews of completed orders.
             @DecimalMin("0.0") @DecimalMax("5.0") BigDecimal rating,
             @Min(0) Integer reviews,
             @Size(max = 12) List<@NotBlank @Size(max = 120) @Pattern(regexp = "^[^\\r\\n]+$") String> included,

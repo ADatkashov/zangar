@@ -95,12 +95,23 @@ public class ClientBookingService {
             }
             log.info("booking rejected: slot already taken");
             throw new ApiException(HttpStatus.CONFLICT, "slot_taken", "The slot is no longer available");
+        } catch (ApiException e) {
+            if ("booking_limit_reached".equals(e.code())) policy.bookingRefused(consumer);
+            throw e;
         }
     }
 
     private Created createIn(String consumer, String key, CreateBooking req) {
         var existing = repo.byIdempotency(consumer, key);
         if (existing.isPresent()) return replayOf(existing.get(), req);
+        try {
+            policy.requireMayBook(consumer); // after the replay: a retry of a created order is never refused
+        } catch (ApiException e) {
+            // The first attempt may have committed while this retry waited for it inside the gate.
+            var first = repo.byIdempotency(consumer, key);
+            if (first.isPresent()) return replayOf(first.get(), req);
+            throw e;
+        }
 
         Offer offer = repo.offerForBooking(req.serviceId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found"));
@@ -114,7 +125,9 @@ public class ClientBookingService {
         }
         // The order belongs to the city of the service; there is no default city.
         routing.ifAvailable(r -> r.requireWritableCity(offer.city()));
-        UUID id = repo.insertBooking(offer, consumer, slot, req, key, clock.instant().plus(policy.decisionWindow()));
+        // A request nobody answered before the visit time is declined at that time at the latest.
+        Instant deadline = clock.instant().plus(policy.decisionWindow());
+        UUID id = repo.insertBooking(offer, consumer, slot, req, key, deadline.isBefore(slot) ? deadline : slot);
         if (!checkout.attachProblemPhotos(consumer, id, photoIds)) {
             // not the customer's, not uploaded, or already used by another order: the whole request is refused and nothing is kept
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "invalid_photos", "A photo is missing, not uploaded or already used");
@@ -146,7 +159,7 @@ public class ClientBookingService {
 
     private Created replayOf(BookingRepository.Row row, CreateBooking req) {
         BookingView v = row.view();
-        BookingReplay.requireMatch(v, req, checkout);
+        BookingReplay.requireMatch(v, req, checkout, events.rescheduled(v.id()));
         return new Created(withImage(v), true);
     }
 

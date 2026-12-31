@@ -191,7 +191,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
   Widget _kpis(Strings s, TeamStats st) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         MetricRow([
           Metric(key: const Key('ts-completed'), label: s['tsCompleted'], value: '${st.completedOrders}', icon: Icons.check),
-          Metric(key: const Key('ts-revenue'), label: s['tsRevenue'], value: formatPrice(st.revenueTenge), icon: Icons.payments_outlined),
+          Metric(key: const Key('ts-revenue'), label: s['tsRevenue'], value: st.revenueTenge == null ? '—' : formatPrice(st.revenueTenge!), icon: Icons.payments_outlined),
         ]),
         const SizedBox(height: 10),
         MetricRow([

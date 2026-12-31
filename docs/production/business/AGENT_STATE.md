@@ -1,22 +1,41 @@
 # ZANGAR-BUSINESS — agent state
 
-Updated 2026-12-31. Scope: ZANGAR Business app (`apps/zangar_business`) and the backend it needs. Until Design V3.1 is
-accepted: audit, backend readiness, tests, architecture and existing defects only; no new mock-ups. No own design system.
-Beauty stays off in PROD; no PROD operations without permission.
+Updated 2026-12-31. Scope: ZANGAR Business app (`apps/zangar_business`) and the backend it needs. On 2026-12-31 the
+owner told this session to port the Figma V3.1 screens now, without waiting for acceptance (replaces the earlier
+condition). Frames may still change. No own design system (tokens, fonts and shared components: ZANGAR-FLUTTER-DS);
+not the new logo. Beauty stays off in PROD; no PROD operations without permission. Merge slots come from
+ZANGAR-ORCHESTRATOR.
 
 ## Current work
 
-Merged: #1107 (`5230c91`) - open orders survive the list cap; role limits for STAFF and VIEWER.
+Merged: #1107 (`5230c91`) - open orders survive the list cap; role limits for STAFF and VIEWER. #1121 (`2271fab`) - app
+defects: ticking countdown, Beauty loader, partial reviews, dark history rows, grouped amounts.
 
-Branch `claude/kind-mayer-uor83j`, next PR - app defects from backlog item 7:
+#1136 (`c04c753`) - STAFF and VIEWER no longer receive legal and contact details.
 
-- the order decision countdown ticks every second (queue and incoming order);
-- a Beauty answer the app cannot read ends in an error state instead of an endless skeleton;
-- unread reviews and failed refreshes are reported on both review screens;
-- completed rows of the order history use dark-theme surfaces;
-- estimate and finance amounts are grouped like other prices.
+#1161 (`a515985`) - Home orders list in the V3.1 layout (frame `127:141359`, BZ-V3-030), compared on the host capture
+harness (RU light, 512x1024). Kept differences: no Home/Beauty switch; completed and cancelled orders in their own
+section; existing search placeholder; fonts, colours and tab bar labels wait for the V3.1 foundations (#1160) and the
+tab screens - move this screen onto the shared theme once #1160 is in. Dark checked on the same harness. Not checked: KK and EN captures, DEV,
+a device.
 
-Local evidence: Business `flutter analyze` clean, 372 passed, 209 skipped (capture tests). Nothing DEV or device verified.
+#1168 (`6161e93`) - VIEWER no longer sees order revenue in team statistics and service analytics (two allowlisted
+contract changes, expiring 2027-01-31).
+
+#1176 (`93ddc20`) - new-order decision screen in V3.1 (BZ-V3-032) on the shared V3.1 work theme; the app uses the fonts
+bundled with `zangar_design`. Host captures RU light and dark only; not yet checked on DEV or a device. The orders
+list and all other screens still use the old theme.
+
+Current task (ORCHESTRATOR, 2026-12-31): finish the Business app on DEV - all screens on V3.1, flows verified against
+the DEV backend with screenshots; no PROD or store work.
+
+Not ported yet (RU frames BZ-V3): 031, 033-039, 050-058, 200-205 (orders); 040-048 (accept and assign); 020, 025;
+060-069 (schedule); 070-081 (team); 090-107, 206-207 (services); 110-134 (hub, finance, disputes, reviews, profile);
+140-176 (salon); 180-191, 208-209 (states); 001-013 (sign-in, registration).
+
+Requested by ZANGAR-BEAUTY (after #1183 is on DEV): final price for `priceType=from`, specialists of a service, feed
+texts for price_accept/price_decline, check that the membership probe does not read 403 feature_disabled as "not a
+member".
 
 ## Audit backlog (2026-12-30, static reading; verify before fixing)
 
@@ -24,7 +43,9 @@ Defects, in order:
 
 1. Beauty cabinet has no realtime or polling, although Beauty serves `/partner/realtime/events` (with ZANGAR-BEAUTY).
 2. Home: estimate approval accepts a changed amount when the client sends no `revision` (needs the Client app owner).
-3. Home: VIEWER can read revenue through service stats and analytics; STAFF and VIEWER can read the company profile.
+3. Home: VIEWER revenue in statistics is hidden (decided 2026-12-31 by ZANGAR-ORCHESTRATOR; the owner can
+   overrule). `GET /business-onboarding` still returns the whole application to the person who filed it, even after
+   their member role is lowered or removed (with ZANGAR-SECURITY).
 4. Home: a restricted specialist can still be assigned; a deactivated specialist keeps the linked STAFF access.
 5. Beauty: no member roles and no member removal (with ZANGAR-BEAUTY and ZANGAR-SECURITY).
 6. Home: invite delivery is mock only and the `prod` profile refuses to start with it.
@@ -44,9 +65,10 @@ member invitation UI for managers/staff/viewers, workload planning; Beauty dispu
 
 ## Blockers
 
-- V3.1 not accepted: no screen redesign.
+- V3.1 frames are not accepted and may change.
 - DEV and device verification not run in this session.
 
 ## Next
 
-Merge the app-defect PR after green `ci-gate` and review; then backlog items 3, 4 and 1.
+The remaining V3.1 Business screens: order states (BZ-V3-032 to 058), Today, schedule,
+team, services, finance.

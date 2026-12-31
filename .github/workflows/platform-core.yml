@@ -2,9 +2,9 @@ name: Platform Core
 on:
   push:
     branches: [main]
-    paths: ['services/platform-core/**', '!services/platform-core/**/*.md', 'platform/global-data/**', 'services/feature-flags/src/main/resources/**', 'platform/db-routing/src/main/resources/**', 'infrastructure/scripts/beauty-bootstrap-role.sql', '.dockerignore', '.github/workflows/platform-core.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/platform-core/**', '!services/platform-core/**/*.md', 'platform/global-data/**', 'services/feature-flags/src/main/resources/**', 'services/home-services/src/main/resources/db/migration/**', 'services/beauty/src/main/resources/db/migration/**', 'platform/db-routing/src/main/resources/**', 'infrastructure/scripts/beauty-bootstrap-role.sql', '.dockerignore', '.github/workflows/platform-core.yml', 'scripts/ci/retry_infra.py', 'services/home-services/src/main/java/com/zangar/homeservices/globalsync/**', 'services/home-services/src/main/java/com/zangar/homeservices/account/**', 'services/home-services/src/main/java/com/zangar/homeservices/trust/**', 'services/home-services/src/main/java/com/zangar/homeservices/shared/Global*.java', 'services/beauty/src/main/java/com/zangar/beauty/global/**', 'services/beauty/src/main/java/com/zangar/beauty/shared/Global*.java', 'scripts/global-channel-e2e.py']
   pull_request:
-    paths: ['services/platform-core/**', '!services/platform-core/**/*.md', 'platform/global-data/**', 'services/feature-flags/src/main/resources/**', 'platform/db-routing/src/main/resources/**', 'infrastructure/scripts/beauty-bootstrap-role.sql', '.dockerignore', '.github/workflows/platform-core.yml', 'scripts/ci/retry_infra.py']
+    paths: ['services/platform-core/**', '!services/platform-core/**/*.md', 'platform/global-data/**', 'services/feature-flags/src/main/resources/**', 'services/home-services/src/main/resources/db/migration/**', 'services/beauty/src/main/resources/db/migration/**', 'platform/db-routing/src/main/resources/**', 'infrastructure/scripts/beauty-bootstrap-role.sql', '.dockerignore', '.github/workflows/platform-core.yml', 'scripts/ci/retry_infra.py', 'services/home-services/src/main/java/com/zangar/homeservices/globalsync/**', 'services/home-services/src/main/java/com/zangar/homeservices/account/**', 'services/home-services/src/main/java/com/zangar/homeservices/trust/**', 'services/home-services/src/main/java/com/zangar/homeservices/shared/Global*.java', 'services/beauty/src/main/java/com/zangar/beauty/global/**', 'services/beauty/src/main/java/com/zangar/beauty/shared/Global*.java', 'scripts/global-channel-e2e.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,6 +35,16 @@ jobs:
         run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ./gradlew --no-daemon -p "$GITHUB_WORKSPACE/platform/global-data" test
       - name: Security and end to end tests
         run: python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ./gradlew --no-daemon test bootJar
+      - name: Domain jars for the channel end-to-end run
+        run: |
+          for service in home-services beauty; do
+            python3 "$GITHUB_WORKSPACE/scripts/ci/retry_infra.py" --attempts 3 --delay 15 -- ./gradlew --no-daemon -p "$GITHUB_WORKSPACE/services/$service" bootJar
+          done
+      - name: Global channel end to end (Home, Beauty, platform-core; disposable PostgreSQL, synthetic data)
+        timeout-minutes: 12
+        env:
+          E2E_DEBUG: '1'
+        run: python3 "$GITHUB_WORKSPACE/scripts/global-channel-e2e.py"
       - name: Publish test summary
         if: always()
         run: |

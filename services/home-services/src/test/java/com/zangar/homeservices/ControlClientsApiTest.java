@@ -115,6 +115,7 @@ class ControlClientsApiTest extends IntegrationBase {
 
         mvc.perform(post(base + "/unblock").with(as(support)).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"resolved\"}")).andExpect(status().isNoContent());
         mvc.perform(post(base + "/unblock").with(as(support))).andExpect(status().isNoContent());
+        mvc.perform(post(base + "/unblock").with(as(support)).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"again\"}")).andExpect(status().isNoContent());
         assertThat(audits("client.unblocked", client)).isEqualTo(1);
         mvc.perform(post("/api/v1/booking-requests").with(BookingApiTest.as(client, "consumer")).header("Idempotency-Key", "k-" + BookingApiTest.uid())
                 .contentType(MediaType.APPLICATION_JSON).content(order)).andExpect(status().isNotFound());

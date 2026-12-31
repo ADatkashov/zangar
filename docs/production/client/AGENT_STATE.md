@@ -7,13 +7,13 @@ Start every report with the identifier. Subagents use it as a prefix.
 ## Boundaries
 - ZANGAR-FIGMA accepts V3.1; ZANGAR-FLUTTER-DS owns `packages/zangar_design`; ZANGAR-BEAUTY the Beauty integration;
   ZANGAR-DB the database; ZANGAR-QA test automation. Shared parts change only after coordination.
-- No V3.1 screen is ported before the block is accepted and the owner permits the port (none is accepted yet,
-  `docs/design-system/ZANGAR-FLUTTER-DS.md` in PR #1104).
+- Client screens are ported from Figma V3.1 now, without waiting for block acceptance (owner, 2026-12-31). The frames
+  may still change; progress and deviations: [V31_PORT.md](V31_PORT.md).
 - Beauty is not activated in Production; no production operations without the owner.
 - Own branch, one pull request per group of related changes, merge only after required CI and review.
 
 ## Current task
-Fix the defects found by the audit of 2026-12-30: batch 1 and the problem photos of batch 2 (branch `claude/elegant-ptolemy-rzicjw`).
+Porting Figma V3.1 (Profile, Settings, My orders done) with the batch 4 fixes.
 
 ## Audit 2026-12-30 (main `169f703`, read from code, not run on a device)
 Baseline: `flutter analyze --fatal-infos` clean; 550 tests passed, 46 skipped.
@@ -37,11 +37,13 @@ Screen and status matrix: `SCREEN_STATUS_MATRIX.md` (46 screens of the V1 refere
 | Item | Note |
 |---|---|
 | Review lists of services and masters | API exists, no screen |
-| Own Beauty review | `ClientBeautyApi.review()` is never called |
-| Live updates for Beauty | `beautyConsumerRealtimeEvents` unused |
+| Live updates on the orders list and Home for Beauty | only the open visit asks the change feed |
 | Masters tab in favourites; unread chat and payment state on order cards | data exists |
 | Home and Services clamp text to 120 % | accessibility; needs a layout pass |
 | "Add to calendar" is offered on iOS 15-16, where the plugin refuses | |
+| Editing an address, the map keeps showing the old place after the point is dropped | the saved address is correct |
+| Avatar upload shows no progress and can be started twice | read from code |
+| Only the newest 50 notifications are reachable | the server offers `beforeId` |
 
 A screen for a new area needs an owner reference or an accepted V3.1 block.
 
@@ -51,22 +53,45 @@ A screen for a new area needs an owner reference or an accepted V3.1 block.
 | Account deletion checks Home Services only: Beauty staff, visits and favourites are ignored. Execution is off; must be fixed before it is switched on | ZANGAR-BEAUTY, ZANGAR-SECURITY |
 | Beauty push accepts Android only | ZANGAR-BEAUTY |
 | Notification feed returns Russian service titles to KK and EN users | Home Services backend |
+| Unattached dispute and support photos are never freed (no delete endpoint), so 5 slots per thread can run out | Home Services backend |
+| A surname cannot be cleared: the server keeps the old one when the field is absent | Home Services backend |
 | Link host, Apple team, APNs, legal texts, store privacy data types | owner |
 
 ### Added with batch 2
 - The order history shows the customer's own problem photos (full screen on tap). Reference 11 has no such block.
 - A long caption in the photo viewer no longer overflows the header.
 
+### Fixed in batch 2
+- A reviewed Beauty visit shows the client's own review and whether it is published.
+- An open Beauty visit asks `/consumer/realtime/events` every 20 s and reads itself again when something changed.
+
+### Fixed in batch 3
+- Contacting support from an order with an empty message created an appeal and reported it as too short.
+- A repeat of an appeal whose answer was lost created a duplicate.
+- A street typed by hand kept the map point of the previous street.
+- An address refused by the 10-address limit closed the form as if saved.
+- A dispute refused because one is already open closed the form as if sent.
+- Draft photos of a new appeal were discarded on Back without a warning.
+- Payment history showed the raw server date.
+
+### Fixed in batch 4
+- A profile that failed to load is asked again by the edit screen, which fills its untouched fields.
+- Back from a dispute or appeal thread with a typed reply or attached photos asks before discarding.
+
 ## Tests
-Batch 1: analyze clean; after the review fix 558 passed, 46 skipped.
-With the problem photos, before merging the newer main: 561 passed, 46 skipped.
+Batch 1 with the problem photos (merged): 561 passed, 46 skipped, CI green on `4b7b589`.
+Batch 2: analyze clean, 564 passed, 46 skipped.
+Batch 3: analyze clean, 577 passed, 46 skipped.
+Batch 4: analyze clean, 578 passed, 46 skipped.
+Price revision fix (merged): 578 passed, 46 skipped. V3.1 Profile, Settings and My orders: 581 passed, 46 skipped.
 Not checked: devices, emulator and iOS build locally (CI builds both), DEV backend.
 
 ## Pull requests
-Batch 1: #1108. PR #1094 (marketing) edits some of the same client files.
+#1108 merged 2026-12-31 (`1d42584`). Batch 2: #1134 merged 2026-12-31 (`53c5155`). Batch 3: #1155 merged
+2026-12-31 (`2a88722`). Price revision (the app approved a price without naming the revision it showed): #1166 merged
+2026-12-31 (`72312ca`). Batch 4 and the first V3.1 screens: the next PR from the same branch.
 
 ## Next
-1. Merge batch 1 after CI and review.
-2. Own Beauty review, Beauty live updates (no new full screen needed).
-3. Review the areas the audit did not cover: disputes and support, chat, payments, profile screens.
-4. DEV verification with the existing login capture workflow after merge.
+1. Merge the V3.1 pull request after CI.
+2. The next V3.1 frames; DS components and tokens once they land; the open client items above.
+3. DEV verification with the existing login capture workflow.

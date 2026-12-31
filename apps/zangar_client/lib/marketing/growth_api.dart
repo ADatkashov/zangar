@@ -51,6 +51,10 @@ class MyReferral {
   }
 }
 
+/// The directions an event can belong to, as the backend's analytics name them.
+const homeServicesDirection = 'home-services';
+const beautyDirection = 'beauty';
+
 /// The signed-in customer's marketing endpoints (Home Services `/api/v1/me/marketing/*`). Refusals arrive as
 /// [BookingApiException] with the server's stable code.
 abstract interface class GrowthApi {
@@ -61,7 +65,7 @@ abstract interface class GrowthApi {
   Future<void> attributionTouch(String source, String medium);
 
   /// A catalogued client event. Only identifiers go in [props]: never a phone, address, code, token or typed text.
-  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}});
+  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}, String service = homeServicesDirection});
 }
 
 class HttpGrowthApi implements GrowthApi {
@@ -91,8 +95,8 @@ class HttpGrowthApi implements GrowthApi {
   Future<void> attributionTouch(String source, String medium) async => _post('/attribution', {'source': source, 'medium': medium}, ok: const {204});
 
   @override
-  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}}) async =>
-      _post('/events', {'name': name, 'dedupeKey': dedupeKey, 'service': 'home-services', 'props': props}, ok: const {202});
+  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}, String service = homeServicesDirection}) async =>
+      _post('/events', {'name': name, 'dedupeKey': dedupeKey, 'service': service, 'props': props}, ok: const {202});
 }
 
 /// Null when the running backend has no marketing contract: the entry points are then not shown.
@@ -101,9 +105,10 @@ GrowthApi? growthApiFrom(Object api) => api is HttpBackend ? HttpGrowthApi.of(ap
 GrowthApi? growthApiOf(BuildContext context) => growthApiFrom(CheckoutScope.of(context).api);
 
 /// Fire and forget: analytics never blocks, fails or delays what the customer is doing.
-void reportMarketingEvent(GrowthApi? api, String name, {required String dedupeKey, Map<String, Object> props = const {}}) {
+void reportMarketingEvent(GrowthApi? api, String name,
+    {required String dedupeKey, Map<String, Object> props = const {}, String service = homeServicesDirection}) {
   if (api == null) return;
-  unawaited(api.reportEvent(name, dedupeKey: dedupeKey, props: props).catchError((Object _) {}));
+  unawaited(api.reportEvent(name, dedupeKey: dedupeKey, props: props, service: service).catchError((Object _) {}));
 }
 
 /// [growthApiOf] for a signed-in customer only: guests report nothing. Safe to call from `initState`.

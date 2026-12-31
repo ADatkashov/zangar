@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_client/app.dart';
 import 'package:zangar_client/checkout/location.dart';
+import 'package:zangar_client/marketing/growth_api.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 import 'package:zangar_client/verticals/vertical_module.dart';
 
@@ -47,7 +48,45 @@ Future<Harness> start(WidgetTester t, FakeBeauty beauty, {bool enabled = true, F
       orders: orders ?? FakeOrdersApi([]),
     );
 
+/// The signed-in backend with marketing: what the Beauty screens report.
+class _GrowthBackend extends BeautyEnabledBackend implements GrowthApi {
+  final events = <String>[];
+
+  @override
+  Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}, String service = homeServicesDirection}) async {
+    if (service == beautyDirection) events.add('$name $props');
+  }
+
+  @override
+  Future<MyReferral> myReferral() async => throw UnimplementedError();
+  @override
+  Future<void> attachReferral(String code) async {}
+  @override
+  Future<void> attributionTouch(String source, String medium) async {}
+}
+
 void main() {
+  testWidgets('real Beauty actions are reported as Beauty events, without typed text', (t) async {
+    final growth = _GrowthBackend();
+    await signedIn(t, growth, openServices: false, modules: [FakeBeauty().module()], orders: FakeOrdersApi([]));
+    await openBeauty(t);
+    await tapKey(t, 'category-hair');
+    await tapKey(t, 'category-hair');
+    await t.enterText(find.byKey(const Key('beauty-search')), 'aru');
+    await t.pump(const Duration(milliseconds: 400));
+    await pause(t);
+    await reveal(t, 'beauty-catalog', 'salon-s1');
+    await tapKey(t, 'salon-s1');
+    await reveal(t, 'salon-page', 'service-o1');
+    await tapKey(t, 'service-o1');
+    await reveal(t, 'salon-page', 'slot-16:00');
+    await tapKey(t, 'slot-16:00');
+    await tapKey(t, 'booking-book');
+    expect(growth.events.where((e) => e.startsWith('category_viewed')), ['category_viewed {category: c1}']);
+    expect(growth.events.where((e) => e.startsWith('search_performed')).single, isNot(contains('aru')));
+    expect(growth.events.last, 'booking_started {service: o1}');
+  });
+
   testWidgets('Beauty needs both the server and the build', (t) async {
     await start(t, FakeBeauty(), enabled: false);
     expect(find.byKey(const Key('vertical-beauty')), findsNothing);
@@ -175,7 +214,7 @@ void main() {
     await start(t, beauty, orders: FakeOrdersApi([]));
     await tapKey(t, 'tab-requests');
     expect(find.byKey(const Key('beauty-order-a1')), findsOneWidget);
-    expect(find.byKey(const Key('orders-active-count')), findsOneWidget);
+    expect(find.bySemanticsLabel('Активные, 1'), findsOneWidget);
     await tapKey(t, 'orders-filter-home_services');
     expect(find.byKey(const Key('beauty-order-a1')), findsNothing);
     expect(find.byKey(const Key('orders-empty')), findsOneWidget);
@@ -207,12 +246,14 @@ void main() {
 
   testWidgets('after the visit: confirm, pay the salon directly and review', (t) async {
     final beauty = FakeBeauty()..appointments = [appointment(status: 'completed', start: '2026-12-02T14:00:00+05:00')];
-    await start(t, beauty);
+    final growth = _GrowthBackend();
+    await signedIn(t, growth, openServices: false, modules: [beauty.module()], orders: FakeOrdersApi([]));
     await tapKey(t, 'tab-requests');
     await tapKey(t, 'orders-tab-completed');
     await tapKey(t, 'beauty-order-a1');
     await reveal(t, 'appointment-page', 'pay-transfer');
     await tapKey(t, 'pay-transfer');
+    expect(growth.events, ['payment_method_selected {method: transfer}']);
     await reveal(t, 'appointment-page', 'payment-claim');
     await tapKey(t, 'payment-claim');
     await reveal(t, 'appointment-page', 'payment-processing');
@@ -225,6 +266,47 @@ void main() {
     await tapKey(t, 'review-send');
     expect(beauty.count('POST', '/consumer/appointments/a1/review'), 1);
     expect(find.byKey(const Key('appointment-review')), findsNothing);
+  });
+
+  testWidgets('an open visit follows a change announced by the server feed, once per signal', (t) async {
+    final beauty = FakeBeauty()..appointments = [appointment(status: 'pending')];
+    await start(t, beauty);
+    await tapKey(t, 'tab-requests');
+    await tapKey(t, 'beauty-order-a1');
+    final reads = beauty.count('GET', '/consumer/appointments/a1');
+    Future<void> tick() async {
+      await t.pump(const Duration(seconds: 21));
+      await t.pumpAndSettle();
+    }
+
+    await tick();
+    expect(beauty.count('GET', '/consumer/appointments/a1'), reads); // nothing announced: the visit is not re-read
+    beauty
+      ..appointments = [appointment(status: 'cancelled')]
+      ..failVisitReads = 1
+      ..signals = [
+        {'id': 5, 'topic': 'appointment', 'action': 'cancel', 'appointmentId': 'a1', 'occurredAt': '2026-12-03T07:00:00+05:00'}
+      ];
+    await tick(); // the read fails: the announced change is not forgotten
+    await tick();
+    expect(beauty.count('GET', '/consumer/appointments/a1'), reads + 2);
+    expect(find.byKey(const Key('appointment-cancel')), findsNothing);
+    await tick(); // the server repeats recent events: no further read
+    expect(beauty.count('GET', '/consumer/appointments/a1'), reads + 2);
+  });
+
+  testWidgets('a reviewed visit shows the client their own review and its moderation state', (t) async {
+    final beauty = FakeBeauty()
+      ..appointments = [appointment(status: 'completed', start: '2026-12-02T14:00:00+05:00', reviewed: true)]
+      ..ownReview = {'rating': 4, 'comment': 'Отличный мастер', 'serviceTitle': 'Женская стрижка', 'specialistName': 'Дана', 'published': false, 'createdAt': '2026-12-02T17:00:00+05:00'};
+    await start(t, beauty);
+    await tapKey(t, 'tab-requests');
+    await tapKey(t, 'orders-tab-completed');
+    await tapKey(t, 'beauty-order-a1');
+    await reveal(t, 'appointment-page', 'own-review');
+    expect(find.text('Отличный мастер'), findsOneWidget);
+    expect(find.text('Отзыв не опубликован'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsNWidgets(4));
   });
 
   testWidgets('favourites, notifications and the invite code', (t) async {

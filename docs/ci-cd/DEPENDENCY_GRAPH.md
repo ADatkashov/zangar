@@ -38,43 +38,44 @@ but the analysis does not see as an input (possible over-breadth; not proof by i
 
 | Workflow | Inputs | Missing | Extra |
 |---|---|---|---|
+| ai-tower.yml | scripts/ci, services/ai-tower | 0 | 1 |
 | api-contract.yml | quality, scripts/api_contract.py, services/beauty, services/feature-flags, services/home-services | 0 | 0 |
 | app-lock-package.yml | packages/zangar_app_lock, packages/zangar_design, packages/zangar_identity | 0 | 10 |
 | beauty-api-package.yml | packages/zangar_beauty_api, packages/zangar_design | 0 | 0 |
-| beauty-image.yml | .dockerignore, platform/db-routing, services/beauty | 0 | 5 |
-| beauty-ops.yml | .dockerignore, infrastructure/scripts, platform/db-routing, services/beauty | 0 | 3 |
-| beauty.yml | .dockerignore, platform/db-routing, scripts/ci, services/beauty, services/feature-flags | 0 | 1 |
-| business-app.yml | .github/dev-endpoints.sh, .github/dev.env, apps/zangar_business, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, packages/zangar_workspaces, scripts/android, scripts/ci, scripts/emulator-smoke.sh, services/beauty, services/home-services | 0 | 116 |
+| beauty-image.yml | .dockerignore, platform/db-routing, platform/global-data, scripts/ci, services/beauty | 0 | 5 |
+| beauty-ops.yml | .dockerignore, infrastructure/scripts, platform/db-routing, platform/global-data, scripts/ci, services/beauty | 0 | 4 |
+| beauty.yml | .dockerignore, platform/db-routing, platform/global-data, scripts/ci, services/beauty, services/feature-flags | 0 | 1 |
+| business-app.yml | .github/dev-endpoints.sh, .github/dev.env, apps/zangar_business, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, packages/zangar_workspaces, scripts/android, scripts/ci, scripts/emulator-smoke.sh, services/beauty, services/home-services | 0 | 126 |
 | business-design.yml | apps/zangar_business, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, packages/zangar_workspaces | 0 | 0 |
-| chat-package.yml | packages/zangar_chat, packages/zangar_design, packages/zangar_realtime | 0 | 36 |
-| client-app.yml | .github/dev-endpoints.sh, .github/dev.env, apps/zangar_client, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_calendar, packages/zangar_chat, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, scripts/android, scripts/ci, scripts/emulator-smoke.sh, services/beauty, services/home-services | 0 | 137 |
-| control-app.yml | .github/dev-endpoints.sh, .github/dev.env, apps/zangar_control, docs/control, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, scripts/android, scripts/ci, scripts/emulator-smoke.sh, services/beauty, services/feature-flags, services/home-services | 5 | 114 |
+| chat-package.yml | packages/zangar_chat, packages/zangar_design, packages/zangar_realtime | 0 | 45 |
+| client-app.yml | .github/dev-endpoints.sh, .github/dev.env, apps/zangar_client, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_calendar, packages/zangar_chat, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, scripts/android, scripts/ci, scripts/emulator-smoke.sh, services/beauty, services/home-services | 0 | 148 |
+| control-app.yml | .github/dev-endpoints.sh, .github/dev.env, apps/zangar_control, docs/control, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, scripts/android, scripts/ci, scripts/emulator-smoke.sh, services/beauty, services/feature-flags, services/home-services | 5 | 124 |
 | control-web-identity.yml | platform/identity, scripts/control | 0 | 0 |
-| database-dr.yml | infrastructure/database-dr, services/beauty, services/feature-flags, services/home-services, services/platform-core | 0 | 7 |
+| database-dr.yml | infrastructure/database-dr, services/ai-tower, services/beauty, services/feature-flags, services/home-services, services/platform-core | 0 | 8 |
 | database-isolation.yml | infrastructure/local | 0 | 3 |
 | db-routing.yml | platform/db-routing, scripts/ci | 0 | 1 |
-| dependency-scan.yml | .trivyignore.yaml, apps/zangar_control, scripts/ci, services/home-services | 0 | 18 |
-| design-package.yml | packages/zangar_design | 0 | 1 |
-| design-system.yml | design, docs/design-system, packages/zangar_design, scripts/design_apis.py, scripts/design_components.py, scripts/design_registry.py, scripts/design_tokens.py, scripts/test_design_components.py, scripts/test_design_registry.py, scripts/test_design_tokens.py, services/beauty, services/feature-flags, services/home-services | 0 | 154 |
-| feature-flags-image.yml | .dockerignore, platform/db-routing, services/feature-flags | 0 | 4 |
+| dependency-scan.yml | .trivyignore.yaml, apps/zangar_control, scripts/ci, services/home-services | 0 | 19 |
+| design-package.yml | docs/design-system, packages/zangar_design | 0 | 2 |
+| design-system.yml | design, docs/design-system, packages/zangar_design, scripts/design_apis.py, scripts/design_components.py, scripts/design_readiness.py, scripts/design_registry.py, scripts/design_tokens.py, scripts/test_design_components.py, scripts/test_design_readiness.py, scripts/test_design_registry.py, scripts/test_design_tokens.py, services/beauty, services/feature-flags, services/home-services | 0 | 177 |
+| feature-flags-image.yml | .dockerignore, platform/db-routing, scripts/ci, services/feature-flags | 0 | 4 |
 | feature-flags.yml | .dockerignore, platform/db-routing, scripts/ci, services/feature-flags | 0 | 1 |
-| home-services-image.yml | .dockerignore, docs/database, platform/db-routing, services/home-services | 0 | 57 |
-| home-services.yml | .dockerignore, apps/zangar_business, docs/database, platform/db-routing, platform/identity, scripts/ci, services/feature-flags, services/home-services | 0 | 1 |
+| home-services-image.yml | .dockerignore, docs/database, platform/db-routing, platform/global-data, scripts/ci, services/home-services | 0 | 57 |
+| home-services.yml | .dockerignore, apps/zangar_business, docs/database, platform/db-routing, platform/global-data, platform/identity, scripts/ci, services/feature-flags, services/home-services | 0 | 1 |
 | identity-extended.yml | .github/actions, platform/identity, scripts/ci, templates/spring-service | 0 | 0 |
 | identity-image.yml | platform/identity | 0 | 9 |
 | identity-spike.yml | spikes/identity, templates/spring-service | 0 | 1 |
 | identity.yml | .github/actions, packages/zangar_identity, platform/identity, scripts/ci, templates/spring-service | 0 | 13 |
-| ios.yml | .github/actions, scripts/check_google_services.py, scripts/ios, services/home-services | 0 | 1631 |
+| ios.yml | .github/actions, scripts/check_google_services.py, scripts/ios | 0 | 1718 |
 | maps-launcher-package.yml | packages/zangar_design, packages/zangar_maps_launcher | 0 | 1 |
-| migrations.yml | infrastructure/database-dr, infrastructure/scripts, scripts/architecture_quality.py, scripts/ci, services/beauty, services/feature-flags, services/home-services, services/platform-core | 0 | 33 |
-| observability.yml | infrastructure/observability, scripts/reliability | 0 | 5 |
+| migrations.yml | infrastructure/database-dr, infrastructure/scripts, scripts/architecture_quality.py, scripts/ci, services/ai-tower, services/beauty, services/feature-flags, services/home-services, services/platform-core | 0 | 37 |
+| observability.yml | infrastructure/observability, scripts/reliability | 0 | 10 |
 | phone-signin-package.yml | packages/zangar_design, packages/zangar_identity, packages/zangar_phone_signin | 0 | 0 |
-| platform-core.yml | .dockerignore, infrastructure/scripts, platform/global-data, scripts/ci, services/feature-flags, services/platform-core | 0 | 13 |
-| pro-app.yml | .github/dev-endpoints.sh, .github/dev.env, apps/zangar_pro, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_calendar, packages/zangar_chat, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, packages/zangar_workspaces, scripts/android, scripts/ci, scripts/emulator-smoke.sh, services/beauty, services/home-services | 0 | 125 |
+| platform-core.yml | .dockerignore, infrastructure/scripts, platform/global-data, scripts/ci, scripts/global-channel-e2e.py, services/feature-flags, services/platform-core | 0 | 211 |
+| pro-app.yml | .github/dev-endpoints.sh, .github/dev.env, apps/zangar_pro, packages/zangar_app_lock, packages/zangar_beauty_api, packages/zangar_calendar, packages/zangar_chat, packages/zangar_design, packages/zangar_device, packages/zangar_identity, packages/zangar_maps_launcher, packages/zangar_observability, packages/zangar_phone_signin, packages/zangar_push, packages/zangar_realtime, packages/zangar_workspaces, scripts/android, scripts/ci, scripts/emulator-smoke.sh, services/beauty, services/home-services | 0 | 135 |
 | push-package.yml | packages/zangar_push | 0 | 0 |
 | realtime-package.yml | packages/zangar_realtime | 0 | 0 |
 | template.yml | templates/spring-service | 0 | 1 |
-| terraform.yml | infrastructure/terraform | 0 | 1 |
+| terraform.yml | infrastructure/terraform | 0 | 19 |
 | workspaces-package.yml | packages/zangar_design, packages/zangar_workspaces | 0 | 0 |
 
 ## Uncovered inputs

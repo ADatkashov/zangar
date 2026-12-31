@@ -30,6 +30,7 @@ class EstimateApiTest extends IntegrationBase {
     static void properties(DynamicPropertyRegistry r) { props(r); }
 
     @Autowired MockMvc mvc;
+    @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
     private static String uid() { return BookingApiTest.uid(); }
 
     private JsonNode body(MvcResult r) throws Exception { return BookingApiTest.JSON.readTree(r.getResponse().getContentAsString()); }
@@ -96,6 +97,21 @@ class EstimateApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$[?(@.action=='estimate_proposed')]").isNotEmpty())
                 .andExpect(jsonPath("$[?(@.action=='estimate_approved')]").isNotEmpty())
                 .andExpect(jsonPath("$[?(@.action=='estimate_rejected')]").isNotEmpty());
+    }
+
+    @Test void approvedExtraWorkIsAddedToTheFixedPriceAndAnEstimateReplacesIt() throws Exception {
+        Job extraOnly = jobAtArrived(20), estimated = jobAtArrived(21); // the listed price is 8000
+        for (Object[] c : new Object[][] {{extraOnly, "extra", 13000}, {estimated, "estimate", 5000}}) {
+            Job j = (Job) c[0];
+            jdbc.sql("UPDATE booking_request SET price_type = 'fixed' WHERE id = :id").param("id", j.id()).update();
+            String eid = body(propose(j, "{\"kind\":\"" + c[1] + "\",\"title\":\"Кабель\",\"amountTenge\":5000}", 201)).get("id").asString();
+            mvc.perform(post("/api/v1/booking-requests/" + j.id() + "/estimates/" + eid + "/approve")
+                    .with(BookingApiTest.as(j.client(), "consumer"))).andExpect(status().isOk());
+            pro(j.pro(), "start", j.id(), 200);
+            pro(j.pro(), "complete", j.id(), 200);
+            mvc.perform(get("/api/v1/me/orders/" + j.id()).with(BookingApiTest.as(j.client(), "consumer")))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.card.finalPrice").value(c[2]));
+        }
     }
 
     @Test void onlyOneOpenProposalAndWithdrawFreesIt() throws Exception {

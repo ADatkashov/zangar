@@ -27,6 +27,16 @@ variable "secret_ids" {
   description = "Lockbox secret per service; the group's service account may read only these."
   type        = map(string)
 }
+variable "tls_secret_id" {
+  description = "Lockbox secret with the hosts' TLS certificate and key."
+  type        = string
+}
+variable "environment" { type = string }
+variable "monitoring_address" {
+  description = "Private address of the monitoring host. Empty = no traces or logs are sent."
+  type        = string
+  default     = ""
+}
 variable "disk_gb" {
   type    = number
   default = 30
@@ -36,10 +46,16 @@ locals {
   deploy_dir = "${path.module}/../../../../deploy"
   cloud_init = templatefile("${path.module}/cloud-init.yaml.tftpl", {
     ssh_public_key = var.ssh_public_key
-    files = { for f in ["compose.yaml", "services.conf", "compose.identity.yaml", "deploy.sh", "boot.sh", "fetch-secrets.sh", "registry-login.sh"] :
+    files = { for f in ["compose.yaml", "services.conf", "compose.identity.yaml", "deploy.sh", "boot.sh", "fetch-secrets.sh", "registry-login.sh", "tls-proxy.sh", "otel-agent.sh",
+      "compose.telemetry.yaml"] :
     f => base64encode(file("${local.deploy_dir}/${f}")) }
     services = var.services
     secrets  = var.secret_ids
+    tls      = var.tls_secret_id
+    # ZANGAR-SRE's agent settings, installed next to the scripts.
+    agent_properties = base64encode(file("${local.deploy_dir}/../observability/java-agent.properties"))
+    monitoring_ip    = var.monitoring_address
+    environment      = var.environment
   })
 }
 
@@ -77,6 +93,12 @@ resource "yandex_resourcemanager_folder_iam_member" "manager" {
 resource "yandex_lockbox_secret_iam_member" "read" {
   for_each  = var.secret_ids
   secret_id = each.value
+  role      = "lockbox.payloadViewer"
+  member    = "serviceAccount:${yandex_iam_service_account.runtime.id}"
+}
+
+resource "yandex_lockbox_secret_iam_member" "tls" {
+  secret_id = var.tls_secret_id
   role      = "lockbox.payloadViewer"
   member    = "serviceAccount:${yandex_iam_service_account.runtime.id}"
 }
@@ -166,6 +188,7 @@ resource "yandex_compute_instance_group" "this" {
   depends_on = [yandex_resourcemanager_folder_iam_member.manager]
 }
 
+output "instance_group_id" { value = yandex_compute_instance_group.this.id }
 output "target_group_id" { value = yandex_compute_instance_group.this.application_load_balancer[0].target_group_id }
 output "services" { value = var.services }
 output "runtime_service_account_id" { value = yandex_iam_service_account.runtime.id }

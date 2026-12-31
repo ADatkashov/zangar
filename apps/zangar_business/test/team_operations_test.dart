@@ -89,6 +89,19 @@ void main() {
     expect(api.lastTeamStatsRange!.duration.inDays, 29);
   });
 
+  testWidgets('team statistics without money show a dash', (t) async {
+    final api = FakeApi([], team: [erlan, aida])
+      ..teamStatsData = const TeamStats(activeEmployees: 2, completedOrders: 12, revenueTenge: null, dailyCompleted: [1, 2], employees: [], busy: 0, free: 2, inactive: 0);
+    await pump(t, api, size: const Size(400, 1400));
+    await t.tap(find.byKey(const Key('tab-team')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('team-menu')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('open-team-stats')));
+    await t.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('ts-revenue')), matching: find.text('—')), findsOneWidget);
+  });
+
   testWidgets('employee activity calendar counts orders per day and opens the day list', (t) async {
     final api = FakeApi([
       namedOrder(OrderStatus.confirmed, 'a1', 'Электрик', specialistId: 'sp1', number: 'Z-200001'),
@@ -313,10 +326,13 @@ void main() {
     api.specialistScheduleData['sp1'] = [WorkDay(weekday: 1, start: '09:00', end: '18:00')];
     await t.tap(find.byKey(const Key('tab-queue')));
     await t.pumpAndSettle();
-    // scrollUntilVisible fails here: the queue has two Scrollables (horizontal filters + list).
-    await t.ensureVisible(find.byKey(const Key('queue-assign-c1')));
+    await t.ensureVisible(find.byKey(const Key('order-c1')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('queue-assign-c1')));
+    await t.tap(find.byKey(const Key('order-c1')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('action-assign')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('action-assign')));
     await t.pumpAndSettle();
     expect(find.text('Не работает в это время'), findsOneWidget);
     await t.tap(find.byKey(const Key('pick-sp1')));

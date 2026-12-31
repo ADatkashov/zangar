@@ -60,9 +60,9 @@ class PartitioningTest {
             s.execute("GRANT CONNECT ON DATABASE " + PG.getDatabaseName() + " TO svc_app");
         }
         flyway("85");
-        // The grants as the previous release had them: no partition functions, newer marketing tables or security tables yet.
+        // The grants as the previous release had them: no partition functions, newer marketing, security, global channel or privacy tables yet.
         migrator(script("runtime-grants.sql").lines().filter(l -> !l.contains("partition_") && !l.matches(NEWER_MARKETING_TABLES)
-                && !l.matches(".*(security_|risk_|fraud_).*")).collect(Collectors.joining("\n")));
+                && !l.matches(".*(security_|risk_|fraud_|_restriction|verification_|legal_|account_data_|global_).*")).collect(Collectors.joining("\n")));
         seed();
         before = snapshot();
         structureBefore = structure();

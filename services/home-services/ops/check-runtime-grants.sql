@@ -235,6 +235,21 @@ BEGIN
     END IF;
   END LOOP;
 
+  FOREACH target IN ARRAY ARRAY['account_restriction','restriction_appeal']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR NOT has_table_privilege(app,target,'UPDATE') OR has_table_privilege(app,target,'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected restriction privileges on %',target;
+    END IF;
+  END LOOP;
+
+  FOREACH target IN ARRAY ARRAY['legal_acceptance','account_data_export']::regclass[] LOOP
+    IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
+       OR NOT has_table_privilege(app,target,'DELETE') OR has_any_column_privilege(app,target,'UPDATE')
+       OR has_table_privilege(app,target,'TRUNCATE,REFERENCES,TRIGGER') THEN
+      RAISE EXCEPTION 'unexpected privacy privileges on %',target;
+    END IF;
+  END LOOP;
+
   IF has_any_column_privilege(app, 'flyway_schema_history', 'SELECT,INSERT,UPDATE,REFERENCES') OR
      has_table_privilege(app, 'flyway_schema_history', 'DELETE,TRUNCATE,TRIGGER') OR
      NOT has_sequence_privilege(app, 'booking_event_id_seq', 'USAGE') OR
@@ -243,13 +258,39 @@ BEGIN
   END IF;
 
   FOREACH target IN ARRAY ARRAY['security_event','security_incident_event','risk_rule','risk_signal','fraud_case_event',
-                                'security_incident','fraud_case']::regclass[] LOOP
+                                'security_incident','fraud_case',
+                                'security_policy_version','security_policy_decision']::regclass[] LOOP
     IF NOT has_table_privilege(app,target,'SELECT') OR NOT has_table_privilege(app,target,'INSERT')
        OR has_any_column_privilege(app,target,'UPDATE') <> (target IN ('security_incident'::regclass, 'fraud_case'::regclass))
-       OR has_table_privilege(app,target,'DELETE,TRUNCATE,REFERENCES,TRIGGER') THEN
+       OR has_table_privilege(app,target,'DELETE')
+          <> (target IN ('risk_signal'::regclass, 'fraud_case'::regclass, 'fraud_case_event'::regclass))
+       OR has_table_privilege(app,target,'TRUNCATE,REFERENCES,TRIGGER') THEN
       RAISE EXCEPTION 'unexpected security privileges on %',target;
     END IF;
   END LOOP;
+
+  IF NOT has_table_privilege(app, 'global_outbox', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_outbox', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_aggregate_version', 'SELECT,INSERT,UPDATE') OR
+     has_table_privilege(app, 'global_aggregate_version', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_projection', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_projection', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_cursor', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_cursor', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_restriction', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_restriction', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_erasure', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_erasure', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_city', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_city', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_company', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_company', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_backfill', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_backfill', 'TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'global_reconciliation', 'SELECT,INSERT,UPDATE,DELETE') OR
+     has_table_privilege(app, 'global_reconciliation', 'TRUNCATE,REFERENCES,TRIGGER') THEN
+    RAISE EXCEPTION 'unexpected runtime privileges on global channel tables';
+  END IF;
 
   IF NOT has_function_privilege(app, 'partition_ensure_months(text, integer)', 'EXECUTE') OR
      NOT has_function_privilege(app, 'partition_status()', 'EXECUTE') OR

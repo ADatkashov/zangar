@@ -354,6 +354,10 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     POST /clients/{subject}/block
                     POST /clients/{subject}/unblock
                     """},
+            {"CLIENTS_BLOCK+CATALOG_WRITE", """
+                    GET /restrictions
+                    POST /restrictions/{id}/appeal-decision
+                    """},
             {"PARTNERS_MANAGE", """
                     GET /business-applications
                     GET /business-applications/{id}
@@ -408,6 +412,8 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     GET /security/fraud-cases/{id}
                     GET /security/rules
                     GET /security/rules/{key}/history
+                    GET /security/policies
+                    GET /security/policies/{key}
                     """},
             {"SECURITY_MANAGE", """
                     POST /security/incidents
@@ -416,6 +422,16 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     POST /security/incidents/{id}/status
                     POST /security/fraud-cases/{id}/decision
                     PUT /security/rules/{key}
+                    POST /security/policies/{key}/versions
+                    POST /security/policies/{key}/versions/{version}/decision
+                    """},
+            {"VERIFICATION_READ", """
+                    GET /verifications
+                    GET /verifications/{id}
+                    """},
+            {"VERIFICATION_MANAGE", """
+                    GET /verifications/{id}/documents/{documentId}/view
+                    POST /verifications/{id}/decision
                     """},
             {"FINANCE_READ+ANALYTICS_READ", """
                     GET /dashboard/insights
@@ -453,10 +469,11 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("POST /categories/{id}/image/confirm", "{\"contentType\":\"image/png\",\"sizeBytes\":10,\"revision\":\"abcdef012345\"}");
         b.put("PUT /services/{id}/featured", "{\"featured\":true}");
         b.put("PUT /specialists/{id}/verification", "{\"verified\":true}");
-        b.put("PUT /specialists/{id}/restriction", "{\"restricted\":true}");
+        b.put("PUT /specialists/{id}/restriction", "{\"restricted\":true,\"reason\":\"matrix check\"}");
         b.put("POST /categories", "{\"titleRu\":\"a\",\"titleKk\":\"a\",\"titleEn\":\"a\"}");
         b.put("PUT /categories/{id}", "{\"titleRu\":\"a\",\"titleKk\":\"a\",\"titleEn\":\"a\"}");
         b.put("POST /services/{id}/moderation", "{\"decision\":\"approve\"}");
+        b.put("POST /restrictions/{id}/appeal-decision", "{\"decision\":\"reject\",\"reason\":\"matrix check\"}");
         b.put("POST /clients/{subject}/block", "{\"reasonCode\":\"other\",\"reason\":\"matrix check\"}");
         b.put("POST /clients/{subject}/unblock", "{\"reason\":\"matrix check\"}");
         b.put("POST /dispute-cases/{id}/decision", "{\"outcome\":\"resolved\",\"resolution\":\"matrix check\"}");
@@ -522,6 +539,7 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("POST /marketing/automations/preview", "{\"definition\":{}}");
         b.put("POST /marketing/automations/tasks/{taskId}/close", "{\"status\":\"done\"}");
         b.put("POST /business-applications/{id}/decision", "{\"action\":\"START\",\"submissionId\":\"00000000-0000-4000-8000-000000000001\"}");
+        b.put("POST /verifications/{id}/decision", "{\"action\":\"START\",\"version\":1}");
         b.put("POST /admins", "{\"subject\":\"matrix-invitee\",\"displayName\":\"M\",\"role\":\"analyst\"}");
         b.put("PUT /admins/{subject}/role", "{\"role\":\"analyst\"}");
         b.put("POST /admins/{subject}/deactivate", "{\"reason\":\"matrix check\"}");
@@ -557,6 +575,8 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("PUT /security/incidents/{id}/severity", "{\"severity\":\"P2\",\"reason\":\"matrix check\",\"version\":1}");
         b.put("POST /security/incidents/{id}/status", "{\"status\":\"TRIAGED\",\"reason\":\"matrix check\",\"version\":1}");
         b.put("POST /security/fraud-cases/{id}/decision", "{\"decision\":\"CONFIRMED\",\"reason\":\"matrix check\"}");
+        b.put("POST /security/policies/{key}/versions", "{\"basedOn\":0,\"title\":\"m\",\"body\":\"m\",\"reason\":\"matrix check\"}");
+        b.put("POST /security/policies/{key}/versions/{version}/decision", "{\"decision\":\"REJECTED\",\"reason\":\"matrix check\"}");
         b.put("PUT /security/rules/{key}", "{\"mode\":\"MONITOR_ONLY\",\"threshold\":5,\"windowMinutes\":60,\"reason\":\"matrix check\",\"version\":1}");
         return b;
     }
@@ -627,7 +647,7 @@ class ControlPermissionMatrixTest extends IntegrationBase {
     private int status(String op, RequestPostProcessor who) throws Exception {
         String[] parts = op.split(" ");
         String path = PREFIX + parts[1].replace("/notifications/{id}", "/notifications/1").replace("{slug}", "nowhere").replace("{code}", "nothing").replace("{key}", "nothing")
-                .replace("{action}", "pause").replaceAll("\\{[A-Za-z]+}", ID);
+                .replace("{action}", "pause").replace("{version}", "1").replaceAll("\\{[A-Za-z]+}", ID);
         var r = request(HttpMethod.valueOf(parts[0]), path + QUERIES.getOrDefault(op, "")).with(who)
                 .header("Idempotency-Key", UUID.randomUUID().toString());
         if (BODIES.containsKey(op)) r.contentType("application/json").content(BODIES.get(op));

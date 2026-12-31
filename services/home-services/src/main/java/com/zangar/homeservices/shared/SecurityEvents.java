@@ -11,18 +11,29 @@ public interface SecurityEvents {
 
     void record(Event event);
 
+    /**
+     * The account of {@code subject} is being erased, in the caller's transaction, on the shard it is bound to. A
+     * failure stops the erasure: it is retried.
+     */
+    default void subjectErased(String subject) { }
+
     /** What happened. {@code bounded} events can be repeated at will by a caller and are kept once per actor and minute. */
     enum Type {
         ACCESS_DENIED("MEDIUM", true), WRITE_RATE_LIMITED("LOW", true),
-        SESSION_REVOKED("INFO", false), ACCOUNT_DELETION_REQUESTED("LOW", false, true),
+        SESSION_REVOKED("INFO", false), DATA_EXPORTED("LOW", false),
+        ACCOUNT_DELETION_REQUESTED("LOW", false, true),
         OPERATOR_INVITED("HIGH", false), OPERATOR_ROLE_CHANGED("HIGH", false),
         OPERATOR_DEACTIVATED("MEDIUM", false), OPERATOR_ACTIVATED("HIGH", false),
         SPECIALIST_VERIFIED("INFO", false), SPECIALIST_UNVERIFIED("LOW", false),
         SPECIALIST_RESTRICTED("MEDIUM", false), SPECIALIST_UNRESTRICTED("LOW", false),
         COMPANY_MEMBER_REMOVED("MEDIUM", false),
+        CLIENT_BLOCKED("MEDIUM", false), CLIENT_UNBLOCKED("LOW", false),
+        APPEAL_FILED("INFO", false), APPEAL_DECIDED("LOW", false),
         INCIDENT_CREATED("MEDIUM", false), INCIDENT_CHANGED("INFO", false),
         FRAUD_CASE_OPENED("MEDIUM", false), FRAUD_CASE_DECIDED("INFO", false),
-        RISK_RULE_CHANGED("MEDIUM", false);
+        RISK_RULE_CHANGED("MEDIUM", false), SECURITY_POLICY_CHANGED("MEDIUM", false), BOOKING_REFUSED_BY_RULE("LOW", true),
+        VERIFICATION_APPROVED("INFO", false), VERIFICATION_REJECTED("LOW", false),
+        VERIFICATION_REVOKED("MEDIUM", false), VERIFICATION_EXPIRED("INFO", false);
 
         private final String severity;
         private final boolean denied;

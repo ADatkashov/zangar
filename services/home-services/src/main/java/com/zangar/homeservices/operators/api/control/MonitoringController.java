@@ -18,7 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @RestController
 class MonitoringController {
-    private static final Map<String, String> QUERIES = Map.ofEntries(
+    private static final Map<String, String> QUERIES = withSlo(Map.ofEntries(
         Map.entry("home", "min(up{job=\"home-services\"})"),
         Map.entry("beauty", "min(up{job=\"beauty\"})"),
         Map.entry("identity", "min(up{job=\"zangar-identity\"})"),
@@ -40,7 +40,18 @@ class MonitoringController {
         Map.entry("pro", "sum(increase(zangar_mobile_crashes_total{app=\"pro\"}[15m]))"),
         Map.entry("control", "sum(increase(zangar_mobile_crashes_total{app=\"control\"}[15m]))"),
         Map.entry("day", "100 * min(avg_over_time(up{job=\"home-services\"}[24h]))")
-    );
+    ));
+    /** Availability and remaining error budget over 30 days, from the recording rules in slo.yml. */
+    private static Map<String, String> withSlo(Map<String, String> queries) {
+        var all = new HashMap<>(queries);
+        Map.of("home", "home-services", "beauty", "beauty", "bff", "control-bff", "flags", "feature-flags",
+                "core", "platform-core").forEach((key, job) -> {
+            all.put("avail_" + key, "100 * (1 - job:slo_errors:ratio_rate30d{job=\"" + job + "\"})");
+            all.put("budget_" + key, "100 * job:slo_error_budget_remaining:ratio30d{job=\"" + job + "\"}");
+        });
+        return Map.copyOf(all);
+    }
+
     private static final String QUERY = QUERIES.entrySet().stream()
         .map(e -> "label_replace((" + e.getValue() + "),\"signal\",\"" + e.getKey() + "\",\"\",\".*\")")
         .collect(Collectors.joining(" or "));

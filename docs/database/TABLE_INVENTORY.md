@@ -7,12 +7,33 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 
 | target database | global | shard-local | reference-replicated | tables |
 |---|---|---|---|---|
-| beauty_db | 4 | 25 | 1 | 30 |
-| home_db | 56 | 54 | 11 | 121 |
-| platform_db | 32 | 0 | 4 | 36 |
-| total | 92 | 79 | 16 | 187 |
+| beauty_db | 4 | 26 | 1 | 31 |
+| home_db | 65 | 54 | 11 | 130 |
+| platform_db | 56 | 0 | 4 | 60 |
+| tower_db | 12 | 0 | 0 | 12 |
+| total | 137 | 80 | 16 | 233 |
 
-## beauty (33 tables, database `zangar_beauty`)
+## ai-tower (12 tables, database `zangar_ai_tower`)
+
+| table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
+|---|---|---|---|---|---|---|---|---|
+| agent | aitower | tower_db | global | - | none | 13 | - | stay |
+| approval | aitower | tower_db | global | - | none | 10 | task | stay |
+| audit_log | aitower | tower_db | global | - | none | 6 | - | stay |
+| control_state | aitower | tower_db | global | - | none | 4 | - | stay |
+| decision | aitower | tower_db | global | - | none | 15 | task | stay |
+| message | aitower | tower_db | global | - | none | 16 | task | stay |
+| observation | aitower | tower_db | global | - | none | 8 | - | stay |
+| principal | aitower | tower_db | global | - | none | 8 | - | stay |
+| review | aitower | tower_db | global | - | none | 7 | run, task | stay |
+| run | aitower | tower_db | global | - | none | 16 | agent, principal, task | stay |
+| task | aitower | tower_db | global | - | none | 19 | agent | stay |
+| task_dependency | aitower | tower_db | global | - | none | 2 | task | stay |
+
+### ai-tower: mixed tables and notes
+
+
+## beauty (34 tables, database `zangar_beauty`)
 
 | table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
 |---|---|---|---|---|---|---|---|---|
@@ -47,6 +68,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | specialist_invite | partner | beauty_db | shard-local | specialist_invite.specialist_id -> specialist.partner_id -> partner.city | none | 11 | specialist | add-city-key |
 | specialist_invite_failure | partner | beauty_db | global | - | none | 3 | - | stay |
 | specialist_schedule | appointment | beauty_db | shard-local | specialist_schedule.partner_id -> partner.city | none | 6 | partner, specialist | add-city-key |
+| specialist_service | appointment | beauty_db | shard-local | specialist_service.partner_id -> partner.city | none | 4 | partner, service_offer, specialist | add-city-key |
 | specialist_time_off | appointment | beauty_db | shard-local | specialist_time_off.partner_id -> partner.city | none | 8 | partner, specialist | add-city-key |
 | user_notification_state | notifications | beauty_db | shard-local | none: per-user cursor over appointment_event.id | none | 3 | - | add-city-key |
 
@@ -62,6 +84,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 - `specialist`: UNIQUE(subject) holds per shard only; a subject directory is required
 - `specialist_break`: created with city_id in V21
 - `specialist_schedule`: created with city_id in V21
+- `specialist_service`: created with city_id in V26
 - `user_notification_state`: one cursor per shard: city_id must join the primary key; no city_id yet (V89/V15): a per-user cursor has no city to derive it from
 
 ## feature-flags (2 tables, database `zangar_feature_flags`)
@@ -74,11 +97,13 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 ### feature-flags: mixed tables and notes
 
 
-## home-services (152 tables, database `zangar_home_services`)
+## home-services (165 tables, database `zangar_home_services`)
 
 | table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
 |---|---|---|---|---|---|---|---|---|
+| account_data_export | account | platform_db | global | - | none | 3 | - | move-to-platform |
 | account_deletion_request | account | platform_db | global | - | none | 7 | - | move-to-platform |
+| account_restriction | restrictions | home_db | global | - | none | 14 | - | stay |
 | analytics_report_template | analytics | home_db | global | - | none | 6 | - | stay |
 | booking_call_session | booking | home_db | shard-local | booking_call_session.booking_id -> booking_request.offer_id -> service_offer.city | none | 9 | booking_request, partner | add-city-key |
 | booking_control_note | orders | home_db | shard-local | booking_control_note.booking_id -> booking_request.offer_id -> service_offer.city | none | 6 | booking_request | add-city-key |
@@ -108,6 +133,10 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | geo_zone | geo | home_db | shard-local | geo_zone.city_slug | none | 11 | city | add-city-key |
 | geo_zone_category | geo | home_db | shard-local | geo_zone_category.zone_id -> geo_zone.city_slug | none | 3 | geo_zone, service_category | add-city-key |
 | geo_zone_district | geo | home_db | shard-local | geo_zone_district.zone_id -> geo_zone.city_slug | none | 4 | geo_district, geo_zone | add-city-key |
+| global_aggregate_version | trust | home_db | global | - | none | 3 | - | stay |
+| global_cursor | trust | home_db | global | - | none | 5 | - | stay |
+| global_outbox | trust | home_db | global | - | none | 18 | - | stay |
+| global_projection | trust | home_db | global | - | none | 6 | - | stay |
 | home_banner | catalog | home_db | reference-replicated | - | none | 20 | - | replicate-reference |
 | home_collection | home | home_db | reference-replicated | - | none | 11 | city | replicate-reference |
 | home_collection_item | home | home_db | shard-local | home_collection_item.offer_id -> service_offer.city | none | 4 | home_collection, service_offer | add-city-key |
@@ -116,6 +145,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | home_replica_queue | shared | home_db | global | - | none | 4 | home_replica_peer | stay |
 | home_section | home | home_db | reference-replicated | - | none | 9 | city | replicate-reference |
 | home_special_offer | home | home_db | shard-local | home_special_offer.offer_id -> service_offer.city | none | 15 | service_offer | add-city-key |
+| legal_acceptance | account | platform_db | global | - | none | 4 | - | move-to-platform |
 | mkt_ad_spend | marketing | home_db | global | - | none | 13 | mkt_campaign | stay |
 | mkt_ai_agent_task | marketing | home_db | global | - | none | 17 | - | stay |
 | mkt_ai_approval | marketing | home_db | global | - | none | 19 | mkt_ai_run | stay |
@@ -197,16 +227,19 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | payment_settlement | payments | home_db | shard-local | payment_settlement.intent_id -> payment_intent.order_id -> booking_request -> service_offer.city | none | 9 | partner, payment_intent | add-city-key |
 | platform_maintenance | settings | platform_db | reference-replicated | - | none | 8 | - | move-to-platform |
 | realtime_event | realtime | home_db | shard-local | realtime_event.booking_id -> booking_request; NULL for non-order topics (route by partner/subject) | created_at (monthly RANGE) | 15 | - | add-city-key |
+| restriction_appeal | restrictions | home_db | global | - | none | 10 | account_restriction | stay |
 | review | reviews | home_db | shard-local | review.booking_id -> booking_request.offer_id -> service_offer.city | none | 11 | booking_request | add-city-key |
 | review_complaint | reviews | home_db | shard-local | review_complaint.review_id -> review.booking_id -> booking_request -> service_offer.city | none | 14 | partner, review | add-city-key |
 | review_moderation_event | reviews | home_db | shard-local | review_moderation_event.review_id -> review.booking_id -> booking_request -> service_offer.city | none | 7 | review | add-city-key |
 | review_photo | reviews | home_db | shard-local | review_photo.review_id -> review; NULL while uploading: city must be given at upload | none | 10 | review | add-city-key |
 | review_reply | reviews | home_db | shard-local | review_reply.review_id -> review.booking_id -> booking_request -> service_offer.city | none | 7 | review | add-city-key |
 | risk_rule | trust | platform_db | global | - | none | 8 | - | move-to-platform |
-| risk_signal | trust | platform_db | global | - | none | 9 | risk_rule | move-to-platform |
+| risk_signal | trust | platform_db | global | - | none | 10 | risk_rule | move-to-platform |
 | security_event | trust | platform_db | global | - | none | 14 | - | move-to-platform |
 | security_incident | trust | platform_db | global | - | none | 11 | - | move-to-platform |
 | security_incident_event | trust | platform_db | global | - | none | 8 | security_incident | move-to-platform |
+| security_policy_decision | trust | platform_db | global | - | none | 6 | security_policy_version | move-to-platform |
+| security_policy_version | trust | platform_db | global | - | none | 8 | - | move-to-platform |
 | service_category | catalog | home_db | reference-replicated | - | none | 18 | - | replicate-reference |
 | service_metadata | shared | home_db | global | - | none | 2 | - | retire |
 | service_offer | catalog | home_db | shard-local | service_offer.city (text slug) | none | 36 | partner, service_category | add-city-key |
@@ -228,6 +261,9 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | user_notification_state | notifications | home_db | global | - | none | 3 | - | retire |
 | user_profile | profile | platform_db | global | - | none | 5 | city | move-to-platform |
 | user_service_view | home | home_db | shard-local | user_service_view.offer_id -> service_offer.city | none | 4 | service_offer | add-city-key |
+| verification_document | verification | home_db | global | - | none | 8 | verification_request | stay |
+| verification_event | verification | home_db | global | - | none | 7 | verification_request | stay |
+| verification_request | verification | home_db | global | - | none | 18 | partner | stay |
 | vertical | verticals | platform_db | reference-replicated | - | none | 12 | - | move-to-platform |
 | vertical_city | verticals | platform_db | reference-replicated | - | none | 2 | city, vertical | move-to-platform |
 
@@ -241,6 +277,10 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 - `booking_event`: partitioned by V86 (primary key id, created_at): notification_seen.event_id is now guarded by triggers instead of a foreign key; notification_cursor also stores booking_event.id
 - `city`: no city_id and no country/region tables today: platform_db adds city.id (stable) and keeps slug as alias
 - `control_operator`: duplicated in beauty: merge by subject into one platform operator registry with per-domain role
+- `global_aggregate_version`: global data channel (ADR-025); every home shard keeps its own, classified local in the city-move catalog
+- `global_cursor`: global data channel (ADR-025); every home shard keeps its own, classified local in the city-move catalog
+- `global_outbox`: global data channel (ADR-025); every home shard keeps its own, classified local in the city-move catalog
+- `global_projection`: global data channel (ADR-025); every home shard keeps its own, classified local in the city-move catalog
 - `home_read_copy`: one row on a shard whose company and person tables are read copies
 - `home_replica_peer`: shards that hold read copies; replication bookkeeping of this database
 - `home_replica_queue`: row keys waiting to reach the read copies; no row content
@@ -261,3 +301,32 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 - `support_request`: booking_id is optional, so a ticket has no city: stays in the domain global part; order context by id + city_id
 - `user_notification_state`: no Java reader or writer (superseded by notification_cursor)
 - `user_profile`: joined by booking, orders, clients, marketing, reviews and catalog queries: needs a per-domain projection or snapshot
+
+## platform-core (20 tables, database `platform_db`)
+
+| table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
+|---|---|---|---|---|---|---|---|---|
+| city_audit | cities | platform_db | global | - | none | 6 | - | stay |
+| city_import | cities | platform_db | global | - | none | 8 | - | stay |
+| city_import_item | cities | platform_db | global | - | none | 4 | city_import, geo_city | stay |
+| company | companies | platform_db | global | - | none | 9 | - | stay |
+| company_audit | companies | platform_db | global | - | none | 9 | - | stay |
+| company_import | companies | platform_db | global | - | none | 8 | - | stay |
+| company_import_item | companies | platform_db | global | - | none | 6 | company_import, company_profile | stay |
+| company_profile | companies | platform_db | global | - | none | 13 | company | stay |
+| geo_city | cities | platform_db | global | - | none | 18 | geo_region | stay |
+| geo_region | cities | platform_db | global | - | none | 7 | - | stay |
+| identity_choice | identity | platform_db | global | - | none | 10 | - | stay |
+| identity_consent_evidence | identity | platform_db | global | - | none | 9 | identity_erasure | stay |
+| identity_erasure | identity | platform_db | global | - | none | 3 | - | stay |
+| identity_erasure_ack | identity | platform_db | global | - | none | 3 | identity_erasure | stay |
+| identity_erasure_answer | identity | platform_db | global | - | none | 5 | identity_erasure_request | stay |
+| identity_erasure_request | identity | platform_db | global | - | none | 6 | - | stay |
+| identity_record | identity | platform_db | global | - | none | 8 | - | stay |
+| reference_item | reference | platform_db | global | - | none | 3 | - | stay |
+| trust_audit_event | trust | platform_db | global | - | none | 17 | - | stay |
+| trust_erased_subject | trust | platform_db | global | - | none | 3 | - | stay |
+
+### platform-core: mixed tables and notes
+
+- `trust_audit_event`: central copy of every domain journal; subjects pseudonymised on account erasure (ADR-025)

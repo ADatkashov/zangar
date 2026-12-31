@@ -2,7 +2,9 @@ openapi: 3.0.3
 info:
   title: ZANGAR Platform Core
   version: 0.1.0
-  description: Service-to-service side of the global data channel (ADR-025). Service tokens only.
+  description: |
+    The global data channel (ADR-025, service tokens) and the control API of the cities and companies modules (control
+    tokens with role `control`; both modules are off by default).
 paths:
   /internal/v1/events:
     post:
@@ -50,9 +52,349 @@ paths:
       security: [{serviceToken: []}]
       parameters: *page
       responses: *pages
+  /api/v1/control/cities:
+    get:
+      operationId: listCities
+      security: [{controlToken: []}]
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+    post:
+      operationId: createCity
+      security: [{controlToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/NewCity'}}}}
+      responses:
+        '201': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/cities/{id}:
+    get:
+      operationId: getCity
+      security: [{controlToken: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '404': {description: Not found.}
+    put:
+      operationId: updateCity
+      security: [{controlToken: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CityUpdate'}}}}
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '404': {description: Not found.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/cities/{id}/audit:
+    get:
+      operationId: cityAudit
+      security: [{controlToken: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '404': {description: Not found.}
+  /api/v1/control/regions:
+    get:
+      operationId: listRegions
+      security: [{controlToken: []}]
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+    post:
+      operationId: createRegion
+      security: [{controlToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Region'}}}}
+      responses:
+        '201': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/regions/{id}:
+    put:
+      operationId: renameRegion
+      security: [{controlToken: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Region'}}}}
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '404': {description: Not found.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/city-imports:
+    post:
+      operationId: importCityExport
+      security: [{controlToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CityExport'}}}}
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/city-imports/verify:
+    post:
+      operationId: verifyCityExport
+      security: [{controlToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CityExport'}}}}
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/city-imports/{id}/rollback:
+    post:
+      operationId: rollbackCityImport
+      security: [{controlToken: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '404': {description: Not found.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/company-imports:
+    post:
+      operationId: importCompanyExport
+      security: [{controlToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CompanyExport'}}}}
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/company-imports/verify:
+    post:
+      operationId: verifyCompanyExport
+      security: [{controlToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CompanyExport'}}}}
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/company-imports/{id}/rollback:
+    post:
+      operationId: rollbackCompanyImport
+      security: [{controlToken: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '404': {description: Not found.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/companies:
+    get:
+      operationId: listCompanies
+      security: [{controlToken: []}]
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+  /api/v1/control/companies/{id}:
+    get:
+      operationId: getCompany
+      security: [{controlToken: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '404': {description: Not found.}
+    put:
+      operationId: renameCompany
+      security: [{controlToken: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Rename'}}}}
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '404': {description: Not found.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/companies/{id}/audit:
+    get:
+      operationId: companyAudit
+      security: [{controlToken: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '404': {description: Not found.}
+  /api/v1/control/companies/{id}/deactivate:
+    post:
+      operationId: deactivateCompany
+      security: [{controlToken: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Reason'}}}}
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '404': {description: Not found.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/companies/{id}/activate:
+    post:
+      operationId: activateCompany
+      security: [{controlToken: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Reason'}}}}
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '404': {description: Not found.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/companies/{id}/links:
+    post:
+      operationId: linkProfile
+      security: [{controlToken: []}]
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Link'}}}}
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '404': {description: Not found.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/company-unlinks:
+    post:
+      operationId: unlinkProfile
+      security: [{controlToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Unlink'}}}}
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '409': {description: Stale or conflicting.}
+  /api/v1/control/company-member-erasures:
+    post:
+      operationId: eraseMember
+      security: [{controlToken: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Member'}}}}
+      responses:
+        '200': {description: Done.}
+        '400': {description: Invalid request.}
+        '401': {description: No valid token.}
+        '403': {description: Not allowed.}
+        '409': {description: Stale or conflicting.}
+  /internal/v1/identity/reconciliation/records:
+    post:
+      operationId: reconcileIdentityRecords
+      description: Compares one page of a domain's records with what the platform holds for that domain. Identity module only.
+      security: [{serviceToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind, last, entries]
+              properties:
+                kind: {type: string, enum: [PROFILE, ADDRESS, OPERATOR, DEVICE, DELIVERY_PREF]}
+                after: {type: string, nullable: true}
+                last: {type: boolean}
+                entries:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [id, payload]
+                    properties:
+                      id: {type: string}
+                      payload: {type: object}
+      responses:
+        '200':
+          description: Ids that differ.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [missing, different, extra, erased]
+                properties:
+                  missing: {type: array, items: {type: string}}
+                  different: {type: array, items: {type: string}}
+                  extra: {type: array, items: {type: string}}
+                  erased: {type: array, items: {type: string}}
+        '400': {description: The page breaks the contract.}
+        '401': {description: No valid service token.}
+        '403': {description: Unknown client or not a domain.}
+  /internal/v1/identity/reconciliation/choices:
+    post:
+      operationId: reconcileIdentityChoices
+      description: Compares consents and notification settings a domain applies with the merged ones. Identity module only.
+      security: [{serviceToken: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [choices]
+              properties:
+                choices:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [kind, subject, scope, name, allowed]
+                    properties:
+                      kind: {type: string, enum: [CONSENT, NOTIFICATION]}
+                      subject: {type: string}
+                      scope: {type: string}
+                      name: {type: string}
+                      allowed: {type: boolean}
+      responses:
+        '200':
+          description: Positions in the request.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [violations, stricter, unknown, erased]
+                properties:
+                  violations: {type: array, items: {type: integer}}
+                  stricter: {type: array, items: {type: integer}}
+                  unknown: {type: array, items: {type: integer}}
+                  erased: {type: array, items: {type: integer}}
+        '400': {description: The page breaks the contract.}
+        '401': {description: No valid service token.}
+        '403': {description: Unknown client or not a domain.}
 components:
   securitySchemes:
     serviceToken: {type: http, scheme: bearer, bearerFormat: JWT}
+    controlToken: {type: http, scheme: bearer, bearerFormat: JWT}
   schemas:
     Envelope:
       type: object
@@ -91,3 +433,84 @@ components:
             properties:
               position: {type: integer, format: int64}
               event: {$ref: '#/components/schemas/Envelope'}
+    CityDetails:
+      type: object
+      required: [nameRu, nameKk, nameEn, timeZone, active]
+      properties:
+        regionId: {type: string, format: uuid}
+        nameRu: {type: string}
+        nameKk: {type: string}
+        nameEn: {type: string}
+        timeZone: {type: string}
+        active: {type: boolean}
+        center: {type: object, properties: {lat: {type: number}, lon: {type: number}}}
+        bounds: {type: object, properties: {south: {type: number}, west: {type: number}, north: {type: number}, east: {type: number}}}
+    NewCity:
+      type: object
+      required: [slug, details]
+      properties:
+        slug: {type: string}
+        details: {$ref: '#/components/schemas/CityDetails'}
+    CityUpdate:
+      type: object
+      required: [version, details]
+      properties:
+        version: {type: integer}
+        details: {$ref: '#/components/schemas/CityDetails'}
+    Region:
+      type: object
+      required: [nameRu, nameKk, nameEn]
+      properties:
+        countryCode: {type: string}
+        code: {type: string}
+        nameRu: {type: string}
+        nameKk: {type: string}
+        nameEn: {type: string}
+        version: {type: integer}
+    CityExport:
+      type: object
+      required: [source, count, checksum, rows]
+      properties:
+        source: {type: string, enum: [home, beauty]}
+        count: {type: integer}
+        checksum: {type: string}
+        rows: {type: array, maxItems: 1000, items: {type: object}}
+    CompanyExport:
+      type: object
+      required: [source, count, checksum, rows]
+      properties:
+        source: {type: string, enum: [home, beauty]}
+        count: {type: integer}
+        checksum: {type: string}
+        rows: {type: array, maxItems: 1000, items: {type: object}}
+    Rename:
+      type: object
+      required: [name, version]
+      properties:
+        name: {type: string}
+        version: {type: integer}
+    Reason:
+      type: object
+      required: [reason]
+      properties:
+        reason: {type: string, maxLength: 500}
+    Link:
+      type: object
+      required: [domain, profileId, expectedCompanyId, reason]
+      properties:
+        domain: {type: string}
+        profileId: {type: string, format: uuid}
+        expectedCompanyId: {type: string, format: uuid}
+        reason: {type: string}
+    Unlink:
+      type: object
+      required: [domain, profileId, reason]
+      properties:
+        domain: {type: string}
+        profileId: {type: string, format: uuid}
+        reason: {type: string}
+    Member:
+      type: object
+      required: [subject]
+      properties:
+        subject: {type: string}

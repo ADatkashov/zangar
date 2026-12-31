@@ -22,14 +22,14 @@ Owner actions (Apple, Firebase, App Store Connect): [IOS_OWNER_ACTIONS.md](IOS_O
 - Sign-in: native phone OTP (ADR-009) with the Keycloak sheet (`ASWebAuthenticationSession`) for browser flows. PROD needs Universal Links, as it needs App Links on Android.
 
 ## CI/CD
-- `ios.yml`: unsigned release build and simulator launch (light and dark, screenshots) for affected apps.
+- `ios.yml`: unsigned release build and simulator launch (light and dark, screenshots) for affected apps. "Affected" follows what the build compiles: a shared package counts for the apps that depend on it, and package tests, examples, Android code and OpenAPI files build nothing (`scripts/ios/affected_apps.py`).
 - `ios-testflight-dev.yml`: internal-only TestFlight upload after the app pipeline, Architecture Gate and Secret Scan pass on main.
 - `ios-testflight-prod.yml`: manual, approval-gated, TestFlight only. Nothing submits to the public App Store.
 - `ios-runner-recovery.yml`: recovery from GitHub macOS capacity shortages ("The job was not acquired by Runner of type hosted"), see below.
 
 ### Runner capacity recovery
 
-All `ios.yml` failures up to 2026-12-26 were jobs that never got a runner; 7 of 14 manual re-runs hit the shortage again. After a failed push run of `ios.yml` on main, `scripts/ios/runner_recovery.py` re-runs the failed jobs only if every one of them has no runner, no steps and GitHub's "not acquired" annotation; it waits 10 minutes first and stops after 3 attempts in total. Once a re-run (automatic or manual) is green, it re-runs the TestFlight DEV runs of that commit where only `Green main gate` failed; the gate checks everything again and still skips a commit superseded by a newer one. PR runs are not re-run automatically: use "Re-run failed jobs" (and then re-run the Architecture Gate if it already failed).
+All `ios.yml` failures up to 2026-12-26 were jobs that never got a runner; 7 of 14 manual re-runs hit the shortage again. After a failed run of `ios.yml` (a push to main, or an open pull request of this repository), `scripts/ios/runner_recovery.py` re-runs the failed jobs only if every one of them has no runner, no steps and GitHub's "not acquired" annotation; it waits 10, 20, then 30 minutes between attempts and stops after 6 attempts in total. Once a main re-run (automatic or manual) is green, it re-runs the TestFlight DEV runs of that commit where only `Green main gate` failed; the gate checks everything again and still skips a commit superseded by a newer one.
 
 `max-parallel` is deliberately not set: jobs were also lost with no other macOS job of this repository running, and serialising the matrix would only lengthen runs.
 

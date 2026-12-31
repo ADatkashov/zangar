@@ -31,6 +31,13 @@ Future<void> loadShotFonts() async {
   final d = Platform.environment['ZANGAR_DESIGN_FONTS'];
   await _font('Inter', '$d/Inter-Variable.ttf');
   await _font('Manrope', '$d/Manrope-Variable.ttf');
+  await _font('packages/zangar_design/Manrope', '$d/Manrope-Variable.ttf');
+  await _font('packages/zangar_design/Inter', '$d/Inter-Variable.ttf');
+  final golos = FontLoader('packages/zangar_design/Golos Text');
+  for (final f in Directory(d!).listSync().whereType<File>().where((f) => f.path.contains('GolosText_'))) {
+    golos.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
+  }
+  await golos.load();
 }
 
 /// Renders [screen] in the ZANGAR theme at [logical] size and writes

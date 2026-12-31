@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../../../marketing/marketing_center_api.dart';
 import '../../../marketing/ops/content_api.dart';
+import '../../../marketing/ops/options_api.dart';
 import '../../form_page.dart';
 import '../../localization/loc.dart';
 import '../marketing_format.dart';
@@ -12,16 +13,40 @@ import 'ops_form.dart';
 import 'ops_widgets.dart';
 
 /// Opens the create (no [item]) or edit form. True when something was saved.
-Future<bool> openContentEditor(BuildContext context, ContentApi api, MarketingCenterApi center, {ContentItem? item}) async {
+Future<bool> openContentEditor(
+  BuildContext context,
+  ContentApi api,
+  MarketingCenterApi center,
+  OptionsApi options, {
+  ContentItem? item,
+}) async {
   final dirty = ValueNotifier(false);
-  final saved = await pushFormPage(context, ContentEditor(api: api, center: center, item: item, dirty: dirty), isDirty: () => dirty.value);
+  final saved = await pushFormPage(
+    context,
+    ContentEditor(
+      api: api,
+      center: center,
+      options: options,
+      item: item,
+      dirty: dirty,
+    ),
+    isDirty: () => dirty.value,
+  );
   return saved == true;
 }
 
 class ContentEditor extends StatefulWidget {
-  const ContentEditor({super.key, required this.api, required this.center, required this.dirty, this.item});
+  const ContentEditor({
+    super.key,
+    required this.api,
+    required this.center,
+    required this.options,
+    required this.dirty,
+    this.item,
+  });
   final ContentApi api;
   final MarketingCenterApi center;
+  final OptionsApi options;
   final ContentItem? item;
   final ValueNotifier<bool> dirty;
 
@@ -48,15 +73,12 @@ class _ContentEditorState extends State<ContentEditor> {
 
   Iterable<TextEditingController> get _controllers => [
     _name,
-    _links.cities,
-    _links.services,
     for (final v in _variants.values) ...[v.title, v.body, v.keywords],
   ];
 
   @override
   void dispose() {
     _name.dispose();
-    _links.dispose();
     for (final v in _variants.values) {
       v.dispose();
     }
@@ -71,8 +93,8 @@ class _ContentEditorState extends State<ContentEditor> {
         for (final e in _variants.entries)
           if (!e.value.isEmpty) e.key: e.value.value(_type),
       },
-      cities: splitCodes(_links.cities.text),
-      services: splitCodes(_links.services.text),
+      cities: _links.cities,
+      services: _links.services,
       campaignId: campaign == null || campaign.isEmpty ? null : campaign,
     );
     final item = widget.item;
@@ -102,10 +124,17 @@ class _ContentEditorState extends State<ContentEditor> {
           })
         else
           Text('${l['mct.type']}: ${codeLabel(l, 'mct.type', item.type)}'),
-        opsField(l, 'content-name', _name, l['mct.name'], required: true, max: maxContentName),
-        ...contentLinkFields(l, _links, widget.center, (v) {
+        opsField(
+          l,
+          'content-name',
+          _name,
+          l['mct.name'],
+          required: true,
+          max: maxContentName,
+        ),
+        ...contentLinkFields(l, _links, widget.center, widget.options, () {
           widget.dirty.value = true;
-          setState(() => _links.campaignId = v);
+          setState(() {});
         }),
         for (final lang in contentLanguages) ...[
           const Divider(height: ZSpace.sm),

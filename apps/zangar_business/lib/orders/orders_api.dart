@@ -420,7 +420,7 @@ class HttpOrdersApi implements OrdersApi {
     return TeamStats(
       activeEmployees: (j['activeEmployees'] as num).toInt(),
       completedOrders: (j['completedOrders'] as num).toInt(),
-      revenueTenge: (j['revenueTenge'] as num).toInt(),
+      revenueTenge: (j['revenueTenge'] as num?)?.toInt(),
       ratingAvg: (j['ratingAvg'] as num?)?.toDouble(),
       dailyCompleted: [for (final v in (j['dailyCompleted'] as List)) (v as num).toInt()],
       employees: [

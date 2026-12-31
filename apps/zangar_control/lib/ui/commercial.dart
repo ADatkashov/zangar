@@ -117,14 +117,7 @@ class _CommercialState extends State<CommercialPage> {
         context: context,
         builder: (c) => AlertDialog(
           title: Text(t('Подтвердить тариф', 'Тарифті растау', 'Confirm rate')),
-          content: SingleChildScrollView(
-            child: Text(
-              payload.entries
-                  .where((e) => e.key != 'requestId')
-                  .map((e) => '${e.key}   ${e.value}')
-                  .join('\n'),
-            ),
-          ),
+          content: SingleChildScrollView(child: Text(summary(payload))),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(c, false),
@@ -160,6 +153,36 @@ class _CommercialState extends State<CommercialPage> {
     }
   }
 
+  /// The rule being saved, in the operator's words; times are shown as sent (UTC).
+  String summary(Map<String, dynamic> rule) {
+    final bps = rule['bps'] as int;
+    final lines = {
+      t('Тариф', 'Тариф', 'Rate type'): tierNames()[rule['tier']],
+      t('Ставка', 'Мөлшерлеме', 'Rate'): '$bps bps (${(bps / 100).toStringAsFixed(2)}%)',
+      t('Действует', 'Белсенді', 'Enabled'): rule['enabled'] == true ? t('Да', 'Иә', 'Yes') : t('Нет', 'Жоқ', 'No'),
+      t('Компания UUID', 'Компания UUID', 'Company UUID'): rule['partnerId'],
+      t('Категория UUID', 'Санат UUID', 'Category UUID'): rule['categoryId'],
+      t('Код города', 'Қала коды', 'City code'): rule['city'],
+      t('Начало, UTC', 'Басталуы, UTC', 'Start, UTC'): rule['startsAt'],
+      t('Конец, UTC', 'Аяқталуы, UTC', 'End, UTC'): rule['endsAt'],
+      t('Причина', 'Себебі', 'Reason'): rule['reason'],
+    };
+    return [
+      for (final e in lines.entries)
+        if (e.value != null) '${e.key}: ${e.value}',
+    ].join('\n');
+  }
+
+  Map<String, String> tierNames() => {
+    'global': t('По умолчанию', 'Әдепкі', 'Default'),
+    'home-services': 'Home Services',
+    'city': t('Код города', 'Қала коды', 'City code'),
+    'category': t('Категория UUID', 'Санат UUID', 'Category UUID'),
+    'partner': t('Компания UUID', 'Компания UUID', 'Company UUID'),
+    'promo': t('Акция', 'Акция', 'Promotion'),
+    'grace': t('Льгота', 'Жеңілдік', 'Grace'),
+  };
+
   @override
   Widget build(BuildContext context) {
     final company = t('Компания UUID', 'Компания UUID', 'Company UUID');
@@ -181,15 +204,7 @@ class _CommercialState extends State<CommercialPage> {
       ),
       'discrepancies': t('Расхождения', 'Сәйкессіздік', 'Discrepancies'),
     };
-    final tiers = {
-      'global': t('По умолчанию', 'Әдепкі', 'Default'),
-      'home-services': 'Home Services',
-      'city': city,
-      'category': category,
-      'partner': company,
-      'promo': t('Акция', 'Акция', 'Promotion'),
-      'grace': t('Льгота', 'Жеңілдік', 'Grace'),
-    };
+    final tiers = tierNames();
     return Scaffold(
       appBar: AppBar(title: Text(commercialTitle(context))),
       body: ListView(

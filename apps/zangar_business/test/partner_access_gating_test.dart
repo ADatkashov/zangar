@@ -8,7 +8,6 @@ import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/ui/service_status_screen.dart';
 import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_business/ui/incoming_order_screen.dart';
-import 'package:zangar_business/ui/queue_screen.dart';
 import 'package:zangar_business/ui/schedule_screen.dart';
 import 'package:zangar_business/ui/team_screen.dart';
 import 'package:zangar_business/ui/service_details_screen.dart';
@@ -137,13 +136,11 @@ void main() {
     final staff = PartnerPermissions('STAFF', _staff.toSet());
     final manager = PartnerPermissions('MANAGER', {..._manager, 'SCHEDULE_WRITE'});
 
-    testWidgets('queue and incoming order offer no decision to STAFF', (t) async {
+    testWidgets('incoming order offers no decision to STAFF', (t) async {
       for (final (p, matcher) in [(staff, findsNothing), (manager, findsOneWidget)]) {
-        await _pump(t, p, Scaffold(body: QueueScreen(key: UniqueKey(), api: FakeApi([pending()]))));
-        expect(find.byKey(const Key('queue-confirm-p1')), matcher);
-        await _pump(t, p, IncomingOrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()]), notificationsBuilder: (_) => const SizedBox()));
+        await _pump(t, p, IncomingOrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()])));
         expect(find.byKey(const Key('incoming-accept')), matcher);
-        await _pump(t, PartnerPermissions('VIEWER', _viewer.toSet()), IncomingOrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()]), notificationsBuilder: (_) => const SizedBox()));
+        await _pump(t, PartnerPermissions('VIEWER', _viewer.toSet()), IncomingOrderScreen(key: UniqueKey(), order: pending(), api: FakeApi([pending()])));
         expect(find.byKey(const Key('incoming-call')), findsNothing);
       }
     });

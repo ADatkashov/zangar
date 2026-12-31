@@ -6,7 +6,8 @@ verticals) and the backend behaviour it depends on. Every report starts with the
 
 ## Rules in force
 
-- Until Design V3.1 is accepted and the owner allows the port: audit, preparation, tests and defect fixes only.
+- On 2026-12-31 the owner allowed porting the Pro screens from Figma V3.1 now, without waiting for mockup acceptance.
+  Shared tokens, fonts and components stay with ZANGAR-FLUTTER-DS.
 - Shared design system only; shared contracts are agreed with their owners (ZANGAR-FIGMA, -FLUTTER-DS, -CLIENT,
   -BUSINESS, -BEAUTY, -QA).
 - Merge only with green required CI and review. No Beauty in PROD, no production operations, no paid resources.
@@ -40,15 +41,30 @@ Overlap: PR #1094 (marketing) also edits `app.dart` and the Beauty strings (one 
   an init script pointing at Google's Maven Central mirror (not committed).
 - Not verified: DEV, a real device, iOS, visual captures.
 
+## V3.1 port (from 2026-12-31)
+
+| Screen (Figma page «V3.1 — Pro», RU Light) | State | Evidence |
+|---|---|---|
+| Today: stages `127:202325`–`127:202450`, new assignment `127:202559`, unavailable `127:203593`, empty `127:204344` | ported | `today_test.dart`, local captures `pro10`, `pro13`, `pro14` of `design_shots_test.dart` |
+
+Deviations of Today: no Golos Text and work colour mode (not in `zangar_design` yet); no Z mark (logo not approved);
+bell keeps its tinted button; no «Срочно» tag (the job has no urgency) and no «Этапы и комментарий» row (unused
+endpoints); no client photo thumbnails on a new assignment; the master greeting is gone, as in the mockup. Not checked
+on a device or DEV.
+
+Job details of an accepted job (`127:202813`): ported; captures `v31_job_accepted*`, `maps_test.dart`, `ui_test.dart`.
+Deviations: the chat stays a row with its unread badge instead of the card button; client photos keep their titled
+card; no «Срочно» tag (no urgency in the job); the calendar entry stays where the platform offers it. A job of another day also
+shows its date, and the materials flag keeps its line. The depart confirm screen (ref 28) is no longer reached; its
+branch in `job_action_screen.dart` is to be removed with the other job states. Next: assigned
+details and decline (`127:202639`, `127:202659`), then arrived and in progress.
+
 ## Open findings (from the audit, not fixed yet)
 
 Pro app:
-- Cold-start push waits for device registration (`packages/zangar_push`, shared by all apps).
-- A tap on a local notification after the app was killed loses its target (same package).
-- A second Home Services push is ignored while the feed is already open somewhere in the stack.
 - Work stages and master comment endpoints exist and are not used.
-- Deactivated or restricted Beauty specialist: the workspace probe still treats it as "unknown".
-- Beauty visit buttons re-enable before the reload; location "sent at" uses the device time zone.
+- Deactivated or restricted Beauty specialist on a new install: the workspace probe answers "unknown", so the Home
+  Services "not linked" screen shows with a retry banner. A remembered Beauty workspace now says why and offers sign-out.
 
 Home Services backend:
 - A specialist removed from a job gets no notification (also Beauty).
@@ -71,7 +87,9 @@ Missing contracts (need an owner or another agent):
 2. Client problem photos on the job (ref 21/24 screens): the customer's photos are listed and open full screen.
    Evidence: `design/verification/pro/ref21-client-photos.png`, `ref24-client-photos.png`, `test/client_photos_test.dart`;
    local run 431 passed, 64 skipped. No owner reference shows the block (recorded deviation). Not DEV or device verified.
-3. Specialist lifecycle integration test (accept to completion) against a fake API.
+3. PR #1132 merged 2026-12-31 (`c029bb0`). Next PR: a later push opens its job while the feed is open, Beauty visit
+   buttons wait for the new state, location "last sent" shows city time. Local run 439 passed, 64 skipped.
+   The accept-to-completion flow is already covered by `test/ui_test.dart`; a device `integration_test` is still missing.
 4. Backend: personal hours in `/pro/schedule`, removal notification, call status limit.
 5. DEV verification of the Pro walker once new APKs exist.
-6. After V3.1 acceptance and the owner's permission: port the screens.
+6. Port the remaining V3.1 screens: job details, orders, schedule, income, profile; Beauty screens last.

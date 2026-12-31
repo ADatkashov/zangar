@@ -48,7 +48,7 @@ Filters: `type`, `severity` (`INFO|LOW|MEDIUM|HIGH`), `result` (`SUCCESS|DENIED`
 Types: `access_denied`, `write_rate_limited` (both at most one row per actor per minute), `session_revoked`, `account_deletion_requested` (also one per actor per minute),
 `operator_invited`, `operator_role_changed`, `operator_deactivated`, `operator_activated`, `specialist_verified`, `specialist_unverified`,
 `specialist_restricted`, `specialist_unrestricted`, `company_member_removed`, `incident_created`, `incident_changed`,
-`fraud_case_opened`, `fraud_case_decided`, `risk_rule_changed`.
+`fraud_case_opened`, `fraud_case_decided`, `risk_rule_changed`, `booking_refused_by_rule` (one per actor per minute).
 `actorRole`: `consumer|business|pro|control|system|unknown`.
 
 ## Incidents
@@ -88,24 +88,28 @@ Errors: `404 incident_not_found`, `409 version_conflict | invalid_transition | i
 ```json
 {"fraudCase":{…},
  "signals":[{"id":3,"ruleKey":"repeated_access_denied","ruleVersion":2,"observed":5,"threshold":3,"windowMinutes":60,
-             "explanation":"Rule repeated_access_denied v2: observed 5 within 60 minutes, threshold 3","createdAt":"…"}],
+             "explanation":"Rule repeated_access_denied v2: observed 5 within 60 minutes, threshold 3",
+             "facts":["2026-12-30T10:00:00Z GET /api/v1/partner/me"],"createdAt":"…"}],
  "history":[{"id":1,"status":"OPEN","reason":"…","actor":"system","createdAt":"…"}]}
 ```
 
 `POST …/fraud-cases/{id}/decision` `{"decision":"CONFIRMED"|"FALSE_POSITIVE","reason"}` returns the detail.
-Errors: `404 case_not_found`, `409 case_decided`. A decision records a judgement only; it restricts nobody.
+Errors: `404 case_not_found`, `409 case_decided`. A decision records a judgement only; it restricts nobody. `facts` are
+the newest counted occurrences (time and an order, dispute or action reference, at most 20); empty before V124. The
+decision reason is kept in the case history only, not in the Control audit log.
 
-## Rules (monitor only; there is no enforcement mode)
+## Rules
 
 `GET …/security/rules` (versions in force) and `GET …/security/rules/{key}/history` (newest first):
 
 ```json
 {"key":"client_booking_burst","version":1,"mode":"MONITOR_ONLY","threshold":8,"windowMinutes":60,
- "reason":"…","changedBy":"system","createdAt":"…"}
+ "reason":"…","changedBy":"system","createdAt":"…","enforceable":true}
 ```
 
 `PUT …/security/rules/{key}` `{"mode","threshold","windowMinutes","reason","version"}` creates the next version.
-`mode`: `DISABLED | MONITOR_ONLY` (signals only) `| MANUAL_REVIEW` (signals and a case, one open per rule and subject). `threshold` 2-10000, `windowMinutes` 5-43200.
+`mode`: `DISABLED | MONITOR_ONLY` (signals only) `| MANUAL_REVIEW` (signals and a case, one open per rule and subject) `| ENFORCE` (as `MANUAL_REVIEW`, and the rule's action is refused;
+only where `enforceable` is true, otherwise `400 validation_failed`). `threshold` 2-10000, `windowMinutes` 5-43200.
 Errors: `404 rule_not_found`, `409 version_conflict`.
 
 | key | counts per subject in the window |
@@ -113,5 +117,9 @@ Errors: `404 rule_not_found`, `409 version_conflict`.
 | `client_booking_burst` | bookings created by a client |
 | `client_cancellation_burst` | bookings cancelled by the client |
 | `repeated_access_denied` | minutes in which the actor was refused (events are bounded to one per minute) |
+| `client_dispute_burst` | disputes opened by a client |
+
+`client_booking_burst` in `ENFORCE`: `POST /api/v1/booking-requests` answers `429 booking_limit_reached` while the client
+already has `threshold` orders created inside the window. A retry of a created order is not refused.
 
 Evaluation runs every 5 minutes (`zangar.fraud.evaluation-enabled`, `zangar.fraud.evaluation-interval`).

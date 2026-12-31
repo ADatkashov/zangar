@@ -80,7 +80,7 @@ class CrossAppChainTest(unittest.TestCase):
     def test_business_accepts_a_new_order_and_assigns_it_from_the_queue(self):
         device = Device(
             [node("№ Z-100123")],
-            [node("New order"), node("Accept order", 900)],
+            [node("№Z-100123"), node("Accept", 900)],
             [node("№ Z-100123")],
             [node("Order №Z-100123"), node("Assign specialist", 900)],
             [node("Ерлан Омаров", 300)],
@@ -88,7 +88,7 @@ class CrossAppChainTest(unittest.TestCase):
             [node("Replace specialist", 900)],
         )
         chain.business_dispatch(device.ui(), "app", "Z-100123", device.shots.append)
-        self.assertEqual(device.taps, ["№ Z-100123", "Accept order", "№ Z-100123", "Assign specialist", "Ерлан Омаров", "Assign specialist"])
+        self.assertEqual(device.taps, ["№ Z-100123", "Accept", "№ Z-100123", "Assign specialist", "Ерлан Омаров", "Assign specialist"])
         self.assertEqual(device.shots, ["1-order", "2-accepted", "3-picker", "4-assigned"])
 
     def test_an_assigned_order_is_not_assigned_again(self):
@@ -100,6 +100,24 @@ class CrossAppChainTest(unittest.TestCase):
         device = Device([node("Завершённые")], [node("№ Z-000001")], [node("№ Z-100123\nВыполнен")])
         chain.client_result(device.ui(), "app", "Z-100123", device.shots.append)
         self.assertEqual((device.swipes, device.shots), (1, ["completed"]))
+
+    def test_business_cancels_a_new_order_after_accepting_it(self):
+        device = Device(
+            [node("№ Z-100123")],
+            [node("№Z-100123"), node("Accept", 900)],
+            [node("№ Z-100123")],
+            [node("Order №Z-100123"), node("Cancel order", 900)],
+            [node("Cancel this order?"), node("Cancel order", 900)],
+            [node("Cancelled order")],
+        )
+        chain.business_cancel(device.ui(), "app", "Z-100123", device.shots.append)
+        self.assertEqual(device.taps, ["№ Z-100123", "Accept", "№ Z-100123", "Cancel order", "Cancel order"])
+        self.assertEqual(device.shots, ["1-before-cancel", "2-question", "3-cancelled"])
+
+    def test_client_lists_the_cancelled_order(self):
+        device = Device([node("Отменённые")], [node("№ Z-100123\nОтменён")])
+        chain.client_cancelled(device.ui(), "app", "Z-100123", device.shots.append)
+        self.assertEqual((device.taps, device.shots), (["Отменённые"], ["cancelled"]))
 
     def test_a_missing_order_fails_the_step(self):
         device = Device([node("№ Z-000001")])

@@ -92,10 +92,8 @@ public class HttpFeatureFlagProvider implements FeatureFlagProvider {
             answers.put(key, new Answer(fresh.get(), now));
             return fresh;
         }
-        // Only the direction switches are evaluated without a token, so only they can be woken or reused for guests.
-        if (BeautyFlags.DIRECTION.equals(key)) {
-            wake(key);
-        }
+        // Only the direction switch is evaluated without a token: asking for it wakes the service for every key.
+        wake(BeautyFlags.DIRECTION);
         return guest && last != null && now.isBefore(last.at().plus(guestMaxAge)) ? Optional.of(last.enabled()) : Optional.empty();
     }
 

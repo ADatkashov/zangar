@@ -109,6 +109,57 @@ resource "yandex_vpc_security_group" "bastion" {
   }
 }
 
+resource "yandex_vpc_security_group" "monitoring" {
+  name       = "${var.name}-monitoring"
+  network_id = yandex_vpc_network.this.id
+
+  # Grafana listens on the host's loopback only: operators reach it through an SSH tunnel via the bastion.
+  ingress {
+    protocol          = "TCP"
+    port              = 22
+    security_group_id = yandex_vpc_security_group.bastion.id
+  }
+  ingress {
+    description    = "traces and logs from the app hosts (TLS)"
+    protocol       = "TCP"
+    port           = 4318
+    v4_cidr_blocks = [local.cidr.app]
+  }
+  dynamic "egress" {
+    for_each = toset([for p in concat(var.service_ports, [9100]) : tostring(p)])
+    content {
+      description    = "scrape app and identity hosts"
+      protocol       = "TCP"
+      port           = tonumber(egress.value)
+      v4_cidr_blocks = [local.cidr.app]
+    }
+  }
+  egress {
+    description    = "name resolution"
+    protocol       = "UDP"
+    port           = 53
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+  egress {
+    description    = "time synchronisation"
+    protocol       = "UDP"
+    port           = 123
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+  egress {
+    description    = "images, cloud API, secrets and alert notifications through NAT"
+    protocol       = "TCP"
+    port           = 443
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+  egress {
+    description    = "Ubuntu package mirrors"
+    protocol       = "TCP"
+    port           = 80
+    v4_cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
 resource "yandex_vpc_security_group" "app" {
   name       = "${var.name}-app"
   network_id = yandex_vpc_network.this.id
@@ -126,6 +177,15 @@ resource "yandex_vpc_security_group" "app" {
       protocol          = "TCP"
       port              = tonumber(ingress.value)
       security_group_id = yandex_vpc_security_group.edge.id
+    }
+  }
+  dynamic "ingress" {
+    for_each = toset([for p in concat(var.service_ports, [9100]) : tostring(p)])
+    content {
+      description       = "metrics scrape from the monitoring host"
+      protocol          = "TCP"
+      port              = tonumber(ingress.value)
+      security_group_id = yandex_vpc_security_group.monitoring.id
     }
   }
   ingress {
@@ -169,6 +229,12 @@ resource "yandex_vpc_security_group" "app" {
     v4_cidr_blocks = ["0.0.0.0/0"]
   }
   egress {
+    description       = "traces and logs to the monitoring host"
+    protocol          = "TCP"
+    port              = 4318
+    security_group_id = yandex_vpc_security_group.monitoring.id
+  }
+  egress {
     description    = "registry, secrets, SMS and push providers through NAT"
     protocol       = "TCP"
     port           = 443
@@ -203,9 +269,10 @@ output "network_id" { value = yandex_vpc_network.this.id }
 output "subnet_ids" { value = { for k, s in yandex_vpc_subnet.this : k => s.id } }
 output "security_group_ids" {
   value = {
-    edge    = yandex_vpc_security_group.edge.id
-    app     = yandex_vpc_security_group.app.id
-    db      = yandex_vpc_security_group.db.id
-    bastion = yandex_vpc_security_group.bastion.id
+    edge       = yandex_vpc_security_group.edge.id
+    app        = yandex_vpc_security_group.app.id
+    db         = yandex_vpc_security_group.db.id
+    bastion    = yandex_vpc_security_group.bastion.id
+    monitoring = yandex_vpc_security_group.monitoring.id
   }
 }

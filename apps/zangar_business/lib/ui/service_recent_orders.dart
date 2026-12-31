@@ -4,7 +4,6 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'biz_chrome.dart';
-import 'notifications_screen.dart';
 import 'order_navigation.dart';
 import 'order_presentation.dart';
 import 'strings.dart';
@@ -56,7 +55,7 @@ class _ServiceRecentOrdersState extends State<ServiceRecentOrders> with LiveRelo
   }
 
   Future<void> _open(Order order) async {
-    await openBusinessOrder(context, api: widget.api, order: order, notificationsBuilder: (_) => NotificationsScreen(api: widget.api));
+    await openBusinessOrder(context, api: widget.api, order: order);
     if (mounted) await _load();
   }
 
@@ -145,7 +144,7 @@ class _ServiceOrdersScreenState extends State<_ServiceOrdersScreen> with LiveRel
       separatorBuilder: (_, _) => Divider(height: 1, color: ZangarColors.of(context).outline),
       itemBuilder: (context, i) => _OrderRow(
         order: orders[i],
-        onTap: () => openBusinessOrder(context, api: api, order: orders[i], notificationsBuilder: (_) => NotificationsScreen(api: api)),
+        onTap: () => openBusinessOrder(context, api: api, order: orders[i]),
       ),
     ),
   );

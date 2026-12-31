@@ -48,6 +48,16 @@ class OffByDefaultTest {
     }
 
     @Test
+    void theAuditHasNoControlApi() throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port
+                        + "/api/v1/control/security/audit/events"))
+                .header("Authorization", "Bearer " + Environment.controlToken("op",
+                        java.util.List.of("control"))).build();
+        assertThat(HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding()).statusCode())
+                .isEqualTo(404);
+    }
+
+    @Test
     void theClientListIsStrict() {
         assertThatThrownBy(() -> new ServiceClients("svc-home")).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> new ServiceClients("svc=platform")).isInstanceOf(IllegalStateException.class);

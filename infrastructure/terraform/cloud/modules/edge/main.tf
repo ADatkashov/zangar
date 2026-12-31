@@ -41,6 +41,11 @@ resource "yandex_alb_backend_group" "this" {
     port             = each.value.port
     weight           = 1
     target_group_ids = [each.value.target_group_id]
+    # Encrypted up to the host; health checks then use TLS too. Yandex documents that the load balancer does not
+    # validate backend certificates, so this stops eavesdropping, not an impostor inside the VPC.
+    tls {
+      sni = "app.zangar.internal"
+    }
     healthcheck {
       interval            = "5s"
       timeout             = "3s"

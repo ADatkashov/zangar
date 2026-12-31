@@ -5,6 +5,7 @@ import '../../admin/access.dart';
 import '../../catalog/catalog_api.dart';
 import '../../security_trust/trust_api.dart';
 import '../../security_trust/trust_models.dart';
+import '../../verification/verification_api.dart';
 import '../admins/admin_parts.dart';
 import '../section_layout.dart';
 import 'trust_access.dart';
@@ -12,16 +13,21 @@ import 'trust_dashboard.dart';
 import 'trust_events.dart';
 import 'trust_fraud.dart';
 import 'trust_incidents.dart';
+import 'trust_policies.dart';
 import 'trust_rules.dart';
 import 'trust_strings.dart';
+import 'verification_view.dart';
 
-enum _Tab { dashboard, events, incidents, fraud, rules, roles, deletions }
+enum _Tab { dashboard, events, incidents, fraud, rules, policies, roles, deletions, verification }
 
 /// Security & Trust: shown to operators with SECURITY_READ; changes are offered only with SECURITY_MANAGE.
 class TrustSection extends StatefulWidget {
-  const TrustSection({super.key, required this.api, required this.access, this.catalog});
+  const TrustSection({super.key, required this.api, required this.access, this.catalog, this.verification});
   final TrustApi api;
   final ControlAccess access;
+
+  /// Verification queue; its tab also needs VERIFICATION_READ.
+  final VerificationApi? verification;
 
   /// Localized city names; without it the city code of the server is shown.
   final CatalogApi? catalog;
@@ -74,8 +80,10 @@ class _TrustSectionState extends State<TrustSection> {
     _Tab.incidents => TrustIncidentsView(api: widget.api, canManage: canManage, assignees: _assignees),
     _Tab.fraud => TrustFraudView(api: widget.api, canManage: canManage),
     _Tab.rules => TrustRulesView(api: widget.api, canManage: canManage),
+    _Tab.policies => TrustPoliciesView(api: widget.api, canManage: canManage, operator: widget.access.me?.subject),
     _Tab.roles => TrustRolesView(api: widget.api),
     _Tab.deletions => TrustDeletionsView(api: widget.api),
+    _Tab.verification => VerificationView(api: widget.verification!, canManage: widget.access.can('VERIFICATION_MANAGE')),
   };
 
   @override
@@ -95,8 +103,10 @@ class _TrustSectionState extends State<TrustSection> {
       _Tab.incidents: s['tabIncidents'],
       _Tab.fraud: s['tabFraud'],
       _Tab.rules: s['tabRules'],
+      _Tab.policies: s['tabPolicies'],
       _Tab.roles: s['tabRoles'],
       _Tab.deletions: s['tabDeletions'],
+      _Tab.verification: s['v.tab'],
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -105,6 +115,7 @@ class _TrustSectionState extends State<TrustSection> {
         ScrollableTabs(
           children: [
             for (final tab in _Tab.values)
+              if (tab != _Tab.verification || (widget.verification != null && widget.access.can('VERIFICATION_READ')))
               KeyedSubtree(
                 key: Key('trust-tab-${tab.name}'),
                 child: TopTab(label: labels[tab]!, selected: tab == _tab, onTap: () => setState(() => _tab = tab)),

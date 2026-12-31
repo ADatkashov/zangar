@@ -4,10 +4,14 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/auth/pro_auth.dart';
 import 'package:zangar_pro/beauty/push.dart';
+import 'package:zangar_pro/beauty/shell.dart';
+import 'package:zangar_pro/beauty/v2.dart';
+import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/beauty/workspaces.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/shell/pro_shell.dart';
@@ -222,6 +226,74 @@ void main() {
       await _tap(t, 'beauty-confirm');
       expect(fake.statuses['1'], 'completed');
       expect(find.byKey(const Key('act-complete')), findsNothing);
+    });
+
+    testWidgets('the visit buttons stay off until the new state is read', (t) async {
+      final fake = FakeBeauty();
+      await _boot(t, fake.workspace());
+      await _tap(t, 'visit-1');
+      final gate = Completer<void>();
+      fake.readGate = gate.future;
+      await t.tap(find.byKey(const Key('act-accept')));
+      await t.pump();
+      await t.pump();
+      await t.tap(find.byKey(const Key('act-accept')), warnIfMissed: false);
+      gate.complete();
+      await t.pumpAndSettle();
+      expect(fake.log.where((l) => l.startsWith('POST /api/v1/pro/appointments/1/accept')).length, 1);
+      expect(find.byKey(const Key('act-start')), findsOneWidget);
+    });
+
+    testWidgets('a refresh that overtakes the reload keeps the buttons off until it lands', (t) async {
+      final fake = FakeBeauty();
+      final workspace = fake.workspace();
+      await _boot(t, workspace);
+      await _tap(t, 'visit-1');
+      final first = Completer<void>(), second = Completer<void>();
+      fake.readGate = first.future;
+      await t.tap(find.byKey(const Key('act-accept')));
+      await t.pump();
+      await t.pump();
+      fake.readGate = second.future;
+      workspace.changes.bump();
+      first.complete();
+      await t.pump();
+      await t.pump();
+      await t.tap(find.byKey(const Key('act-accept')), warnIfMissed: false);
+      second.complete();
+      await t.pumpAndSettle();
+      expect(fake.log.where((l) => l.startsWith('POST /api/v1/pro/appointments/1/accept')).length, 1);
+    });
+
+    testWidgets('a deactivated specialist is told why and can sign out', (t) async {
+      final fake = FakeBeauty()..refusals['GET /api/v1/pro/me'] = (403, 'specialist_deactivated');
+      var signedOut = false;
+      await t.pumpWidget(
+        MaterialApp(
+          home: BeautyProShell(beauty: fake.workspace(), settings: AppSettings(), onSignOut: () => signedOut = true),
+        ),
+      );
+      await t.pumpAndSettle();
+      await _tap(t, 'beauty-blocked-sign-out');
+      expect(signedOut, false, reason: 'asked to confirm first');
+      await _tap(t, 'logout-confirm');
+      expect(signedOut, true);
+    });
+
+    testWidgets('no connection on a tab with two requests reads as offline', (t) async {
+      final fake = FakeBeauty()..offline = true;
+      await t.pumpWidget(
+        MaterialApp(home: BeautyProShell(beauty: fake.workspace(), settings: AppSettings(), onSignOut: () {})),
+      );
+      await t.pumpAndSettle();
+      expect(find.byType(ZOfflineState), findsOneWidget);
+    });
+
+    testWidgets('a visit that cannot load still has its way back', (t) async {
+      final fake = FakeBeauty()..refusals['GET /api/v1/pro/appointments/1'] = (500, 'internal');
+      await _boot(t, fake.workspace());
+      await _tap(t, 'visit-1');
+      expect(find.byType(V2BackHeader), findsOneWidget);
     });
 
     testWidgets('a salon promo code shows what the client pays', (t) async {

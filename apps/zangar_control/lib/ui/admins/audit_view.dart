@@ -20,6 +20,8 @@ const auditActions = [
   'client.feedback_viewed',
   'client.blocked',
   'client.unblocked',
+  'client.appeal_accepted',
+  'client.appeal_rejected',
 ];
 
 typedef AuditFilters = ({String? action, String actor, String target, DateTime? from, DateTime? to});

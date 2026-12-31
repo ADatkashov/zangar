@@ -67,7 +67,7 @@ void main() {
       ),
     ];
     await pump(t, api, size: const Size(400, 1400));
-    expect(find.text('8 000 ₸'), findsOneWidget); // queue card price line, grouped like formatPrice
+    expect(find.textContaining('8 000 ₸'), findsOneWidget); // list row details, grouped like formatPrice
     await t.tap(find.text('Электрик'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-price')), findsOneWidget);
@@ -93,21 +93,24 @@ void main() {
       ),
     ]);
     await pump(t, api, size: const Size(400, 1400));
-    // queue card: live countdown on the pending card, structured category on the cancelled card
+    // list: minutes left on the pending row, structured category on the cancelled row
     expect(find.byKey(const Key('order-decision-deadline-fresh')), findsOneWidget);
-    expect(find.textContaining('Остаётся'), findsWidgets);
+    expect(find.text('24 мин'), findsOneWidget);
     expect(find.byKey(const Key('order-cancel-category-cx2')), findsOneWidget);
     expect(find.text('Причина отмены: Изменились планы'), findsWidgets);
-    // pending opens the incoming screen (ref 17); its map button leads to the detail with the same countdown
+    // pending opens the incoming screen (ref 17); its title leads to the detail with the same countdown
     await t.tap(find.text('Электрик'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('incoming-deadline')), findsOneWidget);
-    await t.tap(find.byKey(const Key('incoming-open-map')));
+    await t.tap(find.byKey(const Key('incoming-details')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-decision-deadline')), findsOneWidget);
     await t.tap(
       find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')),
-    ); // detail -> incoming pops itself -> queue
+    ); // detail -> back to the decision, which still waits
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('incoming-accept')), findsOneWidget);
+    expect(await t.binding.handlePopRoute(), isTrue);
     await t.pumpAndSettle();
     await t.tap(find.text('Сантехник'));
     await t.pumpAndSettle();
@@ -120,7 +123,6 @@ void main() {
   testWidgets('order detail shows the masked customer name and honest mock call dialog', (t) async {
     final api = FakeApi([namedOrder(OrderStatus.confirmed, 'call1', 'Электрик', number: 'Z-100042', customerName: 'Айгерим Н.')]);
     await pump(t, api, size: const Size(400, 1400));
-    expect(find.textContaining('Айгерим Н.'), findsWidgets); // queue card head
     await t.tap(find.text('Электрик'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-customer')), findsOneWidget);

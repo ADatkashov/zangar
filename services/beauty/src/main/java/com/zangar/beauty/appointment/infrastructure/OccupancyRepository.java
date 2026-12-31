@@ -10,9 +10,11 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -32,7 +34,8 @@ public class OccupancyRepository {
     private static final class Salon {
         private final List<UUID> masters = new ArrayList<>();
         private final Map<UUID, List<Interval>> busy = new HashMap<>();
-        private final List<Interval> unassigned = new ArrayList<>();
+        private final List<Occupancy.Demand> unassigned = new ArrayList<>();
+        private final Map<UUID, Set<UUID>> performers = new HashMap<>();
     }
 
     /** Occupancy of every requested salon inside [from, to), ignoring one appointment being moved. */
@@ -44,8 +47,9 @@ public class OccupancyRepository {
         visits(salons, from, to, excludeAppointmentId);
         timeOff(salons, from, to);
         offHours(salons, from, to);
+        performers(salons);
         Map<UUID, Occupancy> result = new HashMap<>();
-        salons.forEach((id, salon) -> result.put(id, new Occupancy(salon.masters, salon.busy, salon.unassigned)));
+        salons.forEach((id, salon) -> result.put(id, new Occupancy(salon.masters, salon.busy, salon.unassigned, salon.performers)));
         return result;
     }
 
@@ -61,10 +65,12 @@ public class OccupancyRepository {
 
     private void visits(Map<UUID, Salon> salons, Instant from, Instant to, UUID excludeAppointmentId) {
         jdbc.sql("""
-                        SELECT partner_id, specialist_id, slot_start, slot_end FROM appointment_request
+                        SELECT a.partner_id, a.specialist_id, a.slot_start, a.slot_end, a.service_id,
+                               ARRAY(SELECT i.service_id FROM appointment_item i WHERE i.appointment_id = a.id) AS items
+                        FROM appointment_request a
                         WHERE partner_id IN (:partners)
                           AND status IN ('pending','confirmed','assigned','accepted','in_progress')
-                          AND (CAST(:exclude AS uuid) IS NULL OR id <> :exclude)
+                          AND (CAST(:exclude AS uuid) IS NULL OR a.id <> :exclude)
                           AND slot_start < :to AND :from < slot_end
                         """)
                 .param("partners", salons.keySet())
@@ -75,7 +81,11 @@ public class OccupancyRepository {
                     Salon salon = salons.get(rs.getObject("partner_id", UUID.class));
                     UUID master = rs.getObject("specialist_id", UUID.class);
                     Interval interval = interval(rs, "slot_start", "slot_end");
-                    if (master == null) return salon.unassigned.add(interval);
+                    if (master == null) {
+                        UUID[] items = (UUID[]) rs.getArray("items").getArray();
+                        return salon.unassigned.add(new Occupancy.Demand(interval,
+                                items.length > 0 ? List.of(items) : List.of(rs.getObject("service_id", UUID.class))));
+                    }
                     return salon.busy.computeIfAbsent(master, id -> new ArrayList<>()).add(interval);
                 })
                 .list();
@@ -102,6 +112,37 @@ public class OccupancyRepository {
                     to.atZone(week.zone()).toLocalDate());
             salons.get(week.partnerId()).busy.computeIfAbsent(week.specialistId(), id -> new ArrayList<>()).addAll(off);
         }
+    }
+
+    public Set<UUID> performing(UUID partnerId, List<UUID> serviceIds) {
+        Salon salon = new Salon();
+        performers(Map.of(partnerId, salon));
+        Set<UUID> only = null;
+        for (UUID service : serviceIds) {
+            Set<UUID> listed = salon.performers.get(service);
+            if (listed == null) continue;
+            if (only == null) only = new HashSet<>(listed);
+            else only.retainAll(listed);
+        }
+        return only;
+    }
+
+    private void performers(Map<UUID, Salon> salons) {
+        jdbc.sql("SELECT partner_id, service_id, specialist_id FROM specialist_service WHERE partner_id IN (:partners)")
+                .param("partners", salons.keySet())
+                .query((rs, i) -> salons.get(rs.getObject("partner_id", UUID.class)).performers
+                        .computeIfAbsent(rs.getObject("service_id", UUID.class), id -> new HashSet<>())
+                        .add(rs.getObject("specialist_id", UUID.class)))
+                .list();
+    }
+
+    /** The services of a booked visit. */
+    public List<UUID> servicesOf(UUID appointmentId) {
+        List<UUID> items = jdbc.sql("SELECT service_id FROM appointment_item WHERE appointment_id = :id ORDER BY position")
+                .param("id", appointmentId).query(UUID.class).list();
+        return !items.isEmpty() ? items
+                : jdbc.sql("SELECT service_id FROM appointment_request WHERE id = :id")
+                        .param("id", appointmentId).query(UUID.class).list();
     }
 
     private static Interval interval(ResultSet rs, String start, String end) throws SQLException {

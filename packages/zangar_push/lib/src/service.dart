@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'api.dart';
 import 'models.dart';
 import 'storage.dart';
@@ -33,7 +34,11 @@ class PushService {
     this.onForeground,
     this.enabled = true,
     this.revokeTimeout = const Duration(seconds: 5),
-  });
+    Future<void> Function()? afterFrame,
+  }) : _afterFrame = afterFrame ?? (() => SchedulerBinding.instance.endOfFrame);
+
+  /// Completes once the signed-in screens have been built: they must exist before a kept tap is routed.
+  final Future<void> Function() _afterFrame;
 
   final PushApp app;
   final PushTransport transport;
@@ -111,8 +116,15 @@ class PushService {
     _signedIn = true;
     final pending = _pendingOpen;
     _pendingOpen = null;
+    // Registering needs the network and must not hold the screen the person asked for.
+    if (pending != null) unawaited(_openKept(pending));
     await _register();
-    if (pending != null) onOpen?.call(pending);
+  }
+
+  Future<void> _openKept(PushMessage message) async {
+    final session = _session;
+    await _afterFrame();
+    if (_signedIn && session == _session) onOpen?.call(message);
   }
 
   /// Call when the app language may have changed: renames the Android channels and tells the backend the new language of
@@ -138,6 +150,15 @@ class PushService {
 
   /// Only the explicit device opt-in action may show the system prompt.
   Future<void> enableOnDevice() => _register(prompt: true);
+
+  /// The backend may now accept a registration it refused before, for example after the account joined an audience.
+  Future<void> registerAgain() async {
+    await _starting;
+    if (!_started) return;
+    _registeredToken = null;
+    if (_status == PushStatus.forbidden || _status == PushStatus.registered) _status = PushStatus.pending;
+    await _register();
+  }
 
   /// Retry hook for app resume / connectivity: registers again only when the previous attempt did not complete. Also picks
   /// up a change of the phone's language.

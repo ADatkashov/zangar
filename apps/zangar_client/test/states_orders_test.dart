@@ -91,8 +91,8 @@ void main() {
     testWidgets('each empty tab is honest: no cards, no badge, no invented rows', (t) async {
       await _open(t, []);
       expect(find.byKey(const Key('orders-empty')), findsOneWidget);
-      expect(find.byKey(const Key('orders-active-count')), findsNothing);
-      for (final (k, text) in [('orders-tab-completed', 'Завершённых заказов пока нет'), ('orders-tab-cancelled', 'Отменённых заказов нет')]) {
+      expect(find.bySemanticsLabel('Активные'), findsOneWidget);
+      for (final (k, text) in [('orders-tab-completed', 'Выполненных заказов пока нет'), ('orders-tab-cancelled', 'Отменённых заказов нет')]) {
         await tapKey(t, k);
         expect(find.byKey(const Key('orders-empty')), findsOneWidget, reason: k);
         expect(find.textContaining('ZG-'), findsNothing, reason: k);
@@ -104,7 +104,7 @@ void main() {
       final orders = [for (var i = 0; i < 25; i++) FakeOrder('p${i.toString().padLeft(2, '0')}')];
       final api = await _open(t, orders);
       api.moreError = const SocketException('offline');
-      await t.drag(find.byType(Scrollable).first, const Offset(0, -6000));
+      await t.drag(find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first, const Offset(0, -6000));
       await pause(t);
       await reveal(t, 'orders-more-retry');
       expect(find.byKey(const Key('orders-more-retry')), findsOneWidget);
@@ -120,7 +120,7 @@ void main() {
     testWidgets('a failed background refresh keeps the last good list (no blank page)', (t) async {
       final api = await _open(t, [FakeOrder('a1')]);
       api.listError = StateError('offline');
-      await t.fling(find.byType(Scrollable).first, const Offset(0, 500), 1000);
+      await t.fling(find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first, const Offset(0, 500), 1000);
       await pause(t);
       expect(find.byKey(const Key('order-card-a1')), findsOneWidget);
       expect(find.byKey(const Key('orders-error')), findsNothing);
