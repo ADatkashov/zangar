@@ -1248,6 +1248,12 @@ promo administration in Control; referral invitations. The Neon DEV project has 
 old ones to delete before the next rehearsal.
 External: provider accounts, deep link domain and signing data, legal review.
 
+## ZANGAR-FLUTTER-DS: V3.1 foundations, porting allowed (2026-12-31)
+
+The owner allowed every app agent to port its V3.1 screens before acceptance. `zangar_design` has the foundations
+(`zangarV31Theme`, tokens 1.2.0, Golos Text): see "Porting V3.1" in `docs/design-system/COORDINATION.md`. No screen
+is changed. Next: shared V3.1 components the app agents request.
+
 ## ZANGAR-SECURITY: versioned security policies (V131, 2026-12-31)
 
 Control, Security & Trust, Policies: versions per policy, approval by another operator, restore of an earlier text,

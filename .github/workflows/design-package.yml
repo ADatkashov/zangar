@@ -5,11 +5,13 @@ on:
   pull_request:
     paths:
       - 'packages/zangar_design/**'
+      - 'docs/design-system/registry/figma-v31.json'
       - '.github/workflows/design-package.yml'
   push:
     branches: [main]
     paths:
       - 'packages/zangar_design/**'
+      - 'docs/design-system/registry/figma-v31.json'
       - '.github/workflows/design-package.yml'
   workflow_dispatch:
 permissions:
