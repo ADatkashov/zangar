@@ -17,7 +17,9 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** The applicant's side: a company owner or a specialist asks to be verified, adds documents, submits or appeals. */
 @Service
@@ -32,9 +34,12 @@ public class VerificationSubmissionService {
     private final SealedUploads uploads;
     private final VerificationFiles files;
     private final VerificationExpiry expiry;
+    private final TransactionTemplate tx;
 
     VerificationSubmissionService(VerificationRepository requests, VerificationProvider provider, PhotoStorage storage, Clock clock,
-                                  SealedUploads uploads, VerificationFiles files, VerificationExpiry expiry) {
+                                  SealedUploads uploads, VerificationFiles files, VerificationExpiry expiry,
+                                  PlatformTransactionManager transactions) {
+        this.tx = new TransactionTemplate(transactions);
         this.requests = requests;
         this.provider = provider;
         this.storage = storage;
@@ -84,17 +89,34 @@ public class VerificationSubmissionService {
         return new DocumentUpload(document, target.url(), target.expiresAt());
     }
 
-    @Transactional
+    /** The file is copied before the transaction, so no pooled connection or row lock waits on storage. */
     public Detail confirmDocument(Applicant applicant, UUID id, UUID documentId) {
-        VerificationRules.requireStatus(own(applicant, id, true).status(), "DRAFT");
+        VerificationRules.requireStatus(own(applicant, id, false).status(), "DRAFT");
         StoredDocument document = stored(id, documentId);
         if (!document.confirmed()) {
             // What is recorded and served is the copy without location and device metadata.
             String key = uploads.seal(document.storageKey(), document.contentType(), document.sizeBytes());
             if (key == null) throw VerificationRules.conflict("not_uploaded", "The file has not reached storage yet");
-            requests.confirmDocument(documentId, key);
+            record(applicant, id, documentId, key);
         }
         return detail(applicant, id);
+    }
+
+    /** Under the request lock: the document may have been removed or the request submitted while it was copied. */
+    private void record(Applicant applicant, UUID id, UUID documentId, String key) {
+        boolean present = Boolean.TRUE.equals(tx.execute(status -> {
+            String state = own(applicant, id, true).status();
+            var current = requests.document(id, documentId);
+            if (current.isPresent() && !current.get().confirmed()) {
+                VerificationRules.requireStatus(state, "DRAFT");
+                requests.confirmDocument(documentId, key);
+            }
+            return current.isPresent();
+        }));
+        if (!present) {
+            uploads.forget(key);
+            throw VerificationRules.notFound();
+        }
     }
 
     @Transactional
