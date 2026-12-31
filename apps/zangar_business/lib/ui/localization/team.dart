@@ -127,6 +127,11 @@ const teamRu = <String, String>{
   'proStep2': '2. Сотрудник входит в ZANGAR Pro',
   'proStep2Hint': 'По своему номеру телефона',
   'proStep3': '3. Статус обновится здесь',
+  'statsCompleted': 'Выполнено',
+  'statsCompletedNote': 'выполненные',
+  'statsLoadTitle': 'Нагрузка мастеров',
+  'statsCompletedFact': 'выполнено: {n}',
+  'statsRatingWord': 'рейтинг',
 };
 
 const teamKk = <String, String>{
@@ -258,6 +263,11 @@ const teamKk = <String, String>{
   'proStep2': '2. Қызметкер ZANGAR Pro-ға кіреді',
   'proStep2Hint': 'Өз телефон нөмірімен',
   'proStep3': '3. Мәртебе осында жаңарады',
+  'statsCompleted': 'Орындалды',
+  'statsCompletedNote': 'орындалғандар',
+  'statsLoadTitle': 'Шеберлердің жүктемесі',
+  'statsCompletedFact': 'орындалды: {n}',
+  'statsRatingWord': 'рейтинг',
 };
 
 const teamEn = <String, String>{
@@ -389,4 +399,9 @@ const teamEn = <String, String>{
   'proStep2': '2. The specialist signs in to ZANGAR Pro',
   'proStep2Hint': 'With their own phone number',
   'proStep3': '3. The status updates here',
+  'statsCompleted': 'Completed',
+  'statsCompletedNote': 'completed',
+  'statsLoadTitle': 'Specialist load',
+  'statsCompletedFact': 'completed: {n}',
+  'statsRatingWord': 'rating',
 };

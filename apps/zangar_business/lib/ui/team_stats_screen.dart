@@ -5,15 +5,14 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import 'biz_chrome.dart';
-import 'biz_kit.dart';
+import '../realtime/live_reload.dart';
+import 'employee_screen.dart';
 import 'price_format.dart' show formatPrice;
-import 'biz_colors.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
-import '../realtime/live_reload.dart';
+import 'team_v31.dart';
 
-/// Design V2 analytics: period, metric cards, completed orders by day, popular services, employees and team load.
+/// Team statistics (BZ-V3-078): period, metric cards, completed orders by day, popular services and the specialists' load.
 /// Figures come from `GET /partner/team-stats`; popular services are counted from the company's order list and are
 /// left out when that list is at the server's cap, because it would be incomplete.
 class TeamStatsScreen extends StatefulWidget {
@@ -128,306 +127,204 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Scaffold(
-      appBar: BizAppBar(
-        title: Text(s['v2Analytics']),
-        actions: [
-          IconButton(key: const Key('refresh-team-stats'), tooltip: s['refresh'], onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
-        ],
+    return TeamPage(
+      title: s['teamStatsTitle'],
+      trailing: IconButton(
+        key: const Key('refresh-team-stats'),
+        tooltip: s['refresh'],
+        onPressed: _loading ? null : _load,
+        icon: const Icon(Icons.refresh),
       ),
-      body: _body(s),
+      builder: _body,
     );
   }
 
-  Widget _body(Strings s) {
+  Widget _body(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
     if (_failed && _stats == null) {
       return ZErrorState(key: const Key('team-stats-error'), title: s['loadFailedTitle'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load);
     }
     final stats = _stats;
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 12),
+      child: Semantics(header: true, child: Text(text, style: ZV31Text.section.copyWith(color: z.ink))),
+    );
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         children: [
-          _periods(s),
-          const SizedBox(height: ZSpace.md),
+          TeamSegments(
+            labels: [s['tsToday'], s['tsWeek'], s['tsMonth'], s['tsPeriod']],
+            keys: [for (final p in _Period.values) Key('ts-period-${p.name}')],
+            selected: _period.index,
+            onSelected: (i) => _pick(_Period.values[i]),
+          ),
+          const SizedBox(height: 12),
           if (stats == null)
-            for (var i = 0; i < 3; i++) const Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(height: 96))
+            for (var i = 0; i < 3; i++) const Padding(padding: EdgeInsets.only(bottom: 12), child: ZSkeleton(height: 96))
           else ...[
-            _kpis(s, stats),
-            const SizedBox(height: ZSpace.md),
-            SectionTitle(s['v2Trend']),
-            const SizedBox(height: ZSpace.sm),
-            _chart(s, stats),
-            const SizedBox(height: ZSpace.md),
+            _figures(s, stats),
+            heading(s['tsChart']),
+            _chart(s, z, stats),
             if (_popular.isNotEmpty) ...[
-              SectionTitle(s['v2Popular']),
-              const SizedBox(height: ZSpace.sm),
-              BizRows(children: [
-                for (final (title, count) in _popular)
-                  BizRow(icon: serviceGlyph(title), title: title, subtitle: '${s['v2OrdersCount']}: $count'),
-              ]),
-              const SizedBox(height: ZSpace.md),
+              heading(s['v2Popular']),
+              for (final (title, count) in _popular) ZV31ListRow(title: title, subtitle: '${s['v2OrdersCount']}: $count'),
             ],
-            _efficiency(s, stats),
-            const SizedBox(height: ZSpace.md),
-            _load2(s, stats),
+            heading(s['statsLoadTitle']),
+            _summary(s, z, stats),
+            ..._personRows(s, z, stats),
           ],
         ],
       ),
     );
   }
 
-  Widget _periods(Strings s) => BizSegments(
-        labels: [s['tsToday'], s['tsWeek'], s['tsMonth'], s['tsPeriod']],
-        keys: [for (final p in _Period.values) Key('ts-period-${p.name}')],
-        selected: _period.index,
-        onSelected: (i) => _pick(_Period.values[i]),
-      );
-
-  Widget _card({required Widget child, Key? key}) => BizCard(key: key, child: child);
-
-  Widget _kpis(Strings s, TeamStats st) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        MetricRow([
-          Metric(key: const Key('ts-completed'), label: s['tsCompleted'], value: '${st.completedOrders}', icon: Icons.check),
-          Metric(key: const Key('ts-revenue'), label: s['tsRevenue'], value: st.revenueTenge == null ? '—' : formatPrice(st.revenueTenge!), icon: Icons.payments_outlined),
-        ]),
-        const SizedBox(height: 10),
-        MetricRow([
-          Metric(
-              key: const Key('ts-rating'),
-              label: s['tsRating'],
-              value: st.ratingAvg == null ? '—' : ratingText(s.lang, st.ratingAvg!),
-              icon: Icons.star_outline),
-          Metric(key: const Key('ts-active'), label: s['tsActive'], value: '${st.activeEmployees}', icon: Icons.groups_outlined),
-        ]),
-      ]);
-
-  Widget _chart(Strings s, TeamStats st) {
-    final z = ZangarColors.of(context);
-    final r = _range;
-    return _card(
-      key: const Key('ts-chart'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s['tsChart'], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted)),
-        const SizedBox(height: ZSpace.sm),
-        SizedBox(
-          height: 200,
-          width: double.infinity,
-          child: CustomPaint(
-            painter: _BarsPainter(values: st.dailyCompleted, start: r.start, bar: z.primary, soft: BizColors.violetMuted, grid: z.outline, text: z.muted, ink: z.ink, font: Theme.of(context).textTheme.bodySmall!, weekday: (n) => s['wd$n'], bubble: (day, n) => '${s['wd${day.weekday}']}, $n ${s['tsOrders']}'),
-          ),
+  Widget _figures(Strings s, TeamStats st) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      TeamMetricRow([
+        TeamMetric(key: const Key('ts-completed'), label: s['statsCompleted'], value: '${st.completedOrders}'),
+        TeamMetric(
+          key: const Key('ts-revenue'),
+          label: s['tsRevenue'],
+          value: st.revenueTenge == null ? '—' : formatPrice(st.revenueTenge!),
+          note: s['statsCompletedNote'],
         ),
       ]),
-    );
-  }
-
-  Widget _efficiency(Strings s, TeamStats st) {
-    final z = ZangarColors.of(context);
-    final rows = [...st.employees]..sort((a, b) => b.completed.compareTo(a.completed));
-    return _card(
-      key: const Key('ts-efficiency'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(s['tsEfficiency'], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: ZSpace.sm),
-        for (final e in rows)
-          Padding(
-            key: Key('team-stat-${e.id}'),
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(children: [
-              CircleAvatar(radius: 22, backgroundColor: BizColors.brandAvatar, child: Text(specialistInitials(_people[e.id]?.name ?? '?'), style: TextStyle(color: z.primary, fontWeight: FontWeight.w800))),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(_people[e.id]?.name ?? '—', maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                  Text(_people[e.id]?.specialtyFor(s.lang) ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted)),
-                ]),
-              ),
-              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text('${e.completed}', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                Text(s['tsOrders'], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted)),
-              ]),
-              const SizedBox(width: ZSpace.sm),
-              DecoratedBox(
-                decoration: BoxDecoration(color: BizColors.brandTrack, borderRadius: BorderRadius.circular(12)),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.star_rounded, size: 16, color: BizColors.star),
-                    const SizedBox(width: 2),
-                    Text(e.rating == null ? '—' : ratingText(s.lang, e.rating!), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-              ),
-            ]),
-          ),
+      const SizedBox(height: 12),
+      TeamMetricRow([
+        TeamMetric(key: const Key('ts-rating'), label: s['tsRating'], value: st.ratingAvg == null ? '—' : ratingText(s.lang, st.ratingAvg!)),
+        TeamMetric(key: const Key('ts-active'), label: s['tsActive'], value: '${st.activeEmployees}'),
       ]),
-    );
-  }
+    ],
+  );
 
-  Widget _load2(Strings s, TeamStats st) {
-    final z = ZangarColors.of(context);
-    final total = st.busy + st.free + st.inactive;
-    final pct = total == 0 ? 0 : ((st.busy + st.free) * 100 / total).round();
-    Widget legend(Color c, String label, int n) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(children: [
-        Container(width: 10, height: 10, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
-        const SizedBox(width: 8),
-        Expanded(child: Text('$label — $n', maxLines: 2, overflow: TextOverflow.ellipsis)),
-      ]),
-    );
-    const busyColor = BizColors.brand;
-    const freeColor = BizColors.violetMuted;
-    const offColor = Color(0xFFDAD3EA);
-    return _card(
-      key: const Key('ts-load'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s['tsLoad'], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: ZSpace.sm),
-        Row(children: [
-          SizedBox(
-            width: 110,
-            height: 110,
-            child: CustomPaint(
-              painter: _DonutPainter(parts: [st.busy.toDouble(), st.free.toDouble(), st.inactive.toDouble()], colors: const [busyColor, freeColor, offColor]),
-              child: Center(child: Text('$pct%', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: z.ink))),
+  Widget _chart(Strings s, ZV31 z, TeamStats st) {
+    final start = _range.start;
+    final values = st.dailyCompleted;
+    return Semantics(
+      key: const Key('ts-chart'),
+      container: true,
+      label: [for (final (i, n) in values.indexed) '${s['wd${DateUtils.addDaysToDate(start, i).weekday}']} $n'].join(', '),
+      child: ExcludeSemantics(
+        child: SizedBox(
+          height: 150,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: _BarsPainter(
+              values: values,
+              start: start,
+              bar: z.primary,
+              text: z.inkMuted,
+              weekday: (n) => s['wd$n'],
             ),
           ),
-          const SizedBox(width: ZSpace.md),
-          Expanded(
-            child: Column(children: [
-              legend(busyColor, s['tsBusy'], st.busy),
-              legend(freeColor, s['tsFree'], st.free),
-              legend(offColor, s['tsInactive'], st.inactive),
-            ]),
-          ),
-        ]),
-      ]),
+        ),
+      ),
     );
+  }
+
+  /// Who is on an order, free or inactive right now.
+  Widget _summary(Strings s, ZV31 z, TeamStats st) => DefaultTextStyle.merge(
+    key: const Key('ts-load'),
+    style: ZV31Text.caption.copyWith(color: z.inkMuted),
+    child: TeamFacts([
+      Text('${s['tsBusy']}: ${st.busy}'),
+      Text('${s['tsFree']}: ${st.free}'),
+      Text('${s['tsInactive']}: ${st.inactive}'),
+    ]),
+  );
+
+  List<Widget> _personRows(Strings s, ZV31 z, TeamStats st) {
+    final rows = [...st.employees]..sort((a, b) => b.completed.compareTo(a.completed));
+    return [
+      for (final e in rows)
+        InkWell(
+          key: Key('team-stat-${e.id}'),
+          onTap: _people[e.id] == null ? null : () => _openPerson(_people[e.id]!),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              children: [
+                TeamAvatar(name: _people[e.id]?.name ?? '?'),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DefaultTextStyle.merge(
+                    style: ZV31Text.caption.copyWith(color: z.inkMuted),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_people[e.id]?.name ?? '—', style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                        TeamFacts([
+                          Text(s['statsCompletedFact'].replaceAll('{n}', '${e.completed}')),
+                          if (e.rating != null) Wrap(spacing: 4, children: [Text(s['statsRatingWord']), Text(ratingText(s.lang, e.rating!))]),
+                        ]),
+                      ],
+                    ),
+                  ),
+                ),
+                if (_people[e.id] != null) ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
+              ],
+            ),
+          ),
+        ),
+    ];
+  }
+
+  Future<void> _openPerson(Specialist person) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EmployeeScreen(api: widget.api, specialist: person)));
+    if (mounted) await _load();
   }
 }
 
+/// Completed orders by day: the figure above each bar, the weekday (or the date on long periods) below.
 class _BarsPainter extends CustomPainter {
-  _BarsPainter({
-    required this.values,
-    required this.start,
-    required this.bar,
-    required this.soft,
-    required this.grid,
-    required this.text,
-    required this.ink,
-    required this.font,
-    required this.weekday,
-    required this.bubble,
-  });
+  _BarsPainter({required this.values, required this.start, required this.bar, required this.text, required this.weekday});
   final List<int> values;
   final DateTime start;
   final Color bar;
-  final Color soft;
-  final Color grid;
   final Color text;
-  final Color ink;
-  final TextStyle font;
   final String Function(int weekday) weekday;
-  final String Function(DateTime day, int count) bubble;
 
-  TextPainter _tp(String t, {Color? color, double size = 11, FontWeight? weight}) =>
-      TextPainter(text: TextSpan(text: t, style: font.copyWith(fontSize: size, color: color ?? text, fontWeight: weight)), textDirection: TextDirection.ltr, textAlign: TextAlign.center)..layout();
+  TextPainter _label(String value) => TextPainter(
+    text: TextSpan(text: value, style: ZV31Text.micro.copyWith(color: text)),
+    textDirection: TextDirection.ltr,
+  )..layout();
 
   @override
   void paint(Canvas canvas, Size size) {
-    const left = 26.0;
-    final dense = values.length > 10;
-    final bottom = dense ? 18.0 : 36.0;
-    const topPad = 34.0;
-    final plotH = size.height - bottom - topPad;
-    final maxV = math.max(1, values.fold<int>(0, math.max));
-    final top = ((maxV + 4) ~/ 5) * 5;
-    final gridPaint = Paint()
-      ..color = grid.withValues(alpha: 0.5)
-      ..strokeWidth = 1;
-    for (var i = 0; i <= 4; i++) {
-      final y = topPad + plotH - plotH * i / 4;
-      canvas.drawLine(Offset(left, y), Offset(size.width, y), gridPaint);
-      final tp = _tp('${top * i ~/ 4}');
-      tp.paint(canvas, Offset(left - 6 - tp.width, y - tp.height / 2));
-    }
     final n = values.length;
     if (n == 0) return;
-    final slot = (size.width - left) / n;
-    final barW = math.min(30.0, slot * 0.62);
-    final highest = values.indexOf(values.reduce(math.max));
+    const above = 20.0;
+    const below = 22.0;
+    final plot = size.height - above - below;
+    final max = math.max(1, values.fold<int>(0, math.max));
+    final dense = n > 10;
+    final slot = size.width / n;
+    final width = math.min(32.0, slot * .65);
     for (var i = 0; i < n; i++) {
-      final h = plotH * values[i] / top;
-      final x = left + slot * i + (slot - barW) / 2;
-      final rect = RRect.fromRectAndCorners(Rect.fromLTWH(x, topPad + plotH - h, barW, h), topLeft: const Radius.circular(7), topRight: const Radius.circular(7));
-      final hi = i == highest && values[i] > 0;
+      final height = math.max(values[i] == 0 ? 2.0 : 8.0, plot * values[i] / max);
+      final center = slot * i + slot / 2;
+      final top = above + plot - height;
       canvas.drawRRect(
-        rect,
-        Paint()
-          ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: hi ? [bar, BizColors.violetDeep] : [BizColors.violetMuted, const Color(0xFFD8C8FA)])
-              .createShader(rect.outerRect),
+        RRect.fromRectAndRadius(Rect.fromLTWH(center - width / 2, top, width, height), Radius.circular(math.min(8, width / 2))),
+        Paint()..color = bar,
       );
-      final day = start.add(Duration(days: i));
-      final cx = x + barW / 2;
+      final day = DateUtils.addDaysToDate(start, i);
       if (!dense) {
-        final w = _tp(weekday(day.weekday), color: ink);
-        w.paint(canvas, Offset(cx - w.width / 2, topPad + plotH + 6));
-        final v = _tp('${values[i]}', color: ink, weight: FontWeight.w700);
-        v.paint(canvas, Offset(cx - v.width / 2, topPad + plotH + 20));
-      } else if (i % math.max(1, n ~/ 7) == 0) {
-        final d = _tp('${day.day}');
-        d.paint(canvas, Offset(cx - d.width / 2, topPad + plotH + 4));
+        final value = _label('${values[i]}');
+        value.paint(canvas, Offset(center - value.width / 2, top - 18));
       }
-      if (hi) {
-        final tp = _tp(bubble(day, values[i]), color: Colors.white, size: 11, weight: FontWeight.w600);
-        final bw = tp.width + 20;
-        final bx = (cx - bw / 2).clamp(left, size.width - bw);
-        final by = topPad + plotH - h - 34;
-        final bubbleRect = RRect.fromRectAndRadius(Rect.fromLTWH(bx, by, bw, 24), const Radius.circular(10));
-        canvas.drawRRect(bubbleRect, Paint()..color = bar);
-        final tail = Path()
-          ..moveTo(cx - 6, by + 24)
-          ..lineTo(cx + 6, by + 24)
-          ..lineTo(cx, by + 31)
-          ..close();
-        canvas.drawPath(tail, Paint()..color = bar);
-        tp.paint(canvas, Offset(bx + 10, by + 12 - tp.height / 2));
+      if (!dense || i % math.max(1, n ~/ 7) == 0) {
+        final name = _label(dense ? '${day.day}' : weekday(day.weekday));
+        name.paint(canvas, Offset(center - name.width / 2, above + plot + 6));
       }
     }
   }
 
   @override
   bool shouldRepaint(covariant _BarsPainter old) => old.values != values || old.start != start;
-}
-
-class _DonutPainter extends CustomPainter {
-  _DonutPainter({required this.parts, required this.colors});
-  final List<double> parts;
-  final List<Color> colors;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final total = parts.fold<double>(0, (a, b) => a + b);
-    final rect = Rect.fromLTWH(8, 8, size.width - 16, size.height - 16);
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 14
-      ..strokeCap = StrokeCap.butt;
-    if (total == 0) {
-      canvas.drawArc(rect, 0, math.pi * 2, false, stroke..color = colors.last);
-      return;
-    }
-    var a = -math.pi / 2;
-    for (var i = 0; i < parts.length; i++) {
-      final sweep = math.pi * 2 * parts[i] / total;
-      if (sweep > 0) canvas.drawArc(rect, a, sweep, false, stroke..color = colors[i]);
-      a += sweep;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _DonutPainter old) => old.parts != parts;
 }
