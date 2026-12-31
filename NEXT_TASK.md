@@ -2,7 +2,7 @@
 
 ## ZANGAR-FIGMA: Design V3.1 QA and acceptance (2026-12-30, branch `claude/sharp-galileo-snb2u9`, draft PR #1101)
 
-Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not accepted**. Owner decision 2026-12-31: click only RU Light; other variants are script-checked and labelled as not clicked. State, open tasks and how to resume: `docs/design-system/v3.1/qa-state/AGENT_STATE.md`. No Flutter or backend changes until the owner accepts V3.1.
+Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not accepted**. Owner decision 2026-12-31: click only RU Light; other variants are script-checked and labelled as not clicked. RU Light click run finished 2026-12-31: 16230 PASS of 18258, 14 FAIL (explained), 1286 not tested. Next: compare each app with V3.1 from real DEV captures and give app owners the differences. State, open tasks and how to resume: `docs/design-system/v3.1/qa-state/AGENT_STATE.md`. No Flutter or backend changes until the owner accepts V3.1.
 
 ## Cloud platform for Kazakhstan and self-managed GitLab (2026-12-30, ZANGAR-CLOUD)
 
