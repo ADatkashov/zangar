@@ -64,7 +64,7 @@ class JobSecondaryActions extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (status == JobStatus.assigned || status == JobStatus.accepted) ...[
+          if (status == JobStatus.accepted) ...[
             OutlinedButton.icon(
               key: const Key('job-reschedule-request'),
               onPressed: busy ? null : onReschedule,

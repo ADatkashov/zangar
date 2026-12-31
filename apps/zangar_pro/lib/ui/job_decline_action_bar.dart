@@ -42,7 +42,7 @@ class DeclineActionBar extends StatelessWidget {
             const SizedBox(height: ZSpace.xs),
             TextButton(
               key: const Key('decline-back'),
-              onPressed: busy ? null : () => Navigator.pop(context),
+              onPressed: busy ? null : () => Navigator.maybePop(context), // asks first when something was entered
               style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               child: Text(s['declineBack']),
             ),

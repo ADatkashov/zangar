@@ -47,6 +47,15 @@ class AssignedJobView extends StatelessWidget {
           titleKey: const Key('job-address'),
           subtitle: job.customerName,
           subtitleKey: const Key('job-customer'),
+          // Not in the mockup: without coordinates the map screen has no client card, so the call stays here.
+          action: job.customerName == null
+              ? null
+              : IconButton(
+                  key: const Key('job-call'),
+                  tooltip: s['callCustomer'],
+                  onPressed: onCall,
+                  icon: Icon(Icons.call_outlined, color: z.primary),
+                ),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => JobMapScreen(job: job, onDirections: onDirections, onCall: onCall),
@@ -146,6 +155,7 @@ class _Fact extends StatelessWidget {
     this.titleKey,
     this.subtitleKey,
     this.onTap,
+    this.action,
   });
   final IconData icon;
   final String title;
@@ -153,6 +163,7 @@ class _Fact extends StatelessWidget {
   final Key? titleKey;
   final Key? subtitleKey;
   final VoidCallback? onTap;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -189,6 +200,7 @@ class _Fact extends StatelessWidget {
                 ],
               ),
             ),
+            ?action,
             if (onTap != null) Icon(Icons.chevron_right, color: z.muted),
           ],
         ),
