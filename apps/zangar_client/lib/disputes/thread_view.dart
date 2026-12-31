@@ -211,12 +211,7 @@ class _ThreadViewState extends State<ThreadView> {
                     children: [
                       if (widget.titleOverride != null)
                         Padding(
-                          padding: EdgeInsets.fromLTRB(
-                            u(14),
-                            u(14),
-                            u(14),
-                            u(8),
-                          ),
+                          padding: EdgeInsets.fromLTRB(u(14), u(14), u(14), u(8)),
                           child: Row(
                             children: [
                               Semantics(
