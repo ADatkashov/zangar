@@ -345,6 +345,16 @@ class ProWorkspaceApiTest extends IntegrationBase {
         mvc.perform(put("/api/v1/pro/support-requests/" + UUID.randomUUID()).with(BookingApiTest.as(other.pro(), "pro")).contentType("application/json")
                 .content("{\"category\":\"order\",\"bookingId\":\"" + id + "\",\"message\":\"Чужой заказ\"}"))
                 .andExpect(status().isNotFound());
+        // QA-0022: a send repeated after a lost answer returns the same unanswered request and records nothing twice
+        String[] sends = new String[2];
+        for (int i = 0; i < 2; i++) {
+            sends[i] = com.jayway.jsonpath.JsonPath.read(mvc.perform(post("/api/v1/pro/jobs/" + id + "/problem").with(BookingApiTest.as(t.pro(), "pro")).contentType("application/json")
+                            .content("{\"reason\":\"materials\",\"comment\":\"Повтор после обрыва связи\"}"))
+                    .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8), "$.id");
+        }
+        org.assertj.core.api.Assertions.assertThat(sends[1]).isEqualTo(sends[0]);
+        mvc.perform(get("/api/v1/control/booking-requests/" + id + "/events").with(BookingApiTest.control()))
+                .andExpect(jsonPath("$[?(@.action=='problem_reported')]", org.hamcrest.Matchers.hasSize(2)));
     }
 
     @Test void jobCarriesCustomerMapPointAndCompanyScheduleIsReadable() throws Exception {

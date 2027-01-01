@@ -1,5 +1,9 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2027-01-01, repeated Pro report
+
+- A problem report or reschedule request sent again with the same words, while the first is unanswered, returns that request instead of a second one (QA-0022, Pro part). Not on DEV yet.
+
 ## 2027-01-01, no Identity call inside a profile transaction
 
 - Changing the name or city no longer holds a database connection while Identity is asked for the phone (QA-0021). The response is unchanged. Not on DEV yet.
