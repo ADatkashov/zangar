@@ -85,15 +85,8 @@ Future<void> showProfileAbout(BuildContext context) async {
     builder: (context) => AlertDialog(
       key: const Key('about-dialog'),
       title: Text(s['aboutApp']),
-      content: Text(
-        '${s['versionLabel'].replaceAll('{v}', version)}\n\n${s['aboutBody']}',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(s['close']),
-        ),
-      ],
+      content: Text('${s['versionLabel'].replaceAll('{v}', version)}\n\n${s['aboutBody']}'),
+      actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close']))],
     ),
   );
 }
@@ -136,11 +129,13 @@ class ProfileSignOutButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onTap,
+    this.icon,
     this.margin = const EdgeInsets.fromLTRB(20, ZSpace.md, 20, ZSpace.sm),
   });
 
   final String label;
   final VoidCallback onTap;
+  final ZV31Glyph? icon;
   final EdgeInsets margin;
 
   @override
@@ -155,7 +150,13 @@ class ProfileSignOutButton extends StatelessWidget {
           backgroundColor: z.danger.withValues(alpha: .1),
           foregroundColor: z.danger,
         ),
-        child: Text(label, textAlign: TextAlign.center),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon case final icon?) ...[ZV31Icon(icon, size: 20, color: z.danger), const SizedBox(width: 8)],
+            Flexible(child: Text(label, textAlign: TextAlign.center)),
+          ],
+        ),
       ),
     );
   }
