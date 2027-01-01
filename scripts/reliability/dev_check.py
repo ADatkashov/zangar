@@ -4,7 +4,8 @@
 
 Per service: the first request (includes waking a sleeping Render Free instance), then warm requests, and the days
 left on its TLS certificate. Exit code 1 if a service does not answer 200 or its certificate is about to expire.
-With TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID set, a failure is also sent to Telegram.
+With TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID set, a failure is also sent to Telegram. TELEGRAM_TEST=true sends only a
+test message, to prove the delivery without waiting for a failure; exit code 1 if it was not sent.
 """
 import http.client
 import json
@@ -84,24 +85,39 @@ def report(results):
     return "\n".join(lines) + "\n"
 
 
-def notify(results, env, send=urllib.request.urlopen):
-    """True if a message was sent. The token is in the URL, so no error of this request is ever printed."""
+def send_telegram(text, env, send=None):
+    """True if the message was sent. The token is in the URL, so no error of this request is ever printed."""
     token, chat = env.get("TELEGRAM_BOT_TOKEN"), env.get("TELEGRAM_CHAT_ID")
-    broken = [f"{r['name']}: {'; '.join(r['problems'])}" for r in results if r["problems"]]
-    if not (token and chat and broken):
+    if not (token and chat):
         return False
-    body = json.dumps({"chat_id": chat, "text": "\n".join(["ZANGAR DEV check failed", *broken])}).encode()
+    body = json.dumps({"chat_id": chat, "text": text}).encode()
     try:
         request = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", body,
                                          {"Content-Type": "application/json"})
-        with send(request, timeout=WARM_TIMEOUT):
+        with (send or urllib.request.urlopen)(request, timeout=WARM_TIMEOUT):
             return True
     except Exception:  # noqa: BLE001 - see the docstring
         print("dev_check: the Telegram message was not sent", file=sys.stderr)
         return False
 
 
+def notify(results, env, send=None):
+    broken = [f"{r['name']}: {'; '.join(r['problems'])}" for r in results if r["problems"]]
+    return bool(broken) and send_telegram("\n".join(["ZANGAR DEV check failed", *broken]), env, send)
+
+
+def test_delivery(env, send=None):
+    if send_telegram("ZANGAR DEV: test message, alert delivery works", env, send):
+        print("dev_check: the test message was sent")
+        return 0
+    print("dev_check: no test message; check the TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID secrets and that the bot "
+          "was started in that chat", file=sys.stderr)
+    return 1
+
+
 def main(env=os.environ):
+    if env.get("TELEGRAM_TEST") == "true":
+        return test_delivery(env)
     results = [check(name, env[variable].rstrip("/") + path) for name, variable, path in SERVICES if env.get(variable)]
     if not results:
         print("dev_check: no service URL is set", file=sys.stderr)
