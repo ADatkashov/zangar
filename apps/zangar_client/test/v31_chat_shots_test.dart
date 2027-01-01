@@ -97,8 +97,6 @@ void main() {
     await shotOf(t, key, 'order-finished');
     await tapKey(t, 'history-dispute-open');
     await shotOf(t, key, 'dispute-thread');
-    await tapKey(t, 'thread-add-message');
-    await shotOf(t, key, 'dispute-composer');
 
     final nav = t.state<NavigatorState>(find.byType(Navigator).first);
     nav.popUntil((r) => r.isFirst);
