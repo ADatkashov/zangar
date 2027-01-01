@@ -295,7 +295,7 @@ Deviations:
   line. A per-line "Отклонить" appears only when several lines wait, and each line keeps its status. Below a line the
   screen lists the positions the master entered (real data the frame does not draw). "Обсудить изменения" is gone.
 - Closed direction: no illustration, the title names the direction (Home has no app bar to name it).
-- Order documents stay two rows with their own state and sum; the hub frames draw one row that leads to no frame.
+- Order documents stay two rows with their own state and sum on the history screen; the hub's one row leads there.
 - Not captured on DEV; dark theme and KK/EN not compared.
 
 ## Last four Home Services frames (2027-01-01, host captures, RU Light; `test/v31_rest_shots_test.dart`, `test/design_shots_test.dart`)
@@ -309,3 +309,10 @@ Deviations:
 - Notifications `127:104337` (`shell/notifications_screen.dart`, on the shared account widgets): no "Прочитать все",
   opening the screen marks them read; unread dots are kept.
 - Not captured on DEV; dark theme and KK/EN not compared for these four.
+
+## Order history `127:103985`
+
+The history is its own screen (`orders/order_timeline_screen.dart`), opened from the order's "История заказа" row as
+on `127:103617` and `127:103682`: events, photos by stage, documents. Deviations: event times keep the date (an order
+spans days), event names are the existing ones, and the photo and document blocks say so when the server has none.
+The "Документы заказа" row is shown once work is finished. Host captures only.

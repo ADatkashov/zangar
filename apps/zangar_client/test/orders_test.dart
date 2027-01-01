@@ -53,6 +53,11 @@ Future<void> openHistory(WidgetTester t, String id) async {
   await tapKey(t, 'order-card-$id');
 }
 
+/// From the order to its history (`127:103985`): events, photos by stage, documents.
+Future<void> openTimeline(WidgetTester t) async {
+  await tapKey(t, 'history-events');
+}
+
 void main() {
   group('screen 8: my orders', () {
     testWidgets('three tabs, the real count badge, empty states per tab', (t) async {
@@ -218,7 +223,8 @@ void main() {
       await openHistory(t, 'h1');
       expect(find.byKey(const Key('history-service-card')), findsOneWidget);
       expect(find.text('Заказ № ZG-9'), findsOneWidget);
-      expect(find.textContaining('Ерлан С.'), findsWidgets); // master appears in the timeline detail (ref 11)
+      await openTimeline(t);
+      expect(find.textContaining('Ерлан С.'), findsWidgets); // master appears in the timeline detail
       for (final e in ['Заказ создан', 'Заказ принят в работу', 'Мастер назначен', 'Мастер принял заказ', 'Мастер приехал', 'Работа началась']) {
         await t.scrollUntilVisible(find.text(e).first, 300, scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
         expect(find.text(e), findsWidgets, reason: e);
@@ -232,6 +238,7 @@ void main() {
       await openOrders(t, [o]);
       await tapKey(t, 'orders-tab-cancelled');
       await openHistory(t, 'h2');
+      await openTimeline(t);
       expect(find.text('Время изменено'), findsOneWidget);
       await reveal(t, 'history-timeline');
       expect(find.descendant(of: find.byKey(const Key('history-timeline')), matching: find.text('Заказ отменён')), findsOneWidget);
@@ -242,6 +249,7 @@ void main() {
     testWidgets('photo gallery by stage, full screen viewer with swipe and zoom; the server is asked per photo', (t) async {
       final api = await openOrders(t, [withWork()]);
       await openHistory(t, 'h1');
+      await openTimeline(t);
       await reveal(t, 'photo-kind-before');
       expect(find.byKey(const Key('photo-kind-before')), findsOneWidget);
       expect(find.byKey(const Key('photo-kind-evidence')), findsOneWidget);
@@ -263,6 +271,7 @@ void main() {
     testWidgets('no photos: an honest empty line, no placeholders', (t) async {
       await openOrders(t, [FakeOrder('h3', status: BookingStatus.accepted, master: 'Ерлан С.')]);
       await openHistory(t, 'h3');
+      await openTimeline(t);
       await reveal(t, 'work-photos-empty');
       expect(find.byKey(const Key('work-photos-empty')), findsOneWidget);
       expect(find.byKey(const Key('photo-kind-before')), findsNothing);
@@ -315,6 +324,7 @@ void main() {
       final api = await openOrders(t, [withWork()]);
       api.photoError = const BookingApiException(503, 'storage_not_configured');
       await openHistory(t, 'h1');
+      await openTimeline(t);
       await reveal(t, 'photo-kind-before');
       expect(find.byIcon(Icons.refresh_rounded), findsWidgets);
       expect(t.takeException(), isNull);
@@ -325,6 +335,7 @@ void main() {
       await openOrders(t, [o]);
       await tapKey(t, 'orders-tab-completed');
       await openHistory(t, 'd1');
+      await openTimeline(t);
       await reveal(t, 'doc-estimate');
       expect(find.text('Не сформирован'), findsOneWidget); // the act
       await tapKey(t, 'doc-estimate');
@@ -337,6 +348,7 @@ void main() {
       final o = FakeOrder('d3')..estimateLines = const [EstimateLineData(id: 'l1', title: 'Замена розетки', amount: 7300, status: 'proposed', note: null, extra: false)];
       await openOrders(t, [o]);
       await openHistory(t, 'd3');
+      await openTimeline(t);
       await reveal(t, 'doc-estimate');
       final row = find.byKey(const Key('doc-estimate'));
       expect(find.descendant(of: row, matching: find.text(formatPrice(7300))), findsOneWidget);
@@ -347,6 +359,7 @@ void main() {
       final o = FakeOrder('d4')..estimateLines = const [EstimateLineData(id: 'l1', title: 'Замена розетки', amount: 7300, status: 'rejected', note: null, extra: false)];
       await openOrders(t, [o]);
       await openHistory(t, 'd4');
+      await openTimeline(t);
       await reveal(t, 'doc-estimate');
       final row = find.byKey(const Key('doc-estimate'));
       expect(find.descendant(of: row, matching: find.textContaining('₸')), findsNothing);
@@ -356,6 +369,7 @@ void main() {
       await openOrders(t, [completedOrder('d2')]);
       await tapKey(t, 'orders-tab-completed');
       await openHistory(t, 'd2');
+      await openTimeline(t);
       await reveal(t, 'doc-estimate');
       expect(find.text('Не сформирован'), findsNWidgets(2));
     });
@@ -456,6 +470,7 @@ void main() {
       await pause(t);
       expect(api.reschedules, hasLength(1));
       expect(api.reschedules.single.hour, 15);
+      await openTimeline(t);
       expect(find.text('Время изменено'), findsOneWidget);
     });
 

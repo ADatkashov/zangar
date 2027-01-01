@@ -95,10 +95,6 @@ const orderHistoryRu = <String, String>{
     'orEv_dispute_cancelled': 'Обращение отозвано',
   'orEvNewTime': 'Новое время: {t}',
   'orEvMaster': 'Мастер: {n}',
-  'orEvDesc_create': 'Вы оформили заказ',
-  'orEvDesc_depart': 'Мастер выехал к вам',
-  'orEvDesc_start': 'Мастер выполняет работы',
-  'orEvDesc_complete': 'Работа завершена, подтвердите результат',
   'orEvReason': 'Причина: {r}',
 };
 
@@ -199,10 +195,6 @@ const orderHistoryKk = <String, String>{
     'orEv_dispute_cancelled': 'Өтініш кері қайтарып алынды',
   'orEvNewTime': 'Жаңа уақыт: {t}',
   'orEvMaster': 'Шебер: {n}',
-  'orEvDesc_create': 'Сіз тапсырысты ресімдедіңіз',
-  'orEvDesc_depart': 'Шебер сізге шықты',
-  'orEvDesc_start': 'Шебер жұмысты орындауда',
-  'orEvDesc_complete': 'Жұмыс аяқталды, нәтижені растаңыз',
   'orEvReason': 'Себебі: {r}',
 };
 
@@ -303,9 +295,5 @@ const orderHistoryEn = <String, String>{
     'orEv_dispute_cancelled': 'Report withdrawn',
   'orEvNewTime': 'New time: {t}',
   'orEvMaster': 'Master: {n}',
-  'orEvDesc_create': 'You placed the order',
-  'orEvDesc_depart': 'The master is on the way to you',
-  'orEvDesc_start': 'The master is working',
-  'orEvDesc_complete': 'Work finished — confirm the result',
   'orEvReason': 'Reason: {r}',
 };
