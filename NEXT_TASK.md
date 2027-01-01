@@ -1,5 +1,12 @@
 # Next task
 
+## ZANGAR-CLOUD: platform-core is on DEV (2027-01-01)
+Owner-approved in the ZANGAR-CLOUD chat. Render free service `zangar-dev-platform-core` (`srv-dcru09942hec73bomua0`):
+plan 53172008686 (1 add, 0 change, 0 destroy), apply 53172147776, Platform Core DB `rotate` 53172313706 (schema `core`
+of `platform_db`, grants checked), deploy 53172605687 of `sha256:8bd258990ea2fbadcc7fe09777d366e16666e1a825eb8faa73601abb5a3d9209`
+(health UP, anonymous channel read 401). A plain `dev` plan afterwards: No changes (53172918206). Not done: no service
+sends to it, the channel is not switched on. It shares the workspace's free Render instance hours.
+
 ## ZANGAR-QA: DEV regression of the day's flows (2027-01-01)
 PASS in the apps on DEV: price proposal chain on Z-100207 (53169185201 completes it), Pro day off add/remove
 (53161037584); Control dispute decisions by ZANGAR-CONTROL (53168456176, 53168951366). Walker fixes up to #1377,
