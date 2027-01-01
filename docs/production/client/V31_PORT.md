@@ -88,3 +88,14 @@ Deviations: time and specialist have their own screen; filters are a full screen
 hours on cards and no specialty or rating on specialists (not in the API); the invite screen omits the frame's
 "phone must match the sign-in number", which the server does not check (a design error to correct). Not restyled:
 own review, payment section, cancel dialog (`127:105008`), Beauty notifications (`171:306382`).
+
+## Entry screens and states (2027-01-01, host captures; `test/v31_entry_shots_test.dart`; 2 rounds against section overviews)
+
+Splash `127:102718`, welcome `127:102731`, city `127:102740`, sign-in sheet `127:102754`, phone `127:102767`, code
+`127:102778`-`127:102800`, registration `127:102812`, signed out `127:102825`, address form `127:104315`, empty and
+offline `127:104674`, direction closed `127:104698`, session expired `127:104716`. Only the address frame was opened
+at full size, so the others are not accepted yet.
+
+Deviations: no photo or 3D art; welcome keeps three slides, language and register; the light "Continue" on the code
+screen keeps the old primary colour and stays enabled, because `scripts/dev-login-capture.py` finds it by that colour;
+the address map opens on demand and delete has no confirmation; app lock screens live in `packages/zangar_app_lock`.
