@@ -165,7 +165,7 @@ enum PriceStatus { proposed, approved, rejected, withdrawn }
 
 /// A price the master proposed on site. The customer decides; nothing is applied locally before the server answers.
 class PriceProposal {
-  const PriceProposal({required this.id, required this.kind, required this.title, required this.amountTenge, this.note, required this.status, this.revision});
+  const PriceProposal({required this.id, required this.kind, required this.title, required this.amountTenge, this.note, required this.status, this.revision, this.items = const []});
   final String id;
   final PriceKind kind;
   final String title;
@@ -175,6 +175,17 @@ class PriceProposal {
 
   /// Grows every time the master changes a price; the decision names the one the customer saw.
   final int? revision;
+
+  /// The priced positions the master entered; empty when the estimate is a single amount.
+  final List<PriceItem> items;
+}
+
+class PriceItem {
+  const PriceItem({required this.title, required this.qty, required this.unit, required this.totalTenge});
+  final String title;
+  final int qty;
+  final String unit;
+  final int totalTenge;
 }
 
 /// Query of a price decision: the revision the customer saw, when known.

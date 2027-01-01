@@ -132,7 +132,7 @@ class FakeHomeServices {
   bool confirmed = false;
   final disputes = <Map<String, dynamic>>[];
 
-  Map<String, dynamic> price(String status) => {'id': 'e1', 'bookingId': 'b', 'kind': 'extra', 'title': 'Кабель', 'amountTenge': 5000, 'note': null, 'status': status, 'createdAt': '2026-12-08T10:00:00+05:00'};
+  Map<String, dynamic> price(String status) => {'id': 'e1', 'bookingId': 'b', 'kind': 'extra', 'title': 'Кабель', 'amountTenge': 5000, 'note': null, 'lines': [{'id': 'pl1', 'kind': 'material', 'title': 'Провод', 'qty': 2, 'unit': 'м', 'unitPriceTenge': 2500, 'lineTotalTenge': 5000, 'position': 0}], 'status': status, 'createdAt': '2026-12-08T10:00:00+05:00'};
 
   /// What the partner does through the partner API: only the server changes the status.
   void partnerConfirms(String id) => bookings.firstWhere((b) => b['id'] == id)['status'] = 'confirmed';
@@ -296,6 +296,7 @@ void main() {
   test('prices: list and decisions use the contract paths; the client never invents an outcome', () async {
     final p = (await backend.prices('b')).single;
     expect((p.kind, p.title, p.amountTenge, p.status), (PriceKind.extra, 'Кабель', 5000, PriceStatus.proposed));
+    expect(p.items.map((i) => (i.title, i.qty, i.unit, i.totalTenge)), [('Провод', 2, 'м', 5000)]);
     expect((await backend.decidePrice('b', 'e1', approve: true)).status, PriceStatus.approved);
     expect((await backend.decidePrice('b', 'e1', approve: false)).status, PriceStatus.rejected);
     expect(server.requests.where((r) => r.url.path.contains('estimates')).map((r) => '${r.method} ${r.url.path}'), [
