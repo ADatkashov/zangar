@@ -17,6 +17,12 @@ void main() {
           ..addFont(rootBundle.load(entry.value));
         await loader.load();
       }
+      // The V3.1 family the screen is set in.
+      final golos = FontLoader('packages/zangar_design/Golos Text');
+      for (final face in ['400Regular', '500Medium', '600SemiBold', '700Bold']) {
+        golos.addFont(rootBundle.load('packages/zangar_design/fonts/GolosText_$face.ttf'));
+      }
+      await golos.load();
       t.view.devicePixelRatio = 2;
       t.view.physicalSize = const Size(1487, 1058) * 2;
       addTearDown(t.view.reset);
