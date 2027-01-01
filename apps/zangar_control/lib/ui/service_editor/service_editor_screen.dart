@@ -4,10 +4,12 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../catalog/catalog_api.dart';
 import '../../catalog/service_editor_api.dart';
 import '../../partners/partners_api.dart';
-import '../admins/admin_parts.dart' show inlineButton;
+import '../catalog/catalog_v31.dart';
 import '../localization/loc.dart';
+import '../people_v31.dart';
 import '../wired/failure.dart';
 import 'service_attributes.dart';
+import 'service_header.dart';
 import 'service_key.dart';
 
 /// Create (serviceId == null) or edit form of one service on the Control editor contract.
@@ -71,6 +73,10 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
   String? _savedId; // set once the service itself is stored; a retry then only repeats the attributes
   String? _error;
   bool _submitted = false;
+
+  /// A context below the V3.1 theme, for the builders of this state.
+  BuildContext? _themed;
+  ZV31 get _z => ZV31.of(_themed!);
 
   bool get _create => widget.serviceId == null;
   bool get _editable => widget.editable;
@@ -222,12 +228,9 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
     }
   }
 
-  Widget _card(Widget child, {String? key}) =>
-      Padding(padding: const EdgeInsets.only(bottom: ZSpace.md), child: ZCard(key: key == null ? null : Key(key), child: child));
-
   Widget _title2(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: ZSpace.sm),
-    child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text(text, style: ZV31Text.subtitle.copyWith(color: _z.ink)),
   );
 
   Widget _text(
@@ -235,25 +238,29 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
     TextEditingController c,
     String label, {
     int? max,
+    int minLines = 1,
     int lines = 1,
     String? error,
+    String? helper,
     bool digits = false,
     bool showCount = false,
-  }) => Padding(
-    padding: const EdgeInsets.only(bottom: ZSpace.sm),
+  }) => V31Labelled(
+    label,
     child: TextField(
       key: Key(key),
       controller: c,
       enabled: _editable && !_busy,
       maxLength: max,
-      minLines: lines,
+      minLines: minLines,
       maxLines: lines,
+      style: ZV31Text.bodyStrong.copyWith(color: _z.ink),
       keyboardType: digits ? TextInputType.number : (lines > 1 ? TextInputType.multiline : TextInputType.text),
       onChanged: (_) => _mark(),
       decoration: InputDecoration(
-        labelText: label,
-        isDense: true,
         errorText: error,
+        errorMaxLines: 2,
+        helperText: helper,
+        helperMaxLines: 2,
         counterText: showCount ? null : '',
       ),
     ),
@@ -262,13 +269,14 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
   String? _req(TextEditingController c, Loc l) => _submitted && c.text.trim().isEmpty ? l['seRequired'] : null;
 
   Widget _dropdown<T>(String key, String label, T? value, Map<T, String> items, ValueChanged<T?> onChanged, {String? error}) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: ZSpace.sm),
+      V31Labelled(
+        label,
         child: DropdownButtonFormField<T>(
           key: Key(key),
           initialValue: items.containsKey(value) ? value : null,
           isExpanded: true,
-          decoration: InputDecoration(labelText: label, isDense: true, errorText: error),
+          style: ZV31Text.bodyStrong.copyWith(color: _z.ink),
+          decoration: InputDecoration(errorText: error),
           items: [for (final e in items.entries) DropdownMenuItem<T>(value: e.key, child: Text(e.value, overflow: TextOverflow.ellipsis))],
           onChanged: _editable && !_busy ? (v) {
             onChanged(v);
@@ -277,178 +285,169 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
         ),
       );
 
-  Widget _switch(String key, String label, bool value, ValueChanged<bool> onChanged) => SwitchListTile(
+  Widget _switch(String key, String label, bool value, ValueChanged<bool> onChanged) => KeyedSubtree(
     key: Key(key),
-    contentPadding: EdgeInsets.zero,
-    title: Text(label),
-    value: value,
-    onChanged: _editable && !_busy ? (v) {
-      onChanged(v);
-      _mark();
-    } : null,
+    child: V31Toggle(
+      label: label,
+      value: value,
+      onChanged: _editable && !_busy ? (v) {
+        onChanged(v);
+        _mark();
+      } : null,
+    ),
   );
 
   Widget _basic(Loc l) {
+    final context = _themed!;
     final cats = {for (final c in _categories) c.id: c.title(l.lang)};
     final cities = {for (final c in _cities) c.slug: c.name, ?_city: _cities.where((c) => c.slug == _city).map((c) => c.name).firstOrNull ?? _city!};
     final partners = {for (final p in _partners) p.id: p.tradeName ?? p.name};
-    return _card(
-      key: 'se-basic',
-      Column(
+    final duration = _text('se-duration', _duration, l['seDuration'], digits: true,
+        helper: catText(context, 'durationHint'), error: _submitted && _int(_duration, 15, 480) == null ? l['seDurationBad'] : null);
+    final Widget partner;
+    if (_create) {
+      partner = _partners.isEmpty
+          ? V31Labelled(
+              l['sePartner'],
+              child: Text(l['seNoPartners'], key: const Key('se-no-partners'), style: ZV31Text.body.copyWith(color: _z.dangerFg)),
+            )
+          : _dropdown<String>('se-partner', l['sePartner'], _partnerId, partners, (v) => setState(() => _partnerId = v),
+              error: _submitted && _partnerId == null ? l['seRequired'] : null);
+    } else if (_detail != null) {
+      partner = V31Labelled(
+        l['sePartner'],
+        child: InputDecorator(
+          decoration: InputDecoration(enabled: false, helperText: l['sePartnerFixed'], helperMaxLines: 2),
+          child: Text(_detail!.partnerName, key: const Key('se-partner-name'), style: ZV31Text.bodyStrong.copyWith(color: _z.ink)),
+        ),
+      );
+    } else {
+      partner = const SizedBox.shrink();
+    }
+    return PCard(
+      key: const Key('se-basic'),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _title2(l['seBasic']),
-          _text('se-title', _title, '${l['seTitleRu']} *', max: 120, error: _req(_title, l)),
-          LayoutBuilder(
-            builder: (context, box) {
-              final category = _dropdown<String>('se-category', '${l['seCategory']} *', _categoryId, cats, (v) => setState(() => _categoryId = v),
-                  error: _submitted && _categoryId == null ? l['seRequired'] : null);
-              final city = _dropdown<String>('se-city', '${l['seCity']} *', _city, cities, (v) => setState(() => _city = v),
-                  error: _submitted && _city == null ? l['seRequired'] : null);
-              return box.maxWidth >= 520
-                  ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: category), const SizedBox(width: ZSpace.sm), Expanded(child: city)])
-                  : Column(children: [category, city]);
-            },
+          _title2(catText(context, 'mainInfo')),
+          _text('se-title', _title, l['seTitleRu'], max: 120, error: _req(_title, l)),
+          fieldPair(
+            _dropdown<String>('se-category', l['seCategory'], _categoryId, cats, (v) => setState(() => _categoryId = v),
+                error: _submitted && _categoryId == null ? l['seRequired'] : null),
+            _dropdown<String>('se-city', l['seCity'], _city, cities, (v) => setState(() => _city = v),
+                error: _submitted && _city == null ? l['seRequired'] : null),
           ),
-          if (_create)
-            _partners.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                    child: Text(l['seNoPartners'], key: const Key('se-no-partners'), style: TextStyle(color: ZangarColors.of(context).danger)),
-                  )
-                : _dropdown<String>('se-partner', '${l['sePartner']} *', _partnerId, partners, (v) => setState(() => _partnerId = v),
-                    error: _submitted && _partnerId == null ? l['seRequired'] : null)
-          else if (_detail != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: InputDecorator(
-                decoration: InputDecoration(labelText: l['sePartner'], isDense: true, helperText: l['sePartnerFixed'], helperMaxLines: 2),
-                child: Text(_detail!.partnerName, key: const Key('se-partner-name')),
-              ),
-            ),
-          _text('se-summary', _summary, '${l['seSummary']} *', max: 500, lines: 4, error: _req(_summary, l), showCount: true),
+          fieldPair(
+            _dropdown<String>('se-price-type', l['sePriceType'], _priceType, {for (final e in _priceTypes.entries) e.key: l[e.value]}, (v) => setState(() => _priceType = v ?? 'from')),
+            _text('se-price', _price, l['sePrice'], digits: true, error: _submitted && _int(_price, 0, 100000000) == null ? l['sePriceBad'] : null),
+          ),
+          fieldPair(duration, partner),
+          _text('se-summary', _summary, l['seSummary'], max: 500, lines: 4, error: _req(_summary, l), showCount: true),
+          _text('se-warranty', _warranty, l['seWarranty'], digits: true, error: _submitted && !_warrantyOk ? l['seWarrantyBad'] : null),
           ExpansionTile(
             key: const Key('se-translations'),
             tilePadding: EdgeInsets.zero,
-            title: Text(l['seTranslations']),
+            shape: const Border(),
+            collapsedShape: const Border(),
+            title: Text(l['seTranslations'], style: ZV31Text.label.copyWith(color: _z.ink)),
             children: [
               _text('se-title-kk', _titleKk, l['seTitleKk'], max: 120),
               _text('se-title-en', _titleEn, l['seTitleEn'], max: 120),
-              _text('se-summary-kk', _summaryKk, l['seSummaryKk'], max: 500, lines: 3, showCount: true),
-              _text('se-summary-en', _summaryEn, l['seSummaryEn'], max: 500, lines: 3, showCount: true),
+              _text('se-summary-kk', _summaryKk, l['seSummaryKk'], max: 500, lines: 4, showCount: true),
+              _text('se-summary-en', _summaryEn, l['seSummaryEn'], max: 500, lines: 4, showCount: true),
             ],
-          ),
-          const Divider(height: ZSpace.lg),
-          _title2(l['seParams']),
-          LayoutBuilder(
-            builder: (context, box) {
-              final price = _text('se-price', _price, '${l['sePrice']} *', digits: true, error: _submitted && _int(_price, 0, 100000000) == null ? l['sePriceBad'] : null);
-              final type = _dropdown<String>('se-price-type', l['sePriceType'], _priceType, {for (final e in _priceTypes.entries) e.key: l[e.value]}, (v) => setState(() => _priceType = v ?? 'from'));
-              final duration = _text('se-duration', _duration, '${l['seDuration']} *', digits: true, error: _submitted && _int(_duration, 15, 480) == null ? l['seDurationBad'] : null);
-              final warranty = _text('se-warranty', _warranty, l['seWarranty'], digits: true, error: _submitted && !_warrantyOk ? l['seWarrantyBad'] : null);
-              return box.maxWidth >= 520
-                  ? Column(children: [
-                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: price), const SizedBox(width: ZSpace.sm), Expanded(child: type)]),
-                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: duration), const SizedBox(width: ZSpace.sm), Expanded(child: warranty)]),
-                    ])
-                  : Column(children: [price, type, duration, warranty]);
-            },
           ),
         ],
       ),
     );
   }
 
-  Widget _side(Loc l) {
-    final t = Theme.of(context).textTheme;
-    final muted = t.bodySmall?.copyWith(color: ZangarColors.of(context).muted);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _card(
-          key: 'se-images',
+  /// Parameters, attributes, notes and the save actions, as one card (127:250774).
+  Widget _side(Loc l, Widget actions) {
+    final context = _themed!;
+    final muted = ZV31Text.caption.copyWith(color: _z.inkMuted);
+    return PCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _title2(l['seImages']),
-              Text(l['seImagesNote'], style: muted),
-              if (_detail != null) ...[
-                const SizedBox(height: ZSpace.xs),
-                Text('${l['seImagesCount']}: ${_detail!.imageCount}', key: const Key('se-image-count'), style: t.bodyMedium),
-                Text('${l['seSpecialists']}: ${_detail!.specialistCount}', key: const Key('se-specialist-count'), style: t.bodyMedium),
-              ],
-            ],
-          ),
-        ),
-        _card(
-          key: 'se-extra',
-          Column(
+            key: const Key('se-extra'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _title2(l['seExtra']),
+              _title2(catText(context, 'serviceParams')),
+              _switch('se-visit', l['seRequiresVisit'], _requiresVisit, (v) => setState(() => _requiresVisit = v)),
+              _switch('se-online', l['seOnlinePayment'], _onlinePayment, (v) => setState(() => _onlinePayment = v)),
               _switch('se-active', l['seActive'], _active, (v) => setState(() => _active = v)),
               _switch('se-featured', l['seFeatured'], _featured, (v) => setState(() => _featured = v)),
-              _switch('se-online', l['seOnlinePayment'], _onlinePayment, (v) => setState(() => _onlinePayment = v)),
-              _switch('se-visit', l['seRequiresVisit'], _requiresVisit, (v) => setState(() => _requiresVisit = v)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          KeyedSubtree(
+            key: const Key('se-attributes'),
+            child: ServiceAttributesCard(model: _attrs, editable: _editable && !_busy, onChanged: _mark),
+          ),
+          const SizedBox(height: 12),
+          Column(
+            key: const Key('se-images'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l['seImagesNote'], style: muted),
+              if (_detail != null) ...[
+                Text('${l['seImagesCount']}: ${_detail!.imageCount}', key: const Key('se-image-count'), style: muted),
+                Text('${l['seSpecialists']}: ${_detail!.specialistCount}', key: const Key('se-specialist-count'), style: muted),
+              ],
               if (!_create) Text(l['seDeleteNote'], key: const Key('se-delete-note'), style: muted),
             ],
           ),
-        ),
-        _card(key: 'se-attributes', ServiceAttributesCard(model: _attrs, editable: _editable && !_busy, onChanged: _mark)),
-      ],
+          const SizedBox(height: 12),
+          actions,
+        ],
+      ),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PeopleTheme(builder: _page);
+
+  Widget _page(BuildContext context) {
+    _themed = context;
     final l = Loc.of(context);
-    final t = Theme.of(context).textTheme;
-    final header = Padding(
-      padding: const EdgeInsets.fromLTRB(ZSpace.sm, ZSpace.xs, ZSpace.md, ZSpace.sm),
-      child: Row(
-        children: [
-          IconButton(key: const Key('se-back'), icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).maybePop(false)),
-          Expanded(
-            child: Text(
-              _create ? l['seCreateTitle'] : l['seEditTitle'],
-              key: const Key('se-title-text'),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-            ),
-          ),
-        ],
-      ),
-    );
+    final header = ServiceEditorHeader(title: _create ? l['seCreateTitle'] : l['seEditTitle']);
     if (_loading) {
       return Column(children: [
         header,
-        Expanded(child: ListView(padding: const EdgeInsets.all(ZSpace.md), children: [for (var i = 0; i < 3; i++) const Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(height: 96))])),
+        Expanded(child: ListView(padding: const EdgeInsets.all(ZSpace.md), children: [ZV31Skeleton(label: l['seEditTitle'])])),
       ]);
     }
     if (_loadFailed) {
       return Column(children: [
         header,
-        Expanded(child: ZErrorState(key: const Key('se-error'), title: l['seLoadFailed'], message: failureText(l, _loadError!), retryLabel: l['retry'], onRetry: _load)),
+        Expanded(
+          child: SingleChildScrollView(
+            child: ZV31State.error(key: const Key('se-error'), title: l['seLoadFailed'], body: failureText(l, _loadError!), action: l['retry'], onAction: _load),
+          ),
+        ),
       ]);
     }
-    final actions = Wrap(
-      spacing: ZSpace.sm,
-      runSpacing: ZSpace.sm,
+    const size = WidgetStatePropertyAll(Size(48, 48));
+    final actions = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (_error != null)
+          Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_error!, key: const Key('se-save-error'), style: ZV31Text.body.copyWith(color: _z.dangerFg))),
         if (_editable)
-          FilledButton.icon(
+          FilledButton(
             key: const Key('se-save'),
-            style: inlineButton,
+            style: const ButtonStyle(minimumSize: size),
             onPressed: _busy ? null : _save,
-            icon: const Icon(Icons.check),
-            label: Text(_create ? l['seSave'] : l['seSaveChanges']),
+            child: Text(_create ? l['seSave'] : l['seSaveChanges'], textAlign: TextAlign.center),
           ),
+        const SizedBox(height: 8),
         OutlinedButton(
           key: const Key('se-cancel'),
-          style: inlineButton,
+          style: outlineButton(context),
           onPressed: _busy ? null : () => Navigator.of(context).maybePop(false),
-          child: Text(_create ? l['cancel'] : l['seCancelChanges']),
+          child: Text(_create ? l['cancel'] : l['seCancelChanges'], textAlign: TextAlign.center),
         ),
       ],
     );
@@ -460,21 +459,32 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
           child: LayoutBuilder(
             builder: (context, box) {
               final wide = box.maxWidth >= 900;
+              final padding = wide ? 24.0 : ZSpace.md;
               return SingleChildScrollView(
                 key: const Key('se-scroll'),
-                padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (!_editable)
-                      Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: Text(l['seReadOnly'], key: const Key('se-readonly'), style: t.bodyMedium)),
-                    if (wide)
-                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(flex: 3, child: _basic(l)), const SizedBox(width: ZSpace.md), Expanded(flex: 2, child: _side(l))])
-                    else ...[_basic(l), _side(l)],
-                    if (_error != null)
-                      Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: Text(_error!, key: const Key('se-save-error'), style: TextStyle(color: ZangarColors.of(context).danger))),
-                    actions,
-                  ],
+                padding: EdgeInsets.all(padding),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1136),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (!_editable)
+                          Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(l['seReadOnly'], key: const Key('se-readonly'), style: ZV31Text.body.copyWith(color: _z.ink))),
+                        if (wide)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: _basic(l)),
+                              const SizedBox(width: 16),
+                              SizedBox(width: box.maxWidth >= 1100 ? 420 : 360, child: _side(l, actions)),
+                            ],
+                          )
+                        else ...[_basic(l), const SizedBox(height: 16), _side(l, actions)],
+                      ],
+                    ),
+                  ),
                 ),
               );
             },

@@ -4,9 +4,9 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_api.dart';
 import 'amount_format.dart';
-import 'analytics/analytics_charts.dart';
+import 'finance_v31.dart';
+import 'table/table_kit.dart' show wideTable;
 import 'localization/loc.dart';
-import 'section_layout.dart';
 import 'strings.dart';
 import '../realtime/live.dart';
 
@@ -43,9 +43,18 @@ List<FinanceDay> financeDays(List<ControlPayment> items) {
 /// breakdown of the loaded payments. No arbitrary period, schedule or file export
 /// exists in the API, so none is shown.
 class FinanceReports extends StatefulWidget {
-  const FinanceReports({super.key, required this.api, required this.items, this.direct = false});
+  const FinanceReports({
+    super.key,
+    required this.api,
+    required this.items,
+    this.direct = false,
+    this.actions = const [],
+  });
 
-  /// Direct mode: no commission and no partner accruals, so the ledger totals are not shown.
+  /// Export and refresh, on a wide window.
+  final List<Widget> actions;
+
+  /// Direct mode: turnover and refunds are those of the loaded payments; payable is the ledger's.
   final bool direct;
   final ControlOrdersApi api;
   final List<ControlPayment> items;
@@ -63,189 +72,168 @@ class _FinanceReportsState extends State<FinanceReports> {
     super.didUpdateWidget(old);
     if (identical(old.items, widget.items)) return;
     silently(() => readTotals(widget.api), (totals) {
-      if (mounted) setState(() { _totals = SynchronousFuture(totals); });
+      if (mounted) {
+        setState(() {
+          _totals = SynchronousFuture(totals);
+        });
+      }
     });
   }
 
   static String _day(DateTime d) => '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}';
 
+  static String _thousands(int tenge) => tenge % 1000 == 0 ? '${tenge ~/ 1000}' : (tenge / 1000).toStringAsFixed(1);
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    final l = Loc.of(context);
     final days = financeDays(widget.items);
     final shown = days.take(7).toList();
     final chart = days.take(14).toList().reversed.toList();
     final totalCount = days.fold<int>(0, (a, d) => a + d.count);
     final totalCaptured = days.fold<int>(0, (a, d) => a + d.captured);
     final totalRefunded = days.fold<int>(0, (a, d) => a + d.refunded);
+    final commission = widget.items.where(isCaptured).fold<int>(0, (a, p) => a + p.commissionTenge);
+    final gutter = v31Gutter(context);
 
-    Widget cell(String text, int flex, {bool head = false, bool end = false, FontWeight? weight}) => Expanded(
-      flex: flex,
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        textAlign: end ? TextAlign.end : TextAlign.start,
-        style: (head ? t.bodySmall?.copyWith(color: z.muted) : t.bodyMedium)?.copyWith(
-          fontWeight: head ? FontWeight.w600 : weight,
-        ),
-      ),
-    );
-
+    // One child, so the table and its note exist below a tall header.
     return ListView(
       key: const Key('fin-reports'),
-      padding: EdgeInsets.zero,
+      padding: EdgeInsets.all(gutter),
       children: [
-        if (widget.direct)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-            child: Text(Loc.of(context)['pay.notice'], key: const Key('fin-rep-direct'), style: t.bodySmall?.copyWith(color: z.muted)),
-          )
-        else
-        FutureBuilder<Map<String, int>>(
-          future: _totals,
-          builder: (context, snap) {
-            final totals = snap.data ?? const <String, int>{};
-            final loading = snap.connectionState != ConnectionState.done;
-            String v(String k) => loading ? '…' : formatTenge(totals[k]);
-            return KpiStrip(
-              padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-              children: [
-                zKpiTile(context, 'kpi-rep-gmv', s['finRepGmv'], v('gmvTenge'), Icons.payments_outlined, anaViolet),
-                zKpiTile(
-                  context,
-                  'kpi-rep-retained',
-                  s['finRepRetained'],
-                  v('retainedTenge'),
-                  Icons.account_balance_wallet_outlined,
-                  anaGreen,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.direct) ...[
+              KeyedSubtree(
+                key: const Key('fin-rep-direct'),
+                child: V31Banner(title: l['pay.v31.bannerTitle'], body: l['pay.v31.bannerBody']),
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (widget.actions.isNotEmpty) ...[
+              Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: widget.actions,
+              ),
+              const SizedBox(height: 16),
+            ],
+            FutureBuilder<Map<String, int>>(
+              future: _totals,
+              builder: (context, snap) {
+                final totals = snap.data ?? const <String, int>{};
+                final loading = snap.connectionState != ConnectionState.done;
+                String v(String k) => loading ? '…' : formatTenge(totals[k]);
+                final direct = widget.direct;
+                return V31KpiRow(
+                  children: [
+                    V31Kpi(
+                      key: const Key('kpi-rep-gmv'),
+                      label: l['pay.v31.turnover'],
+                      value: direct ? formatTenge(totalCaptured) : v('gmvTenge'),
+                    ),
+                    V31Kpi(
+                      key: const Key('kpi-rep-retained'),
+                      label: l['pay.v31.afterRefunds'],
+                      value: direct ? formatTenge(totalCaptured - totalRefunded) : v('retainedTenge'),
+                    ),
+                    V31Kpi(
+                      key: const Key('kpi-rep-refunds'),
+                      label: s['finRepRefunds'],
+                      value: direct ? formatTenge(totalRefunded) : v('refundsTenge'),
+                    ),
+                    V31Kpi(
+                      key: const Key('kpi-rep-commission'),
+                      label: s['finRepCommission'],
+                      value: direct ? formatTenge(commission) : v('commissionTenge'),
+                    ),
+                    V31Kpi(key: const Key('kpi-rep-payable'), label: s['finRepPayable'], value: v('payableTenge')),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+            if (chart.isEmpty)
+              SizedBox(
+                height: 240,
+                child: ZV31State.empty(key: const Key('fin-reports-empty'), title: s['finEmpty']),
+              )
+            else ...[
+              V31Card(
+                key: const Key('fin-rep-chart'),
+                title: s['finRepDynamics'],
+                child: V31DayBars(
+                  semantics: '${s['finRepDynamics']}: ${formatTenge(totalCaptured)}',
+                  values: [for (final d in chart) d.captured],
+                  valueLabels: [for (final d in chart) _thousands(d.captured)],
+                  dayLabels: [for (final d in chart) chart.length > 7 ? '${d.day.day}' : _day(d.day)],
+                  barWidth: 28,
                 ),
-                zKpiTile(
-                  context,
-                  'kpi-rep-commission',
-                  s['finRepCommission'],
-                  v('commissionTenge'),
-                  Icons.percent_outlined,
-                  anaViolet,
-                ),
-                zKpiTile(
-                  context,
-                  'kpi-rep-refunds',
-                  s['finRepRefunds'],
-                  v('refundsTenge'),
-                  Icons.money_off_outlined,
-                  anaAmber,
-                ),
-                zKpiTile(
-                  context,
-                  'kpi-rep-payable',
-                  s['finRepPayable'],
-                  v('payableTenge'),
-                  Icons.account_balance_outlined,
-                  anaGreen,
-                ),
-              ],
-            );
-          },
-        ),
-        Padding(
-          padding: const EdgeInsets.all(ZSpace.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (chart.isEmpty)
-                SizedBox(
-                  height: 240,
-                  child: ZEmptyState(key: const Key('fin-reports-empty'), title: s['finEmpty']),
-                )
-              else ...[
-                ZCard(
-                  key: const Key('fin-rep-chart'),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s['finRepDynamics'], style: t.titleMedium),
-                      const SizedBox(height: ZSpace.xs),
-                      Text(
-                        '${s['anaPeak']}: ${formatTenge(chart.map((d) => d.captured).reduce((a, b) => a > b ? a : b))}',
-                        style: t.bodySmall?.copyWith(color: z.muted),
-                      ),
-                      const SizedBox(height: ZSpace.sm),
-                      Semantics(
-                        label: '${s['finRepDynamics']}: ${formatTenge(totalCaptured)}',
-                        excludeSemantics: true,
-                        child: SizedBox(
-                          height: 120,
-                          child: CustomPaint(
-                            painter: AreaPainter([for (final d in chart) d.captured]),
-                            size: Size.infinite,
+              ),
+              const SizedBox(height: 16),
+              LayoutBuilder(
+                key: const Key('fin-rep-daily'),
+                builder: (context, c) {
+                  final rows = [for (final d in shown) (_day(d.day), d.count, d.captured, d.refunded)];
+                  final total = (l['pay.v31.total'], totalCount, totalCaptured, totalRefunded);
+                  if (!wideTable(context, c.maxWidth)) {
+                    return Column(
+                      children: [
+                        for (final r in [...rows, total])
+                          V31ListCard(
+                            key: r.$1 == total.$1 ? const Key('fin-rep-total') : null,
+                            title: r.$1,
+                            trailing: formatTenge(r.$3),
+                            lines: ['${s['finRepCount']}: ${r.$2}', '${s['payRefunded']}: ${formatTenge(r.$4)}'],
                           ),
+                      ],
+                    );
+                  }
+                  Widget strong(String text) => V31Cell(text, strong: true);
+                  return V31Table(
+                    columns: [
+                      V31Column(s['finRepDate'], flex: 2),
+                      V31Column(s['finRepCount'], width: 100),
+                      V31Column(s['finRepCaptured'], width: 170, end: true),
+                      V31Column(s['payRefunded'], width: 170, end: true),
+                      V31Column(l['pay.v31.total'], width: 170, end: true),
+                    ],
+                    rows: [
+                      for (final r in rows)
+                        V31Row(
+                          cells: [
+                            V31Cell(r.$1),
+                            V31Cell('${r.$2}'),
+                            V31Cell(formatTenge(r.$3)),
+                            V31Cell(formatTenge(r.$4)),
+                            V31Cell(formatTenge(r.$3 - r.$4)),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: ZSpace.xs),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(child: Text(_day(chart.first.day), style: t.bodySmall, maxLines: 1)),
-                          Flexible(child: Text(_day(chart.last.day), style: t.bodySmall, maxLines: 1)),
+                      V31Row(
+                        cells: [
+                          KeyedSubtree(key: const Key('fin-rep-total'), child: strong(total.$1)),
+                          strong('${total.$2}'),
+                          strong(formatTenge(total.$3)),
+                          strong(formatTenge(total.$4)),
+                          strong(formatTenge(total.$3 - total.$4)),
                         ],
                       ),
                     ],
-                  ),
-                ),
-                const SizedBox(height: ZSpace.md),
-                ZCard(
-                  key: const Key('fin-rep-daily'),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(s['finRepDaily'], style: t.titleMedium),
-                      const SizedBox(height: ZSpace.sm),
-                      Row(
-                        children: [
-                          cell(s['finRepDate'], 14, head: true),
-                          cell(s['finRepCount'], 10, head: true, end: true),
-                          cell(s['finRepCaptured'], 20, head: true, end: true),
-                          cell(s['payRefunded'], 18, head: true, end: true),
-                        ],
-                      ),
-                      const Divider(height: ZSpace.md),
-                      for (final d in shown)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            children: [
-                              cell(_day(d.day), 14),
-                              cell('${d.count}', 10, end: true),
-                              cell(formatTenge(d.captured), 20, end: true, weight: FontWeight.w600),
-                              cell(formatTenge(d.refunded), 18, end: true),
-                            ],
-                          ),
-                        ),
-                      const Divider(height: ZSpace.md),
-                      Row(
-                        key: const Key('fin-rep-total'),
-                        children: [
-                          cell(s['finRepTotal'], 14, weight: FontWeight.w800),
-                          cell('$totalCount', 10, end: true, weight: FontWeight.w800),
-                          cell(formatTenge(totalCaptured), 20, end: true, weight: FontWeight.w800),
-                          cell(formatTenge(totalRefunded), 18, end: true, weight: FontWeight.w800),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: ZSpace.md),
-              Text(
-                widget.direct ? s['finListNote'] : s['finRepNote'],
-                key: const Key('fin-rep-note'),
-                style: t.bodySmall?.copyWith(color: z.muted),
+                  );
+                },
               ),
             ],
-          ),
+            const SizedBox(height: 16),
+            V31Note(
+              key: const Key('fin-rep-note'),
+              widget.direct
+                  ? '${s['finListNote']} ${l['pay.v31.chartNote']}. ${l['pay.v31.zeroNote']}'
+                  : '${s['finRepNote']} ${l['pay.v31.chartNote']}.',
+            ),
+          ],
         ),
       ],
     );

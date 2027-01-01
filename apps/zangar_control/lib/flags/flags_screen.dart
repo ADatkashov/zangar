@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/localization/settings_v31_loc.dart';
+import '../ui/settings/v31_parts.dart';
 import '../ui/strings.dart';
 import 'platform_flags.dart';
 
@@ -35,56 +37,61 @@ class FlagsScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-        listenable: flags,
-        builder: (context, _) {
-          final s = Strings.of(context);
-          final items = flags.items;
-          if (items == null) {
-            if (flags.error == null) return const Center(child: CircularProgressIndicator());
-            return ZStateView(
-              key: const Key('flags-error'),
-              icon: Icons.cloud_off_outlined,
-              title: s['flagLoadFailed'],
-              actionLabel: s['retry'],
-              onAction: flags.load,
-            );
-          }
-          if (items.isEmpty) return ZStateView(key: const Key('flags-empty'), icon: Icons.flag_outlined, title: s['flagEmpty']);
-          final z = ZangarColors.of(context);
-          return ListView(
-            key: const Key('flags-list'),
-            padding: const EdgeInsets.all(ZSpace.md),
-            children: [
-              Text(s['flagNote'], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted)),
-              const SizedBox(height: ZSpace.sm),
-              for (final flag in items)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                  child: ZCard(
-                    padding: EdgeInsets.zero,
-                    child: SwitchListTile(
-                      key: Key('flag-${flag.key}'),
-                      secondary: Icon(
-                        switch (flag.key) {
-                          'beauty.enabled' => Icons.content_cut,
-                          'home_services.enabled' => Icons.handyman_outlined,
-                          _ => Icons.flag_outlined,
-                        },
-                        color: z.primary,
-                      ),
-                      title: Text(_name(s, flag.key), style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text('${flag.key} · ${s[flag.enabled ? 'flagOn' : 'flagOff']}'),
-                      value: flag.enabled,
-                      onChanged: canChange ? (v) => _change(context, flag.key, _name(s, flag.key), v) : null,
-                    ),
-                  ),
-                ),
-              if (!canChange) Text(s['flagReadOnly'], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted)),
-            ],
-          );
-        },
+  Widget build(BuildContext context) => v31Scope(
+    (context) => Material(
+      color: ZV31.of(context).bg,
+      child: ListenableBuilder(listenable: flags, builder: (context, _) => _view(context)),
+    ),
+  );
+
+  Widget _view(BuildContext context) {
+    final s = Strings.of(context);
+    final own = SettingsV31Strings.of(context);
+    final items = flags.items;
+    if (items == null) {
+      if (flags.error == null) return ZV31Skeleton(label: own['flagsTitle'], hero: false);
+      return Center(
+        child: ZV31State.error(
+          key: const Key('flags-error'),
+          title: s['flagLoadFailed'],
+          action: s['retry'],
+          onAction: flags.load,
+        ),
       );
+    }
+    if (items.isEmpty) return Center(child: ZV31State.empty(key: const Key('flags-empty'), title: s['flagEmpty']));
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    return ListView(
+      key: const Key('flags-list'),
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? ZSpace.md : ZSpace.lg),
+      children: [
+        Align(
+          alignment: Alignment.topLeft,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: V31Card(
+              title: own['flagsTitle'],
+              children: [
+                Text(s['flagNote'], style: muted),
+                const SizedBox(height: 8),
+                for (final flag in items)
+                  SwitchListTile(
+                    key: Key('flag-${flag.key}'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(_name(s, flag.key), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                    subtitle: Text('${flag.key} · ${s[flag.enabled ? 'flagOn' : 'flagOff']}', style: muted),
+                    value: flag.enabled,
+                    onChanged: canChange ? (v) => _change(context, flag.key, _name(s, flag.key), v) : null,
+                  ),
+                if (!canChange) Text(s['flagReadOnly'], style: muted),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   static String _name(Strings s, String key) => switch (key) {
         'beauty.enabled' => s['domainBeauty'],

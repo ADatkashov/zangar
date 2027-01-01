@@ -7,6 +7,8 @@ provides the adb/UI-tree helpers.
 import re
 import time
 
+import dev_beauty_client
+
 TABS = ("Главная", "Сервисы", "Заказы", "Профиль")
 
 
@@ -251,7 +253,8 @@ def home(t, frames=10):
             t.swipe()
 
 
-PARTS = {"home": home, "orders": orders, "profile": profile, "settings": settings_screens, "account": account, "sessions": sessions, "support": support}
+PARTS = {"home": home, "orders": orders, "profile": profile, "settings": settings_screens, "account": account, "sessions": sessions, "support": support,
+         "beauty": dev_beauty_client.beauty}
 
 
 def run(h, package, output, part):

@@ -10,7 +10,6 @@ import '../order_actions/order_actions_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
 import '../realtime/live.dart';
-import 'control_tabs.dart';
 import 'order_actions_bar.dart';
 import 'order_communications_tab.dart';
 import 'order_detail_tabs.dart';
@@ -18,12 +17,24 @@ import 'order_estimate_tab.dart';
 import 'order_master_location.dart';
 import 'order_overview_tab.dart';
 import 'order_payment_tab.dart';
-import 'order_summary_card.dart';
+import 'order_presentation.dart';
+import 'order_v31.dart';
 import 'strings.dart';
 import 'wired/derive.dart';
 
 class OrderDetailScreen extends StatefulWidget {
-  const OrderDetailScreen({super.key, required this.order, required this.api, this.extrasApi, this.finance, this.masterLocation});
+  const OrderDetailScreen({
+    super.key,
+    required this.order,
+    required this.api,
+    this.extrasApi,
+    this.finance,
+    this.masterLocation,
+    this.initialTab = 'overview',
+  });
+
+  /// Tab id the card opens on.
+  final String initialTab;
 
   /// Overrides the client derived from [api] (tests). Tells a direct payment from an online one.
   final FinanceApi? finance;
@@ -56,12 +67,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   late final MasterLocationApi? _master = widget.masterLocation ?? deriveMasterLocation(widget.api);
   int _revision = 0;
   int _manual = 0;
+
+  /// A refund whose answer never arrived is retried with the same key while the card is open.
   late final OrderActionsApi? _actions = orderActionsOf(widget.api);
   List<AuditEvent>? _events;
   List<ControlEstimate>? _estimates;
   bool _failed = false;
   bool _estimatesFailed = false;
-  int _tab = 0;
+  late int _tab = _tabs.indexWhere((t) => t.$1 == widget.initialTab).clamp(0, _tabs.length - 1);
   OrderExtras? _extras;
   Object? _extrasError;
   OrderSettlement? _settlement;
@@ -195,7 +208,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       topics: LiveTopics.orderDetail,
       bookingId: widget.order.id,
       onRefresh: _refreshLive,
-      child: _screen(context, s),
+      child: OrderV31Theme(builder: (context) => _screen(context, s)),
     );
   }
 
@@ -203,11 +216,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final o = _order;
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          o.orderNumber.isEmpty
-              ? s['orderDetails']
-              : '${s['orderDetails']} ${o.orderNumber}',
-        ),
+        title: Text(o.orderNumber.isEmpty ? s['orderDetails'] : '${s['orderDetails']} ${o.orderNumber}'),
         actions: [
           if (o.orderNumber.isNotEmpty)
             IconButton(
@@ -239,32 +248,75 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
         ],
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          OrderSummaryCard(
-            order: o,
-            extras: _extras,
-            onChat: _actions == null ? null : () => setState(() => _tab = _tabs.indexWhere((t) => t.$1 == 'messages')),
-          ),
-          if (_actions != null)
-            OrderActionsBar(
-              orderId: o.id,
-              status: o.status,
-              slot: o.slot,
-              api: _actions,
-              onDone: () => Navigator.of(context).maybePop(true),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, 0),
-            child: UnderlineTabs(
-              selected: _tabs[_tab].$1,
-              onSelect: (id) => setState(() => _tab = _tabs.indexWhere((t) => t.$1 == id)),
-              items: [for (final (id, label) in _tabs) TabItem(id, s[label])],
-            ),
-          ),
-          Expanded(child: _tabContent(s, o)),
-        ],
+      body: LayoutBuilder(
+        builder: (context, bounds) {
+          final side = bounds.maxWidth >= 880 ? 24.0 : 16.0;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: bounds.maxHeight * 0.4),
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(side, 12, side, 0),
+                  child: _head(context, s, o, bounds.maxWidth >= 880),
+                ),
+              ),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(horizontal: side),
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    for (final (i, (id, label)) in _tabs.indexed)
+                      OrderChip31(
+                        key: Key('tab-$id'),
+                        label: s[label],
+                        selected: i == _tab,
+                        onTap: () => setState(() => _tab = i),
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(child: _tabContent(s, o)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Service, status and the operator's actions (Figma 127:248460). The app bar already carries the order number.
+  Widget _head(BuildContext context, Strings s, ControlOrder o, bool wide) {
+    final z = ZV31.of(context);
+    final title = Text(o.serviceTitle, key: const Key('detail-summary-title'), style: ZV31Text.section.copyWith(color: z.ink));
+    final tag = ZV31StatusTag(orderStatusLabel(s, o.status), tone: orderTone(o.status));
+    final actions = _actions == null
+        ? null
+        : OrderActionsBar(
+            orderId: o.id,
+            status: o.status,
+            slot: o.slot,
+            api: _actions,
+            onDone: () => Navigator.of(context).maybePop(true),
+          );
+    return KeyedSubtree(
+      key: const Key('detail-summary'),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: wide
+            ? Row(
+                spacing: 12,
+                children: [
+                  Expanded(child: title),
+                  tag,
+                  ?actions,
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [title, tag, ?actions],
+              ),
       ),
     );
   }
@@ -275,9 +327,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       items: _estimates,
       failed: _estimatesFailed,
       onRetry: _loadEstimates,
-      extras: _extras,
     ),
-    'specialist' => OrderSpecialistTab(order: o),
+    'specialist' => OrderSpecialistTab(order: o, extras: _extras, masterLocation: _masterView(o)),
     'photos' => OrderPhotosTab(order: o, api: widget.api),
     'messages' =>
       _actions == null
@@ -288,15 +339,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               message: s['odMessagesBlocked'],
             )
           : OrderCommunicationsTab(orderId: o.id, api: _actions),
-    'statuses' => OrderStatusesTab(
-      events: _events,
-      failed: _failed,
-      onRetry: _load,
-    ),
+    'statuses' => OrderStatusesTab(events: _events, failed: _failed, onRetry: _load),
     'payment' => OrderPaymentTab(
       order: o,
       api: widget.api,
-      extras: _extras,
       finance: _finance,
       direct: _directLoad,
       revision: _revision,
@@ -309,9 +355,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       extrasError: _extrasError,
       settlement: _settlement,
       direct: _direct?.payment,
-      masterLocation: _master == null
-          ? null
-          : OrderMasterLocation(key: ValueKey('master-$_manual'), orderId: o.id, api: _master),
+      onChat: _actions == null ? null : () => setState(() => _tab = _tabs.indexWhere((t) => t.$1 == 'messages')),
+      masterLocation: _masterView(o),
     ),
   };
+
+  Widget? _masterView(ControlOrder o) =>
+      _master == null ? null : OrderMasterLocation(key: ValueKey('master-$_manual'), orderId: o.id, api: _master);
 }

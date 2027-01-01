@@ -1,18 +1,35 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
 
-import 'admins/admin_parts.dart' show inlineButton;
 import 'localization/wire_strings.dart';
-import 'orders_filters.dart';
+import 'order_v31.dart';
 import 'order_presentation.dart';
 import 'strings.dart';
 
 /// Order statuses the server accepts as one `status` value.
-const orderStatuses = ['pending', 'confirmed', 'declined', 'cancelled', 'assigned', 'accepted', 'en_route', 'arrived', 'in_progress', 'completed'];
+const orderStatuses = [
+  'pending',
+  'confirmed',
+  'declined',
+  'cancelled',
+  'assigned',
+  'accepted',
+  'en_route',
+  'arrived',
+  'in_progress',
+  'completed',
+];
 
 /// Filters of the server-paged order list; every field maps to a query parameter of `GET /control/orders`.
 class OrderServerFilters {
-  const OrderServerFilters({this.status, this.city, this.offerId, this.range, this.problem = false, this.query = '', this.group});
+  const OrderServerFilters({
+    this.status,
+    this.city,
+    this.offerId,
+    this.range,
+    this.problem = false,
+    this.query = '',
+    this.group,
+  });
 
   final String? status;
 
@@ -33,7 +50,14 @@ class OrderServerFilters {
   /// Exclusive upper bound: the start of the day after the last selected day.
   DateTime? get to => range == null ? null : DateTime(range!.end.year, range!.end.month, range!.end.day + 1);
 
-  bool get active => status != null || city != null || offerId != null || range != null || problem || group != null || query.isNotEmpty;
+  bool get active =>
+      status != null ||
+      city != null ||
+      offerId != null ||
+      range != null ||
+      problem ||
+      group != null ||
+      query.isNotEmpty;
 
   OrderServerFilters copyWith({
     Object? status = _keep,
@@ -56,7 +80,8 @@ class OrderServerFilters {
   static const _keep = Object();
 }
 
-/// Status, city, service and period filters of the paged order list. City and service are offered only when the catalog loaded.
+/// Status, city, service and period filter chips of the paged order list. City and service are offered only when the
+/// catalog loaded.
 class OrdersServerFilterBar extends StatelessWidget {
   const OrdersServerFilterBar({
     super.key,
@@ -64,10 +89,7 @@ class OrdersServerFilterBar extends StatelessWidget {
     required this.onChanged,
     this.cities = const {},
     this.services = const {},
-    this.padding = const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
   });
-
-  final EdgeInsets padding;
 
   final OrderServerFilters filters;
   final ValueChanged<OrderServerFilters> onChanged;
@@ -94,59 +116,50 @@ class OrdersServerFilterBar extends StatelessWidget {
     final s = Strings.of(context);
     final w = WireStrings.of(context);
     final range = filters.range;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: padding,
-      child: Row(
-        children: [
-          OrdersDropdown(
-            key: ValueKey('status-${filters.status}'),
-            fieldKey: 'filter-status',
-            label: s['ordFilterStatus'],
+    return Wrap(
+      spacing: 8,
+      children: [
+        if (cities.isNotEmpty)
+          OrderMenuChip31(
+            fieldKey: 'filter-city',
+            label: s['ordFilterCity'],
             allLabel: s['ordFilterAll'],
-            value: filters.status,
-            values: {for (final v in orderStatuses) v: orderStatusLabel(s, v)},
-            onChanged: (v) => onChanged(filters.copyWith(status: v, group: null)),
+            value: filters.city,
+            values: cities,
+            onChanged: (v) => onChanged(filters.copyWith(city: v)),
           ),
-          if (cities.isNotEmpty)
-            OrdersDropdown(
-              key: ValueKey('city-${filters.city}'),
-              fieldKey: 'filter-city',
-              label: s['ordFilterCity'],
-              allLabel: s['ordFilterAll'],
-              value: cities.containsKey(filters.city) ? filters.city : null,
-              values: cities,
-              onChanged: (v) => onChanged(filters.copyWith(city: v)),
-            ),
-          if (services.isNotEmpty)
-            OrdersDropdown(
-              key: ValueKey('service-${filters.offerId}'),
-              fieldKey: 'filter-service',
-              label: s['ordFilterService'],
-              allLabel: s['ordFilterAll'],
-              value: services.containsKey(filters.offerId) ? filters.offerId : null,
-              values: services,
-              onChanged: (v) => onChanged(filters.copyWith(offerId: v)),
-            ),
-          Padding(
-            padding: const EdgeInsets.only(right: ZSpace.xs),
-            child: OutlinedButton.icon(
-              key: const Key('filter-period'),
-              style: inlineButton,
-              onPressed: () => _pickRange(context),
-              icon: const Icon(Icons.calendar_today_outlined, size: 18),
-              label: Text(range == null ? w['ordPeriod'] : '${wireDate(range.start)} – ${wireDate(range.end)}'),
-            ),
+        if (services.isNotEmpty)
+          OrderMenuChip31(
+            fieldKey: 'filter-service',
+            label: s['ordFilterService'],
+            allLabel: s['ordFilterAll'],
+            value: filters.offerId,
+            values: services,
+            onChanged: (v) => onChanged(filters.copyWith(offerId: v)),
           ),
-          if (range != null)
-            IconButton(
-              key: const Key('filter-period-clear'),
-              tooltip: w['ordPeriodClear'],
-              onPressed: () => onChanged(filters.copyWith(range: null)),
-              icon: const Icon(Icons.close),
-            ),
-        ],
-      ),
+        OrderMenuChip31(
+          fieldKey: 'filter-status',
+          label: s['ordFilterStatus'],
+          allLabel: s['ordFilterAll'],
+          value: filters.status,
+          values: {for (final v in orderStatuses) v: orderStatusLabel(s, v)},
+          onChanged: (v) => onChanged(filters.copyWith(status: v, group: null)),
+        ),
+        OrderChip31(
+          key: const Key('filter-period'),
+          label: range == null ? w['ordPeriod'] : '${wireDate(range.start)} – ${wireDate(range.end)}',
+          selected: range != null,
+          chevron: true,
+          onTap: () => _pickRange(context),
+        ),
+        if (range != null)
+          IconButton(
+            key: const Key('filter-period-clear'),
+            tooltip: w['ordPeriodClear'],
+            onPressed: () => onChanged(filters.copyWith(range: null)),
+            icon: const Icon(Icons.close),
+          ),
+      ],
     );
   }
 }

@@ -20,7 +20,7 @@ import '../admin/access.dart';
 import '../analytics/analytics_reports_api.dart';
 import 'analytics/analytics_people_tabs.dart';
 import 'analytics/analytics_services_tab.dart';
-import 'section_tab.dart';
+import 'finance_v31.dart';
 import 'strings.dart';
 import '../realtime/live.dart';
 
@@ -111,7 +111,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   Future<void> _refreshLive() {
     final lang = Strings.of(context).lang;
-    return silently(() => AnalyticsSample.load(widget.api, lang, catalog: widget.catalog, partners: widget.partners), (sample) {
+    return silently(() => AnalyticsSample.load(widget.api, lang, catalog: widget.catalog, partners: widget.partners), (
+      sample,
+    ) {
       if (!mounted || _loading) return;
       setState(() {
         _sample = sample;
@@ -121,8 +123,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context));
+  Widget build(BuildContext context) => V31Surface(
+    child: Builder(
+      builder: (context) =>
+          RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context)),
+    ),
+  );
 
   Widget _screen(BuildContext context) {
     final access = widget.access;
@@ -144,32 +150,29 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
       if (_hasReports) ('ana-tab-reports', s['anaTabReports']),
     ];
     final tab = _tab < tabs.length ? _tab : 0;
+    final compact = isCompactWidth(context);
+    final refresh = IconButton(
+      key: const Key('ana-refresh'),
+      tooltip: s['refresh'],
+      onPressed: _loading ? null : () => _load(s.lang),
+      icon: const Icon(Icons.refresh),
+    );
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionHeader(
-            title: s['tabAnalytics'],
-            subtitle: s['anaSubtitle'],
-            actions: [
-              IconButton(
-                key: const Key('ana-refresh'),
-                tooltip: s['refresh'],
-                onPressed: _loading ? null : () => _load(s.lang),
-                icon: const Icon(Icons.refresh),
-              ),
-            ],
-          ),
-          ScrollableTabs(
-            children: [
+          // The shell's top bar carries the title; a phone keeps the line under it with the action.
+          if (compact) SectionHeader(title: s['tabAnalytics'], subtitle: s['anaSubtitle'], actions: [refresh]),
+          V31Chips(
+            trailing: compact ? const [] : [refresh],
+            chips: [
               for (var i = 0; i < tabs.length; i++)
                 KeyedSubtree(
                   key: Key(tabs[i].$1),
-                  child: SectionTab(label: tabs[i].$2, selected: tab == i, onTap: () => setState(() => _tab = i)),
+                  child: V31Chip(label: tabs[i].$2, selected: tab == i, onTap: () => setState(() => _tab = i)),
                 ),
             ],
           ),
-          const Divider(height: 1),
           if (_sample.incomplete)
             Padding(
               key: const Key('ana-incomplete'),
@@ -224,7 +227,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 _ => AnalyticsFinanceTab(sample: _sample, direct: _direct),
               },
               const SizedBox(height: ZSpace.md),
-              Text(s[_sample.ledgerIncomplete && !_direct ? 'anaNoteLedgerGap' : 'anaNote'], style: t.bodySmall?.copyWith(color: z.muted)),
+              Text(
+                s[_sample.ledgerIncomplete && !_direct ? 'anaNoteLedgerGap' : 'anaNote'],
+                style: t.bodySmall?.copyWith(color: z.muted),
+              ),
               const SizedBox(height: ZSpace.xs),
               Text(s['anaNoPeriod'], style: t.bodySmall?.copyWith(color: z.muted)),
             ],

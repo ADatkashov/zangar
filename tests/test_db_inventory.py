@@ -41,7 +41,9 @@ def apply_sql(tables, sql):
 
 
 def migrated_tables(service):
-    files = (ROOT / "services" / service / "src/main/resources/db/migration").glob("V*.sql")
+    files = list((ROOT / "services" / service / "src/main/resources/db/migration").glob("V*.sql"))
+    if service == "platform-core":  # its hub tables come from the shared module (ADR-025)
+        files += (ROOT / "platform/global-data/src/main/resources/zangar-global/db/migration/platform-core").glob("V*.sql")
     tables = set()
     for path in sorted(files, key=lambda p: [int(n) for n in p.name.split("__")[0][1:].split("_")]):
         apply_sql(tables, path.read_text())

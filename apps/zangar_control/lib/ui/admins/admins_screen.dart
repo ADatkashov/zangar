@@ -4,9 +4,9 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../admin/access.dart';
 import '../form_page.dart';
 import '../localization/admin_strings.dart';
+import '../localization/settings_v31_loc.dart';
 import '../section_layout.dart';
-import '../table/table_strings.dart';
-import 'admin_parts.dart';
+import '../settings/v31_parts.dart';
 import 'audit_view.dart';
 import 'invite_form.dart';
 import 'operators_view.dart';
@@ -58,64 +58,76 @@ class _AdminsScreenState extends State<AdminsScreen> {
       version: _version,
     ),
     _Tab.audit => AuditView(key: const Key('admin-audit'), api: widget.access.admin!),
-    _Tab.sessions => ZStateView(
-      key: const Key('admin-absent-sessions'),
-      icon: Icons.devices_outlined,
-      title: s['adSessionsTitle'],
-      message: s['adAbsentBody'],
-    ),
-    _Tab.security => ZStateView(
-      key: const Key('admin-absent-security'),
-      icon: Icons.shield_outlined,
-      title: s['adSecurityTitle'],
-      message: s['adAbsentBody'],
-    ),
+    _Tab.sessions => _absent('sessions', s['adSessionsTitle'], s['adAbsentBody']),
+    _Tab.security => _absent('security', s['adSecurityTitle'], s['adAbsentBody']),
   };
 
+  /// An honest absence: the service has no such data.
+  Widget _absent(String id, String title, String body) => Center(
+    child: SingleChildScrollView(
+      key: Key('admin-absent-$id'),
+      child: ZV31State.noAccess(title: title, body: body),
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => v31Scope(_page);
+
+  Widget _page(BuildContext context) {
     final s = AdminStrings.of(context);
     final tabs = _tabs;
     final tab = tabs.contains(_tab) ? _tab : tabs.first;
     final compact = isCompactWidth(context);
     final canInvite = widget.access.can(Perm.adminsManage) && tab == _Tab.operators;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionHeader(
-          title: tab == _Tab.operators ? TableStrings.of(context)['adListTitle'] : s['adTitle'],
-          subtitle: s['adSubtitle'],
-          actions: [
-            if (canInvite)
-              compact
-                  ? IconButton.filled(
-                      key: const Key('admin-invite'),
-                      tooltip: s['adInvite'],
-                      onPressed: _invite,
-                      icon: const Icon(Icons.person_add_alt_1_outlined),
-                    )
-                  : FilledButton.icon(
-                      key: const Key('admin-invite'),
-                      style: inlineButton,
-                      onPressed: _invite,
-                      icon: const Icon(Icons.add),
-                      label: Text(s['adInvite']),
-                    ),
-          ],
+    final chips = [
+      for (final t in tabs)
+        V31TabChip(
+          key: Key('admin-tab-${t.name}'),
+          label: _label(s, t),
+          selected: t == tab,
+          onTap: () => setState(() => _tab = t),
         ),
-        const SizedBox(height: ZSpace.sm),
-        ScrollableTabs(
-          children: [
-            for (final t in tabs)
-              KeyedSubtree(
-                key: Key('admin-tab-${t.name}'),
-                child: TopTab(label: _label(s, t), selected: t == tab, onTap: () => setState(() => _tab = t)),
-              ),
-          ],
-        ),
-        const Divider(height: 1),
-        Expanded(child: _body(s, tab)),
-      ],
+    ];
+    return Material(
+      color: ZV31.of(context).bg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(compact ? 12 : 24, compact ? 12 : 24, compact ? 12 : 24, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: compact
+                      ? SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(spacing: 8, children: chips),
+                        )
+                      : Wrap(spacing: 8, runSpacing: 8, children: chips),
+                ),
+                if (canInvite) ...[
+                  const SizedBox(width: 12),
+                  compact
+                      ? IconButton.filled(
+                          key: const Key('admin-invite'),
+                          tooltip: s['adInvite'],
+                          onPressed: _invite,
+                          icon: const Icon(Icons.person_add_alt_1_outlined),
+                        )
+                      : FilledButton.icon(
+                          key: const Key('admin-invite'),
+                          style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                          onPressed: _invite,
+                          icon: const Icon(Icons.add),
+                          label: Text(SettingsV31Strings.of(context)['add']),
+                        ),
+                ],
+              ],
+            ),
+          ),
+          Expanded(child: _body(s, tab)),
+        ],
+      ),
     );
   }
 }

@@ -59,7 +59,7 @@ on:
       client_tour:
         description: Client role - read-only screen sweep; photo uploads and removes a fixture avatar, recovery interrupts the picker and cancels attachment
         type: choice
-        options: [none, home, orders, profile, settings, account, sessions, support, photo, recovery]
+        options: [none, home, orders, profile, settings, account, sessions, support, photo, recovery, beauty]
         default: none
       verify_new_screens:
         description: Client role - capture full-screen search (all tabs), favorites screen, security hub and dispute thread in one login (run dev fixtures first for the dispute)

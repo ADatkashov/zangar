@@ -21,8 +21,8 @@ Home DEV: V121-V124, V130, V131 applied (migrate 53022019296 after rehearsal 530
 image, DB and deploy workflows and a Terraform plan input, all manual; nothing of it runs on DEV.
 Since then: Platform Core DB rehearsed on a Neon branch (53046670155); Beauty DEV at V41 (migrate 53044265954, deploy
 53045043213); Home redeployed with #1219 (53065274688, smoke 53066636369).
-Home DEV at V132 (migrate 53069942329, deploy 53070383916). Next: repeat the Home DEV smoke (53070786100 failed at phone
-sign-in); longer restore points need the owner to remove old Neon branches.
+Home DEV at V133 (migrate 53075407115, deploy 53075721514, smoke 53076046024, 2027-01-01). Longer restore points need
+the owner to remove old Neon branches. Next free Home migration number: V134.
 Owner: Terraform Apply for platform-core (shared free Render hours), switching the channel on, retention periods, readers
 of the central audit. Home migrations V132/V133 are ZANGAR-HOME-SERVICES'; the next free number is V134.
 The section below is the earlier state of the same day.
@@ -1363,6 +1363,7 @@ failed, 1 skipped) and Control tests pass locally; not DEV verified. Merge after
 ## ZANGAR-SECURITY: DEV security pass (2026-12-31)
 
 - Merged: #1182 (V131), #1199 (metrics client), #1222. Realm with `zangar-metrics` applied on DEV (run 53044983163).
-- Home Services DEV security checks: 76/76 passed (run 53047813727, `643132aa`).
+- Home Services DEV security checks: 95/95 passed (run 53075417835, `f931495f`, #1236 incident and risk-rule checks).
+- #1233 (per-IP SMS limit counted the client-written address) merged and verified on DEV on 2027-01-01.
 - Open: services on DEV need an image with #1199 before metrics can be scraped (Prometheus side: ZANGAR-SRE).
 - Next: see `docs/security/AGENT_STATE_ZANGAR-SECURITY.md`.
