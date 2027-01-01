@@ -23,7 +23,18 @@ import 'strings.dart';
 import 'wired/derive.dart';
 
 class OrderDetailScreen extends StatefulWidget {
-  const OrderDetailScreen({super.key, required this.order, required this.api, this.extrasApi, this.finance, this.masterLocation});
+  const OrderDetailScreen({
+    super.key,
+    required this.order,
+    required this.api,
+    this.extrasApi,
+    this.finance,
+    this.masterLocation,
+    this.initialTab = 'overview',
+  });
+
+  /// Tab id the card opens on.
+  final String initialTab;
 
   /// Overrides the client derived from [api] (tests). Tells a direct payment from an online one.
   final FinanceApi? finance;
@@ -61,7 +72,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   List<ControlEstimate>? _estimates;
   bool _failed = false;
   bool _estimatesFailed = false;
-  int _tab = 0;
+  late int _tab = _tabs.indexWhere((t) => t.$1 == widget.initialTab).clamp(0, _tabs.length - 1);
   OrderExtras? _extras;
   Object? _extrasError;
   OrderSettlement? _settlement;
@@ -203,11 +214,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final o = _order;
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          o.orderNumber.isEmpty
-              ? s['orderDetails']
-              : '${s['orderDetails']} ${o.orderNumber}',
-        ),
+        title: Text(o.orderNumber.isEmpty ? s['orderDetails'] : '${s['orderDetails']} ${o.orderNumber}'),
         actions: [
           if (o.orderNumber.isNotEmpty)
             IconButton(
@@ -288,11 +295,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               message: s['odMessagesBlocked'],
             )
           : OrderCommunicationsTab(orderId: o.id, api: _actions),
-    'statuses' => OrderStatusesTab(
-      events: _events,
-      failed: _failed,
-      onRetry: _load,
-    ),
+    'statuses' => OrderStatusesTab(events: _events, failed: _failed, onRetry: _load),
     'payment' => OrderPaymentTab(
       order: o,
       api: widget.api,

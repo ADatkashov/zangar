@@ -1,16 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/admin/access_scope.dart';
-import 'package:zangar_control/disputes/models.dart';
 import 'package:zangar_control/order_actions/order_actions_api.dart';
 import 'package:zangar_control/orders/orders_api.dart';
 import 'package:zangar_control/orders/orders_page_api.dart';
 import 'package:zangar_control/shell/app_settings.dart';
 import 'package:zangar_control/shell/control_backends.dart';
 import 'package:zangar_control/shell/control_shell.dart';
-import 'package:zangar_control/ui/control_theme.dart';
 import 'package:zangar_control/ui/order_detail_screen.dart';
-import 'package:zangar_design/zangar_design.dart';
 
 import 'catalog_test.dart' show FakeCatalog;
 import 'onboarding_test.dart' show FakePartners;

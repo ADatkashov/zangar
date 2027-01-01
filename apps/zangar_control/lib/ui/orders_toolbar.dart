@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
+import 'order_v31.dart';
 import 'strings.dart';
-import 'v2_list.dart';
 
-/// Search of Control Design V2 with the list/map switch and the button that opens counters and extra filters.
+/// Top row of the orders screen (Figma 127:246210): filter chips, search and the list / map switch. On a narrow screen
+/// (127:246322) the search takes the row and the filters open from it.
 class OrdersToolbar extends StatelessWidget {
   const OrdersToolbar({
     super.key,
@@ -13,6 +15,9 @@ class OrdersToolbar extends StatelessWidget {
     required this.filtersOpen,
     required this.onFilters,
     this.filtered = false,
+    this.toggleInSearch = false,
+    this.chips,
+    this.trailing = const [],
   });
 
   /// Null on the map, which has its own filter panel.
@@ -25,27 +30,89 @@ class OrdersToolbar extends StatelessWidget {
   /// A filter is set: the button says so even while the panel is closed.
   final bool filtered;
 
+  /// On a narrow screen the search field already carries the filter button.
+  final bool toggleInSearch;
+
+  /// Filter chips shown in the row on a wide screen.
+  final Widget? chips;
+
+  /// Further controls before the switch (refresh).
+  final List<Widget> trailing;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => OrderV31Theme(builder: _bar);
+
+  Widget _bar(BuildContext context) {
     final s = Strings.of(context);
-    Widget view(String key, String label, bool map, IconData icon, IconData selected) => IconButton(
-      key: Key(key),
-      tooltip: s[label],
-      isSelected: mapView == map,
-      onPressed: () => onView(map),
-      icon: Icon(icon),
-      selectedIcon: Icon(selected),
-    );
-    return V2SearchRow(
-      search: search ?? const SizedBox.shrink(),
-      toggleKey: const Key('orders-filters-toggle'),
-      open: filtersOpen,
-      onToggle: mapView ? null : onFilters,
-      filtered: filtered,
-      trailing: [
-        view('ord-view-list', 'ordViewList', false, Icons.view_list_outlined, Icons.view_list),
-        view('ord-view-map', 'ordViewMap', true, Icons.map_outlined, Icons.map),
-      ],
+    final z = ZV31.of(context);
+    final narrow = MediaQuery.sizeOf(context).width < 880;
+    final toggle = mapView || (narrow && toggleInSearch)
+        ? null
+        : IconButton(
+            key: const Key('orders-filters-toggle'),
+            tooltip: s['ordFilterStatus'],
+            isSelected: filtersOpen,
+            onPressed: onFilters,
+            icon: Badge(
+              isLabelVisible: filtered,
+              smallSize: 8,
+              child: ZV31Icon(ZV31Glyph.filter, size: 22, color: z.primary),
+            ),
+          );
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        if (bounds.maxWidth < 880) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Row(
+              children: [
+                Expanded(child: search ?? const SizedBox.shrink()),
+                ?toggle,
+                ...trailing,
+                for (final (key, label, map, icon) in [
+                  ('ord-view-list', 'ordViewList', false, Icons.view_list_outlined),
+                  ('ord-view-map', 'ordViewMap', true, Icons.map_outlined),
+                ])
+                  IconButton(
+                    key: Key(key),
+                    tooltip: s[label],
+                    isSelected: mapView == map,
+                    style: IconButton.styleFrom(backgroundColor: mapView == map ? z.primarySoft : null),
+                    onPressed: () => onView(map),
+                    icon: Icon(icon, color: mapView == map ? z.onPrimarySoft : z.inkMuted),
+                  ),
+              ],
+            ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    ?chips,
+                    if (search != null) SizedBox(width: 300, child: search),
+                    ?toggle,
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ...trailing,
+              OrderSegmented31(
+                segments: [('ord-view-list', s['ordViewList']), ('ord-view-map', s['ordViewMap'])],
+                selected: mapView ? 1 : 0,
+                onSelected: (i) => onView(i == 1),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

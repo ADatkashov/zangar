@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/orders_page_api.dart';
-import 'control_tabs.dart';
+import 'control_palette.dart';
+import 'order_v31.dart';
 import 'kpi_tiles.dart';
 import 'localization/wire_strings.dart';
 import 'strings.dart';
@@ -25,9 +26,16 @@ class OrdersMonitorTiles extends StatelessWidget {
         KpiTile(key: Key(key), label: label, value: '$value', icon: icon, tint: tint);
     return KpiGrid(
       tiles: [
-        tile('kpi-total', filtered ? w['ordKpiFiltered'] : w['ordKpiTotal'], data?.total ?? 0, Icons.shopping_bag_outlined, controlViolet),
+        tile(
+          'kpi-total',
+          filtered ? w['ordKpiFiltered'] : w['ordKpiTotal'],
+          data?.total ?? 0,
+          Icons.shopping_bag_outlined,
+          controlViolet,
+        ),
         if (c != null) tile('kpi-work', w['ordKpiInWork'], c.inWork, Icons.schedule_outlined, controlViolet),
-        if (c != null) tile('kpi-done-today', w['ordKpiDoneToday'], c.completedToday, Icons.check_circle_outline, z.success.fg),
+        if (c != null)
+          tile('kpi-done-today', w['ordKpiDoneToday'], c.completedToday, Icons.check_circle_outline, z.success.fg),
         tile('kpi-problems', s['ordSegProblems'], data?.problems ?? 0, Icons.warning_amber_outlined, z.danger),
         if (c != null) tile('kpi-cancelled-today', w['ordKpiCancelledToday'], c.cancelledToday, Icons.close, z.danger),
       ],
@@ -38,7 +46,13 @@ class OrdersMonitorTiles extends StatelessWidget {
 /// Status tabs with server counters (all, new, assigned, in work, completed, problems, cancelled). The status-group tabs
 /// need the counters; an older server keeps the three tabs it can filter.
 class OrdersMonitorTabs extends StatelessWidget {
-  const OrdersMonitorTabs({super.key, required this.data, required this.selected, required this.filtered, required this.onSelect});
+  const OrdersMonitorTabs({
+    super.key,
+    required this.data,
+    required this.selected,
+    required this.filtered,
+    required this.onSelect,
+  });
 
   final OrderRowsPage? data;
   final String selected;
@@ -51,19 +65,32 @@ class OrdersMonitorTabs extends StatelessWidget {
     final w = WireStrings.of(context);
     final c = data?.summary;
     final problems = data?.problems;
-    return UnderlineTabs(
-      keyPrefix: 'seg-',
-      selected: selected,
-      onSelect: onSelect,
-      items: [
-        TabItem('all', s['ordSegAll'], count: c?.all ?? (selected == 'all' && !filtered ? data?.total : null)),
-        if (c != null) TabItem('new', w['ordTabNew'], count: c.created),
-        if (c != null) TabItem('assigned', w['ordTabAssigned'], count: c.assigned),
-        if (c != null) TabItem('in_work', w['ordKpiInWork'], count: c.inWork),
-        TabItem('completed', s['ordSegCompleted'], count: c?.completed),
-        TabItem('problems', s['ordSegProblems'], count: c?.problems ?? problems, alert: (c?.problems ?? problems ?? 0) > 0),
-        if (c != null) TabItem('cancelled', w['ordTabCancelled'], count: c.cancelled),
-      ],
+    final items = <(String, String, int?)>[
+      ('all', s['ordSegAll'], c?.all ?? (selected == 'all' && !filtered ? data?.total : null)),
+      if (c != null) ('new', w['ordTabNew'], c.created),
+      if (c != null) ('assigned', w['ordTabAssigned'], c.assigned),
+      if (c != null) ('in_work', w['ordKpiInWork'], c.inWork),
+      ('completed', s['ordSegCompleted'], c?.completed),
+      ('problems', s['ordSegProblems'], c?.problems ?? problems),
+      if (c != null) ('cancelled', w['ordTabCancelled'], c.cancelled),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final (id, label, count) in items)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: OrderChip31(
+                key: Key('seg-$id'),
+                label: label,
+                count: count,
+                selected: id == selected,
+                onTap: () => onSelect(id),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
