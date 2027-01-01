@@ -17,6 +17,10 @@ on:
         description: "Run only the security checks: access to the security APIs, policy second operator, client block and appeal, data export, verification"
         type: boolean
         default: false
+      leave_open_disputes:
+        description: Leave two disputes open on started orders, for a manual check of the operator decision in Control
+        type: boolean
+        default: false
       fraud_rule_check:
         description: "With security_checks: put one fraud rule on manual review, wait for its case (about 10 more minutes), put it back"
         type: boolean
@@ -61,6 +65,7 @@ jobs:
         run: |
           set -o pipefail
           if [ "${{ inputs.expect_photos }}" = "true" ]; then export HS_EXPECT_PHOTOS=1; fi
+          if [ "${{ inputs.leave_open_disputes }}" = "true" ]; then export HS_LEAVE_OPEN_DISPUTES=1; fi
           python -u services/home-services/ops/dev_smoke.py 2>&1 | tee /tmp/hs-smoke.log
           { echo '### Home Services DEV smoke (Render Free)'; grep -E 'STEP|DEV_HS_SMOKE_RESULT' /tmp/hs-smoke.log | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Real Business enrollment, storage, rejection, resubmission and activation

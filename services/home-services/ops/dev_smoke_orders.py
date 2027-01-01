@@ -70,7 +70,8 @@ def _repeated_problem_report(call, expect, tokens, order):
 def unfinished_dispute(call, expect, tokens, specialist_id, service_id, slot, action, amount):
     """The client rejects the company's amount and disputes the started order; only the operator's decision ends it.
 
-    {@code action} is "complete" (with {@code amount}) or "cancel" (amount None).
+    {@code action} is "complete" (with {@code amount}) or "cancel" (amount None); with no action the dispute is left open for a
+    check in Control, and the order and dispute ids are returned.
     """
     order = _order_in_progress(call, expect, tokens, specialist_id, service_id, slot)
     _repeated_problem_report(call, expect, tokens, order)
@@ -80,6 +81,8 @@ def unfinished_dispute(call, expect, tokens, specialist_id, service_id, slot, ac
     s, dispute = call("POST", f"/api/v1/booking-requests/{order}/disputes", tokens["client"],
                       {"reason": "price", "description": "DEV smoke: the amount is not agreed"})
     expect(s in (200, 201), f"dispute on a started order {s} {dispute}")
+    if action is None:
+        return {"order": order, "dispute": dispute["id"]}
     control = tokens["control"]
     s, err = call("POST", f"/api/v1/control/disputes/{dispute['id']}/resolve", control, {"outcome": "resolved", "resolution": "DEV smoke"})
     expect(s == 422 and err["code"] == "order_action_required", f"upholding without an order action {s} {err}")

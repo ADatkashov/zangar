@@ -279,6 +279,13 @@ def main():
         expect(s == 200 and free, f"slots for the company dispute order {s}")
         order, payment = dev_smoke_orders.company_dispute_lifecycle(call, expect, tokens, sp["id"], sid, free[0]["start"], 22000)
         step("company_dispute_lifecycle", order=order, company_estimate="approved", company_dispute="rejected", payment=payment)
+        if os.environ.get("HS_LEAVE_OPEN_DISPUTES") == "1":
+            # The second customer owns them: the first one later asks to delete the account, which open orders would refuse.
+            for offset in (5, 6):
+                s, free = call("GET", f"/api/v1/services/{sid}/slots?date={day + dt.timedelta(days=offset)}", b)
+                expect(s == 200 and free, f"slots for the open dispute order {s}")
+                left = dev_smoke_orders.unfinished_dispute(call, expect, {**tokens, "client": b}, sp["id"], sid, free[0]["start"], None, None)
+                step("open_dispute", offer=offer["title"], **left)
         s, nf = call("GET", "/api/v1/me/notifications", a); expect(s == 200 and nf["unread"] > 0 and nf["items"], f"customer must have notifications about the partner/Pro status changes {s} {nf}")
         expect(all("actorSubject" not in x for x in nf["items"]), "notifications must not expose actors")
         s, _ = call("POST", "/api/v1/me/notifications/read", a); expect(s == 204, f"mark read {s}")
