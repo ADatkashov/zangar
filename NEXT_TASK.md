@@ -1,5 +1,12 @@
 # Next task
 
+## ZANGAR-QA: DEV regression of the day's flows (2027-01-01)
+PASS in the apps on DEV: price proposal chain on Z-100207 (53169185201 completes it), Pro day off add/remove
+(53161037584); Control dispute decisions by ZANGAR-CONTROL (53168456176, 53168951366). Walker fixes up to #1377,
+evidence in `docs/quality/DEV_ACCEPTANCE.md` (#1378, #1380). Open: client and company screens after a dispute
+decision; review in the Client app (H06); demo services without a category are hidden from Client catalog
+categories; the estimate screen shows no «approved» mark after Client approval. DEV is not yet complete.
+
 ## ZANGAR-PRO: job in work, stages and profile leftovers (2027-01-01, branch `pro-v31-inprogress`, local, not pushed)
 
 Job in work (Figma `9625:87162`, not yet owner-accepted), «Этапы и комментарий» (`127:203280`, work-report API), the
