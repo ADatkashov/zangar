@@ -27,6 +27,19 @@ ORDERS = [  # key, offer index in df.OFFERS, day offset
     ("with_point", 0, 1),
 ]
 MARK = "[orders-demo:{}]"
+OPEN_KEYS = {"awaiting_master", "master_assigned", "en_route", "working", "with_point"}
+CLOSED = {"completed", "cancelled", "declined"}
+
+
+def reusable(rows):
+    """The existing order to reuse per key. A key that stands for an unfinished state never reuses a closed order,
+    so a later run creates a new one once the earlier fixture has been completed or cancelled."""
+    found = {}
+    for row in rows:
+        for key, *_ in ORDERS:
+            if MARK.format(key) in (row.get("note") or "") and not (key in OPEN_KEYS and row.get("status") in CLOSED):
+                found[key] = row
+    return found
 
 
 def main():
@@ -53,11 +66,7 @@ def main():
     offers = {row["title"]: row for row in call("GET", "/partner/services", business)}
     spec = [row["id"] for row in call("GET", "/partner/specialists", business) if row["name"] == df.SPECIALIST_NAME]
     assert len(spec) == 1, "run home-services-dev-device-fixtures first"
-    mine = {}
-    for row in call("GET", "/booking-requests", client):
-        for key, *_ in ORDERS:
-            if MARK.format(key) in (row.get("note") or ""):
-                mine[key] = row
+    mine = reusable(call("GET", "/booking-requests", client))
 
     def slot(service_id, days, n=1):
         """A free slot, never the first of the day (the device fixtures hold those for the same specialist); n varies the hour per order."""

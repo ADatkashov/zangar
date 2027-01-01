@@ -170,10 +170,10 @@ defects:
   commit: 1cf3d8f5
   steps: POST /api/v1/control/payments/{intentId}/refund (the older endpoint). Found by reading the code.
   expected: A Control audit row and a mandatory Idempotency-Key, as on the finance endpoint
-  actual: No Control audit row; the key is optional. Intent not confirmed.
-  test: ''
+  actual: 'No Control audit row (fixed); the key is optional (kept: requiring it would break the contract).'
+  test: PaymentsApiTest (audit rows of the provider refund)
   owner: home-services
-  status: NEW
+  status: FIXED
 - id: QA-0013
   severity: P2
   application: client

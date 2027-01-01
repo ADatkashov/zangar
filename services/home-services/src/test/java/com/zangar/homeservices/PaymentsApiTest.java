@@ -28,6 +28,7 @@ class PaymentsApiTest extends IntegrationBase {
     static void properties(DynamicPropertyRegistry r) { props(r); }
 
     @Autowired MockMvc mvc;
+    @Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
     private JsonNode body(MvcResult r) throws Exception {
         return BookingApiTest.JSON.readTree(r.getResponse().getContentAsString());
@@ -134,6 +135,9 @@ class PaymentsApiTest extends IntegrationBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("refunded"))
                 .andExpect(jsonPath("$.refundedTenge").value(amount));
+        // the two refunds that moved money are audited, the refused one is not (QA-0012)
+        assertThat(jdbc.sql("SELECT count(*) FROM control_configuration_event WHERE action = 'finance.refund' AND resource_id = :r")
+                .param("r", intentId).query(Long.class).single()).isEqualTo(2);
     }
 
     @Test void declinedThenRetryWithANewIntentSucceeds() throws Exception {
