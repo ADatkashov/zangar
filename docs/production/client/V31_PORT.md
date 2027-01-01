@@ -126,8 +126,8 @@ Dispute thread `127:104020` and support thread `127:104559`, `171:367598` on the
 `127:104109` and profile `127:104268` (1 round). Order cards now use the short relative date; the support thread is
 ported (this replaces the two older notes saying otherwise).
 
-Dispute and support bubbles use the soft style the Client frames draw (`ZV31BubbleStyle.soft`, #1250). The soft
-send button is still open with the design-system owner. The order chat lives in `packages/zangar_chat` and is not
+Dispute and support bubbles use the soft style the Client frames draw (`ZV31BubbleStyle.soft`, #1250). The composer
+is the soft one (`ZV31Composer(soft: true)`). The order chat lives in `packages/zangar_chat` and is not
 restyled. Deviations: "add message" step and camera button stay; tab "Services"
 keeps the Material glyph.
 
