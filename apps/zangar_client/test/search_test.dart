@@ -275,9 +275,11 @@ void main() {
     testWidgets('search keeps the tab bar: back returns to where it was opened, a tab switches the shell', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false, size: const Size(400, 1000));
       Future<void> open() async {
-        await t.tap(find.byKey(const Key('home-filters')));
+        // Home's field leads to the catalog; its search action opens the search screen.
+        await t.tap(find.byKey(const Key('home-search')));
         await pause(t);
-        await t.tapAt(const Offset(10, 10)); // closes the filter sheet
+        await t.enterText(find.byKey(const Key('catalog-search')), 'кран');
+        await t.testTextInput.receiveAction(TextInputAction.search);
         await pause(t);
         expect(find.byKey(const Key('search-screen')), findsOneWidget);
         expect(find.byKey(const Key('tab-catalog')), findsOneWidget);
@@ -287,8 +289,10 @@ void main() {
       await t.binding.handlePopRoute();
       await pause(t);
       expect(find.byKey(const Key('search-screen')), findsNothing);
-      expect(find.byKey(const Key('super-home')), findsOneWidget);
+      expect(find.byKey(const Key('catalog-search')), findsOneWidget);
 
+      await t.tap(find.byKey(const Key('tab-home')));
+      await pause(t);
       await open();
       await t.tap(find.byKey(const Key('tab-catalog')));
       await pause(t);

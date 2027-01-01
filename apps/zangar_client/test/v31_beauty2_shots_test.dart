@@ -6,6 +6,7 @@ import 'beauty_fakes.dart';
 import 'beauty_test.dart' show chooseTime, openBeauty, openFilters, reveal, start, tapKey;
 import 'booking_test.dart' show pause;
 import 'support/shot.dart';
+import 'support/stars.dart';
 
 FakeBeauty _fake() => FakeBeauty()
   ..favorites = [salonCard()]
@@ -79,7 +80,8 @@ void main() {
       await tapKey(t, 'beauty-order-a1');
       await reveal(t, 'appointment-page', 'appointment-review');
       await tapKey(t, 'appointment-review');
-      await tapKey(t, 'star-4');
+      await t.tap(star(4));
+      await t.pumpAndSettle();
       await tapKey(t, 'beReviewQuality');
       await shot(t, key, 'review');
     });

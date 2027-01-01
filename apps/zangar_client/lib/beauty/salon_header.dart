@@ -5,7 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../checkout/checkout_common.dart' show networkImage;
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatTime;
-import 'salon_list_card.dart';
+import '../service_details/strings_details.dart' show ratingLabel, reviewCountLabel;
 
 /// Whether the salon is open now, from its working hours in the city's wall clock.
 String openText(Strings s, List<WorkingDay> hours, DateTime now) {
@@ -70,7 +70,14 @@ class SalonSummary extends StatelessWidget {
           onTap: onReviews,
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
-            child: Align(alignment: Alignment.centerLeft, widthFactor: 1, heightFactor: 1, child: BeautyRating(rating: salon.rating, count: salon.ratingCount)),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: salon.rating == null || salon.ratingCount == 0
+                  ? Text(s['beNoRating'], style: ZV31Text.caption.copyWith(color: z.inkMuted))
+                  : ZV31Rating(value: ratingLabel(s.lang, salon.rating!), count: reviewCountLabel(s.lang, salon.ratingCount)),
+            ),
           ),
         ),
         if (place.isNotEmpty) Text(place, style: ZV31Text.caption.copyWith(color: z.inkMuted)),

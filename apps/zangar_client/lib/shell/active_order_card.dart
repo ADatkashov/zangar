@@ -6,6 +6,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../account/account_widgets.dart' show AccountTheme;
 import '../auth/auth_guard.dart';
+import '../orders/card_date.dart';
 import '../orders/order_history_screen.dart';
 import '../orders/orders_models.dart';
 import '../orders/orders_widgets.dart' show statusText;
@@ -99,9 +100,18 @@ class _ActiveOrderCardState extends State<ActiveOrderCard> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-                        Text(o.serviceTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.subtitle.copyWith(color: z.onInverse)),
                         Text(
-                          s['homeActiveOrder'].replaceFirst('{status}', statusText(s, o.status)).replaceFirst('{number}', o.orderNumber),
+                          statusText(s, o.status),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          // The frame shows no order number; a screen reader still gets it.
+                          semanticsLabel: s['homeActiveOrder'].replaceFirst('{status}', statusText(s, o.status)).replaceFirst('{number}', o.orderNumber),
+                          style: ZV31Text.subtitle.copyWith(color: z.onInverse),
+                        ),
+                        Text(
+                          '${o.serviceTitle} · ${cardSlotText(s, o.slot, now: CityTime.now())}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: ZV31Text.caption.copyWith(color: z.onInverseMuted),
                         ),
                       ]),

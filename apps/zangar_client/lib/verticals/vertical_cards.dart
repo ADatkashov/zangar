@@ -15,21 +15,20 @@ class VerticalCards extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
         // Not told by the server: the direction every build has, with the app's own wording.
         final items = controller.items ?? [Vertical(code: Vertical.homeServices, title: s['verticalHome'], subtitle: s['verticalHomeBody'])];
         if (items.isEmpty) {
-          return Text(s['verticalsNone'], key: const Key('verticals-none'), style: zHomeText(size: u(28), color: ZHomeColors.of(context).hint));
+          return Text(s['verticalsNone'], key: const Key('verticals-none'), style: ZV31Text.body.copyWith(color: ZV31.of(context).inkMuted));
         }
         return LayoutBuilder(
           builder: (context, box) {
-            final width = items.length == 1 ? box.maxWidth : (box.maxWidth - u(20)) / 2;
+            final width = items.length == 1 ? box.maxWidth : (box.maxWidth - 12) / 2;
             return Wrap(
-              spacing: u(20),
-              runSpacing: u(20),
+              spacing: 12,
+              runSpacing: 12,
               children: [for (final v in items) SizedBox(width: width, child: _VerticalCard(vertical: v, onTap: () => onOpen(v.code)))],
             );
           },
@@ -47,41 +46,30 @@ class _VerticalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = ZHomeColors.of(context);
-    final u = context.hpx;
+    final z = ZV31.of(context);
     final beauty = vertical.code == 'beauty';
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final colors = dark
-        ? (beauty ? const [Color(0xFF3A2436), Color(0xFF2C1C2D)] : const [Color(0xFF322947), Color(0xFF272038)])
-        : (beauty ? const [Color(0xFFF9EDF3), Color(0xFFF4DFE8)] : const [Color(0xFFEEE9FD), Color(0xFFDAD2FA)]);
+    final radius = BorderRadius.circular(z.radiusCard);
     return Semantics(
       button: true,
       child: Material(
-        color: c.card,
-        borderRadius: BorderRadius.circular(u(40)),
+        color: beauty ? z.surfaceAlt : z.primarySoft,
+        borderRadius: radius,
         clipBehavior: Clip.antiAlias,
-        child: Ink(
-          decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors)),
-          child: InkWell(
-            key: Key('vertical-${vertical.code}'),
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: u(300)),
-              child: Padding(
-                padding: EdgeInsets.all(u(28)),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(vertical.title, style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-                    SizedBox(height: u(8)),
-                    Text(vertical.subtitle, style: zHomeText(size: u(24), color: c.hint, height: 1.3)),
-                    SizedBox(height: u(24)),
-                    Align(
-                      alignment: Alignment.bottomRight,
-                      child: Icon(beauty ? Icons.content_cut_rounded : Icons.handyman_rounded, size: u(110), color: c.accent),
-                    ),
-                  ],
-                ),
+        child: InkWell(
+          key: Key('vertical-${vertical.code}'),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 136),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 4,
+                children: [
+                  Text(vertical.title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                  Text(vertical.subtitle, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                  Align(alignment: Alignment.bottomRight, child: Icon(beauty ? Icons.content_cut_rounded : Icons.handyman_rounded, size: 48, color: z.primary)),
+                ],
               ),
             ),
           ),

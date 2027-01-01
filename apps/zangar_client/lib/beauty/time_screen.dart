@@ -105,7 +105,7 @@ class _TimeScreenState extends State<TimeScreen> {
     final salon = widget.detail.salon;
     final masters = [for (final m in widget.detail.masters) if (_able?.contains(m.id) ?? true) m];
     return ListView(key: const Key('time-page'), padding: const EdgeInsets.only(bottom: 24), children: [
-      if (_lost != null) Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 8), child: BeautyNote(text: s[_lost!], icon: Icons.warning_amber_rounded, warning: true)),
+      if (_lost != null) Padding(padding: const EdgeInsets.fromLTRB(20, 4, 20, 8), child: ZV31Banner(tone: ZV31Tone.warning, glyph: ZV31Glyph.alert, text: s[_lost!])),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
         child: Row(children: [

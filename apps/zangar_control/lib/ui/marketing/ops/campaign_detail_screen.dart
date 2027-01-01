@@ -13,6 +13,8 @@ import '../../form_page.dart';
 import '../../localization/loc.dart';
 import '../marketing_format.dart';
 import '../marketing_lists.dart' show marketingStatusKind;
+import '../phone/phone_parts.dart';
+import 'campaign_detail_phone.dart';
 import 'campaign_form.dart';
 import 'ops_dialogs.dart';
 import 'ops_load.dart';
@@ -31,6 +33,7 @@ class CampaignDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => OpsPage(
     title: row.name,
+    phoneBackKey: const Key('campaign-back'),
     body: OpsLoad<_Loaded>(
       prefix: 'campaign-detail',
       load: () async => (campaign: await ops.campaigns.get(row.id), history: await ops.campaigns.history(row.id)),
@@ -41,8 +44,9 @@ class CampaignDetailScreen extends StatelessWidget {
   Widget _body(BuildContext context, _Loaded d, VoidCallback reload) {
     final l = Loc.of(context);
     final c = d.campaign;
-    Widget line(String label, String? value) =>
-        value == null || value.isEmpty ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(top: 4), child: SelectableText('$label: $value'));
+    Widget line((String, String?) fact) => fact.$2 == null || fact.$2!.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(padding: const EdgeInsets.only(top: 4), child: SelectableText('${fact.$1}: ${fact.$2}'));
     // Midnight reads as a whole day; an end at midnight belongs to the day before.
     String? when(String? iso, {bool end = false}) {
       final at = opsTime(iso);
@@ -52,6 +56,25 @@ class CampaignDetailScreen extends StatelessWidget {
     }
 
     final creative = c.creative['title'];
+    final facts = <(String, String?)>[
+      (l['mk.objective'], codeLabel(l, 'mk.obj', c.objective)),
+      (l['mo.channel'], codeLabel(l, 'mcCh', c.channel)),
+      (l['mk.recipients'], codeLabel(l, 'mau', (c.audience['recipients'] as String?) ?? 'CLIENT')),
+      if (c.audience['automation'] == true) (l['mk.camp.automation'], l['mk.yes']),
+      (l['mk.camp.segment'], c.audience['segmentId'] as String?),
+      (l['mct.serviceList'], c.services.join(', ')),
+      (l['mct.cityList'], c.cities.join(', ')),
+      (l['mk.camp.from'], when(c.startsAt)),
+      (l['mk.camp.to'], when(c.endsAt, end: true)),
+      (l['mk.camp.budgetTotal'], tenge(c.budgetTotalTenge)),
+      (l['mk.camp.budgetDaily'], tenge(c.budgetDailyTenge)),
+      (l['mk.camp.link'], c.landingDeepLink),
+      (l['mct.title'], creative is Map ? creative[l.lang]?.toString() : creative?.toString()),
+      (l['mk.camp.failure'], c.failureReason),
+    ];
+    if (marketingPhone(context)) {
+      return CampaignPhoneBody(ops: ops, row: row, campaign: c, history: d.history, facts: facts, actions: _actions(context, c, reload));
+    }
     return ListView(
       key: const Key('campaign-detail-scroll'),
       padding: const EdgeInsets.all(ZSpace.md),
@@ -64,20 +87,7 @@ class CampaignDetailScreen extends StatelessWidget {
             ZStatusBadge(key: const Key('campaign-approval'), kind: ZStatusKind.neutral, label: codeLabel(l, 'mk.approval', c.approvalStatus)),
           ],
         ),
-        line(l['mk.objective'], codeLabel(l, 'mk.obj', c.objective)),
-        line(l['mo.channel'], codeLabel(l, 'mcCh', c.channel)),
-        line(l['mk.recipients'], codeLabel(l, 'mau', (c.audience['recipients'] as String?) ?? 'CLIENT')),
-        if (c.audience['automation'] == true) line(l['mk.camp.automation'], l['mk.yes']),
-        line(l['mk.camp.segment'], c.audience['segmentId'] as String?),
-        line(l['mct.serviceList'], c.services.join(', ')),
-        line(l['mct.cityList'], c.cities.join(', ')),
-        line(l['mk.camp.from'], when(c.startsAt)),
-        line(l['mk.camp.to'], when(c.endsAt, end: true)),
-        line(l['mk.camp.budgetTotal'], tenge(c.budgetTotalTenge)),
-        line(l['mk.camp.budgetDaily'], tenge(c.budgetDailyTenge)),
-        line(l['mk.camp.link'], c.landingDeepLink),
-        line(l['mct.title'], creative is Map ? creative[l.lang]?.toString() : creative?.toString()),
-        line(l['mk.camp.failure'], c.failureReason),
+        for (final fact in facts) line(fact),
         const SizedBox(height: ZSpace.sm),
         _actions(context, c, reload),
         OpsTitle(l['mk.camp.history']),
@@ -106,8 +116,7 @@ class CampaignDetailScreen extends StatelessWidget {
       if (c.status == 'DRAFT' || c.status == 'SCHEDULED' || c.status == 'PAUSED') 'cancel',
       if (c.status == 'COMPLETED' || c.status == 'CANCELLED' || c.status == 'FAILED') 'archive',
     ];
-    Widget button(String key, String label, VoidCallback onPressed) =>
-        OutlinedButton(key: Key(key), style: inlineButton, onPressed: onPressed, child: Text(label));
+    final phone = marketingPhone(context);
     Future<void> run(Future<void> Function() action) async {
       await runOps(context, action);
       reload();
@@ -120,49 +129,62 @@ class CampaignDetailScreen extends StatelessWidget {
         message: l['mk.act.${key}Body'],
         confirmLabel: l['mk.act.$key'],
         noteLabel: note ? l['mct.noteOptional'] : null,
+        phoneFrame: true,
       );
       if (reason == null || !context.mounted) return;
       await run(() => action(reason));
     }
 
+    final steps = <(String, String, VoidCallback)>[
+      if (write && c.status == 'DRAFT' && dated && c.approvalStatus != 'pending' && !approved)
+        ('campaign-submit', l['mk.act.submit'], () => confirmed('submit', (_) => ops.campaigns.submit(c.id))),
+      if (review)
+        ('campaign-approve', l['mk.act.approve'], () => confirmed('approve', (n) => ops.campaigns.decide(c.id, approve: true, note: n), note: true)),
+      if (review)
+        ('campaign-reject', l['mk.act.reject'], () => confirmed('reject', (n) => ops.campaigns.decide(c.id, approve: false, note: n), note: true)),
+      if (write)
+        for (final a in acts) ('campaign-$a', l['mk.act.$a'], () => confirmed(a, (_) => ops.campaigns.act(c.id, a))),
+      if (write && c.status == 'DRAFT')
+        (
+          'campaign-edit',
+          l['mct.edit'],
+          () async {
+            if (await pushFormPage(context, CampaignForm(ops: ops, campaign: c), phoneTitle: l['mk.camp.edit']) == true) reload();
+          },
+        ),
+      if (write) ('campaign-duplicate', l['mk.act.duplicate'], () => confirmed('duplicate', (_) => ops.campaigns.duplicate(c.id))),
+      if (paidChannels.contains(c.channel))
+        (
+          'campaign-gate',
+          l['mo.gate.open'],
+          () => Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => SpendGateScreen(api: ops.budget, campaign: row),
+            ),
+          ),
+        ),
+    ];
+    final needPeriod = write && c.status == 'DRAFT' && !dated;
+    // Without a period the phone leads with the edit that sets one.
+    final edit = steps.indexWhere((step) => step.$1 == 'campaign-edit');
+    if (phone && needPeriod && edit > 0) steps.insert(0, steps.removeAt(edit));
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
+      spacing: phone ? 8 : 0,
       children: [
-        if (write && c.status == 'DRAFT' && !dated) OpsNote(l['mk.camp.needPeriod']),
-        Wrap(
-          spacing: ZSpace.xs,
-          runSpacing: ZSpace.xs,
-          children: [
-            if (write && c.status == 'DRAFT' && dated && c.approvalStatus != 'pending' && !approved)
-              button('campaign-submit', l['mk.act.submit'], () => confirmed('submit', (_) => ops.campaigns.submit(c.id))),
-            if (review)
-              button(
-                'campaign-approve',
-                l['mk.act.approve'],
-                () => confirmed('approve', (n) => ops.campaigns.decide(c.id, approve: true, note: n), note: true),
-              ),
-            if (review)
-              button('campaign-reject', l['mk.act.reject'], () => confirmed('reject', (n) => ops.campaigns.decide(c.id, approve: false, note: n), note: true)),
-            if (write)
-              for (final a in acts) button('campaign-$a', l['mk.act.$a'], () => confirmed(a, (_) => ops.campaigns.act(c.id, a))),
-            if (write && c.status == 'DRAFT')
-              button('campaign-edit', l['mct.edit'], () async {
-                if (await pushFormPage(context, CampaignForm(ops: ops, campaign: c)) == true) reload();
-              }),
-            if (write) button('campaign-duplicate', l['mk.act.duplicate'], () => confirmed('duplicate', (_) => ops.campaigns.duplicate(c.id))),
-            if (paidChannels.contains(c.channel))
-              button(
-                'campaign-gate',
-                l['mo.gate.open'],
-                () => Navigator.of(context).push<void>(
-                  MaterialPageRoute<void>(
-                    builder: (_) => SpendGateScreen(api: ops.budget, campaign: row),
-                  ),
-                ),
-              ),
-          ],
-        ),
+        if (needPeriod) phone ? PhoneNote(l['mk.camp.needPeriod']) : OpsNote(l['mk.camp.needPeriod']),
+        if (phone)
+          for (final (i, (key, label, onPressed)) in steps.indexed) PhoneButton(label, buttonKey: Key(key), primary: i == 0, onPressed: onPressed)
+        else
+          Wrap(
+            spacing: ZSpace.xs,
+            runSpacing: ZSpace.xs,
+            children: [
+              for (final (key, label, onPressed) in steps) OutlinedButton(key: Key(key), style: inlineButton, onPressed: onPressed, child: Text(label)),
+            ],
+          ),
       ],
     );
   }

@@ -34,14 +34,16 @@ Theme(
   Orange text uses `accentText`, never `accent`.
 - Do not hard-code colours, styles or radii; ask here for a missing shared widget.
 - Record each ported screen's V3.1 node in `registry/readiness.json`; compare with the frame as AGENTS.md requires.
-- Built: `ZV31NavBar` (Client tabs), `ZV31AppBar.root` / `.back`, `ZV31IconButton`, `ZV31ListRow`, `ZV31ListGroup`,
-  `ZV31Icon` (line icons), `ZV31StatusTag`, `ZV31Search`, `ZV31Segmented`, `ZV31Avatar`, `ZV31ServiceCard`,
-  `ZV31OrderCard`, `ZV31PriceBar`. Not yet: the Home app bar (the logo is not approved), the Work tab bar.
-- Also built: `ZV31State`, `ZV31Skeleton`, `ZV31StageBar`, `ZV31Dialog`, `ZV31SheetHeader`, `showZV31Sheet`.
-- Requested by the apps and open (2026-12-31): Client: option rows and radio, fields, photo attach, choice chips, chat,
-  master row, price breakdown, more icons. Business: section header, comment box, bottom action bar, work tab bar,
-  schedule columns, form step header. Pro: SlideAction, work tab bar, toggle row, button variants, chip and day chip.
-  Control: table cell, side panel, filter chips, menu.
+- Built (`zangar_design.dart`): `ZV31NavBar` (tabs; `.work` for Business, Pro, Control), `ZV31AppBar.root` / `.back`,
+  `ZV31IconButton`, `ZV31Button`, `ZV31ActionBar`, `ZV31Input`, `ZV31ToggleRow`, `ZV31ChoiceRow`, `ZV31MasterRow`,
+  `ZV31DayChip`, `ZV31TimeSlot`, `ZV31Chip`, `ZV31FilterChip`, `ZV31SectionHeader`, `ZV31SummaryLine`, `ZV31ListRow`,
+  `ZV31ListGroup`, `ZV31Icon` (the `V3/Icon/*` set), `ZV31StatusTag`, `ZV31Search`, `ZV31Segmented`, `ZV31Avatar`,
+  `ZV31Rating`, `ZV31RatingInput`, `ZV31ServiceCard`, `ZV31OrderCard`, `ZV31PriceBar`, `ZV31ChatBubble`,
+  `ZV31Composer`, `ZV31SlideAction`, `ZV31Menu`, `ZV31SidePanel`, `ZV31TableCell`, `ZV31State`, `ZV31Skeleton`,
+  `ZV31StageBar`, `ZV31Banner`, `ZV31TimelineItem`, `ZV31Kpi`, `ZV31Dialog`, `ZV31SheetHeader`, `showZV31Sheet`. Not yet: the Home app bar (the logo is not
+  approved).
+- Requested and open: order hub pieces, accept-and-assign sheet, schedule columns, form step header, comment box,
+  photo attach.
 - Kazakh: Manrope lacks ӘҒҚҢҰ and ₸. V3.1 styles use Golos Text, which has them. The V1/V2 theme falls back to Inter;
   an app passes `bundledFonts: true` and adds `fontFamilyFallback: ['packages/zangar_design/Inter']` to any style of
   its own that names Manrope.

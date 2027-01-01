@@ -26,5 +26,9 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('direction-closed')), findsOneWidget);
     expect(find.byKey(const Key('home-error')), findsNothing);
+    // Orders already placed are served: the state leads to them.
+    await t.tap(find.text('К заказам'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('orders-tab-completed')), findsOneWidget);
   });
 }

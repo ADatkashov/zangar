@@ -29,9 +29,9 @@ class PaymentAwaitingCard extends StatelessWidget {
         const SizedBox(height: 12),
         if (payment.method != null) PaymentRow(s['dpMethodRow'], paymentMethodLabel(s, payment.method!)),
         if (payment.claimedAt != null) PaymentRow(s['dpClaimedAt'], paymentWhen(s, payment.claimedAt!)),
-        if (payment.method != null) ...[
+        if (payment.instructions?.trim() case final own? when own.isNotEmpty) ...[
           const SizedBox(height: 12),
-          PaymentInstructionsCard(kind: payment.method!, instructions: payment.instructions),
+          PaymentInstructionsCard(instructions: own),
         ],
         const SizedBox(height: 16),
         GradientPill(key: const Key('pay-refresh'), label: s['dpRefresh'], compact: true, onPressed: onRefresh),
@@ -71,24 +71,6 @@ class PaymentConfirmedCard extends StatelessWidget {
         ],
         const SizedBox(height: 16),
         GradientPill(key: const Key('pay-done'), label: s['payDone'], onPressed: onDone),
-      ]),
-    );
-  }
-}
-
-class PaymentRejectedCard extends StatelessWidget {
-  const PaymentRejectedCard({super.key, required this.reason});
-  final String reason;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    return PaymentCard(
-      key: const Key('pay-rejected'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        PaymentText(s['dpRejectedTitle'], size: 31, weight: FontWeight.w800, color: ZV31.of(context).dangerFg),
-        const SizedBox(height: 8),
-        PaymentText(s['dpRejectedBody'].replaceFirst('{r}', reason), size: 28),
       ]),
     );
   }

@@ -13,3 +13,4 @@ export 'src/state/chat_controller.dart';
 export 'src/strings.dart';
 export 'src/ui/chat_entry.dart';
 export 'src/ui/chat_screen.dart';
+export 'src/ui/soft_look.dart';

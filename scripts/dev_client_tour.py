@@ -254,7 +254,7 @@ def home(t, frames=10):
 
 
 PARTS = {"home": home, "orders": orders, "profile": profile, "settings": settings_screens, "account": account, "sessions": sessions, "support": support,
-         "beauty": dev_beauty_client.beauty}
+         "beauty": dev_beauty_client.beauty, "beauty-book": dev_beauty_client.beauty_book}
 
 
 def run(h, package, output, part):

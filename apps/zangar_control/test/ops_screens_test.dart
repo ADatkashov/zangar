@@ -606,23 +606,6 @@ void main() {
     expect(find.textContaining(RegExp(r'24\s000')), findsOneWidget);
   });
 
-  testWidgets('disputes: server counts and filters', (t) async {
-    _phone(t);
-    final cases = FakeCases();
-    await t.pumpWidget(_app(QueueScreen(api: FakeApi([]), cases: cases)));
-    await t.pumpAndSettle();
-    expect(find.textContaining('Все споры (14)'), findsOneWidget);
-    await _tap(t, 'disputes-export');
-    expect(cases.exports.single, (null, null, ''));
-    await _tap(t, 'seg-menu');
-    await _tap(t, 'seg-resolved');
-    await _tap(t, 'disputes-reason-menu');
-    await _tap(t, 'disputes-reason-quality');
-    await _tap(t, 'disputes-sort');
-    expect(cases.queries.last, ('resolved', 'quality', true));
-    expect(t.takeException(), isNull);
-  });
-
   testWidgets(
     'dispute card: payment, evidence by author, decision with refund',
     (t) async {

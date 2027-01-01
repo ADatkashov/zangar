@@ -289,10 +289,10 @@ defects:
   commit: 1ae12bd
   steps: 'Confirm photo uploads while object storage is slow.'
   expected: 'No pooled connection is held during a storage call'
-  actual: 'confirmUpload (HEAD and ranged GET) runs inside @Transactional in checkout, review, support, job, avatar, dispute and catalog services; some identity admin calls too. Found by code reading, not reproduced. Photo confirmations fixed; identity admin calls inside transactions not yet reviewed'
-  test: SealedUploadApiTest (the fake storage refuses content access inside a transaction)
+  actual: 'confirmUpload (HEAD and ranged GET) runs inside @Transactional in checkout, review, support, job, avatar, dispute and catalog services; some identity admin calls too. Found by code reading, not reproduced. Photo confirmations fixed. Identity calls reviewed: rename and city change now build the view after the transaction. Two background jobs keep the disableUser call inside on purpose (AccountDeletionService.execute holds the request lock so a cancel waits; ErasureWorker marks the erasure finished atomically): one connection each, no request path'
+  test: SealedUploadApiTest (the fake storage refuses content access inside a transaction); PartnerInvitationsApiTest.changingTheProfileAsksIdentityOutsideTheTransaction
   owner: 'backend'
-  status: IN_PROGRESS
+  status: FIXED
 - id: QA-0022
   severity: P2
   application: pro
@@ -302,10 +302,10 @@ defects:
   commit: 1ae12bd
   steps: 'Report a job problem or ask to reschedule in Pro, or create a service in Business, lose the answer and repeat. Or open notification settings on a stalled network.'
   expected: 'One record; the screen reaches its error state'
-  actual: 'No idempotency key on these writes, and PushApi has no timeout. Found by code reading, not reproduced'
-  test: ''
+  actual: 'No idempotency key on these writes, and PushApi has no timeout. Found by code reading, not reproduced. Pro report and reschedule request now return the unanswered request on a repeat; Business service creation and the PushApi timeout are still open'
+  test: ProWorkspaceApiTest (repeated problem report)
   owner: 'backend'
-  status: TRIAGED
+  status: IN_PROGRESS
 - id: QA-0023
   severity: P2
   application: client

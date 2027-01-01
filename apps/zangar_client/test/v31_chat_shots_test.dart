@@ -58,7 +58,7 @@ void main() {
       t,
       backend,
       openServices: false,
-      size: shotLogical,
+      size: const Size(390, 844), // the canvas of the chat frames
       threads: threads,
       orders: FakeOrdersApi(_orders()),
       chat: ChatServices(api: api, cache: ChatCache(store: ChatStore.memory(), account: () => 'user-1')),
@@ -71,6 +71,7 @@ void main() {
     await pause(t);
     await shotOf(t, key, 'orders');
     await tapKey(t, 'order-card-a1');
+    await shotOf(t, key, 'order-active');
     await tapKey(t, 'chat-entry');
     await shotOf(t, key, 'chat');
     api.sendError = const ChatException(0, 'offline');
@@ -93,10 +94,9 @@ void main() {
     await pause(t);
     await tapKey(t, 'orders-tab-completed');
     await tapKey(t, 'order-card-f2');
+    await shotOf(t, key, 'order-finished');
     await tapKey(t, 'history-dispute-open');
     await shotOf(t, key, 'dispute-thread');
-    await tapKey(t, 'thread-add-message');
-    await shotOf(t, key, 'dispute-composer');
 
     final nav = t.state<NavigatorState>(find.byType(Navigator).first);
     nav.popUntil((r) => r.isFirst);

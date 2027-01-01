@@ -120,8 +120,9 @@ class _OrderPolicyScreenState extends State<OrderPolicyScreen> {
       isDirty: () => _dirty,
       child: SettingsPage(
         title: p['orderPolicy'],
+        isDirty: () => _dirty,
         children: [
-          V31Pane(
+          SettingsInset(child: V31Pane(
             key: const Key('op-card'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,7 +142,7 @@ class _OrderPolicyScreenState extends State<OrderPolicyScreen> {
                 ],
               ],
             ),
-          ),
+          )),
         ],
       ),
     );

@@ -48,24 +48,23 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
     final items = _items;
     return RealtimeRefresh(topics: const {RealtimeTopics.review}, onRefresh: () => _load(silent: true), child: AccountPage(
       listKey: const Key('my-reviews'),
       title: s['accReviews'],
       backLabel: s['detailsBack'],
       children: [
-        if (_failed) ...[
-          Text(s['accReviewsFailed'], key: const Key('my-reviews-failed'), textAlign: TextAlign.center, style: zHomeText(size: 15, color: c.ink)),
-          const SizedBox(height: 12),
-          Center(child: FilledButton(key: const Key('my-reviews-retry'), onPressed: _load, child: Text(s['retry']))),
-        ] else if (items == null)
-          const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))
-        else if (items.isEmpty)
-          Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(s['accReviewsEmpty'], key: const Key('my-reviews-empty'), textAlign: TextAlign.center, style: zHomeText(size: 15, color: c.hint, height: 1.4)),
-          )
+        if (_failed || items == null || items.isEmpty)
+          AccountTheme(builder: (context) {
+            if (_failed) {
+              return Column(spacing: 12, children: [
+                ZV31State.error(key: const Key('my-reviews-failed'), title: s['accReviewsFailed']),
+                ZV31Button(key: const Key('my-reviews-retry'), label: s['retry'], medium: true, expand: false, onPressed: _load),
+              ]);
+            }
+            if (items == null) return const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()));
+            return ZV31State.empty(key: const Key('my-reviews-empty'), title: s['accReviewsEmpty']);
+          })
         else
           for (final r in items) Padding(padding: const EdgeInsets.only(bottom: 12), child: _ReviewCard(review: r)),
       ],
@@ -102,11 +101,8 @@ class _ReviewCard extends StatelessWidget {
             Semantics(
               label: '${review.rating}/5',
               excludeSemantics: true,
-              child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-                ZV31Icon(ZV31Glyph.star, size: 16, color: z.accent),
-                // The rating is a whole number of stars; English writes the decimal with a point.
-                Text('${review.rating}${s.lang == 'en' ? '.' : ','}0', style: ZV31Text.captionStrong.copyWith(color: z.ink)),
-              ]),
+              // The rating is a whole number of stars; English writes the decimal with a point.
+              child: ZV31Rating(value: '${review.rating}${s.lang == 'en' ? '.' : ','}0'),
             ),
             if (review.comment != null && review.comment!.isNotEmpty) Text(review.comment!, style: ZV31Text.body.copyWith(color: z.inkMuted)),
             if (review.reply != null && review.reply!.isNotEmpty) Text('${s['accReviewReply']}: ${review.reply}', style: ZV31Text.caption.copyWith(color: z.ink)),

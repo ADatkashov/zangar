@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'tokens.g.dart';
 import 'v31_icons.dart';
+import 'v31_layout.dart';
 import 'v31_theme.dart';
 
 // V3.1 status, search, switches and cards (design not accepted). Use them under `zangarV31Theme`.
@@ -358,16 +359,13 @@ class ZV31OrderCard extends StatelessWidget {
                     if (time != null) Text(time!, style: ZV31Text.captionStrong.copyWith(color: z.ink)),
                   ],
                 ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
-                children: [
-                  Expanded(
-                    child: Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
-                  ),
-                  if (price != null) Text(price!, style: ZV31Text.subtitle.copyWith(color: z.ink)),
-                ],
-              ),
+              if (price == null)
+                Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink))
+              else
+                ZV31EndOrBelow(
+                  start: Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                  end: Text(price!, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                ),
               if (meta != null) Text(meta!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
               if (actions.isNotEmpty)
                 Padding(

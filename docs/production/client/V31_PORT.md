@@ -38,7 +38,6 @@ which changed with them and are not yet compared with their own frames.
 | Notifications | unread dot | on the row's glyph | the server keeps read state, the frame does not show it |
 | Orders | help block under the list | kept | the existing way to support from this screen |
 | Orders | search field | on all three lists, the frames draw it on "active" only | the server search covers every list |
-| Orders | date | "7 декабря, 14:00", not "Сегодня" or a weekday | no relative-date formatter yet |
 | Orders | pending order | one more line with the time left for the answer | a real server deadline the frames do not show |
 | Orders | direction filter | chips above the cards once another direction has visits | Beauty visits share the list |
 | Support · my tickets | row | the message and the reply stay under the status; no order number | the request has no order number; the reply was already shown here |
@@ -71,11 +70,11 @@ were done against the frames; `AGENTS.md` asks for two, so a row with one round 
 
 Main deviations: checkout stays three steps (the frame draws one screen) and has no payment or promo row (no API
 input at that point); no category photos or 3D art that the data and assets do not provide; the chat screen is in
-`packages/zangar_chat` and is not restyled; the Beauty app follows the owner's rule (a visit completes without the
+`packages/zangar_chat` (see "Order chat" below); the Beauty app follows the owner's rule (a visit completes without the
 client's confirmation), not the older frame text.
 
 Not ported: city picker, address form, onboarding and sign-in, system states, Beauty salon, catalog, booking,
-reschedule and review screens, guest orders, chat.
+reschedule and review screens, guest orders.
 
 ## Beauty screens (2027-01-01, host captures; capture test `test/v31_beauty2_shots_test.dart`)
 
@@ -117,7 +116,10 @@ guest home `127:102864` (unchanged). Own review inside a visit has no frame (gap
 
 Deviations: the cancel dialog keeps the reason field; "confirm completion" stays; notices show service and time; glyphs
 instead of 3D art; guest home differs from its frame. Still on the older tokens: parts of `orders/`, `ui/components`,
-`ui/ref_widgets`, the support photo picker, splash and vertical cards. Chat waits for the shared components.
+`ui/ref_widgets`, the support photo picker, splash and vertical cards.
+
+instead of 3D art; guest home differs from its frame. The older-token files left at that date are covered
+under "Older tokens removed" below. Chat waits for the shared components.
 
 ## Chat threads and DEV-review polish (2027-01-01; `test/v31_chat_shots_test.dart`; host captures, RU Light)
 
@@ -126,9 +128,8 @@ Dispute thread `127:104020` and support thread `127:104559`, `171:367598` on the
 `127:104109` and profile `127:104268` (1 round). Order cards now use the short relative date; the support thread is
 ported (this replaces the two older notes saying otherwise).
 
-Dispute and support bubbles use the soft style the Client frames draw (`ZV31BubbleStyle.soft`, #1250). The soft
-send button is still open with the design-system owner. The order chat lives in `packages/zangar_chat` and is not
-restyled. Deviations: "add message" step and camera button stay; tab "Services"
+Dispute and support bubbles use the soft style the Client frames draw (`ZV31BubbleStyle.soft`, #1250). The composer
+is the soft one (`ZV31Composer(soft: true)`). The order chat is described under "Order chat" below. Deviations: "add message" step and camera button stay; tab "Services"
 keeps the Material glyph.
 
 ## Search, security and cancelled orders after the DEV review (2027-01-01; `test/v31_search_shots_test.dart`; host captures, RU Light, 2 rounds)
@@ -149,5 +150,148 @@ Deviations:
 - Search cards keep the border of the shared app card; the Services tab keeps the Material grid glyph.
 
 Order screen `127:103682`: one master row. While the chat is open, the chat card is that row (it was drawn twice on
-DEV run `53082176370`). Still open: a finished order with chat history may show both, and the card keeps the
-`zangar_chat` look instead of the flat row with "Чат".
+DEV run `53082176370`). Finished orders and the flat row are closed by "Order chat" below.
+
+## Home (2027-01-01, host captures, RU Light; `test/v31_home_shots_test.dart`)
+
+Frames `127:102912` (two directions), `127:102836` (one direction, active order), `127:102892` (scrolled). The last two
+compare rounds were side by side with fresh frame exports. Not captured on DEV, dark theme not compared. The category
+pictures in the captures are the DEV seed files, passed with `ZANGAR_PHOTOS`; the app ships none of them.
+
+Data gaps (the card or circle stays honest, nothing is bundled instead):
+
+- `/api/v1/verticals` has no picture, so the direction cards are a plain dark ground, not photos;
+- the Home answer has no category picture, so Home also reads the catalog category list (`imageUrl`), one more request;
+  without a picture a circle shows the category glyph.
+
+| Element | Difference | Reason |
+|---|---|---|
+| Section order | the server (Control "Главный экран") decides; categories alone are held under the directions | reordering is a Control function. The DB seed (`V82__home_management.sql`) still says popular, masters, seasonal, offers, recommended, recent, repeat; the frames need popular, repeat, offers, masters, seasonal. Only the app fallback follows the frames |
+| Category label | a trailing "(...)" is dropped in the circle ("Климат (кондиционеры)" is "Климат") | the frame's short name; the full name is the spoken label and the catalog title. With large text the grid takes 3 or 2 columns; a word wider than half the screen would still break |
+| Categories | at most 7 server categories, then "Все" | two rows of four; the rest are behind "Все" |
+| Hero banner | kept | Control marketing with its own actions and view/click events; no other entry |
+| "Рекомендуемые", "Недавно" | kept, as flat rows | curated in Control, and view history: no other entry |
+| "Новые услуги" | removed from Home | automatic list; every service is in the catalog |
+| "Оплата после работы" | removed from Home, stays on "Сервисы" | not in the frames |
+| Search filters | button removed | the frames have none; the catalog search screen keeps the filters |
+| Favourites | no heart on popular cards and rows | service heart on the service page; the master heart moved to the master profile |
+| Offer card | old price struck through; flat border, no shadow | reads as an old price without relying on size |
+| Active order | "Сегодня, 14:00", not "сегодня 14:00" | the order cards' time format; the order number is read out, not drawn |
+| Repeat date | the year is added when it is not the current one | otherwise ambiguous |
+
+## Order chat (2027-01-01; `test/v31_chat_shots_test.dart`; host captures at 390x844, RU Light, 2 rounds)
+
+Frames `127:104182`, `127:104205`, `171:306150` and the master row of `127:103682`. The look is opt-in:
+`ChatSoftLook` in `clientTheme` (`packages/zangar_chat`); Pro does not set it and looks as before. Name in the
+header with the order number under it, soft bubbles with time and receipt inside, plain day line, a short thread
+starts at the top, soft composer, tinted closed footer, and one flat master row with "Чат" on the order screen
+(also on a finished order). Not captured on DEV, dark theme and KK/EN not compared visually.
+
+Deviations:
+
+- Quick replies are not on the frames but are a real function: they stay above the field.
+- A failed own message stays on the own side in the own colour. Frame `171:306150` draws it white on the other
+  side, which would read as the other person's message.
+- `ZV31ChatBubble` hugs its text up to 300 dp and writes the meta line in the caption style; the frames draw 270 dp
+  bubbles with a 12 px meta line. The component has no such variant.
+- The offline banner stays when there is no connection (real behaviour, not drawn).
+- The order row keeps the master's specialty as a second line and the unread counter on the avatar (real data).
+- Loading, failed, revoked and empty states have no frame and are unchanged.
+
+
+## Older tokens removed (2027-01-01, host captures, RU Light)
+
+Orders list, order history, review, work result, cancel, reschedule, estimate and dispute form; payment headers;
+master profile; support request; draft photos; thread states; reviews, referral, direction cards, pay banner,
+avatars, brand tiles and the address map.
+
+Compared twice with frames: review `127:104226`, history `127:103985`, reschedule `127:103830` (second round only
+on the shared day chip and time slot). Compared once: work result `127:103878`/`127:104084`, dispute header
+`127:104020`, support request `127:104537`, master `127:103120`, orders `127:104109`. No frame, restyled on tokens
+only and not visually reviewed screen by screen: work report, destination and master location cards, contact sheet,
+order documents and photos, estimate, payment screens, referral, reviews, direction cards, pay banner, address map,
+thread states, draft photos (captured on the support request only).
+
+Deviations:
+
+- Review keeps the longer criteria texts, the specialty and service under the name and the 0/500 counter (server
+  limit); chosen photos are tiles above the "add photo" row.
+- Work result has no master avatar or comment time; the agreed sum shows only when the order has a price.
+- The dispute header card has only "reason" and "status", as the frame draws; the service and order number line is gone.
+- Master profile: the heart stays in the app bar (not on the frame), service cards have no heart (as the frame draws);
+  tile labels are "отзывы" and "опыт, лет" to avoid plural forms.
+- Support request keeps the counter and the note about where the answer appears.
+
+Still on the older names: `ui/components` (`SkeletonBlock` uses `ZangarColors`, which is filled from V3.1;
+`DayChip` and `SummaryRow` are unused but listed in the design-system registry), `ZHomeColors.favorite` in the salon
+list card. Scaled `ZHomeScale` layouts remain on several screens; their colours are already V3.1.
+
+## Dispute thread (127:104020)
+
+The composer is shown at once; the «Добавить сообщение» button came from the removed old reference. The description bubble shows no time when the server has no message row for it: the dispute contract has no creation time. Not yet verified on DEV.
+
+## Shared V3.1 components (2027-01-01; host captures, RU Light; 2 compare rounds)
+
+`ZV31Rating` / `ZV31RatingInput`: service details (`127:103270`), salon header (`127:104809`), review form
+(`127:104226`), visit review (`127:105018`), my reviews (`127:104252`). `ZV31Banner`: checkout slot taken
+(`127:103429`) and send failed (`171:306454`), order cancel (`127:103813`), rejected payment and payment detail
+(`127:103956`), legal document (`127:104454`), stale Home data (`127:104691`), Beauty slot taken (`127:104919`) and
+payment disputed (`127:104976`). The review count on service details and the salon header lost its parentheses, as
+the frames draw it. The rating input has no per-star keys; tests use `test/support/stars.dart`.
+
+Not swapped:
+
+| Component | Where | Why |
+|---|---|---|
+| `ZV31TimelineItem` | Order placed (`127:103554`) | no subtitle: the confirmation state and the timing of the next steps would go |
+| `ZV31TimelineItem` | Order history (`127:103985`) | no detail line (reason, new time) and no failed step marker |
+
+Deviations: the slot-taken, send-failed, Beauty slot-taken and stale banners keep the existing texts (one sentence,
+where the frames write a title and a sentence); "Повторить" stands under the send-failed and stale banners.
+
+
+## Order cards on `ZV31OrderCard` (2027-01-01; host captures, RU Light; 2 compare rounds)
+
+Frames `127:104109`, `127:104120`, `127:104130`, `127:105031`. Home service cards and salon visit cards are the shared
+card; the price moves under a long title or with large text. Checked at 320 and 360 dp with 200% text
+(`test/order_card_text_scale_test.dart`). Not captured on DEV.
+
+| Element | Difference | Reason |
+|---|---|---|
+| Reason, auto-decline and final price | their keys (`order-cancel-reason`, `order-auto-declined`, `order-final-price`) wrap the whole card | the shared card takes plain strings for the meta line and the price |
+| Pending order | the time left for the answer is a second meta line | a real server deadline the frames do not show |
+| Salon visit date | "Сб 5 дек., 14:00" with the dot and no "Сегодня" | the existing Beauty date text is kept |
+| Mixed list | a home service card shows master and address, not "Дом и ремонт" | the master and address are real data of the order |
+
+## Compared after the recolouring (2027-01-01; `test/v31_compare_shots_test.dart`; host captures at 390x844, RU Light)
+
+| Screen | Frames | Rounds |
+|---|---|---|
+| Payment: choose, pay and confirm, claim dialog, partner instruction | `127:103902`, `127:103934`, `127:103950`, `171:367649` | 2 |
+| Payment detail: a sent return, a rejection | `127:103971`, `127:103956` | 2 and 1 |
+| Online payment: checkout, success, failure | `127:104046`, `127:104066`, `127:104075` | 2 |
+| Issued estimate (the approval `127:103853` was looked at again, unchanged) | `171:306219` | 1 |
+| Closed direction | `127:104698` | 1 |
+| My reviews, checkout address with the map | `127:104252`, `127:103507` | looked at, unchanged |
+
+No frame, unchanged: referral, the contact sheet, the destination and master location cards, the work report (stages
+and master's comment), the "pay after the work" banner on Services, the thread's loading, failed, revoked and empty
+states, payment awaiting and confirmed on the payment screen. The frame "Service reviews · all" (`171:306067`) has no
+screen in the app.
+
+Deviations:
+
+- No QR picture on "pay and confirm": the payment contract carries only the partner's instruction text.
+- The method and the recipient stand with the amount, and the title stays "Оплата заказа" (the DEV capture walks by it).
+- The partner's instruction also stands under the method list, before a method is chosen.
+- "Детали платежа", "Сообщить о проблеме с оплатой" and "История платежей" stay under the payment (real functions).
+- The claim dialog, the rejection banner and the direct-payment note keep their longer texts.
+- A rejected payment shows on the payment screen and on the detail; the detail keeps the payee, commission, status and
+  receipt note, and its button is "Перейти к оплате" (the report is made on the payment screen).
+- History steps keep a line with the time, who, the sum and the reason under `ZV31TimelineItem`.
+- Online payment lists the saved methods on the screen instead of one "Способ оплаты" row, keeps "Безопасная оплата",
+  has no test-mode banner and keeps the history link.
+- Estimate approval keeps the per-line status and "Отклонить" (the server decides line by line) and "Обсудить изменения".
+- Closed direction: no illustration, the title names the direction (Home has no app bar to name it).
+- Order documents stay two rows with their own state and sum; the hub frames draw one row that leads to no frame.
+- Not captured on DEV; dark theme and KK/EN not compared.

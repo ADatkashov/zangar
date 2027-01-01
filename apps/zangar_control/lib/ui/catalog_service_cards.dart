@@ -20,7 +20,11 @@ class CatalogServiceCards extends StatelessWidget {
     required this.onOpen,
     required this.onToggleActive,
     required this.featuredButton,
+    required this.footer,
   });
+
+  /// The last line of the list.
+  final Widget footer;
 
   final List<CatalogService> items;
   final String? Function(String? categoryId) categoryTitle;
@@ -42,9 +46,10 @@ class CatalogServiceCards extends StatelessWidget {
     return ListView.separated(
       key: const Key('cat-services-list'),
       padding: const EdgeInsets.all(ZSpace.md),
-      itemCount: items.length,
+      itemCount: items.length + 1,
       separatorBuilder: (_, _) => const SizedBox(height: ZSpace.sm),
       itemBuilder: (context, i) {
+        if (i == items.length) return footer;
         final c = items[i];
         final cat = categoryTitle(c.categoryId);
         final controls = [

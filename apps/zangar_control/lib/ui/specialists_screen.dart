@@ -316,21 +316,16 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
               ? ZEmptyState(key: const Key('sp-empty'), title: s['spEmpty'])
               : RefreshIndicator(
                   onRefresh: _load,
-                  child: SpecialistCards(items: visible, onOpen: _showFacts),
+                  child: SpecialistCards(
+                    items: visible,
+                    onOpen: _showFacts,
+                    footer: Text(
+                      '${s['ordersShown']}: ${visible.length}',
+                      key: const Key('sp-shown'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
                 ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            ZSpace.md,
-            0,
-            ZSpace.md,
-            ZSpace.sm,
-          ),
-          child: Text(
-            '${s['ordersShown']}: ${visible.length}',
-            key: const Key('sp-shown'),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
         ),
       ],
     );

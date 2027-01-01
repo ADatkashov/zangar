@@ -7,6 +7,7 @@ import 'package:zangar_push/zangar_push.dart';
 import '../../../packages/zangar_chat/test/support/fake_chat_api.dart';
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
+import 'orders_test.dart' show tapKey;
 
 class _Transport implements PushTransport {
   @override
@@ -48,7 +49,7 @@ void main() {
   late ChatServices chat;
   late PushService push;
 
-  Future<void> boot(WidgetTester t) async {
+  Future<void> boot(WidgetTester t, {BookingStatus status = BookingStatus.enRoute}) async {
     api = FakeChatApi()..add('Уже выезжаю');
     saved = {};
     chat = ChatServices(
@@ -60,7 +61,7 @@ void main() {
       t,
       FakeBackend(services: [electrician]),
       openServices: false,
-      orders: FakeOrdersApi([FakeOrder('a1', number: 'ZG-1', status: BookingStatus.enRoute, master: 'Ерлан С.')]),
+      orders: FakeOrdersApi([FakeOrder('a1', number: 'ZG-1', status: status, master: 'Ерлан С.')]),
       chat: chat,
       push: push,
     );
@@ -84,13 +85,13 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('chat-entry')));
     await pause(t);
     expect(find.text('Ерлан С.'), findsOneWidget);
-    expect(find.text('Написать мастеру'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('chat-entry')), matching: find.text('Чат')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('chat-entry')), matching: find.text('1')), findsOneWidget);
     await t.tap(find.byKey(const Key('chat-entry')));
     await pause(t);
     expect(find.byKey(const Key('order-chat')), findsOneWidget);
     expect(find.text('Уже выезжаю'), findsOneWidget);
-    expect(find.text('Заказ № ZG-1 · Мастер в пути'), findsOneWidget);
+    expect(find.text('Заказ №ZG-1'), findsOneWidget);
     expect(api.myReadSeq, 1);
     expect(push.suppressForeground!(_tap), isTrue);
     await back(t);
@@ -118,6 +119,19 @@ void main() {
     await back(t);
     expect(find.byKey(const Key('order-chat')), findsNothing);
     expect(find.byKey(const Key('chat-entry'), skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('a finished order with chat history names the master once', (t) async {
+    await boot(t, status: BookingStatus.completed);
+    api
+      ..canPost = false
+      ..closedReason = ChatClosedReason.completed;
+    await t.tap(find.byKey(const Key('tab-requests')));
+    await pause(t);
+    await tapKey(t, 'orders-tab-completed');
+    await tapKey(t, 'order-card-a1');
+    expect(find.byKey(const Key('chat-entry')), findsOneWidget);
+    expect(find.text('Ерлан С.'), findsOneWidget);
   });
 
   testWidgets('a foreground message refreshes the badge; sign-out removes the saved copy', (t) async {

@@ -52,6 +52,13 @@ Future<void> settle(WidgetTester t) async {
   await t.pumpAndSettle();
 }
 
+/// The theme of an app that opted into the soft look.
+ThemeData softTheme(Brightness brightness) {
+  final theme = zangarV31Theme(ZV31Family.client, brightness);
+  final base = brightness == Brightness.light ? zangarLightTheme() : zangarDarkTheme();
+  return theme.copyWith(extensions: [...base.extensions.values, ...theme.extensions.values, const ChatSoftLook()]);
+}
+
 Future<void> pumpApp(
   WidgetTester t,
   ChatServices chat,
@@ -59,6 +66,7 @@ Future<void> pumpApp(
   String lang = 'ru',
   Brightness brightness = Brightness.light,
   RealtimeClient? realtime,
+  bool soft = false,
 }) async {
   t.view.devicePixelRatio = 2;
   t.view.physicalSize = const Size(800, 1600);
@@ -68,7 +76,7 @@ Future<void> pumpApp(
       locale: Locale(lang),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: brightness == Brightness.light ? zangarLightTheme() : zangarDarkTheme(),
+      theme: soft ? softTheme(brightness) : (brightness == Brightness.light ? zangarLightTheme() : zangarDarkTheme()),
       builder: (context, child) => RealtimeHost(
         client: realtime,
         signedIn: true,

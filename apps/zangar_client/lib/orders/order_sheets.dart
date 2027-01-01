@@ -3,13 +3,13 @@ import 'package:zangar_design/zangar_design.dart';
 import '../account/account_widgets.dart' show AccountGlyph;
 import '../booking/models.dart';
 import '../booking/scope.dart';
-import '../checkout/checkout_common.dart' show networkImage;
+import '../checkout/checkout_widgets.dart' show CheckoutAppBar;
 import '../service_area.dart';
 import '../ui/strings.dart';
-import '../ui/strings_booking.dart' show formatDay, formatTime, weekdayShort;
+import '../ui/strings_booking.dart' show formatTime, weekdayShort;
 import 'order_parts.dart';
 import 'orders_models.dart';
-import 'orders_widgets.dart';
+import 'orders_widgets.dart' show dateTimeText;
 /// Result of the manage sheet.
 enum ManageChoice { reschedule, cancel, support }
 
@@ -18,11 +18,8 @@ Future<T?> showOrderSheet<T>(BuildContext context, WidgetBuilder builder) => sho
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: ZHomeColors.of(context).card,
-      builder: (context) => ZHomeScale(
-        unit: ZHomeScale.unitFor(MediaQuery.sizeOf(context).width),
-        child: Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom), child: Builder(builder: builder)),
-      ),
+      backgroundColor: ZV31.of(context).surface,
+      builder: (context) => Padding(padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom), child: Builder(builder: builder)),
     );
 
 /// "Изменить или отменить заказ": only the actions the server allows for the order's current status.
@@ -43,11 +40,11 @@ Future<ManageChoice?> showManageSheet(BuildContext context, OrderActions actions
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(child: Semantics(header: true, child: Text(s['orManageTitle'], style: ZV31Text.title.copyWith(color: z.ink)))),
-              IconButton(key: const Key('manage-close'), tooltip: s['cancel'], onPressed: () => Navigator.of(context).pop(), icon: Icon(Icons.close_rounded, color: z.ink)),
+              ZV31IconButton(key: const Key('manage-close'), glyph: ZV31Glyph.close, style: ZV31IconButtonStyle.tonal, label: s['cancel'], onPressed: () => Navigator.of(context).pop()),
             ]),
             const SizedBox(height: 8),
             if (actions.reschedule) row(const Key('manage-reschedule'), Icons.calendar_today_outlined, s['orHReschedule'], ManageChoice.reschedule),
-            if (actions.cancel) row(const Key('manage-cancel'), Icons.close_rounded, s['orHCancel'], ManageChoice.cancel, subtitle: s['cancelFreeNote']),
+            if (actions.cancel) row(const Key('manage-cancel'), Icons.close_rounded, s['orHCancel'], ManageChoice.cancel, subtitle: s['cancelFreeShort']),
             row(const Key('manage-support'), Icons.help_outline_rounded, s['orHelpButton'], ManageChoice.support),
           ]),
         ),
@@ -56,113 +53,6 @@ Future<ManageChoice?> showManageSheet(BuildContext context, OrderActions actions
 
 /// Structured cancellation categories the partner may see (B5 server taxonomy).
 const cancelCategories = ['changed_plans', 'wrong_time_or_address', 'price', 'specialist_request', 'no_longer_needed', 'other'];
-
-/// Service summary card of refs 13/14/15/16: photo, title, order number, status pill.
-class OrderServiceSummaryCard extends StatelessWidget {
-  const OrderServiceSummaryCard({super.key, required this.order});
-
-  final OrderCardData order;
-
-  @override
-  Widget build(BuildContext context) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return Container(
-      padding: EdgeInsets.all(u(28)),
-      decoration: BoxDecoration(
-        color: c.card,
-        borderRadius: BorderRadius.circular(u(32)),
-        border: Border.all(color: c.cardBorder, width: 1.2),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(u(24)),
-            child: SizedBox(
-              width: u(140),
-              height: u(140),
-              child: networkImage(order.imageUrl) ?? ColoredBox(color: c.tile, child: Icon(Icons.image_outlined, size: u(56), color: c.accent)),
-            ),
-          ),
-          SizedBox(width: u(22)),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(order.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-                SizedBox(height: u(6)),
-                Text('№ ${order.orderNumber}', maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), color: c.hint, height: 1.25)),
-              ],
-            ),
-          ),
-          SizedBox(width: u(16)),
-          Flexible(fit: FlexFit.loose, child: OrderStatusBadge(status: order.status)),
-        ],
-      ),
-    );
-  }
-}
-
-/// Lavender secondary pill button of refs 14/15 (back to the order / cancel).
-class LavenderPill extends StatelessWidget {
-  const LavenderPill({super.key, required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return Semantics(
-      button: true,
-      label: label,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(u(60)),
-        onTap: onPressed,
-        child: Container(
-          constraints: BoxConstraints(minHeight: u(120)),
-          padding: EdgeInsets.symmetric(horizontal: u(44), vertical: u(20)),
-          decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(u(60))),
-          alignment: Alignment.center,
-          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(33), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-        ),
-      ),
-    );
-  }
-}
-
-/// Lavender info plate of refs 14/15/42: info icon + honest note text.
-class OrderInfoPlate extends StatelessWidget {
-  const OrderInfoPlate({super.key, required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return Container(
-      padding: EdgeInsets.all(u(30)),
-      decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(32))),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.info_outline_rounded, size: u(48), color: c.accent),
-          SizedBox(width: u(20)),
-          Expanded(child: Text(text, style: zHomeText(size: u(28), color: c.ink, height: 1.4))),
-        ],
-      ),
-    );
-  }
-}
-
-Widget _scalePage(BuildContext context, Widget Function(BuildContext context) body) {
-  return LayoutBuilder(builder: (context, box) {
-    return ZHomeScale(unit: ZHomeScale.unitFor(box.maxWidth), child: Builder(builder: body));
-  });
-}
 
 /// Cancel the order (full page): the server's reason categories as pills (first preselected),
 /// an optional comment (server limit 300), the free-cancel warning, confirm and keep.
@@ -198,11 +88,10 @@ class _CancelOrderScreenState extends State<CancelOrderScreen> {
     return Scaffold(
       backgroundColor: z.bg,
       body: SafeArea(
+        top: false,
         bottom: false,
-        child: _scalePage(
-          context,
-          (context) => Column(children: [
-            ZCheckoutHeader(title: s['cancelScreenTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
+        child: Column(children: [
+            CheckoutAppBar(title: s['cancelScreenTitle']),
             Expanded(
               child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
                 OrderHeading(s['cancelReasonTitle'], top: 0),
@@ -211,30 +100,18 @@ class _CancelOrderScreenState extends State<CancelOrderScreen> {
                     OrderPill(key: Key('cancel-category-$category'), label: s['orCancelCategory_$category'], selected: _category == category, onTap: () => setState(() => _category = category)),
                 ]),
                 const SizedBox(height: 20),
-                Text(s['cancelCommentTitle'], style: ZV31Text.label.copyWith(color: z.inkMuted)),
-                const SizedBox(height: 6),
-                TextField(
-                  key: const Key('cancel-reason'),
+                ZV31Input(
+                  label: s['cancelCommentTitle'],
+                  fieldKey: const Key('cancel-reason'),
                   controller: _reason,
+                  hint: s['cancelCommentHint'],
                   maxLength: _maxReason,
                   maxLines: 4,
-                  minLines: 2,
-                  textCapitalization: TextCapitalization.sentences,
                   onChanged: (_) => setState(() {}),
-                  style: ZV31Text.body.copyWith(color: z.ink),
-                  decoration: InputDecoration(counterText: '', hintText: s['cancelCommentHint'], hintStyle: ZV31Text.body.copyWith(color: z.inkMuted)),
                 ),
                 Align(alignment: AlignmentDirectional.centerEnd, child: Text('${_reason.text.characters.length} / $_maxReason', key: const Key('cancel-counter'), style: ZV31Text.caption.copyWith(color: z.inkMuted))),
                 const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: z.warningBg, borderRadius: BorderRadius.circular(z.radiusControl)),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Icon(Icons.warning_amber_rounded, size: 20, color: z.warningFg),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(s['cancelFreeNote'], style: ZV31Text.caption.copyWith(color: z.warningFg))),
-                  ]),
-                ),
+                ZV31Banner(tone: ZV31Tone.warning, glyph: ZV31Glyph.alert, title: s['cancelWarningTitle'], text: '${s['cancelWarningBody']} ${s['cancelFreeNote']}'),
               ]),
             ),
             OrderDock(children: [
@@ -247,7 +124,6 @@ class _CancelOrderScreenState extends State<CancelOrderScreen> {
               TextButton(key: const Key('cancel-keep'), onPressed: () => Navigator.of(context).pop(), child: Text(s['cancelBackToOrder'], textAlign: TextAlign.center)),
             ]),
           ]),
-        ),
       ),
     );
   }
@@ -316,11 +192,10 @@ class _RescheduleOrderScreenState extends State<RescheduleOrderScreen> {
     return Scaffold(
       backgroundColor: z.bg,
       body: SafeArea(
+        top: false,
         bottom: false,
-        child: _scalePage(
-          context,
-          (context) => Column(children: [
-            ZCheckoutHeader(title: s['rescheduleScreenTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
+        child: Column(children: [
+            CheckoutAppBar(title: s['rescheduleScreenTitle']),
             Expanded(
               child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
                 Card(
@@ -339,7 +214,7 @@ class _RescheduleOrderScreenState extends State<RescheduleOrderScreen> {
                     for (var i = 0; i < days.length; i++)
                       Padding(
                         padding: const EdgeInsets.only(right: 8),
-                        child: _DayChip(key: Key('resched-day-$i'), day: days[i], selected: days[i] == _day, onTap: () {
+                        child: ZV31DayChip(key: Key('resched-day-$i'), weekday: weekdayShort(s.lang, days[i]), day: '${days[i].day}', selected: days[i] == _day, onTap: () {
                           setState(() => _day = days[i]);
                           _load();
                         }),
@@ -359,7 +234,7 @@ class _RescheduleOrderScreenState extends State<RescheduleOrderScreen> {
                 else
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final t in free)
-                      OrderPill(key: Key('resched-slot-${formatTime(t.start)}'), label: formatTime(t.start), selected: _picked == t.start, onTap: () => setState(() => _picked = t.start)),
+                      ZV31TimeSlot(key: Key('resched-slot-${formatTime(t.start)}'), time: formatTime(t.start), selected: _picked == t.start, onTap: () => setState(() => _picked = t.start)),
                   ]),
               ]),
             ),
@@ -367,43 +242,6 @@ class _RescheduleOrderScreenState extends State<RescheduleOrderScreen> {
               FilledButton(key: const Key('resched-confirm'), onPressed: _picked == null ? null : () => Navigator.of(context).pop(_picked), child: Text(s['rescheduleSend'], textAlign: TextAlign.center)),
             ]),
           ]),
-        ),
-      ),
-    );
-  }
-}
-
-class _DayChip extends StatelessWidget {
-  const _DayChip({super.key, required this.day, required this.selected, required this.onTap});
-  final DateTime day;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final z = ZV31.of(context);
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${weekdayShort(s.lang, day)}, ${formatDay(s.lang, day)}',
-      excludeSemantics: true,
-      onTap: onTap,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 60),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-          decoration: BoxDecoration(
-            color: selected ? z.primary : null,
-            border: Border.all(color: selected ? z.primary : z.controlBorder),
-            borderRadius: BorderRadius.circular(z.radiusControl),
-          ),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(weekdayShort(s.lang, day), style: ZV31Text.caption.copyWith(color: selected ? z.onPrimary : z.inkMuted)),
-            Text('${day.day}', style: ZV31Text.section.copyWith(color: selected ? z.onPrimary : z.ink)),
-          ]),
-        ),
       ),
     );
   }

@@ -59,16 +59,15 @@ class _ContactSheetState extends State<_ContactSheet> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     return SafeArea(
       child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(u(50), 0, u(50), u(30)),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(s['orContactTitle'], style: zHomeText(size: u(42), weight: FontWeight.w800, color: c.ink)),
-          SizedBox(height: u(12)),
-          Text(s['orContactBody'], key: const Key('contact-body'), style: zHomeText(size: u(30), color: c.hint, height: 1.35)),
-          SizedBox(height: u(24)),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Semantics(header: true, child: Text(s['orContactTitle'], style: ZV31Text.title.copyWith(color: z.ink))),
+          const SizedBox(height: 8),
+          Text(s['orContactBody'], key: const Key('contact-body'), style: ZV31Text.body.copyWith(color: z.inkMuted)),
+          const SizedBox(height: 12),
           TextField(
             key: const Key('contact-text'),
             controller: _text,
@@ -76,10 +75,10 @@ class _ContactSheetState extends State<_ContactSheet> {
             minLines: 3,
             maxLines: 5,
             textCapitalization: TextCapitalization.sentences,
-            style: zHomeText(size: u(30), color: c.ink),
-            decoration: InputDecoration(hintText: s['orContactHint'], hintStyle: zHomeText(size: u(28), color: c.hint), errorText: _error, filled: true, fillColor: c.field, border: OutlineInputBorder(borderRadius: BorderRadius.circular(u(28)), borderSide: BorderSide.none)),
+            style: ZV31Text.body.copyWith(color: z.ink),
+            decoration: InputDecoration(hintText: s['orContactHint'], hintStyle: ZV31Text.body.copyWith(color: z.inkMuted), errorText: _error),
           ),
-          SizedBox(height: u(20)),
+          const SizedBox(height: 12),
           GradientPill(key: const Key('contact-send'), label: s['orContactSupport'], busy: _sending, onPressed: _send),
         ]),
       ),

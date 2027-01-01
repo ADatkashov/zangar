@@ -13,11 +13,14 @@ import 'ops_load.dart';
 /// Marketing emergency stop, on top of every Marketing tab. Engaging pauses active paid campaigns and blocks launches
 /// and marketing push; releasing resumes nothing by itself.
 class EmergencyStopBar extends StatelessWidget {
-  const EmergencyStopBar({super.key, required this.api, required this.onChanged});
+  const EmergencyStopBar({super.key, required this.api, required this.onChanged, this.onlyWhenEngaged = false});
   final BudgetApi api;
 
   /// Called after the switch changed, so the tabs below reload.
   final VoidCallback onChanged;
+
+  /// Left out while the stop is off: for the phone pages whose frames do not draw it.
+  final bool onlyWhenEngaged;
 
   Future<void> _switch(BuildContext context, bool engage, VoidCallback reload) async {
     final l = Loc.of(context);
@@ -48,6 +51,7 @@ class EmergencyStopBar extends StatelessWidget {
     compact: true,
     load: api.stopState,
     builder: (context, s, reload) {
+      if (onlyWhenEngaged && !s.engaged) return const SizedBox.shrink();
       final l = Loc.of(context);
       final scheme = Theme.of(context).colorScheme;
       final t = Theme.of(context).textTheme;
@@ -67,7 +71,7 @@ class EmergencyStopBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.xs),
+              padding: const EdgeInsets.all(ZSpace.md),
               child: SizedBox(
                 width: double.infinity,
                 child: Wrap(

@@ -70,6 +70,29 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
       alignment: Alignment.centerLeft,
       child: ZV31StatusTag(p.wire('st', '${i['status']}'), tone: v31IntegrationTone('${i['status']}')),
     );
+    if (settingsPhone(context)) {
+      return SettingsPage(
+        title: p['integrations'],
+        children: [
+          SettingsCaption(own['intCaption']),
+          for (final i in items)
+            SettingsRow(
+              key: Key('int-${i['key']}'),
+              title: name(i),
+              // The frame shows the provider alone; the other server facts follow it so none is lost.
+              lines: [
+                if (i['provider'] != null) '${i['provider']}',
+                if (purpose(i) != '—') purpose(i),
+                if (i['note'] != null) '${i['note']}',
+                if (i['todayCount'] != null) '${p['today']}: ${i['todayCount']}',
+                if (i['lastActivityAt'] != null) '${p['lastActivity']}: ${serverStamp(i['lastActivityAt'])}',
+              ],
+              value: p.wire('st', '${i['status']}'),
+            ),
+          SettingsCaption(p['intReadOnly']),
+        ],
+      );
+    }
     return SettingsPage(
       title: p['integrations'],
       children: [

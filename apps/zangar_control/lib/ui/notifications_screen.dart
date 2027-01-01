@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../events/events_api.dart';
 import '../events/events_screen.dart';
+import 'settings/settings_common.dart';
 import '../notifications/control_notifications_api.dart';
 import '../orders/orders_api.dart';
 import '../realtime/live.dart';
@@ -186,9 +187,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                             key: const Key('ntf-events'),
                             label: own['tabEvents'],
                             selected: false,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(builder: (_) => EventsScreen(api: orders as EventsApi)),
-                            ),
+                            onTap: () {
+                              final page = SettingsChrome.around(context, EventsScreen(api: orders as EventsApi));
+                              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+                            },
                           ),
                       ],
                     ),

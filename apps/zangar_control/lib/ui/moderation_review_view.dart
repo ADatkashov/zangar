@@ -7,8 +7,10 @@ import '../reviews/reviews_api.dart';
 import '../shell/control_backends.dart';
 import 'admins/operator_dialogs.dart' show showReasonDialog;
 import 'localization/moderation_v31_loc.dart';
+import 'localization/phone_queue_loc.dart';
 import 'localization/wire_strings.dart';
 import 'moderation_queue_states.dart';
+import 'phone_queue.dart';
 import 'review_range_button.dart';
 import 'review_record.dart';
 import 'review_v31_parts.dart';
@@ -85,6 +87,53 @@ class _ReviewModerationViewState extends State<ReviewModerationView> {
     return at != null && !at.isBefore(reviewRangeFrom(_range)!) && at.isBefore(reviewRangeTo(_range)!);
   }
 
+  /// `Не опубликованы · N`; the rating, company and period filters sit in the sheet.
+  Widget _phoneChips(BuildContext context, List<ControlReview>? items, bool capped) {
+    final l = ModStrings.of(context);
+    final count = items == null ? '—' : (capped ? '${ServerCaps.reviews}+' : '${items.length}');
+    return QueueChips(
+      end: [
+        QueueMoreChip(
+          active: _rating != null || _company != null || _range != null,
+          onTap: () => showQueueSheet(context, (sheet, rebuild) {
+            void apply(VoidCallback change) {
+              setState(change);
+              rebuild();
+            }
+
+            return [
+              Wrap(
+                spacing: 8,
+                children: [
+                  V31MenuChip(
+                    key: const Key('mod-rating'),
+                    label: l['rating'],
+                    allLabel: l['allRatings'],
+                    values: {for (var i = 5; i >= 1; i--) '$i': l.count('ratingOf', i)},
+                    value: _rating,
+                    onChanged: (v) => apply(() => _rating = v),
+                  ),
+                  V31MenuChip(
+                    key: const Key('mod-company'),
+                    label: l['company'],
+                    allLabel: l['allCompanies'],
+                    values: {for (final r in items ?? const <ControlReview>[]) r.partnerName: r.partnerName},
+                    value: _company,
+                    onChanged: (v) => apply(() => _company = v),
+                  ),
+                  ReviewRangeButton(range: _range, chipLabel: l['period'], onChanged: (v) => apply(() => _range = v)),
+                ],
+              ),
+            ];
+          }),
+        ),
+      ],
+      children: [
+        QueueChip(label: pq(context, 'unpublished').replaceFirst('{n}', count), selected: true, onTap: () {}),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) =>
       RealtimeRefresh(topics: LiveTopics.everything, onRefresh: _load, child: _screen(context));
@@ -101,10 +150,17 @@ class _ReviewModerationViewState extends State<ReviewModerationView> {
       selected: selected,
       onTap: onTap,
     );
+    final phone = phoneQueue(context);
+    Widget phoneRow(ControlReview r, bool _, VoidCallback onTap) =>
+        phoneReviewRow(context, r, key: Key('mod-review-${r.id}'), onTap: onTap);
     ControlReview pick() => visible.firstWhere((r) => r.id == _selected, orElse: () => visible.first);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (phone) ...[
+          if (widget.tabs.isNotEmpty) V31ChipRow(children: widget.tabs),
+          _phoneChips(context, items, capped),
+        ] else
         V31ChipRow(
           children: [
             ...widget.tabs,
@@ -158,7 +214,7 @@ class _ReviewModerationViewState extends State<ReviewModerationView> {
             rows: [
               for (final r in visible)
                 Builder(
-                  builder: (context) => row(r, false, () async {
+                  builder: (context) => (phone ? phoneRow : row)(r, false, () async {
                     final navigator = Navigator.of(context);
                     await v31OpenRecord(
                       context,

@@ -11,6 +11,7 @@ import 'orders_fakes.dart';
 import 'orders_test.dart' show tapKey;
 import 'support.dart' show nativeSignIn;
 import 'support/shell_steps.dart';
+import 'support/stars.dart';
 
 /// Navigation completion criteria of the Client app (docs/production/client/NAVIGATION_MAP.md): per-tab state, Back from
 /// nested screens, the unsaved-changes warning, post-auth resume and "no duplicate screens".
@@ -176,7 +177,7 @@ void main() {
       expect(find.byKey(const Key('orders-title')), findsOneWidget);
 
       await tapKey(t, 'order-rate-c1');
-      await t.tap(find.byKey(const Key('star-4')));
+      await t.tap(star(4));
       await t.pump();
       expect(await systemBack(t), isFalse);
       expect(find.byKey(const Key('unsaved-dialog')), findsOneWidget);

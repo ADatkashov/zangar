@@ -192,18 +192,19 @@ void main() {
         lang: 'en',
         dark: true,
       );
+      // Figma 127:251977: the row says «Overdue»; the figures and the priority sit in the sheet.
+      expect(find.descendant(of: find.byKey(const Key('support-q1')), matching: find.text('Overdue')), findsOneWidget);
+      expect(find.byKey(const Key('sla-q1')), findsOneWidget);
+      await t.tap(find.byKey(const Key('sup-seg-overdue')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('queue-more')));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('sup-filters-toggle')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('sla-stats')), findsOneWidget);
       expect(find.text('42 min'), findsOneWidget);
       expect(find.text('80%'), findsOneWidget);
-      expect(find.byKey(const Key('sla-q1')), findsOneWidget);
-      expect(find.textContaining('overdue by 90 min'), findsWidgets);
       expect(find.byKey(const Key('support-sla-note')), findsNothing);
-      await t.ensureVisible(find.byKey(const Key('sup-seg-overdue')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('sup-seg-overdue')));
-      await t.pumpAndSettle();
       await t.ensureVisible(find.byKey(const Key('sup-pr-low')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('sup-pr-low')));

@@ -13,6 +13,7 @@ import '../dispute_screen.dart';
 import '../dispute_v31.dart';
 import '../localization/dispute_v31_loc.dart';
 import '../localization/loc.dart';
+import '../phone_queue.dart';
 import '../strings.dart';
 import '../table/csv_export_button.dart';
 import '../table/table_kit.dart';
@@ -22,6 +23,8 @@ import 'dispute_queue_parts.dart';
 import 'dispute_rows.dart';
 import 'ops_parts.dart';
 
+part 'dispute_cases_filters.dart';
+
 const _reasons = ['price', 'quality', 'no_show', 'damage', 'other'];
 const _statuses = ['open', 'resolved', 'rejected', 'cancelled'];
 
@@ -29,7 +32,10 @@ const _statuses = ['open', 'resolved', 'rejected', 'cancelled'];
 /// its context and the closed ones as a table; on a phone a list. Counts, filters, order, export and pages come from the
 /// server. The amount is the order price. No client name or deadline: the row has none.
 class DisputeCasesView extends StatefulWidget {
-  const DisputeCasesView({super.key, required this.api, required this.onOpen, this.disputes});
+  const DisputeCasesView({super.key, required this.api, required this.onOpen, this.disputes, this.switcher});
+
+  /// On a phone, the chip that leads to the other queue of the section.
+  final Widget? switcher;
   final DisputeCasesApi api;
   final Future<void> Function(Dispute) onOpen;
 
@@ -50,6 +56,7 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
   int _page = 0;
   int _size = 20;
   bool _wide = false;
+  bool _compact = false;
 
   DisputeCasePage? _data;
   Object? _error;
@@ -58,9 +65,10 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
   int _generation = 0;
   Dispute? _selected;
 
-  /// The wide screen starts on the open queue, oldest first; the phone keeps the whole list, newest first.
-  String? get _effectiveStatus => _statusChosen ? _status : (_wide ? 'open' : null);
-  bool get _effectiveOldest => _oldest ?? _wide;
+  /// The wide screen and the phone (Figma 127:245769) start on the open queue, oldest first; the table in between keeps
+  /// the whole list, newest first.
+  String? get _effectiveStatus => _statusChosen ? _status : (_wide || _compact ? 'open' : null);
+  bool get _effectiveOldest => _oldest ?? (_wide || _compact);
 
   Future<DisputeCasePage> _fetch() => widget.api.page(
     status: _effectiveStatus,
@@ -174,10 +182,12 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
     (context) => LayoutBuilder(
       builder: (context, bounds) {
         final wide = widget.disputes != null && v31Desk(context, bounds.maxWidth);
-        if (!_started || wide != _wide) {
+        final compact = bounds.maxWidth < phoneQueueWidth;
+        if (!_started || wide != _wide || compact != _compact) {
           final changed = !_started || !_statusChosen || _oldest == null;
           _started = true;
           _wide = wide;
+          _compact = compact;
           if (changed) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _load() : null);
         }
         return RealtimeRefresh(
@@ -259,13 +269,17 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
         key: const Key('ops-scroll'),
         physics: const AlwaysScrollableScrollPhysics(),
         // Phone rows run edge to edge (Figma 127:245769); only the filters and the pager are inset.
-        padding: table ? const EdgeInsets.all(24) : const EdgeInsets.symmetric(vertical: 16),
+        padding: table ? const EdgeInsets.all(24) : EdgeInsets.symmetric(vertical: _compact ? 0 : 16),
         children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: table ? 0 : 16),
-            child: _bar(context, table),
-          ),
-          const SizedBox(height: 16),
+          if (_compact)
+            _phoneBar(context)
+          else ...[
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: table ? 0 : 16),
+              child: _bar(context, table),
+            ),
+            const SizedBox(height: 16),
+          ],
           if (state != null)
             SizedBox(height: 320, child: state)
           else if (table)
@@ -339,23 +353,8 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
   );
 
   Widget _bar(BuildContext context, bool wide) {
-    final s = Strings.of(context);
-    final l = Loc.of(context);
-    final z = ZV31.of(context);
-    final counts = _data?.counts;
-    String n(int? v) => v == null ? '—' : '$v';
-    int? countOf(String status) => switch (status) {
-      'open' => counts?.open,
-      'resolved' => counts?.resolved,
-      'rejected' => counts?.rejected,
-      _ => counts?.cancelled,
-    };
-    final all = counts == null ? null : counts.open + counts.resolved + counts.rejected + counts.cancelled;
     final status = _effectiveStatus;
-    final options = <(String?, String)>[
-      (null, '${s['dspAllStatus']} (${n(all)})'),
-      for (final v in _statuses) (v, '${dv(context, v)} · ${n(countOf(v))}'),
-    ];
+    final options = _statusOptions(context);
     final desk = wide && _wide && status == 'open';
     final statusFilter = [
       if (desk)
@@ -385,60 +384,9 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
           onClear: status == null ? null : () => _setStatus(null),
         ),
     ];
-    final others = <Widget>[
-      V31Menu(
-        prefix: 'disputes-reason',
-        label: _reason == null ? dv(context, 'reason') : reasonLabel(s, _reason!),
-        options: [(null, s['dspAllTypes']), for (final r in _reasons) (r, reasonLabel(s, r))],
-        selected: _reason,
-        onSelected: (v) => _query(() => _reason = v),
-      ),
-      DisputePeriodPill(range: _range, onChanged: (v) => _query(() => _range = v)),
-    ];
-    final search = OpsSearch(
-      key: const Key('disputes-search'),
-      hint: s['dspSearchHint'],
-      onChanged: (v) => _query(() => _q = v),
-    );
-    final quiet = Theme.of(context).copyWith(
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          side: BorderSide.none,
-          foregroundColor: z.primary,
-          minimumSize: const Size(48, 48),
-        ),
-      ),
-    );
-    final actions = <Widget>[
-      TextButton(
-        key: const Key('disputes-sort'),
-        onPressed: () => _query(() => _oldest = !_effectiveOldest),
-        child: Text(
-          _effectiveOldest ? l['op.dsp.oldest'] : l['op.dsp.newest'],
-          style: ZV31Text.captionStrong.copyWith(color: z.inkMuted),
-        ),
-      ),
-      Theme(
-        data: quiet,
-        child: CsvExportButton(
-          key: const Key('disputes-export'),
-          filename: 'zangar-control-disputes.csv',
-          fetch: () => widget.api.exportCsv(
-            status: _effectiveStatus,
-            reason: _reason,
-            q: _q,
-            from: _range?.start,
-            to: _range?.end,
-          ),
-        ),
-      ),
-      IconButton(
-        key: const Key('disputes-refresh'),
-        tooltip: s['refresh'],
-        onPressed: _load,
-        icon: const Icon(Icons.refresh, size: 20),
-      ),
-    ];
+    final others = <Widget>[_reasonMenu(context), _periodPill()];
+    final search = _searchField(context);
+    final actions = _actions(context);
     return Wrap(
       spacing: 8,
       runSpacing: 4,

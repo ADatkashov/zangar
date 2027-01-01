@@ -20,6 +20,7 @@ import 'orders_map_view.dart';
 import 'order_v31.dart';
 import 'orders_pager.dart';
 import 'orders_pager_v31.dart';
+import 'orders_problem_phone.dart';
 import 'orders_problem_views.dart';
 import 'orders_side_panel.dart';
 import 'orders_rows_views.dart';
@@ -28,6 +29,8 @@ import 'orders_toolbar.dart';
 import 'v2_list.dart';
 import 'paged_view.dart' show LoadFailure;
 import 'strings.dart';
+
+part 'orders_paged_head.dart';
 
 /// Orders monitoring on the server-paged list (slots 036-038): search, status, city, service, period and the problem flag are
 /// query parameters of `GET /control/orders`; the pager and the counters are the server's. The map view and the detail screen
@@ -59,6 +62,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
   bool _mapView = false;
   bool _filtersOpen = false;
   bool _opening = false;
+  bool _searchOpen = false;
   String? _selected;
   late final OrderActionsApi? _actions = orderActionsOf(widget.api);
   Timer? _debounce;
@@ -222,6 +226,20 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     );
   }
 
+  /// The problem queue of a phone has its own frame (127:251964).
+  bool _phoneQueue(BuildContext context) => widget.problemsOnly && MediaQuery.sizeOf(context).width < 600;
+
+  void _setPage(int page) {
+    _page = page;
+    _load();
+  }
+
+  void _setSize(int size) {
+    _size = size;
+    _page = 0;
+    _load();
+  }
+
   Widget _body(Strings s, WireStrings w) {
     final error = _error;
     if (error != null) {
@@ -262,6 +280,23 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
             ),
           );
         },
+      );
+    }
+    if (_phoneQueue(context)) {
+      // Built below the V3.1 theme, which the state's own context does not have.
+      return Builder(
+        builder: (context) => RefreshIndicator(
+          onRefresh: () => _load(reload: true),
+          child: ProblemPhoneList(
+            data: data,
+            page: _page,
+            size: _size,
+            onOpen: _open,
+            onPage: _setPage,
+            onSize: _setSize,
+            note: _updated(context),
+          ),
+        ),
       );
     }
     if (data.items.isEmpty) {
@@ -307,15 +342,8 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
               total: data.total,
               page: _page,
               size: _size,
-              onPage: (p) {
-                _page = p;
-                _load();
-              },
-              onSize: (n) {
-                _size = n;
-                _page = 0;
-                _load();
-              },
+              onPage: _setPage,
+              onSize: _setSize,
             ),
           ],
         );
@@ -343,7 +371,12 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
                   width: 300,
                   child: row == null
                       ? const SizedBox.shrink()
-                      : OrderProblemAside(key: ValueKey('aside-${row.id}'), row: row, api: widget.api, actions: _actions),
+                      : OrderProblemAside(
+                          key: ValueKey('aside-${row.id}'),
+                          row: row,
+                          api: widget.api,
+                          actions: _actions,
+                        ),
                 ),
               ],
             ),
@@ -373,24 +406,13 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     );
   }
 
-  Widget? _updated(BuildContext context) {
-    final at = _updatedAt;
-    if (at == null || !ShellTitle.above(context)) return null;
-    String two(int v) => v.toString().padLeft(2, '0');
-    return Text(
-      WireStrings.of(context).count('ordUpdated', '${two(at.hour)}:${two(at.minute)}'),
-      key: const Key('orders-updated'),
-      style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted),
-    );
-  }
-
-  Widget _searchField(WireStrings w) => Builder(
+  Widget _searchField(WireStrings w, {bool filtersButton = true}) => Builder(
     builder: (context) => OrderSearch31(
       controller: _search,
       hint: w['ordSearchHint'],
       maxLength: 120,
       onChanged: _onSearch,
-      suffix: MediaQuery.sizeOf(context).width < 880
+      suffix: filtersButton && MediaQuery.sizeOf(context).width < 880
           ? IconButton(
               key: const Key('orders-filters-toggle'),
               tooltip: Strings.of(context)['ordFilterStatus'],
@@ -401,58 +423,8 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     ),
   );
 
-  /// Header, search, tabs and (when opened) counters and filters. The map view has its own filter panel.
-  List<Widget> _head(BuildContext context, Strings s, WireStrings w, double width) {
-    final wide = width >= 880;
-    final shellTitle = ShellTitle.above(context);
-    final chips = OrdersServerFilterBar(filters: _filters, onChanged: _apply, cities: _cities, services: _services);
-    return [
-      if (!shellTitle) OrdersHeader(onRefresh: () => _load(reload: true), updatedAt: _updatedAt),
-      OrdersToolbar(
-        search: _mapView ? null : _searchField(w),
-        mapView: _mapView,
-        onView: (map) => setState(() => _mapView = map),
-        filtersOpen: _filtersOpen,
-        onFilters: () => setState(() => _filtersOpen = !_filtersOpen),
-        filtered:
-            _filters.city != null || _filters.offerId != null || _filters.range != null || _filters.status != null,
-        // The narrow toolbar keeps the filter button inside the search field.
-        toggleInSearch: true,
-        chips: wide && !_mapView ? chips : null,
-        trailing: [
-          if (shellTitle)
-            IconButton(
-              key: const Key('orders-refresh'),
-              tooltip: s['ordRefresh'],
-              onPressed: () => _load(reload: true),
-              icon: const Icon(Icons.refresh),
-            ),
-        ],
-      ),
-      if (!_mapView) ...[
-        if (!widget.problemsOnly) Padding(
-          padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 0, wide ? 24 : 16, 4),
-          child: OrdersMonitorTabs(
-            data: _data,
-            selected: _selectedSegment,
-            filtered: _filters.active,
-            onSelect: _segment,
-          ),
-        ),
-        if (_filtersOpen)
-          V2MorePanel(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-                child: OrdersMonitorTiles(data: _data, filtered: _filters.active),
-              ),
-              if (!wide) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: chips),
-            ],
-          ),
-      ],
-      if (_opening) const LinearProgressIndicator(minHeight: 2),
-    ];
-  }
+  /// `setState` for the header part below, which cannot call the protected member itself.
+  void _update(VoidCallback change) => setState(change);
 
   @override
   Widget build(BuildContext context) {
@@ -465,10 +437,20 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
 
   Widget _screen(BuildContext context, Strings s, WireStrings w) {
     return Scaffold(
-      backgroundColor: ZV31.of(context).surface,
+      // The phone queue sits on the page colour with its rows on cards' colour, like the other queues.
+      backgroundColor: _phoneQueue(context) ? ZV31.of(context).bg : ZV31.of(context).surface,
       body: LayoutBuilder(
         builder: (context, bounds) {
           // Short or large-text screens: the head scrolls away with the list instead of squeezing it.
+          if (_phoneQueue(context)) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ..._phoneHead(context, s, w),
+                Expanded(child: _body(s, w)),
+              ],
+            );
+          }
           final scrollAll = !_mapView && (bounds.maxHeight < 800 || MediaQuery.textScalerOf(context).scale(16) > 22);
           if (scrollAll) {
             return NestedScrollView(

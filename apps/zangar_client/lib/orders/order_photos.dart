@@ -4,7 +4,6 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/strings.dart';
 import 'orders_api.dart';
 import 'orders_models.dart';
-import '../ui/ref_colors.dart';
 
 /// Where a photo's address comes from: the master's work photo of the order, or a photo of the customer's published review.
 typedef PhotoUrlLoader = Future<String> Function();
@@ -33,8 +32,7 @@ class _RemotePhotoState extends State<RemotePhoto> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
-    final u = context.hpx;
+    final z = ZV31.of(context);
     // A thumbnail whose address could not be fetched retries on tap; one whose picture failed to load opens the viewer (which retries itself).
     Widget failed({bool urlFailed = false}) => Semantics(
           button: true,
@@ -42,16 +40,16 @@ class _RemotePhotoState extends State<RemotePhoto> {
           excludeSemantics: true,
           child: GestureDetector(
             onTap: urlFailed || widget.onTap == null ? _retry : widget.onTap,
-            child: ColoredBox(color: c.tile, child: Center(child: Icon(Icons.refresh_rounded, color: c.hint, size: u(48)))),
+            child: ColoredBox(color: z.surfaceAlt, child: Center(child: Icon(Icons.refresh_rounded, color: z.inkMuted, size: 24))),
           ),
         );
     return FutureBuilder<String>(
       future: _url,
       builder: (context, snap) {
         if (snap.hasError) return failed(urlFailed: true);
-        if (!snap.hasData) return ColoredBox(color: c.tile, child: const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))));
+        if (!snap.hasData) return ColoredBox(color: z.surfaceAlt, child: const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))));
         // Plain network image: the URL is short-lived and different on every request, so a disk cache keyed by it would never hit.
-        final img = Image.network(snap.data!, key: ValueKey(widget.cacheKey), fit: widget.fit, gaplessPlayback: true, loadingBuilder: (_, child, p) => p == null ? child : ColoredBox(color: c.tile), errorBuilder: (_, _, _) => failed());
+        final img = Image.network(snap.data!, key: ValueKey(widget.cacheKey), fit: widget.fit, gaplessPlayback: true, loadingBuilder: (_, child, p) => p == null ? child : ColoredBox(color: z.surfaceAlt), errorBuilder: (_, _, _) => failed());
         return widget.onTap == null ? img : GestureDetector(onTap: widget.onTap, child: img);
       },
     );
@@ -217,74 +215,49 @@ class _WorkPhotoGalleryState extends State<WorkPhotoGallery> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final kinds = [for (final k in _kinds) if (widget.photos.any((p) => p.kind == k)) k];
     if (kinds.isEmpty) {
-      return Padding(padding: EdgeInsets.symmetric(horizontal: u(45)), child: Text(s['orHPhotosEmpty'], key: const Key('work-photos-empty'), style: zHomeText(size: u(28), color: c.hint, height: 1.3)));
+      return Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(s['orHPhotosEmpty'], key: const Key('work-photos-empty'), style: ZV31Text.body.copyWith(color: z.inkMuted)));
     }
     final kind = kinds.contains(_kind) ? _kind! : kinds.first;
     final shown = [for (final p in widget.photos) if (p.kind == kind) p];
     final viewer = [for (final p in shown) ViewerPhoto(id: 'work-${p.id}', caption: _label(s, kind), load: () => widget.api.workPhotoUrl(widget.orderId, p.id))];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(45)),
-        child: Wrap(spacing: u(14), runSpacing: u(10), children: [
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Wrap(spacing: 8, children: [
           for (final k in kinds)
-            Semantics(
-              button: true,
+            ZV31Chip(
+              key: Key('photo-kind-$k'),
+              label: _label(s, k),
+              count: widget.photos.where((p) => p.kind == k).length,
               selected: k == kind,
-              label: '${_label(s, k)}, ${widget.photos.where((p) => p.kind == k).length}',
-              excludeSemantics: true,
-              child: GestureDetector(
-                key: Key('photo-kind-$k'),
-                onTap: () => setState(() => _kind = k),
-                child: Container(
-                  constraints: BoxConstraints(minHeight: u(80)),
-                  padding: EdgeInsets.symmetric(horizontal: u(32), vertical: u(10)),
-                  decoration: BoxDecoration(color: k == kind ? c.accent : c.card, border: k == kind ? null : Border.all(color: c.cardBorder), borderRadius: BorderRadius.circular(u(40))),
-                  child: Text('${_label(s, k)} · ${widget.photos.where((p) => p.kind == k).length}', style: zHomeText(size: u(28), weight: FontWeight.w800, color: k == kind ? onAccent(context) : c.ink)),
-                ),
-              ),
+              onTap: () => setState(() => _kind = k),
             ),
         ]),
       ),
-      SizedBox(height: u(20)),
       SizedBox(
-        height: u(260),
+        height: 80,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.symmetric(horizontal: u(45)),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           itemCount: shown.length,
-          separatorBuilder: (_, _) => SizedBox(width: u(18)),
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
           itemBuilder: (context, i) => ClipRRect(
-            borderRadius: BorderRadius.circular(u(26)),
+            borderRadius: BorderRadius.circular(z.radiusThumb),
             child: SizedBox(
-              width: u(260),
-              height: u(260),
+              width: 80,
+              height: 80,
               child: Semantics(
                 button: true,
                 label: '${_label(s, kind)}, ${s['orViewerOf'].replaceAll('{i}', '${i + 1}').replaceAll('{n}', '${shown.length}')}',
                 excludeSemantics: true,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    RemotePhoto(
-                      key: ValueKey('thumb-${shown[i].id}'),
-                      cacheKey: 'work-${shown[i].id}',
-                      load: () => widget.api.workPhotoUrl(widget.orderId, shown[i].id),
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => PhotoViewer(photos: viewer, start: i))),
-                    ),
-                    Positioned(
-                      right: u(16),
-                      bottom: u(16),
-                      child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: u(20), vertical: u(8)),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(u(40))),
-                        child: Text(_label(s, kind), style: zHomeText(size: u(22), weight: FontWeight.w700, color: const Color(0xFF1D1B2E))),
-                      ),
-                    ),
-                  ],
+                child: RemotePhoto(
+                  key: ValueKey('thumb-${shown[i].id}'),
+                  cacheKey: 'work-${shown[i].id}',
+                  load: () => widget.api.workPhotoUrl(widget.orderId, shown[i].id),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => PhotoViewer(photos: viewer, start: i))),
                 ),
               ),
             ),

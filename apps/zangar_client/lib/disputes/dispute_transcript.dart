@@ -1,30 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../orders/orders_widgets.dart';
 import '../ui/strings.dart';
 import 'thread_controller.dart';
 import 'thread_message_bubble.dart';
-
-/// Ref 26 primary action: opens the composer (the functional two-way thread stays behind it).
-class ThreadAddMessageButton extends StatelessWidget {
-  const ThreadAddMessageButton({super.key, required this.onPressed});
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final u = context.hpx;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(u(45), u(16), u(45), u(16)),
-      child: GradientPill(
-        key: const Key('thread-add-message'),
-        label: Strings.of(context)['thAddMessage'],
-        icon: Icons.attach_file_rounded,
-        onPressed: onPressed,
-      ),
-    );
-  }
-}
 
 /// The correspondence as V3.1 bubbles: the description is the opener's first one. The creation message
 /// repeats the description, so when its body equals it, it is drawn once, with its photos.
@@ -61,7 +40,7 @@ class DisputeTranscript extends StatelessWidget {
                     ),
                   ),
           ),
-        if (rows.isEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(s['thNoMessages'], key: const Key('thread-empty'), textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: z.inkMuted))),
+        if (rows.isEmpty && text.isEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(s['thNoMessages'], key: const Key('thread-empty'), textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: z.inkMuted))),
         for (final m in rows) ThreadMessageBubble(key: Key('thread-message-${m.id}'), message: m, ctl: ctl, inset: false),
       ]),
     );

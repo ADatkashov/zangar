@@ -84,7 +84,8 @@ void main() {
   test('every glyph parses into a path inside the 24 grid', () {
     for (final glyph in ZV31Glyph.values) {
       final bounds = glyph.path.getBounds();
-      expect(bounds.isEmpty, isFalse, reason: glyph.name);
+      // A single line, such as minus, has no height.
+      expect(bounds.longestSide, greaterThan(0), reason: glyph.name);
       expect(
         bounds.left >= 0 && bounds.top >= 0 && bounds.right <= 24 && bounds.bottom <= 24,
         isTrue,

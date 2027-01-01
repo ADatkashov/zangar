@@ -10,6 +10,16 @@
 - With `zHomeFollowsV31` set, `ZHomeColors.of` returns the colours of a V3.1 theme; `zHomeFontFamily` sets the family of `zHomeText`.
 - `ZV31NavBar.work` (Business, Pro, Control tabs); icons calendar, team, store.
 - Checkout fields draw no inner fill or outline under a theme with filled inputs.
+- Fix at large text: `ZV31ListRow.trailing` moves under the title when long; `ZCategoryTile` scales a title down
+  instead of breaking a word. `ZV31Chip` ripple and fill show on a painted background.
+- Fix: `ZV31OrderCard` moves a long price (or any price at large text) under the title instead of overflowing.
+- `ZV31Banner`, `ZV31TimelineItem` and `ZV31Kpi`.
+- `ZV31Rating`, `ZV31RatingInput` and the rest of the `V3/Icon/*` set in `ZV31Glyph`.
+- `ZV31Menu`, `ZV31SidePanel` with `showZV31SidePanel`, and `ZV31TableCell`.
+- `ZV31MasterRow`; `ZV31IconButton` gains the `tonal` and `onImage` styles.
+- `ZV31ChoiceRow` (checkbox or radio), `ZV31DayChip`, `ZV31TimeSlot` and `ZV31Glyph.check`.
+- `ZV31Input` (label, helper, error, picker mode, text area) and `ZV31ToggleRow`.
+- `ZV31Button` (primary, secondary, tonal, text, danger; loading) and `ZV31ActionBar`.
 - `ZV31Composer(soft: true)` and `ZV31Glyph.send` for the Client chat bar.
 - `ZV31ChatBubble(style: ZV31BubbleStyle.soft)` for Client (`V3/ChatBubble` Style=Soft).
 - `ZV31Chip`, `ZV31FilterChip`, `ZV31SummaryLine`.

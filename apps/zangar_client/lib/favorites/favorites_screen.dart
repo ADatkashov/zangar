@@ -8,6 +8,7 @@ import '../catalog/catalog_repository.dart' show CatalogService;
 import '../shell/scope.dart' show ShellScope;
 import '../service_details/service_details_screen.dart' show openServiceDetails;
 import '../ui/strings.dart';
+import '../ui/text_fit.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import '../verticals/vertical_module.dart';
 import 'favorites_tabs.dart';
@@ -171,29 +172,35 @@ class _FavoriteRow extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
-        child: Row(children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(z.radiusThumb),
-            child: SizedBox(
-              width: 40,
-              height: 40,
-              child: url == null ? placeholder : CachedNetworkImage(imageUrl: url, cacheKey: item.imageCacheKey, fit: BoxFit.cover, placeholder: (_, _) => placeholder, errorWidget: (_, _, _) => placeholder),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(item.title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
-              Text(price, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-            ]),
-          ),
-          TextButton(
+        child: LayoutBuilder(builder: (context, box) {
+          final remove = TextButton(
             key: Key('favorite-remove-${item.id}'),
             style: TextButton.styleFrom(foregroundColor: z.ink, padding: const EdgeInsets.symmetric(horizontal: 8)),
             onPressed: onRemove,
             child: Text(s['favRemove'], style: ZV31Text.label, semanticsLabel: '${s['favRemove']}: ${item.title}'),
-          ),
-        ]),
+          );
+          // 68: the photo, its gap and the button's padding.
+          final beside = wordsFit(context, [item.title], ZV31Text.subtitle, box.maxWidth - 68 - lineWidth(context, s['favRemove'], ZV31Text.label));
+          return Row(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(z.radiusThumb),
+              child: SizedBox(
+                width: 40,
+                height: 40,
+                child: url == null ? placeholder : CachedNetworkImage(imageUrl: url, cacheKey: item.imageCacheKey, fit: BoxFit.cover, placeholder: (_, _) => placeholder, errorWidget: (_, _, _) => placeholder),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(item.title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                Text(price, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                if (!beside) remove,
+              ]),
+            ),
+            if (beside) remove,
+          ]);
+        }),
       ),
     );
   }

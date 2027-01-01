@@ -58,14 +58,14 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
     final s = Strings.of(context);
     final ok = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AccountTheme(builder: (context) => AlertDialog(
         title: Text(s['accDelConfirmTitle']),
         content: Text(s['accDelConfirmBody']),
         actions: [
           TextButton(key: const Key('delete-dialog-cancel'), onPressed: () => Navigator.of(context).pop(false), child: Text(s['cancel'])),
-          FilledButton(key: const Key('delete-dialog-confirm'), style: FilledButton.styleFrom(backgroundColor: accountDanger, foregroundColor: Colors.white), onPressed: () => Navigator.of(context).pop(true), child: Text(s['delSubmit'])),
+          FilledButton(key: const Key('delete-dialog-confirm'), style: FilledButton.styleFrom(backgroundColor: ZV31.of(context).dangerBg, foregroundColor: ZV31.of(context).dangerFg), onPressed: () => Navigator.of(context).pop(true), child: Text(s['delSubmit'])),
         ],
-      ),
+      )),
     );
     if (ok != true || !mounted) return;
     await _run((api) => api.requestDeletion());
@@ -100,20 +100,20 @@ class _DeleteAccountScreenState extends State<DeleteAccountScreen> {
               Expanded(child: ExcludeSemantics(child: Text(s['delUnderstand'], style: ZV31Text.body.copyWith(color: z.ink)))),
             ]),
           ),
-          if (_error != null) _errorText(s),
+          if (_error != null) _errorText(s, z),
         ]);
       });
 
-  Widget _errorText(Strings s) => Padding(
+  Widget _errorText(Strings s, ZV31 z) => Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: Text(s[_error!], key: const Key('delete-failed'), style: ZV31Text.caption.copyWith(color: accountDanger)),
+        child: Text(s[_error!], key: const Key('delete-failed'), style: ZV31Text.caption.copyWith(color: z.dangerFg)),
       );
 
   Widget _pending(Strings s) => AccountTheme(builder: (context) {
         final z = ZV31.of(context);
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Card(child: Padding(padding: const EdgeInsets.all(16), child: Text(s['accDelPending'].replaceFirst('{date}', shortDate(_status.scheduledFor!)), key: const Key('delete-sent'), style: ZV31Text.body.copyWith(color: z.ink)))),
-          if (_error != null) _errorText(s),
+          if (_error != null) _errorText(s, z),
         ]);
       });
 

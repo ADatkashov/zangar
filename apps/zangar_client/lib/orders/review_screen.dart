@@ -3,10 +3,11 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../account/account_widgets.dart' show AccountGlyph;
 import '../checkout/checkout_common.dart' show networkImage;
-import '../checkout/photo_io.dart';
+import '../checkout/checkout_widgets.dart' show CheckoutAppBar;
 import '../checkout/scope.dart';
-import '../ui/ref_colors.dart';
+import '../ui/photo_source_sheet.dart';
 import '../ui/strings.dart';
 import 'order_parts.dart';
 import 'orders_models.dart';
@@ -61,16 +62,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   Future<void> _addPhoto() async {
     final s = Strings.of(context);
-    final source = await showModalBottomSheet<PhotoSource>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(key: const Key('review-photo-gallery'), leading: const Icon(Icons.photo_library_outlined), title: Text(s['rvFromGallery']), onTap: () => Navigator.pop(ctx, PhotoSource.gallery)),
-          ListTile(key: const Key('review-photo-camera'), leading: const Icon(Icons.photo_camera_outlined), title: Text(s['rvFromCamera']), onTap: () => Navigator.pop(ctx, PhotoSource.camera)),
-        ]),
-      ),
-    );
+    final source = await pickPhotoSource(context,
+        galleryKey: 'review-photo-gallery', galleryLabel: s['rvFromGallery'], cameraKey: 'review-photo-camera', cameraLabel: s['rvFromCamera']);
     if (source != null) await _c!.addPhoto(source);
   }
 
@@ -86,6 +79,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         ReviewSend.tooLong => 'rvCommentTooLong',
         ReviewSend.already => 'rvAlready',
         ReviewSend.notAllowed => 'rvNotAllowed',
+        ReviewSend.blocked => 'accountBlocked',
         ReviewSend.failed => 'rvSendFailed',
         _ => null,
       };
@@ -106,47 +100,44 @@ class _ReviewScreenState extends State<ReviewScreen> {
       key: const Key('review-screen'),
       backgroundColor: ZV31.of(context).bg,
       resizeToAvoidBottomInset: true,
-      body: LayoutBuilder(builder: (context, box) {
-        return ZHomeScale(
-          unit: ZHomeScale.unitFor(box.maxWidth),
-          child: Builder(builder: (context) {
-            final d = _detail;
-            return SafeArea(
-              bottom: false,
-              child: ListenableBuilder(
-                listenable: ctl,
-                builder: (context, _) {
-                  final blocked = d != null && (d.review != null || !d.actions.review) && !_sentView;
-                  return Column(children: [
-                    ZCheckoutHeader(title: s['rvTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
-                    Expanded(
-                      child: _sentView
-                          ? _Sent(review: ctl.result!, onDone: () => Navigator.of(context).popUntil((r) => r.isFirst))
-                          : _loadFailed && d == null
-                              ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(s['orHLoadFailed']), TextButton(onPressed: _load, child: Text(s['retry']))]))
-                              : d == null
-                                  ? const Center(child: CircularProgressIndicator())
-                                  : blocked
-                                      ? _Blocked(existing: d.review, notAllowed: d.review == null)
-                                      : _form(context, d, ctl),
-                    ),
-                    if (d != null && !blocked && !_sentView)
-                      OrderDock(children: [GradientPill(key: const Key('checkout-next'), label: ctl.sending ? s['rvSending'] : s['rvSend'], busy: ctl.sending, onPressed: ctl.sending ? null : _send)]),
-                  ]);
-                },
+      body: ListenableBuilder(
+        listenable: ctl,
+        builder: (context, _) {
+          final d = _detail;
+          final blocked = d != null && (d.review != null || !d.actions.review) && !_sentView;
+          return Column(children: [
+            CheckoutAppBar(title: s['rvTitle']),
+            Expanded(
+              child: _sentView
+                  ? _Sent(review: ctl.result!, onDone: () => Navigator.of(context).popUntil((r) => r.isFirst))
+                  : _loadFailed && d == null
+                      ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(s['orHLoadFailed']), TextButton(onPressed: _load, child: Text(s['retry']))]))
+                      : d == null
+                          ? const Center(child: CircularProgressIndicator())
+                          : blocked
+                              ? _Blocked(existing: d.review, notAllowed: d.review == null)
+                              : _form(context, d, ctl),
+            ),
+            if (d != null && !blocked && !_sentView)
+              ZV31ActionBar(
+                primary: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+                  // Why the send did not happen stays next to the button, whatever the scroll position.
+                  if (_problem case final problem? when problem != 'rvRatingRequired') _note(context, problem),
+                  GradientPill(key: const Key('checkout-next'), label: ctl.sending ? s['rvSending'] : s['rvSend'], busy: ctl.sending, onPressed: ctl.sending ? null : _send),
+                ]),
               ),
-            );
-          }),
-        );
-      }),
+          ]);
+        },
+      ),
     ));
   }
+
+  Widget _note(BuildContext context, String key) => Text(Strings.of(context)[key], key: Key('review-note-$key'), style: ZV31Text.caption.copyWith(color: ZV31.of(context).dangerFg));
 
   Widget _form(BuildContext context, OrderDetailData d, ReviewController ctl) {
     final s = Strings.of(context);
     final z = ZV31.of(context);
     final m = d.master;
-    Widget note(String key) => Padding(padding: const EdgeInsets.only(top: 8), child: Text(s[key], key: Key('review-note-$key'), style: ZV31Text.caption.copyWith(color: z.dangerFg)));
     final notice = ctl.notice;
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -169,14 +160,16 @@ class _ReviewScreenState extends State<ReviewScreen> {
         const SizedBox(height: 20),
         Text(s['rvPrompt'], style: ZV31Text.headline.copyWith(color: z.ink)),
         const SizedBox(height: 8),
-        Align(alignment: AlignmentDirectional.centerStart, child: FittedBox(child: StarRating(value: ctl.rating, onChanged: ctl.setRating))),
+        ZV31RatingInput(value: ctl.rating, onChanged: ctl.setRating, labelFor: (n) => '${s['rvStarLabel'].replaceAll('{n}', '$n')}, ${s['rvStar$n']}'),
         const SizedBox(height: 8),
         Semantics(
           liveRegion: true,
           child: Text(ctl.rating == 0 ? s['rvTapStars'] : s['rvStar${ctl.rating}'], key: const Key('rating-text'), style: ZV31Text.subtitle.copyWith(color: ctl.rating == 0 ? z.inkMuted : z.onPrimarySoft)),
         ),
-        if (_problem == 'rvRatingRequired') note('rvRatingRequired'),
-        OrderHeading(s['rvCriteria']),
+        if (_problem == 'rvRatingRequired') _note(context, 'rvRatingRequired'),
+        const SizedBox(height: 12),
+        Semantics(header: true, child: Text(s['rvCriteria'], style: ZV31Text.label.copyWith(color: z.ink))),
+        const SizedBox(height: 4),
         Wrap(spacing: 8, runSpacing: 8, children: [
           CheckChip(chipKey: const Key('crit-punctual'), label: s['rvCritPunctual'], value: ctl.punctual, onChanged: ctl.setPunctual),
           CheckChip(chipKey: const Key('crit-quality'), label: s['rvCritQuality'], value: ctl.quality, onChanged: ctl.setQuality),
@@ -196,24 +189,30 @@ class _ReviewScreenState extends State<ReviewScreen> {
           style: ZV31Text.body.copyWith(color: z.ink),
           decoration: InputDecoration(hintText: s['rvCommentHint'], hintMaxLines: 3, hintStyle: ZV31Text.body.copyWith(color: z.inkMuted)),
         ),
-        OrderHeading(s['rvAddPhoto']),
-        Wrap(spacing: 10, runSpacing: 10, children: [
-          for (final p in ctl.photos)
-            ZPhotoTile(
-              key: ValueKey('review-photo-${p.localId}'),
-              image: Image.memory(p.bytes, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined)),
-              uploading: p.state == ReviewPhotoState.uploading,
-              failed: p.state == ReviewPhotoState.failed,
-              onRemove: () => ctl.removePhoto(p),
-              removeLabel: s['rvRemovePhoto'],
-              onRetry: () => ctl.retryPhoto(p),
-              retryLabel: s['rvRetryPhoto'],
-            ),
-          if (ctl.photos.length < maxReviewPhotos) ZAddPhotoTile(label: s['rvAddShort'], onTap: _addPhoto),
-        ]),
+        const SizedBox(height: 8),
+        if (ctl.photos.isNotEmpty)
+          Wrap(spacing: 10, runSpacing: 10, children: [
+            for (final p in ctl.photos)
+              ZPhotoTile(
+                key: ValueKey('review-photo-${p.localId}'),
+                image: Image.memory(p.bytes, fit: BoxFit.cover, gaplessPlayback: true, errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined)),
+                uploading: p.state == ReviewPhotoState.uploading,
+                failed: p.state == ReviewPhotoState.failed,
+                onRemove: () => ctl.removePhoto(p),
+                removeLabel: s['rvRemovePhoto'],
+                onRetry: () => ctl.retryPhoto(p),
+                retryLabel: s['rvRetryPhoto'],
+              ),
+          ]),
+        if (ctl.photos.length < maxReviewPhotos)
+          ZV31ListRow(
+            key: const Key('add-photo'),
+            leading: AccountGlyph(icon: Icons.photo_camera_outlined, color: z.ink),
+            title: s['rvAddPhoto'],
+            subtitle: s['rvPhotoUpTo'].replaceAll('{n}', '$maxReviewPhotos'),
+            onTap: _addPhoto,
+          ),
         if (notice != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(s[notice].replaceAll('{n}', '$maxReviewPhotos'), key: const Key('review-photo-notice'), style: ZV31Text.caption.copyWith(color: z.dangerFg))),
-        if (_problem == 'rvPhotosWait' || _problem == 'rvPhotoFailed') note(_problem!),
-        if (_problem == 'rvSendFailed' || _problem == 'rvCommentTooLong' || _problem == 'rvAlready' || _problem == 'rvNotAllowed') note(_problem!),
       ],
     );
   }
@@ -252,7 +251,7 @@ class _Stars extends StatelessWidget {
   final int rating;
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-        for (var i = 1; i <= 5; i++) Icon(i <= rating ? Icons.star_rounded : Icons.star_outline_rounded, size: 28, color: refStar),
+        for (var i = 1; i <= 5; i++) Icon(i <= rating ? Icons.star_rounded : Icons.star_outline_rounded, size: 28, color: ZV31.of(context).accent),
       ]);
 }
 
@@ -273,7 +272,7 @@ class _Sent extends StatelessWidget {
           Text(review.published ? s['rvSentPublished'] : s['rvSentModeration'], key: const Key('review-sent-state'), textAlign: TextAlign.center, style: ZV31Text.bodyStrong.copyWith(color: z.onPrimarySoft)),
         ]),
       ),
-      OrderDock(children: [GradientPill(key: const Key('review-done'), label: s['rvBackToOrders'], onPressed: onDone)]),
+      ZV31ActionBar(primary: GradientPill(key: const Key('review-done'), label: s['rvBackToOrders'], onPressed: onDone)),
     ]);
   }
 }

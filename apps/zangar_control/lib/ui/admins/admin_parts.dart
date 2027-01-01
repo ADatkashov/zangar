@@ -13,7 +13,8 @@ class TopTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const violet = controlViolet;
+    // Theme-aware: the fixed violet is below 4.5:1 on the dark background.
+    final violet = Theme.of(context).tabBarTheme.labelColor ?? controlViolet;
     return Semantics(
       button: true,
       selected: selected,

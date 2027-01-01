@@ -13,6 +13,7 @@ import 'booking_test.dart' show fixedNow, pause, signedIn;
 import 'orders_fakes.dart';
 import 'support.dart';
 import 'support/shell_steps.dart';
+import 'support/stars.dart';
 
 Future<void> tapKey(WidgetTester t, String key) async {
   final finder = find.byKey(Key(key));
@@ -236,6 +237,13 @@ void main() {
     await tapKey(t, 'tab-requests');
     expect(find.byKey(const Key('beauty-order-a1')), findsOneWidget);
     expect(find.bySemanticsLabel('Активные, 1'), findsOneWidget);
+    // The chip's fill and border are ink on the nearest Material: an opaque box in between would hide them.
+    var covered = false;
+    t.element(find.byKey(const Key('orders-filter-all'))).visitAncestorElements((e) {
+      covered = covered || e.widget is ColoredBox;
+      return e.widget is! Material;
+    });
+    expect(covered, isFalse);
     await tapKey(t, 'orders-filter-home_services');
     expect(find.byKey(const Key('beauty-order-a1')), findsNothing);
     expect(find.byKey(const Key('orders-empty')), findsOneWidget);
@@ -282,7 +290,8 @@ void main() {
     await tapKey(t, 'appointment-complete');
     await reveal(t, 'appointment-page', 'appointment-review');
     await tapKey(t, 'appointment-review');
-    await tapKey(t, 'star-5');
+    await t.tap(star(5));
+      await t.pumpAndSettle();
     await tapKey(t, 'beReviewQuality');
     await tapKey(t, 'review-send');
     expect(beauty.count('POST', '/consumer/appointments/a1/review'), 1);

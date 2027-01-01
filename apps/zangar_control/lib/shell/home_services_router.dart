@@ -202,6 +202,7 @@ class HomeServicesRouter {
             guard: homeDraft,
             onGoHome: () => go(ControlSection.overview),
             onGoSettings: () => go(ControlSection.settings),
+            onGoMarketing: shell.banners == null ? null : () => go(ControlSection.marketing),
           )
         : _blocked(s, ControlSection.homeScreen, Icons.dashboard_customize_outlined, 'blockedHomeScreen'),
     ControlSection.finance => shell.orders != null

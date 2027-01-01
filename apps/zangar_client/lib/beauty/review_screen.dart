@@ -76,16 +76,7 @@ class _BeautyReviewScreenState extends State<BeautyReviewScreen> {
               const SizedBox(height: 4),
               Text('${visit.fullTitle} · ${widget.item.partnerName}', style: ZV31Text.body.copyWith(color: z.inkMuted)),
               const SizedBox(height: 12),
-              Wrap(children: [
-                for (var i = 1; i <= 5; i++)
-                  IconButton(
-                    key: Key('star-$i'),
-                    tooltip: s['beStars'].replaceAll('{n}', '$i'),
-                    isSelected: i <= _rating,
-                    onPressed: () => setState(() => _rating = i),
-                    icon: Icon(i <= _rating ? Icons.star_rounded : Icons.star_border_rounded, color: i <= _rating ? z.accent : z.controlBorder, size: 36),
-                  ),
-              ]),
+              ZV31RatingInput(value: _rating, onChanged: (v) => setState(() => _rating = v), labelFor: (n) => s['beStars'].replaceAll('{n}', '$n')),
               const SizedBox(height: 12),
               Wrap(spacing: 8, runSpacing: 4, children: [
                 for (final key in const ['beReviewPunctual', 'beReviewQuality', 'beReviewTidy'])

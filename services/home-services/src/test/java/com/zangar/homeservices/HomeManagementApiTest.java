@@ -36,7 +36,7 @@ class HomeManagementApiTest extends IntegrationBase {
         r.add("zangar.control.bootstrap-super-admins", () -> "ctl");
     }
 
-    private static final String[] KEYS = {"banners", "categories", "popular", "masters", "seasonal", "offers", "recommended", "recent", "repeat", "new"};
+    private static final String[] KEYS = {"banners", "categories", "popular", "repeat", "offers", "masters", "seasonal", "recommended", "recent", "new"};
 
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;

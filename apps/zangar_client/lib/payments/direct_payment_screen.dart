@@ -150,8 +150,10 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
         title: Text(s['dpClaimTitle']),
         content: Text(s['dpClaimBody'].replaceFirst('{amount}', amount)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(s['dpBack'])),
-          FilledButton(key: const Key('pay-claim-yes'), onPressed: () => Navigator.of(dialog).pop(true), child: Text(s['dpYes'])),
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            FilledButton(key: const Key('pay-claim-yes'), onPressed: () => Navigator.of(dialog).pop(true), child: Text(s['dpYes'])),
+            TextButton(onPressed: () => Navigator.of(dialog).pop(false), child: Text(s['dpBack'])),
+          ]),
         ],
       ),
     );
@@ -226,66 +228,100 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
           busy: _busy,
           onPressed: _busy || option == null ? null : () => _choose(option.kind),
         ),
-      if (live != null) PaymentLink(key: const Key('pay-cancel'), label: s['dpCancelPayment'], muted: true, onTap: _busy ? null : () => _act(() => widget.api.cancel(live.id))),
+      if (live != null) PaymentLink(key: const Key('pay-cancel'), label: s['dpCancelPayment'], onTap: _busy ? null : () => _act(() => widget.api.cancel(live.id))),
     ];
+  }
+
+  /// A method is chosen and the money is not reported yet: the screen is about paying it (V3.1 127:103934).
+  bool get _paying {
+    final live = _live;
+    return live != null && live.status != 'processing' && !live.paid && live.method != null && live.method == _selected;
   }
 
   List<Widget> _content(BuildContext context) {
     final s = Strings.of(context);
+    final z = ZV31.of(context);
     final options = _options!;
     final live = _live;
     final amount = live?.amountTenge ?? options.amountTenge ?? widget.amountTenge;
     final partner = live?.partnerName ?? options.partnerName;
     final discount = live?.discountTenge ?? options.discountTenge;
+    final paying = _paying;
     final Object api = widget.api;
     const gap = SizedBox(height: 12);
     return [
-      PaymentServiceCard(
-        orderNumber: widget.orderNumber,
-        title: widget.serviceTitle,
-        category: widget.serviceCategory,
-        slotLabel: widget.slotLabel,
-        streetLabel: widget.streetLabel,
-        imageUrl: widget.imageUrl,
-      ),
-      gap,
-      PaymentCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          PaymentRow(s['payServiceCost'], formatPrice(amount + discount)),
-          if (discount > 0) ...[const SizedBox(height: 8), PaymentRow(s['prDiscount'], '−${formatPrice(discount)}', key: const Key('pay-discount'))],
-          const SizedBox(height: 8),
-          PaymentRow(s['dpCommission'], formatPrice(live?.commissionTenge ?? 0)),
-          Divider(height: 24, color: ZV31.of(context).divider),
-          PaymentRow(s['payTotal'], formatPrice(amount), strong: true),
-          if (partner != null) ...[const SizedBox(height: 8), PaymentText(s['dpPartner'].replaceFirst('{name}', partner), size: 27, hint: true)],
-        ]),
-      ),
-      gap,
+      // The frame draws who is paid, our commission and the sum; the choosing step only.
+      if (!paying) ...[
+        PaymentCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
+            if (partner != null) PaymentRow(s['dpPayee'], partner),
+            if (discount > 0) ...[
+              PaymentRow(s['payServiceCost'], formatPrice(amount + discount)),
+              PaymentRow(s['prDiscount'], '−${formatPrice(discount)}', key: const Key('pay-discount')),
+            ],
+            PaymentRow(s['dpCommission'], formatPrice(live?.commissionTenge ?? 0)),
+            PaymentRow(s['payTotal'], formatPrice(amount), strong: true),
+          ]),
+        ),
+        gap,
+      ],
       // A payment that is moving or has moved keeps its amount; only an unpaid one can take a code.
       if (api is PromoApi && (live == null || live.status == 'created') && PromoCodeCard.visible(options)) ...[
         PromoCodeCard(api: api, orderId: widget.orderId, options: options, onChanged: _promoChanged),
         gap,
       ],
-      ..._status(context, live, amount),
+      if (paying) ..._pay(context, live!, partner, discount) else ..._status(context, live, amount),
       if (_errorKey != null) ...[
-        const SizedBox(height: 12),
-        Semantics(liveRegion: true, child: PaymentText(s[_errorKey!], key: const Key('pay-action-error'), size: 27, color: ZV31.of(context).dangerFg)),
+        gap,
+        Semantics(liveRegion: true, child: PaymentText(s[_errorKey!], key: const Key('pay-action-error'), size: 27, color: z.dangerFg)),
       ],
       gap,
-      PaymentCard(
-        tinted: true,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          PaymentText(s['dpDirectNote'], size: 27),
-          const SizedBox(height: 8),
-          PaymentText(s['dpReceiptNote'], key: const Key('pay-receipt-note'), size: 27, hint: true),
-        ]),
-      ),
+      Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
+        Text(s['dpDirectNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+        Text(s['dpReceiptNote'], key: const Key('pay-receipt-note'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+      ]),
       const SizedBox(height: 8),
       if (live != null) ...[
         PaymentLink(key: const Key('pay-details'), label: s['dpDetails'], onTap: () => _open(PaymentDetailScreen(api: widget.api, intentId: live.id))),
         PaymentLink(key: const Key('pay-dispute'), label: s['dpDispute'], muted: true, onTap: _dispute),
       ],
       PaymentLink(key: const Key('pay-history'), label: s['paymentHistory'], onTap: () => _open(PaymentHistoryScreen(api: widget.api))),
+    ];
+  }
+
+  /// The sum to pay and how; "Cancel the choice" in the dock leads back to the other methods.
+  /// No QR picture: the payment contract carries only the partner's instruction text.
+  List<Widget> _pay(BuildContext context, PaymentIntent live, String? partner, int discount) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    final option = _options!.methods.where((m) => m.kind == live.method).firstOrNull;
+    final own = (live.instructions ?? option?.instructions)?.trim() ?? '';
+    return [
+      if (live.rejectionReason case final reason?) ...[
+        ZV31Banner(key: const Key('pay-rejected'), tone: ZV31Tone.danger, title: s['dpRejectedTitle'], text: s['dpRejectedBody'].replaceFirst('{r}', reason)),
+        const SizedBox(height: 16),
+      ],
+      const SizedBox(height: 8),
+      Text(paymentMethodLabel(s, live.method!), textAlign: TextAlign.center, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+      const SizedBox(height: 8),
+      Text(formatPrice(live.amountTenge), textAlign: TextAlign.center, style: ZV31Text.displayXl.copyWith(color: z.ink)),
+      if (discount > 0)
+        Text('${s['prDiscount']} −${formatPrice(discount)}', key: const Key('pay-discount'), textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+      const SizedBox(height: 8),
+      Text(s[paymentKinds.contains(live.method) ? 'dpHow_${live.method}' : 'dpHow_other'], textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+      if (partner != null) ...[
+        const SizedBox(height: 4),
+        Text(s['dpPartner'].replaceFirst('{name}', partner), textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+      ],
+      if (own.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        ZV31ListRow(
+          key: const Key('pay-partner-instructions'),
+          leading: Icon(Icons.info_outline_rounded, color: z.ink),
+          title: s['dpInstructionsTitle'],
+          onTap: () => showPartnerInstructions(context, own),
+        ),
+      ],
     ];
   }
 
@@ -317,24 +353,19 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
     final s = Strings.of(context);
     final methods = _options!.methods;
     final option = methods.where((m) => m.kind == _selected).firstOrNull;
-    final chosen = created != null && created.method != null && created.method == _selected;
     final reason = created?.rejectionReason;
     return [
-      if (reason != null) ...[PaymentRejectedCard(reason: reason), const SizedBox(height: 12)],
-      OrderHeading(s['dpChoose'], top: 0),
+      if (reason != null) ...[
+        ZV31Banner(key: const Key('pay-rejected'), tone: ZV31Tone.danger, title: s['dpRejectedTitle'], text: s['dpRejectedBody'].replaceFirst('{r}', reason)),
+        const SizedBox(height: 12),
+      ],
+      OrderHeading(s['dpChoose'], top: 12),
       if (methods.isEmpty)
         PaymentText(s['dpNoMethods'], key: const Key('pay-no-methods'), hint: true)
       else
-        Card(
-          child: Column(children: [
-            for (final m in methods) ...[
-              if (m != methods.first) Divider(height: 1, indent: 16, endIndent: 16, color: ZV31.of(context).divider),
-              PaymentKindRow(kind: m.kind, selected: m.kind == _selected, onTap: _busy ? null : () => setState(() => _selected = m.kind)),
-            ],
-          ]),
-        ),
-      if (chosen) ...[const SizedBox(height: 12), PaymentInstructionsCard(kind: created.method!, instructions: created.instructions ?? option?.instructions)],
-      if (!chosen && option != null) ...[const SizedBox(height: 12), PaymentInstructionsCard(kind: option.kind, instructions: option.instructions)],
+        for (final m in methods) PaymentKindRow(kind: m.kind, selected: m.kind == _selected, onTap: _busy ? null : () => setState(() => _selected = m.kind)),
+      // The partner's own words about the marked method, before it is chosen.
+      if (option?.instructions?.trim() case final own? when own.isNotEmpty) PaymentInstructionsCard(instructions: own),
     ];
   }
 }

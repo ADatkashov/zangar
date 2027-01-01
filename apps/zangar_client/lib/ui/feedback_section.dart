@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
 import '../booking/scope.dart';
+import '../checkout/checkout_widgets.dart' show CheckoutAppBar;
 import '../orders/order_parts.dart';
 import '../orders/orders_models.dart' show OrderCardData;
 import '../orders/orders_widgets.dart' show GradientPill;
@@ -92,15 +93,10 @@ class _DisputeScreenState extends State<DisputeScreen> {
     final z = ZV31.of(context);
     return UnsavedChangesGuard(listenable: _description, dirty: () => !_sending && _description.text.trim().isNotEmpty, child: Scaffold(
       backgroundColor: z.bg,
-      body: SafeArea(
-        bottom: false,
-        child: LayoutBuilder(builder: (context, box) {
-          return ZHomeScale(
-            unit: ZHomeScale.unitFor(box.maxWidth),
-            child: Column(children: [
-              ZCheckoutHeader(title: s['disputeScreenTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
-              Expanded(
-                child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
+      body: Column(children: [
+        CheckoutAppBar(title: s['disputeScreenTitle']),
+        Expanded(
+          child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
                   OrderHeading(s['disputeReasonTitle'], top: 0),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final r in widget.order?.status == BookingStatus.inProgress ? DisputeReason.values : _disputeReasonOrder)
@@ -138,11 +134,8 @@ class _DisputeScreenState extends State<DisputeScreen> {
                   Text(s[widget.order?.status == BookingStatus.inProgress ? 'a1FormNote' : 'disputeReviewNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
                 ]),
               ),
-              OrderDock(children: [GradientPill(key: const Key('fb-dispute-submit'), label: s['disputeSend'], busy: _sending, onPressed: _sending ? null : _send)]),
-            ]),
-          );
-        }),
-      ),
+        ZV31ActionBar(primary: GradientPill(key: const Key('fb-dispute-submit'), label: s['disputeSend'], busy: _sending, onPressed: _sending ? null : _send)),
+      ]),
     ));
   }
 }

@@ -2,6 +2,7 @@ package com.zangar.beauty.operators.domain;
 
 import static com.zangar.beauty.operators.domain.OperatorPermission.ANALYTICS_READ;
 import static com.zangar.beauty.operators.domain.OperatorPermission.CATALOG_WRITE;
+import static com.zangar.beauty.operators.domain.OperatorPermission.CLIENTS_BLOCK;
 import static com.zangar.beauty.operators.domain.OperatorPermission.ORDERS_READ;
 
 import java.util.Arrays;
@@ -12,7 +13,7 @@ import java.util.Set;
 /** ADR-016 operator roles. The wire/database code is the lower-case name. */
 public enum OperatorRole {
     SUPER_ADMIN("super_admin", EnumSet.allOf(OperatorPermission.class)), // hardcode-ok: the one definition of the code
-    SUPPORT("support", EnumSet.of(ORDERS_READ)),
+    SUPPORT("support", EnumSet.of(ORDERS_READ, CLIENTS_BLOCK)),
     FINANCE("finance", EnumSet.of(ORDERS_READ)),
     CATALOG("catalog", EnumSet.of(CATALOG_WRITE, ORDERS_READ)),
     ANALYST("analyst", EnumSet.of(ANALYTICS_READ, ORDERS_READ));

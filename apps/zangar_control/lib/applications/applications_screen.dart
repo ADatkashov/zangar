@@ -4,13 +4,18 @@ import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../ui/moderation_company_view.dart';
+import '../ui/phone_queue.dart';
 import '../ui/strings.dart';
 import 'applications_api.dart';
 import '../realtime/live.dart';
 
 class ApplicationsScreen extends StatefulWidget {
-  const ApplicationsScreen({super.key, required this.api});
+  const ApplicationsScreen({super.key, required this.api, this.queue = true});
   final ApplicationsApi api;
+
+  /// On a phone the screen is the decision queue (Figma 127:251990); false keeps the paged list of every application.
+  final bool queue;
 
   @override
   State<ApplicationsScreen> createState() => _ApplicationsScreenState();
@@ -40,8 +45,13 @@ class _ApplicationsScreenState extends State<ApplicationsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.applications, onRefresh: _refreshLive, child: _screen(context));
+  Widget build(BuildContext context) => widget.queue && phoneQueue(context)
+      ? CompanyModerationView(
+          api: widget.api,
+          tabs: const [],
+          allList: (_) => ApplicationsScreen(api: widget.api, queue: false),
+        )
+      : RealtimeRefresh(topics: LiveTopics.applications, onRefresh: _refreshLive, child: _screen(context));
 
   Widget _screen(BuildContext context) {
     final s = Strings.of(context);

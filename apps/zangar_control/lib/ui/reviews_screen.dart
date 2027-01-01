@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../reviews/reviews_api.dart';
 import '../shell/control_backends.dart';
 import 'localization/wire_strings.dart';
+import 'phone_queue.dart';
 import 'review_analytics_view.dart';
 import 'review_complaints_view.dart';
 import 'review_v31_parts.dart';
@@ -28,7 +29,14 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   @override
   Widget build(BuildContext context) {
     final insights = ControlBackends.maybeOf(context)?.reviewInsights;
-    final queue = ReviewsQueueView(api: widget.api, insights: insights, onGoHome: widget.onGoHome, onGoSettings: widget.onGoSettings);
+    final queue = ReviewsQueueView(
+      api: widget.api,
+      insights: insights,
+      onGoHome: widget.onGoHome,
+      onGoSettings: widget.onGoSettings,
+      onComplaints: insights == null ? null : () => setState(() => _tab = 1),
+      onAnalytics: insights == null ? null : () => setState(() => _tab = 2),
+    );
     if (insights == null) return queue;
     final w = WireStrings.of(context);
     final tabs = [
@@ -42,7 +50,8 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // The queue keeps its own filters under the tabs; the other two views share the row with theirs.
-          if (_tab == 0) V31ChipRow(children: tabs),
+          // On a phone the queue has one chip row that holds the other views too (Figma 127:252123).
+          if (_tab == 0 && !phoneQueue(context)) V31ChipRow(children: tabs),
           Expanded(
             child: IndexedStack(
               index: _tab,
