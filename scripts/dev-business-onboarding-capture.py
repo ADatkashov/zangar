@@ -115,7 +115,6 @@ def tap_text(package, text, *, scroll=True):
 def type_field(package, label, value, *, replace=False):
     if not re.fullmatch(r"[A-Za-z0-9 +.-]+", value):
         raise ValueError("Only ASCII synthetic fixture values may be entered")
-    ui.hide_keyboard()  # a focus restored by a closing sheet reopens it and moves the fields under the tap
     ui.tap(seek(package, label, editable=True))
     if replace:
         ui.adb("shell", "input", "keycombination", "113", "29")
@@ -286,7 +285,9 @@ def add_logo():
 def list_select(label, value):
     tap_text(BUSINESS, label)
     tap_text(BUSINESS, value, scroll=False)
-    time.sleep(1.5)  # let the sheet close and any keyboard it brings back finish showing
+    # The closing sheet gives focus back and reopens the keyboard, which moves the fields under the next tap.
+    time.sleep(1.5)
+    ui.hide_keyboard()
 
 
 def registration(phone):
