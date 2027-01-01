@@ -57,7 +57,7 @@ class DisputeTranscript extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 8),
                     child: KeyedSubtree(
                       key: const Key('dispute-description-author'),
-                      child: ZV31ChatBubble(text: text, meta: s[byBusiness ? 'thBusiness' : 'thYou'], own: true),
+                      child: ZV31ChatBubble(text: text, meta: s[byBusiness ? 'thBusiness' : 'thYou'], own: true, style: ZV31BubbleStyle.soft),
                     ),
                   ),
           ),
