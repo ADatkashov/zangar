@@ -17,6 +17,7 @@
 | Beauty DEV at V41 (ZANGAR-BEAUTY) | rehearsal 53042749709, restore point `br-sweet-wave-bhniqqqs`, migrate 53044265954, deploy 53045043213, smoke 53046170275; checked: 0 failed, 0 invalid indexes, 0 unvalidated constraints |
 | Platform Core DB rehearsal (mode=verify) | run 53046670155 on Neon branch `br-young-math-bgmxzi28`: 1 + 5 migrations, second run no-op, grants checked, temporary login locked |
 | Home DEV redeploy (#1219, no migration) | deploy 53065274688, DEV smoke 53066636369 |
-| Home DEV at V132 (#1225) | rehearsal 53069389342, migrate 53069942329, deploy 53070383916; restore point: PITR 2027-01-01T01:34:12Z, LSN `0/50C69A8`, 6 h history only (snapshot limit 1, branch limit 10 reached); DEV smoke 53070786100 failed at phone sign-in, retry pending |
+| Home DEV at V132 (#1225) | rehearsal 53069389342, migrate 53069942329, deploy 53070383916; restore point: PITR 2027-01-01T01:34:12Z, LSN `0/50C69A8`, 6 h history only (snapshot limit 1, branch limit 10 reached); first smoke 53070786100 failed (shared hourly SMS budget spent); with #1235 deploy 53073254285, smoke 53074050697 passed |
+| Home DEV at V133 (#1242) | rehearsal 53075170754, migrate 53075407115, deploy 53075721514, smoke 53076046024; grants on `specialist_time_off` present; restore point: PITR 2027-01-01T02:23:18Z, LSN `0/5121458` (6 h) |
 | platform-core on DEV | pipelines and the Terraform switch exist; not deployed (the Apply is the owner's decision); no service uses `platform_db` |
 
