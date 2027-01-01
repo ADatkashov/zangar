@@ -78,7 +78,6 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
           _c.addressComment.trim(),
         ].where((e) => e.isNotEmpty).join('\n');
         final error = switch (_c.submitState) {
-          SubmitState.failed => s['coSendFailed'],
           SubmitState.slotTaken => s['coSlotGone'],
           SubmitState.rejected => s['coInvalidOrder'],
           SubmitState.closed => s['hsClosedTitle'],
@@ -95,8 +94,12 @@ class _CheckoutConfirmScreenState extends State<CheckoutConfirmScreen> {
             scrollController: _scroll,
             bar: CheckoutPriceBar(label: sending ? s['coSending'] : s['coConfirmOrder'], busy: sending, onPressed: ready ? _confirm : null),
             children: [
+              if (_c.submitState == SubmitState.failed) ...[
+                Semantics(liveRegion: true, child: ZV31Banner(tone: ZV31Tone.warning, glyph: ZV31Glyph.alert, text: s['coSendFailed'])),
+                Align(alignment: AlignmentDirectional.centerEnd, child: TextButton(onPressed: _confirm, child: Text(s['coRetry']))),
+              ],
               CheckoutServiceRow(title: offer.title, summary: offer.summary, master: offer.masterName, price: price, image: networkImage(offer.photoUrl)),
-              if (error != null) CheckoutNote(error, action: _c.submitState == SubmitState.failed ? s['coRetry'] : null, onAction: _c.submitState == SubmitState.failed ? _confirm : null),
+              if (error != null) CheckoutNote(error),
               ZV31ListRow(
                 key: const Key('confirm-address-row'),
                 icon: ZV31Glyph.mapPin,

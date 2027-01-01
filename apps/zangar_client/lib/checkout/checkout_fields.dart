@@ -239,33 +239,3 @@ class CheckoutNote extends StatelessWidget {
     );
   }
 }
-
-/// Warning banner ("this time is already taken").
-class CheckoutBanner extends StatelessWidget {
-  const CheckoutBanner({super.key, required this.title, required this.body});
-  final String title;
-  final String body;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZV31.of(context);
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: z.warningBg, borderRadius: BorderRadius.circular(z.radiusControl)),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.warning_amber_rounded, size: 20, color: z.warningFg),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: ZV31Text.captionStrong.copyWith(color: z.warningFg)),
-              Text(body, style: ZV31Text.caption.copyWith(color: z.warningFg)),
-            ]),
-          ),
-        ]),
-      ),
-    );
-  }
-}

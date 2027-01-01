@@ -119,6 +119,16 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
     final refunded = paymentRefundedLine(s, p);
     final gap = SizedBox(height: u(28));
     return [
+      // V3.1 127:103956: why the business did not confirm stands above the payment.
+      if (p.rejectionReason case final reason?) ...[
+        ZV31Banner(
+          key: const Key('payment-rejected-reason'),
+          tone: ZV31Tone.danger,
+          title: p.status == 'created' ? s['dpRejectedTitle'] : null,
+          text: s['dpRejectedBody'].replaceFirst('{r}', reason),
+        ),
+        gap,
+      ],
       PaymentCard(
         key: const Key('payment-summary'),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -137,8 +147,6 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
           if (p.claimedAt != null) PaymentRow(s['dpClaimedAt'], paymentWhen(s, p.claimedAt!)),
           if (p.confirmedAt != null) PaymentRow(s['dpConfirmedAt'], paymentWhen(s, p.confirmedAt!)),
           if (refunded != null) PaymentText(refunded, size: 28, weight: FontWeight.w700),
-          if (p.rejectionReason != null)
-            PaymentText(s['dpRejectedBody'].replaceFirst('{r}', p.rejectionReason!), size: 27, color: ZV31.of(context).dangerFg),
           if (p.direct && p.paid) PaymentText(s['dpNotBank'], size: 26, hint: true),
         ]),
       ),

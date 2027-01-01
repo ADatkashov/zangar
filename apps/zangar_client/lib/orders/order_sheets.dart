@@ -111,20 +111,7 @@ class _CancelOrderScreenState extends State<CancelOrderScreen> {
                 ),
                 Align(alignment: AlignmentDirectional.centerEnd, child: Text('${_reason.text.characters.length} / $_maxReason', key: const Key('cancel-counter'), style: ZV31Text.caption.copyWith(color: z.inkMuted))),
                 const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(color: z.warningBg, borderRadius: BorderRadius.circular(z.radiusControl)),
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Icon(Icons.warning_amber_rounded, size: 20, color: z.warningFg),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(s['cancelWarningTitle'], style: ZV31Text.caption.copyWith(color: z.warningFg, fontWeight: FontWeight.w700)),
-                        Text('${s['cancelWarningBody']} ${s['cancelFreeNote']}', style: ZV31Text.caption.copyWith(color: z.warningFg)),
-                      ]),
-                    ),
-                  ]),
-                ),
+                ZV31Banner(tone: ZV31Tone.warning, glyph: ZV31Glyph.alert, title: s['cancelWarningTitle'], text: '${s['cancelWarningBody']} ${s['cancelFreeNote']}'),
               ]),
             ),
             OrderDock(children: [
