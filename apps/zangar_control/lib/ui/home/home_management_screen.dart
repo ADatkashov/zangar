@@ -1,16 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../../admin/access.dart' show Perm;
+import '../../admin/access_scope.dart';
 import '../../catalog/catalog_api.dart';
 import '../../home/home_api.dart';
 import '../../home/home_models.dart';
 import '../../home/home_offers.dart';
 import '../../marketing/banners_api.dart';
 import '../../shell/unsaved_guard.dart';
-import '../admins/admin_parts.dart' show TopTab;
+import '../dispute_v31.dart' show v31Scope;
 import '../localization/loc.dart';
 import '../marketing_screen.dart';
-import '../section_layout.dart';
+import '../v31_tabs.dart';
 import 'blocks_tab.dart';
 import 'collection_form.dart';
 import 'home_cards.dart';
@@ -30,6 +32,7 @@ class HomeManagementScreen extends StatefulWidget {
     this.guard,
     this.onGoHome,
     this.onGoSettings,
+    this.onGoMarketing,
   });
   final HomeManagementApi api;
   final CatalogApi catalog;
@@ -40,6 +43,9 @@ class HomeManagementScreen extends StatefulWidget {
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
 
+  /// Opens the marketing section (the last chip of the frame).
+  final VoidCallback? onGoMarketing;
+
   @override
   State<HomeManagementScreen> createState() => _HomeManagementScreenState();
 }
@@ -47,6 +53,7 @@ class HomeManagementScreen extends StatefulWidget {
 class _HomeManagementScreenState extends State<HomeManagementScreen> {
   late final _guard = widget.guard ?? SectionDraftGuard();
   final _blocks = GlobalKey<BlocksTabState>();
+  final _cityPick = ValueNotifier<CityPick?>(null);
   final _collections = GlobalKey<HomeListTabState<HomeCollection>>();
   final _offers = GlobalKey<HomeListTabState<HomeOffer>>();
   late final _tabs = [
@@ -56,6 +63,12 @@ class _HomeManagementScreenState extends State<HomeManagementScreen> {
   HomeTab _tab = HomeTab.blocks;
   final _visited = {HomeTab.blocks};
   int _bannersGeneration = 0;
+
+  @override
+  void dispose() {
+    _cityPick.dispose();
+    super.dispose();
+  }
 
   Future<void> _refresh() async {
     switch (_tab) {
@@ -79,6 +92,7 @@ class _HomeManagementScreenState extends State<HomeManagementScreen> {
       guard: _guard,
       onHome: widget.onGoHome,
       onSettings: widget.onGoSettings,
+      cityPick: _cityPick,
     ),
     HomeTab.banners => MarketingScreen(
       key: ValueKey('home-banners-$_bannersGeneration'),
@@ -114,37 +128,81 @@ class _HomeManagementScreenState extends State<HomeManagementScreen> {
   };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => v31Scope(_page);
+
+  Widget _page(BuildContext context) {
     final l = Loc.of(context);
+    final z = ZV31.of(context);
     String label(HomeTab t) => l['hmTab${t.name[0].toUpperCase()}${t.name.substring(1)}'];
+    final phone = MediaQuery.sizeOf(context).width < v31PhoneWidth;
+    final tabs = V31TabChips(
+      items: [
+        for (final t in _tabs)
+          (
+            key: Key('home-tab-${t.name}'),
+            label: label(t),
+            selected: _tab == t,
+            onTap: () => setState(() {
+              _tab = t;
+              _visited.add(t);
+            }),
+          ),
+        if (widget.onGoMarketing != null && AccessScope.can(context, Perm.marketingRead))
+          (key: const Key('home-tab-marketing'), label: l['tabMarketing'], selected: false, onTap: widget.onGoMarketing!),
+      ],
+    );
+    final city = ValueListenableBuilder<CityPick?>(
+      valueListenable: _cityPick,
+      builder: (context, pick, _) =>
+          pick == null || _tab != HomeTab.blocks ? const SizedBox.shrink() : CityPill(pick: pick),
+    );
+    final refresh = IconButton(
+      key: const Key('home-refresh'),
+      tooltip: l['refresh'],
+      onPressed: _refresh,
+      icon: const Icon(Icons.refresh),
+    );
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionHeader(
-            title: l['tabHomeScreen'],
-            subtitle: l['hmSubtitle'],
-            actions: [
-              IconButton(key: const Key('home-refresh'), tooltip: l['refresh'], onPressed: _refresh, icon: const Icon(Icons.refresh)),
-            ],
+          Padding(
+            padding: EdgeInsets.only(top: phone ? 4 : 16, right: phone ? 4 : 12),
+            child: Row(
+              children: [
+                Expanded(child: tabs),
+                if (!phone) city,
+                if (!phone || _tab != HomeTab.blocks) refresh,
+              ],
+            ),
           ),
-          const SizedBox(height: ZSpace.xs),
-          ScrollableTabs(
-            children: [
-              for (final t in _tabs)
-                KeyedSubtree(
-                  key: Key('home-tab-${t.name}'),
-                  child: TopTab(
-                    label: label(t),
-                    selected: _tab == t,
-                    onTap: () => setState(() {
-                      _tab = t;
-                      _visited.add(t);
-                    }),
+          if (phone && _tab == HomeTab.blocks)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ValueListenableBuilder<CityPick?>(
+                      valueListenable: _cityPick,
+                      builder: (context, pick, _) => Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            pick?.value == null
+                                ? l['hmCommonCaption']
+                                : l['hmCityCaption'].replaceAll('{city}', cityName(pick!.cities, pick.value!, l.lang)),
+                            style: ZV31Text.caption.copyWith(color: z.inkMuted),
+                          ),
+                          if (pick != null) CityPill(pick: pick),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-            ],
-          ),
+                  refresh,
+                ],
+              ),
+            ),
           // Visited tabs stay alive, so a draft survives a look at another tab.
           Expanded(
             child: IndexedStack(

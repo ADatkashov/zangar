@@ -98,6 +98,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         ReviewSend.tooLong => 'rvCommentTooLong',
         ReviewSend.already => 'rvAlready',
         ReviewSend.notAllowed => 'rvNotAllowed',
+        ReviewSend.blocked => 'accountBlocked',
         ReviewSend.failed => 'rvSendFailed',
         _ => null,
       };
