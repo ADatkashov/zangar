@@ -37,7 +37,7 @@ void main() {
         BusinessScreen(partners: FakeCompanies()),
         const Size(360, 780),
       );
-      expect(find.text('Business'), findsNothing);
+      expect(find.text('Companies'), findsOneWidget); // the segment chip only; a page title would make it two
       final sub = t.widget<Text>(find.byKey(const Key('biz-subtitle')));
       expect(sub.maxLines, 2);
       expect(
@@ -53,7 +53,7 @@ void main() {
       BusinessScreen(partners: FakeCompanies()),
       const Size(1280, 800),
     );
-    expect(find.text('Business'), findsOneWidget);
+    expect(find.text('Companies'), findsNWidgets(2)); // title and segment chip
   });
 
   testWidgets(

@@ -30,9 +30,12 @@ export 'order_presentation.dart' show orderStatusKind, orderStatusLabel;
 /// filters and paging run on the server (`OrdersPagedView`); without one the whole list is loaded and filtered here.
 /// Opening an order shows its history and the photos the specialist uploaded.
 class OrdersScreen extends StatefulWidget {
-  const OrdersScreen({super.key, required this.api, this.pageApi});
+  const OrdersScreen({super.key, required this.api, this.pageApi, this.problemsOnly = false});
   final ControlOrdersApi api;
   final OrdersPageApi? pageApi;
+
+  /// The problem orders queue: only orders the server (or the list itself) marks as problems, without status tabs.
+  final bool problemsOnly;
 
   @override
   State<OrdersScreen> createState() => _OrdersScreenState();
@@ -41,7 +44,7 @@ class OrdersScreen extends StatefulWidget {
 class _OrdersScreenState extends State<OrdersScreen> {
   List<ControlOrder>? _items;
   bool _failed = false;
-  String _segment = 'all';
+  late String _segment = widget.problemsOnly ? 'problems' : 'all';
   String _query = '';
   bool _mapView = false;
   bool _filtersOpen = false;
@@ -101,7 +104,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Widget build(BuildContext context) {
     final pageApi = _pageApi;
     if (pageApi != null) {
-      return OrdersPagedView(pageApi: pageApi, api: widget.api, catalog: ControlBackends.maybeOf(context)?.catalog);
+      return OrdersPagedView(
+        pageApi: pageApi,
+        api: widget.api,
+        catalog: ControlBackends.maybeOf(context)?.catalog,
+        problemsOnly: widget.problemsOnly,
+      );
     }
     return RealtimeRefresh(topics: LiveTopics.orders, onRefresh: _refreshLive, child: _wholeList(context));
   }
@@ -150,7 +158,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               onFilters: () => setState(() => _filtersOpen = !_filtersOpen),
               filtered: _filters.city != null || _filters.service != null || _filters.status != null,
             ),
-            Padding(
+            if (!widget.problemsOnly) Padding(
               padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,

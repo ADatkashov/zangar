@@ -24,7 +24,8 @@ HOME_LABELS = {
     "client": {"Home", "Главная", "Басты"},
     "business": {"Overview", "Обзор", "Шолу", "Requests", "Заявки", "Өтінімдер", "Home", "Главная", "Басты бет", "Orders", "Заказы", "Тапсырыстар"},
     "pro": {"Jobs", "Задания", "Тапсырмалар", "Сегодня", "Today", "Бүгін", "Заказы", "Orders", "Тапсырыстар", "Расписание", "Кесте", "Schedule"},
-    "control": {"Overview", "Обзор", "Шолу", "Orders", "Заказы", "Тапсырыстар"},
+    # The phone Control root is "Today"; older APKs title it "Home"/"Overview".
+    "control": {"Today", "Сегодня", "Бүгін", "Overview", "Обзор", "Шолу", "Orders", "Заказы", "Тапсырыстар"},
 }
 PROFILE = {"Profile", "Профиль"}
 # Control has no Profile tab: its profile and settings live behind the "More" tab.
@@ -710,16 +711,22 @@ PROFILE_TAB = {"Профиль", "Profile"}
 
 CONTROL_EVENTS = {"Event center", "Центр событий", "Оқиғалар орталығы"}
 CONTROL_ORDERS_TAB = {"Orders", "Заказы", "Тапсырыстар"}
+# On a phone the indicators are a section of their own in the "More" menu; the event center button sits there.
+CONTROL_INDICATORS = {"Indicators", "Показатели", "Көрсеткіштер"}
 
 
 def capture_control_screens(package, output):
-    """Control sweep (read only): the dashboard scrolled to the insights cards, the event center opened from Home, and the orders list."""
+    """Control sweep (read only): the indicators scrolled to the insights cards, the event center opened from them, and the orders list."""
     def shot(name):
         return output.with_name(output.stem.replace("-home", "-" + name) + output.suffix)
 
     try:
         adb("shell", "cmd", "uimode", "night", "no")
         time.sleep(8)
+        _tap_tab(package, CONTROL_MORE, None, "Control more")
+        time.sleep(1)
+        tap(_swipe_drawer_until(package, lambda tree: labelled(tree, CONTROL_INDICATORS), "indicators"))
+        time.sleep(14)  # DEV cold data loads take several seconds
         for _ in range(3):
             adb("shell", "input", "swipe", "540", "1700", "540", "500", "400")
             time.sleep(1)
@@ -743,8 +750,9 @@ def capture_control_screens(package, output):
 
 
 CONTROL_SECTIONS = (
+    ("problems", {"Problems", "Проблемные", "Мәселелі"}),
     ("clients", {"Clients", "Клиенты", "Клиенттер"}),
-    ("business", {"Business", "Бизнес"}),
+    ("business", {"Companies", "Компании", "Компаниялар", "Business", "Бизнес"}),
     ("specialists", {"Specialists", "Специалисты", "Мамандар"}),
     ("catalog", {"Catalog", "Каталог"}),
     ("finance", {"Finance", "Финансы", "Қаржы"}),
@@ -857,7 +865,8 @@ def capture_notification_settings(role, package, output):
     if role == "control":
         _tap_tab(package, CONTROL_MORE, None, "Control more tab")
         # The More tab opens a menu of sections; Settings is the one holding the profile and notification rows.
-        settings = wait_for(package, lambda tree: labelled(tree, {"Настройки", "Settings", "Баптаулар"}), "Control settings section")
+        time.sleep(1)
+        settings = _swipe_drawer_until(package, lambda tree: labelled(tree, {"Настройки", "Settings", "Баптаулар"}), "Control settings section")
         tap(settings)
     else:
         _tap_tab(package, PROFILE_TAB, None, f"{role} profile")
