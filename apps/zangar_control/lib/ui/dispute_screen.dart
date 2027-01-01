@@ -7,16 +7,20 @@ import '../admin/access_scope.dart';
 import '../disputes/dispute_cases_api.dart';
 import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
+import '../orders/orders_api.dart';
 import 'dispute_cards.dart';
 import 'dispute_v31.dart';
 import 'amount_format.dart';
 import 'localization/dispute_v31_loc.dart';
 import 'localization/loc.dart';
+import 'order_chat_review_card.dart';
 import 'ops/dispute_case_cards.dart';
 import 'ops/dispute_decision_form.dart';
 import 'wired/derive.dart';
 import 'strings.dart';
 import '../realtime/live.dart';
+
+part 'dispute_screen_blocks.dart';
 
 /// One dispute (ref 019): essence, order context, parties, both positions from the
 /// thread, evidence photos, the review timeline, and the operator's decision.
@@ -62,6 +66,17 @@ class _DisputeScreenState extends State<DisputeScreen> {
   late final DisputeCasesApi? _cases = widget.cases ?? deriveDisputeCases(widget.api);
   DisputeCaseDetail? _case;
   bool _caseFailed = false;
+  late final DisputeOrderSources? _sources = switch (_cases) {
+    final DisputeOrderSources s => s,
+    _ => null,
+  };
+  List<ControlEstimate>? _offers;
+  bool _offersFailed = false;
+
+  /// The card was read with the order still in progress. Its decision stays on screen in the queue until the operator
+  /// moves on, so what happened to the order can be read.
+  bool _unfinished = false;
+  DisputeDecisionResult? _held;
 
   Dispute get _dispute => _case == null ? widget.dispute : disputeFromCase(_case!);
 
@@ -70,6 +85,24 @@ class _DisputeScreenState extends State<DisputeScreen> {
     super.initState();
     _loadThread();
     _loadCase();
+    _loadOffers();
+  }
+
+  Future<void> _loadOffers({bool quiet = false}) async {
+    final sources = _sources;
+    if (sources == null) return;
+    if (!quiet) setState(() => _offersFailed = false);
+    try {
+      final offers = await sources.estimates(widget.dispute.bookingId);
+      if (mounted) {
+        setState(() {
+          _offers = offers;
+          _offersFailed = false;
+        });
+      }
+    } catch (_) {
+      if (mounted && !quiet) setState(() => _offersFailed = true);
+    }
   }
 
   /// [quiet] (a live signal): a failed read keeps what is shown.
@@ -83,6 +116,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
         setState(() {
           _case = detail;
           _caseFailed = false;
+          _unfinished |= detail.orderStatus == 'in_progress';
         });
       }
     } catch (_) {
@@ -160,7 +194,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
       }
       setState(() {
         _sending = false;
-        _error = s['decideFailed'];
+        _error = e.code == 'order_action_required' ? dv(context, 'actionRequired') : s['decideFailed'];
       });
     } catch (_) {
       if (!mounted) return;
@@ -174,7 +208,13 @@ class _DisputeScreenState extends State<DisputeScreen> {
   String get _shortId => widget.dispute.id.length > 8 ? widget.dispute.id.substring(0, 8) : widget.dispute.id;
 
   void _decided(DisputeDecisionResult r) {
-    setState(() => _case = r.dispute);
+    final held = _unfinished && widget.onDecided != null;
+    setState(() {
+      _case = r.dispute;
+      if (held) _held = r;
+    });
+    _loadOffers(quiet: true);
+    if (held) return;
     final next = widget.onDecided;
     if (next != null) {
       next(r);
@@ -189,7 +229,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
   Widget build(BuildContext context) => RealtimeRefresh(
     topics: LiveTopics.disputeCase,
     bookingId: widget.dispute.bookingId,
-    onRefresh: () => Future.wait([_loadThread(quiet: true), _loadCase(quiet: true)]),
+    onRefresh: () => Future.wait([_loadThread(quiet: true), _loadCase(quiet: true), _loadOffers(quiet: true)]),
     child: v31Scope(_screen),
   );
 
@@ -202,7 +242,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
     final main = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DisputeEssenceCard(dispute: d),
+        DisputeEssenceCard(dispute: d, openedBy: detail?.openedBy),
         const SizedBox(height: 12),
         if (detail == null)
           DisputeEvidenceCard(dispute: d, api: widget.api, thread: _thread, threadFailed: _threadFailed)
@@ -210,6 +250,14 @@ class _DisputeScreenState extends State<DisputeScreen> {
           CaseEvidenceCard(detail: detail, api: widget.api),
         const SizedBox(height: 12),
         _threadBlock(context, s),
+        if (_sources != null) ...[
+          const SizedBox(height: 12),
+          CaseOffersCard(items: _offers, failed: _offersFailed, onRetry: _loadOffers),
+          if (AccessScope.can(context, Perm.chatReview)) ...[
+            const SizedBox(height: 12),
+            OrderChatReviewCard(orderId: d.bookingId, api: _sources.orderChat),
+          ],
+        ],
         const Divider(height: 25),
         _decisionBlock(context, s),
       ],
@@ -217,7 +265,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
     final side = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DisputeOrderCard(dispute: d),
+        DisputeOrderCard(dispute: d, slotOnly: detail != null),
         if (_cases == null)
           Padding(
             padding: const EdgeInsets.only(top: 12),
@@ -226,7 +274,10 @@ class _DisputeScreenState extends State<DisputeScreen> {
         else if (detail == null)
           _caseState(s)
         else
-          CaseFinanceCard(detail: detail),
+          CaseFinanceCard(
+            detail: detail,
+            offered: _offers?.where((e) => e.status != 'withdrawn').lastOrNull?.amountTenge,
+          ),
         const SizedBox(height: 12),
         DisputeTimelineCard(dispute: d, thread: _thread),
         const SizedBox(height: 12),
@@ -382,80 +433,38 @@ class _DisputeScreenState extends State<DisputeScreen> {
           const SizedBox(height: 4),
           requestData,
         ] else ...[
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: DisputeStatusTag(dispute: d),
+          V31Message(
+            author: [
+              dv(context, switch (d.status) {
+                DisputeStatus.resolved => 'upheld',
+                DisputeStatus.rejected => 'turnedDown',
+                _ => 'withdrawnDispute',
+              }),
+              if (d.resolvedAt != null) formatWhen(s.lang, d.resolvedAt!),
+            ].join(' · '),
+            body: _outcomeText(context),
+            bodyKey: const Key('dispute-resolution'),
           ),
-          if ((d.resolution ?? '').isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              d.resolution!,
-              key: const Key('dispute-resolution'),
-              style: ZV31Text.body.copyWith(color: z.ink),
+          if ((detail?.resolvedByName ?? '').isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '${Loc.of(context)['op.dsp.decidedBy']}: ${detail!.resolvedByName}',
+                style: ZV31Text.caption.copyWith(color: z.inkMuted),
+              ),
+            ),
+          if (_held != null) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton(
+                key: const Key('dispute-next'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(200, 48)),
+                onPressed: () => widget.onDecided!(_held!),
+                child: Text(dv(context, 'next')),
+              ),
             ),
           ],
-          if ((detail?.resolvedByName ?? '').isNotEmpty)
-            Text('${Loc.of(context)['op.dsp.decidedBy']}: ${detail!.resolvedByName}'),
-          if (d.resolvedAt != null)
-            Text(formatWhen(s.lang, d.resolvedAt!), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-        ],
-      ],
-    );
-  }
-
-  /// Both sides' messages in order, and the operator's composer while the dispute is open.
-  Widget _threadBlock(BuildContext context, Strings s) {
-    final z = ZV31.of(context);
-    final d = _dispute;
-    final thread = _thread ?? const <ThreadMessage>[];
-    String author(String role) => switch (role) {
-      'consumer' => s['supClient'],
-      'pro' => s['dspExecutor'],
-      _ => s['supSupport'],
-    };
-    return Column(
-      key: const Key('dispute-positions'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        V31Heading(s['dspPositionsTitle']),
-        const SizedBox(height: 4),
-        if (_threadFailed)
-          Row(
-            children: [
-              Expanded(
-                child: Text(s['dirFailed'], style: ZV31Text.body.copyWith(color: z.dangerFg)),
-              ),
-              TextButton(onPressed: _loadThread, child: Text(s['retry'])),
-            ],
-          )
-        else if (_thread != null && thread.isEmpty)
-          Text(s['dspNoMessages'], style: ZV31Text.caption.copyWith(color: z.inkMuted))
-        else
-          for (final m in thread)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: V31Message(author: '${author(m.authorRole)} · ${formatWhen(s.lang, m.createdAt)}', body: m.body),
-            ),
-        if (d.isOpen && AccessScope.can(context, Perm.disputesResolve)) ...[
-          SizedBox(key: _messageKey, height: 8),
-          TextField(
-            key: const Key('dispute-message-input'),
-            controller: _message,
-            focusNode: _messageFocus,
-            maxLength: 1000,
-            minLines: 1,
-            maxLines: 3,
-            decoration: InputDecoration(
-              hintText: s['dspWriteMsg'],
-              counterText: '',
-              suffixIcon: IconButton(
-                key: const Key('dispute-message-send'),
-                tooltip: s['dspSend'],
-                onPressed: _sendingMessage ? null : _sendMessage,
-                icon: const Icon(Icons.send_outlined),
-              ),
-            ),
-          ),
         ],
       ],
     );

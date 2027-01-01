@@ -26,6 +26,8 @@ class FakeOrder {
     this.estimateLines = const [],
     this.confirmed = false,
     this.disputeOpen = false,
+    this.disputeStatus,
+    this.controlEvents = const {},
     this.decisionDeadline,
     this.autoDeclined = false,
   })  : slot = slot ?? DateTime(2026, 12, 7, 14),
@@ -45,6 +47,12 @@ class FakeOrder {
   List<EstimateLineData> estimateLines;
   bool confirmed;
   bool disputeOpen;
+
+  /// A decided or withdrawn report (open ones use [disputeOpen]).
+  String? disputeStatus;
+
+  /// Events the operator made.
+  final Set<String> controlEvents;
   DateTime? decisionDeadline;
   bool autoDeclined;
 }
@@ -185,7 +193,7 @@ class FakeOrdersApi implements OrdersApi, ProblemPhotosApi, WorkReportApi {
       version: 1,
       note: null,
       master: o.master == null ? null : OrderMasterInfo(name: o.master!, photoUrl: null, specialty: 'Электрик', verified: true, rating: 4.9, reviewCount: 12),
-      events: [for (var i = 0; i < o.events.length; i++) OrderEvent(code: o.events[i], status: null, at: DateTime(2026, 12, 7, 9 + i), role: null, detail: o.events[i] == 'cancel' ? o.cancelReason : o.events[i] == 'assign' ? o.master : null)],
+      events: [for (var i = 0; i < o.events.length; i++) OrderEvent(code: o.events[i], status: null, at: DateTime(2026, 12, 7, 9 + i), role: o.controlEvents.contains(o.events[i]) ? 'control' : null, detail: o.events[i] == 'cancel' ? o.cancelReason : o.events[i] == 'assign' ? o.master : null)],
       actions: OrderActions(
         cancel: cancellable,
         reschedule: cancellable,
@@ -197,7 +205,7 @@ class FakeOrdersApi implements OrdersApi, ProblemPhotosApi, WorkReportApi {
       ),
       review: o.review,
       completionConfirmedAt: o.confirmed ? DateTime(2026, 12, 7, 17) : null,
-      dispute: o.disputeOpen ? const OrderDispute(id: 'd1', reason: 'quality', status: 'open') : null,
+      dispute: o.disputeOpen || o.disputeStatus != null ? OrderDispute(id: 'd1', reason: 'quality', status: o.disputeStatus ?? 'open') : null,
       photos: o.photos,
       problemPhotoCount: problemPhotos.length,
     );

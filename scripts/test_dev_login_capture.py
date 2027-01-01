@@ -37,6 +37,12 @@ class DeviceCaptureTest(unittest.TestCase):
         with patch.object(challenge_button.__globals__["subprocess"], "run", return_value=SimpleNamespace(returncode=0, stdout=b"Welcome")):
             self.assertIsNone(challenge_button(buffer.getvalue()))
 
+    def test_primary_pixel_accepts_the_v31_button_and_its_gradient(self):
+        primary = capture_script["_primary_pixel"]
+        self.assertTrue(primary((76, 50, 191)))
+        self.assertTrue(primary((98, 68, 201)))
+        self.assertFalse(primary((235, 232, 250)))
+
     def test_primary_pixel_accepts_the_design_v2_button(self):
         primary = capture_script["_primary_pixel"]
         self.assertTrue(primary((69, 45, 182)))

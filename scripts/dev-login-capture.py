@@ -252,9 +252,11 @@ def capture_png(output):
 
 
 def _primary_pixel(rgb):
-    """The app primary: Design V2 #452DB6, legacy indigo #3730A3, Pro's emerald #047857, or the violet gradient (~#4808E5 to #6223FF)."""
+    """The app primary: V3.1 #4C32BF and its gradient up to #6244C9, Design V2 #452DB6, legacy indigo #3730A3, Pro's emerald
+    #047857, or the violet gradient (~#4808E5 to #6223FF)."""
     r, g, b = rgb[:3]
-    return rgb[:3] in ((69, 45, 182), (55, 48, 163), (4, 120, 87)) or (60 <= r <= 125 and g <= 60 and b >= 215)
+    v31 = 70 <= r <= 100 and 45 <= g <= 70 and 185 <= b <= 205
+    return v31 or rgb[:3] in ((69, 45, 182), (55, 48, 163), (4, 120, 87)) or (60 <= r <= 125 and g <= 60 and b >= 215)
 
 
 def challenge_button(png):
@@ -1344,7 +1346,11 @@ def capture_client_new_screens(package, output):
     adb("shell", "cmd", "uimode", "night", "no")
     # --- Search (ref 31): catalog search submit opens the full-screen search carrying the query. ---
     tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 90))
-    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+    try:
+        wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+    except RuntimeError:
+        capture_png(Path("dev-login-diagnostics") / "client-new-screens-services-catalog.png")  # the OTP is long gone here
+        raise
     tap(wait_for(package, editable, "catalog search field"))
     enter("faucet")  # ASCII only through adb: matches the English titles of the seeded services
     time.sleep(1)

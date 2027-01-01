@@ -76,3 +76,35 @@ client's confirmation), not the older frame text.
 
 Not ported: city picker, address form, onboarding and sign-in, system states, Beauty salon, catalog, booking,
 reschedule and review screens, guest orders, chat.
+
+## Beauty screens (2027-01-01, host captures; capture test `test/v31_beauty2_shots_test.dart`)
+
+| Screens | Frames | Rounds |
+|---|---|---|
+| Catalog, salon services and masters, confirm, orders cards, reschedule | `127:104758`, `127:104809`, `127:104828`, `127:104905`, `127:105031`, `127:104988` | 2 |
+| Filters, salon reviews and info, time, review, favorites, invite | `127:104788`, `127:104844`, `127:104861`, `127:104880`, `127:105018`, `127:104328`, `127:105039` | 1 |
+
+Deviations: time and specialist have their own screen; filters are a full screen with category chips; no opening
+hours on cards and no specialty or rating on specialists (not in the API); the invite screen omits the frame's
+"phone must match the sign-in number", which the server does not check (a design error to correct). Not restyled:
+own review, payment section, cancel dialog (`127:105008`), Beauty notifications (`171:306382`).
+
+## Entry screens and states (2027-01-01, host captures; `test/v31_entry_shots_test.dart`; 2 rounds against section overviews)
+
+Splash `127:102718`, welcome `127:102731`, city `127:102740`, sign-in sheet `127:102754`, phone `127:102767`, code
+`127:102778`-`127:102800`, registration `127:102812`, signed out `127:102825`, address form `127:104315`, empty and
+offline `127:104674`, direction closed `127:104698`, session expired `127:104716`. Only the address frame was opened
+at full size, so the others are not accepted yet.
+
+Deviations: no photo or 3D art; welcome keeps three slides, language and register; the light "Continue" on the code
+screen stays enabled with empty cells, because `scripts/dev-login-capture.py` taps it before typing (the script
+still looks for the old colour and ZANGAR-QA is updating it);
+the address map opens on demand and delete has no confirmation; app lock screens live in `packages/zangar_app_lock`.
+
+## Dispute on an unfinished order, A1 (2027-01-01, host captures, RU Light; `test/v31_a1_shots_test.dart`; 2 rounds)
+
+Frames `127:103664`, `9417:174042`-`9417:174668` (entry, form, open own and partner, threads, completed, cancelled,
+rejected). The app offers the dispute from the order status, because the server's `actions.dispute` covers only
+completed orders. Deviations: the hub keeps its existing layout and estimate dock; no proposed amount on the facts
+card (not in the order detail); no "order again" on a cancelled order. Not done: dispute entry on the estimate screen,
+own text for `dispute_resolved` and `dispute_rejected` notifications, a live DEV run.

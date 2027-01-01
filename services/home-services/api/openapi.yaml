@@ -4482,6 +4482,58 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ProReview'}}}}}
         '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
+  /api/v1/pro/time-off:
+    get:
+      operationId: listProTimeOff
+      summary: Current and future days off
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/TimeOff'}}}}}
+        '403': {description: not_a_specialist}
+    post:
+      operationId: addProTimeOff
+      summary: Whole days off (Asia/Almaty); no orders are assigned and no time is offered inside them. Orders already assigned stay
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TimeOffInput'}}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/TimeOff'}}}}
+        '403': {description: not_a_specialist}
+        '409': {description: too_many_periods}
+        '422': {description: invalid_time_off}
+  /api/v1/pro/time-off/{timeOffId}:
+    delete:
+      operationId: removeProTimeOff
+      parameters: [{name: timeOffId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '204': {description: removed}
+        '403': {description: not_a_specialist}
+        '404': {description: time_off_not_found}
+  /api/v1/partner/specialists/{id}/time-off:
+    get:
+      operationId: listPartnerTimeOff
+      summary: Current and future days off
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/TimeOff'}}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: specialist_not_found}
+    post:
+      operationId: addPartnerTimeOff
+      summary: Whole days off (Asia/Almaty); no orders are assigned and no time is offered inside them. Orders already assigned stay
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TimeOffInput'}}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/TimeOff'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: specialist_not_found}
+        '409': {description: too_many_periods}
+        '422': {description: invalid_time_off}
+  /api/v1/partner/specialists/{id}/time-off/{timeOffId}:
+    delete:
+      operationId: removePartnerTimeOff
+      parameters: [{$ref: '#/components/parameters/Id'}, {name: timeOffId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '204': {description: removed}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: time_off_not_found}
   /api/v1/pro/schedule:
     get:
       operationId: getProSchedule
@@ -9140,6 +9192,19 @@ components:
         qty: {type: integer, minimum: 1, maximum: 100000}
         unit: {type: string, maxLength: 20, default: 'шт'}
         unitPriceTenge: {type: integer, minimum: 1, maximum: 10000000}
+    TimeOffInput:
+      type: object
+      required: [startsOn, endsOn]
+      properties:
+        startsOn: {type: string, format: date}
+        endsOn: {type: string, format: date}
+    TimeOff:
+      type: object
+      required: [id, startsOn, endsOn]
+      properties:
+        id: {type: string, format: uuid}
+        startsOn: {type: string, format: date}
+        endsOn: {type: string, format: date}
     ProposeEstimate:
       type: object
       required: [kind, title, amountTenge]

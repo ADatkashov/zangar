@@ -143,14 +143,21 @@ class DisputeStatusTag extends StatelessWidget {
       DisputeStatus.rejected => (V31Tone.danger, Icons.cancel_outlined),
       DisputeStatus.cancelled => (V31Tone.neutral, Icons.remove_circle_outline),
     };
-    return V31Tag(label: label, icon: icon, tone: tone);
+    return V31Tag(
+      label: dispute.status == DisputeStatus.open ? dv(context, 'tagOpen') : label,
+      icon: icon,
+      tone: tone,
+    );
   }
 }
 
 /// Subject, context line and the customer's claim: the head of the record.
 class DisputeEssenceCard extends StatelessWidget {
-  const DisputeEssenceCard({super.key, required this.dispute});
+  const DisputeEssenceCard({super.key, required this.dispute, this.openedBy});
   final Dispute dispute;
+
+  /// consumer or business; unknown before the card is read.
+  final String? openedBy;
 
   @override
   Widget build(BuildContext context) {
@@ -159,6 +166,7 @@ class DisputeEssenceCard extends StatelessWidget {
     final d = dispute;
     final meta = [
       reasonLabel(s, d.reason),
+      if (openedBy != null) dv(context, openedBy == 'business' ? 'openedCompany' : 'openedClient'),
       if (d.partnerName.isNotEmpty) d.partnerName,
       if ((d.specialistName ?? '').isNotEmpty) d.specialistName!,
       if (d.slot != null) '${dv(context, 'visit')} ${formatWhen(s.lang, d.slot!)}',
@@ -202,8 +210,11 @@ class DisputeEssenceCard extends StatelessWidget {
 
 /// «Заказ №…»: what the dispute data says about the order.
 class DisputeOrderCard extends StatelessWidget {
-  const DisputeOrderCard({super.key, required this.dispute});
+  const DisputeOrderCard({super.key, required this.dispute, this.slotOnly = false});
   final Dispute dispute;
+
+  /// The dispute card carries only the visit slot, no completion time.
+  final bool slotOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -219,7 +230,7 @@ class DisputeOrderCard extends StatelessWidget {
         if ((d.specialistName ?? '').isNotEmpty) V31Line(dv(context, 'specialist'), d.specialistName!),
         V31Line(s['dspService'], d.serviceTitle.isEmpty ? '—' : d.serviceTitle),
         V31Line(s['dspCost'], disputePrice(s, d)),
-        V31Line(s['dspDoneAt'], done == null ? '—' : formatWhen(s.lang, done)),
+        V31Line(slotOnly ? dv(context, 'visitAt') : s['dspDoneAt'], done == null ? '—' : formatWhen(s.lang, done)),
       ],
     );
   }

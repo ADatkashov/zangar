@@ -449,15 +449,19 @@ class V31Choice extends StatelessWidget {
 
 /// A field with its caption above (`V3/Input`).
 class V31Field extends StatelessWidget {
-  const V31Field({super.key, required this.label, required this.child});
+  const V31Field({super.key, required this.label, required this.child, this.invalid = false});
   final String label;
   final Widget child;
+  final bool invalid;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(label, style: ZV31Text.captionStrong.copyWith(color: ZV31.of(context).inkMuted)),
+      Text(
+        label,
+        style: ZV31Text.captionStrong.copyWith(color: invalid ? ZV31.of(context).dangerFg : ZV31.of(context).inkMuted),
+      ),
       const SizedBox(height: 8),
       child,
     ],
