@@ -418,3 +418,10 @@ DatePicker, Button, State/Empty, the confirm dialog of section 17. Sample dates 
 Limits: date-picker cells are not clickable (static sample range); the three error frames are state specimens with no
 incoming link; the date picker was resized per instance to fit 390. Screenshots: RU, KK Dark, EN sections and RU/KK
 schedule; Presentation click-through and 320/200% frames NOT TESTED / not drawn.
+
+QA новых фреймов (2027-01-01, ZANGAR-FIGMA-NEWFRAMES-QA). Найден дефект: у стрелок «назад» не было ни одной реакции
+(фраза выше про BACK тогда не соответствовала файлу). Исправлено: BACK добавлен на 36 стрелок (6 фреймов × 6 вариантов).
+- RU светлая, клики в прототипе после исправления: 16 проверок — PASS 13, FAIL 0, NOT TESTED 0, не применимо 3
+  (стрелки на трёх фреймах-состояниях ошибок: входящих переходов нет, истории для BACK нет).
+- Остальные 5 вариантов — «проверено скриптом, не прокликано»: по 16 областей нажатия на вариант (кадры секции и строка
+  входа), расхождений с RU 0, ссылок вне секции 0.
