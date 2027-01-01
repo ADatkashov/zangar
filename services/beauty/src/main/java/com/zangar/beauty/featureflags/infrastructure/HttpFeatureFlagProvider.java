@@ -68,7 +68,8 @@ public class HttpFeatureFlagProvider implements FeatureFlagProvider {
         this.clock = clock;
         this.baseUrl = baseUrl == null ? "" : baseUrl.replaceAll("/+$", "");
         this.mapper = mapper;
-        this.client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build();
+        // The request timeout bounds connecting too. A shorter connect limit made the wake-up give up during the TLS handshake.
+        this.client = HttpClient.newHttpClient();
     }
 
     @Override

@@ -3,6 +3,11 @@ package com.zangar.beauty.featureflags;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.sun.net.httpserver.HttpServer;
+import java.time.Duration;
+import java.net.Socket;
+import java.net.ServerSocket;
+import java.net.InetAddress;
+import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -100,5 +105,24 @@ class HttpFeatureFlagProviderTest {
             server.stop(0);
         }
         assertThat(new HttpFeatureFlagProvider("", JSON).state("beauty.enabled", null)).contains(false);
+    }
+
+    /** On a starved free instance the TLS handshake alone can take seconds; giving up there never wakes the sleeper. */
+    @Test
+    void aSlowHandshakeIsGivenTheRequestTimeout() throws Exception {
+        try (ServerSocket slow = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            Thread server = Thread.ofVirtual().start(() -> {
+                try (Socket accepted = slow.accept()) {
+                    Thread.sleep(2000);
+                } catch (IOException | InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            });
+            var provider = new HttpFeatureFlagProvider("https://127.0.0.1:" + slow.getLocalPort(), JSON);
+            long started = System.nanoTime();
+            assertThat(provider.isEnabled("beauty.partner_cabinet", "Bearer abc")).isFalse();
+            assertThat(Duration.ofNanos(System.nanoTime() - started)).isGreaterThan(Duration.ofMillis(1800));
+            server.join();
+        }
     }
 }
