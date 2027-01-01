@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
-import '../beauty/invite.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import '../ui/reviews_screen.dart' show ReviewsScreen;
@@ -131,7 +130,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           settings: widget.settings,
           api: widget.api,
           onSignOut: widget.onSignOut,
-          invite: BeautyInviteScope.offered(context),
         ),
       ),
     ),
