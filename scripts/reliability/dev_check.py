@@ -85,7 +85,7 @@ def report(results):
     return "\n".join(lines) + "\n"
 
 
-def send_telegram(text, env, send=urllib.request.urlopen):
+def send_telegram(text, env, send=None):
     """True if the message was sent. The token is in the URL, so no error of this request is ever printed."""
     token, chat = env.get("TELEGRAM_BOT_TOKEN"), env.get("TELEGRAM_CHAT_ID")
     if not (token and chat):
@@ -94,19 +94,19 @@ def send_telegram(text, env, send=urllib.request.urlopen):
     try:
         request = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", body,
                                          {"Content-Type": "application/json"})
-        with send(request, timeout=WARM_TIMEOUT):
+        with (send or urllib.request.urlopen)(request, timeout=WARM_TIMEOUT):
             return True
     except Exception:  # noqa: BLE001 - see the docstring
         print("dev_check: the Telegram message was not sent", file=sys.stderr)
         return False
 
 
-def notify(results, env, send=urllib.request.urlopen):
+def notify(results, env, send=None):
     broken = [f"{r['name']}: {'; '.join(r['problems'])}" for r in results if r["problems"]]
     return bool(broken) and send_telegram("\n".join(["ZANGAR DEV check failed", *broken]), env, send)
 
 
-def test_delivery(env, send=urllib.request.urlopen):
+def test_delivery(env, send=None):
     if send_telegram("ZANGAR DEV: test message, alert delivery works", env, send):
         print("dev_check: the test message was sent")
         return 0
