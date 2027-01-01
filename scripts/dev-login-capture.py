@@ -2308,6 +2308,9 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_client_details(package, output.with_name(output.stem.replace("-home", "-details") + output.suffix))
             return
 
+        if role == "client":
+            # The shell may restore the last opened tab (run 53075664600 pictured Profile as «client-home»).
+            tap(wait_for(package, lambda tree: labelled(tree, {"Главная"}), "Home tab", 60))
         time.sleep(10)  # the Home content comes from the API and the cover images from storage: let them load before the picture
         capture_png(output)
         # Same screen in the dark system theme (the app follows the system setting by default).
