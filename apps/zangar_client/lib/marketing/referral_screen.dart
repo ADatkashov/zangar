@@ -45,7 +45,7 @@ class _ReferralEntryState extends State<ReferralEntry> {
     if (!_available) return const SizedBox.shrink();
     final s = Strings.of(context);
     return Padding(
-      padding: EdgeInsets.only(top: accountPx(context, 20)),
+      padding: const EdgeInsets.only(top: 8),
       child: AccountCard(children: [
         AccountRow(
           key: const Key('menu-referral'),
@@ -131,21 +131,18 @@ class _ReferralScreenState extends State<ReferralScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AccountTheme(builder: _page);
+
+  Widget _page(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
-    double p(double v) => accountPx(context, v);
+    final z = ZV31.of(context);
     final d = _data;
-    TextStyle body([Color? color]) => zHomeText(size: p(29), color: color ?? c.hint, height: 1.4);
-    TextStyle strong(double size) => zHomeText(size: p(size), weight: FontWeight.w800, color: c.ink, height: 1.25);
+    TextStyle body([Color? color]) => ZV31Text.body.copyWith(color: color ?? z.inkMuted);
+    final strong = ZV31Text.subtitle.copyWith(color: z.ink);
     Widget card(Key key, List<Widget> children) => Padding(
           key: key,
-          padding: EdgeInsets.only(bottom: p(24)),
-          child: Material(
-            color: accountCardColor(context),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(p(36)), side: BorderSide(color: c.cardBorder)),
-            child: Padding(padding: EdgeInsets.all(p(34)), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)),
-          ),
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children))),
         );
 
     final List<Widget> content;
@@ -153,14 +150,14 @@ class _ReferralScreenState extends State<ReferralScreen> {
       final off = _loadError is BookingApiException && (_loadError! as BookingApiException).code == 'feature_disabled';
       content = [
         card(Key(off ? 'referral-off' : 'referral-error'), [
-          Icon(off ? Icons.info_outline_rounded : Icons.cloud_off_rounded, size: p(96), color: c.hint),
-          SizedBox(height: p(20)),
-          Text(off ? s['mktErr_feature_disabled'] : s['mktRefLoadFailed'], textAlign: TextAlign.center, style: strong(34)),
-          if (!off) ...[SizedBox(height: p(24)), FilledButton(key: const Key('referral-retry'), onPressed: _load, child: Text(s['retry']))],
+          Icon(off ? Icons.info_outline_rounded : Icons.cloud_off_rounded, size: 40, color: z.inkMuted),
+          const SizedBox(height: 8),
+          Text(off ? s['mktErr_feature_disabled'] : s['mktRefLoadFailed'], textAlign: TextAlign.center, style: strong),
+          if (!off) ...[const SizedBox(height: 12), FilledButton(key: const Key('referral-retry'), onPressed: _load, child: Text(s['retry']))],
         ]),
       ];
     } else if (d == null) {
-      content = [Padding(padding: EdgeInsets.all(p(80)), child: Center(key: const Key('referral-loading'), child: CircularProgressIndicator(semanticsLabel: s['mktChecking'])))];
+      content = [Padding(padding: const EdgeInsets.all(32), child: Center(key: const Key('referral-loading'), child: CircularProgressIndicator(semanticsLabel: s['mktChecking'])))];
     } else {
       final terms = [
         if (d.referrerRewardTenge > 0) s['mktRefTermYou'].replaceAll('{a}', formatPrice(d.referrerRewardTenge)),
@@ -172,35 +169,35 @@ class _ReferralScreenState extends State<ReferralScreen> {
       content = [
         card(const Key('referral-code-card'), [
           Text(s['mktRefYourCode'], textAlign: TextAlign.center, style: body()),
-          SizedBox(height: p(8)),
-          SelectableText(d.code, key: const Key('referral-code'), textAlign: TextAlign.center, style: zHomeText(size: p(72), weight: FontWeight.w800, color: c.accent, height: 1.2)),
-          SizedBox(height: p(24)),
+          const SizedBox(height: 4),
+          SelectableText(d.code, key: const Key('referral-code'), textAlign: TextAlign.center, style: ZV31Text.display.copyWith(color: z.primary)),
+          const SizedBox(height: 12),
           FilledButton.icon(key: const Key('referral-share'), onPressed: () => _share(s, d.code), icon: const Icon(Icons.ios_share_rounded), label: Text(s['mktRefShare'])),
-          SizedBox(height: p(8)),
+          const SizedBox(height: 4),
           TextButton.icon(key: const Key('referral-copy'), onPressed: () => ZClipboard.copy(context, d.code, message: s['mktRefCopied']), icon: const Icon(Icons.copy_rounded), label: Text(s['mktRefCopy'])),
         ]),
         card(const Key('referral-status-card'), [
-          Text(s['mktRefStatus'], style: strong(34)),
-          SizedBox(height: p(12)),
-          Text(s['mktRefAttached'].replaceAll('{n}', '${d.attached}'), key: const Key('referral-attached'), style: body(c.ink)),
-          Text(s['mktRefRewarded'].replaceAll('{n}', '${d.rewarded}'), key: const Key('referral-rewarded'), style: body(c.ink)),
+          Text(s['mktRefStatus'], style: strong),
+          const SizedBox(height: 8),
+          Text(s['mktRefAttached'].replaceAll('{n}', '${d.attached}'), key: const Key('referral-attached'), style: body(z.ink)),
+          Text(s['mktRefRewarded'].replaceAll('{n}', '${d.rewarded}'), key: const Key('referral-rewarded'), style: body(z.ink)),
         ]),
         card(const Key('referral-terms-card'), [
-          Text(s['mktRefTerms'], style: strong(34)),
-          SizedBox(height: p(12)),
-          Text(s['mktRefHow'], style: body(c.ink)),
-          for (final line in terms) Padding(padding: EdgeInsets.only(top: p(10)), child: Text('• $line', style: body(c.ink))),
-          SizedBox(height: p(18)),
+          Text(s['mktRefTerms'], style: strong),
+          const SizedBox(height: 8),
+          Text(s['mktRefHow'], style: body(z.ink)),
+          for (final line in terms) Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $line', style: body(z.ink))),
+          const SizedBox(height: 12),
           Text(s['mktRefNotApplied'], key: const Key('referral-not-applied'), style: body()),
         ]),
         card(const Key('referral-friend-card'), [
-          Text(s['mktRefFriendTitle'], style: strong(34)),
-          SizedBox(height: p(12)),
+          Text(s['mktRefFriendTitle'], style: strong),
+          const SizedBox(height: 8),
           if (d.attachedToReferrer || _attachedNow)
-            Text(s['mktRefFriendApplied'], key: const Key('referral-friend-applied'), style: body(c.ink))
+            Text(s['mktRefFriendApplied'], key: const Key('referral-friend-applied'), style: body(z.ink))
           else ...[
             Text(s['mktRefFriendHint'], style: body()),
-            SizedBox(height: p(18)),
+            const SizedBox(height: 12),
             TextField(
               key: const Key('referral-friend-field'),
               controller: _friend,
@@ -212,7 +209,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
               inputFormatters: [...codeInputFormatters, LengthLimitingTextInputFormatter(16)],
               decoration: InputDecoration(labelText: s['mktRefFriendField']),
             ),
-            SizedBox(height: p(18)),
+            const SizedBox(height: 12),
             OutlinedButton(
               key: const Key('referral-friend-apply'),
               onPressed: _busy || _friend.text.trim().isEmpty ? null : _attach,
@@ -220,7 +217,7 @@ class _ReferralScreenState extends State<ReferralScreen> {
             ),
             if (_attachError != null)
               Padding(
-                padding: EdgeInsets.only(top: p(14)),
+                padding: const EdgeInsets.only(top: 8),
                 child: Semantics(liveRegion: true, child: Text(codeErrorText(s, _attachError!), key: const Key('referral-friend-error'), style: body(Theme.of(context).colorScheme.error))),
               ),
           ],

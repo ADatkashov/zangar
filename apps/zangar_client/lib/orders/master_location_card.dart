@@ -74,24 +74,20 @@ class _MasterLocationCardState extends State<MasterLocationCard> with AutomaticK
     final l = _location;
     if (l == null || !l.sharing || MapDestination.tryParse(l.latitude, l.longitude) == null) return const SizedBox.shrink();
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final at = l.recordedAt == null ? null : CityTime.tryParse(l.recordedAt!);
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(40), u(20), u(40), 0),
-      child: Container(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Card(
         key: const Key('history-master-location'),
-        padding: EdgeInsets.all(u(28)),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(36)), border: Border.all(color: c.cardBorder)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(s['orLocationTitle'], style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.25)),
-          if (at != null) ...[
-            SizedBox(height: u(8)),
-            Text(s['orLocationUpdated'].replaceAll('{time}', formatTime(at)), key: const Key('history-master-location-time'), style: zHomeText(size: u(27), color: c.hint)),
-          ],
-          SizedBox(height: u(20)),
-          MapActionButtons(latitude: l.latitude, longitude: l.longitude, showRoute: false),
-        ]),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
+            Text(s['orLocationTitle'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
+            if (at != null) Text(s['orLocationUpdated'].replaceAll('{time}', formatTime(at)), key: const Key('history-master-location-time'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            MapActionButtons(latitude: l.latitude, longitude: l.longitude, showRoute: false),
+          ]),
+        ),
       ),
     );
   }

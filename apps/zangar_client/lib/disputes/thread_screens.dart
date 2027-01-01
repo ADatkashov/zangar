@@ -20,19 +20,9 @@ import 'thread_view.dart';
 /// (a pro-authored row, if the server ever sends one, renders with the specialist label), and the
 /// stepper steps are derived only from the dispute status/resolution — intermediate facts are not invented.
 class DisputeThreadScreen extends StatefulWidget {
-  const DisputeThreadScreen({
-    super.key,
-    required this.bookingId,
-    required this.dispute,
-    required this.orderNumber,
-    required this.serviceTitle,
-    this.imageUrl,
-  });
+  const DisputeThreadScreen({super.key, required this.bookingId, required this.dispute});
   final String bookingId;
   final OrderDispute dispute;
-  final String orderNumber;
-  final String serviceTitle;
-  final String? imageUrl;
 
   @override
   State<DisputeThreadScreen> createState() => _DisputeThreadScreenState();
@@ -87,9 +77,6 @@ class _DisputeThreadScreenState extends State<DisputeThreadScreen> {
       addMessageAction: true,
       bodyBuilder: (context, ctl) => DisputeTranscript(ctl: ctl, description: _description, byBusiness: _byBusiness),
       header: DisputeHeader(
-        serviceTitle: widget.serviceTitle,
-        orderNumber: widget.orderNumber,
-        imageUrl: widget.imageUrl,
         status: _status,
         reason: _reason ?? widget.dispute.reason,
         resolution: _resolution,

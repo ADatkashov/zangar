@@ -196,79 +196,65 @@ class _ThreadViewState extends State<ThreadView> {
     final ctl = _ctl!;
     return _keepingDraft(ctl, RealtimeRefresh(topics: const {RealtimeTopics.chat}, bookingId: _bookingId, onRefresh: () => ctl.load(silent: true), child: Scaffold(
       key: const Key('thread-screen'), backgroundColor: ZV31.of(context).bg,
-      body: LayoutBuilder(
-        builder: (context, box) {
-          return ZHomeScale(
-            unit: ZHomeScale.unitFor(box.maxWidth),
-            child: Builder(
-              builder: (context) {
-                final u = context.hpx;
-                return SafeArea(
-                  bottom: false,
-                  child: Column(
-                    children: [
-                      _ThreadHeader(title: widget.titleOverride ?? s[widget.titleKey], backLabel: s['detailsBack']),
-                      Expanded(
-                        child:
-                            ctl.loading &&
-                                ctl.messages.isEmpty &&
-                                !ctl.failed &&
-                                !ctl.notFound
-                            ? Center(
-                                key: const Key('thread-loading'),
-                                child: Semantics(
-                                  label: s['rvSending'],
-                                  child: const CircularProgressIndicator(),
-                                ),
-                              )
-                            : ctl.notFound
-                            ? ThreadPlaceholder(
-                                icon: Icons.search_off_rounded,
-                                text: s['thNotFound'],
-                                textKey: const Key('thread-notfound'),
-                              )
-                            : ctl.failed && ctl.messages.isEmpty
-                            ? ThreadPlaceholder(
-                                icon: Icons.cloud_off_rounded,
-                                text: s['thLoadFailed'],
-                                textKey: const Key('thread-error'),
-                                onRetry: () => ctl.load(),
-                              )
-                            : RefreshIndicator(
-                                onRefresh: () => ctl.load(silent: true),
-                                child: ListView(
-                                  controller: _scroll,
-                                  physics:
-                                      const AlwaysScrollableScrollPhysics(),
-                                  padding: EdgeInsets.only(bottom: u(30)),
-                                  children: [
-                                    widget.header,
-                                    if (widget.bodyBuilder != null) widget.bodyBuilder!(context, ctl) else ..._messages(context, ctl),
-                                  ],
-                                ),
-                              ),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _ThreadHeader(title: widget.titleOverride ?? s[widget.titleKey], backLabel: s['detailsBack']),
+            Expanded(
+              child:
+                  ctl.loading &&
+                      ctl.messages.isEmpty &&
+                      !ctl.failed &&
+                      !ctl.notFound
+                  ? Center(
+                      key: const Key('thread-loading'),
+                      child: Semantics(
+                        label: s['rvSending'],
+                        child: const CircularProgressIndicator(),
                       ),
-                      if (widget.showCancelDispute && ctl.canPost)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: TextButton(
-                              key: const Key('thread-cancel-dispute'),
-                              onPressed: ctl.cancelling ? null : _cancelDispute,
-                              child: Text(s['thCancelDispute'], textAlign: TextAlign.center),
-                            ),
-                          ),
-                        ),
-                      if (widget.bottomNote != null && ctl.canPost && !_largeText) widget.bottomNote!,
-                      _bottomBar(context, ctl),
-                    ],
-                  ),
-                );
-              },
+                    )
+                  : ctl.notFound
+                  ? ThreadPlaceholder(
+                      text: s['thNotFound'],
+                      textKey: const Key('thread-notfound'),
+                    )
+                  : ctl.failed && ctl.messages.isEmpty
+                  ? ThreadPlaceholder(
+                      text: s['thLoadFailed'],
+                      textKey: const Key('thread-error'),
+                      onRetry: () => ctl.load(),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: () => ctl.load(silent: true),
+                      child: ListView(
+                        controller: _scroll,
+                        physics:
+                            const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.only(bottom: 16),
+                        children: [
+                          widget.header,
+                          if (widget.bodyBuilder != null) widget.bodyBuilder!(context, ctl) else ..._messages(context, ctl),
+                        ],
+                      ),
+                    ),
             ),
-          );
-        },
+            if (widget.showCancelDispute && ctl.canPost)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    key: const Key('thread-cancel-dispute'),
+                    onPressed: ctl.cancelling ? null : _cancelDispute,
+                    child: Text(s['thCancelDispute'], textAlign: TextAlign.center),
+                  ),
+                ),
+              ),
+            if (widget.bottomNote != null && ctl.canPost && !_largeText) widget.bottomNote!,
+            _bottomBar(context, ctl),
+          ],
+        ),
       ),
     )));
   }

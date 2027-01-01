@@ -25,12 +25,17 @@ class OrderPill extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
+        child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48, minWidth: 64),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Container(
+          constraints: const BoxConstraints(minHeight: 40),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: ShapeDecoration(
             color: selected ? z.primarySoft : null,
-            shape: StadiumBorder(side: BorderSide(color: selected ? z.primary : z.controlBorder)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(z.radiusChip), side: BorderSide(color: selected ? z.primary : z.controlBorder)),
           ),
           child: Center(
             widthFactor: 1,
@@ -38,6 +43,8 @@ class OrderPill extends StatelessWidget {
             child: Text(label, textAlign: TextAlign.center, style: ZV31Text.label.copyWith(color: selected ? z.onPrimarySoft : z.ink)),
           ),
         ),
+            ),
+          ),
       ),
     );
   }

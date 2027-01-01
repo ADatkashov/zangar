@@ -9,16 +9,10 @@ import '../ui/strings.dart';
 class DisputeHeader extends StatelessWidget {
   const DisputeHeader({
     super.key,
-    required this.serviceTitle,
-    required this.orderNumber,
-    this.imageUrl,
     required this.status,
     required this.reason,
     this.resolution,
   });
-  final String serviceTitle;
-  final String orderNumber;
-  final String? imageUrl;
   final String status;
   final String reason;
   final String? resolution;
@@ -45,11 +39,6 @@ class DisputeHeader extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 if (why != null) _Line(label: s['thReason'], child: Text(why, textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: z.ink))),
                 _Line(label: s['thStatus'], child: Text(statusLabel, key: const Key('dispute-status'), textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: z.ink))),
-                // Not on the frame: which order the report is about.
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text('$serviceTitle · ${s['orNumber'].replaceAll('{n}', orderNumber)}', key: const Key('dispute-service'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-                ),
               ]),
             ),
           ),
