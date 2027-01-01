@@ -1293,6 +1293,10 @@
     {
      "symbol": "ZCheckoutSectionTitle",
      "file": "packages/zangar_design/lib/src/checkout/fields.dart"
+    },
+    {
+     "symbol": "ZV31SectionHeader",
+     "file": "packages/zangar_design/lib/src/v31_cards.dart"
     }
    ],
    "apps": [
@@ -2308,6 +2312,44 @@
    ],
    "apps": [
     "pro"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "ChatBubble",
+   "category": "Communication",
+   "figmaNodeId": "127:100835",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31ChatBubble",
+     "file": "packages/zangar_design/lib/src/v31_chat.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "pro",
+    "business",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "Composer",
+   "category": "Communication",
+   "figmaNodeId": null,
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31Composer",
+     "file": "packages/zangar_design/lib/src/v31_chat.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "pro",
+    "business",
+    "control"
    ],
    "notes": "V3.1, design not accepted."
   }
