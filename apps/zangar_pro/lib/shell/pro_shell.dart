@@ -209,20 +209,17 @@ class _ProShellState extends State<ProShell> {
   }
 
   Widget _nav(Strings s) {
-    final items = [
-      ('tab-home', Icons.home_outlined, Icons.home_rounded, 'tabHome'),
-      ('tab-orders', Icons.assignment_outlined, Icons.assignment, 'tabOrders'),
-      ('tab-schedule', Icons.calendar_month_outlined, Icons.calendar_month, 'tabCalendar'),
-      ('tab-income', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet, 'tabIncome'),
-      ('tab-profile', Icons.person_outline, Icons.person, 'tabProfile'),
+    const items = [
+      ('tab-home', ZV31Glyph.home, 'tabHome'),
+      ('tab-orders', ZV31Glyph.clipboard, 'tabOrders'),
+      ('tab-schedule', ZV31Glyph.calendar, 'tabCalendar'),
+      ('tab-income', ZV31Glyph.wallet, 'tabIncome'),
+      ('tab-profile', ZV31Glyph.user, 'tabProfile'),
     ];
-    return ZHomeNavBar(
+    return ZV31NavBar.work(
       index: _tab,
       onSelected: _select,
-      items: [
-        for (final (key, icon, active, label) in items)
-          ZHomeNavItem(key: Key(key), icon: icon, activeIcon: active, label: s[label]),
-      ],
+      items: [for (final (key, glyph, label) in items) ZV31NavItem(glyph, s[label], key: Key(key))],
     );
   }
 }

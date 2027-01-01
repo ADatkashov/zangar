@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/pro_shell.dart';
@@ -17,8 +17,8 @@ Future<void> _boot(WidgetTester t, FakeApi api, {Size size = const Size(400, 800
   addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
   await t.pumpWidget(
     MaterialApp(
-      theme: zangarLightTheme(),
-      darkTheme: zangarDarkTheme(),
+      theme: proLightTheme(),
+      darkTheme: proDarkTheme(),
       themeMode: b == Brightness.dark ? ThemeMode.dark : ThemeMode.light,
       locale: const Locale('ru'),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],

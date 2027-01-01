@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
+import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/shell/navigator_store.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
@@ -42,7 +42,7 @@ Future<_Links> _pump(WidgetTester t, Job job) async {
   final launcher = MapsLauncher(links: links, platform: TargetPlatform.android, isWeb: false);
   await t.pumpWidget(
     MaterialApp(
-      theme: zangarLightTheme(),
+      theme: proLightTheme(),
       locale: const Locale('ru'),
       supportedLocales: const [Locale('ru')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

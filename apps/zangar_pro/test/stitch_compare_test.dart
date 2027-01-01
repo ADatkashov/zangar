@@ -5,7 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/pro_shell.dart';
@@ -55,8 +55,8 @@ void main() {
                 Locale('en'),
               ],
               localizationsDelegates: GlobalMaterialLocalizations.delegates,
-              theme: zangarLightTheme(),
-              darkTheme: zangarDarkTheme(),
+              theme: proLightTheme(),
+              darkTheme: proDarkTheme(),
               themeMode: mode,
               home: ProShell(
                 api: api,

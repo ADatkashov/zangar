@@ -54,8 +54,8 @@ bare `ZV31IconButton` with the accent dot; the date uses Golos Text; «Выпо�
 `v31_today_empty*` (host only, not DEV or a device).
 
 Deviations of Today: no Z mark (the logo is not approved by the owner); the opened domain menu has no V3.1 frame
-(Material popup menu); the chip moves above the availability control below 360 px or at large text; bottom bar is the
-V2 one until the design-system change; no «Срочно» tag (the job has no urgency) and no «Этапы и комментарий» row (unused
+(Material popup menu); the chip moves above the availability control below 360 px or at large text; the bottom bar is the shared `ZV31NavBar.work`;
+no «Срочно» tag (the job has no urgency) and no «Этапы и комментарий» row (unused
 endpoints); no client photo thumbnails on a new assignment; the master greeting is gone, as in the mockup. Not checked
 on a device or DEV.
 

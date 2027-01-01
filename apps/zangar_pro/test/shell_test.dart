@@ -63,8 +63,8 @@ class _ShellHost extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: settings,
     builder: (context, _) => MaterialApp(
-      theme: zangarLightTheme(),
-      darkTheme: zangarDarkTheme(),
+      theme: proLightTheme(),
+      darkTheme: proDarkTheme(),
       themeMode: settings.themeMode,
       locale: settings.locale,
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
