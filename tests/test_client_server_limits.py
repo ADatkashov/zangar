@@ -267,7 +267,8 @@ APPS = {
     "apps/zangar_control/lib/ui/complaint_decision_dialog.dart": [
         F("reviews/application/ControlReviewDtos.java", "ComplaintDecision.resolution")],
     "apps/zangar_control/lib/ui/directory_screen.dart": [category_title] * 3,
-    "apps/zangar_control/lib/ui/dispute_screen.dart": [dispute_resolution, thread_body],
+    "apps/zangar_control/lib/ui/dispute_screen.dart": [dispute_resolution],
+    "apps/zangar_control/lib/ui/dispute_screen_blocks.dart": [thread_body],
     "apps/zangar_control/lib/ui/geo/zone_editor_screen.dart": [F("geo/application/control/ControlGeoDtos.java", "ZoneInput.name"), ui(7)],
     "apps/zangar_control/lib/ui/geography_screen.dart": [F("geo/application/control/CityAdminModels.java", "CityInput.nameRu")],
     "apps/zangar_control/lib/ui/marketing/banner_form.dart": [
