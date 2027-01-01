@@ -29,6 +29,7 @@ import 'control_section.dart';
 import 'control_sidebar.dart';
 import 'control_phone_bar.dart';
 import 'control_phone_nav.dart';
+import 'phone_sub_page.dart';
 import 'control_top_bar.dart';
 import 'overview_stats.dart' show almatyWallNow;
 import 'control_backends.dart';
@@ -116,6 +117,7 @@ class _ControlShellState extends State<ControlShell> {
   /// Navigator of each section's content area (wide layout); one key per direction and section so state is never shared.
   final Map<(ControlDomain?, ControlSection), GlobalKey<NavigatorState>> _nestedKeys = {};
   GlobalKey<NavigatorState> _nestedKey(ControlSection section) => _nestedKeys.putIfAbsent((_domain, section), GlobalKey<NavigatorState>.new);
+  final _subPages = PhoneSubPages();
   ControlSection _section = ControlSection.overview;
   ControlDomain? _domain; // null = Home Services
   bool _collapsed = false;
@@ -140,14 +142,26 @@ class _ControlShellState extends State<ControlShell> {
     setState(() => _domain = domain);
   }
 
-  Future<void> _onBack(bool didPop, Object? result) => handleSectionBack(
+  @override
+  void dispose() {
+    _subPages.dispose();
+    super.dispose();
+  }
+
+  /// A part with a back bar of its own is left first.
+  Future<void> _onBack(bool didPop, Object? result) => _subPages.back(
+    _section,
     didPop: didPop,
     scaffold: _compactScaffoldKey.currentState,
-    nested: _nestedKey(_section).currentState,
-    atHome: _section == _destinations.first,
-    goHome: () {
-      if (mounted) _select(_destinations.first);
-    },
+    otherwise: () => handleSectionBack(
+      didPop: didPop,
+      scaffold: _compactScaffoldKey.currentState,
+      nested: _nestedKey(_section).currentState,
+      atHome: _section == _destinations.first,
+      goHome: () {
+        if (mounted) _select(_destinations.first);
+      },
+    ),
   );
 
   void _openDisputesSupport(int segment) => setState(() {
@@ -352,9 +366,11 @@ class _ControlShellState extends State<ControlShell> {
         final tabs = _tabs(s);
         final active = tabs.indexWhere((t) => t.$2.active);
         final drawerWidth = math.min(300.0, MediaQuery.sizeOf(context).width * 0.85);
-        return Scaffold(
+        return ValueListenableBuilder(
+          valueListenable: _subPages.of(_section),
+          builder: (context, sub, _) => Scaffold(
           key: _compactScaffoldKey,
-          appBar: controlPhoneBar(context, title: _title(s), subtitle: _dateLine(), bell: _bell()),
+          appBar: phoneShellBar(context, sub, controlPhoneBar(context, title: _title(s), subtitle: _dateLine(), bell: _bell())),
           drawer: Drawer(
             width: drawerWidth,
             child: _sidebar(
@@ -374,7 +390,7 @@ class _ControlShellState extends State<ControlShell> {
                     ),
             ),
           ),
-          body: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, build: (i) => ShellTitle(child: _body(s, ControlSection.values[i])))),
+          body: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, build: (i) => PhoneSubPageSlot(page: _subPages.of(ControlSection.values[i]), child: ShellTitle(child: _body(s, ControlSection.values[i]))))),
           bottomNavigationBar: ControlPhoneNav(
             tabs: [
               for (final (_, tab) in tabs) tab,
@@ -387,6 +403,7 @@ class _ControlShellState extends State<ControlShell> {
                 _compactScaffoldKey.currentState?.openDrawer();
               }
             },
+          ),
           ),
         );
       },
