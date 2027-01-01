@@ -258,9 +258,10 @@ class OpsRow extends StatelessWidget {
 
 /// Full-screen detail page with a back arrow (references 031/033).
 class OpsPage extends StatelessWidget {
-  const OpsPage({super.key, required this.title, required this.child});
+  const OpsPage({super.key, required this.title, required this.child, this.maxWidth = 980});
   final String title;
   final Widget child;
+  final double maxWidth;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -296,7 +297,7 @@ class OpsPage extends StatelessWidget {
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 980),
+                constraints: BoxConstraints(maxWidth: maxWidth),
                 child: child,
               ),
             ),
