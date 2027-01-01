@@ -37,6 +37,7 @@ void main() {
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: clientTheme(Brightness.light),
+        darkTheme: clientTheme(Brightness.dark),
         locale: const Locale('ru'),
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
