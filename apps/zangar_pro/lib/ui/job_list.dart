@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -29,58 +27,20 @@ class JobList extends StatelessWidget {
     final s = Strings.of(context);
     return RefreshIndicator(
       onRefresh: onRefresh,
-      child: Builder(
-        builder: (context) {
-          // history is grouped by day (ref 19); the other segments are a flat list
-          final rows = <Object>[];
-          DateTime? lastDay;
-          for (final j in jobs) {
-            final d = DateTime(j.slot.year, j.slot.month, j.slot.day);
-            if (segment == JobSegment.history && d != lastDay) {
-              rows.add(relativeDay(s, j.slot));
-              lastDay = d;
-            }
-            rows.add(j);
-          }
-          return ListView.separated(
-            key: PageStorageKey<String>('jobs-list-${segment.name}'),
-            padding: const EdgeInsets.only(bottom: 16),
-            itemCount: rows.length + 1,
-            separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 8 : 12),
-            itemBuilder: (context, i) {
-              if (i == 0) {
-                return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: header);
-              }
-              final row = rows[i - 1];
-              if (row is String) {
-                final z = ZangarColors.of(context);
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 4, 18, 0),
-                  child: Text(
-                    row,
-                    style: TextStyle(fontFamily: zV31FontFamily, fontSize: 15, fontWeight: FontWeight.w800, color: z.muted),
-                  ),
-                );
-              }
-              final j = row as Job;
-              return Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 18),
-                child: KeyedSubtree(
-                  key: Key('job-${j.id}'),
-                  child: ProJobCard(
-                    job: j,
-                    statusLabel: statusLabel(s, j.status),
-                    onTap: () => onOpen(j),
-                    variant: switch (segment) {
-                      JobSegment.fresh => ProJobCardVariant.fresh,
-                      JobSegment.active => ProJobCardVariant.active,
-                      JobSegment.history => ProJobCardVariant.history,
-                      JobSegment.all => ProJobCardVariant.standard,
-                    },
-                  ),
-                ),
-              );
-            },
+      child: ListView.separated(
+        key: PageStorageKey<String>('jobs-list-${segment.name}'),
+        padding: const EdgeInsets.only(bottom: 16),
+        itemCount: jobs.length + 1,
+        separatorBuilder: (_, i) => SizedBox(height: i == 0 ? 4 : 8),
+        itemBuilder: (context, i) {
+          if (i == 0) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: header);
+          final j = jobs[i - 1];
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: KeyedSubtree(
+              key: Key('job-${j.id}'),
+              child: ProJobCard(job: j, statusLabel: statusLabel(s, j.status), onTap: () => onOpen(j)),
+            ),
           );
         },
       ),
@@ -88,7 +48,56 @@ class JobList extends StatelessWidget {
   }
 }
 
-/// Segment chip with a count capsule (refs 16-19): selected = filled with the primary colour.
+/// `V3/Chip`: a 40 px outlined choice in a 48 px touch target; the selected one is tinted.
+class ProChip extends StatelessWidget {
+  const ProChip({super.key, required this.child, required this.selected, required this.onTap, this.padding = 8});
+  final Widget child;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  /// Horizontal padding: the filter choices are wider than the segment chips.
+  final double padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    final radius = BorderRadius.circular(z.radiusChip);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Ink(
+            decoration: BoxDecoration(
+              color: selected ? z.primarySoft : Colors.transparent,
+              borderRadius: radius,
+              border: Border.all(color: selected ? z.primary : z.controlBorder),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: padding),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: DefaultTextStyle.merge(
+                    style: ZV31Text.label.copyWith(color: selected ? z.onPrimarySoft : z.ink),
+                    child: child,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Segment chip with its count: «Все 5».
 class JobSegmentChip extends StatelessWidget {
   const JobSegmentChip({
     super.key,
@@ -106,52 +115,17 @@ class JobSegmentChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final fg = selected ? z.onPrimary : z.ink;
-    return Semantics(
-      button: true,
+    final z = ZV31.of(context);
+    return ProChip(
       selected: selected,
-      child: Material(
-        color: selected ? z.primary : z.card,
-        shape: StadiumBorder(side: BorderSide(color: selected ? Colors.transparent : z.outline.withValues(alpha: 0.6))),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 36),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    label,
-                    key: labelKey,
-                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: fg),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? z.onPrimary.withValues(alpha: 0.28)
-                          : (dark ? const Color(0xFF2A2D36) : const Color(0xFFEFEDEA)),
-                      shape: count < 100 ? BoxShape.circle : BoxShape.rectangle,
-                      borderRadius: count < 100 ? null : BorderRadius.circular(13),
-                    ),
-                    child: Text(
-                      '$count',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+      onTap: onTap,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          Text(label, key: labelKey),
+          Text('$count', style: TextStyle(color: selected ? z.onPrimarySoft : z.inkMuted)),
+        ],
       ),
     );
   }

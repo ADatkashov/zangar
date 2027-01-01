@@ -4,26 +4,37 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
-import 'job_card.dart' show relativeDay;
 import 'job_screen.dart';
 import 'load_error_state.dart';
 import 'pro_chrome.dart';
+import 'pro_v31.dart';
 import 'strings.dart';
-import 'v2.dart';
 
-enum _Cat { all, orders, schedule, system }
-
-_Cat _catOf(FeedItem n) => switch (n.action) {
-  'reschedule' => _Cat.schedule,
-  'review' || 'dispute_opened' || 'completion_confirmed' => _Cat.system,
-  final a when paymentFeedActions.contains(a) => _Cat.system,
-  _ when n.action.startsWith('dispute_') => _Cat.system,
-  _ => _Cat.orders,
+ZV31Glyph _glyph(String action) => switch (action) {
+  'assign' || 'create' => ZV31Glyph.bell,
+  'reschedule' => ZV31Glyph.calendar,
+  'cancel' || 'decline' || 'estimate_rejected' => ZV31Glyph.errorCircle,
+  'estimate_approved' || 'completion_confirmed' || 'complete' => ZV31Glyph.checkCircle,
+  'review' => ZV31Glyph.star,
+  final a when paymentFeedActions.contains(a) => ZV31Glyph.list,
+  final a when a.startsWith('dispute_') => ZV31Glyph.alert,
+  _ => ZV31Glyph.info,
 };
 
-/// Pro notification centre (refs 15 and 84): title, category chips with counts, day groups, unread-tinted cards;
-/// the empty state is the bell illustration. Opening marks everything read on the server; the cards keep their
-/// unread look for this visit. No actor identity is carried by the feed.
+/// «только что», «5 мин назад», «2 ч назад» for today's events; «вчера» and the date for older ones.
+String proFeedAge(Strings s, DateTime at, DateTime now) {
+  final days = DateTime(now.year, now.month, now.day).difference(DateTime(at.year, at.month, at.day)).inDays;
+  if (days == 1) return s['periodYesterday'].toLowerCase();
+  if (days > 1) return formatDay(s.lang, at);
+  final minutes = now.difference(at).inMinutes;
+  if (minutes < 1) return s['ntfJustNow'];
+  return minutes < 60
+      ? s['ntfMinAgo'].replaceAll('{n}', '$minutes')
+      : s['ntfHoursAgo'].replaceAll('{n}', '${minutes ~/ 60}');
+}
+
+/// Pro notification centre (`Pro / Profile / notifications`): one row per server event, newest first, and «mark as
+/// read» in the bottom zone while the server reports unread events. No actor identity is carried by the feed.
 class ProNotificationsScreen extends StatefulWidget {
   const ProNotificationsScreen({
     super.key,
@@ -51,10 +62,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
   Feed? _feed;
   bool _failed = false;
   bool _offline = false;
-  _Cat _cat = _Cat.all;
-
-  /// Cards that arrived unread keep that look for this visit, also across silent re-reads.
-  final _unreadHere = <int>{};
+  bool _marking = false;
 
   @override
   void initState() {
@@ -69,7 +77,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
     try {
       final f = await widget.load();
       if (!mounted) return;
-      await _show(f);
+      _show(f);
     } catch (e) {
       if (!mounted) return;
       showRefreshFailed(context, e, _feed);
@@ -80,131 +88,33 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
     }
   }
 
-  Future<void> _show(Feed f) async {
-    _unreadHere.addAll([for (final n in f.items) if (!n.read) n.id]);
-    setState(() {
-      _feed = f;
-      _failed = false;
-    });
-    if (f.unread > 0) {
-      try {
-        await widget.markRead();
-      } catch (_) {
-        // the badge simply stays until the next visit
-      }
-    }
-  }
+  void _show(Feed f) => setState(() {
+    _feed = f;
+    _failed = false;
+  });
 
   Future<void> _refresh() async {
     final f = await widget.load();
-    if (mounted) await _show(f);
+    if (mounted) _show(f);
   }
 
-  String _label(Strings s, _Cat c) => switch (c) {
-    _Cat.all => s['ntfAll'],
-    _Cat.orders => s['tabOrders'],
-    _Cat.schedule => s['tabSchedule'],
-    _Cat.system => s['ntfSystem'],
-  };
-
-  IconData _icon(_Cat c) => switch (c) {
-    _Cat.orders => Icons.work_outline,
-    _Cat.schedule => Icons.calendar_today_outlined,
-    _Cat.system => Icons.info_outline,
-    _Cat.all => Icons.notifications_none,
-  };
+  Future<void> _markRead() async {
+    final shown = _feed;
+    if (shown == null) return;
+    setState(() => _marking = true);
+    try {
+      await widget.markRead();
+      if (mounted) _show(Feed(unread: 0, items: shown.items));
+    } catch (e) {
+      if (mounted) showRefreshFailed(context, e, shown);
+    } finally {
+      if (mounted) setState(() => _marking = false);
+    }
+  }
 
   @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    final feed = _feed;
-    Widget body;
-    if (_failed && feed == null) {
-      body = ZStateView(
-        key: const Key('notifications-failed'),
-        icon: Icons.cloud_off_outlined,
-        title: _offline ? s['offlineTitle'] : s['notificationsFailed'],
-        message: _offline ? s['offlineBody'] : null,
-        actionLabel: s['retry'],
-        onAction: _load,
-      );
-    } else if (feed == null) {
-      body = ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
-        children: [for (var i = 0; i < 4; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 72))],
-      );
-    } else if (feed.items.isEmpty) {
-      body = ProCenteredState(
-        key: const Key('notifications-empty'),
-        titleSize: 22,
-        illustration: const ProBellStateIllustration(),
-        title: s['ntfEmptyTitle'],
-        message: s['ntfEmptyBody'],
-      );
-    } else {
-      final all = feed.items;
-      int count(_Cat c) => c == _Cat.all ? all.length : all.where((n) => _catOf(n) == c).length;
-      final shown = [for (final n in all) if (_cat == _Cat.all || _catOf(n) == _cat) n]..sort((a, b) => b.at.compareTo(a.at));
-      final rows = <Object>[];
-      String? last;
-      final now = CityTime.now();
-      final today = DateTime(now.year, now.month, now.day);
-      for (final n in shown) {
-        final d = DateTime(n.at.year, n.at.month, n.at.day);
-        final diff = today.difference(d).inDays;
-        final g = diff == 0 ? s['periodToday'] : (diff == 1 ? s['periodYesterday'] : formatDay(s.lang, n.at));
-        if (g != last) {
-          rows.add(g);
-          last = g;
-        }
-        rows.add(n);
-      }
-      body = RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          key: const Key('notifications'),
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          children: [
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final c in _Cat.values) ...[
-                    ChoiceChip(
-                      key: Key('ntf-cat-${c.name}'),
-                      selected: _cat == c,
-                      onSelected: (_) => setState(() => _cat = c),
-                      showCheckmark: false,
-                      avatar: c == _Cat.all ? null : Icon(_icon(c), size: 16, color: _cat == c ? Colors.white : z.ink),
-                      label: Text('${_label(s, c)} (${count(c)})'),
-                      labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: _cat == c ? Colors.white : z.ink),
-                      visualDensity: VisualDensity.compact,
-                      labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      selectedColor: ProPalette.accent,
-                      backgroundColor: z.card,
-                      side: BorderSide(color: z.outline.withValues(alpha: 0.5)),
-                      shape: const StadiumBorder(),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                ],
-              ),
-            ),
-            for (final r in rows)
-              if (r is String)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 18, 0, 8),
-                  child: Text(r, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: z.muted)),
-                )
-              else
-                _card(context, s, z, r as FeedItem),
-          ],
-        ),
-      );
-    }
-    return RealtimeRefresh(
+  Widget build(BuildContext context) => ProV31(
+    child: RealtimeRefresh(
       topics: const {
         RealtimeTopics.order,
         RealtimeTopics.payment,
@@ -213,14 +123,116 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
         RealtimeTopics.notification,
       },
       onRefresh: _refresh,
-      child: _page(s, z, body),
+      child: Builder(builder: _page),
+    ),
+  );
+
+  Widget _page(BuildContext context) {
+    final s = Strings.of(context);
+    final feed = _feed;
+    final theme = Theme.of(context);
+    final z = ZV31.of(context);
+    return Scaffold(
+      // `V3/AppBar` Back: a plain arrow and a centred title.
+      appBar: AppBar(
+        centerTitle: true,
+        automaticallyImplyLeading: false,
+        leading: Theme(
+          data: theme.copyWith(
+            actionIconTheme: ActionIconThemeData(
+              backButtonIconBuilder: (context) => ZV31Icon(
+                ZV31Glyph.arrowLeft,
+                color: z.ink,
+                semanticLabel: MaterialLocalizations.of(context).backButtonTooltip,
+              ),
+            ),
+          ),
+          child: const BackButton(key: Key('ntf-back')),
+        ),
+        title: Text(s['notificationsTitle'], maxLines: 2, overflow: TextOverflow.ellipsis, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+      ),
+      body: _content(s, feed),
+      bottomNavigationBar: feed == null || feed.unread == 0
+          ? null
+          : SafeArea(
+              minimum: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+              child: OutlinedButton(
+                key: const Key('ntf-mark-read'),
+                onPressed: _marking ? null : _markRead,
+                child: Text(s['ntfMarkRead'], textAlign: TextAlign.center),
+              ),
+            ),
     );
   }
 
-  Widget _page(Strings s, ZangarColors z, Widget body) {
-    return Scaffold(
-      appBar: proSubAppBar(context, s['notificationsTitle'], backKey: const Key('ntf-back')),
-      body: body,
+  Widget _content(Strings s, Feed? feed) {
+    if (_failed && feed == null) {
+      return ZStateView(
+        key: const Key('notifications-failed'),
+        icon: Icons.cloud_off_outlined,
+        title: _offline ? s['offlineTitle'] : s['notificationsFailed'],
+        message: _offline ? s['offlineBody'] : null,
+        actionLabel: s['retry'],
+        onAction: _load,
+      );
+    }
+    if (feed == null) {
+      return ListView(
+        padding: const EdgeInsets.all(ZSpace.md),
+        children: [for (var i = 0; i < 4; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 72))],
+      );
+    }
+    if (feed.items.isEmpty) return _empty(s);
+    final shown = [...feed.items]..sort((a, b) => b.at.compareTo(a.at));
+    final now = CityTime.now();
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView.separated(
+        key: const Key('notifications'),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+        itemCount: shown.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        itemBuilder: (context, i) => _row(s, shown[i], now),
+      ),
+    );
+  }
+
+  Widget _empty(Strings s) => Builder(
+    builder: (context) {
+      final z = ZV31.of(context);
+      return SingleChildScrollView(
+        key: const Key('notifications-empty'),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            const ExcludeSemantics(
+              child: SizedBox(height: 188, child: FittedBox(child: ProBellStateIllustration())),
+            ),
+            const SizedBox(height: 20),
+            Semantics(
+              header: true,
+              child: Text(s['ntfEmptyTitle'], textAlign: TextAlign.center, style: ZV31Text.section.copyWith(color: z.ink)),
+            ),
+            Text(s['ntfEmptyBody'], textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+          ],
+        ),
+      );
+    },
+  );
+
+  /// A new order names its number in the title and the service under it; other events keep the number under it.
+  Widget _row(Strings s, FeedItem n, DateTime now) {
+    final number = n.orderNumber == null ? null : '№${n.orderNumber}';
+    final assigned = n.action == 'assign';
+    final text = describeProFeedItem(n, (k) => s[k]);
+    return ZV31ListRow(
+      key: Key('notification-${n.id}'),
+      icon: _glyph(n.action),
+      title: assigned && number != null ? '$text $number' : text,
+      subtitle: '${assigned ? n.serviceTitle : number ?? n.serviceTitle} · ${proFeedAge(s, n.at, now)}',
+      onTap: widget.api == null ? null : () => _openJob(n),
     );
   }
 
@@ -240,80 +252,6 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
       // the feed stays readable; the jobs tab surfaces load errors itself
     }
   }
-
-  Widget _card(BuildContext context, Strings s, ZangarColors z, FeedItem n) {
-    final unread = !n.read || _unreadHere.contains(n.id);
-    final cat = _catOf(n);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Container(
-        key: Key('notification-${n.id}'),
-        decoration: BoxDecoration(
-          color: unread ? z.primaryContainer : z.card,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: z.outline),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: widget.api == null ? null : () => _openJob(n),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            V2IconTile(_icon(cat == _Cat.all ? _Cat.orders : cat)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(describeProFeedItem(n, (k) => s[k]), style: TextStyle(fontFamily: zV31FontFamily, fontSize: 15, fontWeight: FontWeight.w800, color: z.ink, height: 1.25)),
-                  const SizedBox(height: 2),
-                  Text(
-                    n.orderNumber == null
-                        ? n.serviceTitle
-                        : '${s['orderNumberLabel']} №${n.orderNumber} · ${n.serviceTitle}',
-                    style: TextStyle(fontSize: 13.5, color: z.ink, height: 1.3),
-                  ),
-                  // Ref 15: the reschedule card carries the new time as its
-                  // second line (event detail = the new slot ISO, API 1.78.0).
-                  if (n.action == 'reschedule' && n.detail != null) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      _rescheduleLine(s, n.detail!),
-                      style: TextStyle(fontSize: 13, color: z.muted, height: 1.3),
-                    ),
-                  ],
-                  // Ref 15: the assignment card carries the destination address
-                  // as its second line (other kinds stay one-line summaries).
-                  if (n.action == 'assign' && n.street != null)
-                    Text(
-                      (n.apartment == null || n.apartment!.isEmpty || n.apartment == '-')
-                          ? n.street!
-                          : '${n.street}, ${n.apartment}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 13, color: z.muted, height: 1.3),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(hhmmOf(n.at), style: TextStyle(fontSize: 13.5, color: z.muted)),
-                const SizedBox(height: 8),
-                if (unread) Container(width: 9, height: 9, decoration: BoxDecoration(color: z.primary, shape: BoxShape.circle)),
-              ],
-            ),
-          ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// Booking events of the direct payment (ADR 019); the shared feed describer does not know them yet.
@@ -324,13 +262,3 @@ const paymentFeedActions = [
 
 String describeProFeedItem(FeedItem n, String Function(String key) text) =>
     paymentFeedActions.contains(n.action) ? text('ntf_${n.action}') : describeFeedItem(n, text);
-
-String hhmmOf(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-
-/// «Завтра, 17 дек в 14:00» from the reschedule event detail (new slot ISO);
-/// the raw detail when it does not parse (older servers).
-String _rescheduleLine(Strings s, String detail) {
-  final when = CityTime.tryParse(detail);
-  if (when == null) return detail;
-  return '${relativeDay(s, when)} ${s['rescheduleAtTime']} ${hhmmOf(when)}';
-}

@@ -5,7 +5,6 @@ const scheduleRu = <String, String>{
   'ordersCountOne': '{n} заказ',
   'ordersCountFew': '{n} заказа',
   'ordersCountMany': '{n} заказов',
-  'rescheduleAtTime': 'в',
   'availabilityTitle': 'Доступность',
   'availabilityFailed': 'Не удалось изменить доступность. Попробуйте ещё раз.',
   'periodToday': 'Сегодня',
@@ -54,7 +53,6 @@ const scheduleKk = <String, String>{
   'ordersCountOne': '{n} тапсырыс',
   'ordersCountFew': '{n} тапсырыс',
   'ordersCountMany': '{n} тапсырыс',
-  'rescheduleAtTime': 'сағат',
   'availabilityTitle': 'Қолжетімділік',
   'availabilityFailed':
       'Қолжетімділікті өзгерту мүмкін болмады. Қайталап көріңіз.',
@@ -105,7 +103,6 @@ const scheduleEn = <String, String>{
   'ordersCountOne': '{n} job',
   'ordersCountFew': '{n} jobs',
   'ordersCountMany': '{n} jobs',
-  'rescheduleAtTime': 'at',
   'availabilityTitle': 'Availability',
   'availabilityFailed': 'Could not change availability. Try again.',
   'periodToday': 'Today',

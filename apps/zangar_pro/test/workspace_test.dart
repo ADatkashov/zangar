@@ -214,31 +214,16 @@ void main() {
     ]);
     await pumpScreen(t, api, JobsScreen(api: api));
     expect(find.byKey(const Key('job-mixer')), findsOneWidget);
-    await t.tap(find.byKey(const Key('jobs-filter')));
-    await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('filter-query')), 'смесител');
-    for (var i = 0; i < 6; i++) {
-      if (find.byKey(const Key('filter-apply')).evaluate().isNotEmpty) break;
-      await t.drag(find.byType(ListView).first, const Offset(0, -250));
-      await t.pumpAndSettle();
-    }
-    await t.ensureVisible(find.byKey(const Key('filter-apply')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('filter-apply')));
+    await t.enterText(find.byKey(const Key('jobs-search')), 'смесител');
     await t.pumpAndSettle();
     expect(find.byKey(const Key('job-mixer')), findsOneWidget);
     expect(find.byKey(const Key('job-socket')), findsNothing);
 
-    // The status chips narrow further (ref 20): cancelled-only hides both assigned jobs.
-    await t.tap(find.byKey(const Key('jobs-filter')));
+    // The sheet narrows further and keeps the search: the jobs are not for tomorrow.
+    await t.tap(find.byTooltip('Фильтр'));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('filter-status-cancelled')));
+    await t.tap(find.byKey(const Key('period-tomorrow')));
     await t.pumpAndSettle();
-    for (var i = 0; i < 6; i++) {
-      if (find.byKey(const Key('filter-apply')).evaluate().isNotEmpty) break;
-      await t.drag(find.byType(ListView).first, const Offset(0, -250));
-      await t.pumpAndSettle();
-    }
     await t.ensureVisible(find.byKey(const Key('filter-apply')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('filter-apply')));
@@ -262,7 +247,7 @@ void main() {
     final doneY = t.getTopLeft(find.byKey(const Key('job-done'))).dy;
     expect(newY, lessThan(doneY));
 
-    await t.tap(find.byKey(const Key('jobs-filter')));
+    await t.tap(find.byTooltip('Фильтр'));
     await t.pumpAndSettle();
     for (var i = 0; i < 6; i++) {
       if (find.byKey(const Key('filter-sort-time')).evaluate().isNotEmpty) break;

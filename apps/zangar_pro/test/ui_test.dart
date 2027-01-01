@@ -90,16 +90,16 @@ void main() {
         ),
       ]);
       await pump(t, api);
-      expect(find.text('№ Z-10458'), findsOneWidget);
-      // The V2 card puts «client · time · day» on one line.
-      expect(find.textContaining('Айнур М. · 09:00'), findsOneWidget);
+      // The V3.1 card: «day · number · address» under the service, the time of an open job or the date of a finished one.
+      expect(find.textContaining('№Z-10458 · Абая 10, 25'), findsOneWidget);
       expect(find.text('Новый заказ'), findsOneWidget);
       expect(find.text('Выполнен'), findsOneWidget);
       final newY = t.getTopLeft(find.byKey(const Key('job-new'))).dy;
       final doneY = t.getTopLeft(find.byKey(const Key('job-done'))).dy;
       expect(newY, lessThan(doneY));
       expect(find.textContaining('9 дек'), findsOneWidget);
-      expect(find.textContaining('09:00'), findsNWidgets(2));
+      expect(find.text('7 дек'), findsOneWidget);
+      expect(find.text('09:00'), findsOneWidget);
     },
   );
 

@@ -10,6 +10,7 @@ import 'job_screen.dart';
 import 'jobs_empty_state.dart';
 import 'load_error_state.dart';
 import 'pro_chrome.dart';
+import 'pro_v31.dart';
 import 'restricted_state.dart';
 import 'strings.dart';
 
@@ -51,6 +52,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
   JobSegment _seg = JobSegment.all;
   JobFilter _filter = const JobFilter();
   Timer? _autoTimer;
+  BuildContext? _themed;
 
   @override
   void dispose() {
@@ -133,174 +135,109 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openFilter() async {
-    final result = await Navigator.of(context)
-        .push<JobFilter>(MaterialPageRoute<JobFilter>(builder: (_) => JobFilterScreen(initial: _filter)));
-    if (result != null && mounted) {
-      _search.text = result.query;
-      setState(() => _filter = result);
-    }
+    // The sheet takes the theme of the search field it is opened from.
+    final result = await showJobFilterSheet(_themed ?? context, _filter);
+    if (result != null && mounted) setState(() => _filter = result);
+  }
+
+  void _resetFilter() {
+    _search.clear();
+    setState(() => _filter = const JobFilter());
   }
 
   int _count(JobSegment seg) => (_jobs ?? const <Job>[]).where((j) => seg.includes(j.status)).length;
 
-  late final TextEditingController _search = TextEditingController();
-  static const _searchRow = ValueKey('jobs-search-row');
+  late final TextEditingController _search = TextEditingController(text: _filter.query);
 
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
+  /// `V3/Search` and the segment chips with their counts.
+  List<Widget> _header(Strings s) => [
+    // Inside the shell the title is in the app header; a standalone host has its own.
+    if (widget.onSignOut != null) _standaloneTitle(s),
+    Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      child: ZV31Search(
+        key: const Key('jobs-search'),
+        controller: _search,
+        hint: s['searchHintLong'],
+        clearLabel: s['reset'],
+        filterLabel: s['filterTitle'],
+        onFilter: _openFilter,
+        onChanged: (v) => setState(() => _filter = JobFilter(query: v, period: _filter.period, sort: _filter.sort)),
+      ),
+    ),
+    Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          spacing: 6,
+          children: [
+            for (final seg in JobSegment.values)
+              JobSegmentChip(
+                label: segLabel(s, seg),
+                labelKey: Key('seg-${seg.name}'),
+                count: _count(seg),
+                selected: _seg == seg,
+                onTap: _loading && _jobs == null ? null : () => setState(() => _seg = seg),
+              ),
+          ],
+        ),
+      ),
+    ),
+  ];
+
+  Widget _standaloneTitle(Strings s) {
     final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final header = <Widget>[
-      // Inside the shell the title is in the app header; a standalone host has its own.
-      if (widget.onSignOut != null)
-      Padding(
-        padding: const EdgeInsets.fromLTRB(22, 0, 16, 0),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                switch (_seg) {
-                  JobSegment.all => s['allOrdersTitle'],
-                  JobSegment.active => s['activeOrdersTitle'],
-                  _ => s['tabOrders'],
-                },
-                style: TextStyle(fontFamily: zV31FontFamily, fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.25),
-              ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              switch (_seg) {
+                JobSegment.all => s['allOrdersTitle'],
+                JobSegment.active => s['activeOrdersTitle'],
+                _ => s['tabOrders'],
+              },
+              style: ZV31Text.headline.copyWith(color: z.ink),
             ),
-            IconButton(
-              key: const Key('refresh'),
-              tooltip: s['refresh'],
-              onPressed: _loading ? null : _load,
-              icon: const Icon(Icons.refresh),
-            ),
-            IconButton(
-                key: const Key('sign-out'),
-                tooltip: s['signOut'],
-                onPressed: widget.onSignOut,
-                icon: const Icon(Icons.logout),
-              ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 8),
-      KeyedSubtree(
-        key: _searchRow,
-        child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        child: Row(
-          children: [
-            Expanded(
-              child: Container(
-                height: 48,
-                decoration: BoxDecoration(
-                  color: z.card,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: dark ? 0.25 : 0.06),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: TextField(
-                  key: const Key('jobs-search'),
-                  controller: _search,
-                  onChanged: (v) => setState(
-                    () => _filter = JobFilter(query: v, period: _filter.period, status: _filter.status, sort: _filter.sort),
-                  ),
-                  textInputAction: TextInputAction.search,
-                  style: const TextStyle(fontSize: 16),
-                  decoration: InputDecoration(
-                    hintText: s['searchHintLong'],
-                    hintStyle: TextStyle(fontSize: 16, color: z.muted),
-                    prefixIcon: Icon(Icons.search, size: 26, color: z.ink),
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Material(
-              color: dark ? ProPalette.tileDark : ProPalette.tileSelected,
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
-                key: const Key('jobs-filter'),
-                borderRadius: BorderRadius.circular(14),
-                onTap: _openFilter,
-                child: SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: Tooltip(
-                    message: s['filterTitle'],
-                    child: Icon(Icons.tune, size: 26, color: z.primary),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      ),
-      const SizedBox(height: 12),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final seg in JobSegment.values) ...[
-                JobSegmentChip(
-                  label: segLabel(s, seg),
-                  labelKey: Key('seg-${seg.name}'),
-                  count: _count(seg),
-                  selected: _seg == seg,
-                  onTap: _loading && _jobs == null ? null : () => setState(() => _seg = seg),
-                ),
-                const SizedBox(width: 6),
-              ],
-            ],
           ),
-        ),
+          IconButton(
+            key: const Key('refresh'),
+            tooltip: s['refresh'],
+            onPressed: _loading ? null : _load,
+            icon: const Icon(Icons.refresh),
+          ),
+          IconButton(
+            key: const Key('sign-out'),
+            tooltip: s['signOut'],
+            onPressed: widget.onSignOut,
+            icon: const Icon(Icons.logout),
+          ),
+        ],
       ),
-      if (_seg != JobSegment.all)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(22, 14, 18, 0),
-          child: switch (_seg) {
-            JobSegment.active => Text(
-              s['secActiveCount'].replaceAll('{n}', '${_count(JobSegment.active)}'),
-              style: TextStyle(fontSize: 15, color: z.muted),
-            ),
-            _ => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _seg == JobSegment.fresh ? s['secNewTitle'] : s['secHistTitle'],
-                  style: TextStyle(fontFamily: zV31FontFamily, fontSize: 20, fontWeight: FontWeight.w800, color: z.ink, height: 1.25),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _seg == JobSegment.fresh ? s['secNewBody'] : s['secHistBody'],
-                  style: TextStyle(fontSize: 14, color: z.muted, height: 1.3),
-                ),
-              ],
-            ),
-          },
-        ),
-      const SizedBox(height: 8),
-    ];
-    return RealtimeRefresh(
-      topics: const {RealtimeTopics.order},
-      onRefresh: _onSignal,
-      child: Scaffold(backgroundColor: Colors.transparent, body: _body(s, header)),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => ProV31(
+    child: RealtimeRefresh(
+      topics: const {RealtimeTopics.order},
+      onRefresh: _onSignal,
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        // A builder, so the filter sheet opens with the theme of this screen.
+        body: Builder(
+          builder: (context) {
+            _themed = context;
+            final s = Strings.of(context);
+            return _body(s, _header(s));
+          },
+        ),
+      ),
+    ),
+  );
 
   String segLabel(Strings s, JobSegment seg) => switch (seg) {
     JobSegment.all => s['segAll'],
@@ -416,16 +353,21 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
     }
     final jobs = _filter.select(_jobs ?? const <Job>[], _seg);
     if (jobs.isEmpty) {
-      // Refs 81-83: segments and the state; search returns with a filter.
-      return _state(
-        _filter.isActive ? header : [for (final w in header.take(widget.onSignOut != null ? 5 : 4)) if (w.key != _searchRow) w],
-        JobsEmptyState(
-          segment: _seg,
-          filterActive: _filter.isActive,
-          onReset: () => setState(() => _filter = const JobFilter()),
-          onRefresh: _load,
-          onGoToNew: () => setState(() => _seg = JobSegment.fresh),
-        ),
+      return ListView(
+        children: [
+          ...header,
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: JobsEmptyState(
+            segment: _seg,
+            filterActive: _filter.isActive,
+            onReset: _resetFilter,
+            onRefresh: _load,
+            onGoToNew: () => setState(() => _seg = JobSegment.fresh),
+            ),
+          ),
+        ],
       );
     }
     return JobList(header: header, jobs: jobs, segment: _seg, onRefresh: _load, onOpen: _open);
