@@ -74,7 +74,6 @@ class _DisputeThreadScreenState extends State<DisputeThreadScreen> {
       canPost: _status == 'open',
       showCancelDispute: _status == 'open' && _mine,
       onCancelled: () => setState(() => _status = 'cancelled'),
-      addMessageAction: true,
       bodyBuilder: (context, ctl) => DisputeTranscript(ctl: ctl, description: _description, byBusiness: _byBusiness),
       header: DisputeHeader(
         status: _status,

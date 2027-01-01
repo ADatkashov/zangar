@@ -33,7 +33,5 @@ void main() {
     await shotOf(t, key, 'hub-dispute');
     await tapKey(t, 'history-dispute-open');
     await shotOf(t, key, 'dispute-thread');
-    await tapKey(t, 'thread-add-message');
-    await shotOf(t, key, 'dispute-composer');
   });
 }

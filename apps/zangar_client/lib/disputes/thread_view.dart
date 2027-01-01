@@ -13,7 +13,6 @@ import 'threads_api.dart';
 import 'thread_message_bubble.dart';
 import 'thread_placeholder.dart';
 import 'thread_composer.dart';
-import 'dispute_transcript.dart' show ThreadAddMessageButton;
 
 /// The shared thread body: header, messages oldest first, and (while the server accepts messages) the composer.
 class ThreadView extends StatefulWidget {
@@ -30,7 +29,6 @@ class ThreadView extends StatefulWidget {
     this.bottomNote,
     this.footerBanner,
     this.bodyBuilder,
-    this.addMessageAction = false,
   });
   final ThreadRef ref;
   final String titleKey;
@@ -52,9 +50,6 @@ class ThreadView extends StatefulWidget {
   /// Replaces the message list (the dispute transcript).
   final Widget Function(BuildContext, ThreadController)? bodyBuilder;
 
-  /// Ref 26: the composer opens behind a primary «Добавить сообщение» button.
-  final bool addMessageAction;
-
   @override
   State<ThreadView> createState() => _ThreadViewState();
 }
@@ -64,7 +59,7 @@ class _ThreadViewState extends State<ThreadView> {
   final _text = TextEditingController();
   final _scroll = ScrollController();
   String? _error;
-  bool _started = false, _composing = false;
+  bool _started = false;
 
   @override
   void didChangeDependencies() {
@@ -286,10 +281,9 @@ class _ThreadViewState extends State<ThreadView> {
   Widget _keepingDraft(ThreadController ctl, Widget child) =>
       UnsavedChangesGuard(listenable: Listenable.merge([_text, ctl]), dirty: () => ctl.canPost && (_text.text.trim().isNotEmpty || ctl.photos.isNotEmpty), child: child);
 
-  /// Composer while the server accepts messages (behind «Добавить сообщение» on ref 26), otherwise the frozen banner.
+  /// Composer while the server accepts messages (127:104020), otherwise the frozen banner.
   Widget _bottomBar(BuildContext context, ThreadController ctl) {
     if (!ctl.canPost) return _frozenBanner(context);
-    if (widget.addMessageAction && !_composing) return ThreadAddMessageButton(onPressed: () => setState(() => _composing = true));
     return ThreadComposer(
       controller: ctl,
       text: _text,

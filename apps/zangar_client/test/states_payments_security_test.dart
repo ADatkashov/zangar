@@ -336,10 +336,10 @@ void main() {
       expect(find.byKey(const Key('thread-error')), findsNothing);
     });
 
-    testWidgets('empty thread: honest line, no invented control message', (t) async {
+    testWidgets('a thread with only the description: no "no messages" line under it, no invented control message', (t) async {
       await openDispute(t, FakeThreadsApi());
-      expect(find.byKey(const Key('thread-empty')), findsOneWidget);
-      expect(find.text('Сообщений пока нет'), findsOneWidget);
+      expect(find.byKey(const Key('dispute-description')), findsOneWidget);
+      expect(find.byKey(const Key('thread-empty')), findsNothing);
       expect(find.text('Поддержка ZANGAR'), findsNothing);
     });
 
