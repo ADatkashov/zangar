@@ -116,6 +116,16 @@ class _TwoDirections extends BeautyEnabledBackend {
       _Backend().categoryPage(language: language, query: query, page: page);
 }
 
+Future<void> _directionArt(WidgetTester t) async {
+  final context = t.element(find.byType(MaterialApp).first);
+  await t.runAsync(() async {
+    for (final n in ['home', 'beauty']) {
+      await precacheImage(AssetImage('assets/directions/$n.jpg'), context);
+    }
+  });
+  await t.pump();
+}
+
 void main() {
   for (final (name, both) in [('home-two-directions', true), ('home-active-order', false)]) {
     testWidgets('captures: $name', skip: !shotsEnabled, (t) async {
@@ -132,6 +142,7 @@ void main() {
           orders: FakeOrdersApi(both ? [] : [order]));
       phoneChrome(t);
       await pause(t);
+      await _directionArt(t);
       await shotOf(t, key, name);
     });
   }
@@ -154,6 +165,7 @@ void main() {
     await pause(t);
     await t.tap(find.byKey(const Key('tab-catalog')));
     await pause(t);
+    await _directionArt(t);
     await shotOf(t, key, 'services');
     b.catalogPhotos = false;
     await t.tap(find.byKey(const Key('tab-home')));
@@ -183,6 +195,7 @@ void main() {
       await t.pump();
       await t.tap(finder);
       await pause(t);
+      await _directionArt(t);
       await shotOf(t, key, name);
       Navigator.of(t.element(find.byType(Scaffold).last)).pop();
       await pause(t);

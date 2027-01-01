@@ -320,10 +320,9 @@ The "Документы заказа" row is shown once work is finished. Host c
 
 ## Services tab `127:102943`
 
-Category tiles show the catalog's picture (glyph without one), a long word shrinks instead of breaking, the city row
-shows only while no city is chosen (Home carries the picker) and the section is "Категории". Deviations: the direction
-cards stay the shared two-direction cards (Beauty is on in DEV) instead of the frame's single photo banner; the pay
-banner stays below the masters row. Host captures only for this change.
+What the frame does not draw is gone (owner, 2027-01-01): the pay banner and the city row. The direction cards are the
+Home ones with the frames' photos (`127:102943` alone, `127:102912` with both directions), the search hint and section
+title are the frame's, tiles show the catalog's picture and a long word shrinks instead of breaking. Host captures only.
 
 ## Service details `127:103270`
 
