@@ -27,6 +27,7 @@ import 'package:zangar_pro/ui/sign_in_screen.dart';
 import 'package:zangar_pro/ui/support_screen.dart';
 import 'package:zangar_design/zangar_design.dart' show CityTime, Feed, FeedItem;
 
+import 'support/job_steps.dart';
 import 'support/capture_fixtures.dart';
 import 'support/dark_surface_scan.dart';
 import 'support/pushed.dart' show tapLineKind;
@@ -385,12 +386,6 @@ _Go _seq(List<_Go> steps) => (t) async {
 
 _Go _profileSub(String key) => _seq([_tab('tab-profile'), _open(key)]);
 
-_Go _tapKeys(List<String> keys) => (t) async {
-  for (final k in keys) {
-    await _open(k)(t);
-  }
-};
-
 Job _arrived() => _job(JobStatus.arrived);
 
 Widget _signInCode() => SignInScreen(
@@ -528,17 +523,17 @@ final _extraScreens = <_Screen>[
   _Screen(
     'photo-kind-after',
     () => JobScreen(job: _job(JobStatus.inProgress), api: _reportApi()),
-    _open('photo-kind-after'),
+    _seq([_open('photo-kind-before'), (t) => t.ensureVisible(find.byKey(const Key('photos-after')))]),
   ),
   _Screen(
     'completion-review',
     () => JobScreen(job: _job(JobStatus.inProgress), api: _reportApi()),
-    _tapKeys(['action-complete']),
+    openCompletion,
   ),
   _Screen(
     'completion-review-photos',
     () => JobScreen(job: _job(JobStatus.inProgress), api: _reportApi()),
-    _tapKeys(['action-complete', 'finish-photos']),
+    _seq([openCompletion, _open('finish-photos')]),
   ),
   for (final st in [null, EstimateStatus.proposed, EstimateStatus.rejected])
     _Screen(
@@ -550,7 +545,7 @@ final _extraScreens = <_Screen>[
         }
         return JobScreen(job: _job(JobStatus.inProgress), api: api);
       },
-      _tapKeys(['action-complete']),
+      openCompletion,
     ),
   _Screen(
     'decline',
@@ -584,11 +579,15 @@ final _extraScreens = <_Screen>[
     'profile-spec',
     'profile-security',
     'profile-company',
-    'profile-language',
-    'profile-theme',
     'profile-help',
   ])
     _Screen(k, () => shell(_richApi()), _profileSub(k)),
+  for (final k in const ['settings-language', 'settings-theme'])
+    _Screen(
+      'profile-${k.substring(9)}',
+      () => shell(_richApi()),
+      _seq([_profileSub('profile-app-settings'), _open(k)]),
+    ),
   _Screen('otp-code', _signInCode, _toCode),
 ];
 

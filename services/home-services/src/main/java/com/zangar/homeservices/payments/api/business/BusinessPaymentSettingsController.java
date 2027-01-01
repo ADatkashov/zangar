@@ -27,7 +27,7 @@ class BusinessPaymentSettingsController {
     record MethodInput(@NotNull @Pattern(regexp = DirectMethods.REGEX) String kind, @NotNull Boolean enabled,
                        @Size(max = 500) String instructions) {}
 
-    record SettingsInput(@NotNull @Size(min = 1, max = 5) List<@Valid MethodInput> methods) {}
+    record SettingsInput(@NotNull @Size(min = 1, max = 5) List<@NotNull @Valid MethodInput> methods) {}
 
     record CollectorInput(@NotNull Boolean canConfirm) {}
 

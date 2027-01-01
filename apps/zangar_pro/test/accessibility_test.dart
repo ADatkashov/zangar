@@ -307,8 +307,9 @@ void main() {
         'Rating 4 out of 5',
         'Tap repair',
         'Neat work',
-        'Z-10458',
       ]);
+      // Frame 127:203922: the row carries no order number; the review's own screen reads it.
+      expect(card, isNot(contains('Z-10458')));
       _expectOrder(_spoken(t), [
         'Reviews',
         'Rating 4,0 out of 5',
@@ -538,7 +539,7 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('job details: heading, progress steps, one node per pill', (
+    testWidgets('job details: heading, stage, labelled call, the slide as one button', (
       t,
     ) async {
       final h = t.ensureSemantics();
@@ -557,21 +558,14 @@ void main() {
         ),
       );
       expect(
-        t.getSemantics(find.text('Active order')),
-        isA<SemanticsNode>().having((n) => n.label, 'label', 'Active order').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
+        t.getSemantics(find.text('Order №Z-1')),
+        isA<SemanticsNode>().having((n) => n.label, 'label', 'Order №Z-1').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
       );
-      final cur = t.getSemantics(find.byKey(const Key('job-step-inProgress')));
-      expect(cur.label, 'In progress');
-      expect(cur.flagsCollection.isSelected, Tristate.isTrue);
-      final other = t.getSemantics(find.byKey(const Key('job-step-enRoute')));
-      expect(other.flagsCollection.isSelected, Tristate.isFalse);
-      // The status pill is a single labelled node: the inner icon and text
-      // must not be announced a second time.
-      for (final p in find.byType(ProStatusPill).evaluate()) {
-        final n = t.getSemantics(find.byWidget(p.widget));
-        expect(n.label, isNotEmpty);
-        expect(n.childrenCount, 0);
-      }
+      // The bar itself is decoration: the stage is read once, as text.
+      expect(t.getSemantics(find.text('Stage 4 of 5')).label, contains('Stage 4 of 5'));
+      expect(t.getSemantics(find.byKey(const Key('today-call'))).tooltip, isNotEmpty);
+      final slide = t.getSemantics(find.bySemanticsLabel('Work completed').first);
+      expect(slide.flagsCollection.isButton, isTrue);
       h.dispose();
     });
   });

@@ -44,6 +44,7 @@ public class BusinessDisputeService {
     @Transactional
     public DisputeView openPartnerDispute(String subject, UUID id, OpenDispute req) {
         partners.require(subject, Permission.DISPUTES_WRITE);
+        bookings.lock(id); // before the status is read: the order must not end while the dispute is being written
         var booking = access.readableBooking(subject, id);
         if (!"in_progress".equals(booking.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A company can open a dispute for an order in progress");

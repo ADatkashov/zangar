@@ -47,6 +47,8 @@ void main() {
         final label = Strings(lang)['notPublished'];
         final text = find.text(label);
         expect(text, findsOneWidget);
+        // Frame 127:203922: the row carries no order number.
+        expect(find.textContaining('Z-100138'), findsNothing);
         // One 13 sp line at 2.0x is ~26-42 dp; a wrapped label would be at least twice that.
         expect(t.getSize(text).height, lessThan(13 * 2 * 1.7), reason: 'badge label wrapped to two lines');
       });

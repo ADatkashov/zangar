@@ -15,7 +15,7 @@ public final class JobDtos {
 
     public record ProposeEstimate(@NotBlank @Pattern(regexp = "estimate|extra") String kind, @NotBlank @Size(max = 120) String title,
                                   @NotNull @Min(1) @Max(10000000) Integer amountTenge, @Size(max = 500) String note,
-                                  @Size(max = 50) List<@jakarta.validation.Valid EstimateLineInput> lines) {}
+                                  @Size(max = 50) List<@NotNull @jakarta.validation.Valid EstimateLineInput> lines) {}
 
     /** One priced position of an estimate: integer tenge, the total is qty * unit price. */
     public record EstimateLineInput(@NotBlank @Pattern(regexp = "service|material") String kind,

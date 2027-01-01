@@ -136,6 +136,7 @@ class DirectPaymentApiTest extends IntegrationBase {
         send(json(put("/api/v1/partner/payment-settings"), settings).with(business(staff)), 403);
         JsonNode saved = send(json(put("/api/v1/partner/payment-settings"), settings).with(business(j.business())), 200);
         assertThat(saved.get("commissionBps").asInt()).isZero();
+        send(json(put("/api/v1/partner/payment-settings"), "{\"methods\":[null]}").with(business(j.business())), 400);
         send(get("/api/v1/partner/payment-settings").with(business(staff)), 403);
         assertThat(send(get("/api/v1/partner/payment-settings").with(business(manager)), 200).get("canEdit").asBoolean()).isFalse();
 

@@ -1,5 +1,14 @@
 # Next task
 
+## ZANGAR-PRO: job in work, stages and profile leftovers (2027-01-01, branch `pro-v31-inprogress`, local, not pushed)
+
+Job in work (Figma `9625:87162`, not yet owner-accepted), «Этапы и комментарий» (`127:203280`, work-report API), the
+profile row and extra block, review rows and the schedule working-time line are ported. Local on this branch:
+`flutter analyze` clean, `flutter test` 508 passed, 94 skipped. Three capture tests of `design_shots_test.dart`
+(photo flow, filter, direct payment) fail with `ZANGAR_SHOTS` set, as they did on `4d55bb5a` before the change.
+No CI run yet; not verified on DEV or a device. Next: push and PR, green `ci-gate`, then a DEV Pro capture run.
+Details: `docs/production/pro/AGENT_STATE.md`.
+
 ## ZANGAR-BUSINESS: V3.1 (2027-01-01, branch `claude/kind-mayer-uor83j`)
 
 #1234 (bd273797) ported the Business app to V3.1; #1346 (611b509e) added the in-progress dispute, price proposal,
@@ -29,7 +38,7 @@ are merged. #1272 (9bc5428d, Home block order of Figma V3.1, V135) is merged, DE
 DEV order fixtures passed (run 53087753759). #1280 (9d153528, QA-0021) is merged. V135 DB, Deploy and Smoke runs on DEV passed (53091117682,
 53091302280, 53091671683). #1289 (435bb1e7, QA-0022 Pro part) and #1310 (864e8a29, direction names, V136) are merged and on DEV (ZANGAR-DB: rehearsal 53112440280, migrate 53112758301, deploy 53112959928; DEV Smoke 53116899879 passed, with time off and the operator decision on a started order).
 Next free Home migration: V137. The same smoke covers dispute,
-company price and time off; DEV Smoke 53125364883 covers estimate history and the repeated Pro report. State and open items: `docs/home-services/AGENT_STATE.md`.
+company price and time off; DEV Smoke 53125364883 covers estimate history and the repeated Pro report; 53162106124 (#1352) the company-opened dispute, company estimate approval and the direct payment record. State and open items: `docs/home-services/AGENT_STATE.md`.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 

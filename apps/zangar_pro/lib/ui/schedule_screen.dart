@@ -33,6 +33,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   ProMe? _me;
   List<Job> _jobs = const [];
   List<ProScheduleDay>? _companyDays;
+  List<ProScheduleDay> _ownDays = const [];
   Object? _error;
   bool _loading = true;
   late DateTime _selected = scheduleDay(CityTime.now());
@@ -63,8 +64,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       final me = await widget.api.me();
       final jobs = await widget.api.list();
       List<ProScheduleDay>? company;
+      var own = silent ? _ownDays : const <ProScheduleDay>[];
       try {
         company = await widget.api.companySchedule();
+        if (widget.api case final OwnHoursApi api) own = await api.ownSchedule();
       } catch (_) {
         company = silent ? _companyDays : null; // the hours line is simply absent
       }
@@ -73,6 +76,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         _me = me;
         _jobs = jobs;
         _companyDays = company;
+        _ownDays = own;
         _loading = false;
         _error = null;
       });
@@ -218,7 +222,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     _ => ScheduleDayView(
       selected: _selected,
       jobs: jobsOnDay(_jobs, _selected),
-      companyDays: _companyDays,
+      companyDays: workingDays(_companyDays, _ownDays),
       onSelect: (d) => setState(() => _selected = d),
       onOpenJob: _open,
       onOpenCompanyHours: _openWorkSchedule,

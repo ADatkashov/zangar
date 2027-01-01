@@ -34,7 +34,8 @@ public class HttpDirectionSwitch implements DirectionSwitch {
     private final Duration cacheTtl;
     private final Clock clock;
     private final ObjectMapper mapper;
-    private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build();
+    // The request timeout bounds connecting too; a shorter connect limit fails TLS handshakes on a starved instance.
+    private final HttpClient client = HttpClient.newHttpClient();
     private volatile State state = new State(true, Instant.MIN);
     private final AtomicBoolean refreshing = new AtomicBoolean();
 

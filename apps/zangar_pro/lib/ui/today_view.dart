@@ -36,6 +36,7 @@ class TodayActions {
     required this.route,
     required this.becomeAvailable,
     required this.openOrders,
+    this.stages,
   });
   final Future<void> Function() refresh;
   final void Function(Job job) open;
@@ -48,6 +49,9 @@ class TodayActions {
   final void Function(Job job) route;
   final VoidCallback becomeAvailable;
   final VoidCallback? openOrders;
+
+  /// The «Этапы и комментарий» row of a job in work.
+  final Widget Function(Job job, Object reread)? stages;
 }
 
 /// V3.1 «Сегодня»: the availability row, the current job or the new assignment, what follows, the day's figures,
@@ -301,6 +305,7 @@ class TodayView extends StatelessWidget {
               : s['todayPhotosCounts'].replaceFirst('{b}', '$before').replaceFirst('{a}', '${photos.after}'),
           onTap: () => actions.open(job),
         ),
+      if (job.status == JobStatus.inProgress) ?actions.stages?.call(job, photos),
     ];
   }
 

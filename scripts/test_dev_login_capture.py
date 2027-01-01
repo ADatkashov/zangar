@@ -88,6 +88,21 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertEqual(len(commands), 1)
         self.assertEqual(taps[-1].get("content-desc"), "Замена кухонного смесителя · DEV")
 
+    def test_checkout_searches_for_a_demo_service_without_a_category(self):
+        opener = capture_script["open_faucet_from_catalog"]
+        field = ElementTree.Element("node", {"class": "android.widget.EditText", "bounds": "[54,275][1026,420]"})
+        card = ElementTree.Element("node", {"content-desc": "Замена кухонного смесителя · DEV"})
+        trees, commands = [[field], [card]], []
+        with patch.dict(opener.__globals__, {
+            "wait_for": lambda *args, **kwargs: "tab",
+            "open_client_catalog": lambda package: None,
+            "nodes": lambda package: trees.pop(0),
+            "tap": lambda node: None,
+            "adb": lambda *args, **kwargs: commands.append(args),
+        }), patch.object(opener.__globals__["time"], "sleep"):
+            opener("kz.zangar.zangar_client")
+        self.assertEqual(commands, [("shell", "input", "text", "DEV")])
+
     def test_completed_order_opens_above_its_button_sized_node(self):
         opener = capture_script["open_completed_order"]
         taps, fractions = [], []
@@ -171,6 +186,9 @@ class DeviceCaptureTest(unittest.TestCase):
         for app, key, constant in (
             ("zangar_business", "v2Today", "BUSINESS_HOME_TAB"),
             ("zangar_pro", "reviewsEmptyTitle", "PRO_REVIEWS_EMPTY"),
+            ("zangar_pro", "reviewsRow", "PRO_REVIEWS_ROW"),
+            ("zangar_pro", "settings", "PRO_SETTINGS_ROW"),
+            ("zangar_pro", "notificationsTitle", "PRO_NOTIFICATIONS_ROW"),
             ("zangar_pro", "scheduleWeek", "PRO_SCHEDULE_READY"),
             ("zangar_business", "companyTitle", "BUSINESS_COMPANY_ROW"),
             ("zangar_business", "companySaveChanges", "BUSINESS_COMPANY_SAVE"),
@@ -251,7 +269,7 @@ class DeviceCaptureTest(unittest.TestCase):
 
     def test_pro_primary_action_matches_each_lifecycle_label(self):
         pro_primary_action = capture_script["pro_primary_action"]
-        for label in ("Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Завершить работы"):
+        for label in ("Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Работа выполнена"):
             tree = ElementTree.fromstring(
                 f"""<hierarchy><node text="Заказ"/><node text="{label}"/></hierarchy>"""
             )
@@ -302,16 +320,17 @@ class DeviceCaptureTest(unittest.TestCase):
         ui = Path(__file__).parent.parent / "apps/zangar_pro/lib/ui"
         strings = "".join((ui / f"localization/{name}.dart").read_text(encoding="utf-8") for name in ("job_actions", "dashboard"))
         bar = (ui / "job_action_bar.dart").read_text(encoding="utf-8")
-        # Every step before completion is slid and named after the action itself; completion has its own button.
+        # Every step, completion included, is slid and named after the action itself.
         self.assertIn("label: s[next.name]", bar)
-        self.assertIn("s['completeWorkAction']", bar)
-        keys = ("accept", "depart", "arrive", "start", "completeWorkAction")
+        self.assertIn("next == JobAction.complete ? onAction(next) : onSlide(next)", bar)
+        keys = ("accept", "depart", "arrive", "start", "complete")
 
         def ru(key):
             return re.search(rf"'{key}': '([^']+)'", strings).group(1)
 
         self.assertEqual({ru(key) for key in keys}, capture_script["PRO_ACTION_LABELS"])
         self.assertEqual({ru("accept")}, capture_script["PRO_ACCEPT_LABEL"])
+        self.assertEqual({ru("complete")}, capture_script["PRO_COMPLETE_LABEL"])
         self.assertEqual({ru("todaySlideAlternative")}, capture_script["PRO_SLIDE_ALTERNATIVE"])
 
     def test_pro_job_screen_is_recognised_by_a_fixed_or_numbered_title(self):
@@ -478,13 +497,13 @@ class ProSubScreenCaptureTest(unittest.TestCase):
         self.assertEqual(keys, ["KEYCODE_BACK"])
 
     def test_reviews_capture_waits_for_loaded_content_and_returns(self):
-        profile = '<node text="Мои данные"/><node text="Отзывы"/>' + self.TABS
+        profile = '<node text="Мои данные"/><node text="Отзывы и рейтинг"/>' + self.TABS
         # The rating header is one semantics label; the empty list shows its title.
         for body in ('<node content-desc="Оценка 4,8 из 5"/>', '<node content-desc="Отзывов пока нет"/>'):
             with self.subTest(body=body):
                 reviews = '<node text="Отзывы"/>' + body
                 taps, shots, keys = self.run_capture("capture_pro_reviews", [profile, reviews, profile])
-                self.assertEqual(taps, ["Отзывы"])
+                self.assertEqual(taps, ["Отзывы и рейтинг"])
                 self.assertEqual(shots, ["reviews"])
                 self.assertEqual(keys, ["KEYCODE_BACK"])
 

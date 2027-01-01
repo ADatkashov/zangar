@@ -13,6 +13,7 @@ sys.path[:0] = [str(ROOT / "platform/identity/tests"), str(ROOT / "services/home
 # The DEV fixture helpers import the Home Services smoke, which reads HS_URL on import; nothing here calls Home Services.
 os.environ.setdefault("HS_URL", "http://unused.invalid")
 import beauty_demo_promo  # noqa: E402
+import beauty_demo_scenarios  # noqa: E402
 import dev_curated  # noqa: E402
 import kc  # noqa: E402
 import test_dev_smoke as ds  # noqa: E402  (admin edge-secret header + tolerant sign-in)
@@ -88,7 +89,7 @@ def fake_sms(phone):
     return found.group(1) if found else None
 
 
-def owner_token():
+def owner_tokens():
     status, users = kc.adm("GET", f"/users?search={OWNER_PREFIX}&max=20")
     expect(status == 200, f"user search {status}")
     mine = [u for u in users if u.get("username", "").startswith(OWNER_PREFIX)]
@@ -110,9 +111,13 @@ def owner_token():
 
     kc.sms_code = newest
     try:
-        return kc.tokens("zangar-business", user)["access_token"]
+        return kc.tokens("zangar-business", user)
     finally:
         kc.sms_code = previous
+
+
+def owner_token():
+    return owner_tokens()["access_token"]
 
 
 _control = {"token": None, "expires": 0}
@@ -281,7 +286,8 @@ def main():
     expect(kc.REALM == "zangar-dev", "DEV realm only")
     ds._install_header_and_tolerant_admin()  # the DEV admin API needs the edge secret
     wait_ready()
-    owner = owner_token()
+    session = owner_tokens()
+    owner = session["access_token"]
     salon = ensure_salon(owner)
     services = ensure_catalog(owner)
     public = ok("GET", "/api/v1/public/salons?city=almaty")
@@ -291,6 +297,10 @@ def main():
     promo = beauty_demo_promo.run(sys.modules[__name__], os.environ["FLAGS_URL"].rstrip("/"),
                                   control_token(), owner, salon, services[0])
     print("DEMO_PROMO", json.dumps(promo))
+    if os.environ.get("BEAUTY_SCENARIOS") == "1":
+        results = beauty_demo_scenarios.run(sys.modules[__name__], session, salon, services)
+        print("DEMO_SCENARIOS", json.dumps(results))
+        expect(all(value == "ok" for value in results.values()), "a scenario failed, see DEMO_SCENARIOS")
 
 
 if __name__ == "__main__":

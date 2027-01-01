@@ -7,7 +7,7 @@ import 'strings.dart';
 
 /// V3.1 JobCard: the one current job of the Today screen. Only what the job returned.
 class TodayJobCard extends StatelessWidget {
-  const TodayJobCard({super.key, required this.job, required this.onOpen, required this.onCall, required this.onChat, this.details = false, this.onMap});
+  const TodayJobCard({super.key, required this.job, required this.onOpen, required this.onCall, required this.onChat, this.unread = 0, this.details = false, this.onMap});
 
   /// The address opens the point on a map.
   final VoidCallback? onMap;
@@ -21,11 +21,16 @@ class TodayJobCard extends StatelessWidget {
   /// Null where the app has no chat (the button is absent, never dead).
   final VoidCallback? onChat;
 
+  /// Unread messages shown on the chat button.
+  final int unread;
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final working = job.status == JobStatus.inProgress;
+    // On Today a job in work is compact; its own screen keeps the whole card (9625:87162).
+    final compact = working && !details;
     final started = job.startedAt;
     final status = working && started != null
         ? s['todayWorkingSince'].replaceFirst('{t}', clockOf(started))
@@ -38,6 +43,7 @@ class TodayJobCard extends StatelessWidget {
           key: const Key('today-chat'),
           icon: Icons.chat_bubble_outline,
           label: s['todayChat'],
+          badge: unread,
           onTap: onChat!,
         ),
       if (onCall != null)
@@ -59,7 +65,7 @@ class TodayJobCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: onOpen,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: details ? 16 : 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -91,7 +97,7 @@ class TodayJobCard extends StatelessWidget {
                   key: const Key('job-date'),
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: z.ink),
                 ),
-              if (!working)
+              if (!compact)
                 // One line at any text size: the time shrinks to the card instead of breaking apart.
                 FittedBox(
                   fit: BoxFit.scaleDown,
@@ -106,7 +112,7 @@ class TodayJobCard extends StatelessWidget {
                 style: TextStyle(fontSize: 19, height: 1.25, fontWeight: FontWeight.w700, color: z.ink),
               ),
               const SizedBox(height: 8),
-              if (working)
+              if (compact)
                 Row(
                   children: [
                     Expanded(
@@ -122,6 +128,7 @@ class TodayJobCard extends StatelessWidget {
                   ],
                 )
               else ...[
+                // With a map point the address is a 48 px target, which already gives the space around it.
                 InkWell(
                   key: onMap == null ? null : const Key('map-show'),
                   onTap: onMap,
@@ -129,7 +136,6 @@ class TodayJobCard extends StatelessWidget {
                     // A full touch target, so a near miss does not open the client instead.
                     constraints: BoxConstraints(minHeight: onMap == null ? 0 : 48),
                     child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(Icons.location_on_outlined, size: 20, color: z.primary),
                     const SizedBox(width: 8),
@@ -140,7 +146,7 @@ class TodayJobCard extends StatelessWidget {
                 ),
                 ),
                 ),
-                const SizedBox(height: 8),
+                if (onMap == null) const SizedBox(height: 8),
                 Divider(height: 1, color: z.outline),
                 const SizedBox(height: 8),
                 Row(
@@ -189,7 +195,8 @@ class TodayJobCard extends StatelessWidget {
 }
 
 class _RoundButton extends StatelessWidget {
-  const _RoundButton({super.key, required this.icon, required this.label, required this.onTap});
+  const _RoundButton({super.key, required this.icon, required this.label, required this.onTap, this.badge = 0});
+  final int badge;
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -201,7 +208,7 @@ class _RoundButton extends StatelessWidget {
       onPressed: onTap,
       tooltip: label,
       style: IconButton.styleFrom(backgroundColor: z.neutral.bg, fixedSize: const Size(48, 48)),
-      icon: Icon(icon, color: z.primary),
+      icon: Badge.count(count: badge, isLabelVisible: badge > 0, child: Icon(icon, color: z.primary)),
     );
   }
 }

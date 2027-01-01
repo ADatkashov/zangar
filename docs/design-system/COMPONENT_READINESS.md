@@ -5,21 +5,21 @@ exact component name only; `—` means no such name, not that the design lacks i
 accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme styling through
 `zangarLightTheme` counts as named only where the theme builder is.
 
-129 registry components, 67 with a Flutter symbol, 62 without.
+142 registry components, 83 with a Flutter symbol, 59 without.
 
 | Component | Category | Flutter | V3.1 node | Showcase | Golden |
 |---|---|---|---|---|---|
-| Button | Actions | zangarLightTheme<br>zangarDarkTheme | 127:99348 | yes | yes |
+| Button | Actions | zangarLightTheme<br>zangarDarkTheme<br>ZV31Button | 127:99348 | yes | yes |
 | IconButton | Actions | ZV31IconButton | 127:99469 | no | no |
 | BackButton | Actions | ZCheckoutHeader<br>ZServiceDetailsHeader | — | no | no |
-| Chip | Actions | missing | 127:99479 | no | no |
+| Chip | Actions | ZV31Chip | 127:99479 | no | no |
 | CheckoutBar | Actions | ZCheckoutBar<br>ZSoftButton<br>ZServiceOrderBar | — | no | no |
 | TextField | Inputs | zangarLightTheme<br>zangarDarkTheme<br>ZMiniField<br>ZCommentField<br>ZCheckoutTextArea | — | yes | yes |
 | SearchField | Inputs | ZHomeSearchBar | — | no | no |
 | PhoneInput | Inputs | missing | — | no | no |
 | OTPInput | Inputs | missing | — | no | no |
 | Select | Inputs | ZPickerField | — | no | no |
-| Checkbox | Selection controls | missing | 127:99581 | no | no |
+| Checkbox | Selection controls | ZV31ChoiceRow | 127:99581 | no | no |
 | Radio | Selection controls | missing | — | no | no |
 | Switch | Selection controls | ZBrandSwitch<br>ZSwitchRow | — | yes | yes |
 | Slider | Selection controls | missing | — | no | no |
@@ -49,16 +49,16 @@ accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme
 | StatusIndicator | Data display | missing | — | no | no |
 | Chart | Data display | missing | — | no | no |
 | StatCard | Data display | missing | — | no | no |
-| TimeSlot | Scheduling | missing | 127:100442 | no | no |
+| TimeSlot | Scheduling | ZV31TimeSlot | 127:100442 | no | no |
 | DayCell | Scheduling | missing | — | no | no |
 | Calendar | Scheduling | missing | — | no | no |
 | DatePicker | Scheduling | missing | 127:102128 | no | no |
 | TimePicker | Scheduling | missing | — | no | no |
 | ScheduleGrid | Scheduling | missing | — | no | no |
 | TimelineStep | Scheduling | missing | — | no | no |
-| Timeline | Scheduling | ZNextSteps | — | no | no |
+| Timeline | Scheduling | ZNextSteps<br>ZV31TimelineItem | — | no | no |
 | Price | Domain | zTenge | — | no | no |
-| Rating | Domain | ZServiceRating | 127:99640 | no | no |
+| Rating | Domain | ZServiceRating<br>ZV31Rating<br>ZV31RatingInput | 127:99640 | no | no |
 | ServiceCard | Domain | ZPopularCard<br>ZCheckoutServiceCard<br>ZServiceInfoCard<br>ZV31ServiceCard | 127:102012 | no | no |
 | SpecialistCard | Domain | ZMasterCard<br>ZNearbyMasterCard | — | no | no |
 | CompanyCard | Domain | missing | — | no | no |
@@ -85,7 +85,7 @@ accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme
 | PermissionRequest | States | missing | — | no | no |
 | MaintenanceState | States | missing | — | no | no |
 | CategoryTile | Client widgets not in Figma | ZCategoryTile<br>ZCategoryIcon | — | no | no |
-| SectionHeader | Data display | ZSectionHeader<br>ZCheckoutSectionTitle | 127:101954 | no | yes |
+| SectionHeader | Data display | ZSectionHeader<br>ZCheckoutSectionTitle<br>ZV31SectionHeader | 127:101954 | no | yes |
 | HomeHeader | Client widgets not in Figma | ZHomeHeader<br>ZangarLogo | — | no | no |
 | PromoBanner | Client widgets not in Figma | ZPromoBanner<br>ZOfferBanner<br>ZCarouselDots<br>ZBannerArt | — | no | no |
 | ServiceGallery | Client widgets not in Figma | ZServiceGallery | — | no | no |
@@ -108,7 +108,7 @@ accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme
 | StatusBar | Navigation | missing | 127:99658 | no | no |
 | Pill | Feedback | BizPills<br>ProStatusPill | — | no | no |
 | Row | Data display | missing | — | no | no |
-| KpiTile | Data display | KpiTile<br>DashboardMetric<br>V2Metric | — | no | no |
+| KpiTile | Data display | KpiTile<br>HomeStats<br>V2Metric | — | no | no |
 | QuickTile | Domain | ZCategoryTile | — | no | no |
 | Hero | Domain | ZOfferBanner<br>DirectionHero<br>BizHero<br>V2Hero | — | no | no |
 | Image/Placeholder | Imagery | missing | — | no | no |
@@ -117,13 +117,13 @@ accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme
 | OrderCard V2 | Domain | missing | — | no | no |
 | Note | Feedback | ZServiceNote<br>BizNote<br>V2Note | — | no | no |
 | SearchBar V2 | Inputs | ZHomeSearchBar | — | no | no |
-| DayChip | Scheduling | DayChip<br>ScheduleDayChip | 127:100432 | no | no |
+| DayChip | Scheduling | DayChip<br>ScheduleDayChip<br>ZV31DayChip | 127:100432 | no | no |
 | TimeChip | Scheduling | missing | — | no | no |
-| MonthCell | Scheduling | MonthGrid<br>ScheduleMonthGrid | — | no | no |
+| MonthCell | Scheduling | MonthGrid<br>ScheduleMonthView | — | no | no |
 | Appointment | Scheduling | missing | — | no | no |
 | SummaryRow | Booking | ZSummaryRow<br>SummaryRow | — | no | yes |
 | OptionCard | Booking | missing | — | no | no |
-| ActionBar | Booking | ZCheckoutBar<br>ZServiceOrderBar | — | no | no |
+| ActionBar | Booking | ZCheckoutBar<br>ZServiceOrderBar<br>ZV31ActionBar | — | no | no |
 | Sheet/Slot | Overlays | missing | — | no | no |
 | BottomSheet V2 | Overlays | missing | — | no | no |
 | Dialog V2 | Overlays | missing | — | no | no |
@@ -138,3 +138,16 @@ accepted. `Showcase` and `Golden` mean a symbol is named in those sources. Theme
 | StageBar | Data display | ZV31StageBar | 127:100346 | no | no |
 | Dialog | Overlays | ZV31Dialog | 127:100489 | no | no |
 | SheetHeader | Overlays | ZV31SheetHeader | 127:102047 | no | no |
+| SlideAction | Actions | ZV31SlideAction | 127:100387 | no | no |
+| ChatBubble | Communication | ZV31ChatBubble | 127:100835 | no | no |
+| Composer | Communication | ZV31Composer | — | no | no |
+| FilterChip | Inputs | ZV31FilterChip | 127:100543 | no | no |
+| SummaryLine | Data display | ZV31SummaryLine | 127:100290 | no | no |
+| Input | Forms | ZV31Input | 127:99496 | no | no |
+| Toggle | Forms | ZV31ToggleRow | 127:99574 | no | no |
+| MasterRow | Lists | ZV31MasterRow | 127:100271 | no | no |
+| Menu | Desktop | ZV31Menu | 471:265737 | no | no |
+| SidePanel | Desktop | ZV31SidePanel | 127:102124 | no | no |
+| TableCell | Desktop | ZV31TableCell | 127:100526 | no | no |
+| V3/Banner | Feedback | ZV31Banner | — | no | no |
+| V3/KPI | Data | ZV31Kpi | — | no | no |
