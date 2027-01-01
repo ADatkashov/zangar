@@ -1,6 +1,9 @@
 # Promo codes: state with the flags off, and what switching them on changes
 
-Agent: ZANGAR-GROWTH. Checked 2027-01-01. Switching either flag is an owner decision and is not done.
+Agent: ZANGAR-GROWTH. Checked 2027-01-01. Switching either flag is an owner decision.
+
+Update 2027-01-01: the owner approved switching `marketing.promo_codes` on in DEV and leaving it on. It is switched with
+`Home Services DEV Demo`, mode `promo_on` (`promo_off` reverses it). The DEV state below is from before that.
 
 ## DEV state
 
