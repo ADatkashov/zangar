@@ -91,7 +91,7 @@ void main() {
     expect((p.extra, p.title, p.amount, p.lines.single.title, p.lines.single.qty), (false, 'Замена смесителя', 2500, 'Замена крана', 2));
     expect(_key('estimate-edit-form'), findsNothing);
     expect(_key('estimate-new'), findsOneWidget);
-    expect(find.textContaining('ждёт ответа клиента'), findsOneWidget);
+    expect(find.textContaining('Ждёт ответа клиента'), findsOneWidget);
     expect(_key('estimate-propose'), findsNothing);
   });
 
@@ -106,7 +106,7 @@ void main() {
 
   testWidgets('no control while a price waits, outside the on-site states, or without the permission', (t) async {
     await _pump(t, _api(OrderStatus.inProgress, const [_proposed]));
-    expect(find.textContaining('ждёт ответа клиента'), findsOneWidget);
+    expect(find.textContaining('Ждёт ответа клиента'), findsOneWidget);
     expect(_key('estimate-propose'), findsNothing);
     for (final status in [OrderStatus.accepted, OrderStatus.enRoute, OrderStatus.completed, OrderStatus.cancelled]) {
       await _pump(t, _api(status));

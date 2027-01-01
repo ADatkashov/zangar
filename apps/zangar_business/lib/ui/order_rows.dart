@@ -12,7 +12,10 @@ import 'strings.dart';
 
 /// Service, number, state, time and price at the top of an order.
 class OrderHeadline extends StatelessWidget {
-  const OrderHeadline({super.key, required this.order, required this.badge, required this.when});
+  const OrderHeadline({super.key, required this.order, required this.badge, required this.when, this.price});
+
+  /// Replaces the creation price with the one in force.
+  final String? price;
   final Order order;
   final Widget badge;
   final String when;
@@ -21,7 +24,7 @@ class OrderHeadline extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZV31.of(context);
-    final price = priceText(s, order);
+    final price = this.price ?? priceText(s, order);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
         badge,
@@ -32,7 +35,7 @@ class OrderHeadline extends StatelessWidget {
       const SizedBox(height: 4),
       Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, children: [
         Text(when, style: ZV31Text.body.copyWith(color: z.inkMuted)),
-        if (price != null) Text(price, key: const Key('order-price'), style: ZV31Text.title.copyWith(color: z.ink)),
+        if (price != null) Text(price, key: const Key('order-price'), style: ZV31Text.section.copyWith(color: z.ink)),
       ]),
       if (order.urgent || order.materialsNeeded) ...[
         const SizedBox(height: 8),
@@ -55,12 +58,12 @@ class OrderProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final z = ZV31.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const SizedBox(height: 16),
+      const SizedBox(height: 12),
       ExcludeSemantics(
         child: Row(children: [
           for (var i = 0; i < 5; i++) ...[
             if (i > 0) const SizedBox(width: 4),
-            Expanded(child: Container(height: 6, decoration: BoxDecoration(color: i < done ? z.primary : z.surfaceAlt, borderRadius: BorderRadius.circular(3)))),
+            Expanded(child: Container(height: 6, decoration: BoxDecoration(color: i < done ? z.primary : z.disabledBg, borderRadius: BorderRadius.circular(3)))),
           ],
         ]),
       ),

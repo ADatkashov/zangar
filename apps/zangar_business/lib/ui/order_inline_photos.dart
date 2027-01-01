@@ -7,6 +7,7 @@ import 'biz_colors.dart';
 import 'order_history_screen.dart';
 import 'strings.dart';
 import 'order_surface.dart';
+import 'order_v31.dart';
 import '../realtime/live_reload.dart';
 
 /// Ref-24 inline strip: «Фото с места работ» — first thumbnails plus an
@@ -144,6 +145,62 @@ class _OrderInlinePhotosState extends State<OrderInlinePhotos> with LiveReload<O
                 ),
         ),
       ],
+    );
+  }
+}
+
+/// «Фотоотчёт» of the order under way (BZ-V3-035): the counts before and after, opening the report (BZ-V3-055).
+class OrderPhotoReportRow extends StatefulWidget {
+  const OrderPhotoReportRow({super.key, required this.api, required this.order});
+  final OrdersApi api;
+  final Order order;
+
+  @override
+  State<OrderPhotoReportRow> createState() => _OrderPhotoReportRowState();
+}
+
+class _OrderPhotoReportRowState extends State<OrderPhotoReportRow> with LiveReload<OrderPhotoReportRow> {
+  List<OrderPhoto>? _photos;
+
+  @override
+  String get liveBookingId => widget.order.id;
+
+  @override
+  Future<void> liveReload() async {
+    final photos = await widget.api.photos(widget.order.id);
+    if (mounted) setState(() => _photos = photos);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      await liveReload();
+    } catch (_) {
+      // the row shows no counts; the report itself offers a retry
+    }
+  }
+
+  Future<void> _open() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderPhotosScreen(api: widget.api, order: widget.order)));
+    if (mounted) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final photos = _photos;
+    int of(String kind) => photos!.where((p) => p.kind == kind).length;
+    return ZV31ListRow(
+      key: const Key('order-photo-report'),
+      title: s['completePhotoReport'],
+      subtitle: photos == null ? null : s['completePhotosCount'].replaceAll('{before}', '${of('before')}').replaceAll('{after}', '${of('after')}'),
+      leading: const OrderIconTile(Icons.photo_camera_outlined),
+      onTap: _open,
     );
   }
 }

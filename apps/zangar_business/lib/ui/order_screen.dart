@@ -15,6 +15,8 @@ import 'order_bottom_bar.dart';
 import 'employee_profile_scope.dart';
 import 'order_confirmation.dart';
 import 'closed_order_body.dart';
+import 'estimates_section.dart';
+import 'price_format.dart';
 import 'work_report_controller.dart';
 import '../realtime/live_reload.dart';
 import 'order_before_start_view.dart';
@@ -28,7 +30,10 @@ export 'order_map_preview.dart' show OrderMapBuilder;
 
 /// One order. Every press goes to the server and the screen shows the server's answer; the business never edits a status locally.
 class OrderScreen extends StatefulWidget {
-  const OrderScreen({super.key, required this.order, required this.api, this.orderMapBuilder});
+  const OrderScreen({super.key, required this.order, required this.api, this.orderMapBuilder, this.declinedAmount = false});
+
+  /// BZ-V3-160: opened from the declined extra's row, with the way to dispute it.
+  final bool declinedAmount;
   final Order order;
   final OrdersApi api;
 
@@ -53,6 +58,9 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
 
   /// The disputes of an order in progress; null until they are read.
   List<OrderDispute>? _disputes;
+
+  /// The price proposals of an order under way; null until they are read.
+  List<OrderEstimate>? _estimates;
 
   @override
   Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.availability, RealtimeTopics.review};
@@ -115,6 +123,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
   /// Every failure keeps the order-only presentation (never blocks the screen).
   Future<void> _loadExtras() async {
     unawaited(_loadDisputes());
+    unawaited(_loadEstimates());
     final specialistId = _order.specialistId;
     if (specialistId != null) {
       try {
@@ -148,6 +157,25 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
       disputes = _disputes ?? const [];
     }
     if (mounted) setState(() => _disputes = disputes);
+  }
+
+  /// A failed read keeps what is known; the estimate rows show the failure and offer a retry.
+  Future<void> _loadEstimates() async {
+    if (!const {OrderStatus.accepted, OrderStatus.enRoute, OrderStatus.arrived, OrderStatus.inProgress}.contains(_order.status)) return;
+    List<OrderEstimate> estimates;
+    try {
+      estimates = await widget.api.estimates(_order.id);
+    } catch (_) {
+      estimates = _estimates ?? const [];
+    }
+    if (mounted) setState(() => _estimates = estimates);
+  }
+
+  Future<void> _openDeclined() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => OrderScreen(order: _order, api: widget.api, orderMapBuilder: widget.orderMapBuilder, declinedAmount: true)),
+    );
+    if (mounted) await liveReload();
   }
 
   /// B2 call-through: the platform connects us without exposing the customer's number.
@@ -333,6 +361,10 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
     if (_order.status == OrderStatus.confirmed || _order.status == OrderStatus.assigned) return _beforeStart();
     final phone = _executor?.phone;
     final dial = phone == null || phone.isEmpty ? null : () => dialSpecialist(phone);
+    final estimates = _estimates;
+    // With a declined extra the way to dispute is on its own view (BZ-V3-160); otherwise it stays on this screen.
+    final offerDispute = widget.declinedAmount || (estimates != null && declinedExtra(_order, estimates) == null);
+    final agreed = estimates == null ? null : agreedTenge(_order, estimates);
     return V31WorkTheme(
       child: OrderStatusView(
         order: _order,
@@ -351,6 +383,9 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
         conflict: _conflict,
         dispute: openDisputeOf(_order, _disputes),
         onEstimatesChanged: liveReload,
+        estimates: estimates,
+        declinedView: widget.declinedAmount,
+        onDeclined: _openDeclined,
         footer: OrderBottomBar(
           order: _order,
           api: widget.api,
@@ -363,6 +398,8 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
           onAssign: _pick,
           disputes: _disputes,
           onDisputeChanged: liveReload,
+          offerDispute: offerDispute,
+          completeLabel: widget.declinedAmount && agreed != null ? Strings.of(context)['completeFor'].replaceAll('{amount}', formatPrice(agreed)) : null,
         ),
       ),
     );

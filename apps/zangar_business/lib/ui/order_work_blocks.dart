@@ -29,7 +29,9 @@ class OrderWorkBlock extends StatelessWidget {
 /// D6: the company's «Завершить заказ» entry. It asks the server which permissions the role holds and stays absent unless
 /// the order is in progress and the role may complete (the server remains the authority: 403 is mapped by [guard]).
 class OrderCompleteButton extends StatefulWidget {
-  const OrderCompleteButton({super.key, required this.api, required this.order, required this.busy, required this.guard});
+  const OrderCompleteButton({super.key, required this.api, required this.order, required this.busy, required this.guard, this.label});
+
+  final String? label;
 
   final OrdersApi api;
   final Order order;
@@ -63,7 +65,7 @@ class _OrderCompleteButtonState extends State<OrderCompleteButton> {
     return FilledButton(
       key: const Key('action-complete'),
       onPressed: widget.busy ? null : _complete,
-      child: Text(widget.busy ? '…' : Strings.of(context)['completeSubmit']),
+      child: Text(widget.busy ? '…' : widget.label ?? Strings.of(context)['completeSubmit']),
     );
   }
 }

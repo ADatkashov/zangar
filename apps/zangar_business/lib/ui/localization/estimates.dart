@@ -1,4 +1,13 @@
 const estimatesRu = <String, String>{
+  'estimateRowApproved': 'Согласована клиентом',
+  'estimateRowProposed': 'Ждёт ответа клиента',
+  'estimateRowRejected': 'Отклонена',
+  'estimateRowRejectedInForce': 'Отклонена · действует {amount}',
+  'estimateRowWithdrawn': 'Отозвана',
+  'estimateDeclinedTitle': 'Клиент отклонил +{amount}',
+  'estimateDeclinedBody': 'Согласованные {amount} действуют: заказ можно завершить. Доп. позиция не принята; спор по ней — по желанию.',
+  'completeFor': 'Завершить за {amount}',
+  'clientRequestRow': 'Комментарий и фото клиента',
   'estimatesTitle': 'Смета',
   'estimateDetailTitle': 'Смета по заказу',
   'estimateWorks': 'Работы',
@@ -71,6 +80,15 @@ const estimatesRu = <String, String>{
 };
 
 const estimatesKk = <String, String>{
+  'estimateRowApproved': 'Клиент келісті',
+  'estimateRowProposed': 'Клиенттің жауабы күтілуде',
+  'estimateRowRejected': 'Қабылданбады',
+  'estimateRowRejectedInForce': 'Қабылданбады · күшінде {amount}',
+  'estimateRowWithdrawn': 'Кері қайтарылды',
+  'estimateDeclinedTitle': 'Клиент +{amount} қабылдамады',
+  'estimateDeclinedBody': 'Келісілген {amount} күшінде: тапсырысты аяқтауға болады. Қосымша позиция қабылданбады; ол бойынша дау — қалауыңызша.',
+  'completeFor': '{amount} сомасына аяқтау',
+  'clientRequestRow': 'Клиенттің пікірі мен фотолары',
   'estimatesTitle': 'Смета',
   'estimateDetailTitle': 'Тапсырыс бойынша смета',
   'estimateWorks': 'Жұмыстар',
@@ -143,6 +161,15 @@ const estimatesKk = <String, String>{
 };
 
 const estimatesEn = <String, String>{
+  'estimateRowApproved': 'Approved by the customer',
+  'estimateRowProposed': 'Waiting for the customer',
+  'estimateRowRejected': 'Declined',
+  'estimateRowRejectedInForce': 'Declined · {amount} in force',
+  'estimateRowWithdrawn': 'Withdrawn',
+  'estimateDeclinedTitle': 'The customer declined +{amount}',
+  'estimateDeclinedBody': 'The agreed {amount} stands: the order can be completed. The extra item was not accepted; disputing it is optional.',
+  'completeFor': 'Complete for {amount}',
+  'clientRequestRow': 'Customer comment and photos',
   'estimatesTitle': 'Estimate',
   'estimateDetailTitle': 'Estimate for the order',
   'estimateWorks': 'Works',
