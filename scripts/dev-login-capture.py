@@ -1638,11 +1638,11 @@ def capture_client_catalog(package, output):
     # pops the Services tab back to the tab it was opened from (Profile in this flow; run 51046740666). The chips sit above the IME.
     time.sleep(3)
     try:
-        wait_for(package, lambda tree: labelled(tree, {"Все"}), "category chips after clearing search", 60)
+        # V3.1: the cleared catalog is the category tiles, without the chip row (run 53180371484).
+        wait_for(package, lambda tree: labelled(tree, {"Сантехника"}), "category tiles after clearing search", 60)
     except RuntimeError:
         capture_png(Path("dev-login-diagnostics") / "client-catalog-after-clear.png")
         raise
-    swipe_chips(nodes(package), "right")  # refreshes the chip row height: it differs from the search layout
     # Plumbing -> faucet service -> details -> back keeps the category.
     tap(chip(package, "Сантехника"))
     category_services_shown(package, "Сантехника")
@@ -2511,7 +2511,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-control-sections", action="store_true", help="Control role: capture every drawer section and the platform settings screens in light and dark themes (read only)")
     parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
     parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
-    parser.add_argument("--client-tour", choices=("home", "orders", "profile", "settings", "account", "sessions", "support", "photo", "recovery", "beauty", "beauty-book"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
+    parser.add_argument("--client-tour", choices=("services", "home", "orders", "profile", "settings", "account", "sessions", "support", "photo", "recovery", "beauty", "beauty-book"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
     parser.add_argument("--chain-step", choices=tuple(CHAIN_STEPS), help="Cross-app step on the ORDER_NUMBER order or visit (dev_cross_app, dev_beauty_chain)")
     args = parser.parse_args()
     # Taken from the environment so a dispatch input never becomes part of a shell command line.
