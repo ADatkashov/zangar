@@ -14,6 +14,9 @@
 | `main` CI on `0a0b2f32` | 10 push workflows green, including the Home + Beauty + platform-core end-to-end run |
 | Home DEV at V131 (2026-12-31) | rehearsal 53021621879, restore point snapshot `snap-cool-salad-bgrtd243` (expires 2027-01-07, restore not exercised), migrate 53022019296, deploy 53022546185, DEV smoke 53023600524; 0 failed migrations, 0 invalid indexes, 105 orders all with a city; switches off |
 | Home DEV redeploy (#1188, no migration) | deploy 53030906073 |
-| Beauty rehearsal and DEV apply (V40, V41) | pending: ZANGAR-BEAUTY, after #1183 |
+| Beauty DEV at V41 (ZANGAR-BEAUTY) | rehearsal 53042749709, restore point `br-sweet-wave-bhniqqqs`, migrate 53044265954, deploy 53045043213, smoke 53046170275; checked: 0 failed, 0 invalid indexes, 0 unvalidated constraints |
+| Platform Core DB rehearsal (mode=verify) | run 53046670155 on Neon branch `br-young-math-bgmxzi28`: 1 + 5 migrations, second run no-op, grants checked, temporary login locked |
+| Home DEV redeploy (#1219, no migration) | deploy 53065274688, DEV smoke 53066636369 |
+| Home V132 (#1225) | reviewed, not merged yet; then rehearsal, restore point, migrate, deploy |
 | platform-core on DEV | pipelines and the Terraform switch exist; not deployed (the Apply is the owner's decision); no service uses `platform_db` |
 
