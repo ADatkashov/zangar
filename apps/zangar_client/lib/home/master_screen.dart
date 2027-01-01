@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../auth/auth_guard.dart';
 import '../service_details/strings_details.dart' show ratingLabel, reviewCountLabel;
 import '../shell/scope.dart';
 import '../ui/strings.dart';
 import 'home_cards.dart';
 import 'home_models.dart';
+import 'v31_widgets.dart' show V31Heart;
 
 Future<void> openMaster(BuildContext context, String masterId) =>
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => MasterScreen(masterId: masterId)));
@@ -49,6 +51,19 @@ class _MasterScreenState extends State<MasterScreen> {
     }
   }
 
+  bool? _liked; // the tap not yet reflected in the loaded profile
+
+  void _favoriteMaster() => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () async {
+        ZHaptics.selection();
+        final master = _data!.master;
+        final next = !(_liked ?? master.favorite);
+        setState(() => _liked = next);
+        final saved = await ShellScope.of(context).home.setMasterFavorite(master.master.id, next);
+        if (!mounted || saved) return;
+        setState(() => _liked = !next);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['homeFavoriteFailed'])));
+      });
+
   void _favorite(String id, bool current) {
     toggleHomeFavorite(context, id, current: current);
     final d = _data!;
@@ -77,10 +92,11 @@ class _MasterScreenState extends State<MasterScreen> {
               child: ListView(
                 padding: EdgeInsets.fromLTRB(u(32), u(8), u(32), u(60)),
                 children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: IconButton(tooltip: s['detailsBack'], onPressed: () => Navigator.of(context).maybePop(), icon: Icon(Icons.arrow_back_rounded, color: c.accent, size: u(52))),
-                  ),
+                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    IconButton(tooltip: s['detailsBack'], onPressed: () => Navigator.of(context).maybePop(), icon: Icon(Icons.arrow_back_rounded, color: c.accent, size: u(52))),
+                    if (_data != null)
+                      V31Heart(key: const Key('master-favorite'), disc: false, favorite: _liked ?? _data!.master.favorite, label: s['homeFavorite'], onTap: _favoriteMaster),
+                  ]),
                   ..._body(context, s, c, u),
                 ],
               ),
