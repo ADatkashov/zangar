@@ -776,7 +776,7 @@
   "title": "Order accepted (diptych export)",
   "v2": null,
   "flutter": [
-   "apps/zangar_business/lib/ui/order_accepted_screen.dart"
+   "apps/zangar_business/lib/ui/accept_sheet.dart"
   ],
   "figmaNode": "52:19377",
   "verdict": "no-v2",
@@ -898,7 +898,7 @@
   "v2": null,
   "flutter": [
    "apps/zangar_business/lib/ui/order_history_screen.dart",
-   "apps/zangar_business/lib/ui/history_section.dart"
+   "apps/zangar_business/lib/ui/order_history_steps.dart"
   ],
   "figmaNode": "52:30505",
   "verdict": "no-v2",
