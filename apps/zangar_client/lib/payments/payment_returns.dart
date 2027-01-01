@@ -102,8 +102,11 @@ class _ProblemDialogState extends State<_ProblemDialog> {
 
 /// Operation history, oldest first, exactly as the server recorded it.
 class PaymentTimeline extends StatelessWidget {
-  const PaymentTimeline({super.key, required this.entries});
+  const PaymentTimeline({super.key, required this.entries, this.lastIsCurrent = false});
   final List<PaymentHistoryEntry> entries;
+
+  /// The latest step is the one the payment stands at (a payment that is not paid yet).
+  final bool lastIsCurrent;
 
   static const _types = {
     'payment.created', 'payment.method_changed', 'payment.claimed', 'payment.confirmed', 'payment.rejected', 'payment.cancelled',
@@ -114,31 +117,33 @@ class PaymentTimeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    return PaymentCard(
-      key: const Key('payment-timeline'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (final e in entries)
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: u(10)),
-            child: MergeSemantics(
+    final z = ZV31.of(context);
+    return Column(key: const Key('payment-timeline'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (final e in entries)
+        MergeSemantics(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ZV31TimelineItem(
+              title: s[_types.contains(e.type) ? 'dpEv_${e.type.replaceAll('.', '_')}' : 'dpEv_other'],
+              state: lastIsCurrent && e == entries.last ? ZV31StepState.current : ZV31StepState.done,
+            ),
+            // The shared item has no detail line: when, who, how much and why stand under its title.
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 36),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                PaymentText(s[_types.contains(e.type) ? 'dpEv_${e.type.replaceAll('.', '_')}' : 'dpEv_other'], size: 29, weight: FontWeight.w800),
-                PaymentText(
+                Text(
                   [
                     paymentWhen(s, e.at),
                     if (_roles.contains(e.actorRole)) s['dpRole_${e.actorRole}'],
                     if (e.amountTenge != null) formatPrice(e.amountTenge!),
                   ].join(' · '),
-                  size: 25,
-                  hint: true,
+                  style: ZV31Text.caption.copyWith(color: z.inkMuted),
                 ),
                 // The server's own marker of a mode switch is not a reason a person wrote.
-                if (e.reason != null && e.reason!.isNotEmpty && e.reason != 'switched_to_direct') PaymentText(e.reason!, size: 27, hint: true),
+                if (e.reason != null && e.reason!.isNotEmpty && e.reason != 'switched_to_direct') Text(e.reason!, style: ZV31Text.caption.copyWith(color: z.ink)),
               ]),
             ),
-          ),
-      ]),
-    );
+          ]),
+        ),
+    ]);
   }
 }
