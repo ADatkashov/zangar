@@ -30,7 +30,7 @@ real-device or full cross-app acceptance has been done by this agent. Launch blo
 | H-06 | P1 | Fixed: a revised price is decided only with the revision the client saw |
 | QA-0021 | P1 | Database connection held during object storage calls |
 | H-08 | P2 | Fixed: team revenue counts confirmed direct payments; service revenue uses the agreed amount |
-| H-09 | P2 | Fixed: earlier versions are kept in `previousRevisions`; DEV proof pending |
+| H-09 | P2 | Fixed: earlier versions are kept in `previousRevisions`; checked on DEV by Smoke 53125364883 |
 | H-10 | P2 | Service zones are not enforced (owner decision) |
 | H-11 | P2 | Checkout shows Russian service titles to KK/EN users |
 | H-12 | P3 | Legacy dispute resolve writes no Control audit |
