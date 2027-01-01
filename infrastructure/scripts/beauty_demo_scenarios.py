@@ -161,9 +161,11 @@ def hours(demo, owner, start, end):
     demo.ok("PUT", "/api/v1/partner/schedule", owner, {"days": days}, statuses=(204,))
 
 
-def run(demo, salon, services):
+def run(demo, session, salon, services):
     fixed, from_service = services[0], services[1]
-    owner = Who(demo, "zangar-business", demo.owner_tokens())
+    # The owner's sign-in of this run: a second one-time code right after the first is refused.
+    owner = Who(demo, "zangar-business", session)
+    owner.at = 0  # refreshed on first use
     phone, tokens = demo.client_signin()
     client = Who(demo, "zangar-client", tokens)
     results, walk = {}, None
