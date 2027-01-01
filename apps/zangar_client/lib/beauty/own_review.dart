@@ -29,33 +29,32 @@ class _OwnReviewState extends State<OwnReview> {
     }
   }
 
+  /// No V3.1 frame shows the client's review inside a visit: the card of "Reviews · mine" (127:104252) is used.
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     return Column(children: [
-      Text(s['beRated'], style: zHomeText(size: u(26), color: c.hint)),
+      Text(s['beRated'], style: muted),
       FutureBuilder<SalonReview?>(
         future: _review,
         builder: (context, snap) {
           final review = snap.data;
           if (review == null) return const SizedBox.shrink();
           return Padding(
-            padding: EdgeInsets.only(top: u(16)),
+            padding: const EdgeInsets.only(top: 8),
             child: BeautyCard(
               key: const Key('own-review'),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
                 Semantics(
                   label: s['beStars'].replaceAll('{n}', '${review.rating}'),
                   child: Row(children: [
-                    for (var i = 1; i <= 5; i++) Icon(i <= review.rating ? Icons.star_rounded : Icons.star_border_rounded, color: refStar, size: u(44)),
+                    for (var i = 1; i <= 5; i++) Icon(i <= review.rating ? Icons.star_rounded : Icons.star_border_rounded, color: refStar, size: 20),
                   ]),
                 ),
-                if (review.comment case final comment? when comment.isNotEmpty)
-                  Padding(padding: EdgeInsets.only(top: u(12)), child: Text(comment, style: zHomeText(size: u(28), color: c.ink, height: 1.3))),
-                SizedBox(height: u(12)),
-                Text(s[review.published ? 'beReviewPublished' : 'beReviewNotPublished'], style: zHomeText(size: u(24), color: c.hint)),
+                if (review.comment case final comment? when comment.isNotEmpty) Text(comment, style: ZV31Text.body.copyWith(color: z.ink)),
+                Text(s[review.published ? 'beReviewPublished' : 'beReviewNotPublished'], style: muted),
               ]),
             ),
           );

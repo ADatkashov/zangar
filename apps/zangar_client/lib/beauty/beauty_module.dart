@@ -70,8 +70,15 @@ class BeautyModule extends VerticalModule {
             id: 'beauty-${n.id}',
             at: n.at,
             read: n.read,
-            title: n.title,
-            body: '${n.number} · ${noticeText(s, n)}',
+            title: noticeText(s, n),
+            // The feed has no salon name or visit time (V3.1 171:306382 shows them): the service and the event time.
+            body: n.title,
+            icon: switch (n.status) {
+              'completed' => Icons.person_outline_rounded,
+              'cancelled' || 'declined' || 'no_show' => Icons.cancel_outlined,
+              'pending' => Icons.schedule_rounded,
+              _ => Icons.send_outlined,
+            },
             open: (context) => openAppointment(Navigator.of(context), store, n.appointmentId),
           ),
       ];
