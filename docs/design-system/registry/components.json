@@ -14,6 +14,10 @@
     {
      "symbol": "zangarDarkTheme",
      "file": "packages/zangar_design/lib/src/theme.dart"
+    },
+    {
+     "symbol": "ZV31Button",
+     "file": "packages/zangar_design/lib/src/v31_button.dart"
     }
    ],
    "apps": [
@@ -2022,6 +2026,10 @@
     {
      "symbol": "ZServiceOrderBar",
      "file": "packages/zangar_design/lib/src/service/order_bar.dart"
+    },
+    {
+     "symbol": "ZV31ActionBar",
+     "file": "packages/zangar_design/lib/src/v31_button.dart"
     }
    ],
    "apps": [
