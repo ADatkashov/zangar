@@ -1,17 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
 
 import '../../finance/finance_api.dart';
 import '../amount_format.dart';
-import '../kpi_tiles.dart';
+import '../finance_v31.dart';
 import '../localization/loc.dart';
 import '../strings.dart';
-import '../table/table_kit.dart';
-import '../table/table_strings.dart';
+import '../table/table_kit.dart' show wideTable;
 import 'ops_parts.dart';
 import 'payout_card.dart';
 import 'server_list.dart';
-import '../control_palette.dart';
 
 /// Partner accruals (slots 064/065, refs 018/033). Ledger accruals, not bank transfers: no payout number, bank details,
 /// paid-out status or «create payout».
@@ -32,59 +29,45 @@ class _PayoutsViewState extends State<PayoutsView> {
     final s = Strings.of(context);
     final l = Loc.of(context);
     return ServerList<FinancePayoutPage>(
+      bare: true,
+      gutter: v31Gutter(context),
       queryKey: (_q, _range),
       emptyText: s['finPayoutsEmpty'],
-      fetch: (offset, limit) => widget.api.payouts(
-        q: _q,
-        from: _range?.start,
-        to: _range?.end,
-        limit: limit,
-        offset: offset,
-      ),
+      fetch: (offset, limit) =>
+          widget.api.payouts(q: _q, from: _range?.start, to: _range?.end, limit: limit, offset: offset),
       total: (p) => p.total,
       count: (p) => p.items.length,
-      header: (context, page) => KpiGrid(
-        tiles: [
-          KpiTile(
-            key: const Key('kpi-pay-payable'),
-            label: s['finPayable'],
-            value: formatTenge(page?.payableTenge),
-            icon: Icons.account_balance_outlined,
-            tint: controlViolet,
-          ),
-          KpiTile(
-            key: const Key('kpi-pay-clawback'),
-            label: s['finClawback'],
-            value: formatTenge(page?.clawbackTenge),
-            icon: Icons.undo,
-            tint: controlAmber,
-          ),
-          KpiTile(
-            key: const Key('kpi-pay-net'),
-            label: s['finNet'],
-            value: formatTenge(page?.netTenge),
-            icon: Icons.check_circle_outline,
-            tint: controlGreen,
-          ),
-        ],
-      ),
-      filters: (context, page) => Column(
+      header: (context, page) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          FilterRow(
-            search: OpsSearch(hint: l['op.partner'], onChanged: (v) => setState(() => _q = v)),
-            filters: [OpsPeriod(range: _range, onChanged: (v) => setState(() => _range = v))],
+          V31Banner(title: s['finPayoutsNotice'], body: l['op.accruals']),
+          const SizedBox(height: 12),
+          V31KpiRow(
+            children: [
+              V31Kpi(
+                key: const Key('kpi-pay-partners'),
+                label: s['finPayoutPartners'],
+                value: page == null ? '—' : '${page.total}',
+              ),
+              V31Kpi(key: const Key('kpi-pay-net'), label: s['finPayoutNet'], value: formatTenge(page?.netTenge)),
+              V31Kpi(key: const Key('kpi-pay-clawback'), label: s['finClawback'], value: formatTenge(page?.clawbackTenge)),
+            ],
           ),
-          const SizedBox(height: ZSpace.xs),
-          Text(
-            l['op.accruals'],
-            style: Theme.of(context).textTheme.bodySmall
-                ?.copyWith(color: ZangarColors.of(context).muted),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              V31Period(range: _range, onChanged: (v) => setState(() => _range = v)),
+              SizedBox(width: 320, child: OpsSearch(hint: l['op.partner'], onChanged: (v) => setState(() => _q = v))),
+            ],
           ),
         ],
       ),
       body: (context, page) => LayoutBuilder(
-        builder: (context, c) => wideTable(context, c.maxWidth) ? _table(context, page.items) : _cards(context, page.items),
+        builder: (context, c) =>
+            wideTable(context, c.maxWidth) ? _table(context, page.items) : _cards(context, page.items),
       ),
     );
   }
@@ -93,32 +76,25 @@ class _PayoutsViewState extends State<PayoutsView> {
 
   Widget _table(BuildContext context, List<FinancePayout> items) {
     final s = Strings.of(context);
-    final l = Loc.of(context);
-    final ts = TableStrings.of(context);
-    return ZTable(
-      bordered: false,
+    return V31Table(
       columns: [
-        ZColumn(ts['recipient'], 30),
-        ZColumn(s['finPayable'], 18),
-        ZColumn(s['finClawback'], 18),
-        ZColumn(s['finNet'], 16),
-        ZColumn(s['finLegs'], 10),
-        ZColumn(l['op.lastAt'], 18),
-        const ZColumn('', 6),
+        V31Column(s['spThCompany'], flex: 3),
+        V31Column(s['finPayable'], flex: 2),
+        V31Column(s['finClawback'], flex: 2),
+        V31Column(s['finNet'], flex: 2),
+        V31Column(s['finLegs'], width: 110),
       ],
       rows: [
         for (final p in items)
-          ZRow(
+          V31Row(
             key: Key('payout-${p.partnerId}'),
             onTap: () => _open(p),
             cells: [
-              CellText(p.partnerName, strong: true),
-              CellText(formatTenge(p.payableTenge)),
-              CellText(formatTenge(p.clawbackTenge)),
-              CellText(formatTenge(p.netTenge), strong: true),
-              CellText('${p.legs}'),
-              CellText(p.lastAt == null ? '—' : formatWhen(s.lang, p.lastAt!.toLocal())),
-              RowMenu(id: 'payout-menu-${p.partnerId}', onOpen: () => _open(p)),
+              V31Cell(p.partnerName, strong: true),
+              V31Cell(formatTenge(p.payableTenge)),
+              V31Cell(formatTenge(p.clawbackTenge)),
+              V31Cell(formatTenge(p.netTenge)),
+              V31Cell('${p.legs}'),
             ],
           ),
       ],
@@ -131,15 +107,14 @@ class _PayoutsViewState extends State<PayoutsView> {
     return Column(
       children: [
         for (final p in items)
-          OpsRow(
+          V31ListCard(
             key: Key('payout-${p.partnerId}'),
             title: p.partnerName,
             trailing: formatTenge(p.netTenge),
             lines: [
               '${s['finPayable']}: ${formatTenge(p.payableTenge)} · ${s['finClawback']}: ${formatTenge(p.clawbackTenge)}',
               '${s['finLegs']}: ${p.legs}',
-              if (p.lastAt != null)
-                '${l['op.lastAt']}: ${formatWhen(s.lang, p.lastAt!.toLocal())}',
+              if (p.lastAt != null) '${l['op.lastAt']}: ${formatWhen(s.lang, p.lastAt!.toLocal())}',
             ],
             onTap: () => _open(p),
           ),
