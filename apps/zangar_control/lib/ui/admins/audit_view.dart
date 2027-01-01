@@ -200,7 +200,7 @@ class _AuditViewState extends State<AuditView> {
   );
 
   /// The frames filter by pills; a value that has to be typed is asked in a dialog and applied at once.
-  Future<void> _ask(String id, String label, TextEditingController controller) async {
+  Future<void> _ask(String id, String label, TextEditingController controller, {required int maxLength}) async {
     final find = SettingsV31Strings.of(context)['find'];
     final cancel = AdminStrings.of(context)['adCancel'];
     final before = controller.text;
@@ -211,7 +211,7 @@ class _AuditViewState extends State<AuditView> {
           key: Key('audit-filter-$id'),
           controller: controller,
           autofocus: true,
-          maxLength: 128,
+          maxLength: maxLength,
           onSubmitted: (_) => Navigator.of(context).pop(true),
           decoration: InputDecoration(labelText: label),
         ),
@@ -249,7 +249,7 @@ class _AuditViewState extends State<AuditView> {
             label: _applied.actor.isEmpty ? own['user'] : '${own['user']}: ${v31Id(_applied.actor)}',
             selected: _applied.actor.isNotEmpty,
             chevron: true,
-            onTap: () => _ask('actor', s['adFilterActor'], _actor),
+            onTap: () => _ask('actor', s['adFilterActor'], _actor, maxLength: 128),
           ),
           KeyedSubtree(
             key: const Key('audit-filter-action'),
@@ -266,7 +266,7 @@ class _AuditViewState extends State<AuditView> {
             label: _applied.target.isEmpty ? own['object'] : '${own['object']}: ${v31Id(_applied.target)}',
             selected: _applied.target.isNotEmpty,
             chevron: true,
-            onTap: () => _ask('target', s['adFilterTarget'], _target),
+            onTap: () => _ask('target', s['adFilterTarget'], _target, maxLength: 128),
           ),
           PopupMenuButton<bool>(
             key: const Key('audit-filter-period'),

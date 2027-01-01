@@ -268,6 +268,14 @@ void main() {
       addTearDown(auth.dispose);
       await auth.bootstrap();
       await captureScreen(t, 'sign-in$suffix', SignInScreen(auth: auth, onLanguage: (_) {}), logical: size, mode: mode);
+      // The DEV in-app phone form.
+      await captureScreen(
+        t,
+        'sign-in-native$suffix',
+        SignInScreen(auth: auth, onLanguage: (_) {}, nativePhoneOverride: true),
+        logical: size,
+        mode: mode,
+      );
     });
   }
 }
