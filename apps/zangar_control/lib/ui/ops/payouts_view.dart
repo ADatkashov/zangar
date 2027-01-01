@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import '../../finance/finance_api.dart';
 import '../amount_format.dart';
@@ -13,8 +14,11 @@ import 'server_list.dart';
 /// Partner accruals (slots 064/065, refs 018/033). Ledger accruals, not bank transfers: no payout number, bank details,
 /// paid-out status or «create payout».
 class PayoutsView extends StatefulWidget {
-  const PayoutsView({super.key, required this.api});
+  const PayoutsView({super.key, required this.api, this.direct = false});
   final FinanceApi api;
+
+  /// The platform takes no client money: there is nothing to accrue or pay out.
+  final bool direct;
 
   @override
   State<PayoutsView> createState() => _PayoutsViewState();
@@ -33,6 +37,8 @@ class _PayoutsViewState extends State<PayoutsView> {
       gutter: v31Gutter(context),
       queryKey: (_q, _range),
       emptyText: s['finPayoutsEmpty'],
+      emptyBody: widget.direct ? s['finPayoutsDirectEmpty'] : null,
+      emptyGlyph: ZV31Glyph.wallet,
       fetch: (offset, limit) =>
           widget.api.payouts(q: _q, from: _range?.start, to: _range?.end, limit: limit, offset: offset),
       total: (p) => p.total,
@@ -40,7 +46,10 @@ class _PayoutsViewState extends State<PayoutsView> {
       header: (context, page) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          V31Banner(title: s['finPayoutsNotice'], body: l['op.accruals']),
+          if (widget.direct)
+            V31Banner(title: l['pay.v31.bannerTitle'], body: l['pay.v31.bannerBody'])
+          else
+            V31Banner(title: s['finPayoutsNotice'], body: l['op.accruals']),
           const SizedBox(height: 12),
           V31KpiRow(
             children: [
@@ -50,19 +59,29 @@ class _PayoutsViewState extends State<PayoutsView> {
                 value: page == null ? '—' : '${page.total}',
               ),
               V31Kpi(key: const Key('kpi-pay-net'), label: s['finPayoutNet'], value: formatTenge(page?.netTenge)),
-              V31Kpi(key: const Key('kpi-pay-clawback'), label: s['finClawback'], value: formatTenge(page?.clawbackTenge)),
+              V31Kpi(
+                key: const Key('kpi-pay-clawback'),
+                label: s['finClawback'],
+                value: formatTenge(page?.clawbackTenge),
+              ),
             ],
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              V31Period(range: _range, onChanged: (v) => setState(() => _range = v)),
-              SizedBox(width: 320, child: OpsSearch(hint: l['op.partner'], onChanged: (v) => setState(() => _q = v))),
-            ],
-          ),
+          // Frame 127:253062 (direct payment) has no period or company filter.
+          if (!widget.direct) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                V31Period(range: _range, onChanged: (v) => setState(() => _range = v)),
+                SizedBox(
+                  width: 320,
+                  child: OpsSearch(hint: l['op.partner'], onChanged: (v) => setState(() => _q = v)),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
       body: (context, page) => LayoutBuilder(

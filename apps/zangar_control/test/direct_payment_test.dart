@@ -263,15 +263,15 @@ void main() {
     }
   });
 
-  testWidgets('direct mode drops accruals, commission and rates and adds returns, reconciliation and mode', (t) async {
+  testWidgets('direct mode keeps the accruals tab of the frame, drops commission money and adds returns, reconciliation and mode', (t) async {
     _size(t, const Size(1425, 941));
     final api = _direct();
     await t.pumpWidget(_app(FinanceScreen(api: FakeOrders(), finance: api)));
     await t.pumpAndSettle();
-    for (final key in ['fin-tab-payouts', 'fin-tab-refunds', 'fin-rules', 'kpi-fin-commission']) {
+    for (final key in ['fin-tab-refunds', 'kpi-fin-commission']) {
       expect(find.byKey(Key(key)), findsNothing, reason: key);
     }
-    for (final key in ['fin-tab-returns', 'fin-tab-reconciliation', 'fin-tab-mode', 'kpi-fin-awaiting']) {
+    for (final key in ['fin-tab-payouts', 'fin-tab-returns', 'fin-tab-reconciliation', 'fin-tab-mode', 'kpi-fin-awaiting']) {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
     expect(find.text('Подтверждён бизнесом'), findsNWidgets(2));
