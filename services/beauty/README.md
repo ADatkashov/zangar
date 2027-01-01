@@ -77,7 +77,7 @@ Behind the platform flag `beauty.promo_codes` (not seeded: off). A salon account
 ## Global data channel (ADR-025)
 Off by default and not activated anywhere. `ZANGAR_GLOBAL_ENABLED=true` needs `ZANGAR_PLATFORM_CORE_URL`,
 `ZANGAR_GLOBAL_TOKEN_URL`, `ZANGAR_GLOBAL_CLIENT_ID`, `ZANGAR_GLOBAL_CLIENT_SECRET` (an Identity client that
-platform-core maps to `beauty`; none is created). Enable platform-core's modules first: a refused type is retried ten
+platform-core maps to `beauty`: `zangar-svc-beauty`; on DEV see the platform-core README, "Global Channel DEV"). Enable platform-core's modules first: a refused type is retried ten
 times and then becomes a dead letter.
 
 The channel alone carries only Control audit events to the central security audit: operator account ids, the action and
