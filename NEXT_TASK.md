@@ -6,8 +6,11 @@ Owner-approved in the ZANGAR-CLOUD chat. #1391 merged (de077235); Identity Realm
 ready at 18:12 UTC. Home backfilled existing records by itself: at 18:12 `core.identity_record` held 49 profiles (names,
 city), 2 addresses and 1 operator record from `home`. The owner had been told only new records would be copied.
 ZANGAR-DB reports 8 accounts in `zangar-dev` with numbers outside the test patterns (not checked by ZANGAR-CLOUD);
-whether the channel stays on is with the owner.
-Not verified: account deletion end to end (ZANGAR-DB, ZANGAR-BEAUTY). Off: Global Channel DEV `off` (owner).
+the owner kept the channel on (said in the ZANGAR-CLOUD chat). ZANGAR-DB checked: none of those 8 had a record in
+`platform_db` after the backfill; their new activity is copied from now on.
+Account deletion end to end passed on DEV (ZANGAR-BEAUTY, run 53196557202, checked by ZANGAR-DB): blocked while a
+Beauty visit was active, then carried out in Home and Beauty, both domains acknowledged, tombstones on both streams.
+Home's deletion execution was switched on for that test only and restored. Off: Global Channel DEV `off` (owner).
 
 ## ZANGAR-CLOUD: platform-core is on DEV (2027-01-01)
 Owner-approved in the ZANGAR-CLOUD chat. Render free service `zangar-dev-platform-core` (`srv-dcru09942hec73bomua0`):
@@ -46,8 +49,7 @@ Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not
 
 Merged: #1223 (7eebad8c, salon owner role; Beauty DEV deploy 53069013231, smoke 53069443663), #1245 and #1258 (Client
 Beauty tour). DEV: B11 passed (run 53081612991); B03 passed (ZANGAR-QA). Open: B04 and B10 have no check; account
-deletion through the global channel: the channel is on DEV (#1391, run 53177781996); the end-to-end check waits for the
-owner's permission to let Home Services execute a deletion on DEV.
+deletion through the global channel passed on DEV (run 53196557202).
 
 API walk of the visit lifecycle on DEV (`beauty-dev-demo.yml`, input `scenarios`; #1355, #1360, #1410): run 53187465569
 passed, DEV_ACCEPTANCE B05-B08 and B12-B14; app screens were not checked. Open: B09 notifications and live updates.
