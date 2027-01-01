@@ -120,7 +120,7 @@ jobs:
         run: |
           set -euo pipefail
           rp="python3 platform/identity/scripts/render_env.py"
-          printf '%s' "${JDBC_URL}" | $rp put DB_URL
+          printf '%s' "${JDBC_URL}" | python3 infrastructure/scripts/db_url_tls.py verify-full | $rp put DB_URL
           printf '%s' "${APP_ROLE}" | $rp put DB_USER
           PASSWORD_SINK_CMD="$rp put DB_PASSWORD" infrastructure/scripts/beauty-db-provision.sh rotate
           echo "runtime credentials delivered to Render service ${SID} (values not shown)" >> "$GITHUB_STEP_SUMMARY"
