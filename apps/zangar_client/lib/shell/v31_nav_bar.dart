@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/strings.dart';
+
 /// One tab of [ClientNavBar].
 class ClientNavItem {
   const ClientNavItem({required this.key, this.icon, this.glyph, required this.label}) : assert((icon == null) != (glyph == null));
@@ -13,6 +15,14 @@ class ClientNavItem {
   final ZV31Glyph? glyph;
   final String label;
 }
+
+/// The four tabs of the app, for the shell and for the screens that keep the bar above it.
+List<ClientNavItem> clientNavItems(Strings s) => [
+      ClientNavItem(key: const Key('tab-home'), glyph: ZV31Glyph.home, label: s['tabHome']),
+      ClientNavItem(key: const Key('tab-catalog'), icon: Icons.grid_view_outlined, label: s['tabCatalog']),
+      ClientNavItem(key: const Key('tab-requests'), glyph: ZV31Glyph.list, label: s['tabRequests']),
+      ClientNavItem(key: const Key('tab-profile'), glyph: ZV31Glyph.user, label: s['tabProfile']),
+    ];
 
 /// `V3/NavBar/Client` as [ZV31NavBar] draws it, with the shared V3.1 glyphs; the set has no grid for the
 /// Services tab, which keeps a Material icon.
