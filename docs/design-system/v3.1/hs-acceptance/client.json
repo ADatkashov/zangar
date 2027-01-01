@@ -11,20 +11,21 @@
   "53181771541",
   "53183562211",
   "53190240375",
-  "53190666337"
+  "53190666337",
+  "53198848860"
  ],
  "screens": {
   "CL-HS-001": {
    "status": "differs",
-   "run": "53105420161",
-   "note": "Compared with 127:102912 (PF-001, Beauty on in DEV): two tiles match the layout. Visible: tiles without photos, server titles/subtitles differ, extra promo banner (recorded) before Popular services, active-order card above tiles (state not in this frame).",
+   "run": "53198848860",
+   "note": "Compared with 127:102912: titles and subtitles of the two tiles now match. Visible: tiles without photos, extra promo banner before Popular services (no mock, to be removed), active-order card above tiles (state not in this frame).",
    "deviation": "data",
    "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988): /api/v1/verticals has no picture, so direction cards are plain dark; hero banner recorded as kept."
   },
   "CL-HS-002": {
    "status": "differs",
-   "run": "53190666337",
-   "note": "Major: category tiles show glyphs, not photos (the catalog category list has imageUrl, which Home uses, so not a clear data gap); «Климат (кондиционеры)» breaks mid-word. Significant: extra city row; two flat direction tiles instead of the photo card (Beauty on in DEV). Minor: search placeholder, «Категории услуг». «Мастера и компании» is below the fold."
+   "run": "53198848860",
+   "note": "Fixed by #1424: category photos, label wrapping, city row removed. Significant: two flat direction tiles (incl. Красота) instead of the single «Дом и ремонт» photo card. Minor: search placeholder. «Мастера и компании» is below the fold, not seen."
   },
   "CL-HS-003": {
    "status": "differs",
@@ -54,9 +55,11 @@
    "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988), Deviations table: \"Orders | direction filter | chips above the cards once another direction has visits\"."
   },
   "CL-HS-008": {
-   "status": "match",
-   "run": "53105420161",
-   "note": "Minor: extra \"Код приглашения мастера\" card below second group; notification badge; photo avatar; wallet icon."
+   "status": "differs",
+   "run": "53190240375",
+   "note": "Significant, and the only one: extra «Код приглашения мастера» card below the second group (no mock). Seen in runs 53105420161 and 53190240375.",
+   "deviation": "recorded",
+   "evidence": "docs/production/client/V31_PORT.md, Deviations: Profile | direction entries, referral programme | a block below the two groups."
   },
   "CL-HS-009": {
    "status": "not_captured",
@@ -70,7 +73,7 @@
   },
   "CL-HS-011": {
    "status": "match",
-   "run": "53190666337",
+   "run": "53198848860",
    "note": "Standalone screen per #1400. Minor: dates in times, highlighted current step, document glyphs, step wording (data). No stage photos uploaded, so thumbnails not seen."
   },
   "CL-HS-012": {
@@ -281,17 +284,18 @@
   },
   "CL-HS-052": {
    "status": "differs",
-   "run": "53190666337",
+   "run": "53198848860",
    "note": "Only visible difference: cards add a description and a favourite heart. Layout, back and title match.",
    "deviation": "recorded",
    "evidence": "docs/production/client/V31_PORT.md: category 670:657452 card also shows the description, rating and favourite the server sends."
   }
  },
  "totals": {
-  "match": 11,
-  "differs": 8,
+  "match": 10,
+  "differs": 9,
   "not_captured": 28,
   "unmapped": 5,
   "total": 52
- }
+ },
+ "rule": "Elements with no V3.1 mock are to be removed (owner instruction to CLIENT); \"deviation\": recorded/feature does not make a screen pass."
 }
