@@ -12,16 +12,19 @@ enum ZV31Tone { neutral, info, success, warning, danger }
 
 /// `V3/StatusTag`: one status system for all apps, tint + icon + word.
 class ZV31StatusTag extends StatelessWidget {
-  const ZV31StatusTag(this.label, {super.key, this.tone = ZV31Tone.neutral, this.showIcon = true});
+  const ZV31StatusTag(this.label, {super.key, this.tone = ZV31Tone.neutral, this.showIcon = true, this.glyph});
 
   final String label;
   final ZV31Tone tone;
   final bool showIcon;
 
+  /// Replaces the tone's icon, for a state the five tones do not name (cancelled, declined).
+  final ZV31Glyph? glyph;
+
   @override
   Widget build(BuildContext context) {
     final z = ZV31.of(context);
-    final (bg, fg, glyph) = switch (tone) {
+    final (bg, fg, toneGlyph) = switch (tone) {
       ZV31Tone.neutral => (z.surfaceAlt, z.inkMuted, ZV31Glyph.clock),
       ZV31Tone.info => (z.primarySoft, z.onPrimarySoft, ZV31Glyph.info),
       ZV31Tone.success => (z.successBg, z.successFg, ZV31Glyph.checkCircle),
@@ -34,7 +37,7 @@ class ZV31StatusTag extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (showIcon) ...[ZV31Icon(glyph, size: 14, color: fg), const SizedBox(width: 4)],
+          if (showIcon) ...[ZV31Icon(glyph ?? toneGlyph, size: 14, color: fg), const SizedBox(width: 4)],
           Flexible(
             child: Text(label, style: ZV31Text.microStrong.copyWith(color: fg)),
           ),
