@@ -10,6 +10,7 @@ import 'location_sharing_card.dart';
 import 'pro_kit.dart';
 import 'pro_v31.dart';
 import 'slide_action.dart';
+import 'pro_state_image.dart';
 import 'strings.dart';
 import 'today_job_card.dart';
 import 'today_widgets.dart';
@@ -376,7 +377,7 @@ class _Empty extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8),
       child: Column(
         children: [
-          const _EmptyArt(),
+          const ProStateImage.jobs(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 40, 16, 32),
             child: Column(
@@ -396,35 +397,6 @@ class _Empty extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _EmptyArt extends StatelessWidget {
-  const _EmptyArt();
-
-  static Widget _circle(double size, Color color) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final soft = ZV31.of(context).primarySoft;
-    return ExcludeSemantics(
-      child: SizedBox.square(
-        dimension: 188,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            _circle(188, soft.withValues(alpha: .55)),
-            _circle(128, soft),
-            // Figma node 127:204373, exported from the design file.
-            Positioned(top: 10, child: Image.asset('assets/today_empty.png', width: 168, height: 168)),
-          ],
-        ),
       ),
     );
   }

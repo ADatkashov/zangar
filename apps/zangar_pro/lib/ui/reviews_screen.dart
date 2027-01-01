@@ -6,7 +6,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'job_screen.dart';
 import 'pro_chrome.dart';
-import 'review_art.dart';
+import 'pro_state_image.dart';
 import 'review_card.dart';
 import 'review_details_screen.dart';
 import 'rating_screen.dart';
@@ -123,7 +123,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       return ProCenteredState(
         key: const Key('reviews-empty'),
         titleSize: 19,
-        illustration: const ReviewStarsArt(),
+        illustration: const ProStateImage.reviews(),
         title: s['reviewsEmptyTitle'],
         message: s['reviewsEmptyBody'],
       );

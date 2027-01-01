@@ -6,6 +6,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'load_error_state.dart';
 import 'pro_account_page.dart';
+import 'pro_state_image.dart';
 import 'restricted_state.dart';
 import 'strings.dart';
 import 'support_screen.dart';
@@ -98,6 +99,7 @@ class DashboardOfflineState extends StatelessWidget {
       key: const Key('dashboard-offline'),
       retryKey: const Key('dashboard-offline-retry'),
       icon: Icons.cloud_off_outlined,
+      art: const ProStateImage.offline(),
       title: s['offlineTitle'],
       body: s['offlineBody'],
       onRetry: onRetry,

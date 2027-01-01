@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'pro_account_page.dart';
+import 'pro_state_image.dart';
 import 'strings.dart';
 
 /// Call from a load's `catch` while mounted: a failed refresh keeps the [loaded] content and says so
@@ -29,6 +30,7 @@ class ProLoadErrorState extends StatelessWidget {
     final offline = e is JobsApiException && e.offline;
     return ProRetryState(
       icon: offline ? Icons.cloud_off_outlined : Icons.error_outline,
+      art: offline ? const ProStateImage.offline() : null,
       title: s[offline ? 'offlineTitle' : 'loadFailedTitle'],
       body: s[offline ? 'offlineBody' : 'loadFailedBody'],
       onRetry: onRetry,
@@ -53,6 +55,7 @@ class ProServerErrorState extends StatelessWidget {
     return ProRetryState(
       retryKey: retryKey,
       icon: Icons.plumbing_outlined,
+      art: const ProStateImage.serverError(),
       title: s['serverErrorTitle'],
       body: s['serverErrorBody'],
       onRetry: onRetry,
@@ -66,6 +69,7 @@ class ProRetryState extends StatelessWidget {
     super.key,
     this.retryKey,
     required this.icon,
+    this.art,
     required this.title,
     required this.body,
     required this.onRetry,
@@ -73,6 +77,7 @@ class ProRetryState extends StatelessWidget {
 
   final Key? retryKey;
   final IconData icon;
+  final Widget? art;
   final String title;
   final String body;
   final VoidCallback onRetry;
@@ -80,6 +85,7 @@ class ProRetryState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ProAccountPage(
     icon: icon,
+    art: art,
     title: title,
     body: body,
     extras: [
