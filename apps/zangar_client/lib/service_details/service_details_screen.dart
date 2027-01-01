@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../verticals/direction_closed.dart';
+import '../account/account_widgets.dart' show AccountTheme;
 import '../auth/auth_guard.dart';
+import '../home/v31_widgets.dart' show V31Thumb;
 import '../marketing/growth_api.dart';
 import '../shell/scope.dart';
 import '../checkout/details_screen.dart';
@@ -131,60 +133,92 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
-    final ctl = _c!;
-    final d = ctl.data;
-    return Scaffold(
-      key: const Key('service-details'),
-      backgroundColor: c.page,
-      body: LayoutBuilder(builder: (context, box) {
-        return ZHomeScale(
-          unit: ZHomeScale.unitFor(box.maxWidth),
-          child: Builder(builder: (context) {
-            final u = context.hpx;
-            return SafeArea(
-              bottom: false,
-              child: Column(children: [
-                Expanded(
-                  child: Stack(children: [
-                    // Without data the header keeps its own row; over the photo it floats.
-                    Positioned.fill(child: Padding(padding: EdgeInsets.only(top: d == null ? u(112) : 0), child: _body(context, s, ctl, d, u))),
-                    Positioned(left: 0, right: 0, top: 0, child: ZServiceDetailsHeader(
-                  floating: d != null,
-                  title: s['detailsTitle'],
-                  favorite: ctl.favorite,
-                  backLabel: s['detailsBack'],
-                  favoriteLabel: s['detailsFavorite'],
-                  shareLabel: s['detailsShare'],
-                  onBack: () => Navigator.of(context).maybePop(),
-                  onFavorite: d == null
-                      ? null
-                      : () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () { ZHaptics.selection(); ctl.toggleFavorite(); }),
-                  onShare: d == null ? null : () => _share(s, d),
-                )),
-                  ]),
-                ),
-                ZServiceOrderBar(
-                  label: s['detailsOrder'],
-                  price: d == null ? null : _priceText(s, d.price),
-                  priceCaption: d?.price.type == PriceType.fixed ? s['detailsFixedPrice'] : null,
-                  busy: _ordering,
-                  onPressed: d != null && d.orderAvailable
-                      ? () => AuthGuard.require(context, reasonKey: 'authGuardOrder', action: () => _order(s, d))
-                      : null,
+  Widget build(BuildContext context) => AccountTheme(builder: (context) {
+        final s = Strings.of(context);
+        final z = ZV31.of(context);
+        final ctl = _c!;
+        final d = ctl.data;
+        final favorite = ctl.favorite;
+        final onFavorite = d == null
+            ? null
+            : () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () {
+                  ZHaptics.selection();
+                  ctl.toggleFavorite();
+                });
+        Widget round(Key key, IconData icon, String label, VoidCallback onTap, {Color? color}) => Material(
+              color: z.surface.withValues(alpha: 0.94),
+              shape: const CircleBorder(),
+              child: IconButton(key: key, tooltip: label, onPressed: onTap, constraints: const BoxConstraints.tightFor(width: 48, height: 48), icon: Icon(icon, size: 22, color: color ?? z.ink)),
+            );
+        return Scaffold(
+          key: const Key('service-details'),
+          body: Column(children: [
+            Expanded(
+              child: Stack(children: [
+                // The photo runs under the status bar; without data the header keeps its own row.
+                Positioned.fill(child: Padding(padding: EdgeInsets.only(top: d == null ? MediaQuery.paddingOf(context).top + 56 : 0), child: _body(context, s, ctl, d))),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 12, 4),
+                      child: Row(children: [
+                        round(const Key('details-back'), Icons.arrow_back_rounded, s['detailsBack'], () => Navigator.of(context).maybePop()),
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            label: s['detailsTitle'],
+                            child: d == null
+                                ? ExcludeSemantics(child: Text(s['detailsTitle'], textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.subtitle.copyWith(color: z.ink)))
+                                : const SizedBox(height: 48),
+                          ),
+                        ),
+                        if (d != null) ...[
+                          round(const Key('details-share'), Icons.ios_share_rounded, s['detailsShare'], () => _share(s, d)),
+                          const SizedBox(width: 4),
+                          Semantics(
+                            checked: favorite,
+                            child: round(const Key('details-favorite'), favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded, s['detailsFavorite'], onFavorite!, color: favorite ? z.dangerFg : null),
+                          ),
+                        ] else
+                          const SizedBox(width: 48),
+                      ]),
+                    ),
+                  ),
                 ),
               ]),
-            );
-          }),
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(color: z.surface, boxShadow: ZV31.dockShadow),
+              child: SafeArea(
+                top: false,
+                minimum: const EdgeInsets.only(bottom: 16),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      key: const Key('order-button'),
+                      onPressed: d != null && d.orderAvailable && !_ordering
+                          ? () => AuthGuard.require(context, reasonKey: 'authGuardOrder', action: () => _order(s, d))
+                          : null,
+                      child: _ordering
+                          ? SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3, color: z.onPrimary))
+                          : Text(s['detailsOrder'], textAlign: TextAlign.center),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ]),
         );
-      }),
-    );
-  }
+      });
 
-  Widget _body(BuildContext context, Strings s, ServiceDetailsController ctl, ServiceDetails? d, double Function(double) u) {
-    final c = ZHomeColors.of(context);
+  Widget _body(BuildContext context, Strings s, ServiceDetailsController ctl, ServiceDetails? d) {
+    final z = ZV31.of(context);
     if (d == null) {
       if (ctl.notFound) return _Message(key: const Key('details-not-found'), title: s['detailsNotFound'], body: null, retry: null);
       if (isDirectionClosed(ctl.error)) return const Center(child: DirectionClosedCard());
@@ -195,87 +229,134 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
     final benefits = [
       for (final b in d.benefits)
         switch (b.type) {
-          BenefitType.warranty => ZBenefit(Icons.verified_user_outlined, s['detailsWarranty'].replaceFirst('{n}', '${b.months ?? 0}')),
-          BenefitType.flexibleTime => ZBenefit(Icons.schedule_rounded, s['detailsFlexibleTime']),
-          BenefitType.transparentPrice => ZBenefit(Icons.credit_card_outlined, s['detailsTransparentPrice']),
+          BenefitType.warranty => (Icons.verified_user_outlined, s['detailsWarranty'].replaceFirst('{n}', '${b.months ?? 0}')),
+          BenefitType.flexibleTime => (Icons.schedule_rounded, s['detailsFlexibleTime']),
+          BenefitType.transparentPrice => (Icons.credit_card_outlined, s['detailsTransparentPrice']),
         },
     ];
     final photos = d.gallery.where((g) => g.available && g.url != null).toList();
     final m = d.master;
+    final price = _priceText(s, d.price);
+    final muted = ZV31Text.body.copyWith(color: z.inkMuted);
+    Widget line(IconData icon, String text) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(icon, size: 20, color: z.primary),
+            const SizedBox(width: 8),
+            Expanded(child: Text(text, style: ZV31Text.body.copyWith(color: z.ink))),
+          ]),
+        );
+    Widget note(Key? key, Widget child, {Color? color}) => Container(
+          key: key,
+          padding: const EdgeInsets.all(14),
+          margin: const EdgeInsets.only(top: 12),
+          decoration: BoxDecoration(color: color ?? z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusControl)),
+          child: child,
+        );
     return RefreshIndicator(
-      color: c.accent,
       onRefresh: ctl.refresh,
       child: ListView(
         key: const Key('details-scroll'),
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.only(bottom: u(32)),
+        padding: const EdgeInsets.only(bottom: 24),
         children: [
-          ZServiceHero(gallery: ZServiceGallery(
-            fullBleed: true,
-            count: photos.length,
-            placeholderLabel: s['detailsPhotoFailed'],
-            onPageChanged: (i) => _prefetch(d, i),
-            imageBuilder: (context, i) => CachedNetworkImage(
-              imageUrl: photos[i].url!,
-              cacheKey: photos[i].cacheKey,
-              fit: BoxFit.cover,
-              fadeInDuration: const Duration(milliseconds: 120),
-              placeholder: (_, _) => ColoredBox(color: c.tile),
-              errorWidget: (_, _, _) => ColoredBox(color: c.tile, child: Center(child: Icon(Icons.broken_image_outlined, size: u(72), color: c.hint, semanticLabel: s['detailsPhotoFailed']))),
-            ),
-          )),
-          Padding(padding: EdgeInsets.symmetric(horizontal: u(26)), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (!d.orderAvailable) ...[
-            SizedBox(height: u(20)),
-            Container(
-              key: const Key('details-unavailable'),
-              padding: EdgeInsets.all(u(24)),
-              decoration: BoxDecoration(color: c.accentSoft, borderRadius: BorderRadius.circular(u(28))),
-              child: Text(s['detailsUnavailable'], style: zHomeText(size: u(26), weight: FontWeight.w600, color: c.ink, height: 1.3)),
-            ),
-          ],
-          ZServiceInfoCard(
-            title: d.title,
-            description: d.description,
-            price: null,
-            badges: [?d.categoryTitle, if (d.price.type == PriceType.fixed) s['detailsFixedPrice']],
-            rating: ZServiceRating(
-              rating: d.rating == null ? null : ratingLabel(lang, d.rating!),
-              reviews: d.reviewCount == 0 ? s['detailsNoReviews'] : reviewCountLabel(lang, d.reviewCount),
-              parenthesize: d.reviewCount > 0,
-            ),
-            footer: benefits.isEmpty ? null : ZBenefitsRow(items: benefits),
-          ),
-          SizedBox(height: u(16)),
-          ZServiceNote(title: s['detailsPayNote'], body: s['detailsPayNoteBody']),
-          if (d.included.isNotEmpty) ...[
-            SizedBox(height: u(16)),
-            ZIncludedCard(title: s['detailsIncluded'], items: [for (final w in d.included) w.title]),
-          ],
-          if (m != null) ...[
-            SizedBox(height: u(16)),
-            ZMasterCard(
-              name: m.name,
-              verified: m.verified,
-              verifiedLabel: s['detailsVerified'],
-              specialty: m.specialty,
-              experience: experienceLabel(lang, m.experienceYears, s['detailsNoExperience']),
-              photo: m.photoUrl == null
-                  ? null
-                  : CachedNetworkImage(imageUrl: m.photoUrl!, cacheKey: m.photoCacheKey, fit: BoxFit.cover, errorWidget: (_, _, _) => const SizedBox.shrink()),
-              rating: ZServiceRating(
-                rating: m.rating == null ? null : ratingLabel(lang, m.rating!),
-                reviews: m.reviewCount == 0 ? s['detailsNoReviews'] : '${m.reviewCount}',
-                parenthesize: m.reviewCount > 0,
-                size: 32,
+          // The shared gallery sizes its counter by the Home scale.
+          LayoutBuilder(
+            builder: (context, box) => ZHomeScale(
+              unit: ZHomeScale.unitFor(box.maxWidth),
+              child: ZServiceGallery(
+                fullBleed: true,
+                count: photos.length,
+                placeholderLabel: s['detailsPhotoFailed'],
+                onPageChanged: (i) => _prefetch(d, i),
+                imageBuilder: (context, i) => CachedNetworkImage(
+                  imageUrl: photos[i].url!,
+                  cacheKey: photos[i].cacheKey,
+                  fit: BoxFit.cover,
+                  fadeInDuration: const Duration(milliseconds: 120),
+                  placeholder: (_, _) => ColoredBox(color: z.surfaceAlt),
+                  errorWidget: (_, _, _) => ColoredBox(color: z.surfaceAlt, child: Center(child: Icon(Icons.broken_image_outlined, size: 40, color: z.inkMuted, semanticLabel: s['detailsPhotoFailed']))),
+                ),
               ),
-              // The master profile screen does not exist yet (its design is supplied separately), so the card is not a dead link.
-              onTap: null,
             ),
-          ],
-          ])),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (!d.orderAvailable)
+                note(const Key('details-unavailable'), Text(s['detailsUnavailable'], style: ZV31Text.bodyStrong.copyWith(color: z.warningFg)), color: z.warningBg),
+              Semantics(header: true, child: Text(d.title, key: const Key('details-title'), style: ZV31Text.headline.copyWith(color: z.ink))),
+              const SizedBox(height: 8),
+              Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                if (d.rating != null) ...[
+                  Icon(Icons.star_rounded, size: 16, color: z.accent),
+                  Text(ratingLabel(lang, d.rating!), style: ZV31Text.captionStrong.copyWith(color: z.ink)),
+                ],
+                Text(d.reviewCount == 0 ? s['detailsNoReviews'] : '(${reviewCountLabel(lang, d.reviewCount)})', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+              ]),
+              if (price != null) ...[
+                const SizedBox(height: 8),
+                if (d.price.type == PriceType.fixed) Text(s['detailsFixedPrice'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                Text(price, key: const Key('details-price'), style: ZV31Text.title.copyWith(color: z.primary)),
+              ],
+              if (d.description.isNotEmpty) ...[const SizedBox(height: 12), Text(d.description, style: muted)],
+              if (d.included.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Semantics(header: true, child: Text(s['detailsIncluded'], style: ZV31Text.section.copyWith(color: z.ink))),
+                const SizedBox(height: 8),
+                for (final w in d.included) line(Icons.check_rounded, w.title),
+              ],
+              note(
+                null,
+                Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
+                  Text(s['detailsPayNote'], style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                  Text(s['detailsPayNoteBody'], style: muted),
+                ]),
+              ),
+              if (benefits.isNotEmpty) ...[const SizedBox(height: 12), for (final (icon, text) in benefits) line(icon, text)],
+              if (m != null) ...[const SizedBox(height: 12), _master(context, s, m)],
+            ]),
+          ),
         ],
       ),
+    );
+  }
+
+  /// The recommended master as a list row. The master profile is not opened from here: the contract gives the
+  /// card no action, so it has no chevron.
+  Widget _master(BuildContext context, Strings s, RecommendedMaster m) {
+    final z = ZV31.of(context);
+    final initials = m.name.split(' ').where((p) => p.isNotEmpty).take(2).map((p) => p.characters.first).join();
+    final experience = experienceLabel(s.lang, m.experienceYears, s['detailsNoExperience']);
+    final trade = [?m.specialty, ?experience].join(' • ');
+    return Padding(
+      key: const Key('master-card'),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(children: [
+        V31Thumb(
+          size: 48,
+          round: true,
+          fallback: Text(initials, style: ZV31Text.captionStrong.copyWith(color: z.onPrimarySoft)),
+          image: m.photoUrl == null ? null : CachedNetworkImage(imageUrl: m.photoUrl!, cacheKey: m.photoCacheKey, fit: BoxFit.cover, errorWidget: (_, _, _) => const SizedBox.shrink()),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+            Row(children: [
+              Flexible(child: Text(m.name, style: ZV31Text.subtitle.copyWith(color: z.ink))),
+              if (m.verified) ...[const SizedBox(width: 4), Icon(Icons.verified_rounded, key: const Key('master-verified'), size: 18, color: z.primary, semanticLabel: s['detailsVerified'])],
+            ]),
+            if (trade.isNotEmpty) Text(trade, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              if (m.rating != null) ...[
+                Icon(Icons.star_rounded, size: 16, color: z.accent),
+                Text(ratingLabel(s.lang, m.rating!), style: ZV31Text.captionStrong.copyWith(color: z.ink)),
+              ],
+              Text(m.reviewCount == 0 ? s['detailsNoReviews'] : '(${m.reviewCount})', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            ]),
+          ]),
+        ),
+      ]),
     );
   }
 }
@@ -289,23 +370,16 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = ZHomeColors.of(context);
-    final u = context.hpx;
+    final z = ZV31.of(context);
     return Center(
       child: SingleChildScrollView(
-        padding: EdgeInsets.all(u(48)),
+        padding: const EdgeInsets.all(32),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.cloud_off_rounded, size: u(96), color: c.hint),
-          SizedBox(height: u(24)),
-          Text(title, textAlign: TextAlign.center, style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink, height: 1.25)),
-          if (body != null) ...[
-            SizedBox(height: u(12)),
-            Text(body!, textAlign: TextAlign.center, style: zHomeText(size: u(26), color: c.hint, height: 1.3)),
-          ],
-          if (retry != null) ...[
-            SizedBox(height: u(28)),
-            FilledButton(key: const Key('details-retry'), onPressed: retry, child: Text(retryLabel ?? '')),
-          ],
+          Icon(Icons.cloud_off_rounded, size: 56, color: z.inkMuted),
+          const SizedBox(height: 16),
+          Text(title, textAlign: TextAlign.center, style: ZV31Text.section.copyWith(color: z.ink)),
+          if (body != null) ...[const SizedBox(height: 8), Text(body!, textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted))],
+          if (retry != null) ...[const SizedBox(height: 16), FilledButton(key: const Key('details-retry'), onPressed: retry, child: Text(retryLabel ?? ''))],
         ]),
       ),
     );
@@ -318,20 +392,12 @@ class _Skeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = ZHomeColors.of(context);
-    final u = context.hpx;
-    Widget block(double h, {double r = 36}) => Container(height: u(h), decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(r))));
+    final z = ZV31.of(context);
+    Widget block(double h) => Container(height: h, margin: const EdgeInsets.only(bottom: 12), decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusCard)));
     return ListView(
       physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(u(26), u(8), u(26), u(32)),
-      children: [
-        AspectRatio(aspectRatio: 836 / 425, child: DecoratedBox(decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(34))))),
-        block(330),
-        SizedBox(height: u(22)),
-        block(320),
-        SizedBox(height: u(22)),
-        block(215),
-      ],
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      children: [block(200), block(120), block(140), block(80)],
     );
   }
 }

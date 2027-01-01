@@ -7,14 +7,16 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/strings.dart';
 import 'beauty_store.dart';
 import 'beauty_text.dart';
-import 'beauty_ui.dart';
 import 'own_review.dart';
 import 'reschedule_screen.dart';
 import 'review_screen.dart';
 
 /// Only the transitions the server allows from the current status.
 class AppointmentActions extends StatefulWidget {
-  const AppointmentActions({super.key, required this.store, required this.item, required this.onChanged});
+  const AppointmentActions({super.key, required this.store, required this.item, required this.onChanged, required this.builder});
+
+  /// Lays the screen out: [notes] belong to the scrolling body, [buttons] to the dock.
+  final Widget Function(BuildContext context, List<Widget> notes, List<Widget> buttons) builder;
   final BeautyStore store;
   final ClientAppointment item;
   final Future<void> Function() onChanged;
@@ -81,15 +83,22 @@ class _AppointmentActionsState extends State<AppointmentActions> {
 
   Widget _line(BuildContext context, String text) => Padding(
         key: const Key('appointment-policy'),
-        padding: EdgeInsets.only(bottom: context.hpx(16)),
-        child: Text(text, textAlign: TextAlign.center, style: zHomeText(size: context.hpx(26), color: ZHomeColors.of(context).hint, height: 1.3)),
+        padding: const EdgeInsets.only(top: 12),
+        child: Text(text, style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
       );
+
+  Widget _button(String key, String label, VoidCallback? onPressed, {bool outlined = false}) {
+    final text = Text(label, textAlign: TextAlign.center);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: outlined ? OutlinedButton(key: Key(key), onPressed: onPressed, child: text) : TextButton(key: Key(key), onPressed: onPressed, child: text),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final item = widget.item;
     final a = item.visit;
     final done = a.status == 'completed';
@@ -98,23 +107,19 @@ class _AppointmentActionsState extends State<AppointmentActions> {
     final cancellable = _changeable && (policy?.cancellable ?? true);
     final until = policy?.until;
     final buttons = <Widget>[
-      if (reschedulable) BeautyButton(key: const Key('appointment-reschedule'), label: s['beReschedule'], busy: _busy, onPressed: () => _push(RescheduleScreen(store: widget.store, item: item))),
-      if (cancellable) BeautyButton(key: const Key('appointment-cancel'), label: s['beCancel'], secondary: true, busy: _busy, onPressed: _cancel),
+      if (reschedulable) _button('appointment-reschedule', s['beReschedule'], _busy ? null : () => _push(RescheduleScreen(store: widget.store, item: item)), outlined: true),
+      if (cancellable) _button('appointment-cancel', s['beCancel'], _busy ? null : _cancel),
       if (done && !item.completionConfirmed)
-        BeautyButton(key: const Key('appointment-complete'), label: s['beCompletion'], busy: _busy, onPressed: () => _run(() => widget.store.api.confirmCompletion(a.id))),
-      if (done && !a.reviewed) BeautyButton(key: const Key('appointment-review'), label: s['beRate'], secondary: true, onPressed: () => _push(BeautyReviewScreen(store: widget.store, item: item))),
+        _button('appointment-complete', s['beCompletion'], _busy ? null : () => _run(() => widget.store.api.confirmCompletion(a.id)), outlined: true),
+      if (done && !a.reviewed) _button('appointment-review', s['beRate'], () => _push(BeautyReviewScreen(store: widget.store, item: item))),
     ];
-    return Padding(
-      padding: EdgeInsets.fromLTRB(u(37), u(8), u(37), 0),
-      child: Column(children: [
-        if (until != null && (cancellable || reschedulable))
-          _line(context, s['beChangeUntil'].replaceAll('{t}', visitTimeText(s, until))),
-        if (_changeable && !cancellable && !reschedulable) _line(context, s['beWindowClosed']),
-        for (final b in buttons) Padding(padding: EdgeInsets.only(bottom: u(16)), child: b),
-        if (done && item.completionConfirmed) Text(s['beCompletionDone'], style: zHomeText(size: u(26), color: c.hint)),
-        if (done && a.reviewed) OwnReview(store: widget.store, id: a.id),
-      ]),
-    );
+    final notes = <Widget>[
+      if (until != null && (cancellable || reschedulable)) _line(context, s['beChangeUntil'].replaceAll('{t}', visitTimeText(s, until))),
+      if (_changeable && !cancellable && !reschedulable) _line(context, s['beWindowClosed']),
+      if (done && item.completionConfirmed) Padding(padding: const EdgeInsets.only(top: 12), child: Text(s['beCompletionDone'], style: ZV31Text.caption.copyWith(color: z.inkMuted))),
+      if (done && a.reviewed) Padding(padding: const EdgeInsets.only(top: 12), child: OwnReview(store: widget.store, id: a.id)),
+    ];
+    return widget.builder(context, notes, buttons);
   }
 }
 

@@ -247,6 +247,15 @@ class FakeBeauty {
           return _json({'code': 'unavailable'}, 503);
         }
         return _json(visit);
+      case ('POST', '/final-price/accept'):
+        visit['finalPriceStatus'] = 'accepted';
+        visit['agreedPriceTenge'] = body['amountTenge'];
+        appointments[index] = visit;
+        return _json(payment);
+      case ('POST', '/final-price/decline'):
+        visit['finalPriceStatus'] = 'declined';
+        appointments[index] = visit;
+        return _json(payment);
       case ('POST', '/cancel'):
         visit['status'] = 'cancelled';
         visit['consumerCancelReason'] = body['reason'];

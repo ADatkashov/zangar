@@ -79,9 +79,9 @@ void main() {
     await tapKey(t, 'result-0');
     expect(find.text('ул. Абая 1'), findsWidgets);
     expect(map.controller!.targetLat, 43.24);
-    await t.enterText(find.widgetWithText(TextField, 'Подъезд'), '2');
-    await t.enterText(find.widgetWithText(TextField, 'Этаж'), '5');
-    await t.enterText(find.widgetWithText(TextField, 'Кв. / офис'), '12');
+    await t.enterText(find.byKey(const Key('address-entrance')), '2');
+    await t.enterText(find.byKey(const Key('address-floor')), '5');
+    await t.enterText(find.byKey(const Key('address-apartment')), '12');
     await tapKey(t, 'checkout-next');
 
     expect(find.byKey(const Key('checkout-confirm')), findsOneWidget);

@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zangar_client/account/account_widgets.dart';
+import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_client/shell/support_center.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, signedIn;
@@ -17,6 +19,11 @@ void main() {
       final bytes = File('../../packages/zangar_design/fonts/$family-Variable.ttf').readAsBytesSync();
       await (FontLoader('packages/zangar_design/$family')..addFont(Future.value(ByteData.sublistView(bytes)))).load();
     }
+    final golos = FontLoader('packages/zangar_design/Golos Text');
+    for (final weight in ['400Regular', '600SemiBold', '700Bold']) {
+      golos.addFont(Future.value(ByteData.sublistView(File('../../packages/zangar_design/fonts/GolosText_$weight.ttf').readAsBytesSync())));
+    }
+    await golos.load();
   });
 
   for (final lang in ['ru', 'kk', 'en']) {
@@ -39,7 +46,7 @@ void main() {
       }
 
       Future<void> back() async {
-        await t.tap(find.byKey(const Key('checkout-back')));
+        await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)).last);
         await t.pumpAndSettle();
       }
 
@@ -61,8 +68,10 @@ void main() {
 
 /// The whole title is laid out: nothing is cut off and no word is broken across lines.
 void expectReadableTitle(WidgetTester t) {
-  final title = find.byKey(const Key('support-title'));
-  final paragraph = t.renderObject<RenderParagraph>(find.descendant(of: title, matching: find.byType(RichText)));
+  final keyed = find.byKey(const Key('support-title'));
+  final title = find.descendant(of: keyed.evaluate().isEmpty ? find.byType(AccountHeader) : keyed, matching: find.byType(RichText)).evaluate().map((e) => e.renderObject! as RenderParagraph);
+  // The bar holds the back glyph and the title; the title is the longest text.
+  final paragraph = title.reduce((a, b) => a.text.toPlainText().length >= b.text.toPlainText().length ? a : b);
   final text = paragraph.text.toPlainText();
   expect(paragraph.didExceedMaxLines, isFalse, reason: text);
   expect(paragraph.maxLines, isNull, reason: text);

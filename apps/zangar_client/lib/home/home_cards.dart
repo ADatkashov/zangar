@@ -7,6 +7,7 @@ import '../service_details/service_details_screen.dart';
 import '../shell/scope.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
+import 'v31_widgets.dart';
 import 'home_models.dart';
 
 /// Lets screenshot tests show pictures without a network. Null in the app.
@@ -45,27 +46,52 @@ Future<void> openHomeService(BuildContext context, String serviceId) async {
   await home.refresh();
 }
 
-/// The one service card of every block.
+/// The one service card of every block: a list card, or with [carousel] the 232 px card of the popular row.
 class HomeServiceCard extends StatelessWidget {
-  const HomeServiceCard({super.key, required this.card, required this.onFavorite, this.onOpen});
+  const HomeServiceCard({super.key, required this.card, required this.onFavorite, this.onOpen, this.carousel = false});
   final HomeCard card;
   final VoidCallback onFavorite;
   final VoidCallback? onOpen;
+  final bool carousel;
 
   @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    return ZPopularCard(
-      title: card.title,
-      price: homePriceText(s, card.priceType, card.priceFromTenge),
-      oldPrice: card.originalPriceTenge == null ? null : formatPrice(card.originalPriceTenge!),
-      favorite: card.favorite,
-      favoriteLabel: s['homeFavorite'],
-      image: homePhoto(card.imageUrl),
-      onFavorite: onFavorite,
-      onOpen: onOpen ?? () => openHomeService(context, card.id),
-    );
-  }
+  Widget build(BuildContext context) => AccountTheme(builder: (context) {
+        final s = Strings.of(context);
+        final z = ZV31.of(context);
+        final open = onOpen ?? () => openHomeService(context, card.id);
+        final price = Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          Text(homePriceText(s, card.priceType, card.priceFromTenge), style: ZV31Text.bodyStrong.copyWith(color: z.primary)),
+          if (card.originalPriceTenge != null) Text(formatPrice(card.originalPriceTenge!), style: ZV31Text.caption.copyWith(color: z.inkMuted, decoration: TextDecoration.lineThrough)),
+        ]);
+        final heart = V31Heart(key: const Key('favorite-toggle'), favorite: card.favorite, label: s['homeFavorite'], onTap: onFavorite, disc: carousel);
+        if (!carousel) {
+          return V31ItemCard(thumb: V31Thumb(image: homePhoto(card.imageUrl, logicalWidth: 88)), title: card.title, price: price, trailing: heart, onTap: open);
+        }
+        return SizedBox(
+          width: 232,
+          child: V31Card(
+            onTap: open,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SizedBox(
+                height: 128,
+                child: Stack(fit: StackFit.expand, children: [
+                  ColoredBox(color: z.surfaceAlt),
+                  Icon(Icons.home_repair_service_outlined, size: 36, color: z.inkMuted),
+                  ?homePhoto(card.imageUrl, logicalWidth: 232),
+                  Positioned(top: 4, right: 4, child: heart),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
+                  Text(card.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                  price,
+                ]),
+              ),
+            ]),
+          ),
+        );
+      });
 }
 
 /// Saves a favourite from a card; a guest is asked to sign in first.

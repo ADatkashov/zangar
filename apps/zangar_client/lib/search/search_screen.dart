@@ -6,8 +6,8 @@ import '../marketing/growth_api.dart';
 import '../marketing/search_reporter.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../account/account_widgets.dart' show AccountTheme;
 import '../home/master_screen.dart' show openMaster;
-import '../orders/orders_widgets.dart' show GradientPill;
 import '../shell/city_picker_screen.dart' show openCityPicker;
 import '../shell/scope.dart' show ShellScope;
 import '../ui/strings.dart';
@@ -20,12 +20,15 @@ import 'search_service_card.dart';
 /// sorts; the city chip reuses the existing city picker. A master card opens the master's profile; company
 /// cards are informational — there is no company profile in the contract, so no fake navigation is invented.
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, required this.api, this.initialQuery = '', this.city, this.openFilters = false});
+  const SearchScreen({super.key, required this.api, this.initialQuery = '', this.city, this.openFilters = false, this.initialTab = SearchTab.services});
   final SearchApi api;
   final String initialQuery;
 
   /// Opened from the filter button of Home: the filter sheet is shown at once.
   final bool openFilters;
+
+  /// The result tab shown first ("Masters and companies" of the Services tab opens the masters).
+  final SearchTab initialTab;
 
   /// null = the server resolves the user's profile city.
   final String? city;
@@ -56,6 +59,7 @@ class _SearchScreenState extends State<SearchScreen> {
         ..city = widget.city
         ..addListener(_onCtl);
       unawaited(_ctl!.setQuery(widget.initialQuery));
+      if (widget.initialTab != SearchTab.services) unawaited(_ctl!.selectTab(widget.initialTab));
       if (widget.openFilters) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _openFilters() : null);
     }
   }
@@ -251,99 +255,112 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final ctl = _ctl!;
-    return Scaffold(
-      key: const Key('search-screen'),
-      backgroundColor: ZHomeColors.of(context).page,
-      body: LayoutBuilder(builder: (context, box) {
-        return ZHomeScale(
-          unit: ZHomeScale.unitFor(box.maxWidth),
-          child: Builder(builder: (context) {
-            final u = context.hpx;
-            final c = ZHomeColors.of(context);
-            return SafeArea(
-              bottom: false,
-              child: Column(children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Padding(
-                    padding: EdgeInsets.only(left: u(16)),
-                    child: IconButton(key: const Key('checkout-back'), tooltip: s['detailsBack'], onPressed: () => Navigator.of(context).maybePop(), icon: Icon(Icons.arrow_back_rounded, color: c.accent, size: u(52))),
-                  ),
-                ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(u(30), 0, u(30), 0),
-                  child: TextField(
-                    key: const Key('search-input'),
-                    controller: _text,
-                    autofocus: true,
-                    maxLength: 120,
-                    textInputAction: TextInputAction.search,
-                    style: zHomeText(size: u(32), color: c.ink),
-                    decoration: InputDecoration(
-                      counterText: '',
-                      hintText: s['srHint'],
-                      hintStyle: zHomeText(size: u(32), color: c.hint),
-                      prefixIcon: Icon(Icons.search_rounded, color: c.accent, size: u(48)),
-                      suffixIcon: _text.text.isEmpty
-                          ? null
-                          : IconButton(
-                              key: const Key('search-clear'),
-                              tooltip: s['srClear'],
-                              onPressed: () { _text.clear(); _ctl!.setQuery(''); },
-                              icon: Icon(Icons.close_rounded, color: c.hint, size: u(44)),
-                            ),
-                      filled: true,
-                      fillColor: c.card,
-                      contentPadding: EdgeInsets.symmetric(vertical: u(20)),
-                      enabledBorder: _ring(u, 0.3), // explicit: the theme's focused ring is a heavy dark outline
-                      focusedBorder: _ring(u, 0.55),
-                    ),
-                    onChanged: _changed,
-                  ),
-                ),
-                SizedBox(height: u(4)),
-                _tabs(context, ctl),
-                _chips(context, ctl),
-                Expanded(child: _body(context, ctl)),
-              ]),
+  Widget build(BuildContext context) => AccountTheme(builder: (context) {
+        final s = Strings.of(context);
+        final z = ZV31.of(context);
+        final ctl = _ctl!;
+        final cityName = ShellScope.of(context).home.cityName;
+        OutlineInputBorder border([Color? color]) => OutlineInputBorder(
+              borderRadius: BorderRadius.circular(z.radiusControl),
+              borderSide: color == null ? BorderSide.none : BorderSide(color: color, width: 2),
             );
-          }),
+        return Scaffold(
+          key: const Key('search-screen'),
+          body: SafeArea(
+            bottom: false,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+                child: Row(children: [
+                  ZV31IconButton(key: const Key('checkout-back'), glyph: ZV31Glyph.arrowLeft, label: s['detailsBack'], onPressed: () => Navigator.of(context).maybePop()),
+                  const SizedBox(width: 4),
+                  Expanded(child: Semantics(header: true, child: Text(s['srTitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.title.copyWith(color: z.ink)))),
+                  Flexible(
+                    child: TextButton.icon(
+                      key: const Key('search-city'),
+                      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                      onPressed: _openCity,
+                      icon: ZV31Icon(ZV31Glyph.mapPin, size: 18, color: z.primary),
+                      label: Text(cityName ?? s['city'], maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.label.copyWith(color: z.ink)),
+                    ),
+                  ),
+                ]),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                child: TextField(
+                  key: const Key('search-input'),
+                  controller: _text,
+                  autofocus: true,
+                  maxLength: 120,
+                  textInputAction: TextInputAction.search,
+                  style: ZV31Text.bodyStrong.copyWith(color: z.ink),
+                  decoration: InputDecoration(
+                    counterText: '',
+                    hintText: s['srHint'],
+                    hintStyle: ZV31Text.body.copyWith(color: z.inkMuted),
+                    filled: true,
+                    fillColor: z.surfaceAlt,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                    border: border(),
+                    enabledBorder: border(),
+                    focusedBorder: border(z.primary),
+                    prefixIconConstraints: const BoxConstraints(minWidth: 50, minHeight: 56),
+                    prefixIcon: Center(widthFactor: 1, child: ZV31Icon(ZV31Glyph.search, size: 22, color: z.ink)),
+                    suffixIcon: Row(mainAxisSize: MainAxisSize.min, children: [
+                      if (_text.text.isNotEmpty)
+                        ZV31IconButton(
+                          key: const Key('search-clear'),
+                          glyph: ZV31Glyph.close,
+                          label: s['srClear'],
+                          onPressed: () {
+                            _text.clear();
+                            _ctl!.setQuery('');
+                          },
+                        ),
+                      if (ctl.tab == SearchTab.services)
+                        IconButton(key: const Key('search-filters'), tooltip: s['srFilters'], onPressed: _openFilters, icon: ZV31Icon(ZV31Glyph.filter, size: 22, color: z.primary)),
+                    ]),
+                  ),
+                  onChanged: _changed,
+                ),
+              ),
+              _tabs(context, ctl),
+              Expanded(child: _body(context, ctl)),
+            ]),
+          ),
         );
-      }),
-    );
-  }
-
-  OutlineInputBorder _ring(double Function(double) u, double alpha) => OutlineInputBorder(borderRadius: BorderRadius.circular(u(52)), borderSide: BorderSide(color: ZHomeColors.of(context).accent.withValues(alpha: alpha), width: 1.5));
+      });
 
   Widget _tabs(BuildContext context, CatalogSearchController ctl) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(40)),
-      child: Row(children: [
+    final z = ZV31.of(context);
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      child: Row(spacing: 8, children: [
         for (final t in SearchTab.values)
-          Expanded(
-            child: Semantics(
-              button: true,
-              selected: ctl.tab == t,
-              label: _tabLabel(s, t, ctl),
-              excludeSemantics: true,
-              child: GestureDetector(
-                key: Key('search-tab-${t.name}'),
-                onTap: () => ctl.selectTab(t),
-                child: Container(
-                  padding: EdgeInsets.only(bottom: u(14)),
-                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: ctl.tab == t ? c.accent : c.cardBorder, width: u(6)))),
-                  child: Text(
-                    _tabLabel(s, t, ctl),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: zHomeText(size: u(30), weight: ctl.tab == t ? FontWeight.w800 : FontWeight.w600, color: ctl.tab == t ? c.accent : c.hint),
+          Semantics(
+            button: true,
+            selected: ctl.tab == t,
+            label: _tabLabel(s, t, ctl),
+            excludeSemantics: true,
+            onTap: () => ctl.selectTab(t),
+            child: GestureDetector(
+              key: Key('search-tab-${t.name}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => ctl.selectTab(t),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Center(
+                  widthFactor: 1,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                    decoration: ShapeDecoration(
+                      color: ctl.tab == t ? z.primarySoft : null,
+                      shape: StadiumBorder(side: BorderSide(color: ctl.tab == t ? z.primary : z.controlBorder)),
+                    ),
+                    child: Text(_tabLabel(s, t, ctl), style: ZV31Text.label.copyWith(color: ctl.tab == t ? z.onPrimarySoft : z.ink)),
                   ),
                 ),
               ),
@@ -353,86 +370,63 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  Widget _chips(BuildContext context, CatalogSearchController ctl) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final cityName = ShellScope.of(context).home.cityName;
-    Widget chip(Key key, IconData icon, String label, VoidCallback onTap) => Semantics(
-          button: true,
-          label: label,
-          excludeSemantics: true,
-          child: GestureDetector(
-            key: key,
-            onTap: onTap,
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: u(14), vertical: u(12)),
-              decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(44)), border: Border.all(color: c.cardBorder)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, color: c.accent, size: u(34)),
-                SizedBox(width: u(8)),
-                Text(label, style: zHomeText(size: u(24), weight: FontWeight.w700, color: c.ink)),
-                Icon(Icons.expand_more_rounded, color: c.hint, size: u(34)),
-              ]),
-            ),
-          ),
-        );
-    return Padding(
-      padding: EdgeInsets.fromLTRB(u(40), u(20), u(40), 0),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(children: [
-          chip(const Key('search-city'), Icons.location_on_outlined, cityName ?? s['city'], _openCity),
-          SizedBox(width: u(12)),
-          if (ctl.tab == SearchTab.services) ...[
-            chip(
-              const Key('search-filters'),
-              Icons.tune_rounded,
-              ctl.activeFilterCount == 0 ? s['srFilters'] : '${s['srFilters']} • ${ctl.activeFilterCount}',
-              _openFilters,
-            ),
-            SizedBox(width: u(12)),
-            chip(const Key('search-sort'), Icons.swap_vert_rounded, _sortLabel(s, ctl.sort), _openSort),
-          ],
-        ]),
-      ),
-    );
-  }
-
   Widget _body(BuildContext context, CatalogSearchController ctl) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     if (ctl.loading && !ctl.loaded) {
       return Center(key: const Key('search-loading'), child: Semantics(label: s['rvSending'], child: const CircularProgressIndicator()));
     }
     if (ctl.failed) {
-      return _CenterState(icon: Icons.cloud_off_rounded, title: s['srLoadFailed'], titleKey: const Key('search-error'), onRetry: ctl.retry);
+      return _CenterState(icon: Icons.cloud_off_rounded, title: s['srLoadFailed'], titleKey: const Key('search-error'), action: s['retry'], actionKey: const Key('search-retry'), onAction: ctl.retry);
     }
     final items = switch (ctl.tab) {
       SearchTab.services => ctl.services.length,
       SearchTab.masters => ctl.masters.length,
       SearchTab.companies => ctl.companies.length,
     };
+    final services = ctl.tab == SearchTab.services;
+    // The active filters stay visible above the results, so an empty list explains itself.
+    final controls = Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
+      if (items > 0) Text(_foundText(s, ctl, ctl.totalOf(ctl.tab) ?? items), key: const Key('search-found'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+      if (services && ctl.activeFilterCount > 0)
+        TextButton(onPressed: _openFilters, child: Text('${s['srFilters']} • ${ctl.activeFilterCount}', style: ZV31Text.label.copyWith(color: z.primary))),
+      if (services)
+        TextButton(key: const Key('search-sort'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: _openSort, child: Text(_sortLabel(s, ctl.sort), style: ZV31Text.label.copyWith(color: z.primary))),
+    ]);
     if (items == 0) {
       final title = switch (ctl.tab) {
         SearchTab.services => s['srEmptyServices'],
         SearchTab.masters => s['srEmptyMasters'],
         SearchTab.companies => s['srEmptyCompanies'],
       };
-      return _CenterState(icon: Icons.search_off_rounded, title: title, titleKey: const Key('search-empty'), subtitle: s['srEmptySub']);
+      return Column(children: [
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Align(alignment: Alignment.centerRight, child: controls)),
+        Expanded(
+          child: _CenterState(
+            icon: Icons.search_off_rounded,
+            title: title,
+            titleKey: const Key('search-empty'),
+            subtitle: s['srEmptySub'],
+            action: _text.text.isEmpty ? null : s['srClear'],
+            actionKey: const Key('search-empty-clear'),
+            onAction: () {
+              _text.clear();
+              _ctl!.setQuery('');
+            },
+          ),
+        ),
+      ]);
     }
     return RefreshIndicator(
       onRefresh: ctl.reload,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(u(40), u(20), u(40), u(40)),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
-          Text(_foundText(s, ctl, ctl.totalOf(ctl.tab) ?? items), key: const Key('search-found'), style: zHomeText(size: u(30), weight: FontWeight.w700, color: c.ink)),
-          SizedBox(height: u(18)),
-          for (final w in _cards(context, ctl)) ...[w, SizedBox(height: u(18))],
-          if (ctl.hasMore)
-            GradientPill(key: const Key('search-more'), label: s['catalogMore'], compact: true, busy: ctl.loading, onPressed: ctl.loading ? null : ctl.loadMore),
+          controls,
+          const SizedBox(height: 4),
+          for (final w in _cards(context, ctl)) ...[w, const SizedBox(height: 10)],
+          if (ctl.hasMore) OutlinedButton(key: const Key('search-more'), onPressed: ctl.loading ? null : ctl.loadMore, child: Text(s['catalogMore'])),
         ],
       ),
     );
@@ -449,30 +443,27 @@ class _SearchScreenState extends State<SearchScreen> {
 }
 
 class _CenterState extends StatelessWidget {
-  const _CenterState({required this.icon, required this.title, required this.titleKey, this.subtitle, this.onRetry});
+  const _CenterState({required this.icon, required this.title, required this.titleKey, this.subtitle, this.action, this.actionKey, this.onAction});
   final IconData icon;
   final String title;
   final Key titleKey;
   final String? subtitle;
-  final VoidCallback? onRetry;
+  final String? action;
+  final Key? actionKey;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     return Center(
-      child: Padding(
-        padding: EdgeInsets.all(u(60)),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(32),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, color: c.hint, size: u(120)),
-          SizedBox(height: u(20)),
-          Text(title, key: titleKey, textAlign: TextAlign.center, style: zHomeText(size: u(38), weight: FontWeight.w800, color: c.ink)),
-          if (subtitle != null) ...[
-            SizedBox(height: u(12)),
-            Text(subtitle!, textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.hint, height: 1.35)),
-          ],
-          if (onRetry != null) ...[SizedBox(height: u(24)), GradientPill(key: const Key('search-retry'), label: s['retry'], compact: true, onPressed: onRetry)],
+          Container(width: 140, height: 140, decoration: BoxDecoration(color: z.primarySoft, shape: BoxShape.circle), child: Icon(icon, color: z.primary, size: 56)),
+          const SizedBox(height: 24),
+          Text(title, key: titleKey, textAlign: TextAlign.center, style: ZV31Text.section.copyWith(color: z.ink)),
+          if (subtitle != null) ...[const SizedBox(height: 8), Text(subtitle!, textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted))],
+          if (action != null) ...[const SizedBox(height: 16), FilledButton(key: actionKey, onPressed: onAction, child: Text(action!))],
         ]),
       ),
     );

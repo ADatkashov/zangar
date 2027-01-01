@@ -27,8 +27,7 @@ class ThreadMessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final author = message.mine
         ? s['thYou']
         : message.authorRole == 'pro'
@@ -36,54 +35,39 @@ class ThreadMessageBubble extends StatelessWidget {
         : message.authorRole == 'business'
         ? s['thBusiness']
         : s['thSupport'];
-    final otherIcon = message.authorRole == 'pro'
-        ? Icons.person_rounded
-        : message.authorRole == 'business'
-        ? Icons.storefront_rounded
-        : Icons.support_agent_rounded;
     final viewer = [
       for (final p in message.photos)
         ViewerPhoto(id: p.id, caption: author, load: () => ctl.photoUrl(p.id)),
     ];
     final bubble = Container(
-      padding: EdgeInsets.all(u(24)),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
       decoration: BoxDecoration(
-        color: message.mine ? c.accentSoft : (grouped ? c.field : c.card),
-        borderRadius: BorderRadius.circular(u(32)),
-        border: message.mine || grouped
-            ? null
-            : Border.all(color: c.cardBorder),
+        color: message.mine ? z.primarySoft : (grouped ? z.surfaceAlt : z.surface),
+        borderRadius: BorderRadius.circular(z.radiusControl),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            message.body,
-            style: zHomeText(size: u(30), color: c.ink, height: 1.35),
-          ),
+          Text(message.body, style: ZV31Text.body.copyWith(color: message.mine ? z.onPrimarySoft : z.ink)),
           if (message.photos.isNotEmpty) ...[
-            SizedBox(height: u(16)),
+            const SizedBox(height: 8),
             Wrap(
-              spacing: u(12),
-              runSpacing: u(12),
+              spacing: 6,
+              runSpacing: 6,
               children: [
                 for (var i = 0; i < message.photos.length; i++)
                   SizedBox(
-                    width: u(150),
-                    height: u(150),
+                    width: 72,
+                    height: 72,
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(u(24)),
+                      borderRadius: BorderRadius.circular(z.radiusThumb),
                       child: RemotePhoto(
                         key: ValueKey('thread-photo-${message.photos[i].id}'),
-                        cacheKey:
-                            'thread-${message.id}-${message.photos[i].id}',
+                        cacheKey: 'thread-${message.id}-${message.photos[i].id}',
                         load: () => ctl.photoUrl(message.photos[i].id),
                         onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            fullscreenDialog: true,
-                            builder: (_) =>
-                                PhotoViewer(photos: viewer, start: i),
-                          ),
+                          MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => PhotoViewer(photos: viewer, start: i)),
                         ),
                       ),
                     ),
@@ -91,66 +75,20 @@ class ThreadMessageBubble extends StatelessWidget {
               ],
             ),
           ],
+          const SizedBox(height: 4),
+          Text('$author · ${dateTimeText(s, message.createdAt)}', style: ZV31Text.caption.copyWith(color: message.mine ? z.onPrimarySoft : z.inkMuted)),
         ],
       ),
     );
     return Semantics(
       container: true,
-      label:
-          '$author, ${dateTimeText(s, message.createdAt)}${message.body.isEmpty ? '' : ': ${message.body}'}',
+      label: '$author, ${dateTimeText(s, message.createdAt)}${message.body.isEmpty ? '' : ': ${message.body}'}',
       excludeSemantics: true,
       child: Padding(
-        padding: inset
-            ? EdgeInsets.fromLTRB(u(45), u(18), u(45), 0)
-            : EdgeInsets.only(top: u(18)),
+        padding: inset ? const EdgeInsets.fromLTRB(20, 8, 20, 0) : const EdgeInsets.only(top: 8),
         child: Align(
-          alignment: message.mine
-              ? Alignment.centerRight
-              : Alignment.centerLeft,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: u(640)),
-            child: Column(
-              crossAxisAlignment: message.mine
-                  ? CrossAxisAlignment.end
-                  : CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (!message.mine) ...[
-                      Container(
-                        width: u(76),
-                        height: u(76),
-                        decoration: BoxDecoration(
-                          color: c.tile,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(otherIcon, color: c.accent, size: u(42)),
-                      ),
-                      SizedBox(width: u(16)),
-                    ],
-                    Flexible(
-                      child: Text(
-                        author,
-                        style: zHomeText(
-                          size: u(26),
-                          weight: FontWeight.w800,
-                          color: c.ink,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: u(12)),
-                    Text(
-                      dateTimeText(s, message.createdAt),
-                      style: zHomeText(size: u(24), color: c.hint),
-                    ),
-                  ],
-                ),
-                SizedBox(height: u(8)),
-                bubble,
-              ],
-            ),
-          ),
+          alignment: message.mine ? Alignment.centerRight : Alignment.centerLeft,
+          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 300), child: bubble),
         ),
       ),
     );

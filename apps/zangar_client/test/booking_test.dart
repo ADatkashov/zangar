@@ -1,3 +1,4 @@
+import 'package:zangar_design/zangar_design.dart' show ZV31;
 import 'package:zangar_client/verticals/vertical_module.dart';
 import 'package:zangar_client/shell/user_profile.dart';
 import 'package:zangar_client/catalog/catalog_repository.dart';
@@ -548,7 +549,7 @@ void main() {
     await signedIn(t, b);
     final scaffold = t.widget<Scaffold>(find.byType(Scaffold).first);
     // The first Scaffold is the signed-in shell, which paints the dark Home page colour.
-    expect(scaffold.backgroundColor ?? Theme.of(t.element(find.byType(Scaffold).first)).scaffoldBackgroundColor, const Color(0xFF171522));
+    expect(scaffold.backgroundColor ?? Theme.of(t.element(find.byType(Scaffold).first)).scaffoldBackgroundColor, ZV31.clientDark.bg);
     expect(Theme.of(t.element(find.byType(Scaffold).first)).brightness, Brightness.dark);
     await t.ensureVisible(find.byKey(const Key('service-el')));
     await t.pumpAndSettle();

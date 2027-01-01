@@ -2,12 +2,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../account/account_widgets.dart';
 import '../verticals/direction_closed.dart';
 import '../catalog/catalog_repository.dart' show CatalogService;
 import '../shell/scope.dart' show ShellScope;
 import '../service_details/service_details_screen.dart' show openServiceDetails;
-import '../service_details/strings_details.dart' show ratingLabel;
-import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import '../verticals/vertical_module.dart';
@@ -15,8 +14,8 @@ import 'favorites_tabs.dart';
 import 'favorites_api.dart';
 import 'favorites_controller.dart';
 
-/// Ref 22 "Избранное": the favourite services of the signed-in user, newest first. The reference also
-/// shows Masters and Discounts tabs; there is no such data in the contract, so no tab is faked here.
+/// Favourites (V3.1 127:104328): the signed-in user's services, newest first, and each direction's own tab. The frame
+/// also shows a «Мастера» tab; there is no such data in the contract, so it is not faked.
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key, required this.api});
   final FavoritesApi api;
@@ -68,73 +67,39 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
     final ctl = _ctl!;
     final registry = VerticalScope.of(context);
-    // With several directions the tabs sit above the list instead of inside it.
-    final lead = registry.isEmpty ? 1 : 0;
-    return Scaffold(
-      key: const Key('favorites-screen'),
-      backgroundColor: c.page,
-      body: LayoutBuilder(builder: (context, box) {
-        return ZHomeScale(
-          unit: ZHomeScale.unitFor(box.maxWidth),
-          child: Builder(builder: (context) {
-            final u = context.hpx;
-            return SafeArea(
-              bottom: false,
-              child: Column(children: [
-                ZCheckoutHeader(title: s['favTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
-                if (!registry.isEmpty)
-                  FavoritesTabs(
-                    registry: registry,
-                    homeLabel: s['favServices'].replaceAll('{n}', '${ctl.items.length}'),
-                    selected: _vertical,
-                    onSelected: (code) => setState(() => _vertical = code),
-                  ),
-                Expanded(
-                  child: registry.byCode(_vertical ?? '')?.favorites(context) ?? (ctl.loading && ctl.items.isEmpty && !ctl.failed
-                      ? Center(key: const Key('favorites-loading'), child: Semantics(label: s['rvSending'], child: const CircularProgressIndicator()))
-                      : ctl.failed && (ctl.items.isEmpty || isDirectionClosed(ctl.error))
-                          ? _LoadFailed(error: ctl.error, onRetry: () => ctl.load(s.lang))
-                          : ctl.items.isEmpty
-                              ? _CenterState(
-                                  icon: Icons.favorite_border_rounded,
-                                  title: s['favEmpty'],
-                                  titleKey: const Key('favorites-empty'),
-                                  subtitle: s['favEmptySub'],
-                                )
-                              : RefreshIndicator(
-                                  onRefresh: () => ctl.load(s.lang, silent: true),
-                                  child: ListView.separated(
-                                    physics: const AlwaysScrollableScrollPhysics(),
-                                    padding: EdgeInsets.fromLTRB(u(40), u(8), u(40), u(40)),
-                                    itemCount: ctl.items.length + lead,
-                                    separatorBuilder: (_, _) => SizedBox(height: u(18)),
-                                    itemBuilder: (context, i) {
-                                      // Ref 22 tab row: only the real «Услуги» tab with its true count (Masters/Discounts have no data).
-                                      if (i < lead) {
-                                        return Align(
-                                          alignment: Alignment.centerLeft,
-                                          child: Container(
-                                            key: const Key('favorites-tab-services'),
-                                            padding: EdgeInsets.symmetric(horizontal: u(40), vertical: u(18)),
-                                            decoration: BoxDecoration(color: ZV2.primary, borderRadius: BorderRadius.circular(u(60))),
-                                            child: Text(s['favServices'].replaceAll('{n}', '${ctl.items.length}'), style: zHomeText(size: u(30), weight: FontWeight.w800, color: Colors.white)),
-                                          ),
-                                        );
-                                      }
-                                      final item = ctl.items[i - lead];
-                                      return _FavoriteCard(key: Key('favorite-${item.id}'), item: item, onTap: () => openServiceDetails(context, item.id, city: ShellScope.of(context).home.citySlug), onRemove: () => ctl.remove(item.id));
-                                    },
-                                  ),
-                                )),
-                ),
-              ]),
-            );
-          }),
-        );
-      }),
+    return AccountTheme(
+      builder: (_) => Scaffold(
+        key: const Key('favorites-screen'),
+        body: Column(children: [
+          AccountHeader(title: s['favTitle'], backLabel: s['detailsBack']),
+          if (!registry.isEmpty)
+            FavoritesTabs(registry: registry, homeLabel: s['favServicesTab'], selected: _vertical, onSelected: (code) => setState(() => _vertical = code)),
+          Expanded(child: registry.byCode(_vertical ?? '')?.favorites(context) ?? _services(s, ctl)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _services(Strings s, FavoritesController ctl) {
+    if (ctl.loading && ctl.items.isEmpty && !ctl.failed) {
+      return Center(key: const Key('favorites-loading'), child: Semantics(label: s['rvSending'], child: const CircularProgressIndicator()));
+    }
+    if (ctl.failed && (ctl.items.isEmpty || isDirectionClosed(ctl.error))) return _LoadFailed(error: ctl.error, onRetry: () => ctl.load(s.lang));
+    if (ctl.items.isEmpty) return _CenterState(icon: Icons.favorite_border_rounded, title: s['favEmpty'], titleKey: const Key('favorites-empty'), subtitle: s['favEmptySub']);
+    return RefreshIndicator(
+      onRefresh: () => ctl.load(s.lang, silent: true),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        children: [
+          AccountCard(children: [
+            for (final item in ctl.items)
+              _FavoriteRow(key: Key('favorite-${item.id}'), item: item, onTap: () => openServiceDetails(context, item.id, city: ShellScope.of(context).home.citySlug), onRemove: () => ctl.remove(item.id)),
+          ]),
+        ],
+      ),
     );
   }
 }
@@ -159,36 +124,33 @@ class _CenterState extends StatelessWidget {
   final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.all(u(60)),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, color: c.hint, size: u(120)),
-          SizedBox(height: u(20)),
-          Text(title, key: titleKey, textAlign: TextAlign.center, style: zHomeText(size: u(38), weight: FontWeight.w800, color: c.ink)),
-          if (subtitle != null) ...[
-            SizedBox(height: u(12)),
-            Text(subtitle!, textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.hint, height: 1.35)),
-          ],
-          if (onRetry != null) ...[
-            SizedBox(height: u(24)),
-            // GradientPill lives with the orders widgets; a plain retry button keeps this screen standalone.
-            FilledButton(key: const Key('favorites-retry'), onPressed: onRetry, child: Text(s['retry'])),
-          ],
-        ]),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AccountTheme(builder: (context) {
+        final s = Strings.of(context);
+        final z = ZV31.of(context);
+        return Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(32),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon, color: z.inkMuted, size: 56),
+              const SizedBox(height: 12),
+              Text(title, key: titleKey, textAlign: TextAlign.center, style: ZV31Text.section.copyWith(color: z.ink)),
+              if (subtitle != null) ...[
+                const SizedBox(height: 8),
+                Text(subtitle!, textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+              ],
+              if (onRetry != null) ...[
+                const SizedBox(height: 16),
+                FilledButton(key: const Key('favorites-retry'), onPressed: onRetry, child: Text(s['retry'])),
+              ],
+            ]),
+          ),
+        );
+      });
 }
 
-/// One favourite service: photo, title, description, published rating and price, and the filled heart
-/// that removes it (optimistically, with rollback in the controller).
-class _FavoriteCard extends StatelessWidget {
-  const _FavoriteCard({super.key, required this.item, required this.onTap, required this.onRemove});
+/// One favourite service: photo, title, published price and «Убрать» (optimistic, with rollback in the controller).
+class _FavoriteRow extends StatelessWidget {
+  const _FavoriteRow({super.key, required this.item, required this.onTap, required this.onRemove});
   final CatalogService item;
   final VoidCallback onTap;
   final VoidCallback onRemove;
@@ -196,64 +158,42 @@ class _FavoriteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final radius = BorderRadius.circular(u(36));
+    final z = ZV31.of(context);
     final url = item.imageUrl;
-    final placeholder = ColoredBox(color: c.tile, child: Center(child: Icon(Icons.home_repair_service_rounded, color: c.icon, size: u(64))));
+    final placeholder = ColoredBox(color: z.surfaceAlt, child: Center(child: Icon(Icons.home_repair_service_outlined, color: z.ink, size: 20)));
     final price = switch (item.priceType) {
       'fixed' => formatPrice(item.priceFromTenge),
       'negotiable' => s['detailsPriceNegotiable'],
       'after_diagnostics' => s['detailsPriceDiagnostics'],
       _ => s['priceFrom'].replaceAll('{p}', formatPrice(item.priceFromTenge)),
     };
-    return Material(
-      color: c.card,
-      shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: c.cardBorder)),
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.all(u(20)),
-          child: Row(children: [
-            SizedBox(
-              width: u(180),
-              height: u(180),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(u(28)),
-                child: url == null
-                    ? placeholder
-                    : CachedNetworkImage(imageUrl: url, cacheKey: item.imageCacheKey, fit: BoxFit.cover, placeholder: (_, _) => placeholder, errorWidget: (_, _, _) => placeholder),
-              ),
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
+        child: Row(children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(z.radiusThumb),
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: url == null ? placeholder : CachedNetworkImage(imageUrl: url, cacheKey: item.imageCacheKey, fit: BoxFit.cover, placeholder: (_, _) => placeholder, errorWidget: (_, _, _) => placeholder),
             ),
-            SizedBox(width: u(24)),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink, height: 1.15)),
-                if (item.description.isNotEmpty) ...[
-                  SizedBox(height: u(6)),
-                  Text(item.description, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), color: c.hint, height: 1.25)),
-                ],
-                SizedBox(height: u(10)),
-                Row(children: [
-                  if (item.rating != null) ...[
-                    Icon(Icons.star_rounded, color: refStar, size: u(34)),
-                    SizedBox(width: u(6)),
-                    Text(ratingLabel(s.lang, item.rating!), style: zHomeText(size: u(28), weight: FontWeight.w800, color: c.ink)),
-                    Text(' · ', style: zHomeText(size: u(28), color: c.hint)),
-                  ],
-                  Flexible(child: Text(price, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), weight: FontWeight.w600, color: c.ink))),
-                ]),
-              ]),
-            ),
-            IconButton(
-              key: Key('favorite-remove-${item.id}'),
-              tooltip: s['homeFavorite'],
-              onPressed: onRemove,
-              icon: Icon(Icons.favorite_rounded, color: c.accent, size: u(52)),
-            ),
-          ]),
-        ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(item.title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+              Text(price, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            ]),
+          ),
+          TextButton(
+            key: Key('favorite-remove-${item.id}'),
+            style: TextButton.styleFrom(foregroundColor: z.ink, padding: const EdgeInsets.symmetric(horizontal: 8)),
+            onPressed: onRemove,
+            child: Text(s['favRemove'], style: ZV31Text.label, semanticsLabel: '${s['favRemove']}: ${item.title}'),
+          ),
+        ]),
       ),
     );
   }

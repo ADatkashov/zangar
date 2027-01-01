@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
 
+import '../account/account_widgets.dart' show AccountTheme;
 import '../auth/auth_controller.dart';
 import '../auth/auth_guard.dart';
 import '../booking/http_backend.dart' show HttpBackend;
@@ -19,6 +19,7 @@ import 'catalog_tab.dart';
 import 'profile_tab.dart';
 import 'scope.dart';
 import 'super_home.dart';
+import 'v31_nav_bar.dart';
 
 /// Signed-in shell with global navigation.
 class HomeShell extends StatefulWidget {
@@ -165,8 +166,8 @@ class _HomeShellState extends State<HomeShell> {
         if (didPop) return;
         _tab == 1 && _catalogOpen ? _closeCatalog() : _go(0);
       },
-      child: Scaffold(
-        backgroundColor: ZHomeColors.of(context).page,
+      child: AccountTheme(
+        builder: (context) => Scaffold(
         // Each tab owns its top inset (the profile wash runs under the status bar); the nav bar owns the bottom one.
         body: IndexedStack(
           index: _tab,
@@ -214,36 +215,16 @@ class _HomeShellState extends State<HomeShell> {
             ProfileTab(controller: widget.controller, onOpenOrders: () => _go(2)),
           ],
         ),
-        bottomNavigationBar: ZHomeNavBar(
-          wrapLabels: _tab == 1 && _catalogOpen,
+        bottomNavigationBar: ClientNavBar(
           index: _tab,
           onSelected: _onNav,
           items: [
-            ZHomeNavItem(
-              key: const Key('tab-home'),
-              icon: Icons.home_outlined,
-              activeIcon: Icons.home_rounded,
-              label: s['tabHome'],
-            ),
-            ZHomeNavItem(
-              key: const Key('tab-catalog'),
-              icon: Icons.grid_view_outlined,
-              activeIcon: Icons.grid_view_rounded,
-              label: s['tabCatalog'],
-            ),
-            ZHomeNavItem(
-              key: const Key('tab-requests'),
-              icon: Icons.calendar_today_outlined,
-              activeIcon: Icons.calendar_today_rounded,
-              label: s['tabRequests'],
-            ),
-            ZHomeNavItem(
-              key: const Key('tab-profile'),
-              icon: Icons.person_outline_rounded,
-              activeIcon: Icons.person_rounded,
-              label: s['tabProfile'],
-            ),
+            ClientNavItem(key: const Key('tab-home'), icon: Icons.home_outlined, label: s['tabHome']),
+            ClientNavItem(key: const Key('tab-catalog'), icon: Icons.grid_view_outlined, label: s['tabCatalog']),
+            ClientNavItem(key: const Key('tab-requests'), icon: Icons.receipt_long_outlined, label: s['tabRequests']),
+            ClientNavItem(key: const Key('tab-profile'), icon: Icons.person_outline_rounded, label: s['tabProfile']),
           ],
+        ),
         ),
       ),
     );

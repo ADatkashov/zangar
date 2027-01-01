@@ -1,6 +1,12 @@
 /// RU/KK/EN copy of the order checkout. KK is written by the team and not yet reviewed by a native speaker.
 const checkoutStrings = <String, Map<String, String>>{
   'ru': {
+    'coNoSlotsTitle': 'Нет свободного времени',
+    'coPickOnMap': 'Указать на карте',
+    'coSlotTakenTitle': 'Это время уже занято',
+    'coCamera': 'Камера',
+    'coGallery': 'Галерея',
+    'coStreet': 'Улица и дом',
     'coTitle': 'Оформление заказа',
     'coStepService': 'Услуга',
     'coStepDetails': 'Детали',
@@ -116,6 +122,12 @@ const checkoutStrings = <String, Map<String, String>>{
     'coAddressLimit': 'Заказ создан. В «Моих адресах» уже 10 адресов, этот не добавлен.',
   },
   'kk': {
+    'coNoSlotsTitle': 'Бос уақыт жоқ',
+    'coPickOnMap': 'Картадан көрсету',
+    'coSlotTakenTitle': 'Бұл уақыт бос емес',
+    'coCamera': 'Камерамен',
+    'coGallery': 'Галереядан',
+    'coStreet': 'Көше мен үй',
     'coTitle': 'Тапсырысты рәсімдеу',
     'coStepService': 'Қызмет',
     'coStepDetails': 'Мәлімет',
@@ -231,6 +243,12 @@ const checkoutStrings = <String, Map<String, String>>{
     'coAddressLimit': 'Тапсырыс жасалды. «Менің мекенжайларымда» 10 мекенжай бар, бұл қосылмады.',
   },
   'en': {
+    'coNoSlotsTitle': 'No free time',
+    'coPickOnMap': 'Pick on the map',
+    'coSlotTakenTitle': 'This time is already taken',
+    'coCamera': 'Camera',
+    'coGallery': 'Gallery',
+    'coStreet': 'Street and building',
     'coTitle': 'Place an order',
     'coStepService': 'Service',
     'coStepDetails': 'Details',

@@ -1,3 +1,4 @@
+import 'package:zangar_client/orders/work_report.dart';
 import 'package:zangar_client/orders/problem_photos.dart';
 import 'dart:async';
 
@@ -51,7 +52,13 @@ class FakeOrder {
 BookingStatus _s(String s) => orderStatus(s);
 
 /// In-memory implementation of the orders contract with the same rules the real server applies (tabs, search, paging, actions per status).
-class FakeOrdersApi implements OrdersApi, ProblemPhotosApi {
+class FakeOrdersApi implements OrdersApi, ProblemPhotosApi, WorkReportApi {
+  WorkReport report = const WorkReport();
+  bool reportFails = false;
+
+  @override
+  Future<WorkReport> workReport(String orderId) async => reportFails ? throw Exception('offline') : report;
+
   var problemPhotos = <String>[];
   Object? problemPhotosError;
 
