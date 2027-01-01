@@ -45,6 +45,9 @@ class PathFilterCompletenessTest(unittest.TestCase):
         different = []
         for name, workflow in graph.filtered_workflows(WORKFLOWS).items():
             push = (workflow.get(True, workflow.get("on")) or {}).get("push")
+            if name == "ios.yml":  # owner decision 2026-12-31: app changes are built on main only, not before merge
+                self.assertLess(set(pull_request_filter(workflow)["paths"]), set(push["paths"]))
+                continue
             if push and push.get("paths") != pull_request_filter(workflow)["paths"]:
                 different.append(name)
         self.assertEqual([], different)
@@ -108,7 +111,7 @@ class SmartSelectionTest(unittest.TestCase):
         self.assertTrue({"identity.yml", "identity-image.yml", "identity-extended.yml"} <= required(
             "platform/identity/sms-otp/build.gradle"))
         self.assertTrue({"client-app.yml", "business-app.yml", "pro-app.yml", "control-app.yml", "identity.yml",
-                         "ios.yml", "app-lock-package.yml", "phone-signin-package.yml"}
+                         "app-lock-package.yml", "phone-signin-package.yml"}
                         <= required("packages/zangar_identity/lib/zangar_identity.dart"))
 
     def test_impact_falls_back_to_everything_for_unknown_paths(self):

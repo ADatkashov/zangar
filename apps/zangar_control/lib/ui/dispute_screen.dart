@@ -8,8 +8,9 @@ import '../disputes/dispute_cases_api.dart';
 import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
 import 'dispute_cards.dart';
-import 'dispute_presentation.dart';
+import 'dispute_v31.dart';
 import 'amount_format.dart';
+import 'localization/dispute_v31_loc.dart';
 import 'localization/loc.dart';
 import 'ops/dispute_case_cards.dart';
 import 'ops/dispute_decision_form.dart';
@@ -21,13 +22,26 @@ import '../realtime/live.dart';
 /// thread, evidence photos, the review timeline, and the operator's decision.
 /// The client side is never shown with identity — the control contract has none.
 class DisputeScreen extends StatefulWidget {
-  const DisputeScreen({super.key, required this.dispute, required this.api, this.cases});
+  const DisputeScreen({
+    super.key,
+    required this.dispute,
+    required this.api,
+    this.cases,
+    this.embedded = false,
+    this.onDecided,
+  });
   final Dispute dispute;
   final DisputesApi api;
 
   /// Overrides the dispute-case client derived from [api] (tests). With it the card shows the payment, evidence by author
   /// and the decision with an optional refund (slots 068-070).
   final DisputeCasesApi? cases;
+
+  /// The record and its context as two panes inside the queue (Figma 127:245697), without a page of their own.
+  final bool embedded;
+
+  /// Embedded only: the case decision went through; the queue moves on.
+  final ValueChanged<DisputeDecisionResult>? onDecided;
 
   @override
   State<DisputeScreen> createState() => _DisputeScreenState();
@@ -45,7 +59,6 @@ class _DisputeScreenState extends State<DisputeScreen> {
   String? _error;
   List<ThreadMessage>? _thread;
   bool _threadFailed = false;
-  int _position = 0; // 0 = customer, 1 = specialist
   late final DisputeCasesApi? _cases = widget.cases ?? deriveDisputeCases(widget.api);
   DisputeCaseDetail? _case;
   bool _caseFailed = false;
@@ -66,7 +79,12 @@ class _DisputeScreenState extends State<DisputeScreen> {
     if (!quiet) setState(() => _caseFailed = false);
     try {
       final detail = await api.detail(widget.dispute.id);
-      if (mounted) setState(() { _case = detail; _caseFailed = false; });
+      if (mounted) {
+        setState(() {
+          _case = detail;
+          _caseFailed = false;
+        });
+      }
     } catch (_) {
       if (mounted && !quiet) setState(() => _caseFailed = true);
     }
@@ -84,7 +102,12 @@ class _DisputeScreenState extends State<DisputeScreen> {
     if (!quiet) setState(() => _threadFailed = false);
     try {
       final thread = await widget.api.messages(widget.dispute.id);
-      if (mounted) setState(() { _thread = thread; _threadFailed = false; });
+      if (mounted) {
+        setState(() {
+          _thread = thread;
+          _threadFailed = false;
+        });
+      }
     } catch (_) {
       if (mounted && !quiet) setState(() => _threadFailed = true);
     }
@@ -100,9 +123,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
       await _loadThread();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Strings.of(context)['dirActionFailed'])),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['dirActionFailed'])));
       }
     } finally {
       if (mounted) setState(() => _sendingMessage = false);
@@ -112,10 +133,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
   /// «Запросить дополнительные данные»: the real channel is the dispute thread, so this moves the operator to its
   /// composer (position: executor/customer card) instead of faking a separate request flow.
   void _requestData() {
-    Scrollable.ensureVisible(
-      _messageKey.currentContext ?? context,
-      duration: const Duration(milliseconds: 250),
-    );
+    Scrollable.ensureVisible(_messageKey.currentContext ?? context, duration: const Duration(milliseconds: 250));
     _messageFocus.requestFocus();
   }
 
@@ -132,11 +150,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
       _error = null;
     });
     try {
-      await widget.api.resolve(
-        widget.dispute.id,
-        outcome: _outcome,
-        resolution: _resolution.text,
-      );
+      await widget.api.resolve(widget.dispute.id, outcome: _outcome, resolution: _resolution.text);
       if (mounted) nav.pop();
     } on ControlApiException catch (e) {
       if (!mounted) return;
@@ -157,12 +171,15 @@ class _DisputeScreenState extends State<DisputeScreen> {
     }
   }
 
-  String get _shortId => widget.dispute.id.length > 8
-      ? widget.dispute.id.substring(0, 8)
-      : widget.dispute.id;
+  String get _shortId => widget.dispute.id.length > 8 ? widget.dispute.id.substring(0, 8) : widget.dispute.id;
 
   void _decided(DisputeDecisionResult r) {
     setState(() => _case = r.dispute);
+    final next = widget.onDecided;
+    if (next != null) {
+      next(r);
+      return;
+    }
     if (r.returnRequestedTenge <= 0) return;
     final text = '${Loc.of(context)['pay.dsp.requested']}: ${formatTenge(r.returnRequestedTenge)}';
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -173,328 +190,274 @@ class _DisputeScreenState extends State<DisputeScreen> {
     topics: LiveTopics.disputeCase,
     bookingId: widget.dispute.bookingId,
     onRefresh: () => Future.wait([_loadThread(quiet: true), _loadCase(quiet: true)]),
-    child: _screen(context),
+    child: v31Scope(_screen),
   );
 
   Widget _screen(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
     final d = _dispute;
     final detail = _case;
-    final (kind, badgeLabel) = disputeBadge(s, d);
-    final essence = DisputeEssenceCard(dispute: d);
-    final orderCard = DisputeOrderCard(dispute: d);
-    final partiesCard = DisputePartiesCard(dispute: d);
-    final canResolve = AccessScope.can(context, Perm.disputesResolve);
-    // With the case backend the decision and finance blocks need the loaded card; never fall back to the legacy call.
-    final caseWait = _cases != null && detail == null;
-    final caseState = _caseFailed
-        ? ZCard(
-            key: const Key('dispute-case-error'),
-            child: Column(
-              children: [
-                Text(Loc.of(context)['op.failed']),
-                TextButton(onPressed: _loadCase, child: Text(s['retry'])),
-              ],
-            ),
+    final number = d.orderNumber.isEmpty ? '#$_shortId' : '№${d.orderNumber}';
+    final main = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DisputeEssenceCard(dispute: d),
+        const SizedBox(height: 12),
+        if (detail == null)
+          DisputeEvidenceCard(dispute: d, api: widget.api, thread: _thread, threadFailed: _threadFailed)
+        else
+          CaseEvidenceCard(detail: detail, api: widget.api),
+        const SizedBox(height: 12),
+        _threadBlock(context, s),
+        const Divider(height: 25),
+        _decisionBlock(context, s),
+      ],
+    );
+    final side = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DisputeOrderCard(dispute: d),
+        if (_cases == null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: DisputeFinanceCard(dispute: d),
           )
-        : const ZSkeleton(height: 96);
-    final financeCard = _cases == null
-        ? DisputeFinanceCard(dispute: d)
-        : detail == null
-        ? caseState
-        : CaseFinanceCard(detail: detail);
-    final evidenceCard = detail == null
-        ? DisputeEvidenceCard(dispute: d, api: widget.api, thread: _thread, threadFailed: _threadFailed)
-        : CaseEvidenceCard(detail: detail, api: widget.api);
-    final actionsCard = ZCard(
-      key: const Key('dispute-actions'),
-      child: Column(
+        else if (detail == null)
+          _caseState(s)
+        else
+          CaseFinanceCard(detail: detail),
+        const SizedBox(height: 12),
+        DisputeTimelineCard(dispute: d, thread: _thread),
+        const SizedBox(height: 12),
+        Text(
+          s['dspPartiesNote'],
+          key: const Key('dispute-parties'),
+          style: ZV31Text.caption.copyWith(color: z.inkMuted),
+        ),
+      ],
+    );
+    if (widget.embedded) {
+      return Row(
+        key: const Key('dispute-detail'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(s['dspActions'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.md),
-          if (d.isOpen && !canResolve)
-            Text(
-              s['oaNoPerm'],
-              key: const Key('dispute-no-permission'),
-              style: t.bodyMedium?.copyWith(color: z.muted),
-            )
-          else if (d.isOpen && caseWait)
-            caseState
-          else if (d.isOpen && detail != null) ...[
-            CaseDecisionForm(
-              api: _cases!,
-              detail: detail,
-              onDecided: _decided,
-              onStale: _loadCase,
-            ),
-            const SizedBox(height: ZSpace.sm),
-            OutlinedButton.icon(
-              key: const Key('request-data'),
-              onPressed: _requestData,
-              icon: const Icon(Icons.chat_bubble_outline),
-              label: Text(s['dspRequestData']),
-            ),
-          ] else if (d.isOpen) ...[
-            Wrap(
-              spacing: ZSpace.sm,
-              runSpacing: ZSpace.sm,
-              children: [
-                ChoiceChip(
-                  key: const Key('outcome-resolved'),
-                  label: Text(s['outcomeResolved']),
-                  selected: _outcome == DisputeOutcome.resolved,
-                  onSelected: _sending
-                      ? null
-                      : (_) =>
-                            setState(() => _outcome = DisputeOutcome.resolved),
-                ),
-                ChoiceChip(
-                  key: const Key('outcome-rejected'),
-                  label: Text(s['outcomeRejected']),
-                  selected: _outcome == DisputeOutcome.rejected,
-                  onSelected: _sending
-                      ? null
-                      : (_) =>
-                            setState(() => _outcome = DisputeOutcome.rejected),
-                ),
-              ],
-            ),
-            const SizedBox(height: ZSpace.md),
-            TextField(
-              key: const Key('resolution'),
-              controller: _resolution,
-              maxLength: 1000,
-              maxLines: 4,
-              decoration: InputDecoration(labelText: s['resolutionLabel']),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: ZSpace.sm),
-              Text(
-                _error!,
-                key: const Key('decide-error'),
-                style: t.bodyMedium?.copyWith(
-                  color: z.danger,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-            const SizedBox(height: ZSpace.md),
-            FilledButton(
-              key: const Key('decide'),
-              onPressed: _sending ? null : _decide,
-              child: Text(s['dspDecide']),
-            ),
-            const SizedBox(height: ZSpace.sm),
-            OutlinedButton.icon(
-              key: const Key('request-data'),
-              onPressed: _sending ? null : _requestData,
-              icon: const Icon(Icons.chat_bubble_outline),
-              label: Text(s['dspRequestData']),
-            ),
-          ] else ...[
-            ZStatusBadge(kind: kind, label: badgeLabel),
-            if ((d.resolution ?? '').isNotEmpty) ...[
-              const SizedBox(height: ZSpace.sm),
-              Text(d.resolution!, key: const Key('dispute-resolution')),
-            ],
-            if ((detail?.resolvedByName ?? '').isNotEmpty)
-              Text('${Loc.of(context)['op.dsp.decidedBy']}: ${detail!.resolvedByName}'),
-            if (d.resolvedAt != null)
-              Text(
-                formatWhen(s.lang, d.resolvedAt!),
-                style: t.bodySmall?.copyWith(color: z.muted),
-              ),
-          ],
+          Expanded(
+            child: V31Pane(child: SingleChildScrollView(child: main)),
+          ),
+          const SizedBox(width: 16),
+          SizedBox(
+            width: v31ContextWidth,
+            child: V31Pane(child: SingleChildScrollView(child: side)),
+          ),
         ],
-      ),
-    );
+      );
+    }
+    final title = '${s['dspDispute']} $number';
     return Scaffold(
-      appBar: AppBar(), // the heading is in the body (ref 019): no second title
+      appBar: AppBar(
+        centerTitle: true,
+        title: Text(
+          title,
+          key: const Key('dispute-title'),
+          style: ZV31Text.subtitle.copyWith(color: z.ink),
+        ),
+      ),
       body: ListView(
         key: const Key('dispute-detail'),
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            '${s['dspDispute']} #$_shortId',
-            key: const Key('dispute-title'),
-            style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          Text(
-            '${s['dspOrderMeta']} ${d.orderNumber.isNotEmpty ? d.orderNumber : d.bookingId} · ${s['opened']} ${formatWhen(s.lang, d.createdAt)}',
-            key: const Key('dispute-reason'),
-            style: t.bodyMedium?.copyWith(color: z.muted),
-          ),
-          const SizedBox(height: ZSpace.md),
           LayoutBuilder(
-            builder: (context, bounds) {
-              if (bounds.maxWidth < 900) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    essence,
-                    const SizedBox(height: ZSpace.md),
-                    orderCard,
-                    const SizedBox(height: ZSpace.md),
-                    partiesCard,
-                    const SizedBox(height: ZSpace.md),
-                    financeCard,
-                    const SizedBox(height: ZSpace.md),
-                    _positionsCard(s),
-                    const SizedBox(height: ZSpace.md),
-                    evidenceCard,
-                    const SizedBox(height: ZSpace.md),
-                    actionsCard,
-                    const SizedBox(height: ZSpace.md),
-                    DisputeTimelineCard(dispute: d, thread: _thread),
-                  ],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    flex: 7,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        essence,
-                        const SizedBox(height: ZSpace.md),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(child: orderCard),
-                            const SizedBox(width: ZSpace.md),
-                            Expanded(child: partiesCard),
-                          ],
-                        ),
-                        const SizedBox(height: ZSpace.md),
-                        financeCard,
-                        const SizedBox(height: ZSpace.md),
-                        _positionsCard(s),
-                        const SizedBox(height: ZSpace.md),
-                        evidenceCard,
-                      ],
-                    ),
+            builder: (context, bounds) => bounds.maxWidth < 900
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [main, const Divider(height: 33), side],
+                  )
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: V31Pane(child: main)),
+                      const SizedBox(width: 16),
+                      SizedBox(
+                        width: v31ContextWidth,
+                        child: V31Pane(child: side),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: ZSpace.md),
-                  SizedBox(
-                    width: 330,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        actionsCard,
-                        const SizedBox(height: ZSpace.md),
-                        DisputeTimelineCard(dispute: d, thread: _thread),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            },
           ),
         ],
       ),
     );
   }
 
-  Widget _cardTitle(IconData icon, String title) =>
-      disputeCardTitle(context, icon, title);
+  Widget _caseState(Strings s) => _caseFailed
+      ? Column(
+          key: const Key('dispute-case-error'),
+          children: [
+            Text(Loc.of(context)['op.failed']),
+            TextButton(onPressed: _loadCase, child: Text(s['retry'])),
+          ],
+        )
+      : const ZSkeleton(height: 72);
 
-  List<ThreadMessage> _byRole(String role) => [
-    for (final m in _thread ?? const <ThreadMessage>[])
-      if (m.authorRole == role) m,
-  ];
-
-  Widget _positionsCard(Strings s) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+  Widget _decisionBlock(BuildContext context, Strings s) {
+    final z = ZV31.of(context);
     final d = _dispute;
-    final messages = _position == 0 ? _byRole('consumer') : _byRole('pro');
-    return ZCard(
-      key: const Key('dispute-positions'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _cardTitle(Icons.chat_bubble_outline, s['dspPositionsTitle']),
-          const SizedBox(height: ZSpace.sm),
+    final detail = _case;
+    final canResolve = AccessScope.can(context, Perm.disputesResolve);
+    // With the case backend the decision needs the loaded card; never fall back to the legacy call.
+    final caseWait = _cases != null && detail == null;
+    final requestData = Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        key: const Key('request-data'),
+        onPressed: _sending ? null : _requestData,
+        icon: const Icon(Icons.chat_bubble_outline, size: 18),
+        label: Text(s['dspRequestData']),
+      ),
+    );
+    return Column(
+      key: const Key('dispute-actions'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        V31Heading(dv(context, 'decision')),
+        const SizedBox(height: 4),
+        if (d.isOpen && !canResolve)
+          Text(
+            s['oaNoPerm'],
+            key: const Key('dispute-no-permission'),
+            style: ZV31Text.body.copyWith(color: z.inkMuted),
+          )
+        else if (d.isOpen && caseWait)
+          _caseState(s)
+        else if (d.isOpen && detail != null) ...[
+          CaseDecisionForm(api: _cases!, detail: detail, onDecided: _decided, onStale: _loadCase),
+          const SizedBox(height: 4),
+          requestData,
+        ] else if (d.isOpen) ...[
           Wrap(
-            spacing: ZSpace.sm,
-            runSpacing: ZSpace.sm,
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              ChoiceChip(
-                key: const Key('pos-client'),
-                label: Text(s['dspClientPos']),
-                selected: _position == 0,
-                onSelected: (_) => setState(() => _position = 0),
+              V31Choice(
+                key: const Key('outcome-resolved'),
+                label: dv(context, 'forClient'),
+                selected: _outcome == DisputeOutcome.resolved,
+                onSelected: _sending ? null : (_) => setState(() => _outcome = DisputeOutcome.resolved),
               ),
-              ChoiceChip(
-                key: const Key('pos-pro'),
-                label: Text(s['dspProPos']),
-                selected: _position == 1,
-                onSelected: (_) => setState(() => _position = 1),
+              V31Choice(
+                key: const Key('outcome-rejected'),
+                label: dv(context, 'reject'),
+                selected: _outcome == DisputeOutcome.rejected,
+                onSelected: _sending ? null : (_) => setState(() => _outcome = DisputeOutcome.rejected),
               ),
             ],
           ),
-          const SizedBox(height: ZSpace.md),
-          if (_threadFailed)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    s['dirFailed'],
-                    style: TextStyle(color: z.danger),
-                  ),
-                ),
-                TextButton(onPressed: _loadThread, child: Text(s['retry'])),
-              ],
-            )
-          else if (_position == 0)
-            Text(
-              d.description,
-              key: const Key('dispute-description'),
-              style: t.bodyMedium,
-            ),
-          if (messages.isNotEmpty) ...[
-            const SizedBox(height: ZSpace.sm),
-            for (final m in messages) ...[
-              Text(m.body, style: t.bodyMedium),
-              Text(
-                formatWhen(s.lang, m.createdAt),
-                style: t.bodySmall?.copyWith(color: z.muted),
-              ),
-              const SizedBox(height: ZSpace.sm),
-            ],
-          ] else if (_thread != null && !_threadFailed) ...[
-            const SizedBox(height: ZSpace.xs),
-            Text(
-              s['dspNoMessages'],
-              style: t.bodySmall?.copyWith(color: z.muted),
-            ),
-          ],
-          if (d.isOpen && AccessScope.can(context, Perm.disputesResolve)) ...[
-            SizedBox(key: _messageKey, height: ZSpace.md),
-            TextField(
-              key: const Key('dispute-message-input'),
-              controller: _message,
-              focusNode: _messageFocus,
+          const SizedBox(height: 12),
+          V31Field(
+            label: dv(context, 'explain'),
+            child: TextField(
+              key: const Key('resolution'),
+              controller: _resolution,
               maxLength: 1000,
-              maxLines: 3,
-              decoration: InputDecoration(labelText: s['dspWriteMsg']),
+              minLines: 1,
+              maxLines: 4,
+              decoration: const InputDecoration(counterText: ''),
             ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: FilledButton(
-                key: const Key('dispute-message-send'),
-                onPressed: _sendingMessage ? null : _sendMessage,
-                child: Text(s['dspSend']),
-              ),
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _error!,
+              key: const Key('decide-error'),
+              style: ZV31Text.bodyStrong.copyWith(color: z.dangerFg),
             ),
           ],
+          const SizedBox(height: 12),
+          FilledButton(
+            key: const Key('decide'),
+            onPressed: _sending ? null : _decide,
+            child: Text(dv(context, 'submit')),
+          ),
+          const SizedBox(height: 4),
+          requestData,
+        ] else ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: DisputeStatusTag(dispute: d),
+          ),
+          if ((d.resolution ?? '').isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              d.resolution!,
+              key: const Key('dispute-resolution'),
+              style: ZV31Text.body.copyWith(color: z.ink),
+            ),
+          ],
+          if ((detail?.resolvedByName ?? '').isNotEmpty)
+            Text('${Loc.of(context)['op.dsp.decidedBy']}: ${detail!.resolvedByName}'),
+          if (d.resolvedAt != null)
+            Text(formatWhen(s.lang, d.resolvedAt!), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
         ],
-      ),
+      ],
+    );
+  }
+
+  /// Both sides' messages in order, and the operator's composer while the dispute is open.
+  Widget _threadBlock(BuildContext context, Strings s) {
+    final z = ZV31.of(context);
+    final d = _dispute;
+    final thread = _thread ?? const <ThreadMessage>[];
+    String author(String role) => switch (role) {
+      'consumer' => s['supClient'],
+      'pro' => s['dspExecutor'],
+      _ => s['supSupport'],
+    };
+    return Column(
+      key: const Key('dispute-positions'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        V31Heading(s['dspPositionsTitle']),
+        const SizedBox(height: 4),
+        if (_threadFailed)
+          Row(
+            children: [
+              Expanded(
+                child: Text(s['dirFailed'], style: ZV31Text.body.copyWith(color: z.dangerFg)),
+              ),
+              TextButton(onPressed: _loadThread, child: Text(s['retry'])),
+            ],
+          )
+        else if (_thread != null && thread.isEmpty)
+          Text(s['dspNoMessages'], style: ZV31Text.caption.copyWith(color: z.inkMuted))
+        else
+          for (final m in thread)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: V31Message(author: '${author(m.authorRole)} · ${formatWhen(s.lang, m.createdAt)}', body: m.body),
+            ),
+        if (d.isOpen && AccessScope.can(context, Perm.disputesResolve)) ...[
+          SizedBox(key: _messageKey, height: 8),
+          TextField(
+            key: const Key('dispute-message-input'),
+            controller: _message,
+            focusNode: _messageFocus,
+            maxLength: 1000,
+            minLines: 1,
+            maxLines: 3,
+            decoration: InputDecoration(
+              hintText: s['dspWriteMsg'],
+              counterText: '',
+              suffixIcon: IconButton(
+                key: const Key('dispute-message-send'),
+                tooltip: s['dspSend'],
+                onPressed: _sendingMessage ? null : _sendMessage,
+                icon: const Icon(Icons.send_outlined),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

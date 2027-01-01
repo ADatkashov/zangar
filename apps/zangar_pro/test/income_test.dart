@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/app.dart' show proLightTheme;
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/pro_shell.dart';
@@ -29,6 +30,7 @@ Future<void> _open(WidgetTester t, FakeApi api) async {
   addTearDown(t.view.reset);
   await t.pumpWidget(
     MaterialApp(
+      theme: proLightTheme(),
       locale: const Locale('ru'),
       supportedLocales: const [Locale('ru')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -54,7 +56,9 @@ void main() {
 
   testWidgets('an unconfirmed payment is not income', (t) async {
     await _open(t, _api(status: PaymentStatus.processing));
-    expect(_total(t), ProKit.money(0));
+    // V3.1 empty month: no figure at all, the honest «no confirmed payments».
+    expect(find.byKey(const Key('income-total')), findsNothing);
+    expect(find.text('Нет подтверждённых оплат'), findsOneWidget);
     expect(find.byKey(const Key('income-done')), findsNothing);
   });
 
@@ -66,6 +70,36 @@ void main() {
     await t.tap(find.byType(FilledButton).last);
     await t.pumpAndSettle();
     expect(_total(t), ProKit.money(8000));
+  });
+
+  testWidgets('a returned payment stays listed with nothing left of it', (t) async {
+    await _open(t, _api(status: PaymentStatus.refunded)..paymentData = OrderPayment(
+      amountTenge: 8000,
+      payment: Payment(status: PaymentStatus.refunded, amountTenge: 8000, refundedTenge: 8000, confirmedAt: CityTime.now()),
+    ));
+    expect(_total(t), ProKit.money(0));
+    expect(find.byKey(const Key('income-done')), findsOneWidget);
+    expect(find.textContaining('Деньги возвращены'), findsOneWidget);
+  });
+
+  testWidgets('earlier months open only when they have payments', (t) async {
+    final now = CityTime.now();
+    final api = _api()
+      ..paymentData = OrderPayment(
+        amountTenge: 8000,
+        payment: Payment(status: PaymentStatus.succeeded, amountTenge: 8000, confirmedAt: DateTime(now.year, now.month - 1, 15)),
+      );
+    await _open(t, api);
+    IconButton arrow(String key) => t.widget(find.byKey(Key(key)));
+    expect(find.byKey(const Key('income-total')), findsNothing);
+    expect(arrow('income-next').onPressed, isNull);
+    await t.tap(find.byKey(const Key('income-prev')));
+    await t.pumpAndSettle();
+    expect(_total(t), ProKit.money(8000));
+    expect(arrow('income-prev').onPressed, isNull);
+    await t.tap(find.byKey(const Key('income-next')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('income-total')), findsNothing);
   });
 
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {

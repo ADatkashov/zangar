@@ -64,6 +64,17 @@ if [[ $url == *pageToken=n2 ]]; then cat "$STUB/page2"; else cat "$STUB/page1"; 
         self.assertEqual(0, self.generate(ZANGAR_SERVICE_TARGETS="1").returncode)
         self.assertEqual(["10.0.1.1:9082", "10.0.1.2:9082"], self.targets("beauty-cloud.json"))
 
+    def test_service_targets_left_from_an_earlier_config_are_removed(self):
+        stale = self.root / "targets/home-cloud.json"
+        stale.write_text("[]")
+        self.assertEqual(0, self.generate().returncode)
+        self.assertFalse(stale.exists())
+
+    def test_the_cloud_config_turns_the_service_targets_on(self):
+        (self.root / "prometheus.cloud.yml").write_text("")
+        self.assertEqual(0, self.generate().returncode)
+        self.assertEqual(["10.0.1.1:9081", "10.0.1.2:9081"], self.targets("home-cloud.json"))
+
     def test_an_api_error_keeps_the_previous_targets(self):
         old = self.root / "targets/node-apps-cloud.json"
         old.write_text('[{"targets": ["old:9100"]}]')
@@ -105,10 +116,10 @@ class ReleaseTest(Sandbox):
         secret = self.root / "stack/infrastructure/observability/credentials/metrics-client-secret"
         self.assertEqual("a$b'c", secret.read_text())
         self.assertEqual(0o400, secret.stat().st_mode & 0o777)
-        self.assertEqual("CA", (secret.parent / "app-ca.crt").read_text())
+        self.assertFalse((secret.parent / "app-ca.crt").exists())  # 'Q0E=' is no certificate
 
     def start_stack(self, secrets):
-        self.stub("docker", 'echo "$ALERTMANAGER_CONFIG" > "$STUB/alertmanager.log"\necho "$*" > "$STUB/compose.log"\n')
+        self.stub("docker", 'echo "$PROMETHEUS_CONFIG" > "$STUB/prometheus.log"\necho "$ALERTMANAGER_CONFIG" > "$STUB/alertmanager.log"\necho "$*" > "$STUB/compose.log"\n')
         self.stub("systemctl", 'exit 0\n')
         here = self.root / "host"
         here.mkdir(exist_ok=True)
@@ -120,6 +131,8 @@ class ReleaseTest(Sandbox):
         stack = self.root / "stack/infrastructure/observability"
         stack.mkdir(parents=True, exist_ok=True)
         (stack / "alertmanager.telegram.yml").write_text("")
+        for name in ("cloud-config.sh", "prometheus.yml"):
+            (stack / name).write_text((ROOT / "infrastructure/observability" / name).read_text())
         result = self.run_script(here / "monitoring-up.sh", "prod", ZANGAR_ENV_DIR=str(self.root),
                                  ZANGAR_STACK_DIR=str(self.root / "stack"),
                                  ZANGAR_PROMETHEUS_UID=str(os.getuid()), ZANGAR_PROMETHEUS_GID=str(os.getgid()),
@@ -136,6 +149,34 @@ class ReleaseTest(Sandbox):
         config, files = self.start_stack("TELEGRAM_BOT_TOKEN='1:abc'\nALERTMANAGER_CONFIG='alertmanager.telegram.yml'\n")
         self.assertEqual("alertmanager.yml", config)
         self.assertEqual([], list(files.iterdir()))
+
+    def test_the_services_are_scraped_only_with_secret_ca_and_token_url(self):
+        stack = self.root / "stack/infrastructure/observability"
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes",
+                        "-subj", "/CN=ca", "-keyout", str(self.root / "ca.key"), "-out", str(self.root / "ca.crt")],
+                       check=True, capture_output=True)
+        ca = base64.b64encode((self.root / "ca.crt").read_bytes()).decode()
+        secrets = (f"METRICS_CLIENT_SECRET='s3cret'\nTLS_CA_B64='{ca}'\n"
+                   "METRICS_TOKEN_URL='https://id.example/realms/z/protocol/openid-connect/token'\n")
+        self.start_stack(secrets)
+        cloud = (stack / "prometheus.cloud.yml").read_text()
+        local = (stack / "prometheus.yml").read_text()
+        self.assertEqual(0, cloud.count("credentials_file"))
+        self.assertEqual(local.count("credentials_file"), cloud.count("server_name: app.zangar.internal"))
+        self.assertEqual(local.count("job_name"), cloud.count("job_name"))
+        self.assertIn("token_url: https://id.example/realms/z/protocol/openid-connect/token\n", cloud)
+        self.assertNotIn("s3cret", cloud)
+        self.assertEqual("prometheus.cloud.yml", (self.root / "prometheus.log").read_text().strip())
+        stale = stack / "targets/home-cloud.json"
+        stale.write_text("[]")
+        no_url = f"METRICS_CLIENT_SECRET='s3cret'\nTLS_CA_B64='{ca}'\n"
+        broken = (secrets.replace("https://", "http://"), secrets.replace("id.example", "id.example:8443"), no_url,
+                  secrets.replace(ca, "not base64!"), secrets.replace(ca, "Q0E="))
+        for incomplete in broken:
+            self.start_stack(incomplete)
+            self.assertFalse((stack / "prometheus.cloud.yml").exists())
+            self.assertFalse(stale.exists())
+            self.assertEqual("prometheus.yml", (self.root / "prometheus.log").read_text().strip())
 
     def test_the_collector_opens_only_with_a_matching_certificate_and_key(self):
         self.start_stack("TELEGRAM_BOT_TOKEN=''\n")

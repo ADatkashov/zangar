@@ -114,7 +114,7 @@ class _ClientScreenState extends State<JobClientScreen> {
                               child: Text(
                                 initials,
                                 style: TextStyle(
-                                  fontFamily: 'Manrope',
+                                  fontFamily: zV31FontFamily,
                                   fontSize: 24,
                                   fontWeight: FontWeight.w800,
                                   color: z.primary,

@@ -16,6 +16,8 @@ current tokens until they are ported.
 | Orders · active, done, cancelled | `127:104109`, `127:104120`, `127:104130` | `orders/orders_screen.dart`, `orders/orders_widgets.dart` | `design_shots_test.dart` P1 `07-orders`, `test/goldens/orders-*.png` |
 | Notifications | `127:104337` | `shell/notifications_screen.dart`, `verticals/notice_row.dart` | `design_shots_test.dart` P7 `18-notifications` |
 | Settings | `127:104349` | `shell/settings_screen.dart` | `design_shots_test.dart` P7 `34-settings`, `account_shots_test.dart` `settings`, `settings-dark` |
+| Support · hub, create, my tickets, FAQ | `127:104528`, `127:104537`, `127:104551`, `127:104578` | `shell/support_*.dart` | `design_shots_test.dart` P7 `41-support-hub`, `42-create-appeal`, `43-my-appeals`, `45-faq` |
+| Addresses | `127:104305` | `shell/addresses_screen.dart` | `design_shots_test.dart` P7 `19-addresses` |
 
 Each was compared by eye with the Figma screenshot over two rounds, on host captures, not on a device. The row, group
 and back bar are the same widgets on the other account screens (privacy, notification settings, my reviews, referral),
@@ -39,6 +41,38 @@ which changed with them and are not yet compared with their own frames.
 | Orders | date | "7 декабря, 14:00", not "Сегодня" or a weekday | no relative-date formatter yet |
 | Orders | pending order | one more line with the time left for the answer | a real server deadline the frames do not show |
 | Orders | direction filter | chips above the cards once another direction has visits | Beauty visits share the list |
+| Support · my tickets | row | the message and the reply stay under the status; no order number | the request has no order number; the reply was already shown here |
+| Support · my tickets | status words | "Открыто", "Закрыто" | the existing wording |
+| Support · create | attachments | photo tiles under the title, not one row | the tiles show upload state, retry and removal |
+| Support · create | note on replies, counter | kept | phone notifications are not sent; the server limits the length |
+| Support · FAQ | call to action | a button without the tinted box | minor |
+| Support · thread | whole screen | not ported yet | shared with disputes, ported with them |
+| Addresses | row action | a "..." menu, not a chevron | delete and "open in maps" live there; tapping the row edits |
+| Addresses | map preview, "pick on map" row | removed | the frame has neither; "add address" opens the same map-first form |
 
 The V3.1 card has no order number, photo, category or progress steps: the number is read out by screen readers and
 shown in the order itself, and the progress stays in the order history. The count of active orders is read out, not drawn.
+
+## Second batch (2026-12-31, host captures only; no DEV captures yet)
+
+The opt-in captures are in `apps/zangar_client/test/v31_*_shots_test.dart`. "Rounds" is how many compare rounds
+were done against the frames; `AGENTS.md` asks for two, so a row with one round is not accepted.
+
+| Screens | Frames | Code | Rounds |
+|---|---|---|---|
+| Home, scrolled home, tab bar | `127:102836`, `127:102892` | `shell/super_home.dart`, `shell/v31_nav_bar.dart`, `home/` | 2 |
+| Services, search, search empty, section, category, service details | `127:102943`, `127:103001`, `127:103095`, `127:103148`, `127:103233`, `127:103270` | `verticals/services_hub.dart`, `search/`, `shell/catalog_*.dart`, `service_details/` | 1 |
+| Checkout: details, address, address search, order placed | `127:103357`, `127:103397`, `127:103496`, `127:103507`, `127:103554` | `checkout/` | 2 |
+| Order hub | `127:103617`-`127:103682`, `127:103763` | `orders/order_hub.dart` | 1-2 |
+| Estimate, decline, manage, cancel, reschedule, review, orders empty | `127:103853`, `127:103868`, `127:103799`, `127:103813`, `127:103830`, `127:104226`, `127:104243`, `127:104140` | `orders/` | 2 |
+| Dispute form and thread, order payment | `127:104005`, `127:104020`, `127:103902`-`127:104075` | `ui/feedback_section.dart`, `disputes/`, `payments/` | 1 |
+| Edit profile, favorites, language, theme, notification settings, marketing, privacy, legal, delete account, security, payment history and methods, sign-out, guest profile | `127:104294`-`127:104621` | `shell/`, `account/`, `favorites/`, `security/`, `payments/`, `legal/`, `marketing/` | 2 |
+| Beauty appointment and final amount | `9037:173843`, `9037:173912`, `1280:216029`, `127:104955` | `beauty/appointment_screen.dart`, `beauty/final_price.dart` | 2 |
+
+Main deviations: checkout stays three steps (the frame draws one screen) and has no payment or promo row (no API
+input at that point); no category photos or 3D art that the data and assets do not provide; the chat screen is in
+`packages/zangar_chat` and is not restyled; the Beauty app follows the owner's rule (a visit completes without the
+client's confirmation), not the older frame text.
+
+Not ported: city picker, address form, onboarding and sign-in, system states, Beauty salon, catalog, booking,
+reschedule and review screens, guest orders, chat.

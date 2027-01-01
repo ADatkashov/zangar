@@ -7,6 +7,7 @@ import '../booking/scope.dart';
 import '../shell/support_screen.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
+import 'order_parts.dart';
 import 'orders_models.dart';
 import 'orders_widgets.dart';
 import 'scope.dart';
@@ -118,21 +119,48 @@ class _EstimateScreenState extends State<EstimateScreen> {
 
   void _discuss() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SupportScreen()));
 
+  /// A refusal is confirmed first: the master then may not do that work.
+  Future<void> _askReject(EstimateLineData line) async {
+    final s = Strings.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final z = ZV31.of(context);
+        return AlertDialog(
+          title: Text(s['orDeclinePriceTitle']),
+          content: Text(s['orDeclinePriceBody']),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              FilledButton(
+                key: const Key('estimate-reject-yes'),
+                style: FilledButton.styleFrom(backgroundColor: z.dangerBg, foregroundColor: z.dangerFg),
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(s['orDocReject']),
+              ),
+              TextButton(key: const Key('estimate-reject-no'), onPressed: () => Navigator.of(context).pop(false), child: Text(s['detailsBack'])),
+            ]),
+          ],
+        );
+      },
+    );
+    if (ok == true && mounted) await _decide(line, false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final waiting = _doc?.lines.any((l) => l.status == 'proposed') ?? false;
     return RealtimeRefresh(topics: const {RealtimeTopics.order}, bookingId: widget.orderId, onRefresh: () async {
       if (!_busy) await _load(silent: true);
     }, child: Scaffold(
       key: const Key('estimate-screen'),
-      backgroundColor: c.page,
+      backgroundColor: z.bg,
       body: LayoutBuilder(builder: (context, box) {
         return ZHomeScale(
           unit: ZHomeScale.unitFor(box.maxWidth),
           child: Builder(builder: (context) {
-            final u = context.hpx;
             final d = _doc;
             return SafeArea(
               bottom: false,
@@ -140,36 +168,32 @@ class _EstimateScreenState extends State<EstimateScreen> {
                 ZCheckoutHeader(title: waiting ? s['orDocApprovalTitle'] : s['orDocEstimateTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
                 Expanded(
                   child: _missing
-                      ? Padding(padding: EdgeInsets.all(u(60)), child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.description_outlined, size: u(120), color: c.hint),
-                          SizedBox(height: u(20)),
-                          Text(s['orDocMissing'], key: const Key('estimate-missing'), style: zHomeText(size: u(40), weight: FontWeight.w800, color: c.ink)),
-                          SizedBox(height: u(10)),
-                          Text(s['orDocMissingSub'], textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.hint, height: 1.35)),
+                      ? Center(child: SingleChildScrollView(padding: const EdgeInsets.all(32), child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.description_outlined, size: 48, color: z.inkMuted),
+                          const SizedBox(height: 12),
+                          Text(s['orDocMissing'], key: const Key('estimate-missing'), textAlign: TextAlign.center, style: ZV31Text.title.copyWith(color: z.ink)),
+                          const SizedBox(height: 6),
+                          Text(s['orDocMissingSub'], textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
                         ])))
                       : _failed
                           ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(s['orHLoadFailed']), TextButton(onPressed: _load, child: Text(s['retry']))]))
                           : d == null
                               ? const Center(child: CircularProgressIndicator())
-                              : ListView(key: const Key('estimate-list'), padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(32)), children: [
-                                  _HeaderCard(doc: d, waiting: waiting),
-                                  if (d.masterName != null) ...[SizedBox(height: u(24)), _MasterRow(doc: d)],
-                                  SizedBox(height: u(24)),
-                                  _EstimateCard(doc: d, busy: _busy, onReject: (l) => _decide(l, false)),
+                              : ListView(key: const Key('estimate-list'), padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
+                                  Text(s['orDocFromMaster'], style: ZV31Text.headline.copyWith(color: z.ink)),
+                                  const SizedBox(height: 4),
+                                  Text('${s['orNumber'].replaceAll('{n}', d.orderNumber)} · ${d.serviceTitle}', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                                  if (d.masterName case final name?)
+                                    ZV31ListRow(title: name, subtitle: d.issuedAt == null ? s['orDocMasterRole'] : '${s['orDocMasterRole']} · ${dateTimeText(s, d.issuedAt!)}', leading: OrderAvatar(name: name)),
+                                  const SizedBox(height: 8),
+                                  _EstimateCard(doc: d, busy: _busy, onReject: _askReject),
                                 ]),
                 ),
                 if (waiting && _doc != null)
-                  SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(28)),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        GradientPill(key: const Key('estimate-confirm'), label: s['orDocConfirmAll'], busy: _busy, onPressed: _busy ? null : _confirmAll),
-                        SizedBox(height: u(20)),
-                        ZSoftButton(buttonKey: const Key('estimate-discuss'), label: s['orDocDiscuss'], onPressed: _busy ? null : _discuss),
-                      ]),
-                    ),
-                  ),
+                  OrderDock(children: [
+                    GradientPill(key: const Key('estimate-confirm'), label: s['orDocConfirmAll'], busy: _busy, onPressed: _busy ? null : _confirmAll),
+                    TextButton(key: const Key('estimate-discuss'), onPressed: _busy ? null : _discuss, child: Text(s['orDocDiscuss'], textAlign: TextAlign.center)),
+                  ]),
               ]),
             );
           }),
@@ -179,84 +203,7 @@ class _EstimateScreenState extends State<EstimateScreen> {
   }
 }
 
-BoxDecoration _cardDeco(ZHomeColors c, double Function(double) u) =>
-    BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(32)), border: Border.all(color: c.cardBorder, width: 1.2));
-
-/// Ref 12 header: service tile, title, order number and the «estimate from the master» pill while a decision is pending.
-class _HeaderCard extends StatelessWidget {
-  const _HeaderCard({required this.doc, required this.waiting});
-  final EstimateDocumentData doc;
-  final bool waiting;
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return Container(
-      padding: EdgeInsets.all(u(28)),
-      decoration: _cardDeco(c, u),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(width: u(120), height: u(120), decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(24))), child: Icon(Icons.description_outlined, size: u(56), color: c.accent)),
-        SizedBox(width: u(22)),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(doc.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-            SizedBox(height: u(6)),
-            Text(s['orNumber'].replaceAll('{n}', doc.orderNumber), maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(28), color: c.hint)),
-          ]),
-        ),
-        if (waiting) ...[
-          SizedBox(width: u(12)),
-          Flexible(
-            fit: FlexFit.loose,
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: u(18), vertical: u(8)),
-              decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(30))),
-              child: Text(s['orDocFromMaster'], maxLines: 2, textAlign: TextAlign.center, style: zHomeText(size: u(22), weight: FontWeight.w700, color: c.accent, height: 1.15)),
-            ),
-          ),
-        ],
-      ]),
-    );
-  }
-}
-
-/// Master row (ref 12): initial avatar, name, role and the issue time. The master's chat message of the mock is not part of the
-/// contract, so it is not drawn.
-class _MasterRow extends StatelessWidget {
-  const _MasterRow({required this.doc});
-  final EstimateDocumentData doc;
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final name = doc.masterName!;
-    return Container(
-      padding: EdgeInsets.all(u(24)),
-      decoration: _cardDeco(c, u),
-      child: Row(children: [
-        Container(
-          width: u(84),
-          height: u(84),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(color: c.tile, shape: BoxShape.circle),
-          child: Text(name.isEmpty ? '' : name.characters.first.toUpperCase(), style: zHomeText(size: u(36), weight: FontWeight.w800, color: c.accent)),
-        ),
-        SizedBox(width: u(20)),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink)),
-            Text(s['orDocMasterRole'], style: zHomeText(size: u(26), color: c.hint)),
-          ]),
-        ),
-        if (doc.issuedAt != null) Text(dateTimeText(s, doc.issuedAt!), style: zHomeText(size: u(24), color: c.hint)),
-      ]),
-    );
-  }
-}
-
-/// The estimate itself: icon rows with amounts, the total of the lines that still count (proposed + approved) and the note.
+/// The estimate itself: the lines, the total of the lines that still count (proposed + approved) and the note.
 class _EstimateCard extends StatelessWidget {
   const _EstimateCard({required this.doc, required this.busy, required this.onReject});
   final EstimateDocumentData doc;
@@ -265,36 +212,25 @@ class _EstimateCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final total = doc.lines.where((l) => l.status == 'proposed' || l.status == 'approved').fold<int>(0, (a, l) => a + l.amount);
     final waiting = doc.lines.any((l) => l.status == 'proposed');
-    return Container(
-      padding: EdgeInsets.all(u(30)),
-      decoration: _cardDeco(c, u),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(s['orDocEstimateTitle'], style: zHomeText(size: u(36), weight: FontWeight.w800, color: c.ink)),
-        SizedBox(height: u(20)),
-        for (final l in doc.lines) _LineRow(line: l, busy: busy, onReject: () => onReject(l)),
-        Divider(height: u(32), color: c.cardBorder),
-        Row(children: [
-          Expanded(child: Text(s['orDocSum'], style: zHomeText(size: u(36), weight: FontWeight.w800, color: c.ink))),
-          Text(formatPrice(total), key: const Key('estimate-total'), style: zHomeText(size: u(38), weight: FontWeight.w800, color: c.price)),
-        ]),
-        if (waiting) ...[
-          SizedBox(height: u(20)),
-          Container(
-            padding: EdgeInsets.all(u(22)),
-            decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(24))),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.info_outline_rounded, size: u(40), color: c.accent),
-              SizedBox(width: u(16)),
-              Expanded(child: Text(s['orDocNote'], style: zHomeText(size: u(26), color: c.ink, height: 1.3))),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(children: [
+            for (final l in doc.lines) _LineRow(line: l, busy: busy, onReject: () => onReject(l)),
+            const Divider(height: 16),
+            Row(children: [
+              Expanded(child: Text(s['orDocSum'], style: ZV31Text.subtitle.copyWith(color: z.ink))),
+              Text(formatPrice(total), key: const Key('estimate-total'), style: ZV31Text.title.copyWith(color: z.ink)),
             ]),
-          ),
-        ],
-      ]),
-    );
+          ]),
+        ),
+      ),
+      if (waiting) Padding(padding: const EdgeInsets.only(top: 10), child: Text(s['orDocNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted))),
+    ]);
   }
 }
 
@@ -306,36 +242,23 @@ class _LineRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final status = switch (line.status) { 'approved' => s['orDocApproved'], 'rejected' => s['orDocRejected'], 'withdrawn' => s['orDocWithdrawn'], _ => s['orDocProposed'] };
     final dim = line.status == 'rejected' || line.status == 'withdrawn';
     return Padding(
-      padding: EdgeInsets.only(bottom: u(22)),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: u(64),
-          height: u(64),
-          decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(18))),
-          child: Icon(line.extra ? Icons.add_box_outlined : Icons.build_outlined, size: u(36), color: c.accent),
-        ),
-        SizedBox(width: u(20)),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(line.extra ? '${s['orDocExtra']}: ${line.title}' : line.title, style: zHomeText(size: u(28), weight: FontWeight.w600, color: dim ? c.hint : c.ink, height: 1.25)),
-            if (line.note != null && line.note!.isNotEmpty) Text(line.note!, style: zHomeText(size: u(25), color: c.hint, height: 1.3)),
-            Text(status, style: zHomeText(size: u(25), weight: FontWeight.w700, color: line.status == 'proposed' ? c.accent : c.hint)),
+            Text(line.extra ? '${s['orDocExtra']}: ${line.title}' : line.title, style: ZV31Text.body.copyWith(color: dim ? z.inkMuted : z.ink)),
+            if (line.note != null && line.note!.isNotEmpty) Text(line.note!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            Text(status, style: ZV31Text.caption.copyWith(color: line.status == 'proposed' ? z.onPrimarySoft : z.inkMuted)),
           ]),
         ),
-        SizedBox(width: u(12)),
+        const SizedBox(width: 12),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(formatPrice(line.amount), style: zHomeText(size: u(28), weight: FontWeight.w800, color: dim ? c.hint : c.ink)),
-          if (line.status == 'proposed')
-            InkWell(
-              key: Key('estimate-reject-${line.id}'),
-              onTap: busy ? null : onReject,
-              child: Padding(padding: EdgeInsets.symmetric(vertical: u(8)), child: Text(s['orDocReject'], style: zHomeText(size: u(24), weight: FontWeight.w700, color: c.hint))),
-            ),
+          Text(formatPrice(line.amount), style: ZV31Text.bodyStrong.copyWith(color: dim ? z.inkMuted : z.ink)),
+          if (line.status == 'proposed') TextButton(key: Key('estimate-reject-${line.id}'), onPressed: busy ? null : onReject, child: Text(s['orDocReject'])),
         ]),
       ]),
     );

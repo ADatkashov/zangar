@@ -38,7 +38,7 @@ class BeautyOrderCard extends StatelessWidget {
           Text(visitTimeText(s, a.start), style: zHomeText(size: u(28), color: c.ink)),
           if (a.specialistName != null) Text(a.specialistName!, style: zHomeText(size: u(26), color: c.hint)),
           SizedBox(height: u(12)),
-          Text(priceText(s, a.payable, from: a.priceFrom), style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.price)),
+          Text(priceText(s, a.payable, from: showsFrom(a)), style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.price)),
         ]),
       ),
     );

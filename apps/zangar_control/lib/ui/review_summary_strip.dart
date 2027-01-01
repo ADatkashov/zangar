@@ -2,80 +2,35 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../reviews/reviews_api.dart';
+import 'review_v31_parts.dart';
 import 'strings.dart';
 import 'v2_list.dart';
 
-/// Rating summary of the reviews section (slot 076, ref-090 KPI row): average, total and the positive / neutral /
-/// negative split from `GET /api/v1/control/reviews/summary`. Wide screens show five cards in a row; phones show one
-/// compact card with the same numbers plus a proportional sentiment bar (the only distribution the contract has —
-/// there is no per-star breakdown, period delta or trend, so none is drawn).
+/// Rating summary of the reviews section (`GET /api/v1/control/reviews/summary`). The wide screen lists the numbers in
+/// the context column; phones show one compact card with the same numbers plus a proportional sentiment bar.
 class ReviewSummaryStrip extends StatelessWidget {
   const ReviewSummaryStrip({super.key, required this.summary, this.wide = false});
 
   final ReviewSummary summary;
 
-  /// The desktop queue keeps its row of five cards above the table.
+  /// The wide queue shows plain lines.
   final bool wide;
 
   @override
-  Widget build(BuildContext context) => wide ? _wide(context) : _hero(context);
+  Widget build(BuildContext context) => wide ? _lines(context) : _hero(context);
 
-  Widget _wide(BuildContext context) {
+  Widget _lines(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Row(
+    return Column(
       key: const Key('rv-summary'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (key, value, icon, color) in [
-          (
-            'rvAvg',
-            summary.average?.toStringAsFixed(1) ?? '—',
-            Icons.star,
-            Colors.amber,
-          ),
-          ('rvTotal', '${summary.total}', Icons.people_outline, z.primary),
-          (
-            'rvPositive',
-            '${summary.positive}',
-            Icons.sentiment_satisfied_alt,
-            Colors.green,
-          ),
-          (
-            'rvNeutral',
-            '${summary.neutral}',
-            Icons.sentiment_neutral,
-            Colors.orange,
-          ),
-          (
-            'rvNegative',
-            '${summary.negative}',
-            Icons.sentiment_dissatisfied,
-            z.danger,
-          ),
-        ])
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(right: ZSpace.sm),
-              child: ZCard(
-                child: Row(
-                  children: [
-                    Icon(icon, color: color),
-                    const SizedBox(width: ZSpace.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(value, style: t.titleLarge),
-                          Text(s[key], style: t.bodySmall),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        V31Heading(s['rvAll']),
+        V31Line(s['rvAvg'], summary.average?.toStringAsFixed(1) ?? '—'),
+        V31Line(s['rvTotal'], '${summary.total}'),
+        V31Line(s['rvPositive'], '${summary.positive}'),
+        V31Line(s['rvNeutral'], '${summary.neutral}'),
+        V31Line(s['rvNegative'], '${summary.negative}'),
       ],
     );
   }

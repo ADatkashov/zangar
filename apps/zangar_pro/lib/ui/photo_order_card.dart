@@ -38,7 +38,7 @@ class PhotoOrderCard extends StatelessWidget {
                 Text(
                   number == null ? job.serviceTitle : s['orderNumberTitle'].replaceAll('{n}', number),
                   style: TextStyle(
-                    fontFamily: 'Manrope',
+                    fontFamily: zV31FontFamily,
                     fontSize: 16.5,
                     fontWeight: FontWeight.w800,
                     color: z.ink,

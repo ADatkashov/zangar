@@ -193,6 +193,8 @@ APPS = {
     "apps/zangar_client/lib/payments/promo_code_card.dart": [F("marketing/api/client/MarketingConsumerController.java", "ApplyRequest.code")],
     "apps/zangar_client/lib/checkout/checkout_controller.dart": [
         F(BOOKING, "CreateBooking.note"), J("booking/application/client/CheckoutService.java", r"MAX_PROBLEM_PHOTOS = (\d+)")],
+    "apps/zangar_client/lib/checkout/address_screen.dart": [F(BOOKING, "CreateBooking.addressComment")],
+    "apps/zangar_client/lib/checkout/checkout_fields.dart": [F(BOOKING, "CreateBooking.apartment")],
     "apps/zangar_client/lib/checkout/photo_io.dart": [photo_bytes],
     "apps/zangar_client/lib/marketing/referral_screen.dart": [F("marketing/api/client/ClientReferralController.java", "AttachBody.code")],
     "apps/zangar_client/lib/disputes/thread_controller.dart": [thread_photos, thread_body],
@@ -215,6 +217,7 @@ APPS = {
         F("addresses/application/AddressModels.java", "AddressInput.floor"),
         F("addresses/application/AddressModels.java", "AddressInput.comment")],
     "apps/zangar_client/lib/shell/catalog_tab.dart": [catalog_query],
+    "apps/zangar_client/lib/shell/restrictions.dart": [F("restrictions/application/RestrictionDtos.java", "NewAppeal.message")],
     "apps/zangar_client/lib/shell/support_center.dart": [support_message],
     "apps/zangar_client/lib/shell/user_profile.dart": [F("profile/api/client/ProfileController.java", "ProfileInput.displayName")],
     "apps/zangar_client/lib/ui/feedback_section.dart": [at_most(support_message)],
@@ -235,6 +238,8 @@ APPS = {
     "apps/zangar_control/lib/applications/applications_screen.dart": [F(ONBOARDING, "Decision.reason")],
     "apps/zangar_control/lib/clients/client_link.dart": [page_limit],
     "apps/zangar_control/lib/shell/overview_data.dart": [ui(1)],
+    # Today shows two overdue requests and seven events; the oldest specialist request is read one row at a time.
+    "apps/zangar_control/lib/shell/overview_today_data.dart": [ui(2), ui(7), ui(1), ui(1)],
     "apps/zangar_control/lib/marketing/ops/content_api.dart": [
         marketing("ContentControlController", "ContentBody.name"),
         J("marketing/domain/ContentRules.java", r"MAX_TITLE = (\d+)"),
@@ -251,6 +256,12 @@ APPS = {
     "apps/zangar_control/lib/ui/analytics/analytics_reports_tab.dart": [
         at_most(J("analytics/application/ReportTemplateService.java", r"n\.length\(\) > (\d+)"))],
     "apps/zangar_control/lib/ui/catalog_category_form.dart": [category_title] * 3,
+    "apps/zangar_control/lib/ui/client_card/client_dialogs.dart": [
+        F("clients/api/control/ControlClientsController.java", "BlockRequest.reason"),
+        F("clients/api/control/ControlClientsController.java", "BlockRequest.partyNote")],
+    "apps/zangar_control/lib/ui/company_add_specialist.dart": [
+        F("specialists/application/SpecialistDtos.java", "CreateSpecialist.name"),
+        F("specialists/application/SpecialistDtos.java", "CreateSpecialist.memberSubject")],
     "apps/zangar_control/lib/ui/clients_screen.dart": [
         J("clients/api/control/ControlClientsController.java", r"raw\.length\(\) > (\d+)")],
     "apps/zangar_control/lib/ui/complaint_decision_dialog.dart": [
@@ -306,6 +317,10 @@ APPS = {
     "apps/zangar_control/lib/ui/order_communications_tab.dart": [
         F("orders/api/control/ControlOrderActionsController.java", "NoteBody.body")],
     "apps/zangar_control/lib/ui/orders_paged_view.dart": [query],
+    "apps/zangar_control/lib/ui/moderation_return_dialog.dart": [F(ONBOARDING, "Decision.reason")],
+    "apps/zangar_control/lib/ui/moderation_specialist_record.dart": [
+        F("specialists/application/ControlSpecialistDtos.java", "DecisionInput.reason")],
+    "apps/zangar_control/lib/ui/moderation_specialist_view.dart": [query],
     "apps/zangar_control/lib/ui/review_complaints_view.dart": [query],
     "apps/zangar_control/lib/ui/restrictions/restrict_dialog.dart": [
         F("clients/api/control/ControlClientsController.java", "BlockRequest.partyNote")],

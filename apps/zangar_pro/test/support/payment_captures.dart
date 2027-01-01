@@ -47,7 +47,7 @@ void registerPaymentCaptures() {
     });
     Widget completed() {
       final a = api(const OrderPayment(amountTenge: 25000));
-      return CompletedJobScreen(key: UniqueKey(), api: a, job: done(a), estimates: const []);
+      return CompletedJobScreen(key: UniqueKey(), api: a, job: done(a));
     }
 
     await trio(t, 'pay_completed', completed);
@@ -64,6 +64,6 @@ void registerPaymentCaptures() {
         logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: scrolledTo('payment-confirm-open'));
     final a = api(_awaiting);
     await captureScreen(t, 'pay_confirm_320_scrolled', PaymentConfirmScreen(key: UniqueKey(), api: a, job: done(a), data: _awaiting),
-        logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: scrolledTo('payment-confirm-submit'));
+        logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: scrolledTo('payment-confirm-next'));
   });
 }

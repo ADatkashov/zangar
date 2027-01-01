@@ -15,7 +15,7 @@ import 'history_section.dart';
 import 'order_accepted_screen.dart';
 import 'reschedule_screen.dart';
 import 'order_presentation.dart';
-import 'specialist_picker.dart';
+import 'order_dialogs.dart';
 import 'strings.dart';
 import 'order_bottom_bar.dart';
 import 'employee_profile_scope.dart';
@@ -32,6 +32,8 @@ import 'order_payment_section.dart';
 import 'work_report_controller.dart';
 import '../realtime/live_reload.dart';
 import 'master_location_card.dart';
+import 'order_before_start_view.dart';
+import 'v31_work_theme.dart';
 
 export 'order_confirmation.dart' show confirmOrderAction;
 export 'order_summary_card.dart' show OrderMapBuilder;
@@ -82,16 +84,22 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
     final reassigned = fresh.specialistId != _order.specialistId;
     setState(() {
       if (fresh.status != _order.status) _message = null;
-      _order = fresh;
-      if (reassigned) {
-        _executor = null;
-        _executorStats = null;
-        _work?.dispose();
-        _work = WorkReportController.forOrder(widget.api, fresh);
-      }
+      _replace(fresh);
     });
     if (!reassigned && !(_work?.busy ?? true)) unawaited(_work!.load());
     await _loadExtras();
+  }
+
+  /// Another specialist means another card, other event times and another work report.
+  void _replace(Order next) {
+    if (next.specialistId != _order.specialistId) {
+      _executor = null;
+      _executorStats = null;
+      _events = const [];
+      _work?.dispose();
+      _work = WorkReportController.forOrder(widget.api, next);
+    }
+    _order = next;
   }
 
   @override
@@ -156,15 +164,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
       final session = await widget.api.requestCall(_order.id);
       if (!mounted) return;
       setState(() => _busy = false);
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          key: const Key('call-session-dialog'),
-          title: Text(session.customerName ?? s['customer']),
-          content: Text('${s['callCustomer']}: ${session.mode} — ${s['callMockNote']}'),
-          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(s['close']))],
-        ),
-      );
+      await showCallSession(context, session, key: const Key('call-session-dialog'));
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -186,15 +186,16 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
       final o = await call();
       if (!mounted) return;
       setState(() {
-        _order = o;
+        _replace(o);
         _busy = false;
       });
+      unawaited(_loadExtras());
     } on OrdersApiException catch (e) {
       if (!mounted) return;
-      if (e.slotConflict) {
+      if (e.slotConflict || e.code == 'estimate_required') {
         setState(() {
           _busy = false;
-          _message = s['slotConflict'];
+          _message = s[e.slotConflict ? 'slotConflict' : 'estimateRequired'];
         });
         return;
       }
@@ -239,16 +240,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
     });
     Specialist? picked;
     try {
-      final specialists = await widget.api.specialists();
-      if (!mounted) return;
-      picked = await pickSpecialist(
-        context,
-        specialists,
-        assignedId: _order.specialistId,
-        api: widget.api,
-        slot: _order.slot,
-        order: _order,
-      );
+      picked = await chooseSpecialist(context, widget.api, _order);
     } catch (_) {
       if (mounted) setState(() => _message = s['actionFailed']);
     } finally {
@@ -325,8 +317,33 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
     onOpen: _openProfile(),
   );
 
+  /// V3.1 layout for an accepted order that the specialist has not started on yet.
+  Widget _beforeStart() {
+    final assigned = _events.where((e) => e.action == 'assign').lastOrNull?.at;
+    final phone = _executor?.phone;
+    final dial = phone == null || phone.isEmpty ? null : () => dialSpecialist(phone);
+    return V31WorkTheme(
+      child: OrderBeforeStartView(
+        order: _order,
+        api: widget.api,
+        busy: _busy,
+        assignedAt: assigned,
+        message: _message,
+        callMessage: _callMessage,
+        onCall: _callCustomer,
+        onSpecialist: _openProfile() ?? dial,
+        onCallSpecialist: dial,
+        onAssign: _pick,
+        onReschedule: _reschedule,
+        onCancel: _cancel,
+        work: _work,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_order.status == OrderStatus.confirmed || _order.status == OrderStatus.assigned) return _beforeStart();
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
@@ -406,30 +423,29 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
                   ],
                 ],
                 if (_order.status == OrderStatus.enRoute) MasterLocationCard(key: ValueKey('location-${_order.id}'), api: widget.api, orderId: _order.id),
-                if (_message != null) ...[
-                  const SizedBox(height: ZSpace.md),
-                  Text(
-                    _message!,
-                    key: const Key('order-message'),
-                    style: t.bodyMedium?.copyWith(color: z.danger, fontWeight: FontWeight.w600),
-                  ),
-                ],
               ],
             ),
           ),
         ],
       ),
-      bottomNavigationBar: OrderBottomBar(
-        order: _order,
-        api: widget.api,
-        busy: _busy,
-        guard: _guard,
-        onConfirm: _confirm,
-        onDecline: _decline,
-        onCancel: _cancel,
-        onReschedule: _reschedule,
-        onAssign: _pick,
-      ),
+      bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (_message != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, 0),
+            child: Text(_message!, key: const Key('order-message'), style: t.bodyMedium?.copyWith(color: z.danger, fontWeight: FontWeight.w600)),
+          ),
+        OrderBottomBar(
+          order: _order,
+          api: widget.api,
+          busy: _busy,
+          guard: _guard,
+          onConfirm: _confirm,
+          onDecline: _decline,
+          onCancel: _cancel,
+          onReschedule: _reschedule,
+          onAssign: _pick,
+        ),
+      ]),
     );
   }
 }

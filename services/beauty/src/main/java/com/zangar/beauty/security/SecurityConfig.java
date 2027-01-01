@@ -40,7 +40,8 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain chain(HttpSecurity http, ObjectMapper mapper,
-                              @Value("${zangar.security.api-docs-public:true}") boolean apiDocsPublic) throws Exception {
+                              @Value("${zangar.security.api-docs-public:true}") boolean apiDocsPublic,
+                              org.springframework.beans.factory.ObjectProvider<SalonMembership> salons) throws Exception {
         http.csrf(c -> c.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> {
@@ -52,7 +53,7 @@ public class SecurityConfig {
                     .access((auth, ctx) -> new AuthorizationDecision(hasAudience(auth.get(), CONTROL_AUDIENCE)))
                 .anyRequest().authenticated();
             })
-            .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter()))
+            .oauth2ResourceServer(o -> o.jwt(j -> j.jwtAuthenticationConverter(converter(salons)))
                 .authenticationEntryPoint((req, res, ex) -> write(mapper, res, 401, "unauthorized", "Authentication required"))
                 .accessDeniedHandler((req, res, ex) -> write(mapper, res, 403, "forbidden", "Access denied")))
             .exceptionHandling(e -> e
@@ -97,9 +98,12 @@ public class SecurityConfig {
         return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", message, null));
     }
 
-    private static JwtAuthenticationConverter converter() {
+    static final String BUSINESS_CLIENT = "zangar-business";
+
+    private static JwtAuthenticationConverter converter(
+            org.springframework.beans.factory.ObjectProvider<SalonMembership> salons) {
         JwtAuthenticationConverter c = new JwtAuthenticationConverter();
-        c.setJwtGrantedAuthoritiesConverter(SecurityConfig::roles);
+        c.setJwtGrantedAuthoritiesConverter(jwt -> withSalonRole(jwt, salons));
         return c;
     }
 
@@ -108,6 +112,23 @@ public class SecurityConfig {
         List<String> roles = jwt.getClaimAsStringList("roles");
         if (roles == null) return List.of();
         return roles.stream().<GrantedAuthority>map(r -> new SimpleGrantedAuthority("ROLE_" + r)).toList();
+    }
+
+    /**
+     * Identity does not give a salon owner the {@code business} role, so the Business app's token gets it here while
+     * its subject runs an active salon. Each endpoint still resolves the salon from the subject itself.
+     */
+    private static Collection<GrantedAuthority> withSalonRole(
+            Jwt jwt, org.springframework.beans.factory.ObjectProvider<SalonMembership> salons) {
+        Collection<GrantedAuthority> granted = roles(jwt);
+        GrantedAuthority business = new SimpleGrantedAuthority("ROLE_business");
+        if (!BUSINESS_CLIENT.equals(jwt.getClaimAsString("azp")) || granted.contains(business)
+                || !salons.getObject().runsSalon(jwt.getSubject())) {
+            return granted;
+        }
+        List<GrantedAuthority> all = new java.util.ArrayList<>(granted);
+        all.add(business);
+        return all;
     }
 
     private static void write(ObjectMapper mapper, HttpServletResponse res, int status, String code, String msg)

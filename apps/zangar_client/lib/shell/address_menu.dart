@@ -27,7 +27,7 @@ class AddressMenu extends StatelessWidget {
         );
     return PopupMenuButton<VoidCallback>(
       key: Key('address-menu-${a.id}'),
-      icon: Icon(Icons.more_horiz_rounded, size: context.hpx(44), color: ZHomeColors.of(context).hint),
+      icon: Icon(Icons.more_horiz_rounded, color: ZV31.of(context).inkMuted),
       onSelected: (action) => action(),
       itemBuilder: (_) => [
         PopupMenuItem(key: Key('address-map-${a.id}'), value: () => open(MapAction.show), child: Text(maps['showOnMap'])),

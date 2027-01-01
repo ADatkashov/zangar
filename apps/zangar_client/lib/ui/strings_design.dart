@@ -16,7 +16,7 @@ const designStrings = <String, Map<String, String>>{
     'langName': 'Русский',
     'themeNameLight': 'Светлая',
     'themeNameDark': 'Тёмная',
-    'themeNameSystem': 'Как в системе',
+    'themeNameSystem': 'Системная',
   },
   'kk': {
     'unsavedTitle': 'Сақтамай шығасыз ба?',

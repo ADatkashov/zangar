@@ -5,10 +5,8 @@ run-name: iOS TestFlight DEV ${{ github.event.workflow_run.name || inputs.app }}
 # repository. Each successful app workflow publishes its own app. Secrets live in the
 # `testflight-dev` environment; see docs/mobile/IOS_OWNER_ACTIONS.md. Never submits to the App Store.
 on:
-  workflow_run:
-    workflows: ['Client app', 'Business app', 'Pro app', 'Control app']
-    types: [completed]
-    branches: [main]
+  # Owner decision 2026-12-31: no automatic start until TestFlight is set up (the waiting gates held CI machines).
+  # Restore `workflow_run` (Client, Business, Pro, Control app; completed; main) together with the iOS pull request check.
   workflow_dispatch:
     inputs:
       app:

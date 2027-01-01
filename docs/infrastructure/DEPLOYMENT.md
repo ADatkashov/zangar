@@ -79,29 +79,29 @@ TCP) слушает порт сервиса + 1000 и передаёт на са
 образы Docker и тома Prometheus и Grafana на отдельном диске, который переживает замену узла. Изменение
 cloud-init заменяет узел; после замены повторить шаг 2. Размер диска не измерен.
 
-1. Задать `GRAFANA_PASSWORD` и `TLS_CA_B64` в секрете `zangar-prod-monitoring` (позже и `METRICS_CLIENT_SECRET`: он пишется в
-   `credentials/metrics-client-secret`, 0400, пользователь Prometheus).
+1. Задать `GRAFANA_PASSWORD` и `TLS_CA_B64` в секрете `zangar-prod-monitoring`. Для метрик сервисов ещё
+   `METRICS_CLIENT_SECRET` (пишется в `credentials/metrics-client-secret`, 0400, пользователь Prometheus) и
+   `METRICS_TOKEN_URL` (`<issuer>/protocol/openid-connect/token`, только `https`).
 2. `monitoring-release.sh <адрес узла> prod` с `ZANGAR_SSH_OPTS` для перехода через bastion.
 3. Grafana слушает только `127.0.0.1:3000` узла: открывать SSH-туннелем.
 
 Таймер `zangar-monitoring-targets` раз в минуту пишет в `targets/` адреса узлов групп (`node-apps-cloud.json`,
-`node-identity-cloud.json`, порт 9100 `node_exporter`). Цели метрик сервисов (`home`, `beauty`, `flags`, `core`)
-по умолчанию не пишутся (`ZANGAR_SERVICE_TARGETS`): нет ещё клиента Keycloak для токенов, и `prometheus.yml` должен
-доверять CA (`ca_file: /run/credentials/app-ca.crt`, `server_name: app.zangar.internal`).
+`node-identity-cloud.json`, порт 9100 `node_exporter`). Цели метрик сервисов (`home`, `beauty`, `flags`, `core`) и
+`prometheus.cloud.yml` (`oauth2` клиента `zangar-metrics`, проверка CA, `server_name: app.zangar.internal`; строится
+`cloud-config.sh` из `prometheus.yml`) появляются только при всех трёх значениях из шага 1, иначе сервисы не
+опрашиваются. На настоящем облаке не проверено.
 
 Позиция ZANGAR-SECURITY (2026-12-31): до PROD HTTP внутри VPC для scrape допустим; для PROD нужен TLS на узлах
 приложений (частный CA, проверка сертификата включена). Отдельный service client только с `metrics-reader`, TTL 5 минут,
 токен получает сам Prometheus (`oauth2`, client_credentials, token URL только по TLS), `/actuator` не публикуется.
 
 Открыто:
-- ZANGAR-SRE добавит задачу сбора `targets/node-*.json` следующим PR; пока облачные узлы не собираются вовсе.
-- Клиент Keycloak `zangar-metrics` объявлен (`platform/identity/README.md`), в живых realm ещё не применён;
-  `oauth2` в `prometheus.yml` не настроен.
-- Трассы и логи приложений на узел не отправляются: collector не опубликован, портов 4317/4318 в сети нет.
-- Loki и Tempo в compose без томов: их данные не переживают пересоздание контейнеров.
+- Клиент Keycloak `zangar-metrics` объявлен (`platform/identity/README.md`) и применён в DEV; в realm облачных окружений
+  не применялся.
 - Метрики Keycloak (порт 9000) не публикуются с узлов identity.
-- Логи приложений остаются в json-file на узлах и пропадают при замене узла (пересылку берёт ZANGAR-SRE).
-- За самим узлом мониторинга никто не следит; снапшотов его диска нет; канал оповещений не выбран.
+- Логи контейнеров остаются в json-file на узлах и пропадают при замене узла; в Loki уходят только очищенные события
+  четырёх сервисов (см. «Трассы и логи приложений»).
+- Снапшотов диска узла мониторинга нет.
 
 ## Пока не сделано
 
@@ -139,7 +139,8 @@ collector узла мониторинга (настройки агента и о
 Что попадает в Loki: collector по замыслу заменяет текст каждой записи на `application_event` и отбрасывает стеки и
 сообщения. Остаются уровень, logger, `correlationId`, `event_type`, `duration_ms`, `error_code`; подробности — только
 в `docker logs` на узлах. Если сервис с агентом не поднимается, `deploy.sh` при возврате запускает его без
-телеметрии и пишет об этом. Оповещение `HostDiskFull` узел мониторинга, где растёт Loki, не покрывает (ZANGAR-SRE).
+телеметрии и пишет об этом. Диск и память самого узла
+мониторинга отслеживаются (ZANGAR-SRE, #1173).
 
 Не проверено в облаке и не измерено: лимиты контейнеров (768m–1g) не менялись, память агента конкурирует с heap —
 проверить на STAGE до PROD. До очистки в collector телеметрия может содержать URL и сообщения библиотек (см.

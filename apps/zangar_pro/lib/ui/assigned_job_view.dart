@@ -35,7 +35,7 @@ class AssignedJobView extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           job.serviceTitle,
-          style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.2),
+          style: TextStyle(fontFamily: zV31FontFamily, fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.2),
         ),
         const SizedBox(height: 16),
         JobFact(icon: Icons.calendar_today_outlined, title: jobWhen(s, job.slot), subtitle: _length(s)),

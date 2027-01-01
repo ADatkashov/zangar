@@ -7,9 +7,9 @@ import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'beauty_text.dart';
-import 'beauty_ui.dart';
+import 'final_price.dart';
 
-/// Services, time, specialist, place and price of one visit.
+/// V3.1 facts of one visit: the label / value card with its total, then the way to the salon. Use under the V3.1 theme.
 class AppointmentFacts extends StatelessWidget {
   const AppointmentFacts({super.key, required this.item});
   final ClientAppointment item;
@@ -17,46 +17,58 @@ class AppointmentFacts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final a = item.visit;
     final upcoming = !Appointment.closed.contains(a.status);
-    final strong = zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.3);
-    final plain = zHomeText(size: u(28), color: c.ink, height: 1.4);
-    Widget block(String label, List<Widget> children) => Padding(
-          padding: EdgeInsets.fromLTRB(u(37), 0, u(37), u(18)),
-          child: BeautyCard(
-            child: SizedBox(
-              width: double.infinity,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: zHomeText(size: u(24), weight: FontWeight.w700, color: c.hint)),
-                SizedBox(height: u(8)),
-                ...children,
-              ]),
-            ),
+    // With a proposed amount the headline card is about the sum, so the time moves here.
+    final proposal = FinalPriceNotice.shown(a);
+    final muted = ZV31Text.body.copyWith(color: z.inkMuted);
+    final caption = ZV31Text.caption.copyWith(color: z.inkMuted);
+    // A Wrap, so a long value drops under its label instead of overflowing at large text.
+    Widget row(String label, String value, {bool total = false, Key? valueKey}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: SizedBox(
+            width: double.infinity,
+            child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, children: [
+              Text(label, style: total ? ZV31Text.subtitle.copyWith(color: z.ink) : muted),
+              Text(value, key: valueKey, textAlign: TextAlign.end, style: total ? ZV31Text.title.copyWith(color: z.ink) : ZV31Text.bodyStrong.copyWith(color: z.ink)),
+            ]),
           ),
         );
-    return Column(children: [
-      block(s['beServicesLabel'], [
-        Text(a.fullTitle, style: strong),
-        Text(minutesText(s, a.minutes), style: plain),
+    Widget card(List<Widget> children) => Card(
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
+          ),
+        );
+    final price = priceText(s, a.payable, from: showsFrom(a));
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      card([
+        row(s['beWhere'], item.partnerName),
+        row(s['beServicesLabel'], a.fullTitle),
+        Align(alignment: Alignment.centerRight, child: Text(minutesText(s, a.minutes), style: caption)),
+        if (a.specialistName != null) row(s['beMasterLabel'], a.specialistName!),
+        if (proposal) row(s['beWhenLabel'], visitTimeText(s, a.start)),
+        if (proposal) ...[
+          row(s['beFpBooked'], price, valueKey: const Key('appointment-price')),
+          row(s['beFpProposed'], formatPrice(a.finalPrice!), total: true),
+        ] else
+          row(s[a.agreedPrice != null ? 'beFpAgreed' : 'bePriceLabel'], price, total: true, valueKey: const Key('appointment-price')),
+        if (a.discount > 0) Text(s['bePromoDiscount'].replaceAll('{d}', formatPrice(a.discount)).replaceAll('{c}', a.promoCode ?? ''), style: caption),
       ]),
-      block(s['beWhenLabel'], [
-        Text(visitTimeText(s, a.start), style: strong),
+      if (showsFrom(a))
+        Padding(padding: const EdgeInsets.only(top: 8), child: Text(s['beFromNote'], key: const Key('appointment-from-note'), style: caption)),
+      const SizedBox(height: 8),
+      card([
+        if (item.address != null) Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(item.address!, style: ZV31Text.body.copyWith(color: z.ink))),
+        if (upcoming) MapActionButtons(latitude: item.latitude, longitude: item.longitude, address: item.address),
         if (upcoming) BookingCalendarButton(title: '${a.fullTitle} · ${item.partnerName}', start: a.start, end: a.end),
       ]),
-      if (a.specialistName != null) block(s['beMasterLabel'], [Text(a.specialistName!, style: strong)]),
-      block(s['beWhere'], [
-        Text(item.partnerName, style: strong),
-        if (item.address != null) Text(item.address!, style: plain),
-        if (upcoming) MapActionButtons(latitude: item.latitude, longitude: item.longitude, address: item.address),
-      ]),
-      block(s['bePriceLabel'], [
-        Text(priceText(s, a.payable, from: a.priceFrom), key: const Key('appointment-price'), style: strong),
-        if (a.discount > 0) Text(s['bePromoDiscount'].replaceAll('{d}', formatPrice(a.discount)).replaceAll('{c}', a.promoCode ?? ''), style: plain),
-        Text(s['bePayNote'], style: zHomeText(size: u(25), color: c.hint)),
-      ]),
-      if (a.cancelReason != null && a.cancelReason!.isNotEmpty) block(s['beCancelReason'], [Text(a.cancelReason!, style: plain)]),
+      if (a.cancelReason != null && a.cancelReason!.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        card([row(s['beCancelReason'], a.cancelReason!)]),
+      ],
     ]);
   }
 }

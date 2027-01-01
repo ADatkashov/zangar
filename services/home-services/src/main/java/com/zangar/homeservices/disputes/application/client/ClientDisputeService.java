@@ -41,8 +41,8 @@ public class ClientDisputeService {
     @Transactional
     public DisputeView openDispute(String consumer, UUID id, OpenDispute req) {
         BookingView b = access.consumerBooking(consumer, id);
-        if (!"completed".equals(b.status())) {
-            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A dispute can be opened for a completed job");
+        if (!"completed".equals(b.status()) && !"in_progress".equals(b.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A dispute can be opened for a job in progress or completed");
         }
         UUID did = UUID.randomUUID();
         try {
@@ -78,11 +78,12 @@ public class ClientDisputeService {
     /** The consumer withdraws an open dispute; the order timeline records it and the thread freezes. */
     @Transactional
     public DisputeView cancelDispute(String consumer, UUID bookingId, UUID disputeId) {
-        var d = ownDispute(consumer, bookingId, disputeId);
+        ownDispute(consumer, bookingId, disputeId);
+        String status = access.consumerBooking(consumer, bookingId).status();
         if (!repo.cancelDispute(disputeId, consumer)) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "Only an open dispute can be cancelled");
         }
-        bookings.addEvent(bookingId, "consumer", consumer, "dispute_cancelled", "completed", "completed", null);
+        bookings.addEvent(bookingId, "consumer", consumer, "dispute_cancelled", status, status, null);
         return threads.anyDispute(disputeId);
     }
 

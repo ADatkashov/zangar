@@ -80,11 +80,7 @@ class _DisputeThreadScreenState extends State<DisputeThreadScreen> {
       showCancelDispute: _status == 'open',
       onCancelled: () => setState(() => _status = 'cancelled'),
       addMessageAction: true,
-      bodyBuilder: (context, ctl) => DisputeTranscript(
-        ctl: ctl,
-        description: _description,
-        reason: disputeReasonLabel(Strings.of(context), _reason ?? widget.dispute.reason),
-      ),
+      bodyBuilder: (context, ctl) => DisputeTranscript(ctl: ctl, description: _description),
       header: DisputeHeader(
         serviceTitle: widget.serviceTitle,
         orderNumber: widget.orderNumber,

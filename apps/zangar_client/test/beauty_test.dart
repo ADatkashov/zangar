@@ -1,3 +1,5 @@
+import 'package:zangar_client/account/account_widgets.dart' show AccountHeader;
+import 'package:zangar_design/zangar_design.dart' show ZV31IconButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_client/app.dart';
@@ -324,7 +326,8 @@ void main() {
     await tapKey(t, 'salon-heart-s1');
     expect(beauty.count('DELETE', '/consumer/favorites/salons/s1'), 1);
     expect(find.byKey(const Key('beauty-favorites-empty')), findsOneWidget);
-    await tapKey(t, 'checkout-back');
+    await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)));
+    await t.pumpAndSettle();
 
     await reveal(t, 'profile-list', 'menu-invite');
     await tapKey(t, 'menu-invite');

@@ -75,7 +75,7 @@ class ProPushHeader extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         textAlign: centered ? TextAlign.center : TextAlign.start,
         style: TextStyle(
-          fontFamily: 'Manrope',
+          fontFamily: zV31FontFamily,
           fontSize: titleSize,
           fontWeight: FontWeight.w700,
           color: z.ink,
@@ -269,7 +269,7 @@ class ProCta extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: 'Manrope',
+                      fontFamily: zV31FontFamily,
                       fontSize: fontSize,
                       fontWeight: FontWeight.w700,
                       color: fg,
@@ -300,7 +300,7 @@ class ProHeading extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     style: TextStyle(
-      fontFamily: 'Manrope',
+      fontFamily: zV31FontFamily,
       fontSize: size,
       fontWeight: FontWeight.w800,
       color: ZangarColors.of(context).ink,

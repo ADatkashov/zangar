@@ -93,6 +93,11 @@ Not checked: devices, emulator and iOS build locally (CI builds both), DEV backe
 2026-12-31 (`72312ca`). Batch 4, V3.1 Profile, Settings and My orders: #1174 merged 2026-12-31 (`e91a97b`).
 Notifications and the shared V3.1 theme on the account screens: the next PR from the same branch.
 
+Next PR (branch `claude/elegant-ptolemy-rzicjw`, after #1187): work stages and the master's comment on the order,
+account restrictions with appeal, legal acceptance recorded at registration, V3.1 support screens and saved addresses. Owner decision
+2026-12-31: a Home Services order is completed only after the client approved the final amount; the client already
+has estimate approve/reject, the server contract is being agreed with ZANGAR-HOME-SERVICES.
+
 ## Next
 1. Merge the Notifications and V3.1 theme pull request after CI.
 2. My orders on the V3.1 theme, the tab bar once it has keys and wrapped labels, the next frames, the open client items above.

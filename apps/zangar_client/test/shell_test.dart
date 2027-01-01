@@ -216,7 +216,7 @@ void main() {
       expect(find.byKey(const Key('addresses-empty')), findsNothing);
       expect(find.text('ул. Абая 10'), findsOneWidget);
 
-      await t.tap(find.byKey(const Key('checkout-back')));
+      await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)).last);
       await pause(t);
       await tapTab(t, 'tab-home');
       await openHomeServices(t);
@@ -238,7 +238,7 @@ void main() {
       await t.tap(saved.first);
       await pause(t);
       expect(find.text('ул. Абая 10'), findsWidgets);
-      expect(t.widget<TextField>(find.widgetWithText(TextField, 'Кв. / офис')).controller!.text, '5');
+      expect(t.widget<TextField>(find.byKey(const Key('address-apartment'))).controller!.text, '5');
     });
 
     testWidgets('settings: theme and language apply immediately', (t) async {
@@ -287,7 +287,7 @@ void main() {
       await t.tap(find.byKey(const Key('faq-faqCancelQ')));
       await pause(t);
       expect(find.textContaining('Пока мастер не начал работу'), findsOneWidget);
-      await t.tap(find.byKey(const Key('checkout-back')));
+      await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)).last);
       await pause(t);
       await t.tap(find.byKey(const Key('support-create')));
       await pause(t);

@@ -15,6 +15,11 @@ void main() {
     testWidgets('checkout screens golden in the $theme theme', (t) async {
       await t.runAsync(() async {
         await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
+        final golos = FontLoader('packages/zangar_design/Golos Text');
+        for (final weight in ['400Regular', '500Medium', '600SemiBold', '700Bold']) {
+          golos.addFont(Future.value(ByteData.sublistView(File('../../packages/zangar_design/fonts/GolosText_$weight.ttf').readAsBytesSync())));
+        }
+        await golos.load();
         for (final name in ['Manrope', 'Inter']) {
           final bytes = File('../../packages/zangar_design/fonts/$name-Variable.ttf').readAsBytesSync();
           await (FontLoader('packages/zangar_design/$name')..addFont(Future.value(ByteData.sublistView(bytes)))).load();
@@ -59,9 +64,9 @@ void main() {
       map.pan(43.2389, 76.8897);
       await t.pump(const Duration(milliseconds: 700));
       await pause(t);
-      await t.enterText(find.widgetWithText(TextField, 'Подъезд'), '2');
-      await t.enterText(find.widgetWithText(TextField, 'Этаж'), '5');
-      await t.enterText(find.widgetWithText(TextField, 'Кв. / офис'), '12');
+      await t.enterText(find.byKey(const Key('address-entrance')), '2');
+      await t.enterText(find.byKey(const Key('address-floor')), '5');
+      await t.enterText(find.byKey(const Key('address-apartment')), '12');
       FocusManager.instance.primaryFocus?.unfocus();
       await shot('address');
 

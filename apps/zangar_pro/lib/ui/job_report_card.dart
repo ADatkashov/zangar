@@ -89,7 +89,7 @@ class JobReportCard extends StatelessWidget {
                   ),
                   Text(
                     ProKit.money(approvedTotal),
-                    style: TextStyle(fontFamily: 'Manrope', fontSize: 20, fontWeight: FontWeight.w800, color: z.primary),
+                    style: TextStyle(fontFamily: zV31FontFamily, fontSize: 20, fontWeight: FontWeight.w800, color: z.primary),
                   ),
                 ],
               ),

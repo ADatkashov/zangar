@@ -6,24 +6,18 @@ import '../disputes/models.dart';
 import '../support/support_api.dart';
 import '../support/support_sla_api.dart';
 import 'access_denied_screen.dart';
-import 'kpi_tiles.dart';
+import 'dispute_v31.dart';
+import 'localization/dispute_v31_loc.dart';
 import 'strings.dart';
-import 'v2_list.dart';
 import 'support_labels.dart';
 import 'support_reply_screen.dart';
+import 'support_sla_stats.dart';
 import 'support_triage.dart';
-import 'control_palette.dart';
 import '../realtime/live.dart';
 
 /// Support queue with server-side filters, pagination, SLA state and assignee (ref 177 / 190, slots 072-075).
 class SupportSlaQueue extends StatefulWidget {
-  const SupportSlaQueue({
-    super.key,
-    required this.sla,
-    required this.support,
-    this.onGoHome,
-    this.onGoSettings,
-  });
+  const SupportSlaQueue({super.key, required this.sla, required this.support, this.onGoHome, this.onGoSettings});
   final SupportSlaApi sla;
   final SupportApi support;
   final VoidCallback? onGoHome;
@@ -49,6 +43,7 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
   String? _priority;
   bool _moreOpen = false;
   String _query = '';
+  SupportQueueItem? _selected;
 
   @override
   void initState() {
@@ -99,6 +94,7 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
       final page = await _fetch(0);
       if (!mounted) return;
       setState(() {
+        _selected = null; // a new filter or search starts from its first row
         _first = page;
         _items
           ..clear()
@@ -171,22 +167,19 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
     _load();
   }
 
+  SupportRequest _request(SupportQueueItem i) => SupportRequest(
+    id: i.id,
+    category: i.category,
+    message: i.message,
+    createdAt: i.createdAt,
+    status: i.status,
+    orderNumber: i.orderNumber ?? '',
+  );
+
   Future<void> _open(SupportQueueItem i) async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => SupportReplyScreen(
-          request: SupportRequest(
-            id: i.id,
-            category: i.category,
-            message: i.message,
-            createdAt: i.createdAt,
-            status: i.status,
-            orderNumber: i.orderNumber ?? '',
-          ),
-          api: widget.support,
-          queueItem: i,
-          sla: widget.sla,
-        ),
+        builder: (_) => SupportReplyScreen(request: _request(i), api: widget.support, queueItem: i, sla: widget.sla),
       ),
     );
     if (mounted) {
@@ -195,9 +188,17 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
     }
   }
 
+  /// The open request was answered: read the queue again and move to what is waiting now.
+  Future<void> _answered() async {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(dv(context, 'replySent'))));
+    await _refreshLive();
+    await _loadStats();
+    if (mounted) setState(() => _selected = null);
+  }
+
   @override
   Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.support, onRefresh: _refreshLive, child: _screen(context));
+      RealtimeRefresh(topics: LiveTopics.support, onRefresh: _refreshLive, child: v31Scope(_screen));
 
   Widget _screen(BuildContext context) {
     final s = Strings.of(context);
@@ -218,15 +219,225 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
         onRetry: _load,
       );
     }
+    return LayoutBuilder(
+      builder: (context, bounds) => v31Desk(context, bounds.maxWidth) ? _desk(context, s) : _narrow(context, s),
+    );
+  }
+
+  Widget _bar(BuildContext context, Strings s, bool wide) {
+    final z = ZV31.of(context);
     final c = _first?.counts;
     final segments = <(String, String, int?)>[
-      ('open', 'supSlaOpen', c?.open),
-      ('overdue', 'supSlaOverdue', c?.overdue),
-      ('unassigned', 'supSlaUnassigned', c?.unassigned),
-      ('mine', 'supSlaMine', c?.mine),
-      ('answered', 'supSlaAnswered', c?.answered),
-      ('all', 'supSegAll', c == null ? null : c.open + c.answered),
+      ('open', dv(context, 'open'), c?.open),
+      ('overdue', s['supSlaOverdue'], c?.overdue),
+      ('unassigned', s['supSlaUnassigned'], c?.unassigned),
+      ('mine', s['supSlaMine'], c?.mine),
+      ('answered', s['supSlaAnswered'], c?.answered),
+      ('all', s['supSegAll'], c == null ? null : c.open + c.answered),
     ];
+    final pills = <Widget>[
+      for (final (id, label, count) in segments)
+        V31Pill(
+          key: Key('sup-seg-$id'),
+          label: count == null ? label : '$label · $count',
+          selected: _segment == id,
+          onTap: () => _select(id),
+        ),
+      V31Pill(
+        key: const Key('sup-filters-toggle'),
+        label: _priority == null ? dv(context, 'priority') : priorityLabel(s, _priority!),
+        selected: _priority != null,
+        chevron: true,
+        onTap: () => setState(() => _moreOpen = !_moreOpen),
+      ),
+    ];
+    final search = TextField(
+      key: const Key('support-search'),
+      controller: _search,
+      textInputAction: TextInputAction.search,
+      onSubmitted: (v) {
+        _query = v;
+        _load();
+      },
+      decoration: InputDecoration(
+        hintText: s['supSearchHint'],
+        prefixIcon: const Icon(Icons.search, size: 18),
+        isDense: true,
+        constraints: const BoxConstraints(maxHeight: 48),
+      ),
+    );
+    if (!wide) {
+      // The priority filter stays on screen: it follows the first segment instead of scrolling away.
+      pills.insert(1, pills.removeLast());
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(spacing: 8, children: pills),
+          ),
+          const SizedBox(height: 8),
+          search,
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(spacing: 8, runSpacing: 4, children: pills),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            SizedBox(width: v31QueueWidth, child: search),
+            const SizedBox(width: 16),
+            if (c != null)
+              Expanded(
+                child: Text(
+                  'SLA: ${c.overdue} ${dv(context, 'slaOverdue')} · ${c.unassigned} ${dv(context, 'slaUnassigned')}',
+                  textAlign: TextAlign.end,
+                  style: ZV31Text.captionStrong.copyWith(color: z.inkMuted),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _priorityPanel(Strings s) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          for (final p in <String?>[null, 'high', 'medium', 'low'])
+            V31Choice(
+              key: Key('sup-pr-${p ?? 'all'}'),
+              label: p == null ? s['supAllPriorities'] : priorityLabel(s, p),
+              selected: _priority == p,
+              onSelected: (_) {
+                _priority = p;
+                _load();
+              },
+            ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      SupportSlaStats(stats: _stats, failed: _statsFailed),
+    ],
+  );
+
+  List<Widget> _rows(BuildContext context, Strings s, {required bool wide, SupportQueueItem? selected}) => [
+    for (final i in _items)
+      _row(
+        context,
+        s,
+        i,
+        selected: i.id == selected?.id,
+        onTap: wide ? () => setState(() => _selected = i) : () => _open(i),
+      ),
+    Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Text(
+        '${s['supShown']}: ${_items.length} / $_total',
+        key: const Key('support-shown'),
+        style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted),
+      ),
+    ),
+    if (_items.length < _total)
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          key: const Key('support-more'),
+          onPressed: _more ? null : _loadMore,
+          child: Text(s['supLoadMore']),
+        ),
+      ),
+  ];
+
+  Widget? _state(Strings s) {
+    if (_loading && _items.isEmpty) {
+      return const Column(
+        children: [
+          ZSkeleton(height: 72),
+          SizedBox(height: 16),
+          ZSkeleton(height: 72),
+          SizedBox(height: 16),
+          ZSkeleton(height: 72),
+        ],
+      );
+    }
+    if (_items.isEmpty) {
+      return ZEmptyState(
+        key: const Key('support-empty'),
+        title: s['supportEmptyTitle'],
+        message: s['supportEmptyBody'],
+        actionLabel: s['refresh'],
+        onAction: _load,
+      );
+    }
+    return null;
+  }
+
+  Widget _desk(BuildContext context, Strings s) {
+    final state = _state(s);
+    // The record on screen stays while the operator works on it, even after it leaves the filtered list.
+    final selected = _selected ??= _items.isEmpty ? null : _items.first;
+    return Padding(
+      key: const Key('support-sla-list'),
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _bar(context, s, true),
+          if (_moreOpen)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280),
+              child: SingleChildScrollView(padding: const EdgeInsets.only(top: 8), child: _priorityPanel(s)),
+            ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: state != null
+                ? V31Pane(child: SingleChildScrollView(child: state))
+                : Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width: v31QueueWidth,
+                        child: V31Pane(
+                          padding: EdgeInsets.zero,
+                          child: ListView(children: _rows(context, s, wide: true, selected: selected)),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: selected == null
+                            ? const V31Pane(child: SizedBox.expand())
+                            : SupportReplyScreen(
+                                key: ValueKey('desk-${selected.id}'),
+                                request: _request(selected),
+                                api: widget.support,
+                                queueItem: selected,
+                                sla: widget.sla,
+                                embedded: true,
+                                onAnswered: _answered,
+                                onChanged: (item) {
+                                  setState(() => _selected = item);
+                                  _refreshLive();
+                                },
+                              ),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _narrow(BuildContext context, Strings s) {
+    final state = _state(s);
     return RefreshIndicator(
       onRefresh: () async {
         await _load();
@@ -234,217 +445,41 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
       },
       child: ListView(
         key: const Key('support-sla-list'),
-        padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.md),
+        padding: const EdgeInsets.symmetric(vertical: 16),
         children: [
-          V2SearchRow(
-            search: TextField(
-              key: const Key('support-search'),
-              controller: _search,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (v) {
-                _query = v;
-                _load();
-              },
-              decoration: InputDecoration(hintText: s['supSearchHint'], prefixIcon: const Icon(Icons.search), isDense: true),
-            ),
-            toggleKey: const Key('sup-filters-toggle'),
-            open: _moreOpen,
-            onToggle: () => setState(() => _moreOpen = !_moreOpen),
-            filtered: _priority != null,
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final (id, key, count) in segments)
-                  Padding(
-                    padding: const EdgeInsets.only(right: ZSpace.xs),
-                    child: ChoiceChip(
-                      key: Key('sup-seg-$id'),
-                      label: Text(
-                        count == null ? s[key] : '${s[key]} ($count)',
-                      ),
-                      selected: _segment == id,
-                      onSelected: (_) => _select(id),
-                    ),
-                  ),
+                _bar(context, s, false),
+                if (_moreOpen) ...[const SizedBox(height: 8), _priorityPanel(s)],
               ],
             ),
           ),
-          if (_moreOpen) ...[
-            const SizedBox(height: ZSpace.sm),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final p in <String?>[null, 'high', 'medium', 'low'])
-                  Padding(
-                    padding: const EdgeInsets.only(right: ZSpace.xs),
-                    child: ChoiceChip(
-                      key: Key('sup-pr-${p ?? 'all'}'),
-                      label: Text(
-                        p == null ? s['supAllPriorities'] : priorityLabel(s, p),
-                      ),
-                      selected: _priority == p,
-                      onSelected: (_) {
-                        _priority = p;
-                        _load();
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
-            const SizedBox(height: ZSpace.sm),
-            _statsBlock(s),
-          ],
-          const SizedBox(height: ZSpace.md),
-          if (_loading && _items.isEmpty)
-            for (var i = 0; i < 3; i++)
-              const Padding(
-                padding: EdgeInsets.only(bottom: ZSpace.md),
-                child: ZSkeleton(height: 96),
-              )
-          else if (_items.isEmpty)
-            ZEmptyState(
-              key: const Key('support-empty'),
-              title: s['supportEmptyTitle'],
-              message: s['supportEmptyBody'],
-              actionLabel: s['refresh'],
-              onAction: _load,
-            )
-          else ...[
-            for (final i in _items)
-              _row(s, i),
-            Text(
-              '${s['supShown']}: ${_items.length} / $_total',
-              key: const Key('support-shown'),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            if (_items.length < _total)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  key: const Key('support-more'),
-                  onPressed: _more ? null : _loadMore,
-                  child: Text(s['supLoadMore']),
-                ),
-              ),
-          ],
+          const SizedBox(height: 16),
+          if (state != null) state else ..._rows(context, s, wide: false),
         ],
       ),
     );
   }
 
-  Widget _statsBlock(Strings s) {
-    final st = _stats;
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    if (st == null) {
-      return _statsFailed
-          ? Text(
-              s['supNoData'],
-              key: const Key('sla-failed'),
-              style: t.bodySmall?.copyWith(color: z.muted),
-            )
-          : const ZSkeleton(height: 72);
-    }
-    String avg() {
-      final m = st.averageFirstResponseMinutes;
-      if (m == null) return '—';
-      return m >= 120
-          ? '${m ~/ 60} ${s['supHourAbbr']}'
-          : '$m ${s['supMinAbbr']}';
-    }
-
-    return Column(
-      key: const Key('sla-stats'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(s['supSlaTitle'], style: t.titleMedium),
-        const SizedBox(height: ZSpace.sm),
-        KpiGrid(
-          tiles: [
-            KpiTile(
-              key: const Key('sla-open'),
-              label: s['supSlaOpen'],
-              value: '${st.open}',
-              icon: Icons.inbox_outlined,
-              tint: controlViolet,
-            ),
-            KpiTile(
-              key: const Key('sla-overdue'),
-              label: s['supSlaOverdue'],
-              value: '${st.overdue}',
-              icon: Icons.warning_amber_outlined,
-              tint: z.danger,
-            ),
-            KpiTile(
-              key: const Key('sla-avg'),
-              label: s['supSlaAvg'],
-              value: avg(),
-              icon: Icons.timer_outlined,
-              tint: controlViolet,
-            ),
-            KpiTile(
-              key: const Key('sla-within'),
-              label: s['supSlaWithin'],
-              value: st.withinSlaPercent == null
-                  ? '—'
-                  : '${st.withinSlaPercent}%',
-              icon: Icons.track_changes,
-              tint: controlGreen,
-            ),
-          ],
-        ),
-        const SizedBox(height: ZSpace.xs),
-        Text(
-          [
-            for (final p in st.byPriority)
-              '${priorityLabel(s, p.priority)}: ${p.open} (${s['supSlaNorm']} ${p.slaMinutes} ${s['supMinAbbr']}, ${s['supSlaOverdue'].toLowerCase()} ${p.overdue})',
-          ].join('\n'),
-          key: const Key('sla-by-priority'),
-          style: t.bodySmall?.copyWith(color: z.muted),
-        ),
-      ],
-    );
-  }
-
-  Widget _row(Strings s, SupportQueueItem i) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final sla = slaText(s, i);
-    final muted = t.bodySmall?.copyWith(color: z.muted);
-    return V2Row(
+  Widget _row(
+    BuildContext context,
+    Strings s,
+    SupportQueueItem i, {
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final number = (i.orderNumber ?? '').isEmpty ? dv(context, 'noOrder') : '№${i.orderNumber}';
+    return V31QueueItem(
       key: Key('support-${i.id}'),
-      onTap: () => _open(i),
-      leading: const IconTile(icon: Icons.chat_bubble_outline),
-      title: categoryLabel(s, i.category),
-      subtitle: i.message,
-      footer: [
-        Text(
-          [
-            if ((i.orderNumber ?? '').isNotEmpty) i.orderNumber!,
-            i.assigneeName ?? (i.assigneeSubject == null ? s['supUnassigned'] : i.assigneeSubject!),
-            formatWhen(s.lang, i.createdAt),
-          ].join(' · '),
-          style: muted,
-        ),
-        if (sla != null)
-          Text(sla, key: Key('sla-${i.id}'), style: muted?.copyWith(color: i.overdue ? z.danger : z.muted, fontWeight: FontWeight.w600)),
-        Wrap(
-          spacing: ZSpace.xs,
-          runSpacing: ZSpace.xs,
-          children: [
-            ZStatusBadge(kind: priorityKind(i.priority), label: priorityLabel(s, i.priority)),
-            ZStatusBadge(
-              kind: i.status == 'answered' ? ZStatusKind.confirmed : ZStatusKind.pending,
-              label: i.status == 'answered' ? s['supStAnswered'] : s['supStOpen'],
-            ),
-          ],
-        ),
-      ],
-      trailing: const RowChevron(),
+      selected: selected,
+      onTap: onTap,
+      over: '$number · ${categoryLabel(s, i.category)}',
+      title: i.message,
+      under: [priorityLabel(s, i.priority), i.assigneeName ?? i.assigneeSubject ?? s['supUnassigned']].join(' · '),
+      tag: supportSlaTag(s, i, textKey: Key('sla-${i.id}')),
     );
   }
 }

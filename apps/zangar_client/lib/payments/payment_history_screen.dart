@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
-import '../orders/orders_widgets.dart' show GradientPill;
+import '../account/account_widgets.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'payment_detail_screen.dart';
@@ -44,101 +44,90 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
     }
   }
 
-  ZStatusKind _kind(String status) => switch (status) {
-        'succeeded' => ZStatusKind.success,
-        'failed' || 'cancelled' => ZStatusKind.danger,
-        'processing' || 'created' => ZStatusKind.pending,
-        _ => ZStatusKind.neutral,
+  IconData _icon(String status) => switch (status) {
+        'succeeded' => Icons.check_circle_outline_rounded,
+        'failed' || 'cancelled' => Icons.error_outline_rounded,
+        'processing' || 'created' => Icons.schedule_rounded,
+        _ => Icons.receipt_long_outlined,
       };
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
-    return RealtimeRefresh(topics: const {RealtimeTopics.payment}, onRefresh: _load, child: Scaffold(
-      backgroundColor: c.page,
-      body: SafeArea(
-        bottom: false,
-        child: LayoutBuilder(builder: (context, box) {
-          return ZHomeScale(
-            unit: ZHomeScale.unitFor(box.maxWidth),
-            child: Builder(builder: (context) {
-              return Column(
-                children: [
-                  ZCheckoutHeader(title: s['paymentHistory'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
-                  Expanded(child: _body(s)),
-                ],
-              );
-            }),
-          );
-        }),
+    return RealtimeRefresh(
+      topics: const {RealtimeTopics.payment},
+      onRefresh: _load,
+      child: AccountTheme(
+        builder: (_) => Scaffold(
+          body: Column(children: [
+            AccountHeader(title: s['paymentHistory'], backLabel: s['detailsBack']),
+            Expanded(child: AccountTheme(builder: (context) => _body(context, s))),
+          ]),
+        ),
       ),
-    ));
+    );
   }
 
-  Widget _body(Strings s) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+  Widget _body(BuildContext context, Strings s) {
+    final z = ZV31.of(context);
     if (_payments == null && !_failed) {
       return const Center(child: CircularProgressIndicator(key: Key('payments-loading')));
     }
     if (_failed && _payments == null) {
       return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(s['payLoadFailed'], textAlign: TextAlign.center, style: zHomeText(size: u(30), color: c.ink)),
-            SizedBox(height: u(24)),
-            GradientPill(key: const Key('payments-retry'), label: s['retry'], compact: true, onPressed: _load),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(s['payLoadFailed'], textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.ink)),
+            const SizedBox(height: 16),
+            FilledButton(key: const Key('payments-retry'), onPressed: _load, child: Text(s['retry'])),
+          ]),
         ),
       );
     }
     final items = _payments!;
     if (items.isEmpty) {
-      return Center(child: Text(s['payHistoryEmpty'], key: const Key('payments-empty'), style: zHomeText(size: u(29), color: c.hint)));
+      return Center(child: Text(s['payHistoryEmpty'], key: const Key('payments-empty'), style: ZV31Text.body.copyWith(color: z.inkMuted)));
     }
     return ListView(
-      padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48)),
-      children: [
-        for (final p in items) ...[
-          Semantics(
-            button: true,
-            child: InkWell(
-              key: ValueKey('payment-${p.id}'),
-              borderRadius: BorderRadius.circular(u(32)),
-              onTap: () async {
-                await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PaymentDetailScreen(api: widget.api, intentId: p.id, payScreen: widget.payScreen)));
-                if (mounted) await _load();
-              },
-              child: PaymentCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: u(16),
-                      runSpacing: u(10),
-                      children: [
-                        PaymentText(s['payForOrder'].replaceFirst('{n}', p.orderNumber), weight: FontWeight.w700),
-                        ZStatusBadge(kind: _kind(p.status), label: paymentStatusLabel(s, p)),
-                      ],
-                    ),
-                    SizedBox(height: u(10)),
-                    PaymentText(formatPrice(p.amountTenge), size: 28, weight: FontWeight.w600),
-                    if (p.method != null) PaymentText(paymentMethodLabel(s, p.method!), size: 26, hint: true),
-                    if (paymentRefundedLine(s, p) != null) PaymentText(paymentRefundedLine(s, p)!, size: 26, hint: true),
-                    if (p.openReturns > 0) PaymentText(s['dpOpenReturn'], size: 26, weight: FontWeight.w700),
-                    PaymentText(paymentWhen(s, p.createdAt), size: 24, hint: true),
-                  ],
-                ),
-              ),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      children: [AccountCard(children: [for (final p in items) _row(context, s, p)])],
+    );
+  }
+
+  Widget _row(BuildContext context, Strings s, PaymentIntent p) {
+    final z = ZV31.of(context);
+    final detail = ZV31Text.caption.copyWith(color: z.inkMuted);
+    return MergeSemantics(
+      child: InkWell(
+        key: ValueKey('payment-${p.id}'),
+        onTap: () async {
+          await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PaymentDetailScreen(api: widget.api, intentId: p.id, payScreen: widget.payScreen)));
+          if (mounted) await _load();
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          child: Row(children: [
+            AccountGlyph(icon: _icon(p.status), color: z.ink),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                // The amount moves under the title when both do not fit (narrow screen, large text).
+                Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
+                  Text(s['payForOrder'].replaceFirst('{n}', p.orderNumber), style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                  Text(formatPrice(p.amountTenge), style: ZV31Text.label.copyWith(color: z.ink)),
+                ]),
+                Wrap(children: [Text('${paymentWhen(s, p.createdAt)} · ', style: detail), Text(paymentStatusLabel(s, p), style: detail)]),
+                if (p.method != null) Text(paymentMethodLabel(s, p.method!), style: detail),
+                if (paymentRefundedLine(s, p) != null) Text(paymentRefundedLine(s, p)!, style: detail),
+                if (p.openReturns > 0) Text(s['dpOpenReturn'], style: ZV31Text.captionStrong.copyWith(color: z.ink)),
+              ]),
             ),
-          ),
-          SizedBox(height: u(20)),
-        ],
-      ],
+            const SizedBox(width: 8),
+            ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
+          ]),
+        ),
+      ),
     );
   }
 }

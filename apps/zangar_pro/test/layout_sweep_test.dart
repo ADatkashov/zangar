@@ -29,6 +29,7 @@ import 'package:zangar_design/zangar_design.dart' show CityTime, Feed, FeedItem;
 
 import 'support/capture_fixtures.dart';
 import 'support/dark_surface_scan.dart';
+import 'support/pushed.dart' show tapLineKind;
 import 'support/fake_jobs.dart' as ui show FakeApi;
 
 /// Layout / accessibility sweep over the main Pro screens: every screen is
@@ -431,7 +432,7 @@ Future<void> _editorWithLines(WidgetTester t) async {
     ('line-kind-material', 'Смеситель для кухни', '24900'),
   ]) {
     await _open('est-add-line')(t);
-    await t.tap(find.byKey(Key(kind)));
+    await tapLineKind(t, kind);
     await t.enterText(find.byKey(const Key('line-title')), title);
     await t.enterText(find.byKey(const Key('line-price')), price);
     await t.tap(find.byKey(const Key('line-save')));
@@ -470,33 +471,29 @@ final _extraScreens = <_Screen>[
       api: tripApi(),
       jobId: 'r',
       initialTitle: 'Ремонт смесителя на кухне',
-      orderNumber: 'ZP-01458',
-      job: _arrived(),
-      onCall: () {},
-      onDirections: () async {},
     ),
     _editorWithLines,
   ),
-  _Screen('estimate-line-new', () => const EstimateLineScreen(), _fillLine),
+  _Screen('estimate-line-new', () => const Scaffold(body: EstimateLineSheet()), _fillLine),
   _Screen(
     'estimate-line-edit',
-    () => const EstimateLineScreen(
-      initial: EstimateLine(
-        kind: EstimateLineKind.service,
-        title: 'Замена картриджа смесителя',
-        qty: 1,
-        unit: 'шт',
-        unitPriceTenge: 12000,
+    () => const Scaffold(
+      body: EstimateLineSheet(
+        initial: EstimateLine(
+          kind: EstimateLineKind.service,
+          title: 'Замена картриджа смесителя',
+          qty: 1,
+          unit: 'шт',
+          unitPriceTenge: 12000,
+        ),
       ),
-      orderTitle: 'Ремонт смесителя на кухне',
-      orderNumber: 'ZP-01458',
     ),
   ),
   _Screen(
     'estimate-preview',
     () => EstimatePreviewScreen(
       api: tripApi(),
-      job: _arrived(),
+      jobId: 'r',
       kind: EstimateKind.estimate,
       title: 'Замена и подключение смесителя',
       note: 'Предварительная оценка',
@@ -534,15 +531,27 @@ final _extraScreens = <_Screen>[
     _open('photo-kind-after'),
   ),
   _Screen(
-    'completion-report',
+    'completion-review',
     () => JobScreen(job: _job(JobStatus.inProgress), api: _reportApi()),
     _tapKeys(['action-complete']),
   ),
   _Screen(
-    'final-report',
+    'completion-review-photos',
     () => JobScreen(job: _job(JobStatus.inProgress), api: _reportApi()),
-    _tapKeys(['action-complete', 'final-continue']),
+    _tapKeys(['action-complete', 'finish-photos']),
   ),
+  for (final st in [null, EstimateStatus.proposed, EstimateStatus.rejected])
+    _Screen(
+      'completion-blocked-${st?.name ?? 'none'}',
+      () {
+        final api = _reportApi()..estimates_.clear();
+        if (st != null) {
+          api.estimates_.add(Estimate(id: 'e1', kind: EstimateKind.estimate, title: 'Ремонт смесителя', amountTenge: 61800, status: st, lines: _lines));
+        }
+        return JobScreen(job: _job(JobStatus.inProgress), api: api);
+      },
+      _tapKeys(['action-complete']),
+    ),
   _Screen(
     'decline',
     () => JobDeclineScreen(api: tripApi(), job: _job(JobStatus.assigned)),

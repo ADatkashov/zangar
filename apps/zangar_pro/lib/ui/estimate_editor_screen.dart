@@ -6,35 +6,20 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'estimate_line_screen.dart';
 import 'estimate_line_tile.dart';
-import 'pro_chrome.dart';
+import 'estimate_parts.dart';
 import 'estimate_preview_screen.dart';
+import 'pro_chrome.dart';
 import 'pro_kit.dart';
 import 'pro_unsaved_guard.dart';
 import 'strings.dart';
 
-/// Estimate/extra-work editor: priced line items (works and materials) with a server-checked total.
-/// The whole-tenge sum is computed here for display; the server recomputes and rejects a mismatch.
+/// V3.1 «Смета»: title, priced positions (works and materials), totals; send to the customer or look at the preview
+/// first. The whole-tenge sum is computed here for display; the server recomputes and rejects a mismatch.
 class EstimateEditorScreen extends StatefulWidget {
-  const EstimateEditorScreen({
-    super.key,
-    required this.api,
-    required this.jobId,
-    this.initialTitle = '',
-    this.orderNumber,
-    this.job,
-    this.onCall,
-    this.onDirections,
-  });
+  const EstimateEditorScreen({super.key, required this.api, required this.jobId, this.initialTitle = ''});
   final JobsApi api;
   final String jobId;
   final String initialTitle;
-  final String? orderNumber;
-
-  /// The job this estimate belongs to (ref 41): when set, sending goes through
-  /// the preview screen first. Null keeps the direct send (standalone/tests).
-  final Job? job;
-  final VoidCallback? onCall;
-  final Future<void> Function()? onDirections;
 
   @override
   State<EstimateEditorScreen> createState() => _EstimateEditorScreenState();
@@ -64,15 +49,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
   int get _total => _lines.fold(0, (a, l) => a + l.totalTenge);
 
   Future<void> _addLine([int? index]) async {
-    final result = await Navigator.of(context).push<Object>(
-      MaterialPageRoute(
-        builder: (_) => EstimateLineScreen(
-          initial: index == null ? null : _lines[index],
-          orderTitle: _title.text.trim().isEmpty ? widget.initialTitle : _title.text.trim(),
-          orderNumber: widget.orderNumber,
-        ),
-      ),
-    );
+    final result = await showEstimateLineSheet(context, initial: index == null ? null : _lines[index]);
     if (result == null || !mounted) return;
     setState(() {
       if (result is EstimateLineDeleted) {
@@ -88,14 +65,13 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
     });
   }
 
-  void _deleteLine(int index) => setState(() => _lines.removeAt(index));
+  int _subtotal(EstimateLineKind kind) => _lines.where((l) => l.kind == kind).fold(0, (a, l) => a + l.totalTenge);
 
-  Future<void> _send() async {
-    if (_busy) return;
+  /// The first thing that keeps the draft from being sent, shown under the totals.
+  bool _valid() {
     final s = Strings.of(context);
-    final title = _title.text.trim();
     setState(() {
-      _error = title.isEmpty
+      _error = _title.text.trim().isEmpty
           ? s['titleRequired']
           : _lines.isEmpty
           ? s['noLines']
@@ -103,32 +79,35 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
           ? s['amountInvalid']
           : null;
     });
-    if (_error != null) return;
-    final job = widget.job;
-    if (job != null) {
-      final sent = await Navigator.of(context).push<bool>(
-        MaterialPageRoute<bool>(
-          builder: (_) => EstimatePreviewScreen(
-            api: widget.api,
-            job: job,
-            kind: _kind,
-            title: title,
-            note: _note.text.trim(),
-            lines: List.of(_lines),
-            onCall: widget.onCall,
-            onDirections: widget.onDirections,
-          ),
+    return _error == null;
+  }
+
+  Future<void> _preview() async {
+    if (_busy || !_valid()) return;
+    final sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => EstimatePreviewScreen(
+          api: widget.api,
+          jobId: widget.jobId,
+          kind: _kind,
+          title: _title.text.trim(),
+          note: _note.text.trim(),
+          lines: List.of(_lines),
         ),
-      );
-      if (sent == true && mounted) Navigator.of(context).pop(true);
-      return;
-    }
+      ),
+    );
+    if (sent == true && mounted) Navigator.of(context).pop(true);
+  }
+
+  Future<void> _send() async {
+    if (_busy || !_valid()) return;
+    final s = Strings.of(context);
     setState(() => _busy = true);
     try {
       await widget.api.propose(
         widget.jobId,
         kind: _kind,
-        title: title,
+        title: _title.text.trim(),
         amountTenge: _total,
         note: _note.text.trim(),
         lines: List.of(_lines),
@@ -138,11 +117,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = e.amountMismatch
-            ? s['amountInvalid']
-            : e.estimatePending
-            ? s['priceExists']
-            : s['priceFailed'];
+        _error = estimateSendError(s, e);
       });
     } catch (_) {
       if (!mounted) return;
@@ -153,226 +128,86 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
     }
   }
 
-  Widget _label(BuildContext context, String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 4, top: 2),
-    child: Text(text, style: TextStyle(fontSize: 14, color: ZangarColors.of(context).muted)),
-  );
-
-  InputDecoration _fieldDeco(BuildContext context) => InputDecoration(
-    isDense: true,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
-      borderSide: BorderSide(color: ZangarColors.of(context).outline.withValues(alpha: 0.7)),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(10),
-      borderSide: BorderSide(color: ZangarColors.of(context).outline.withValues(alpha: 0.7)),
-    ),
-  );
-
-  Widget _h(BuildContext context, String text) => Padding(
-    padding: const EdgeInsets.only(top: 8, bottom: 6),
-    child: Text(text, style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w800, color: ZangarColors.of(context).ink)),
-  );
-
   @override
   Widget build(BuildContext context) => ProUnsavedGuard(
     listenable: Listenable.merge([_title, _note]),
-    isDirty: () =>
-        _lines.isNotEmpty ||
-        _note.text.trim().isNotEmpty ||
-        _title.text != widget.initialTitle,
+    isDirty: () => _lines.isNotEmpty || _note.text.trim().isNotEmpty || _title.text != widget.initialTitle,
     child: Builder(builder: _buildForm),
   );
 
+  Widget _field(BuildContext context, String label, Widget input) {
+    final z = ZV31.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(label, style: ZV31Text.microStrong.copyWith(color: z.inkMuted)),
+          const SizedBox(height: 6),
+          input,
+        ],
+      ),
+    );
+  }
+
   Widget _buildForm(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 58,
-        titleSpacing: 0,
-        title: Text(s['createEstimate'], style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w700, color: z.ink)),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-        children: [
-          if (widget.orderNumber != null) ...[
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: z.card,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: z.outline.withValues(alpha: 0.5)),
-                ),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  // Back to the job this estimate belongs to (the chevron of ref 38).
-                  onTap: () => Navigator.of(context).pop(false),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(12)),
-                          child: Icon(Icons.handyman_outlined, color: z.primary, size: 24),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                s['orderNumberTitle'].replaceAll('{n}', widget.orderNumber!),
-                                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: z.ink, height: 1.25),
-                              ),
-                              if (widget.initialTitle.isNotEmpty)
-                                Text(
-                                  widget.initialTitle,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 13.5, color: z.muted, height: 1.3),
-                                ),
-                            ],
-                          ),
-                        ),
-                        Icon(Icons.chevron_right, color: z.muted, size: 24),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-          _h(context, s['estimateMainInfo']),
-          _label(context, s['estTitleLabel']),
-          TextField(
-            key: const Key('est-title'),
-            controller: _title,
-            inputFormatters: [LengthLimitingTextInputFormatter(120)],
-            decoration: _fieldDeco(context),
-          ),
-          const SizedBox(height: 6),
-          _label(context, s['estNoteLabel']),
+    final z = ZV31.of(context);
+    return DockedScaffold(
+      appBar: proSubAppBar(context, s['estimateTitle']),
+      actions: [
+        FilledButton(key: const Key('est-send'), onPressed: _busy ? null : _send, child: Text(_busy ? '…' : s['estSendNow'])),
+        TextButton(key: const Key('est-preview'), onPressed: _busy ? null : _preview, child: Text(s['estPreviewLink'])),
+      ],
+      children: [
+        ZV31Segmented<EstimateKind>(
+          segments: {EstimateKind.estimate: s['kindEstimate'], EstimateKind.extra: s['kindExtra']},
+          selected: _kind,
+          onSelected: (v) => setState(() => _kind = v),
+        ),
+        const SizedBox(height: 16),
+        _field(
+          context,
+          s['estTitleLabel'],
+          TextField(key: const Key('est-title'), controller: _title, inputFormatters: [LengthLimitingTextInputFormatter(120)]),
+        ),
+        _field(
+          context,
+          s['estNoteLabel'],
           TextField(
             key: const Key('est-note'),
             controller: _note,
-            minLines: 2,
+            minLines: 1,
             maxLines: 4,
             maxLength: 300,
-            onChanged: (_) => setState(() {}),
-            decoration: _fieldDeco(context).copyWith(counterText: ''),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              '${_note.text.length}/300',
-              style: TextStyle(fontSize: 12.5, color: z.muted),
-            ),
-          ),
-          const SizedBox(height: 4),
-          SegmentedButton<EstimateKind>(
-            segments: [
-              ButtonSegment(
-                value: EstimateKind.estimate,
-                label: Text(
-                  s['kindEstimate'],
-                  key: const Key('est-kind-estimate'),
-                ),
-              ),
-              ButtonSegment(
-                value: EstimateKind.extra,
-                label: Text(s['kindExtra'], key: const Key('est-kind-extra')),
-              ),
-            ],
-            selected: {_kind},
-            onSelectionChanged: (v) => setState(() => _kind = v.first),
-          ),
-          _h(context, s['estimateLines']),
-          for (var i = 0; i < _lines.length; i++)
-            EstimateLineTile(
-              index: i,
-              line: _lines[i],
-              onEdit: () => _addLine(i),
-              onDelete: () => _deleteLine(i),
-            ),
-          SizedBox(
-            height: 48,
-            child: FilledButton.icon(
-              key: const Key('est-add-line'),
-              onPressed: _addLine,
-              icon: const Icon(Icons.add, size: 24),
-              label: Text(s['addLine']),
-              style: FilledButton.styleFrom(
-                backgroundColor: ProPalette.tile(dark),
-                foregroundColor: z.primary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                textStyle: t.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: z.card,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: z.outline.withValues(alpha: 0.5)),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Text(s['estTotalShort'], style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: z.ink)),
-                ),
-                Text(
-                  ProKit.money(_total),
-                  key: const Key('est-total'),
-                  style: TextStyle(fontFamily: 'Manrope', fontSize: 24, fontWeight: FontWeight.w800, color: z.ink),
-                ),
-              ],
-            ),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: ZSpace.sm),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                _error!,
-                key: const Key('est-error'),
-                style: t.bodyMedium?.copyWith(
-                  color: ZangarColors.of(context).danger,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
-            key: const Key('est-send'),
-            onPressed: _busy ? null : _send,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              backgroundColor: const Color(0xFF4C32BF),
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              textStyle: t.labelLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
-            ),
-            child: Text(_busy ? '…' : s['estSendApproval']),
           ),
         ),
-      ),
+        Semantics(header: true, child: Text(s['estPositions'], style: ZV31Text.title.copyWith(color: z.ink))),
+        const SizedBox(height: 4),
+        for (var i = 0; i < _lines.length; i++) EstimateLineTile(index: i, line: _lines[i], onEdit: () => _addLine(i)),
+        const SizedBox(height: 4),
+        FilledButton.icon(
+          key: const Key('est-add-line'),
+          style: softButton(context),
+          onPressed: _addLine,
+          icon: const Icon(Icons.add),
+          label: Text(s['addLine']),
+        ),
+        const SizedBox(height: 8),
+        for (final (kind, label) in [
+          (EstimateLineKind.service, 'subtotalWorks'),
+          (EstimateLineKind.material, 'subtotalMaterials'),
+        ])
+          if (_lines.any((l) => l.kind == kind)) AmountRow(s[label], ProKit.money(_subtotal(kind))),
+        AmountRow(s['estimateTotal'], ProKit.money(_total), strong: true, valueKey: const Key('est-total')),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: Text(_error!, key: const Key('est-error'), style: ZV31Text.bodyStrong.copyWith(color: z.dangerFg)),
+          ),
+        ],
+      ],
     );
   }
 }

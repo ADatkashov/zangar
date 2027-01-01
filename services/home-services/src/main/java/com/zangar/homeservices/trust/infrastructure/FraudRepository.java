@@ -34,7 +34,7 @@ public class FraudRepository {
                     WHERE occurred_at > :since AND type = 'access_denied' GROUP BY 1""",
             "client_dispute_burst", """
                     SELECT consumer_subject AS subject, count(*) AS n FROM dispute
-                    WHERE created_at > :since GROUP BY 1""");
+                    WHERE created_at > :since AND opened_by = 'consumer' GROUP BY 1""");
 
     /** Per rule: the newest occurrences counted for one subject, as time and reference (ids and codes only). */
     private static final java.util.Map<String, String> FACTS = java.util.Map.of(
@@ -50,7 +50,7 @@ public class FraudRepository {
                     WHERE actor_subject = :subject AND occurred_at > :since AND type = 'access_denied'""",
             "client_dispute_burst", """
                     SELECT created_at AS at, 'dispute ' || id AS ref FROM dispute
-                    WHERE consumer_subject = :subject AND created_at > :since""");
+                    WHERE consumer_subject = :subject AND created_at > :since AND opened_by = 'consumer'""");
     private static final int FACT_LIMIT = 20;
 
     private final JdbcClient db;

@@ -71,7 +71,7 @@ class ProBrandRow extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textScaler: TextScaler.noScaling,
             style: TextStyle(
-              fontFamily: 'Manrope',
+              fontFamily: zV31FontFamily,
               fontSize: 23,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.1,
@@ -92,7 +92,7 @@ class ProBrandRow extends StatelessWidget {
             textScaler: TextScaler.noScaling,
             style: TextStyle(
               color: Colors.white,
-              fontFamily: 'Manrope',
+              fontFamily: zV31FontFamily,
               fontSize: 14,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.4,
@@ -239,7 +239,7 @@ class ProWordmark extends StatelessWidget {
         'ZANGAR',
         textScaler: TextScaler.noScaling,
         style: TextStyle(
-          fontFamily: 'Manrope',
+          fontFamily: zV31FontFamily,
           fontSize: 46 * scale,
           fontWeight: FontWeight.w900,
           letterSpacing: 3.4 * scale,
@@ -253,7 +253,7 @@ class ProWordmark extends StatelessWidget {
         'PRO',
         textScaler: TextScaler.noScaling,
         style: TextStyle(
-          fontFamily: 'Manrope',
+          fontFamily: zV31FontFamily,
           fontSize: 26 * scale,
           fontWeight: FontWeight.w500,
           letterSpacing: 16 * scale,
@@ -263,179 +263,4 @@ class ProWordmark extends StatelessWidget {
       ),
     ],
   );
-}
-
-/// Brand lockup of the entry references (SMS code, waiting for link): house-and-wrench mark, "ZANGAR" + "Pro" pill, "Home Services".
-class ProLockup extends StatelessWidget {
-  const ProLockup({super.key, required this.ink});
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) {
-    final iconColor = Theme.of(context).brightness == Brightness.dark ? ProPalette.accentBright : ProPalette.accent;
-    return Semantics(
-      label: 'ZANGAR Pro',
-      excludeSemantics: true,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 50,
-            height: 50,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Icon(
-                  Icons.home_outlined,
-                  size: 54,
-                  color: iconColor,
-                  weight: 700,
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Icon(Icons.build, size: 20, color: iconColor),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'ZANGAR',
-                    textScaler: TextScaler.noScaling,
-                    style: TextStyle(
-                      fontFamily: 'Manrope',
-                      fontSize: 26,
-                      fontWeight: FontWeight.w900,
-                      color: ink,
-                      height: 1.1,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: ProPalette.accent,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Text(
-                      'Pro',
-                      textScaler: TextScaler.noScaling,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        height: 1.2,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                'Home Services',
-                textScaler: TextScaler.noScaling,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: ink.withValues(alpha: .6),
-                  height: 1.1,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-
-/// Stacked lockup of the deactivated-account reference: four-leaf mark, "ZANGAR", green "PRO" pill.
-class ProStackedLockup extends StatelessWidget {
-  const ProStackedLockup({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = Theme.of(context).colorScheme.onSurface;
-    return Semantics(
-      label: 'ZANGAR Pro',
-      excludeSemantics: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const ZangarSparkleMark(size: 44, colors: [ProPalette.accentDark, ProPalette.accentMid, ProPalette.accent]),
-          const SizedBox(height: 4),
-          Text(
-            'ZANGAR',
-            textScaler: TextScaler.noScaling,
-            style: TextStyle(fontFamily: 'Manrope', fontSize: 26, fontWeight: FontWeight.w900, color: ink, height: 1.05, letterSpacing: 1),
-          ),
-          const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-            decoration: BoxDecoration(color: ProPalette.accent, borderRadius: BorderRadius.circular(14)),
-            child: const Text(
-              'PRO',
-              textScaler: TextScaler.noScaling,
-              style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: 1.5, height: 1.3),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-
-/// Wordmark lockup of the "linked" reference: "ZANGAR" with the green "Pro" pill and "Home Services" below.
-class ProWordmarkLockup extends StatelessWidget {
-  const ProWordmarkLockup({super.key, required this.ink});
-  final Color ink;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'ZANGAR Pro',
-      excludeSemantics: true,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                'ZANGAR',
-                textScaler: TextScaler.noScaling,
-                style: TextStyle(fontFamily: 'Manrope', fontSize: 34, fontWeight: FontWeight.w900, color: ink, height: 1.1),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
-                decoration: BoxDecoration(color: ProPalette.accent, borderRadius: BorderRadius.circular(10)),
-                child: const Text(
-                  'Pro',
-                  textScaler: TextScaler.noScaling,
-                  style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 1.2),
-                ),
-              ),
-            ],
-          ),
-          Text(
-            'Home Services',
-            textScaler: TextScaler.noScaling,
-            style: TextStyle(fontSize: 18, letterSpacing: 0.6, color: ink.withValues(alpha: 0.7)),
-          ),
-        ],
-      ),
-    );
-  }
 }

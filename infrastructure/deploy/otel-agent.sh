@@ -16,7 +16,9 @@ ca=$(sed -n "s/^TLS_CA_B64='\(.*\)'$/\1/p" "$env_dir/tls.env" 2>/dev/null || tru
 [[ -n $ca ]] || die "tls.env has no TLS_CA_B64; telemetry stays off"
 mkdir -p "$dir"
 chmod 0755 "$dir"
-base64 -d <<<"$ca" | install -m 0644 /dev/stdin "$dir/ca.crt"
+rm -f "$dir/ca.crt.new" # `install /dev/stdin <existing file>` fails with uutils coreutils (Ubuntu 26.04)
+base64 -d <<<"$ca" | install -m 0644 /dev/stdin "$dir/ca.crt.new"
+mv -f "$dir/ca.crt.new" "$dir/ca.crt"
 install -m 0644 "$here/java-agent.properties" "$dir/java-agent.properties"
 
 checksum() { [[ -f $1 ]] && [[ $(sha256sum "$1" | cut -d' ' -f1) == "$sha256" ]]; }

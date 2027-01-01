@@ -165,7 +165,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
                   JobSegment.active => s['activeOrdersTitle'],
                   _ => s['tabOrders'],
                 },
-                style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.25),
+                style: TextStyle(fontFamily: zV31FontFamily, fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.25),
               ),
             ),
             IconButton(
@@ -282,7 +282,7 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
               children: [
                 Text(
                   _seg == JobSegment.fresh ? s['secNewTitle'] : s['secHistTitle'],
-                  style: TextStyle(fontFamily: 'Manrope', fontSize: 20, fontWeight: FontWeight.w800, color: z.ink, height: 1.25),
+                  style: TextStyle(fontFamily: zV31FontFamily, fontSize: 20, fontWeight: FontWeight.w800, color: z.ink, height: 1.25),
                 ),
                 const SizedBox(height: 2),
                 Text(

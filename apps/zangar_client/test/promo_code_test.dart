@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_client/ui/client_theme.dart';
 import 'package:zangar_client/payments/payment_screen.dart';
 import 'package:zangar_client/payments/payments_api.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
-import 'package:zangar_design/zangar_design.dart';
 
 import 'support/direct_payments_server.dart';
 import 'support/shot.dart';
@@ -14,8 +14,8 @@ void main() {
         key: key,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
-          theme: zangarLightTheme(bundledFonts: true),
-          darkTheme: zangarDarkTheme(bundledFonts: true),
+          theme: clientTheme(Brightness.light),
+          darkTheme: clientTheme(Brightness.dark),
           themeMode: dark ? ThemeMode.dark : ThemeMode.light,
           locale: const Locale('ru'),
           supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
@@ -39,6 +39,7 @@ void main() {
     await t.pumpAndSettle();
     if (shotsEnabled) await shotOf(t, key, 'promo-empty');
 
+    await t.scrollUntilVisible(find.byKey(const Key('promo-open')), 200, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.byKey(const Key('promo-open')));
     await t.tap(find.byKey(const Key('promo-open')));
     await t.pumpAndSettle();
@@ -62,6 +63,7 @@ void main() {
     await t.tap(find.byKey(const Key('promo-remove')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('pay-discount')), findsNothing);
+    await t.scrollUntilVisible(find.byKey(const Key('promo-open')), -100, scrollable: find.byType(Scrollable).first);
     expect(find.byKey(const Key('promo-open')), findsOneWidget);
   });
 

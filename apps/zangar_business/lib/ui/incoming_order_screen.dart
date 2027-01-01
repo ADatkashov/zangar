@@ -8,6 +8,7 @@ import '../orders/orders_api.dart';
 import 'decline_screen.dart';
 import 'order_screen.dart';
 import 'order_presentation.dart' show orderAddress, priceText, DeadlineTicker;
+import 'order_dialogs.dart';
 import 'order_problem_photos.dart';
 import 'strings.dart';
 import 'v31_work_theme.dart';
@@ -119,17 +120,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
       final session = await widget.api.requestCall(_order.id);
       if (!mounted) return;
       setState(() => _busy = false);
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          key: const Key('incoming-call-dialog'),
-          title: Text(session.customerName ?? s['customer']),
-          content: Text('${s['callCustomer']}: ${session.mode} — ${s['callMockNote']}'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(s['close'])),
-          ],
-        ),
-      );
+      await showCallSession(context, session, key: const Key('incoming-call-dialog'));
     } catch (_) {
       if (mounted) {
         setState(() {

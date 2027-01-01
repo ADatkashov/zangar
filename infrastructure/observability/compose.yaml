@@ -4,7 +4,7 @@ services:
     image: prom/prometheus:v3.5.0
     command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=35d, --storage.tsdb.retention.size=2GB]
     volumes:
-      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./${PROMETHEUS_CONFIG:-prometheus.yml}:/etc/prometheus/prometheus.yml:ro
       - ./alerts.yml:/etc/prometheus/alerts.yml:ro
       - ./slo.yml:/etc/prometheus/slo.yml:ro
       # Rules owned by the services; one stack loads them all.

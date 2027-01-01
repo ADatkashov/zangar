@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../events/events_api.dart';
 import '../notifications/control_notifications_api.dart';
 import '../ui/admins/admins_screen.dart';
 import '../ui/admins/audit_view.dart';
@@ -59,6 +60,12 @@ class HomeServicesRouter {
       orders: shell.orders,
       partners: shell.partners,
       catalog: shell.catalog,
+      applications: shell.applications,
+      reviews: shell.reviews,
+      events: shell.orders is EventsApi ? shell.orders! as EventsApi : null,
+      onCompanies: () => go(ControlSection.moderation),
+      onSpecialists: () => go(ControlSection.moderation),
+      onReviews: () => go(ControlSection.reviews),
       onDisputes: () => openDisputes(0),
       onSupport: () => openDisputes(1),
       onOrders: () => go(ControlSection.orders),

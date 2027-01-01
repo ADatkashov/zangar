@@ -19,7 +19,7 @@ class PhotoTips extends StatelessWidget {
         Text(
           s['photoTipsTitle'],
           style: TextStyle(
-            fontFamily: 'Manrope',
+            fontFamily: zV31FontFamily,
             fontSize: 17,
             fontWeight: FontWeight.w800,
             color: z.ink,

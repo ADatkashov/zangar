@@ -38,3 +38,8 @@ Light start, dark start of a stopped app, then a switch to light and back to dar
 2. Compare variants with repeats before changing the smoke; one green run proves nothing here.
 3. Do not remove the theme switch check to get a green run.
 4. Retry the distributed APK with Impeller after an emulator or Flutter upgrade and drop the extra build if it survives.
+
+## Pull requests (owner decision 2026-12-31)
+The DEV APK and emulator smoke run on a pull request only when it changes Android files, dependencies or the APK
+pipeline (`scripts/ci/needs_apk.py`); otherwise only after merge to main and by dispatch. A build or launch break in
+plain Dart or asset changes therefore shows up as a red `main-gate`. Analyze and tests run on every pull request.

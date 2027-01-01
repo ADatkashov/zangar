@@ -37,7 +37,7 @@ class JobEstimateTile extends StatelessWidget {
                   child: Text(ProKit.money(e.amountTenge), style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
                 ),
                 if (e.lines.isNotEmpty)
-                  Text(s['estItemsCount'].replaceAll('{n}', '${e.lines.length}'), style: t.bodyMedium?.copyWith(color: z.muted)),
+                  Flexible(child: Text(s['estItemsCount'].replaceAll('{n}', '${e.lines.length}'), style: t.bodyMedium?.copyWith(color: z.muted))),
               ],
             ),
             if (e.note != null && e.note!.isNotEmpty) Text(e.note!, style: t.bodyMedium?.copyWith(color: z.muted)),

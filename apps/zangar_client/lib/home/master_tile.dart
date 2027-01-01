@@ -8,6 +8,7 @@ import '../ui/strings.dart';
 import 'home_cards.dart';
 import 'home_models.dart';
 import 'master_screen.dart';
+import 'v31_widgets.dart';
 
 /// A master in the "Masters nearby" block; opens the profile.
 class HomeMasterTile extends StatelessWidget {
@@ -19,19 +20,24 @@ class HomeMasterTile extends StatelessWidget {
     final s = Strings.of(context);
     final m = item.master;
     final home = ShellScope.of(context).home;
-    return ZNearbyMasterCard(
-      name: m.name,
-      specialty: m.specialty,
-      rating: m.rating == null ? null : ratingLabel(s.lang, m.rating!),
-      reviews: m.rating == null ? null : '(${groupedNumber(m.reviewCount)})',
-      photo: homePhoto(m.photoUrl),
-      favorite: item.favorite,
-      favoriteLabel: s['homeFavorite'],
-      onFavorite: () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () {
-        ZHaptics.selection();
-        home.setMasterFavorite(m.id, !item.favorite);
-      }),
-      onOpen: () => openMaster(context, m.id),
+    final z = ZV31.of(context);
+    final initials = m.name.split(' ').where((p) => p.isNotEmpty).take(2).map((p) => p.characters.first).join();
+    return V31ItemCard(
+      thumb: V31Thumb(size: 48, round: true, image: homePhoto(m.photoUrl, logicalWidth: 48), fallback: Text(initials, style: ZV31Text.captionStrong.copyWith(color: z.onPrimarySoft))),
+      title: m.name,
+      meta: m.specialty,
+      extra: m.rating == null ? null : V31Rating(value: ratingLabel(s.lang, m.rating!), count: '(${groupedNumber(m.reviewCount)})'),
+      trailing: V31Heart(
+        key: const Key('favorite-toggle'),
+        disc: false,
+        favorite: item.favorite,
+        label: s['homeFavorite'],
+        onTap: () => AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () {
+          ZHaptics.selection();
+          home.setMasterFavorite(m.id, !item.favorite);
+        }),
+      ),
+      onTap: () => openMaster(context, m.id),
     );
   }
 }

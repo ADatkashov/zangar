@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/pro_v31.dart';
+
 /// Profile sub-screen chrome (Design V2): back tile, title, optional hint line, content and a pinned action.
 class ProfileGreenScaffold extends StatelessWidget {
   const ProfileGreenScaffold({super.key, required this.title, required this.body, this.subtitle, this.bottom});
@@ -30,7 +32,7 @@ class ProfileGreenScaffold extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, ZSpace.sm),
               child: Text(subtitle, style: TextStyle(fontSize: 14, color: z.muted)),
             ),
-          Expanded(child: body),
+          Expanded(child: ProV31(child: body)),
           if (bottom != null) SafeArea(top: false, child: bottom!),
         ],
       ),

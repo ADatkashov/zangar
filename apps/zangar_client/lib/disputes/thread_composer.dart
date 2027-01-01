@@ -25,15 +25,14 @@ class ThreadComposer extends StatelessWidget {
   Widget build(BuildContext context) {
     final ctl = controller;
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final error =
         validationError ?? (ctl.notice == null ? null : s[ctl.notice!]);
     return Container(
-      padding: EdgeInsets.fromLTRB(u(45), u(16), u(45), u(16)),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       decoration: BoxDecoration(
-        color: c.navBar,
-        border: Border(top: BorderSide(color: c.cardBorder)),
+        color: z.surface,
+        border: Border(top: BorderSide(color: z.divider)),
       ),
       child: SafeArea(
         top: false,
@@ -47,13 +46,13 @@ class ThreadComposer extends StatelessWidget {
             children: [
               if (ctl.photos.isNotEmpty) ...[
                 Wrap(
-                  spacing: u(14),
-                  runSpacing: u(14),
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     for (final p in ctl.photos) _DraftThumb(photo: p, ctl: ctl),
                   ],
                 ),
-                SizedBox(height: u(16)),
+                const SizedBox(height: 8),
               ],
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -66,8 +65,7 @@ class ThreadComposer extends StatelessWidget {
                         : () => ctl.addPhoto(PhotoSource.camera),
                     icon: Icon(
                       Icons.photo_camera_outlined,
-                      color: c.accent,
-                      size: u(52),
+                      color: z.ink,
                     ),
                   ),
                   IconButton(
@@ -78,11 +76,10 @@ class ThreadComposer extends StatelessWidget {
                         : () => ctl.addPhoto(PhotoSource.gallery),
                     icon: Icon(
                       Icons.photo_library_outlined,
-                      color: c.accent,
-                      size: u(52),
+                      color: z.ink,
                     ),
                   ),
-                  SizedBox(width: u(8)),
+                  const SizedBox(width: 4),
                   Expanded(
                     child: TextField(
                       key: const Key('thread-input'),
@@ -91,31 +88,16 @@ class ThreadComposer extends StatelessWidget {
                       minLines: 1,
                       maxLines: 4,
                       textCapitalization: TextCapitalization.sentences,
-                      style: zHomeText(size: u(30), color: c.ink),
-                      decoration: InputDecoration(
-                        hintText: s['thWriteHint'],
-                        hintStyle: zHomeText(size: u(30), color: c.hint),
-                        errorText: error,
-                        filled: true,
-                        fillColor: c.field,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(u(28)),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
+                      style: ZV31Text.body.copyWith(color: z.ink),
+                      decoration: InputDecoration(hintText: s['thWriteHint'], hintStyle: ZV31Text.body.copyWith(color: z.inkMuted), errorText: error, counterText: ''),
                       onChanged: (_) => onChanged(),
                     ),
                   ),
-                  SizedBox(width: u(14)),
+                  const SizedBox(width: 8),
                   IconButton.filled(
                     key: const Key('thread-send'),
                     tooltip: s['thSend'],
-                    style: IconButton.styleFrom(
-                      backgroundColor: ZV2.primary,
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(48, 48),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ZV2.buttonRadius)),
-                    ),
+                    style: IconButton.styleFrom(backgroundColor: z.primary, foregroundColor: z.onPrimary, minimumSize: const Size(48, 48)),
                     onPressed: ctl.sending ? null : onSend,
                     icon: ctl.sending
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 3))
