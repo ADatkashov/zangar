@@ -237,23 +237,14 @@ void main() {
     expect(beauty.requests.where((r) => r.method == 'POST'), isEmpty);
   });
 
-  testWidgets('«Заказы» mixes directions and filters them; a visit can be cancelled', (t) async {
+  testWidgets('«Заказы» mixes directions; a visit can be cancelled', (t) async {
     final beauty = FakeBeauty()..appointments = [appointment()];
     await start(t, beauty, orders: FakeOrdersApi([]));
     await tapKey(t, 'tab-requests');
     expect(find.byKey(const Key('beauty-order-a1')), findsOneWidget);
     expect(find.bySemanticsLabel('Активные, 1'), findsOneWidget);
-    // The chip's fill and border are ink on the nearest Material: an opaque box in between would hide them.
-    var covered = false;
-    t.element(find.byKey(const Key('orders-filter-all'))).visitAncestorElements((e) {
-      covered = covered || e.widget is ColoredBox;
-      return e.widget is! Material;
-    });
-    expect(covered, isFalse);
-    await tapKey(t, 'orders-filter-home_services');
-    expect(find.byKey(const Key('beauty-order-a1')), findsNothing);
-    expect(find.byKey(const Key('orders-empty')), findsOneWidget);
-    await tapKey(t, 'orders-filter-beauty');
+    // 127:104109 draws no direction chips: every direction is in one list.
+    expect(find.byKey(const Key('orders-filter-all')), findsNothing);
     await tapKey(t, 'beauty-order-a1');
     expect(find.text('Запись BK-101'), findsOneWidget);
     await reveal(t, 'appointment-page', 'appointment-cancel');

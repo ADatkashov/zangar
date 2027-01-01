@@ -91,7 +91,7 @@ void main() {
       expect(b.submits, 0);
     });
 
-    testWidgets('sign-in, Home, banner and category are each reported once, with identifiers only', (t) async {
+    testWidgets('sign-in, Home and category are each reported once; the banner is not drawn, with identifiers only', (t) async {
       final b = _Backend(services: [electrician])
         ..homeData = const HomeData(
           city: HomeCity(slug: 'almaty', name: 'Алматы'),
@@ -104,19 +104,17 @@ void main() {
       List<String> named(String n) => b.growth.events.where((e) => e.startsWith('$n ')).toList();
       expect(named('login_completed'), ['login_completed {method: phone_otp}']);
       expect(named('home_viewed'), ['home_viewed {}']);
-      expect(named('banner_impression'), ['banner_impression {banner: b1, slot: home}']);
+      expect(named('banner_impression'), isEmpty);
       await ShellScope.of(t.element(find.byKey(const Key('super-home')))).home.refresh();
       await pause(t);
       expect(named('home_viewed'), hasLength(1));
-      expect(named('banner_impression'), hasLength(1));
       await tapKey(t, 'category-tile-k1');
       await pause(t);
       expect(named('category_viewed'), ['category_viewed {category: k1}']);
       expect(await systemBack(t), isFalse); // the category page returns to Home
       await pause(t);
-      await t.tap(find.text('Открыть'));
-      await pause(t);
-      expect(named('banner_clicked'), ['banner_clicked {banner: b1, slot: home}']);
+      expect(find.text('Открыть'), findsNothing);
+      expect(named('banner_clicked'), isEmpty);
     });
 
     testWidgets('a guest reports nothing', (t) async {

@@ -137,7 +137,6 @@ class _HomeShellState extends State<HomeShell> {
         category: category,
         repository: api is CatalogRepository ? api as CatalogRepository : null,
         city: home.citySlug,
-        home: home,
         onOpenService: (id, city) => openServiceDetails(context, id, city: city),
       ),
     ));

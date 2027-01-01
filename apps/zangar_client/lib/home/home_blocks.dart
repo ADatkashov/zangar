@@ -19,8 +19,8 @@ import 'section_screen.dart';
 import 'v31_widgets.dart';
 
 /// The blocks below the categories: services, masters, offers and "order again". An empty block draws nothing.
-/// Popular services run as a carousel (127:102860), the other blocks as flat rows (127:102892). The frames draw no
-/// "new services" block and every service of it is in the catalog, so Home leaves it out.
+/// Popular services run as a carousel (127:102860), the other blocks as flat rows (127:102892). A block the frames do
+/// not draw (banners, recommended, recent, new services) is left out, whatever the server sends.
 List<Widget> homeBlock(BuildContext context, HomeSection section, HomeData data) {
   final s = Strings.of(context);
   final gap = section.key == 'popular' ? 12.0 : 8.0;
@@ -34,18 +34,10 @@ List<Widget> homeBlock(BuildContext context, HomeSection section, HomeData data)
   Widget list(List<Widget> children) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: children);
 
   switch (section.key) {
-    case 'popular' || 'seasonal' || 'recommended' || 'recent':
+    case 'popular' || 'seasonal':
       final cards = data.cardsOf(section.key).take(section.limit).toList();
       if (cards.isEmpty) return const [];
-      final title = section.title ??
-          s[switch (section.key) {
-            'popular' => 'homePopular',
-            'seasonal' => 'homeSeasonal',
-            'recommended' => 'homeRecommended',
-            _ => 'homeRecent',
-          }];
-      // "All" leads to the full list: drawn on the two blocks of the frames, and wherever a block is full.
-      final all = section.key == 'popular' || section.key == 'seasonal' || cards.length >= section.limit;
+      final title = section.title ?? s[section.key == 'popular' ? 'homePopular' : 'homeSeasonal'];
       return framed(
         title,
         section.key == 'popular'
@@ -57,7 +49,7 @@ List<Widget> homeBlock(BuildContext context, HomeSection section, HomeData data)
                 ]),
               )
             : list([for (final c in cards) _ServiceRow(key: Key('${section.key}-${c.id}'), card: c)]),
-        onAll: all ? () => openHomeSection(context, section.key, title) : null,
+        onAll: () => openHomeSection(context, section.key, title),
       );
     case 'masters':
       final masters = data.masters.take(section.limit).toList();
@@ -83,7 +75,7 @@ void _openMasters(BuildContext context) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SearchScreen(api: search, city: city, initialTab: SearchTab.masters)));
 }
 
-/// A service of the seasonal, recommended and recent blocks: thumbnail, title, price. The heart is on its page.
+/// A service of the seasonal block: thumbnail, title, price. The heart is on its page.
 class _ServiceRow extends StatelessWidget {
   const _ServiceRow({super.key, required this.card});
   final HomeCard card;

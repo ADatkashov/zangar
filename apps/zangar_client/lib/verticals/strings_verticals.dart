@@ -1,8 +1,6 @@
 /// Directions of the super app and the V2 blocks of Home.
 const verticalStrings = <String, Map<String, String>>{
   'ru': {
-    'ordersAll': 'Все',
-    'ordersHome': 'Дом и ремонт',
     'hsClosedTitle': 'Дом и ремонт сейчас не принимает новые заказы',
     'hsClosedBody': 'Уже оформленные заказы выполняются и доступны в разделе «Заказы».',
     'hsClosedAction': 'К заказам',
@@ -18,8 +16,6 @@ const verticalStrings = <String, Map<String, String>>{
     'hubMasters': 'Мастера и компании',
   },
   'kk': {
-    'ordersAll': 'Барлығы',
-    'ordersHome': 'Үй және жөндеу',
     'hsClosedTitle': 'Үй және жөндеу қазір жаңа тапсырыс қабылдамайды',
     'hsClosedBody': 'Бұрын рәсімделген тапсырыстар орындалады және «Тапсырыстар» бөлімінде тұр.',
     'hsClosedAction': 'Тапсырыстарға',
@@ -35,8 +31,6 @@ const verticalStrings = <String, Map<String, String>>{
     'hubMasters': 'Шеберлер мен компаниялар',
   },
   'en': {
-    'ordersAll': 'All',
-    'ordersHome': 'Home & repair',
     'hsClosedTitle': 'Home & repair is not taking new orders',
     'hsClosedBody': 'Orders already placed are still carried out and stay under Orders.',
     'hsClosedAction': 'View orders',

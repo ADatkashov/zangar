@@ -220,7 +220,7 @@ void main() {
       await t.tap(find.byKey(const Key('search-tab-masters')));
       await t.pumpAndSettle();
       expect(find.text('Алмат С.'), findsOneWidget);
-      expect(find.text('Сантехник'), findsOneWidget);
+      expect(find.text('Сантехник'), findsNothing); // 127:103034: no specialty on the row
       expect(find.byKey(const Key('search-sort')), findsNothing); // sort is a services-tab control
 
       await t.tap(find.byKey(const Key('search-tab-companies')));
@@ -241,7 +241,7 @@ void main() {
       expect(api.servicesLog.last.sort, 'price_desc');
     });
 
-    testWidgets('filters sheet: price range + min rating apply and mark the chip', (t) async {
+    testWidgets('filters sheet: price range + min rating apply to the query', (t) async {
       final api = FakeSearchApi();
       await pumpScreen(t, api);
       await t.tap(find.byKey(const Key('search-filters')));
@@ -259,7 +259,7 @@ void main() {
       expect(api.servicesLog.last.minPrice, 4000);
       expect(api.servicesLog.last.maxPrice, 9000);
       expect(api.servicesLog.last.minRating, 4.5);
-      expect(find.text('Фильтры • 3'), findsOneWidget);
+      expect(find.textContaining('Фильтры •'), findsNothing); // no such link on the frame
     });
 
     testWidgets('typing debounces into a new server query; empty results are honest', (t) async {

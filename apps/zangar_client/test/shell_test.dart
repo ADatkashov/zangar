@@ -25,7 +25,7 @@ void main() {
       final b = FakeBackend(services: [electrician]);
       await signedIn(t, b, openServices: false);
       expect(find.byKey(const Key('super-home')), findsOneWidget);
-      expect(find.text('Домашние услуги для вашего дома'), findsOneWidget); // banner from the server
+      expect(find.text('Домашние услуги для вашего дома'), findsNothing); // the server's banner is not on the frame
       await showOnHome(t, 'category-tile-k1');
       expect(find.text('Сантехника'), findsOneWidget); // category from the server
       expect(find.text('Скоро в ZANGAR'), findsNothing);

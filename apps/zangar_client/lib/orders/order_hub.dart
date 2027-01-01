@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_calendar/zangar_calendar.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/models.dart';
@@ -87,8 +86,6 @@ class OrderStatusCard extends StatelessWidget {
           ]),
         ),
       ),
-      if (const {BookingStatus.confirmed, BookingStatus.assigned, BookingStatus.accepted}.contains(o.status))
-        BookingCalendarButton(title: o.serviceTitle, start: o.slot, end: o.slotEnd),
     ]);
   }
 }
@@ -138,6 +135,7 @@ class OrderFactsCard extends StatelessWidget {
           line(s['hubService'], o.serviceTitle),
           line(s['hubWhen'], dateTimeText(s, o.slot)),
           if (o.street.trim().isNotEmpty) line(s['hubAddress'], o.address),
+          if (fixed && o.discountTenge > 0) line(s['prDiscount'], '−${formatPrice(o.discountTenge)}'),
           line(s[fixed ? (decided ? 'a1DecidedSum' : 'hubFinalPrice') : 'hubPrice'], fixed ? formatPrice(o.finalPrice! - o.discountTenge) : priceLabel(s, o.priceType, o.priceFrom), total: true),
         ]),
       ),
@@ -154,7 +152,6 @@ class OrderMasterRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return ZV31ListRow(
       title: master.name,
-      subtitle: master.specialty,
       leading: OrderAvatar(name: master.name),
     );
   }

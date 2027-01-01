@@ -80,22 +80,20 @@ void main() {
     expect(find.bySemanticsLabel('Детали услуги'), findsOneWidget);
     expect(find.byKey(const Key('details-title')), findsOneWidget);
     expect(find.text('от ${formatPrice(6000)}'), findsOneWidget);
-    expect(find.text('4,9'), findsWidgets); // the service rating, and the master's own once that card is built
+    expect(find.text('4,9'), findsOneWidget);
     expect(find.text(reviewCountLabel('ru', 328)), findsOneWidget);
     expect(find.text('Гарантия до 12 мес'), findsOneWidget);
     expect(find.text('В удобное время'), findsOneWidget);
-    expect(find.text('Прозрачная цена'), findsOneWidget);
+    expect(find.text('Прозрачная цена'), findsNothing, reason: 'not on 127:103270');
     expect(find.text('Что входит'), findsOneWidget);
     for (final w in ['Демонтаж старого смесителя', 'Установка и подключение нового', 'Проверка на протечки', 'Уборка рабочего места']) {
       expect(find.text(w), findsOneWidget);
     }
     await t.scrollUntilVisible(find.text('Алмат С.'), 200, scrollable: find.byType(Scrollable).last);
-    expect(find.descendant(of: find.byKey(const Key('master-card')), matching: find.text('4,9')), findsOneWidget, reason: 'the master has their own rating figure');
-    expect(find.descendant(of: find.byKey(const Key('master-card')), matching: find.text('(328)')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('master-card')), matching: find.text('(328)')), findsOneWidget);
-    expect(find.text('Сантехник • ${experienceLabel('ru', 5, '')}'), findsOneWidget);
-    expect(find.byKey(const Key('master-verified')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('master-card')), matching: find.text('4,9')), findsNothing, reason: 'the frame gives the master no rating');
+    expect(find.text('Сантехник · Профиль подтверждён'), findsOneWidget);
     await t.scrollUntilVisible(find.text('Установка, замена и подключение смесителей'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Описание'), findsOneWidget);
     expect(find.text('Выбрать время и заказать'), findsOneWidget);
     expect(b.detailsLang, 'ru');
     expect(b.detailsCity, 'almaty');
@@ -266,13 +264,6 @@ void main() {
     expect(ratingLabel('ru', 4.9), '4,9');
     expect(ratingLabel('kk', 5), '5,0');
     expect(ratingLabel('en', 4.86), '4.9');
-    expect(experienceLabel('ru', 1, 'x'), '1 год опыта');
-    expect(experienceLabel('ru', 5, 'x'), '5 лет опыта');
-    expect(experienceLabel('ru', 22, 'x'), '22 года опыта');
-    expect(experienceLabel('en', 1, 'x'), '1 year of experience');
-    expect(experienceLabel('kk', 5, 'x'), '5 жыл тәжірибе');
-    expect(experienceLabel('ru', 0, 'меньше года'), 'меньше года');
-    expect(experienceLabel('ru', null, 'x'), isNull);
     for (final key in detailsStrings['ru']!.keys) {
       expect(detailsStrings['kk']!.containsKey(key) && detailsStrings['en']!.containsKey(key), isTrue, reason: key);
     }

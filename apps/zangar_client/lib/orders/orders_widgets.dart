@@ -1,7 +1,6 @@
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-import '../account/account_widgets.dart' show AccountGlyph;
 import '../booking/models.dart';
 import '../checkout/checkout_common.dart' show priceLabel;
 import '../ui/strings.dart';
@@ -122,15 +121,6 @@ class OrdersTabs extends StatelessWidget {
 }
 
 /// One order in the list (screen №8).
-/// Remaining decision time (server deadline, B1) as "Остаётся 24:10"; expired reads as expired.
-String _decisionCountdownText(Strings s, DateTime deadline) {
-  final remaining = deadline.difference(CityTime.now());
-  if (remaining.isNegative || remaining == Duration.zero) return s['orDecisionExpired'];
-  final mm = remaining.inMinutes.toString().padLeft(2, '0');
-  final ss = (remaining.inSeconds % 60).toString().padLeft(2, '0');
-  return '${s['orDecisionRemaining']} $mm:$ss';
-}
-
 /// V3.1 order card: status and date, service and price, one muted line, then what the status needs.
 class OrderCardView extends StatelessWidget {
   const OrderCardView({super.key, required this.order, required this.onOpen, required this.onRate});
@@ -155,7 +145,6 @@ class OrderCardView extends StatelessWidget {
     final reason = o.cancelReason ?? '';
     final lines = [
       if (o.tab == OrdersTab.active) [master, o.address].where((t) => t.isNotEmpty).join(' · '),
-      if (o.status == BookingStatus.pending && o.decisionDeadline != null) _decisionCountdownText(s, o.decisionDeadline!),
       if (o.tab == OrdersTab.completed)
         review == null ? master : '${s['orYourRating']}: ${s['orRatingOf'].replaceAll('{n}', '${review.rating}')} · ${review.published ? s['orReviewPublished'] : s['orReviewPending']}',
       if (o.tab == OrdersTab.cancelled)
@@ -215,28 +204,6 @@ class OrderSkeleton extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [bar(120, 20), bar(220, 18), bar(180, 14)]),
         ),
-      ),
-    );
-  }
-}
-
-/// "Нужна помощь?" row: links to the existing support channel (a request the team answers in the app).
-class HelpCard extends StatelessWidget {
-  const HelpCard({super.key, required this.onTap});
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final z = ZV31.of(context);
-    return Padding(
-      key: const Key('orders-help'),
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-      child: ZV31ListRow(
-        key: const Key('orders-help-button'),
-        leading: AccountGlyph(icon: Icons.headset_mic_outlined, color: z.ink),
-        title: s['orHelpTitle'],
-        subtitle: s['orHelpSub'],
-        onTap: onTap,
       ),
     );
   }

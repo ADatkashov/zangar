@@ -9,7 +9,7 @@ import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
-import 'orders_test.dart' show openHistory, reveal, tapKey;
+import 'orders_test.dart' show openHistory, tapKey;
 
 class _Links implements MapLinks {
   final installed = const {'dgis'};
@@ -48,24 +48,10 @@ Future<void> _openOrder(WidgetTester t, {double? lat, double? lon, required Maps
 }
 
 void main() {
-  testWidgets('order details: the route goes to the point of the booking request, with coordinates only', (t) async {
-    final links = _Links();
-    await _openOrder(t, lat: 43.238949, lon: 76.889709, maps: MapsLauncher(links: links, platform: TargetPlatform.android));
-    await tapKey(t, 'map-route');
-    await tapKey(t, 'maps-app-dgis');
-    expect(links.opened.single.toString(), 'dgis://2gis.ru/routeSearch/rsType/car/to/76.889709,43.238949');
-    expect(find.byKey(const Key('order-history')), findsOneWidget);
-  });
-
-  testWidgets('order details without coordinates: no route, only copying the address', (t) async {
-    final links = _Links();
-    await _openOrder(t, maps: MapsLauncher(links: links, platform: TargetPlatform.android));
-    await reveal(t, 'history-destination');
-    expect(find.byKey(const Key('map-route')), findsNothing);
-    await tapKey(t, 'map-show');
-    expect(find.byKey(const Key('maps-copy-address')), findsOneWidget);
-    expect(find.byKey(const Key('maps-app-dgis')), findsNothing);
-    expect(links.opened, isEmpty);
+  testWidgets('order details draw no address block (not on the V3.1 hub frames)', (t) async {
+    await _openOrder(t, lat: 43.238949, lon: 76.889709, maps: MapsLauncher(links: _Links(), platform: TargetPlatform.android));
+    expect(find.byKey(const Key('history-destination'), skipOffstage: false), findsNothing);
+    expect(find.byKey(const Key('map-route'), skipOffstage: false), findsNothing);
   });
 
   // 127:104305 draws a row with a chevron and 127:104349 no navigator row: neither has a maps menu.

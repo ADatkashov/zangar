@@ -1,7 +1,6 @@
 /// RU/KK/EN copy of the service details screen. KK is written by the team and not yet reviewed by a native speaker.
 const detailsStrings = <String, Map<String, String>>{
   'ru': {
-    'detailsFixedPrice': 'Фикс. цена',
     'detailsPayNote': 'Оплата после работы напрямую партнёру · комиссия 0%. Цена не изменится без вашего согласия.',
     'detailsTitle': 'Детали услуги',
     'detailsBack': 'Назад',
@@ -21,13 +20,11 @@ const detailsStrings = <String, Map<String, String>>{
     'detailsShareFailed': 'Не удалось открыть меню «Поделиться».',
     'detailsPhotoFailed': 'Фото недоступно',
     'detailsVerified': 'Профиль подтверждён',
+    'detailsDescription': 'Описание',
     'detailsWarranty': 'Гарантия до {n} мес',
     'detailsFlexibleTime': 'В удобное время',
-    'detailsTransparentPrice': 'Прозрачная цена',
-    'detailsNoExperience': 'Опыт менее года',
   },
   'kk': {
-    'detailsFixedPrice': 'Бекітілген баға',
     'detailsPayNote': 'Жұмыстан кейін серіктеске тікелей төлеу · комиссия 0%. Баға сіздің келісіміңізсіз өзгермейді.',
     'detailsTitle': 'Қызмет мәліметтері',
     'detailsBack': 'Артқа',
@@ -47,13 +44,11 @@ const detailsStrings = <String, Map<String, String>>{
     'detailsShareFailed': '«Бөлісу» мәзірін ашу мүмкін болмады.',
     'detailsPhotoFailed': 'Фото қолжетімсіз',
     'detailsVerified': 'Профиль расталған',
+    'detailsDescription': 'Сипаттама',
     'detailsWarranty': '{n} айға дейін кепілдік',
     'detailsFlexibleTime': 'Ыңғайлы уақытта',
-    'detailsTransparentPrice': 'Ашық баға',
-    'detailsNoExperience': 'Тәжірибесі бір жылға жетпейді',
   },
   'en': {
-    'detailsFixedPrice': 'Fixed price',
     'detailsPayNote': 'Pay the partner directly after the work · 0% commission. The price will not change without your consent.',
     'detailsTitle': 'Service details',
     'detailsBack': 'Back',
@@ -73,10 +68,9 @@ const detailsStrings = <String, Map<String, String>>{
     'detailsShareFailed': 'Could not open the share menu.',
     'detailsPhotoFailed': 'Photo unavailable',
     'detailsVerified': 'Verified profile',
+    'detailsDescription': 'Description',
     'detailsWarranty': 'Up to {n} months warranty',
     'detailsFlexibleTime': 'At a convenient time',
-    'detailsTransparentPrice': 'Transparent price',
-    'detailsNoExperience': 'Less than a year of experience',
   },
 };
 
@@ -112,20 +106,4 @@ String reviewCountLabel(String lang, int n) {
 String ratingLabel(String lang, double rating) {
   final v = rating.toStringAsFixed(1);
   return lang == 'en' ? v : v.replaceFirst('.', ',');
-}
-
-/// "5 лет опыта" / "1 year of experience" / "5 жыл тәжірибе"; null experience shows nothing.
-String? experienceLabel(String lang, int? years, String noExperience) {
-  if (years == null) return null;
-  if (years == 0) return noExperience;
-  switch (lang) {
-    case 'en':
-      return '$years ${years == 1 ? 'year' : 'years'} of experience';
-    case 'kk':
-      return '$years жыл тәжірибе';
-    default:
-      final m100 = years % 100, m10 = years % 10;
-      final word = (m100 >= 11 && m100 <= 14) ? 'лет' : m10 == 1 ? 'год' : (m10 >= 2 && m10 <= 4) ? 'года' : 'лет';
-      return '$years $word опыта';
-  }
 }
