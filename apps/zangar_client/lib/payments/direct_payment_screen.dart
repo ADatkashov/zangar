@@ -7,6 +7,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../booking/booking_transport.dart' show BookingApiException;
 import '../orders/orders_widgets.dart' show GradientPill;
+import '../orders/order_parts.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'direct_payment_status.dart';
@@ -183,29 +184,61 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
       body: (context) {
         if (_loading) return const Center(child: CircularProgressIndicator(key: Key('pay-loading')));
         if (_options == null) return PaymentLoadFailed(retryKey: const Key('pay-retry-load'), onRetry: _load);
-        final u = context.hpx;
-        return RefreshIndicator(
-          onRefresh: () => _load(silent: true),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48)),
-            children: _content(context),
+        final dock = _dock(context);
+        return Column(children: [
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: () => _load(silent: true),
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                children: _content(context),
+              ),
+            ),
           ),
-        );
+          if (dock.isNotEmpty) OrderDock(children: dock),
+        ]);
       },
     ));
   }
 
+  /// The next step of an unpaid order; empty while nothing can be chosen.
+  List<Widget> _dock(BuildContext context) {
+    final s = Strings.of(context);
+    final live = _live;
+    final options = _options!;
+    if (live != null && (live.status == 'processing' || live.paid)) return const [];
+    if (live == null && !options.payable) return const [];
+    final option = options.methods.where((m) => m.kind == _selected).firstOrNull;
+    final chosen = live != null && live.method != null && live.method == _selected;
+    return [
+      if (chosen)
+        GradientPill(
+          key: const Key('pay-claim'),
+          label: s['dpClaim'].replaceFirst('{amount}', formatPrice(live.amountTenge)),
+          busy: _busy,
+          onPressed: _busy ? null : () => _claim(live),
+        )
+      else
+        GradientPill(
+          key: const Key('pay-choose'),
+          label: s['dpSelect'],
+          busy: _busy,
+          onPressed: _busy || option == null ? null : () => _choose(option.kind),
+        ),
+      if (live != null) PaymentLink(key: const Key('pay-cancel'), label: s['dpCancelPayment'], muted: true, onTap: _busy ? null : () => _act(() => widget.api.cancel(live.id))),
+    ];
+  }
+
   List<Widget> _content(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
     final options = _options!;
     final live = _live;
     final amount = live?.amountTenge ?? options.amountTenge ?? widget.amountTenge;
     final partner = live?.partnerName ?? options.partnerName;
     final discount = live?.discountTenge ?? options.discountTenge;
     final Object api = widget.api;
-    final gap = SizedBox(height: u(28));
+    const gap = SizedBox(height: 12);
     return [
       PaymentServiceCard(
         orderNumber: widget.orderNumber,
@@ -219,12 +252,12 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
       PaymentCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           PaymentRow(s['payServiceCost'], formatPrice(amount + discount)),
-          if (discount > 0) ...[SizedBox(height: u(16)), PaymentRow(s['prDiscount'], '−${formatPrice(discount)}', key: const Key('pay-discount'))],
-          SizedBox(height: u(16)),
+          if (discount > 0) ...[const SizedBox(height: 8), PaymentRow(s['prDiscount'], '−${formatPrice(discount)}', key: const Key('pay-discount'))],
+          const SizedBox(height: 8),
           PaymentRow(s['dpCommission'], formatPrice(live?.commissionTenge ?? 0)),
-          Divider(height: u(40), color: ZHomeColors.of(context).cardBorder),
+          Divider(height: 24, color: ZV31.of(context).divider),
           PaymentRow(s['payTotal'], formatPrice(amount), strong: true),
-          if (partner != null) ...[SizedBox(height: u(12)), PaymentText(s['dpPartner'].replaceFirst('{name}', partner), size: 27, hint: true)],
+          if (partner != null) ...[const SizedBox(height: 8), PaymentText(s['dpPartner'].replaceFirst('{name}', partner), size: 27, hint: true)],
         ]),
       ),
       gap,
@@ -235,19 +268,19 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
       ],
       ..._status(context, live, amount),
       if (_errorKey != null) ...[
-        SizedBox(height: u(20)),
-        Semantics(liveRegion: true, child: PaymentText(s[_errorKey!], key: const Key('pay-action-error'), size: 27, color: paymentDangerColor)),
+        const SizedBox(height: 12),
+        Semantics(liveRegion: true, child: PaymentText(s[_errorKey!], key: const Key('pay-action-error'), size: 27, color: ZV31.of(context).dangerFg)),
       ],
       gap,
       PaymentCard(
         tinted: true,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           PaymentText(s['dpDirectNote'], size: 27),
-          SizedBox(height: u(14)),
+          const SizedBox(height: 8),
           PaymentText(s['dpReceiptNote'], key: const Key('pay-receipt-note'), size: 27, hint: true),
         ]),
       ),
-      SizedBox(height: u(16)),
+      const SizedBox(height: 8),
       if (live != null) ...[
         PaymentLink(key: const Key('pay-details'), label: s['dpDetails'], onTap: () => _open(PaymentDetailScreen(api: widget.api, intentId: live.id))),
         PaymentLink(key: const Key('pay-dispute'), label: s['dpDispute'], muted: true, onTap: _dispute),
@@ -282,48 +315,26 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
 
   List<Widget> _choice(BuildContext context, PaymentIntent? created) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
     final methods = _options!.methods;
     final option = methods.where((m) => m.kind == _selected).firstOrNull;
     final chosen = created != null && created.method != null && created.method == _selected;
     final reason = created?.rejectionReason;
     return [
-      if (reason != null) ...[PaymentRejectedCard(reason: reason), SizedBox(height: u(28))],
-      PaymentText(s['dpChoose'], size: 34, weight: FontWeight.w800),
-      SizedBox(height: u(20)),
+      if (reason != null) ...[PaymentRejectedCard(reason: reason), const SizedBox(height: 12)],
+      OrderHeading(s['dpChoose'], top: 0),
       if (methods.isEmpty)
         PaymentText(s['dpNoMethods'], key: const Key('pay-no-methods'), hint: true)
       else
-        Container(
-          decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(32)), border: Border.all(color: c.cardBorder, width: 1.2)),
+        Card(
           child: Column(children: [
             for (final m in methods) ...[
-              if (m != methods.first) Divider(height: 1, indent: u(30), endIndent: u(30), color: c.cardBorder),
+              if (m != methods.first) Divider(height: 1, indent: 16, endIndent: 16, color: ZV31.of(context).divider),
               PaymentKindRow(kind: m.kind, selected: m.kind == _selected, onTap: _busy ? null : () => setState(() => _selected = m.kind)),
             ],
           ]),
         ),
-      // Before paying the instructions sit above the action; while still choosing the action stays in the
-      // first viewport (reference 09) and the instructions of the highlighted method follow it.
-      if (chosen) ...[SizedBox(height: u(20)), PaymentInstructionsCard(kind: created.method!, instructions: created.instructions ?? option?.instructions)],
-      SizedBox(height: u(32)),
-      if (chosen)
-        GradientPill(
-          key: const Key('pay-claim'),
-          label: s['dpClaim'].replaceFirst('{amount}', formatPrice(created.amountTenge)),
-          busy: _busy,
-          onPressed: _busy ? null : () => _claim(created),
-        )
-      else
-        GradientPill(
-          key: const Key('pay-choose'),
-          label: s['dpSelect'],
-          busy: _busy,
-          onPressed: _busy || option == null ? null : () => _choose(option.kind),
-        ),
-      if (!chosen && option != null) ...[SizedBox(height: u(20)), PaymentInstructionsCard(kind: option.kind, instructions: option.instructions)],
-      if (created != null) PaymentLink(key: const Key('pay-cancel'), label: s['dpCancelPayment'], muted: true, onTap: _busy ? null : () => _act(() => widget.api.cancel(created.id))),
+      if (chosen) ...[const SizedBox(height: 12), PaymentInstructionsCard(kind: created.method!, instructions: created.instructions ?? option?.instructions)],
+      if (!chosen && option != null) ...[const SizedBox(height: 12), PaymentInstructionsCard(kind: option.kind, instructions: option.instructions)],
     ];
   }
 }

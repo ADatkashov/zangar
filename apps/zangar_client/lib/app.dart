@@ -45,6 +45,7 @@ import 'shell/splash_screen.dart';
 import 'shell/support_center.dart';
 import 'shell/user_profile.dart';
 import 'shell/welcome_screen.dart';
+import 'ui/client_theme.dart';
 import 'ui/route_guard.dart';
 import 'ui/sign_in_screen.dart';
 import 'ui/strings.dart';
@@ -342,8 +343,8 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
         navigatorKey: _navigator,
         title: 'ZANGAR',
         debugShowCheckedModeBanner: false,
-        theme: zangarLightTheme(bundledFonts: true),
-        darkTheme: zangarDarkTheme(bundledFonts: true),
+        theme: clientTheme(Brightness.light),
+        darkTheme: clientTheme(Brightness.dark),
         themeMode: _settings.themeMode,
         locale: _settings.locale,
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],

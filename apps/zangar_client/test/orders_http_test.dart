@@ -1,3 +1,4 @@
+import 'package:zangar_client/orders/work_report.dart';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -136,6 +137,21 @@ void main() {
     answers['GET /api/v1/booking-requests/o1/problem-photos/a/view'] = ok({'url': 'https://storage.test/a'});
     expect(await problemPhotosApi(backend())!.problemPhotoIds('o1'), ['a']);
     expect(await problemPhotosApi(backend())!.problemPhotoUrl('o1', 'a'), 'https://storage.test/a');
+  });
+
+  test('the work report: stages in the server order and the master comment, if one was written', () async {
+    answers['GET /api/v1/booking-requests/o1/work-report'] = ok({
+      'stages': [
+        {'id': 's1', 'position': 1, 'title': 'Diagnostics', 'status': 'done'},
+        {'id': 's2', 'position': 2, 'title': 'Repair', 'status': 'in_progress'},
+      ],
+      'masterComment': {'comment': 'Valve replaced', 'updatedBy': 'u', 'updatedAt': '2026-12-31T10:00:00Z'},
+    });
+    answers['GET /api/v1/booking-requests/o2/work-report'] = ok({'stages': <Object>[], 'masterComment': null});
+    final report = await workReportApi(backend())!.workReport('o1');
+    expect([for (final s in report.stages) '${s.title}:${s.status}'], ['Diagnostics:done', 'Repair:in_progress']);
+    expect(report.comment, 'Valve replaced');
+    expect((await workReportApi(backend())!.workReport('o2')).isEmpty, isTrue);
   });
 
   test('the estimate document and the documents list map the server\'s states', () async {

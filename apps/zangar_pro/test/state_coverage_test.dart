@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/app.dart' show proLightTheme;
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/jobs/photo_io.dart';
 import 'package:zangar_pro/ui/dashboard_screen.dart';
@@ -31,7 +32,7 @@ Future<void> pumpApp(WidgetTester t, Widget home, {String lang = 'ru'}) async {
   await t.pumpWidget(
     MaterialApp(
       key: UniqueKey(),
-      theme: zangarLightTheme(),
+      theme: proLightTheme(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       localeResolutionCallback: (l, s) => s.firstWhere((x) => x.languageCode == l?.languageCode, orElse: () => const Locale('ru')),

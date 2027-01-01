@@ -29,11 +29,11 @@ public final class ControlDisputeDtos {
                   String clientSubject, String reason, String description, String status, String resolution, String resolvedBy,
                   String resolvedByName, String createdAt, String resolvedAt, String orderStatus, String priceType, Integer priceFrom,
                   String currency, String slot, Payment payment, long messages, List<Evidence> evidence,
-                  long clientDisputes, long partnerDisputes) {
+                  long clientDisputes, long partnerDisputes, String openedBy) {
         public Detail withoutSettlement() {
             return payment == null ? this : new Detail(id, bookingId, orderNumber, serviceTitle, partnerName, specialistName, clientSubject, reason,
                     description, status, resolution, resolvedBy, resolvedByName, createdAt, resolvedAt, orderStatus, priceType, priceFrom, currency,
-                    slot, payment.withoutSettlement(), messages, evidence, clientDisputes, partnerDisputes);
+                    slot, payment.withoutSettlement(), messages, evidence, clientDisputes, partnerDisputes, openedBy);
         }
     }
 

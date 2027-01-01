@@ -3,6 +3,10 @@
 /// server actually returns is shown.
 const securityStrings = <String, Map<String, String>>{
   'ru': {
+    'secSignInMethodsShort': 'Вход',
+    'secThisPhone': 'Этот телефон',
+    'secOtherDevice': 'Другое устройство',
+    'secPasskeyCount': 'Настроено: {n}',
     'secDevicesNote': 'Не узнаёте устройство? Завершите его сеанс, чтобы защитить аккаунт.',
     'secPasskeyNote': 'Passkey позволяет входить в аккаунт быстро и безопасно по отпечатку пальца, лицу или коду устройства.',
     'secMyPasskeys': 'Мои Passkey',
@@ -41,6 +45,10 @@ const securityStrings = <String, Map<String, String>>{
     'secStarted': 'Вход: {d}',
   },
   'kk': {
+    'secSignInMethodsShort': 'Кіру',
+    'secThisPhone': 'Осы телефон',
+    'secOtherDevice': 'Басқа құрылғы',
+    'secPasskeyCount': 'Бапталған: {n}',
     'secDevicesNote': 'Құрылғыны танымайсыз ба? Аккаунтты қорғау үшін оның сеансын аяқтаңыз.',
     'secPasskeyNote': 'Passkey аккаунтқа саусақ ізімен, бет-әлпетпен немесе құрылғы кодымен жылдам әрі қауіпсіз кіруге мүмкіндік береді.',
     'secMyPasskeys': 'Менің Passkey',
@@ -79,6 +87,10 @@ const securityStrings = <String, Map<String, String>>{
     'secStarted': 'Кіру: {d}',
   },
   'en': {
+    'secSignInMethodsShort': 'Sign-in',
+    'secThisPhone': 'This phone',
+    'secOtherDevice': 'Other device',
+    'secPasskeyCount': 'Set up: {n}',
     'secDevicesNote': 'Don’t recognise a device? End its session to protect your account.',
     'secPasskeyNote': 'A passkey lets you sign in quickly and securely with a fingerprint, face or device code.',
     'secMyPasskeys': 'My passkeys',

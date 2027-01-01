@@ -2,185 +2,179 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
-import 'job_status.dart' show statusLabel;
 import 'schedule_day_row.dart';
-import 'schedule_time_rail.dart';
 import 'schedule_format.dart';
-import 'pro_chrome.dart';
-import 'strings.dart';
-import 'v2.dart';
-
 import 'schedule_widgets.dart';
+import 'strings.dart';
 
-/// Ref 57 day view: date switcher pill + a vertical timeline of the selected day's jobs,
-/// tinted by status. Durations are not in the Pro contract, so cards show the start time.
-class ScheduleDayTimeline extends StatelessWidget {
-  const ScheduleDayTimeline({
+/// V3.1 day view: the days of the week, the company hours of the chosen day, its orders, who owns
+/// the schedule and the way to the history.
+class ScheduleDayView extends StatelessWidget {
+  const ScheduleDayView({
     super.key,
     required this.selected,
     required this.jobs,
+    required this.companyDays,
     required this.onSelect,
-    required this.onPickDay,
     required this.onOpenJob,
-    required this.onOpenAvailability,
+    required this.onOpenCompanyHours,
+    required this.onOpenHistory,
   });
 
   final DateTime selected;
 
   /// Jobs of [selected], sorted by start time.
   final List<Job> jobs;
+
+  /// Null when the company schedule could not be read.
+  final List<ProScheduleDay>? companyDays;
   final ValueChanged<DateTime> onSelect;
-  final VoidCallback onPickDay;
   final ValueChanged<Job> onOpenJob;
-  final VoidCallback onOpenAvailability;
+  final VoidCallback onOpenCompanyHours;
+  final VoidCallback onOpenHistory;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final dayText = formatDayLong(s.lang, selected);
-
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    final hours = companyHoursLabel(s, companyDays, selected.weekday);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            IconButton(
-              key: const Key('day-prev'),
-              tooltip: s['a11yPrevDay'],
-              onPressed: () => onSelect(selected.subtract(const Duration(days: 1))),
-              icon: const Icon(Icons.chevron_left),
-            ),
-            Expanded(
-              child: InkWell(
-                key: const Key('day-picker'),
-                borderRadius: BorderRadius.circular(12),
-                onTap: onPickDay,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          '${monthName(s.lang, selected.month)} ${selected.year}',
-                          style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      Icon(Icons.expand_more, color: z.muted, size: 20),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            IconButton(
-              key: const Key('day-next'),
-              tooltip: s['a11yNextDay'],
-              onPressed: () => onSelect(selected.add(const Duration(days: 1))),
-              icon: const Icon(Icons.chevron_right),
-            ),
-          ],
-        ),
         MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.15,
-          child: Row(
-            children: [
-              for (var i = -1; i <= 3; i++) Expanded(child: _chip(s, scheduleDay(selected.add(Duration(days: i))))),
-            ],
-          ),
+          child: ScheduleDayStrip(selected: selected, onSelect: onSelect),
         ),
-        V2Section(s['jobsOnDate'].replaceAll('{d}', dayText), key: const Key('day-label')),
+        const SizedBox(height: 8),
+        Wrap(
+          key: const Key('day-label'),
+          alignment: WrapAlignment.spaceBetween,
+          spacing: 8,
+          children: [
+            Text(hours ?? '', style: muted),
+            Text(formatOrdersCount(s, jobs.length), style: muted),
+          ],
+        ),
+        const SizedBox(height: 8),
         if (jobs.isEmpty)
-          ZCard(
+          Padding(
             key: const Key('schedule-empty'),
-            child: Text(s['noJobsDay'], style: t.bodyMedium?.copyWith(color: z.muted)),
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Text(s['noJobsDay'], textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
           )
         else
-          for (var i = 0; i < jobs.length; i++)
-            ScheduleTimeRail(
-              time: jobs[i].slot,
-              color: ScheduleDayRow.accent(jobs[i].status, dark: Theme.of(context).brightness == Brightness.dark),
-              last: i == jobs.length - 1,
-              child: _DayCard(job: jobs[i], onTap: () => onOpenJob(jobs[i])),
-            ),
-        const SizedBox(height: ZSpace.md),
-        SizedBox(
-          height: 52,
-          child: FilledButton.icon(
-            key: const Key('schedule-add-time'),
-            onPressed: onOpenAvailability,
-            icon: const Icon(Icons.event_available_outlined),
-            label: Text(s['addAvailableTime'], style: const TextStyle(fontWeight: FontWeight.w700)),
-            style: FilledButton.styleFrom(
-              backgroundColor: z.primary,
-              foregroundColor: z.onPrimary,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-            ),
+          for (final j in jobs) ScheduleDayRow(key: Key('schedule-job-${j.id}'), job: j, onTap: () => onOpenJob(j)),
+        const SizedBox(height: 8),
+        ScheduleNotice(
+          key: const Key('open-work-schedule'),
+          icon: Icons.apartment_outlined,
+          text: s['scheduleCompanySets'],
+          onTap: onOpenCompanyHours,
+        ),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          key: const Key('schedule-history'),
+          onPressed: onOpenHistory,
+          style: FilledButton.styleFrom(
+            backgroundColor: z.primarySoft,
+            foregroundColor: z.onPrimarySoft,
+            minimumSize: const Size.fromHeight(48),
           ),
+          icon: const Icon(Icons.search, size: 20),
+          label: Text(s['scheduleHistory'], textAlign: TextAlign.center),
         ),
       ],
     );
   }
-
-  Widget _chip(Strings s, DateTime d) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 3),
-    child: ScheduleDayChip(
-      key: Key('schedule-day-${d.day}-${d.month}'),
-      weekday: weekdayShort(s.lang, d.weekday),
-      day: d.day,
-      semanticsLabel: formatWeekdayDate(s.lang, d),
-      selected: d == selected,
-      onTap: () => onSelect(d),
-    ),
-  );
 }
 
-/// The V2 entry of the day: white card with an accent edge, «number or service», client and time, status.
-class _DayCard extends StatelessWidget {
-  const _DayCard({required this.job, required this.onTap});
-  final Job job;
-  final VoidCallback onTap;
+/// «Рабочее время 09:00–19:00» of one weekday; null when the company set no days or they are unknown.
+String? companyHoursLabel(Strings s, List<ProScheduleDay>? days, int weekday) {
+  if (days == null || days.isEmpty) return null;
+  final day = days.where((d) => d.weekday == weekday).firstOrNull;
+  return day == null ? s['closedDay'] : '${s['workingTime']} ${day.start}–${day.end}';
+}
+
+/// Monday to Sunday of the chosen week, six chips to a screen width; the week arrows sit just past
+/// both ends of the strip.
+class ScheduleDayStrip extends StatelessWidget {
+  const ScheduleDayStrip({super.key, required this.selected, required this.onSelect});
+  final DateTime selected;
+  final ValueChanged<DateTime> onSelect;
+
+  static const _gap = 4.0;
+  static const _arrow = 48.0;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    final muted = TextStyle(fontSize: 12.5, color: z.muted, height: 1.3);
-    final who = [if (job.customerName != null) job.customerName!, formatTimeRange(job.slot, job.slotEnd)].join(' · ');
-    return Material(
-      color: z.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: z.outline),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        key: Key('schedule-job-${job.id}'),
-        onTap: onTap,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            border: Border(left: BorderSide(color: z.primary, width: 3)),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (job.orderNumber != null) Text(job.orderNumber!, style: muted),
-                Text(
-                  job.serviceTitle,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: z.ink),
-                ),
-                Text(who, style: muted),
-                Text(job.address, maxLines: 1, overflow: TextOverflow.ellipsis, style: muted),
-                const SizedBox(height: 6),
-                ProStatusPill(status: job.status, label: statusLabel(s, job.status), maxLines: null),
-              ],
-            ),
-          ),
-        ),
+    final monday = DateTime(selected.year, selected.month, selected.day - selected.weekday + 1);
+    Widget arrow(String key, String label, IconData icon, int days) => SizedBox(
+      width: _arrow,
+      child: IconButton(
+        key: Key(key),
+        tooltip: s[label],
+        onPressed: () => onSelect(DateTime(selected.year, selected.month, selected.day + days)),
+        icon: Icon(icon),
       ),
     );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth;
+        final chip = ((width - 5 * _gap) / 6).clamp(48.0, 64.0);
+        final overflow = selected.weekday * (chip + _gap) - _gap - width;
+        return _Strip(
+          key: ValueKey('$monday-${overflow > 0 ? selected.weekday : 0}-$width'),
+          offset: _arrow + _gap + (overflow > 0 ? overflow : 0),
+          children: [
+            arrow('day-prev-week', 'a11yPrevWeek', Icons.chevron_left, -7),
+            for (var i = 0; i < 7; i++) ...[
+              const SizedBox(width: _gap),
+              SizedBox(width: chip, child: _chip(s, DateTime(monday.year, monday.month, monday.day + i))),
+            ],
+            const SizedBox(width: _gap),
+            arrow('day-next-week', 'a11yNextWeek', Icons.chevron_right, 7),
+          ],
+        );
+      },
+    );
   }
+
+  Widget _chip(Strings s, DateTime d) => ScheduleDayChip(
+    key: Key('schedule-day-${d.day}-${d.month}'),
+    weekday: weekdayShort(s.lang, d.weekday),
+    day: d.day,
+    semanticsLabel: formatWeekdayDate(s.lang, d),
+    selected: d == selected,
+    onTap: () => onSelect(d),
+  );
+}
+
+class _Strip extends StatefulWidget {
+  const _Strip({super.key, required this.offset, required this.children});
+  final double offset;
+  final List<Widget> children;
+
+  @override
+  State<_Strip> createState() => _StripState();
+}
+
+class _StripState extends State<_Strip> {
+  late final _controller = ScrollController(initialScrollOffset: widget.offset, keepScrollOffset: false);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: SingleChildScrollView(
+      controller: _controller,
+      scrollDirection: Axis.horizontal,
+      child: Row(children: widget.children),
+    ),
+  );
 }

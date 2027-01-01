@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../clients/client_directory_api.dart';
 import '../localization/admin_strings.dart';
 import '../order_presentation.dart' show orderStatusLabel;
+import '../people_v31.dart';
 import '../strings.dart';
 
 /// 010: counters, orders by status, block details, and the honest privacy note.
@@ -11,104 +12,77 @@ class ClientOverviewTab extends StatelessWidget {
   const ClientOverviewTab({super.key, required this.overview});
   final ClientOverview overview;
 
-  Widget _tile(BuildContext context, String key, String label, String value, [String? hint]) {
-    final t = Theme.of(context).textTheme;
-    final muted = ZangarColors.of(context).muted;
-    return SizedBox(
-      width: 240,
-      child: ZCard(
-        key: Key(key),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 96),
-          child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: t.bodySmall?.copyWith(color: muted)),
-            Text(value, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-            if (hint != null) Text(hint, style: t.bodySmall?.copyWith(color: muted)),
-          ],
-        ),
-        ),
-      ),
-    );
-  }
-
-  String _day(AdminStrings a, DateTime? t) => t == null ? '—' : formatWhen(a.lang, t.toLocal());
+  String _day(AdminStrings a, DateTime? t) => shortDate(a.lang, t);
 
   @override
   Widget build(BuildContext context) {
     final a = AdminStrings.of(context);
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
+    final z = ZV31.of(context);
     final o = overview;
     final block = o.block;
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     return ListView(
       key: const Key('client-overview'),
       padding: const EdgeInsets.all(ZSpace.md),
       children: [
-        Wrap(
-          spacing: ZSpace.sm,
-          runSpacing: ZSpace.sm,
-          children: [
-            _tile(context, 'cd-orders', a['cdOrders'], '${o.orders}', '${a['cdFirstOrder']}: ${_day(a, o.firstOrderAt)}\n${a['cdLastOrder']}: ${_day(a, o.lastOrderAt)}'),
-            _tile(
-              context,
-              'cd-reviews',
-              a['cdReviews'],
-              '${o.reviews}',
-              '${o.publishedReviews} ${a['cdPublished']}'
+        PKpiRow(
+          tiles: [
+            PKpi(
+              key: const Key('cd-orders'),
+              label: a['cdOrders'],
+              value: '${o.orders}',
+              hint: '${a['cdFirstOrder']}: ${_day(a, o.firstOrderAt)}\n${a['cdLastOrder']}: ${_day(a, o.lastOrderAt)}',
+            ),
+            PKpi(
+              key: const Key('cd-reviews'),
+              label: a['cdReviews'],
+              value: '${o.reviews}',
+              hint: '${o.publishedReviews} ${a['cdPublished']}'
                   '${o.averageRating == null ? '' : '\n${a['cdAvgRating']}: ${o.averageRating!.toStringAsFixed(1)}'}',
             ),
-            _tile(context, 'cd-disputes', a['cdDisputes'], '${o.disputes}', '${o.openDisputes} ${a['cdOpen']}'),
+            PKpi(
+              key: const Key('cd-disputes'),
+              label: a['cdDisputes'],
+              value: '${o.disputes}',
+              hint: '${o.openDisputes} ${a['cdOpen']}',
+            ),
           ],
         ),
         if (o.ordersByStatus.isNotEmpty) ...[
-          const SizedBox(height: ZSpace.md),
-          ZCard(
+          const SizedBox(height: 16),
+          PCard(
             key: const Key('cd-by-status'),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(a['cdByStatus'], style: t.titleMedium),
-                const SizedBox(height: ZSpace.sm),
-                for (final e in o.ordersByStatus.entries)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Row(
-                      children: [
-                        Expanded(child: Text(orderStatusLabel(s, e.key))),
-                        Text('${e.value}', style: t.titleSmall),
-                      ],
-                    ),
-                  ),
+                Text(a['cdByStatus'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                const SizedBox(height: 4),
+                for (final e in o.ordersByStatus.entries) PLine(orderStatusLabel(s, e.key), '${e.value}'),
               ],
             ),
           ),
         ],
         if (block != null) ...[
-          const SizedBox(height: ZSpace.md),
-          ZCard(
+          const SizedBox(height: 16),
+          PCard(
             key: const Key('cd-block-info'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ZStatusBadge(kind: ZStatusKind.danger, label: a['cdBlockedBadge']),
-                const SizedBox(height: ZSpace.sm),
-                Text('${a['cdReason']}: ${block.reason}'),
+                PTag(tone: PTone.danger, label: a['cdBlockedBadge']),
+                const SizedBox(height: 8),
+                Text('${a['cdReason']}: ${block.reason}', style: ZV31Text.body.copyWith(color: z.ink)),
                 Text(
                   '${a['cdBlockedAt']}: ${formatWhen(a.lang, block.blockedAt.toLocal())} · ${a['cdBlockedBy']}: ${block.blockedBy}',
-                  style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted),
+                  style: muted,
                 ),
               ],
             ),
           ),
         ],
-        const SizedBox(height: ZSpace.md),
-        Text(
-          a['cdPrivacy'],
-          key: const Key('cd-privacy'),
-          style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted),
-        ),
+        const SizedBox(height: 16),
+        Text(a['cdPrivacy'], key: const Key('cd-privacy'), style: muted),
       ],
     );
   }

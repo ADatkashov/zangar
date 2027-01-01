@@ -8,8 +8,8 @@ import '../booking/scope.dart';
 import '../orders/order_history_screen.dart';
 import '../orders/scope.dart';
 import '../ui/strings.dart';
-import 'checkout_common.dart';
 import 'checkout_controller.dart';
+import 'checkout_widgets.dart';
 import 'scope.dart';
 
 /// Order placed. Shown only after the server created the order; every value comes from its answer.
@@ -57,13 +57,21 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final r = _r;
-    final offer = r.draft.service;
     final status = _status ?? r.status;
     final confirmed = status != BookingStatus.pending && status != BookingStatus.declined && status != BookingStatus.cancelled;
     final started = const {BookingStatus.enRoute, BookingStatus.arrived, BookingStatus.inProgress, BookingStatus.completed}.contains(status);
+    final done = status == BookingStatus.completed;
     final address = [r.draft.street.trim(), if (r.draft.apartment.trim().isNotEmpty) '${s['coApartment']} ${r.draft.apartment.trim()}'].join(', ');
+    final muted = ZV31Text.body.copyWith(color: z.inkMuted);
+    final steps = [
+      (s['coNext1'], s['coNext1Sub'], true),
+      (s['coNext2'], confirmed ? s['coNext2Done'] : s['coNext2Pending'], confirmed),
+      (s['coNext3'], s['coNext3Sub'], started),
+      (s['coNext4'], s['coNext4Sub'], done),
+    ];
+    final current = steps.indexWhere((e) => !e.$3);
     return RealtimeRefresh(topics: const {RealtimeTopics.order}, bookingId: r.id, onRefresh: _live, child: PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -71,57 +79,76 @@ class _OrderPlacedScreenState extends State<OrderPlacedScreen> {
       },
       child: Scaffold(
         key: const Key('order-placed'),
-        backgroundColor: c.page,
-        body: LayoutBuilder(builder: (context, box) {
-          return ZHomeScale(
-            unit: ZHomeScale.unitFor(box.maxWidth),
-            child: Builder(builder: (context) {
-              final u = context.hpx;
-              return SafeArea(
-                child: Column(children: [
-                  Expanded(
-                    child: ListView(padding: EdgeInsets.only(bottom: u(30)), children: [
-                      Center(child: ZSuccessBadge(size: 380)),
-                      Text(s['coCreatedTitle'], key: const Key('placed-title'), textAlign: TextAlign.center, style: zHomeText(size: u(60), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-                      SizedBox(height: u(14)),
-                      if (r.orderNumber != null)
-                        Text(s['coCreatedBody'].replaceAll('{n}', r.orderNumber!), key: const Key('placed-number'), textAlign: TextAlign.center, style: zHomeText(size: u(34), weight: FontWeight.w500, color: c.ink, height: 1.3)),
-                      SizedBox(height: u(8)),
-                      Padding(padding: EdgeInsets.symmetric(horizontal: u(60)), child: Text(s['coCreatedSub'], textAlign: TextAlign.center, style: zHomeText(size: u(28), color: c.ink, height: 1.35))),
-                      SizedBox(height: u(34)),
-                      ZOrderResultCard(
-                        title: offer.title,
-                        price: priceLabel(s, r.priceType ?? offer.priceType, r.priceFromTenge ?? offer.priceFromTenge),
-                        when: slotRangeLabel(s, r.draft.slot, offer.slotMinutes),
-                        address: address,
-                        image: networkImage(r.imageUrl ?? offer.photoUrl),
-                      ),
-                      SizedBox(height: u(34)),
-                      ZNextSteps(title: s['coWhatNext'], steps: [
-                        ZNextStep(title: s['coNext1'], subtitle: s['coNext1Sub'], done: true),
-                        ZNextStep(title: s['coNext2'], subtitle: confirmed ? s['coNext2Done'] : s['coNext2Pending'], done: confirmed),
-                        ZNextStep(title: s['coNext3'], subtitle: s['coNext3Sub'], done: started),
-                        ZNextStep(title: s['coNext4'], subtitle: s['coNext4Sub'], done: status == BookingStatus.completed),
-                      ]),
-                      // Only with a real point: a confirmation screen is not the place to offer copying one's own address.
-                      if (MapDestination.tryParse(r.draft.latitude, r.draft.longitude) != null)
-                        Padding(
-                          padding: EdgeInsets.fromLTRB(u(45), u(34), u(45), 0),
-                          child: Center(child: MapActionButtons(latitude: r.draft.latitude, longitude: r.draft.longitude, address: address)),
-                        ),
-                    ]),
-                  ),
-                  ZCheckoutBar(
-                    label: s['coTrack'],
-                    onPressed: _track,
-                    secondary: Padding(padding: EdgeInsets.only(top: u(16)), child: ZSoftButton(buttonKey: const Key('placed-home'), label: s['coGoHome'], onPressed: _home)),
-                  ),
-                ]),
-              );
-            }),
-          );
-        }),
+        body: SafeArea(
+          child: Column(children: [
+            Expanded(
+              child: ListView(padding: const EdgeInsets.fromLTRB(20, 40, 20, 24), children: [
+                Center(child: ExcludeSemantics(child: CircleAvatar(radius: 44, backgroundColor: z.successBg, child: Icon(Icons.check_rounded, size: 40, color: z.successFg)))),
+                const SizedBox(height: 16),
+                Text(s['coCreatedTitle'], key: const Key('placed-title'), textAlign: TextAlign.center, style: ZV31Text.headline.copyWith(color: z.ink)),
+                const SizedBox(height: 12),
+                if (r.orderNumber != null) Text(s['coCreatedBody'].replaceAll('{n}', r.orderNumber!), key: const Key('placed-number'), textAlign: TextAlign.center, style: muted),
+                Text(s['coCreatedSub'], textAlign: TextAlign.center, style: muted),
+                const SizedBox(height: 16),
+                CheckoutSection(s['coWhatNext']),
+                for (final (i, step) in steps.indexed) _Step(title: step.$1, subtitle: step.$2, done: step.$3, current: i == current),
+                // Only with a real point: a confirmation screen is not the place to offer copying one's own address.
+                if (MapDestination.tryParse(r.draft.latitude, r.draft.longitude) != null)
+                  Padding(padding: const EdgeInsets.only(top: 16), child: Center(child: MapActionButtons(latitude: r.draft.latitude, longitude: r.draft.longitude, address: address))),
+              ]),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                FilledButton(key: const Key('checkout-next'), onPressed: _track, child: Text(s['coTrack'])),
+                const SizedBox(height: 8),
+                TextButton(key: const Key('placed-home'), onPressed: _home, child: Text(s['coGoHome'], style: ZV31Text.labelLg.copyWith(color: z.primary))),
+              ]),
+            ),
+          ]),
+        ),
       ),
     ));
+  }
+}
+
+/// One stage of "what happens next": done, current or still ahead.
+class _Step extends StatelessWidget {
+  const _Step({required this.title, required this.subtitle, required this.done, required this.current});
+  final String title;
+  final String subtitle;
+  final bool done;
+  final bool current;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return MergeSemantics(
+      child: Semantics(
+        selected: current,
+        checked: done,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Container(
+              width: 24,
+              height: 24,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: done ? z.primary : null, border: done ? null : Border.all(color: current ? z.primary : z.controlBorder, width: 2)),
+              child: done
+                  ? Icon(Icons.check_rounded, size: 16, color: z.onPrimary)
+                  : (current ? Container(width: 10, height: 10, decoration: BoxDecoration(shape: BoxShape.circle, color: z.primary)) : null),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: (current ? ZV31Text.bodyStrong : ZV31Text.body).copyWith(color: done || current ? z.ink : z.inkMuted)),
+                Text(subtitle, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 }

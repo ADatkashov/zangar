@@ -67,7 +67,8 @@ void main() {
     final reviews = FakeReviews()..items = [_pending];
     await _pump(t, requests: requests, reviews: reviews);
     await _go(t, 'tab-moderation');
-    expect(find.text('Новый специалист: Руслан А.'), findsOneWidget);
+    // V3.1 names the queue row after the specialist.
+    expect(find.descendant(of: find.byKey(const Key('spq-r1')), matching: find.text('Руслан А.')), findsOneWidget);
     await t.tap(find.byKey(const Key('spq-approve-r1')));
     await t.pumpAndSettle();
     expect(requests.decisions, ['r1:approved:']);

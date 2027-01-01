@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/jobs/photo_io.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
@@ -44,7 +44,7 @@ class _Env {
     await t.pumpWidget(
       MaterialApp(
         navigatorObservers: [nav],
-        theme: zangarLightTheme(),
+        theme: proLightTheme(),
         locale: const Locale('ru'),
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -171,7 +171,7 @@ void main() {
     await t.enterText(find.byKey(const Key('line-title')), 'Замена розетки');
     await t.enterText(find.byKey(const Key('line-price')), '12000');
     await e.tap('line-save');
-    await e.tap('est-send');
+    await e.tap('est-preview');
     expect(e.has('est-preview-send'), true);
     expect(e.nav.depth, editorDepth + 1);
     await e.back();
@@ -186,24 +186,19 @@ void main() {
     expect(e.exits, 0);
   });
 
-  testWidgets('completion flow: final report and confirmation pop one level each; Back never completes the job', (t) async {
-    final api = FakeApi([job(JobStatus.inProgress, id: 'p1')]);
+  testWidgets('completion flow: one review route; its question and Back pop one level and never complete the job', (t) async {
+    final api = FakeApi([job(JobStatus.inProgress, id: 'p1')])..paymentData = const OrderPayment(amountTenge: 9000);
     final e = await _openJob(t, api, api.jobs.first);
     final jobDepth = e.nav.depth;
     await e.tap('action-complete');
-    expect(e.nav.depth, jobDepth + 1, reason: 'final report is one route');
-    expect(e.has('final-continue'), true);
-    await e.tap('final-continue');
-    expect(e.nav.depth, jobDepth + 2, reason: 'confirmation is one route');
-    expect(e.has('action-confirm'), true);
+    expect(e.nav.depth, jobDepth + 1, reason: 'the review is one route');
+    await e.tap('slide-alternative');
+    expect(e.has('slide-confirm-dialog'), true);
     await e.back();
-    expect(e.nav.depth, jobDepth + 1, reason: 'confirmation -> final report');
-    expect(e.has('final-continue'), true);
-    await e.tap('final-continue');
-    await e.tap('complete-cancel');
-    expect(e.nav.depth, jobDepth + 1, reason: 'the cancel button is the same single pop');
+    expect(e.has('slide-confirm-dialog'), false);
+    expect(e.nav.depth, jobDepth + 1, reason: 'the question closes, the review stays');
     await e.back();
-    expect(e.nav.depth, jobDepth, reason: 'final report -> job');
+    expect(e.nav.depth, jobDepth, reason: 'review -> job');
     expect(api.calls.where((c) => c.startsWith('act') || c.contains('complete')), isEmpty, reason: 'nothing completed by Back');
     expect(api.jobs.first.status, JobStatus.inProgress);
     await e.back();

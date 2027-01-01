@@ -48,7 +48,7 @@ class DisputesSupportSection extends StatelessWidget {
             height: 52,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
+              padding: const EdgeInsets.symmetric(horizontal: ZSpace.lg, vertical: ZSpace.xs),
               children: [
                 Padding(padding: const EdgeInsets.only(right: ZSpace.xs), child: chip('seg-disputes', 'tabQueue', 0)),
                 if (canSupport) chip('seg-support', 'tabSupport', 1),

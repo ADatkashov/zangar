@@ -17,10 +17,13 @@ import 'review_replies_section.dart';
 import 'review_card.dart';
 import 'review_pager.dart';
 import 'review_toolbar.dart';
+import 'localization/moderation_v31_loc.dart';
 import 'review_range_button.dart';
 import 'review_detail_view.dart';
 import 'review_summary_strip.dart';
 import 'review_table.dart';
+import 'review_record.dart';
+import 'review_v31_parts.dart';
 import 'strings.dart';
 import '../realtime/live.dart';
 
@@ -55,6 +58,9 @@ class ReviewsQueueView extends StatefulWidget {
 
 class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueData {
   String? _busyId;
+
+  /// The row shown in the middle column of the wide screen.
+  String? _pick;
   final _search = TextEditingController();
 
   @override
@@ -120,143 +126,189 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
     }
     final selected = _selected;
     if (selected != null) return _details(s, selected);
+    return LayoutBuilder(
+      builder: (context, box) => v31Wide(context, box) && box.maxHeight >= 560 ? _wide(s) : _narrow(s),
+    );
+  }
+
+  List<(bool?, String, String)> get _filters => [
+    (null, 'reviews-filter-all', 'reviewsAll'),
+    (false, 'reviews-filter-pending', 'reviewsPending'),
+    (true, 'reviews-filter-published', 'reviewsPublishedFilter'),
+  ];
+
+  void _setFilter(bool? value) {
+    _offset = 0;
+    _filter = value;
+    _load();
+  }
+
+  Widget _refreshButton(Strings s) => IconButton(
+    key: const Key('reviews-refresh'),
+    onPressed: _loading || _busyId != null
+        ? null
+        : () {
+            _loadSummary();
+            _load();
+          },
+    icon: const Icon(Icons.refresh),
+    tooltip: s['refresh'],
+  );
+
+  Widget _toolbar({bool wide = false, List<Widget> leading = const [], String? periodLabel}) => ReviewToolbar(
+    controller: _search,
+    onSearch: _applySearch,
+    range: _range,
+    onRange: (r) {
+      _range = r;
+      _offset = 0;
+      _load();
+    },
+    rating: _rating,
+    onRating: (value) {
+      _rating = value == 0 ? null : value;
+      _offset = 0;
+      _load();
+    },
+    wide: wide,
+    leading: leading,
+    periodLabel: periodLabel,
+  );
+
+  Widget? _pager() => (_items ?? []).isNotEmpty && (_offset > 0 || _hasNext)
+      ? ReviewPager(
+          from: _offset + 1,
+          to: _offset + (_items?.length ?? 0),
+          canPrev: _offset != 0 && !_loading && _busyId == null,
+          canNext: _hasNext && !_loading && _busyId == null,
+          onPrev: () {
+            _offset -= _queueSize;
+            _load();
+          },
+          onNext: () {
+            _offset += _queueSize;
+            _load();
+          },
+        )
+      : null;
+
+  Widget _narrow(Strings s) => Column(
+    key: const Key('reviews-body'),
+    children: [
+      _dashboard(s),
+      SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 54,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
+            children: [
+              for (final (value, key, labelKey) in _filters)
+                Padding(
+                  padding: const EdgeInsets.only(right: ZSpace.xs),
+                  child: ChoiceChip(
+                    key: Key(key),
+                    label: Text(s[labelKey]),
+                    selected: _filter == value,
+                    onSelected: _busyId != null ? null : (_) => _setFilter(value),
+                  ),
+                ),
+              _refreshButton(s),
+            ],
+          ),
+        ),
+      ),
+      _toolbar(),
+      Expanded(child: _content(s)),
+      ?_pager(),
+    ],
+  );
+
+  Widget _wide(Strings s) {
+    final items = _items ?? const <ControlReview>[];
     return Column(
       key: const Key('reviews-body'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _dashboard(s),
-        SafeArea(
-          bottom: false,
-          child: SizedBox(
-            height: 54,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                horizontal: ZSpace.md,
-                vertical: ZSpace.xs,
+        _toolbar(
+          wide: true,
+          periodLabel: ModStrings.of(context)['period'],
+          leading: [
+            for (final (value, key, labelKey) in _filters)
+              V31Chip(
+                key: Key(key),
+                label: s[labelKey],
+                active: _filter == value,
+                onTap: _busyId != null ? null : () => _setFilter(value),
               ),
-              children: [
-                for (final (value, key, labelKey) in <(bool?, String, String)>[
-                  (null, 'reviews-filter-all', 'reviewsAll'),
-                  (false, 'reviews-filter-pending', 'reviewsPending'),
-                  (true, 'reviews-filter-published', 'reviewsPublishedFilter'),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: ZSpace.xs),
-                    child: ChoiceChip(
-                      key: Key(key),
-                      label: Text(s[labelKey]),
-                      selected: _filter == value,
-                      onSelected: _busyId != null
-                          ? null
-                          : (_) {
-                              _offset = 0;
-                              _filter = value;
-                              _load();
-                            },
-                    ),
-                  ),
-                IconButton(
-                  key: const Key('reviews-refresh'),
-                  onPressed: _loading || _busyId != null
-                      ? null
-                      : () {
-                          _loadSummary();
-                          _load();
-                        },
-                  icon: const Icon(Icons.refresh),
-                  tooltip: s['refresh'],
-                ),
-              ],
-            ),
-          ),
+            _refreshButton(s),
+          ],
         ),
-        ReviewToolbar(
-          controller: _search,
-          onSearch: _applySearch,
-          range: _range,
-          onRange: (r) {
-            _range = r;
-            _offset = 0;
-            _load();
-          },
-          rating: _rating,
-          showLabel: _desktop,
-          onRating: (value) {
-            _rating = value == 0 ? null : value;
-            _offset = 0;
-            _load();
-          },
-        ),
-        Expanded(child: _content(s)),
-        if ((_items ?? []).isNotEmpty && (_offset > 0 || _hasNext)) ReviewPager(
-            from: _offset + 1,
-            to: _offset + (_items?.length ?? 0),
-            canPrev: _offset != 0 && !_loading && _busyId == null,
-            canNext: _hasNext && !_loading && _busyId == null,
-            onPrev: () {
-              _offset -= _queueSize;
-              _load();
-            },
-            onNext: () {
-              _offset += _queueSize;
-              _load();
-            },
-          ),
+        Expanded(child: _loading || _error != null || items.isEmpty ? _emptyWorkspace(s) : _workspace(items)),
       ],
     );
   }
 
-  bool get _desktop =>
-      MediaQuery.sizeOf(context).width >= 1400 &&
-      MediaQuery.sizeOf(context).height >= 700 &&
-      MediaQuery.textScalerOf(context).scale(14) <= 16;
+  Widget _workspace(List<ControlReview> items) {
+    final index = items.indexWhere((r) => r.id == _pick);
+    final current = index < 0 ? 0 : index;
+    final review = items[current];
+    return ReviewWorkspace(
+      api: widget.api,
+      insights: widget.insights,
+      review: review,
+      version: _liveVersion,
+      busy: _busyId != null,
+      publishKey: Key('review-${review.published ? 'unpublish' : 'publish'}-${review.id}'),
+      onToggle: (r) => _setPublished(r, !r.published),
+      onNext: current + 1 < items.length ? () => setState(() => _pick = items[current + 1].id) : null,
+      queue: ReviewTable(items: items, selected: review.id, onSelect: (r) => setState(() => _pick = r.id), footer: _pager()),
+      sideFooter: _summaryBlock(true),
+    );
+  }
+
+  /// Loading, failure and empty keep the columns' frame and the summary.
+  Widget _emptyWorkspace(Strings s) => Padding(
+    padding: const EdgeInsets.fromLTRB(ZSpace.lg, ZSpace.md, ZSpace.lg, ZSpace.lg),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: V31Pane(child: _content(s))),
+        const SizedBox(width: ZSpace.md),
+        SizedBox(width: 300, child: V31Pane(child: SingleChildScrollView(child: _summaryBlock(true)))),
+      ],
+    ),
+  );
+
+  Widget _summaryBlock(bool wide) {
+    final summary = _summary;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_summaryFailed)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('rv-summary-retry'),
+              onPressed: _loadSummary,
+              icon: const Icon(Icons.refresh),
+              label: Text(Strings.of(context)['retry']),
+            ),
+          ),
+        if (summary != null) ReviewSummaryStrip(summary: summary, wide: wide),
+      ],
+    );
+  }
 
   Widget _dashboard(Strings s) {
-    final summary = _summary;
     // The hero scrolls within a bound so a short screen or large text keeps the list reachable.
     final cap = MediaQuery.sizeOf(context).height * 0.36;
-    final t = Theme.of(context).textTheme;
     return Padding(
-      padding: EdgeInsets.fromLTRB(
-        ZSpace.md,
-        _desktop ? ZSpace.md : ZSpace.sm,
-        ZSpace.md,
-        0,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (_desktop) ...[
-            Wrap(
-              spacing: ZSpace.md,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(s['rvAll'], style: t.titleLarge),
-                if (summary != null)
-                  ZStatusBadge(
-                    kind: ZStatusKind.neutral,
-                    label: '${s['rvTotal']} \u00b7 ${summary.total}',
-                  ),
-              ],
-            ),
-            const SizedBox(height: ZSpace.sm),
-          ],
-          if (_summaryFailed)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const Key('rv-summary-retry'),
-                onPressed: _loadSummary,
-                icon: const Icon(Icons.refresh),
-                label: Text(s['retry']),
-              ),
-            ),
-          if (summary != null)
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: cap),
-              child: SingleChildScrollView(child: ReviewSummaryStrip(summary: summary, wide: _desktop)),
-            ),
-        ],
+      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: cap),
+        child: SingleChildScrollView(child: _summaryBlock(false)),
       ),
     );
   }
@@ -295,14 +347,6 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
       return ZEmptyState(
         key: const Key('reviews-empty'),
         title: s['reviewsEmpty'],
-      );
-    }
-    if (_desktop) {
-      return ReviewTable(
-        items: items,
-        busy: _busyId != null,
-        onOpen: _open,
-        onToggle: AccessScope.can(context, Perm.disputesResolve) ? _setPublished : null,
       );
     }
     return ListView.separated(

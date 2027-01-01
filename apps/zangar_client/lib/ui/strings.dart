@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../account/strings_account.dart';
 import '../beauty/strings_beauty.dart';
 import '../beauty/strings_promo.dart';
+import '../beauty/strings_visit.dart';
 import '../checkout/strings_checkout.dart';
 import '../disputes/strings_threads.dart';
 import '../favorites/strings_favorites.dart';
@@ -81,7 +82,7 @@ class Strings {
       'offlineTitle': 'Нет подключения\nк интернету',
       'offlineBody': 'Проверьте подключение к сети\nи попробуйте ещё раз',
       'logoutTitle': 'Выйти из аккаунта?',
-      'logoutBody': 'Вы выйдете из текущего аккаунта на этом устройстве. Заказы, избранное и адреса не удалятся — они привязаны к аккаунту, а не к устройству.',
+      'logoutBody': 'Заказы, избранное и адреса не удалятся.',
       'logoutConfirm': 'Выйти',
       'authGuardLogin': 'Войти или зарегистрироваться',
       'authGuardLater': 'Не сейчас',
@@ -156,7 +157,7 @@ class Strings {
       'offlineTitle': 'Интернет байланысы жоқ',
       'offlineBody': 'Желіге қосылуды тексеріп,\nқайталап көріңіз',
       'logoutTitle': 'Аккаунттан шығасыз ба?',
-      'logoutBody': 'Сіз осы құрылғыдағы ағымдағы аккаунттан шығасыз. Тапсырыстар, таңдаулылар және мекенжайлар жойылмайды — олар құрылғыға емес, аккаунтқа байланысты.',
+      'logoutBody': 'Тапсырыстар, таңдаулылар және мекенжайлар жойылмайды.',
       'logoutConfirm': 'Шығу',
       'authGuardLogin': 'Кіру немесе тіркелу',
       'authGuardLater': 'Қазір емес',
@@ -231,7 +232,7 @@ class Strings {
       'offlineTitle': 'No internet connection',
       'offlineBody': 'Check your network connection\nand try again',
       'logoutTitle': 'Sign out?',
-      'logoutBody': 'You will sign out of the current account on this device. Your orders, favorites and addresses are not deleted — they belong to the account, not the device.',
+      'logoutBody': 'Your orders, favorites and addresses are not deleted.',
       'logoutConfirm': 'Sign out',
       'authGuardLogin': 'Sign in or register',
       'authGuardLater': 'Not now',
@@ -256,7 +257,7 @@ class Strings {
 
   String operator [](String key) {
     final l = _t.containsKey(lang) ? lang : 'ru';
-    return _t[l]![key] ?? bookingStrings[l]![key] ?? shellStrings[l]![key] ?? homeStrings[l]![key] ?? detailsStrings[l]![key] ?? checkoutStrings[l]![key] ?? ordersStrings[l]![key] ?? threadsStrings[l]![key] ?? favoritesStrings[l]![key] ?? marketingStrings[l]![key] ?? searchStrings[l]![key] ?? securityStrings[l]![key] ?? designStrings[l]![key] ?? verticalStrings[l]![key] ?? legalStrings[l]![key] ?? accountStrings[l]![key] ?? beautyStrings[l]![key] ?? beautyPromoStrings[l]![key] ?? bookingStrings['en']![key] ?? shellStrings['en']![key] ?? homeStrings['en']![key] ?? detailsStrings['en']![key] ?? checkoutStrings['en']![key] ?? ordersStrings['en']![key] ?? threadsStrings['en']![key] ?? favoritesStrings['en']![key] ?? marketingStrings['en']![key] ?? searchStrings['en']![key] ?? securityStrings['en']![key] ?? designStrings['en']![key] ?? verticalStrings['en']![key] ?? legalStrings['en']![key] ?? accountStrings['en']![key] ?? beautyStrings['en']![key] ?? beautyPromoStrings['en']![key] ?? _t['en']![key]!;
+    return _t[l]![key] ?? bookingStrings[l]![key] ?? shellStrings[l]![key] ?? homeStrings[l]![key] ?? detailsStrings[l]![key] ?? checkoutStrings[l]![key] ?? ordersStrings[l]![key] ?? threadsStrings[l]![key] ?? favoritesStrings[l]![key] ?? marketingStrings[l]![key] ?? searchStrings[l]![key] ?? securityStrings[l]![key] ?? designStrings[l]![key] ?? verticalStrings[l]![key] ?? legalStrings[l]![key] ?? accountStrings[l]![key] ?? beautyStrings[l]![key] ?? beautyPromoStrings[l]![key] ?? beautyVisitStrings[l]![key] ?? bookingStrings['en']![key] ?? shellStrings['en']![key] ?? homeStrings['en']![key] ?? detailsStrings['en']![key] ?? checkoutStrings['en']![key] ?? ordersStrings['en']![key] ?? threadsStrings['en']![key] ?? favoritesStrings['en']![key] ?? marketingStrings['en']![key] ?? searchStrings['en']![key] ?? securityStrings['en']![key] ?? designStrings['en']![key] ?? verticalStrings['en']![key] ?? legalStrings['en']![key] ?? accountStrings['en']![key] ?? beautyStrings['en']![key] ?? beautyPromoStrings['en']![key] ?? beautyVisitStrings['en']![key] ?? _t['en']![key]!;
   }
 
   /// Locale code for the SDK's wake-up texts (unknown languages fall back to Russian here, not to the SDK's English).

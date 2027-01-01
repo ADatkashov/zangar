@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_client/ui/client_theme.dart';
 import 'package:zangar_client/payments/payment_history_screen.dart';
 import 'package:zangar_client/payments/payment_methods_screen.dart';
 import 'package:zangar_client/payments/payment_screen.dart';
 import 'package:zangar_client/payments/payments_api.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
-import 'package:zangar_design/zangar_design.dart';
 import 'support/fake_direct_payments.dart';
 
 PaymentIntent _intent(String id, String status, {int refunded = 0}) => PaymentIntent(
@@ -81,7 +81,7 @@ Future<void> _pump(WidgetTester t, Widget home) async {
   addTearDown(t.view.reset);
   await t.pumpWidget(
     MaterialApp(
-      theme: zangarLightTheme(),
+      theme: clientTheme(Brightness.light),
       locale: const Locale('ru'),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

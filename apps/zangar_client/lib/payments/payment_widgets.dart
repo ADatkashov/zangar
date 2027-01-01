@@ -9,7 +9,6 @@ import '../ui/feedback_section.dart' show DisputeScreen;
 import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
-import 'payment_brand.dart';
 import 'payments_api.dart';
 
 const paymentDangerColor = refDanger;
@@ -43,7 +42,7 @@ class PaymentPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
-      backgroundColor: ZHomeColors.of(context).page,
+      backgroundColor: ZV31.of(context).bg,
       body: SafeArea(
         bottom: false,
         child: LayoutBuilder(builder: (context, box) {
@@ -69,11 +68,10 @@ class PaymentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     return Container(
-      padding: EdgeInsets.all(u(30)),
-      decoration: tinted ? BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(32))) : paymentCardDecoration(context),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: tinted ? z.primarySoft : z.surface, borderRadius: BorderRadius.circular(z.radiusCard)),
       child: child,
     );
   }
@@ -82,6 +80,8 @@ class PaymentCard extends StatelessWidget {
 class PaymentText extends StatelessWidget {
   const PaymentText(this.text, {super.key, this.size = 29, this.weight = FontWeight.w400, this.hint = false, this.color, this.center = false});
   final String text;
+
+  /// Reference-canvas size; picks the V3.1 text style.
   final double size;
   final FontWeight weight;
   final bool hint;
@@ -90,12 +90,16 @@ class PaymentText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = ZHomeColors.of(context);
-    return Text(
-      text,
-      textAlign: center ? TextAlign.center : null,
-      style: zHomeText(size: context.hpx(size), weight: weight, color: color ?? (hint ? c.hint : c.ink), height: 1.3),
-    );
+    final z = ZV31.of(context);
+    final strong = weight.value >= FontWeight.w600.value;
+    final style = size >= 34
+        ? ZV31Text.section
+        : size >= 31
+            ? ZV31Text.subtitle
+            : size >= 29
+                ? (strong ? ZV31Text.bodyStrong : ZV31Text.body)
+                : (strong ? ZV31Text.label : ZV31Text.caption);
+    return Text(text, textAlign: center ? TextAlign.center : null, style: style.copyWith(color: color ?? (hint ? z.inkMuted : z.ink)));
   }
 }
 
@@ -108,16 +112,16 @@ class PaymentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = ZHomeColors.of(context);
-    final size = strong ? 31.0 : 29.0;
+    final z = ZV31.of(context);
     return SizedBox(
       width: double.infinity,
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
-        spacing: context.hpx(16),
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
         children: [
-          PaymentText(label, size: size, weight: strong ? FontWeight.w800 : FontWeight.w400),
-          PaymentText(value, size: size, weight: strong ? FontWeight.w800 : FontWeight.w600, color: strong ? c.accent : null),
+          Text(label, style: (strong ? ZV31Text.bodyStrong : ZV31Text.body).copyWith(color: strong ? z.ink : z.inkMuted)),
+          Text(value, style: (strong ? ZV31Text.title : ZV31Text.bodyStrong).copyWith(color: z.ink)),
         ],
       ),
     );
@@ -143,42 +147,33 @@ class PaymentServiceCard extends StatelessWidget {
   final String? streetLabel;
   final String? imageUrl;
 
-  Widget _fact(BuildContext context, IconData icon, String text) => Padding(
-        padding: EdgeInsets.only(top: context.hpx(10)),
-        child: Row(children: [
-          Icon(icon, size: context.hpx(34), color: ZHomeColors.of(context).icon),
-          SizedBox(width: context.hpx(12)),
-          Expanded(child: PaymentText(text, size: 28)),
-        ]),
-      );
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    Widget placeholder(IconData icon) => ColoredBox(color: c.tile, child: Icon(icon, size: u(64), color: c.accent));
+    final z = ZV31.of(context);
+    Widget placeholder(IconData icon) => ColoredBox(color: z.primarySoft, child: Icon(icon, size: 28, color: z.onPrimarySoft));
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     return PaymentCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(u(24)),
+            borderRadius: BorderRadius.circular(z.radiusThumb),
             child: SizedBox(
-              width: u(210),
-              height: u(176),
+              width: 64,
+              height: 64,
               child: title == null ? placeholder(Icons.receipt_long_outlined) : (networkImage(imageUrl) ?? placeholder(Icons.image_outlined)),
             ),
           ),
-          SizedBox(width: u(28)),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                PaymentText(title ?? s['payForOrder'].replaceFirst('{n}', orderNumber), size: 32, weight: FontWeight.w800),
-                if (category != null) PaymentText(category!, size: 28, weight: FontWeight.w600, color: c.accent),
-                if (slotLabel != null) _fact(context, Icons.calendar_month_outlined, slotLabel!),
-                if (streetLabel != null) _fact(context, Icons.location_on_outlined, streetLabel!),
+                Text(title ?? s['payForOrder'].replaceFirst('{n}', orderNumber), style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                if (category != null) Text(category!, style: muted),
+                if (slotLabel != null) Text(slotLabel!, style: muted),
+                if (streetLabel != null) Text(streetLabel!, style: muted),
               ],
             ),
           ),
@@ -197,12 +192,12 @@ class PaymentLink extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     return Center(
       child: TextButton(
         onPressed: onTap,
-        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-        child: PaymentText(label, size: 28, weight: FontWeight.w700, color: muted ? c.hint : c.accent, center: true),
+        style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: muted ? z.inkMuted : null),
+        child: Text(label, textAlign: TextAlign.center),
       ),
     );
   }

@@ -1,6 +1,7 @@
 package com.zangar.homeservices.jobs.infrastructure;
 
 import com.zangar.homeservices.booking.domain.OpenEstimates;
+import com.zangar.homeservices.booking.domain.OperatorPrice;
 import com.zangar.homeservices.jobs.application.JobDtos.*;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -10,11 +11,28 @@ import org.springframework.stereotype.Repository;
 import static com.zangar.homeservices.shared.WireTime.iso;
 
 @Repository
-public class EstimateRepository implements OpenEstimates {
+public class EstimateRepository implements OpenEstimates, OperatorPrice {
     private final JdbcClient jdbc;
 
     public EstimateRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    @Override
+    public void set(UUID booking, int amountTenge) {
+        jdbc.sql("""
+                UPDATE estimate SET status = 'withdrawn', decided_at = current_timestamp
+                WHERE booking_id = :b AND status IN ('proposed','approved')""").param("b", booking).update();
+        jdbc.sql("""
+                INSERT INTO estimate(id, booking_id, kind, title, amount_tenge, status, decided_at)
+                VALUES (:id, :b, 'estimate', 'Решение оператора', :a, 'approved', current_timestamp)""")
+                .param("id", UUID.randomUUID()).param("b", booking).param("a", amountTenge).update();
+    }
+
+    @Override
+    public void withdrawOpen(UUID booking) {
+        jdbc.sql("UPDATE estimate SET status = 'withdrawn', decided_at = current_timestamp WHERE booking_id = :b AND status = 'proposed'")
+                .param("b", booking).update();
     }
 
     /** Throws DuplicateKeyException when the booking already has an open estimate. */

@@ -87,7 +87,7 @@ void registerJobsCaptures() {
       await captureScreen(
         t,
         'pro38$suffix',
-        Pushed(EstimateEditorScreen(api: api, jobId: 'a', initialTitle: 'Ремонт смесителя на кухне', orderNumber: 'ZP-01458')),
+        Pushed(EstimateEditorScreen(api: api, jobId: 'a', initialTitle: 'Ремонт смесителя на кухне')),
         logical: size,
         mode: mode,
         settle: (t) async {
@@ -342,7 +342,6 @@ void registerJobsCaptures() {
           api: api,
           jobId: 'a',
           initialTitle: 'Ремонт смесителя на кухне',
-          orderNumber: 'ZP-01458',
         ),
       ),
       settle: (t) async {

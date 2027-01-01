@@ -283,6 +283,9 @@ void main() {
       await tapKey(t, 'payment-confirm-open');
       expect(find.byKey(const Key('payment-confirm-screen')), findsOneWidget);
       expect(find.text(ProKit.money(25000)), findsOneWidget);
+      await tapKey(t, 'payment-confirm-next');
+      expect(find.text(ProKit.money(25000)), findsOneWidget);
+      expect(find.text('Наличные'), findsOneWidget);
       expect(api.calls.where((c) => c.startsWith('payment-confirm')), isEmpty);
       await t.tap(find.byKey(const Key('payment-confirm-submit')));
       await t.pumpAndSettle();
@@ -298,11 +301,14 @@ void main() {
       await pump(t, screen(api));
       await t.pumpAndSettle();
       await tapKey(t, 'payment-confirm-open');
-      final submit = find.byKey(const Key('payment-confirm-submit'));
-      expect(t.widget<FilledButton>(submit).onPressed, isNull);
+      final next = find.byKey(const Key('payment-confirm-next'));
+      expect(t.widget<FilledButton>(next).onPressed, isNull);
       await tapKey(t, 'payment-method-kaspi_qr');
-      expect(t.widget<FilledButton>(submit).onPressed, isNotNull);
-      await t.tap(find.byKey(const Key('payment-confirm-cancel')));
+      expect(t.widget<FilledButton>(next).onPressed, isNotNull);
+      await tapKey(t, 'payment-confirm-next');
+      await tapKey(t, 'payment-confirm-cancel'); // back to the first step
+      expect(find.byKey(const Key('payment-confirm-submit')), findsNothing);
+      await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
       expect(api.calls.where((c) => c.startsWith('payment-confirm')), isEmpty);
     });
@@ -313,6 +319,7 @@ void main() {
       await pump(t, screen(api));
       await t.pumpAndSettle();
       await tapKey(t, 'payment-confirm-open');
+      await tapKey(t, 'payment-confirm-next');
       api.paymentData = pay(status: PaymentStatus.processing); // the grant was withdrawn
       await t.tap(find.byKey(const Key('payment-confirm-submit')));
       await t.pumpAndSettle();
@@ -328,6 +335,7 @@ void main() {
       await pump(t, screen(api));
       await t.pumpAndSettle();
       await tapKey(t, 'payment-confirm-open');
+      await tapKey(t, 'payment-confirm-next');
       api.paymentData = pay(status: PaymentStatus.processing, canConfirm: true, amount: 27000);
       await t.tap(find.byKey(const Key('payment-confirm-submit')));
       await t.pumpAndSettle();
@@ -336,6 +344,7 @@ void main() {
       expect(find.text(ProKit.money(27000)), findsOneWidget);
       api.paymentConfirmError = null;
       await tapKey(t, 'payment-confirm-open');
+      await tapKey(t, 'payment-confirm-next');
       await t.tap(find.byKey(const Key('payment-confirm-submit')));
       await t.pumpAndSettle();
       expect(api.calls.last, 'payment-confirm:j1:27000:cash');
@@ -348,14 +357,10 @@ void main() {
         CompletedJobScreen(
           job: api.jobs.single,
           api: api,
-          estimates: const [
-            Estimate(id: 'e', kind: EstimateKind.estimate, title: 'x', amountTenge: 6100, status: EstimateStatus.approved),
-          ],
         ),
       );
       await t.pumpAndSettle();
       await show(t, 'payment-status');
-      expect(find.text(ProKit.money(6100)), findsNothing);
       expect(find.text(ProKit.money(31000), skipOffstage: false), findsWidgets);
     });
 
@@ -381,6 +386,8 @@ void main() {
           await t.pumpAndSettle();
           await tapKey(t, 'payment-confirm-open');
           await show(t, 'payment-method-cash');
+          expect(t.takeException(), isNull);
+          await tapKey(t, 'payment-confirm-next');
           await show(t, 'payment-confirm-warning');
           expect(t.takeException(), isNull);
           await tapKey(t, 'payment-confirm-cancel');

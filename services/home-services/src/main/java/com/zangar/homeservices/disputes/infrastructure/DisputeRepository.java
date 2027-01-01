@@ -41,14 +41,15 @@ public class DisputeRepository {
     /** One dispute, only when its booking belongs to the specialist (otherwise indistinguishable from missing). */
     public Optional<DisputeView> disputeForSpecialist(UUID specialistId, UUID disputeId) {
         return jdbc.sql("""
-                SELECT d.id, d.booking_id, d.reason, d.description, d.status, d.resolution, d.created_at, d.resolved_at
+                SELECT d.id, d.booking_id, d.reason, d.description, d.status, d.resolution, d.created_at, d.resolved_at, d.opened_by
                 FROM dispute d JOIN booking_request b ON b.id = d.booking_id
                 WHERE d.id = :id AND b.specialist_id = :s""")
                 .param("id", disputeId).param("s", specialistId)
                 .query((rs, n) -> new DisputeView(rs.getObject("id", UUID.class), rs.getObject("booking_id", UUID.class), rs.getString("reason"),
                         rs.getString("description"), rs.getString("status"), rs.getString("resolution"),
                         iso(rs.getObject("created_at", OffsetDateTime.class)),
-                        rs.getObject("resolved_at", OffsetDateTime.class) == null ? null : iso(rs.getObject("resolved_at", OffsetDateTime.class)))).optional();
+                        rs.getObject("resolved_at", OffsetDateTime.class) == null ? null : iso(rs.getObject("resolved_at", OffsetDateTime.class)),
+                        rs.getString("opened_by"))).optional();
     }
 
     /** Throws DuplicateKeyException when the booking already has an open dispute. */
@@ -58,11 +59,20 @@ public class DisputeRepository {
     }
 
     private static final String DISPUTE_SELECT =
-            "SELECT id, booking_id, reason, description, status, resolution, created_at, resolved_at FROM dispute ";
+            "SELECT id, booking_id, reason, description, status, resolution, created_at, resolved_at, opened_by FROM dispute ";
 
     private static DisputeView disputeRow(java.sql.ResultSet rs, int n) throws java.sql.SQLException {
         return new DisputeView(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getString(5),
-                rs.getString(6), iso(rs.getObject(7, OffsetDateTime.class)), rs.getObject(8, OffsetDateTime.class) == null ? null : iso(rs.getObject(8, OffsetDateTime.class)));
+                rs.getString(6), iso(rs.getObject(7, OffsetDateTime.class)), rs.getObject(8, OffsetDateTime.class) == null ? null : iso(rs.getObject(8, OffsetDateTime.class)),
+                rs.getString(9));
+    }
+
+    /** The company's dispute belongs to the customer's order, so the customer reads and answers it like their own. */
+    public void insertCompanyDispute(UUID id, UUID booking, String reason, String description) {
+        jdbc.sql("""
+                INSERT INTO dispute(id, booking_id, consumer_subject, reason, description, opened_by)
+                SELECT :id, b.id, b.consumer_subject, :r, :d, 'business' FROM booking_request b WHERE b.id = :b""")
+                .param("id", id).param("b", booking).param("r", reason).param("d", description).update();
     }
 
     public List<DisputeView> disputes(UUID booking) {
@@ -107,7 +117,7 @@ public class DisputeRepository {
 
     /** Guarded UPDATE: only the opening consumer can withdraw an open dispute, exactly once. */
     public boolean cancelDispute(UUID id, String consumer) {
-        return jdbc.sql("UPDATE dispute SET status = 'cancelled', resolved_at = current_timestamp WHERE id = :id AND consumer_subject = :c AND status = 'open'")
+        return jdbc.sql("UPDATE dispute SET status = 'cancelled', resolved_at = current_timestamp WHERE id = :id AND consumer_subject = :c AND opened_by = 'consumer' AND status = 'open'")
                 .param("id", id).param("c", consumer).update() == 1;
     }
 

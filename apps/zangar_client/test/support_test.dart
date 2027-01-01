@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
+import 'package:zangar_client/account/account_widgets.dart';
+import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_client/auth/auth_controller.dart' show SignInPhase;
 import 'package:zangar_client/booking/http_backend.dart';
 import 'package:zangar_client/shell/support_center.dart';
@@ -125,8 +127,6 @@ void main() {
     final api = FakeSupport();
     final center = SupportCenter(remote: api);
     await openCreate(t, center);
-    await t.tap(find.byKey(const Key('support-category-field')));
-    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('support-cat-payment')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('support-message')), 'abc');
@@ -137,16 +137,18 @@ void main() {
     await t.tap(find.byKey(const Key('support-send')));
     await t.pumpAndSettle();
     expect(api.stored.single.category, SupportCategory.payment);
-    await t.tap(find.byKey(const Key('checkout-back')));
+    await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)).last);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('support-appeals')));
     await t.pumpAndSettle();
     expect(find.text('Списали деньги дважды'), findsOneWidget); // in "my appeals"
-    expect(find.text('Открыто'), findsWidgets); // filter chip + status pill
+    expect(find.textContaining('Открыто · '), findsOneWidget);
     // Control answers; reopening the screen loads the reply from the server.
     final r = api.stored.single;
     api.stored[0] = SupportRequest(id: r.id, category: r.category, message: r.message, answered: true, reply: 'Вернём деньги', createdAt: r.createdAt, repliedAt: DateTime(2026, 12, 7, 12));
     await center.load();
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('appeals-filter-closed')));
     await t.pumpAndSettle();
     expect(find.byKey(Key('support-reply-${r.id}')), findsOneWidget);
     expect(find.text('Вернём деньги'), findsOneWidget);
@@ -165,7 +167,7 @@ void main() {
     await t.pumpAndSettle();
     expect(api.stored.single.message, 'Не нашёл ответ в вопросах');
     expect(find.text('Обращение отправлено'), findsOneWidget);
-    await t.tap(find.byKey(const Key('checkout-back')));
+    await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)).last);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('support-faq-page')), findsOneWidget);
   });

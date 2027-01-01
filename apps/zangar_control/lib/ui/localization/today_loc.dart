@@ -1,0 +1,163 @@
+import '../strings.dart';
+
+/// Strings of the V3.1 Today screen (Figma 127:245600, 127:245682).
+const _today = <String, Map<String, String>>{
+  'ru': {
+    'inWork': 'Заказы в работе',
+    'now': 'сейчас',
+    'doneToday': 'Выполнено сегодня',
+    'cancelledToday': 'Отменено сегодня',
+    'byOrders': 'по данным заказов',
+    'problems': 'Проблемные',
+    'needDecision': 'требуют решения',
+    'ordersShort': 'заказы',
+    'overdueMany': 'Просрочены',
+    'overdue': 'Просрочено',
+    'supportTickets': 'обращения в поддержку',
+    'support': 'Поддержка',
+    'queues': 'Очереди',
+    'queue': 'Очередь',
+    'open': 'Открыто',
+    'oldest': 'Самое старое',
+    'none': 'нет',
+    'noDeadline': 'нет срока',
+    'problemOrders': 'Проблемные заказы',
+    'disputes': 'Споры',
+    'companies': 'Заявки компаний',
+    'specialists': 'Заявки специалистов',
+    'reviews': 'Отзывы на проверке',
+    'start': 'Начните отсюда',
+    'events': 'События',
+    'allEvents': 'Все события',
+    'noEvents': 'Событий за 7 дней нет',
+    'yesterday': 'вчера',
+    'indicators': 'Показатели',
+    'oldestShort': 'старое',
+    'overdueBy': 'просрочено',
+    'priorityHigh': 'высокий приоритет',
+    'priorityMedium': 'средний приоритет',
+    'priorityLow': 'низкий приоритет',
+    'problemOrder': 'Проблемный заказ',
+    'visit': 'визит',
+    'day': 'дн',
+    'hour': 'ч',
+    'minute': 'мин',
+    'supportShort': 'поддержка',
+    'reviewsShort': 'Отзывы',
+  },
+  'kk': {
+    'inWork': 'Орындалып жатқан тапсырыстар',
+    'now': 'қазір',
+    'doneToday': 'Бүгін орындалды',
+    'cancelledToday': 'Бүгін бас тартылды',
+    'byOrders': 'тапсырыс деректері бойынша',
+    'problems': 'Мәселелі',
+    'needDecision': 'шешім қажет',
+    'ordersShort': 'тапсырыс',
+    'overdueMany': 'Мерзімі өткен',
+    'overdue': 'Мерзімі өткен',
+    'supportTickets': 'қолдау өтініштері',
+    'support': 'Қолдау',
+    'queues': 'Кезектер',
+    'queue': 'Кезек',
+    'open': 'Ашық',
+    'oldest': 'Ең ескісі',
+    'none': 'жоқ',
+    'noDeadline': 'мерзімі жоқ',
+    'problemOrders': 'Мәселелі тапсырыстар',
+    'disputes': 'Даулар',
+    'companies': 'Компания өтінімдері',
+    'specialists': 'Маман өтінімдері',
+    'reviews': 'Тексерудегі пікірлер',
+    'start': 'Осыдан бастаңыз',
+    'events': 'Оқиғалар',
+    'allEvents': 'Барлық оқиға',
+    'noEvents': '7 күнде оқиға жоқ',
+    'yesterday': 'кеше',
+    'indicators': 'Көрсеткіштер',
+    'oldestShort': 'ең ескісі',
+    'overdueBy': 'мерзімі өтті',
+    'priorityHigh': 'жоғары басымдық',
+    'priorityMedium': 'орташа басымдық',
+    'priorityLow': 'төмен басымдық',
+    'problemOrder': 'Мәселелі тапсырыс',
+    'visit': 'келу уақыты',
+    'day': 'күн',
+    'hour': 'сағ',
+    'minute': 'мин',
+    'supportShort': 'қолдау',
+    'reviewsShort': 'Пікірлер',
+  },
+  'en': {
+    'inWork': 'Orders in progress',
+    'now': 'right now',
+    'doneToday': 'Completed today',
+    'cancelledToday': 'Cancelled today',
+    'byOrders': 'from order data',
+    'problems': 'Problem orders',
+    'needDecision': 'need a decision',
+    'ordersShort': 'orders',
+    'overdueMany': 'Overdue',
+    'overdue': 'Overdue',
+    'supportTickets': 'support requests',
+    'support': 'Support',
+    'queues': 'Queues',
+    'queue': 'Queue',
+    'open': 'Open',
+    'oldest': 'Oldest',
+    'none': 'none',
+    'noDeadline': 'no deadline',
+    'problemOrders': 'Problem orders',
+    'disputes': 'Disputes',
+    'companies': 'Company applications',
+    'specialists': 'Specialist requests',
+    'reviews': 'Reviews to check',
+    'start': 'Start here',
+    'events': 'Events',
+    'allEvents': 'All events',
+    'noEvents': 'No events in 7 days',
+    'yesterday': 'yesterday',
+    'indicators': 'Indicators',
+    'oldestShort': 'oldest',
+    'overdueBy': 'overdue',
+    'priorityHigh': 'high priority',
+    'priorityMedium': 'medium priority',
+    'priorityLow': 'low priority',
+    'problemOrder': 'Problem order',
+    'visit': 'visit',
+    'day': 'd',
+    'hour': 'h',
+    'minute': 'min',
+    'supportShort': 'support',
+    'reviewsShort': 'Reviews',
+  },
+};
+
+String todayText(Strings s, String key) => _today[s.lang]?[key] ?? _today['ru']![key] ?? key;
+
+/// «1 дн 4 ч», «6 ч», «12 мин».
+String todayAge(Strings s, Duration age) {
+  final d = age.isNegative ? Duration.zero : age;
+  String u(int v, String key) => '$v ${todayText(s, key)}';
+  if (d.inDays > 0) return d.inHours % 24 == 0 ? u(d.inDays, 'day') : '${u(d.inDays, 'day')} ${u(d.inHours % 24, 'hour')}';
+  return d.inHours > 0 ? u(d.inHours, 'hour') : u(d.inMinutes, 'minute');
+}
+
+/// «1 обращение», «2 обращения», «5 обращений».
+String todayTickets(Strings s, int n) => switch (s.lang) {
+  'kk' => '$n өтініш',
+  'en' => n == 1 ? '1 request' : '$n requests',
+  _ => '$n ${_ru(n, 'обращение', 'обращения', 'обращений')}',
+};
+
+String todayOverdue(Strings s, int n) => switch (s.lang) {
+  'kk' => '$n өтініштің мерзімі өтті',
+  'en' => '$n overdue',
+  _ => '$n ${_ru(n, 'просрочено', 'просрочены', 'просрочено')}',
+};
+
+String _ru(int n, String one, String few, String many) {
+  final tens = n % 100, last = n % 10;
+  if (tens >= 11 && tens <= 14) return many;
+  return last == 1 ? one : (last >= 2 && last <= 4 ? few : many);
+}

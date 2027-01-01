@@ -144,7 +144,7 @@ void main() {
     double? seenLng;
     Order withPoint(double? lat, double? lng) => Order(
       id: 'm1',
-      status: OrderStatus.confirmed,
+      status: OrderStatus.arrived,
       serviceTitle: 'Электрик',
       slot: DateTime(2026, 12, 8, 10),
       street: 'Абая 10',

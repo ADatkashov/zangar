@@ -185,6 +185,8 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
           onApply: _quote,
           onRemove: () async => setState(() => _promo = null),
         ),
+      if (draft.priceFrom)
+        Padding(padding: EdgeInsets.fromLTRB(u(37), 0, u(37), u(12)), child: Text(s['beFromNote'], key: const Key('booking-from-note'), style: zHomeText(size: u(26), color: c.hint, height: 1.3))),
       Padding(padding: EdgeInsets.symmetric(horizontal: u(37)), child: Text(s['bePayNote'], style: zHomeText(size: u(26), color: c.hint))),
       SizedBox(height: u(12)),
       Padding(

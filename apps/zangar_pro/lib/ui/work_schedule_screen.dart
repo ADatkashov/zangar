@@ -4,15 +4,11 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
-import 'availability_screen.dart';
 import 'schedule_format.dart';
-import 'schedule_week_strip.dart';
 import 'schedule_widgets.dart';
 import 'strings.dart';
-import 'work_day_blocks.dart';
 
-/// Opens ref 59. Resolves to the schedule mode to show when «Календарь» was chosen.
-Future<String?> openWorkScheduleScreen(
+Future<void> openWorkScheduleScreen(
   BuildContext context, {
   required JobsApi api,
   required ProMe me,
@@ -24,8 +20,7 @@ Future<String?> openWorkScheduleScreen(
   ),
 );
 
-/// «Мой рабочий график» (ref 59), read-only: the company owns the schedule in ZANGAR Business.
-/// The contract has one start/end per weekday, so there are no break blocks.
+/// V3.1 «Мой рабочий график», read-only: the company owns the schedule in ZANGAR Business.
 class WorkScheduleScreen extends StatefulWidget {
   const WorkScheduleScreen({
     super.key,
@@ -50,8 +45,6 @@ class WorkScheduleScreen extends StatefulWidget {
 }
 
 class _WorkScheduleScreenState extends State<WorkScheduleScreen> {
-  DateTime _selected = scheduleDay(CityTime.now());
-  late bool _available = widget.me.available;
   late List<ProScheduleDay>? _days = widget.days;
   late bool _loading = widget.loadDays;
 
@@ -81,23 +74,7 @@ class _WorkScheduleScreenState extends State<WorkScheduleScreen> {
     final me = await widget.api.me();
     final days = await widget.api.companySchedule();
     if (!mounted) return;
-    setState(() {
-      _available = me.available;
-      _days = days;
-    });
-    widget.onMeChanged(me);
-  }
-
-  Future<void> _tab(String tab) async {
-    if (tab == 'calendar') return Navigator.of(context).pop('month');
-    if (tab != 'availability') return;
-    final me = await Navigator.of(context).push<ProMe>(
-      MaterialPageRoute<ProMe>(
-        builder: (_) => AvailabilityScreen(api: widget.api, initialAvailable: _available, management: true),
-      ),
-    );
-    if (me == null || !mounted) return;
-    setState(() => _available = me.available);
+    setState(() => _days = days);
     widget.onMeChanged(me);
   }
 
@@ -105,67 +82,71 @@ class _WorkScheduleScreenState extends State<WorkScheduleScreen> {
   Widget build(BuildContext context) => RealtimeRefresh(
     topics: const {RealtimeTopics.availability},
     onRefresh: _refresh,
-    child: _page(context),
+    child: ScheduleTheme(child: Builder(builder: _page)),
   );
 
   Widget _page(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          s['myWorkSchedule'],
-          style: const TextStyle(fontFamily: zV31FontFamily, fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+      body: Column(
         children: [
-          ScheduleModeSwitch(
-            mode: 'schedule',
-            labels: {
-              'schedule': s['scheduleTitle'],
-              'calendar': s['calendarTab'],
-              'availability': s['availabilityTitle'],
-            },
-            onChanged: _tab,
+          ZV31AppBar.back(
+            title: s['myWorkSchedule'],
+            backLabel: MaterialLocalizations.of(context).backButtonTooltip,
+            onBack: () => Navigator.of(context).maybePop(),
           ),
-          const SizedBox(height: ZSpace.sm),
-          const CompanyOwnsScheduleCard(),
-          if (_loading)
-            const Padding(padding: EdgeInsets.only(top: ZSpace.md), child: LinearProgressIndicator())
-          else
-            ..._schedule(s, ZangarColors.of(context)),
+          Expanded(
+            child: ListView(
+              key: const Key('company-schedule'),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              children: _loading ? const [LinearProgressIndicator()] : _schedule(context, s),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  List<Widget> _schedule(Strings s, ZangarColors z) {
+  List<Widget> _schedule(BuildContext context, Strings s) {
+    final z = ZV31.of(context);
     final days = _days;
     if (days == null || days.isEmpty) {
       return [
-        const SizedBox(height: ZSpace.md),
-        ZCard(
+        Text(
+          s[days == null ? 'workScheduleUnavailable' : 'everyDayNote'],
           key: const Key('work-schedule-empty'),
-          child: Text(s[days == null ? 'workScheduleUnavailable' : 'everyDayNote']),
+          style: ZV31Text.body.copyWith(color: z.ink),
         ),
       ];
     }
-    return [
-      const SizedBox(height: ZSpace.sm),
-      ScheduleWeekStrip(selected: _selected, onSelect: (d) => setState(() => _selected = d)),
-      const SizedBox(height: ZSpace.md),
-      Semantics(
-        header: true,
-        child: Text(
-          formatWeekdayDate(s.lang, _selected),
-          style: TextStyle(fontFamily: zV31FontFamily, fontSize: 19, fontWeight: FontWeight.w800, color: z.ink),
+    Widget line(int weekday) {
+      final day = days.where((d) => d.weekday == weekday).firstOrNull;
+      return MergeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(formatWeekdayName(s.lang, weekday), style: ZV31Text.body.copyWith(color: z.inkMuted)),
+              ),
+              Text(
+                day == null ? s['closedDay'] : '${day.start}–${day.end}',
+                style: ZV31Text.bodyStrong.copyWith(color: z.ink),
+              ),
+            ],
+          ),
         ),
+      );
+    }
+
+    return [
+      for (var weekday = 1; weekday <= 7; weekday++) line(weekday),
+      const SizedBox(height: 8),
+      ScheduleNotice(
+        key: const Key('work-schedule-note'),
+        icon: Icons.apartment_outlined,
+        text: s['scheduleReadOnly'],
       ),
-      const SizedBox(height: ZSpace.sm),
-      WorkDayBlocks(day: days.where((d) => d.weekday == _selected.weekday).firstOrNull),
-      const SizedBox(height: ZSpace.sm),
-      WorkScheduleCard(days: days),
     ];
   }
 }

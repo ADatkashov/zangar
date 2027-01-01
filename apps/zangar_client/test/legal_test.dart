@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_client/legal/acceptance.dart';
 import 'package:zangar_client/account/account_api.dart';
 import 'package:zangar_client/booking/repository.dart' show NotConnectedBackend;
 import 'package:zangar_client/checkout/scope.dart' show CheckoutScope;
@@ -65,11 +66,19 @@ bool _enabled(WidgetTester t, String key) {
   return t.widget<ButtonStyleButton>(button).onPressed != null;
 }
 
+class _FakeLegal implements LegalApi {
+  final accepted = <String>[];
+
+  @override
+  Future<void> accept(String document, String version) async => accepted.add('$document:$version');
+}
+
 void main() {
   testWidgets('registration needs a name and the agreement, then saves to the profile API', (t) async {
     final server = FakeProfileServer();
     final profile = UserProfile(remote: server);
-    await _pump(t, RegistrationScreen(profile: profile));
+    final legal = _FakeLegal();
+    await _pump(t, RegistrationScreen(profile: profile, legal: legal));
     await _show(t, 'reg-create');
     expect(_enabled(t, 'reg-create'), isFalse);
     await t.enterText(find.byKey(const Key('reg-name')), 'Арслан');
@@ -85,10 +94,12 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('reg-failed')), findsOneWidget);
     expect(server.name, isNull);
+    expect(legal.accepted, isEmpty, reason: 'nothing is recorded for an account that was not created');
     server.offline = false;
     await t.tap(find.byKey(const Key('reg-create')));
     await t.pumpAndSettle();
     expect(server.name, 'Арслан');
+    expect(legal.accepted, ['terms:$shippedLegalVersion', 'privacy:$shippedLegalVersion']);
   });
 
   testWidgets('the agreement and privacy drafts open and are labelled as drafts', (t) async {
