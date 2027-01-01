@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../booking/models.dart' show DisputeReason;
-import '../orders/order_parts.dart';
+import '../account/account_widgets.dart' show cardShadow;
 import '../ui/feedback_section.dart' show reasonLabel;
 import '../ui/strings.dart';
 
@@ -27,12 +27,6 @@ class DisputeHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZV31.of(context);
-    final (Color fg, Color bg) = switch (status) {
-      'resolved' => (z.successFg, z.successBg),
-      'rejected' => (z.dangerFg, z.dangerBg),
-      'cancelled' => (z.inkMuted, z.surfaceAlt),
-      _ => (z.warningFg, z.warningBg),
-    };
     final statusLabel = switch (status) {
       'resolved' => s['fbDisputeResolved'],
       'rejected' => s['fbDisputeRejected'],
@@ -43,25 +37,25 @@ class DisputeHeader extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                key: const Key('dispute-status'),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(z.radiusTag)),
-                child: Text(statusLabel, style: ZV31Text.microStrong.copyWith(color: fg)),
-              ),
-              const SizedBox(height: 8),
-              Text(serviceTitle, key: const Key('dispute-service'), style: ZV31Text.subtitle.copyWith(color: z.ink)),
-              Text(s['orNumber'].replaceAll('{n}', orderNumber), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-              if (why != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(why, style: ZV31Text.body.copyWith(color: z.ink))),
-            ]),
+        DecoratedBox(
+          decoration: ShapeDecoration(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(z.radiusCard)), shadows: cardShadow),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (why != null) _Line(label: s['thReason'], child: Text(why, textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: z.ink))),
+                _Line(label: s['thStatus'], child: Text(statusLabel, key: const Key('dispute-status'), textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: z.ink))),
+                // Not on the frame: which order the report is about.
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text('$serviceTitle · ${s['orNumber'].replaceAll('{n}', orderNumber)}', key: const Key('dispute-service'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                ),
+              ]),
+            ),
           ),
         ),
         if (resolution != null && resolution!.isNotEmpty) ...[
-          OrderHeading(s['fbDecision']),
+          ZV31SectionHeader(title: s['fbDecision']),
           Container(
             key: const Key('dispute-resolution'),
             padding: const EdgeInsets.all(16),
@@ -72,6 +66,25 @@ class DisputeHeader extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// A label with its value at the end (the summary lines of 127:104020).
+class _Line extends StatelessWidget {
+  const _Line({required this.label, required this.child});
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          spacing: 12,
+          children: [
+            Text(label, style: ZV31Text.body.copyWith(color: ZV31.of(context).inkMuted)),
+            Expanded(child: Align(alignment: AlignmentDirectional.centerEnd, child: child)),
+          ],
+        ),
+      );
 }
 
 /// The dispute reason as the existing copy (`reasonLabel` works on the typed enum); the brief carries

@@ -5,7 +5,8 @@ import '../booking/models.dart';
 import '../checkout/checkout_common.dart' show priceLabel;
 import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
-import '../ui/strings_booking.dart' show formatDay, formatDayShort, formatPrice, formatTime;
+import '../ui/strings_booking.dart' show formatDay, formatPrice, formatTime;
+import 'card_date.dart';
 import 'order_parts.dart';
 import 'orders_models.dart';
 
@@ -159,13 +160,12 @@ class OrderCardView extends StatelessWidget {
   final VoidCallback onRate;
 
   String _date(Strings s) {
-    String day(DateTime d) => formatDayShort(s.lang, DateTime(d.year, d.month, d.day));
     final o = order;
-    if (o.tab == OrdersTab.completed && o.completedAt != null) return s['orFinishedOn'].replaceAll('{d}', day(o.completedAt!));
+    if (o.tab == OrdersTab.completed && o.completedAt != null) return s['orFinishedOn'].replaceAll('{d}', cardDay(s.lang, o.completedAt!));
     if (o.tab == OrdersTab.cancelled && o.cancelledAt != null) {
-      return s[o.status == BookingStatus.declined ? 'orDeclinedOn' : 'orCancelledOn'].replaceAll('{d}', day(o.cancelledAt!));
+      return s[o.status == BookingStatus.declined ? 'orDeclinedOn' : 'orCancelledOn'].replaceAll('{d}', cardDay(s.lang, o.cancelledAt!));
     }
-    return dateTimeText(s, o.slot);
+    return cardSlotText(s, o.slot, now: CityTime.now());
   }
 
   @override

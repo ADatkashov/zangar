@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart' show ZV31Glyph;
 
 import '../account/account_widgets.dart' show AccountTheme;
 import '../auth/auth_controller.dart';
@@ -221,10 +222,10 @@ class _HomeShellState extends State<HomeShell> {
           index: _tab,
           onSelected: _onNav,
           items: [
-            ClientNavItem(key: const Key('tab-home'), icon: Icons.home_outlined, label: s['tabHome']),
+            ClientNavItem(key: const Key('tab-home'), glyph: ZV31Glyph.home, label: s['tabHome']),
             ClientNavItem(key: const Key('tab-catalog'), icon: Icons.grid_view_outlined, label: s['tabCatalog']),
-            ClientNavItem(key: const Key('tab-requests'), icon: Icons.receipt_long_outlined, label: s['tabRequests']),
-            ClientNavItem(key: const Key('tab-profile'), icon: Icons.person_outline_rounded, label: s['tabProfile']),
+            ClientNavItem(key: const Key('tab-requests'), glyph: ZV31Glyph.list, label: s['tabRequests']),
+            ClientNavItem(key: const Key('tab-profile'), glyph: ZV31Glyph.user, label: s['tabProfile']),
           ],
         ),
         ),

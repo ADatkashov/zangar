@@ -141,7 +141,7 @@ class _ProfileTabState extends State<ProfileTab> {
         builder: (context, _) => AccountRow(key: const Key('menu-notifications'), icon: Icons.notifications_none_rounded, label: s['notifications'], dot: notifications.unread + directionUnread > 0, onTap: () => _push(context, const NotificationsScreen())),
       ),
       AccountRow(key: const Key('menu-support'), icon: Icons.help_outline_rounded, label: s['support'], onTap: () => _push(context, const SupportScreen())),
-      AccountRow(key: const Key('menu-settings'), icon: Icons.settings_outlined, label: s['settings'], onTap: () => _push(context, SettingsScreen(controller: controller))),
+      AccountRow(key: const Key('menu-settings'), icon: Icons.light_mode_outlined, label: s['settings'], onTap: () => _push(context, SettingsScreen(controller: controller))),
     ]);
   }
 }
