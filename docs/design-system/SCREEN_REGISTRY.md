@@ -203,7 +203,7 @@ Source of truth: `registry/screens.json` (475 records). Edit the JSON, then run
 | BZ-BE-038 | Notifications | REFERENCE_IMPORTED | - | both | ru |
 | BZ-BE-039 | Chats | REFERENCE_IMPORTED | - | both | ru |
 | BZ-BE-040 | Chat | REFERENCE_IMPORTED | - | both | ru |
-| BZ-HS-001 | Splash (dark, briefcase) | VISUALLY_VERIFIED | splash.dart | light | ru |
+| BZ-HS-001 | Splash (dark, briefcase) | VISUALLY_VERIFIED | splash.dart, biz_wordmark.dart | light | ru |
 | BZ-HS-002 | Business sign-in (phone + Passkey) | VISUALLY_VERIFIED | sign_in_screen.dart | light | ru |
 | BZ-HS-003 | Confirm number (4 boxes in mock) | VISUALLY_VERIFIED | sign_in_screen.dart | light | ru |
 | BZ-HS-004 | Representative registration | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |

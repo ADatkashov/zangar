@@ -2333,7 +2333,8 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
 
         try:
             if role in ("business", "pro"):
-                titles = {"Confirm your number", "Подтвердите номер", "Нөмірді растаңыз"}
+                titles = {"Enter the code", "Введите код", "Кодты енгізіңіз",
+                          "Confirm your number", "Подтвердите номер", "Нөмірді растаңыз"}  # the second row: APKs before V3.1
                 if role == "pro":
                     titles = {"Confirm your phone number", "Подтвердите номер телефона", "Телефон нөміріңізді растаңыз"}
                 marker = titles if role == "business" else {"Confirm", "Подтвердить", "Растау"} | titles

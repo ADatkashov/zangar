@@ -54,6 +54,7 @@ const commonRu = <String, String>{
   'signInBody':
       'Войдите аккаунтом компании, чтобы видеть заявки и назначать мастеров.',
   'signIn': 'Войти',
+  'splashLoading': 'Загрузка',
   'signingIn': 'Открываем вход…',
   'signInCancelled': 'Вход отменён.',
   'signInFailed': 'Не удалось войти. Проверьте интернет и повторите.',
@@ -187,6 +188,7 @@ const commonKk = <String, String>{
   'signInTitle': 'Бизнеске кіру',
   'signInBody': 'Өтінімдерді көру және шеберлерді тағайындау үшін компания аккаунтымен кіріңіз.',
   'signIn': 'Кіру',
+  'splashLoading': 'Жүктелуде',
   'signingIn': 'Кіру ашылуда…',
   'signInCancelled': 'Кіру болдырылмады.',
   'signInFailed': 'Кіру мүмкін болмады. Интернетті тексеріп, қайталаңыз.',
@@ -321,6 +323,7 @@ const commonEn = <String, String>{
   'signInTitle': 'Sign in for business',
   'signInBody': 'Sign in with your company account to see requests and assign specialists.',
   'signIn': 'Sign in',
+  'splashLoading': 'Loading',
   'signingIn': 'Opening sign-in…',
   'signInCancelled': 'Sign-in cancelled.',
   'signInFailed': 'Could not sign in. Check your connection and try again.',
