@@ -1,0 +1,144 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+import '../dispute_v31.dart';
+import '../strings.dart' show formatWhen;
+
+export '../dispute_v31.dart' show V31Heading, V31Line, V31Menu, V31Pane, V31Pill, v31Scope;
+
+/// V3.1 building blocks of the settings screens (Figma 127:247286 … 127:247663): tab chips, table card, side panel.
+
+const v31SideWidth = 360.0;
+
+/// A table beside its 360 px side panel needs this much width (the 1440 frame leaves 1184).
+bool v31Split(BuildContext context, double width) => v31Desk(context, width);
+
+/// `12 мар 2026`.
+String v31Day(String lang, DateTime t) => '${formatWhen(lang, t).split(',').first} ${t.year}';
+
+/// `51a0…c2`: enough to tell two subjects apart, as the frames show identifiers.
+String v31Id(String id) => id.length > 14 ? '${id.substring(0, 4)}…${id.substring(id.length - 2)}' : id;
+
+/// A section tab of the frames: 40 px chip, selected adds border and tint.
+class V31TabChip extends StatelessWidget {
+  const V31TabChip({super.key, required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    final radius = BorderRadius.circular(z.radiusChip);
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? z.primarySoft : z.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: selected ? z.primary : z.controlBorder, width: selected ? 1.5 : 1),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 40),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(label, style: ZV31Text.label.copyWith(color: selected ? z.onPrimarySoft : z.ink)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A column of [V31Table]: its header and its share of the width.
+typedef V31Col = (String, int);
+
+/// A row of [V31Table].
+typedef V31Row = ({Key? key, List<Widget> cells, bool selected, VoidCallback? onTap});
+
+/// The table card of the frames: muted header on the alternate surface, divided rows, the selected row tinted.
+class V31Table extends StatelessWidget {
+  const V31Table({super.key, required this.columns, required this.rows, this.trailingWidth = 0});
+  final List<V31Col> columns;
+  final List<V31Row> rows;
+
+  /// A fixed last column without a header (row menu); a row then carries one more cell than [columns].
+  final double trailingWidth;
+
+  Widget _line(List<Widget> cells) => Row(
+    children: [
+      for (final (i, (_, flex)) in columns.indexed)
+        Expanded(
+          flex: flex,
+          child: Padding(padding: const EdgeInsets.only(right: 12), child: cells[i]),
+        ),
+      if (trailingWidth > 0)
+        SizedBox(width: trailingWidth, child: cells.length > columns.length ? cells.last : null),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return V31Pane(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            color: z.surfaceAlt,
+            constraints: const BoxConstraints(minHeight: 40),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            alignment: Alignment.centerLeft,
+            child: _line([
+              for (final (label, _) in columns)
+                Text(label, style: ZV31Text.captionStrong.copyWith(color: z.inkMuted)),
+              if (trailingWidth > 0) const SizedBox.shrink(),
+            ]),
+          ),
+          for (final row in rows)
+            Semantics(
+              key: row.key,
+              selected: row.selected,
+              container: true,
+              child: Material(
+                color: row.selected ? z.primarySoft : z.surface,
+                child: InkWell(
+                  onTap: row.onTap,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 53),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(border: Border(top: BorderSide(color: z.divider))),
+                    alignment: Alignment.centerLeft,
+                    child: DefaultTextStyle.merge(
+                      style: ZV31Text.body.copyWith(color: z.ink),
+                      child: _line(row.cells),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The danger action of the frames: tinted, not filled red.
+ButtonStyle v31DangerStyle(BuildContext context) {
+  final z = ZV31.of(context);
+  return FilledButton.styleFrom(
+    backgroundColor: z.dangerBg,
+    foregroundColor: z.dangerFg,
+    minimumSize: const Size(0, 48),
+  );
+}
