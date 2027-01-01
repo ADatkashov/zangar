@@ -206,6 +206,8 @@ void main() {
     await _open(t, 'ana-tab-reports');
     expect(find.byKey(const Key('ana-rep-error')), findsOneWidget);
     api.failPreview = false;
+    await t.ensureVisible(find.text('Повторить'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Повторить'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('ana-rep-error')), findsNothing);
