@@ -225,6 +225,8 @@ def check_block(client, service, salon, booked):
         ok("POST", f"/api/v1/consumer/appointments/{booked}/cancel", client, {"reason": "DEV check"})
     finally:
         ok("POST", f"/api/v1/control/clients/{subject}/unblock", control, statuses=(204,))
+        # Best effort: a check that failed before its cancel must not leave the booking behind.
+        call("POST", f"/api/v1/consumer/appointments/{booked}/cancel", client, {"reason": "DEV check"})
     again = ok("POST", "/api/v1/consumer/appointments", client, body, str(uuid.uuid4()), statuses=(201,))
     ok("POST", f"/api/v1/consumer/appointments/{again['id']}/cancel", client, {"reason": "DEV check"})
     print("DEMO_BLOCK", json.dumps({"refused": ["book", "reschedule"], "cancelWhileBlocked": True,
