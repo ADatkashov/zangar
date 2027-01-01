@@ -233,8 +233,8 @@ class V31Segments<T> extends StatelessWidget {
 
 /// The square icon tile in front of a row of the security and notification frames.
 class V31IconTile extends StatelessWidget {
-  const V31IconTile(this.glyph, {super.key});
-  final ZV31Glyph glyph;
+  const V31IconTile(this.icon, {super.key});
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -244,7 +244,7 @@ class V31IconTile extends StatelessWidget {
       height: 40,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
-      child: ZV31Icon(glyph, size: 20, color: z.ink),
+      child: Icon(icon, size: 20, color: z.ink),
     );
   }
 }
