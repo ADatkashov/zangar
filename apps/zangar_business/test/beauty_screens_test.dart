@@ -77,7 +77,7 @@ void main() {
   testWidgets('loading, offline, error with retry and empty states', (t) async {
     final f = FakeBeauty()..offline = true;
     await _pump(t, _shell(f));
-    expect(find.byType(FilledButton), findsWidgets);
+    expect(find.text('Повторить'), findsOneWidget);
     f.offline = false;
     f.refusals['GET /partner/me'] = (500, 'boom');
     await _tap(t, find.text('Повторить'));
