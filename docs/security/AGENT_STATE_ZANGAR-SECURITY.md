@@ -7,10 +7,10 @@
 
 Verify the state below against `main`, open PRs and CI before relying on it.
 
-## Merged (as of 2026-12-31)
+## Merged (as of 2027-01-01)
 
 #1035, #1050, #1067, #1075, #1078, #1085, #1095, #1103 (V121-V124), #1182 (versioned security policies, V131), #1199
-(metrics client, DEV security checks), #1222 (script fix). The `zangar-metrics` realm change is applied on DEV.
+(metrics client, DEV security checks), #1222 (script fix), #1233, #1254 (edge address), #1273 (DEV checks), #1285 (migrator TLS). The `zangar-metrics` realm change is applied on DEV.
 
 ## DEV verification
 
@@ -31,9 +31,14 @@ anti-fraud rules and their API stay with ZANGAR-SECURITY, and contract changes a
 
 ## Next
 
-DEV verification of verification with documents and of anti-fraud rules in action; restriction and anti-fraud API
-contract with ZANGAR-CONTROL; the client address in Keycloak events outside the phone steps; OTP brute-force and enumeration hardening;
-account restrictions for Beauty. The feature-flag list restriction is ZANGAR-CONTROL's.
+The client address in Keycloak events outside the phone steps; OTP brute-force and enumeration hardening; account
+restrictions for Beauty; second-operator approval and rollback; push after an offline sign-out; certificate
+verification for the services' runtime database connections. The feature-flag list restriction is ZANGAR-CONTROL's.
+
+Checked and closed on 2027-01-01: verification with documents and one fraud rule on DEV (run 53089584711);
+confirmed photo uploads are served from a sealed copy and Beauty strips photo metadata (already in both services);
+ZANGAR-CONTROL knows of no missing fields or endpoints for restrictions, anti-fraud or verification (its
+Security & Trust screens are not yet ported to V3.1).
 
 ## Not started
 
