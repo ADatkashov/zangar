@@ -1,0 +1,65 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+
+/// One tab of [ClientNavBar].
+class ClientNavItem {
+  const ClientNavItem({required this.key, required this.icon, required this.label});
+  final Key key;
+  final IconData icon;
+  final String label;
+}
+
+/// `V3/NavBar/Client` as [ZV31NavBar] draws it, with Material icons: the shared glyph set has no grid for the
+/// Services tab.
+class ClientNavBar extends StatelessWidget {
+  const ClientNavBar({super.key, required this.items, required this.index, required this.onSelected});
+  final List<ClientNavItem> items;
+  final int index;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(color: z.surface, borderRadius: BorderRadius.vertical(top: Radius.circular(z.radiusMedia)), boxShadow: ZV31.dockShadow),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(8, 10, 8, math.max(20, MediaQuery.viewPaddingOf(context).bottom)),
+          // The labels share the width four ways: past this scale a single word would break.
+          child: MediaQuery.withClampedTextScaling(
+            maxScaleFactor: 1.3,
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              for (final (i, item) in items.indexed)
+                Expanded(
+                  child: Semantics(
+                    selected: i == index,
+                    button: true,
+                    child: InkResponse(
+                      key: item.key,
+                      onTap: () => onSelected(i),
+                      containedInkWell: true,
+                      highlightShape: BoxShape.rectangle,
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Container(
+                          width: 56,
+                          height: 32,
+                          alignment: Alignment.center,
+                          decoration: ShapeDecoration(color: i == index ? z.primarySoft : null, shape: const StadiumBorder()),
+                          child: Icon(item.icon, size: 24, color: i == index ? z.onPrimarySoft : z.inkMuted),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(item.label, textAlign: TextAlign.center, style: ZV31Text.microStrong.copyWith(color: i == index ? z.ink : z.inkMuted)),
+                      ]),
+                    ),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}

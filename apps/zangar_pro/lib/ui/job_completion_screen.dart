@@ -140,7 +140,7 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
                   Text(
                     orderTitle,
                     style: TextStyle(
-                      fontFamily: 'Manrope',
+                      fontFamily: zV31FontFamily,
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
                       color: z.ink,
@@ -183,7 +183,7 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
                 Text(
                   s['completeSummaryTitle'],
                   style: TextStyle(
-                    fontFamily: 'Manrope',
+                    fontFamily: zV31FontFamily,
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
                     color: z.ink,
@@ -209,7 +209,7 @@ class _CompleteConfirmScreenState extends State<JobCompletionScreen> {
                 Text(
                   '${s['photosResultTitle']} (${beforeCount + afterCount})',
                   style: TextStyle(
-                    fontFamily: 'Manrope',
+                    fontFamily: zV31FontFamily,
                     fontSize: 16.5,
                     fontWeight: FontWeight.w800,
                     color: z.ink,

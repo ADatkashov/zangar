@@ -4,13 +4,12 @@
 
 Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not accepted**. Owner decision 2026-12-31: click only RU Light; other variants are script-checked and labelled as not clicked. RU Light click run finished 2026-12-31: 16253 PASS of 18287, 14 FAIL (explained), 1288 not tested. P1 found against the owner final-amount decisions (completion without approved amount) fixed in Figma Pro/Business/Client. DEV capture comparison: docs/design-system/v3.1/app-conformance.md. Next: compare each app with V3.1 from real DEV captures and give app owners the differences. State, open tasks and how to resume: `docs/design-system/v3.1/qa-state/AGENT_STATE.md`. No Flutter or backend changes until the owner accepts V3.1.
 
-## ZANGAR-HOME-SERVICES: order integrity (2026-12-31, branch `claude/vigilant-cannon-3b760s`)
+## ZANGAR-HOME-SERVICES: DEV gaps (2026-12-31, branch `claude/vigilant-cannon-3b760s`)
 
-Backend audit done; fixed overlapping specialist jobs, unchecked reschedule, partner-typed ratings, unorderable
-services in the catalogue, photo confirmation inside transactions and an
-assignment/deactivation race. PR #1113, merged f240ba52, no migration. State, open defects and owner decisions:
-`docs/home-services/`. Follow-up PR: approved extra work adds to a fixed price (792+ tests locally; not tested on DEV).
-Revenue now counts direct payments (follow-up PR). Next: estimate revision approval. New Home migrations start at V131, after ZANGAR-DB.
+Merged: #1205 (8a158ec0; on DEV per ZANGAR-DB: migrate 53041329384, deploy 53042708647, DEV Smoke 53043341879) and
+#1219 (89479100, completion needs an approved final amount; not on DEV yet). In review: owner decision A1, an operator
+decides a dispute on an order in progress (V132). Next: company estimate (no migration), specialist time off (V133),
+both built locally. State and open items: `docs/home-services/AGENT_STATE.md`.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
@@ -1356,3 +1355,10 @@ audit and security events. Records only: nothing enforces the texts and none is 
 failed, 1 skipped) and Control tests pass locally; not DEV verified. Merge after #1148 (V130). Note:
 `scripts/db_inventory.py` refuses to regenerate on `main` because `dependencies` of `run`, `review` (ai-tower) and
 `specialist_service` (beauty) are not sorted in `table-ownership.yaml`; generated here with a temporary sort.
+
+## ZANGAR-SECURITY: DEV security pass (2026-12-31)
+
+- Merged: #1182 (V131), #1199 (metrics client), #1222. Realm with `zangar-metrics` applied on DEV (run 53044983163).
+- Home Services DEV security checks: 76/76 passed (run 53047813727, `643132aa`).
+- Open: services on DEV need an image with #1199 before metrics can be scraped (Prometheus side: ZANGAR-SRE).
+- Next: see `docs/security/AGENT_STATE_ZANGAR-SECURITY.md`.

@@ -1,5 +1,16 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2026-12-31, operator decides an unfinished order (owner decision, option A1)
+- The customer can open a dispute while the order is in progress, not only after completion. The company can open one
+  while the order is in progress (`POST /partner/booking-requests/{id}/disputes`, DISPUTES_WRITE, 201). One open
+  dispute per order (409 `dispute_open`). `openedBy` in the dispute is `consumer` or `business`; the customer can
+  withdraw only their own.
+- Control upholds such a dispute with `orderAction` in `POST /control/dispute-cases/{id}/decision`: `complete` with
+  `amountTenge` (the whole agreed amount) or `cancel`. No refund in the same call. Without it: 422
+  `order_action_required`, also from `POST /control/disputes/{id}/resolve`. Wrong combination: 422
+  `order_action_invalid`. Rejecting the dispute leaves the order in progress. Audited.
+- The amount an operator sets appears in the estimates as an approved estimate and replaces earlier prices.
+
 ## 2026-12-31, final amount before completion (owner decision, variant A)
 - An order without a fixed price is completed only after the customer approved an estimate: otherwise 409
   `estimate_required`, for the specialist and for the company. Extra work alone does not count. Fixed-price orders

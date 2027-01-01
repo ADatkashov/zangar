@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../checkout/scope.dart';
 import '../shell/city_picker_screen.dart' show openCityPicker;
 import '../shell/scope.dart';
 import '../shell/user_profile.dart';
@@ -10,14 +13,18 @@ import '../ui/ref_widgets.dart' show RefGradientButton;
 import '../ui/sign_in_header.dart';
 import '../ui/strings.dart';
 import '../ui/unsaved_guard.dart';
+import 'acceptance.dart';
 import 'legal_screen.dart';
 
 /// Registration (ref 28), shown once after the first sign-in of a user without a name. Name and surname go to the
 /// profile API, the city to the city picker's existing API. Acceptance of the draft agreement is required to
-/// continue; the server has no record of it yet (recorded deviation).
+/// continue and is recorded on the server.
 class RegistrationScreen extends StatefulWidget {
-  const RegistrationScreen({super.key, required this.profile});
+  const RegistrationScreen({super.key, required this.profile, this.legal});
   final UserProfile profile;
+
+  /// The server's acceptance record; taken from the app's backend when not given.
+  final LegalApi? legal;
 
   @override
   State<RegistrationScreen> createState() => _RegistrationScreenState();
@@ -48,9 +55,11 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       _busy = true;
       _failed = false;
     });
+    final legal = widget.legal ?? legalApi(CheckoutScope.of(context).api);
     final ok = await widget.profile.save(_name.text, surname: _surname.text);
     if (!mounted) return;
     if (ok) {
+      if (legal != null) unawaited(recordLegalAcceptance(legal));
       Navigator.of(context).pop();
     } else {
       setState(() {

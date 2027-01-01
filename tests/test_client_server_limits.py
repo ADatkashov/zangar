@@ -193,6 +193,8 @@ APPS = {
     "apps/zangar_client/lib/payments/promo_code_card.dart": [F("marketing/api/client/MarketingConsumerController.java", "ApplyRequest.code")],
     "apps/zangar_client/lib/checkout/checkout_controller.dart": [
         F(BOOKING, "CreateBooking.note"), J("booking/application/client/CheckoutService.java", r"MAX_PROBLEM_PHOTOS = (\d+)")],
+    "apps/zangar_client/lib/checkout/address_screen.dart": [F(BOOKING, "CreateBooking.addressComment")],
+    "apps/zangar_client/lib/checkout/checkout_fields.dart": [F(BOOKING, "CreateBooking.apartment")],
     "apps/zangar_client/lib/checkout/photo_io.dart": [photo_bytes],
     "apps/zangar_client/lib/marketing/referral_screen.dart": [F("marketing/api/client/ClientReferralController.java", "AttachBody.code")],
     "apps/zangar_client/lib/disputes/thread_controller.dart": [thread_photos, thread_body],
@@ -215,6 +217,7 @@ APPS = {
         F("addresses/application/AddressModels.java", "AddressInput.floor"),
         F("addresses/application/AddressModels.java", "AddressInput.comment")],
     "apps/zangar_client/lib/shell/catalog_tab.dart": [catalog_query],
+    "apps/zangar_client/lib/shell/restrictions.dart": [F("restrictions/application/RestrictionDtos.java", "NewAppeal.message")],
     "apps/zangar_client/lib/shell/support_center.dart": [support_message],
     "apps/zangar_client/lib/shell/user_profile.dart": [F("profile/api/client/ProfileController.java", "ProfileInput.displayName")],
     "apps/zangar_client/lib/ui/feedback_section.dart": [at_most(support_message)],

@@ -174,7 +174,7 @@ class _AvailabilityCardState extends State<AvailabilityCard> {
                           Text(
                             s[_available ? 'readyToWork' : 'availableForOrders'],
                             style: const TextStyle(
-                              fontFamily: 'Manrope',
+                              fontFamily: zV31FontFamily,
                               color: white,
                               fontSize: 23,
                               fontWeight: FontWeight.w800,

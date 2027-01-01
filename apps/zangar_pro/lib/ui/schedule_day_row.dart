@@ -95,7 +95,7 @@ class ScheduleDayRow extends StatelessWidget {
                           Text(
                             number ?? job.serviceTitle,
                             style: TextStyle(
-                              fontFamily: 'Manrope',
+                              fontFamily: zV31FontFamily,
                               fontSize: 15,
                               fontWeight: FontWeight.w800,
                               color: z.ink,

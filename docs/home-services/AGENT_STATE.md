@@ -9,13 +9,12 @@
 | Updated | 2026-12-31 |
 
 ## Now
-PR #1113: order integrity, photo confirmation outside transactions, assignment/deactivation race, review fixes. See `CHANGELOG.md`.
+A1 pull request (V132): an operator decides a dispute on an order in progress.
 
 ## Next
-1. DEV gap list (2026-12-31): specialist's photo delete and weekly hours, removed-specialist notice, company-side estimate, time off.
-2. QA-0021 rest: identity admin calls inside transactions.
-3. Append-only estimate history, QA-0012.
-4. Create-request replay after a move does not compare the time.
+1. Company estimate, then specialist time off (V133); both built on local branches.
+2. DEV proof with run ids for #1219, A1 and the two above.
+3. QA-0021 rest: identity admin calls inside transactions; append-only estimate history (QA-0012).
 
 ## Dependencies on other agents
 | Agent / PR | Needed |
@@ -27,9 +26,11 @@ PR #1113: order integrity, photo confirmation outside transactions, assignment/d
 | ZANGAR-BUSINESS | Screens for staff invitations, roles and specialist links; KK/EN service content |
 
 ## Owner decisions needed
-1. A non-fixed order can be completed without an approved estimate and then can never be paid. Require the estimate
-   before completion, or allow one after it?
-2. Service zones drawn in Control do not limit ordering. Enforce them? What happens to an address without a map point?
+1. The customer never confirms completion, so no payment record appears.
+2. Service zones drawn in Control do not limit ordering. Enforce them? What about an address without a map point?
+
+Decided 2026-12-31: a non-fixed order needs an approved final amount (variant A); a stuck order is decided by an
+operator through a dispute (A1).
 
 ## Environment notes
 Tests run locally with Docker (`dockerd`) and Testcontainers. Maven Central may answer 429; a local Gradle init

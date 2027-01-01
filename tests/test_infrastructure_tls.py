@@ -1,6 +1,7 @@
 """TLS between the load balancer and the hosts: certificates and the host's proxy (infrastructure/deploy)."""
 import base64
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -56,6 +57,19 @@ class TlsTest(unittest.TestCase):
         self.assertEqual(0o400, (self.root / "tls/key.pem").stat().st_mode & 0o777)
         self.assertNotIn(pair["host.key"], (self.root / "docker.log").read_text())
         self.assertIn("@sha256:", (self.root / "tls/compose.yaml").read_text())
+
+    def test_a_rotated_certificate_replaces_the_old_one_with_uutils_install(self):
+        # uutils coreutils (Ubuntu 26.04) refuses `install ... /dev/stdin <existing file>`.
+        install = self.root / "bin/install"
+        install.write_text('#!/usr/bin/env bash\nif [[ " $* " == *" /dev/stdin "* && -e ${!#} ]]; then exit 1; fi\n'
+                           f'exec {shutil.which("install")} "$@"\n')
+        install.chmod(0o755)
+        for name in ("pki", "rotated"):
+            pair = self.certificate(name)
+            self.write_env(pair["host.crt"], pair["host.key"])
+            result = self.run_script(DEPLOY / "tls-proxy.sh", "beauty")
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertEqual(base64.b64decode(pair["host.key"]), (self.root / "tls/key.pem").read_bytes())
 
     def test_a_mismatched_pair_changes_nothing(self):
         first, second = self.certificate(), self.certificate("other")

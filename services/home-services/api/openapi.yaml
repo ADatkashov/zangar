@@ -3302,6 +3302,16 @@ paths:
         '404': {description: "booking_not_found"}
         '409': {description: "invalid_state | dispute_open"}
   /api/v1/partner/booking-requests/{id}/disputes:
+    post:
+      operationId: openPartnerDispute
+      summary: The company (DISPUTES_WRITE) opens a dispute on its order in progress; VIEWER is refused
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/OpenDispute'}}}}
+      responses:
+        '201': {description: opened, content: {application/json: {schema: {$ref: '#/components/schemas/DisputeView'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: booking_not_found (also another tenant)}
+        '409': {description: invalid_state (not in progress) | dispute_open}
     get:
       operationId: listPartnerBookingDisputes
       summary: Disputes of the partner's own job (read only)
@@ -6548,13 +6558,13 @@ paths:
       operationId: controlDisputeDecision
       summary: "Control disputes (070): decide an open dispute and optionally refund part of the order payment in the same transaction. Idempotency-Key (UUID) is mandatory; a retry with the same key and body replays the outcome (replayed=true) without a second refund. Audited (role control AND audience zangar-control-api; permission DISPUTES_RESOLVE)"
       parameters: [{$ref: '#/components/parameters/Id'}, {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}]
-      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [outcome, resolution], properties: {outcome: {type: string, enum: [resolved, rejected]}, resolution: {type: string, minLength: 5, maxLength: 1000}, refundTenge: {type: integer, minimum: 1, description: 'only with outcome resolved'}}}}}}
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [outcome, resolution], properties: {outcome: {type: string, enum: [resolved, rejected]}, resolution: {type: string, minLength: 5, maxLength: 1000}, refundTenge: {type: integer, minimum: 1, description: 'only with outcome resolved'}, orderAction: {type: string, enum: [complete, cancel], description: 'required to uphold (resolved) a dispute on an order in progress; not allowed otherwise'}, amountTenge: {type: integer, minimum: 1, maximum: 10000000, description: 'with orderAction complete: the whole agreed amount of the order'}}}}}}
       responses:
         '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlDisputeDecision'}}}}
         '400': {description: 'invalid_idempotency_key or validation_failed'}
         '404': {description: dispute_not_found}
         '409': {description: 'invalid_state (already decided) or idempotency_conflict'}
-        '422': {description: 'refund_requires_resolution, no_refundable_payment or refund_exceeds_payment'}
+        '422': {description: 'refund_requires_resolution, no_refundable_payment, refund_exceeds_payment, order_action_required or order_action_invalid'}
   /api/v1/control/marketing/promos/{id}:
     get:
       operationId: controlMarketingPromo
@@ -9450,6 +9460,7 @@ components:
         resolution: {type: [string, "null"]}
         createdAt: {type: string, format: date-time}
         resolvedAt: {type: string, format: date-time, nullable: true}
+        openedBy: {type: string, enum: [consumer, business]}
     ControlDispute:
       type: object
       required: [id, bookingId, reason, description, status, createdAt]
@@ -10751,6 +10762,7 @@ components:
         partnerName: {type: string}
         specialistName: {type: [string, 'null']}
         clientSubject: {type: string}
+        openedBy: {type: string, enum: [consumer, business]}
         reason: {type: string}
         description: {type: string}
         status: {type: string}

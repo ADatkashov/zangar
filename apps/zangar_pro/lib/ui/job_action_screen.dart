@@ -134,7 +134,7 @@ class _ConfirmActionScreenState extends State<JobActionScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontFamily: 'Manrope',
+                  fontFamily: zV31FontFamily,
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
                   color: z.ink,

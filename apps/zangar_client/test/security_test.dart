@@ -283,14 +283,13 @@ void main() {
       expect(find.byKey(const Key('security-passkey-unsupported')), findsOneWidget);
     });
 
-    testWidgets('hub (ref 38) lists the three areas and opens the devices page', (t) async {
+    testWidgets('hub lists the sign-in methods and the active devices', (t) async {
       final api = FakeSecurityApi()..sessionList = [_current, _other];
       await pumpScreen(t, api);
       expect(find.byKey(const Key('security-hub')), findsOneWidget);
-      expect(find.text('Вход и авторизация'), findsOneWidget);
+      expect(find.text('Вход'), findsOneWidget);
       expect(find.byKey(const Key('security-row-passkeys')), findsOneWidget);
-      await t.tap(find.byKey(const Key('security-row-devices')));
-      await t.pumpAndSettle();
+      expect(find.text('Активные устройства'), findsOneWidget);
       expect(find.text('5.6.7.8'), findsOneWidget);
     });
 
@@ -309,8 +308,6 @@ void main() {
       await t.tap(find.byKey(const Key('settings-security')));
       await pause(t);
       expect(find.byKey(const Key('security-hub')), findsOneWidget);
-      await t.tap(find.byKey(const Key('security-row-devices')));
-      await pause(t);
       expect(find.byKey(const Key('security-error')), findsOneWidget);
     });
   });

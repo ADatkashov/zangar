@@ -1,28 +1,9 @@
-"""Compare one capture without stretching it, or inventory original JPEGs."""
+"""Compare one capture with a reference (a PNG export of a Figma V3.1 frame) without stretching it."""
 
 import argparse
-import hashlib
-import json
-import re
 from pathlib import Path
 
 from PIL import Image
-
-ROOT = Path(__file__).resolve().parents[1]
-
-
-def inventory():
-    for role in ("client", "business", "pro"):
-        directory = ROOT / "design/home-services" / role
-        files = [p for p in directory.iterdir() if p.suffix.lower() in {".jpg", ".jpeg"}]
-        for path in sorted(files, key=lambda p: list(map(int, re.findall(r"\d+", p.name)))):
-            with Image.open(path) as image:
-                image.load()
-                yield {
-                    "file": path.relative_to(ROOT).as_posix(),
-                    "width": image.width, "height": image.height,
-                    "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-                }
 
 
 def compare(reference, capture, out):
@@ -46,18 +27,14 @@ def compare(reference, capture, out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inventory", action="store_true")
-    parser.add_argument("paths", nargs="*", type=Path, metavar="PATH")
+    parser.add_argument("reference", type=Path, metavar="REFERENCE.png")
+    parser.add_argument("capture", type=Path, metavar="CAPTURE.png")
+    parser.add_argument("out", type=Path, metavar="OUT.png")
     args = parser.parse_args()
-    if args.inventory and not args.paths:
-        print(json.dumps(list(inventory()), ensure_ascii=False, indent=2))
-    elif not args.inventory and len(args.paths) == 3:
-        try:
-            compare(*args.paths)
-        except ValueError as error:
-            parser.error(str(error))
-    else:
-        parser.error("Provide REFERENCE.jpeg CAPTURE.png OUT.png or --inventory")
+    try:
+        compare(args.reference, args.capture, args.out)
+    except ValueError as error:
+        parser.error(str(error))
 
 
 if __name__ == "__main__":

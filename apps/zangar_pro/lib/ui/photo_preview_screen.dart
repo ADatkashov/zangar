@@ -59,7 +59,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               s['photoPreviewTitle'],
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontFamily: 'Manrope', fontSize: 17, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontFamily: zV31FontFamily, fontSize: 17, fontWeight: FontWeight.w700),
             ),
             if (many)
               Semantics(
@@ -140,8 +140,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                       label: Text(s['photoUse'], maxLines: 1, overflow: TextOverflow.ellipsis),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(54),
-                        backgroundColor: ProPalette.action,
-                        foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         textStyle: t.labelLarge?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w700),
                       ),
@@ -176,21 +174,24 @@ class _KindPill extends StatelessWidget {
   final PhotoKind kind;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    decoration: BoxDecoration(color: ProPalette.action, borderRadius: BorderRadius.circular(999)),
+    decoration: BoxDecoration(color: z.primary, borderRadius: BorderRadius.circular(999)),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.check, color: Colors.white, size: 14),
+        Icon(Icons.check, color: z.onPrimary, size: 14),
         const SizedBox(width: 4),
         Text(
           Strings.of(context)['photoBadge_${kind.name}'],
-          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700),
+          style: TextStyle(color: z.onPrimary, fontSize: 13, fontWeight: FontWeight.w700),
         ),
       ],
     ),
   );
+  }
 }
 
 class _Strip extends StatelessWidget {

@@ -1,6 +1,8 @@
 /// RU/KK/EN copy of the Favorites screen. KK is written by the team and not yet reviewed by a native speaker.
 const favoritesStrings = <String, Map<String, String>>{
   'ru': {
+    'favServicesTab': 'Услуги',
+    'favRemove': 'Убрать',
     'favTitle': 'Избранное',
     'favServices': 'Услуги ({n})',
     'favEmpty': 'Пока нет избранных услуг',
@@ -10,6 +12,8 @@ const favoritesStrings = <String, Map<String, String>>{
     'favGoCatalog': 'Перейти к услугам',
   },
   'kk': {
+    'favServicesTab': 'Қызметтер',
+    'favRemove': 'Алып тастау',
     'favTitle': 'Таңдаулылар',
     'favServices': 'Қызметтер ({n})',
     'favEmpty': 'Әзірге таңдаулы қызметтер жоқ',
@@ -19,6 +23,8 @@ const favoritesStrings = <String, Map<String, String>>{
     'favGoCatalog': 'Қызметтерге өту',
   },
   'en': {
+    'favServicesTab': 'Services',
+    'favRemove': 'Remove',
     'favTitle': 'Favorites',
     'favServices': 'Services ({n})',
     'favEmpty': 'No favorite services yet',

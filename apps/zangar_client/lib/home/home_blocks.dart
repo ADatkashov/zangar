@@ -6,22 +6,24 @@ import 'package:zangar_design/zangar_design.dart';
 import '../checkout/details_screen.dart' show openCheckout;
 import '../shell/scope.dart';
 import '../ui/strings.dart';
-import '../ui/strings_booking.dart' show formatDayShort;
+import '../ui/strings_booking.dart' show formatDayShort, formatPrice;
 import 'home_cards.dart';
 import 'home_models.dart';
 import 'master_tile.dart';
 import 'section_screen.dart';
+import 'v31_widgets.dart';
 
 /// The blocks below the categories: services, masters, offers and "order again". An empty block draws nothing.
+/// Popular services run as a carousel (V3.1 Home), the other blocks as lists (V3.1 Home, scrolled).
 List<Widget> homeBlock(BuildContext context, HomeSection section, HomeData data) {
   final s = Strings.of(context);
-  final u = context.hpx;
   List<Widget> framed(String title, Widget body, {VoidCallback? onAll}) => [
-        ZSectionHeader(title: title, action: onAll == null ? null : s['homeAll'], actionKey: Key('all-${section.key}'), onAction: onAll),
-        SizedBox(height: u(6)),
+        V31SectionHeader(title: title, action: onAll == null ? null : s['homeAll'], actionKey: Key('all-${section.key}'), onAction: onAll),
+        const SizedBox(height: 4),
         body,
-        SizedBox(height: u(28)),
+        const SizedBox(height: 16),
       ];
+  Widget list(List<Widget> children) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 10, children: children);
 
   switch (section.key) {
     case 'popular' || 'seasonal' || 'recommended' || 'recent' || 'new':
@@ -37,17 +39,23 @@ List<Widget> homeBlock(BuildContext context, HomeSection section, HomeData data)
           }];
       // "All" leads to the full list; offered when the block is full, so it may hold more.
       final full = section.key == 'popular' || cards.length >= section.limit;
+      Widget card(HomeCard card, {bool carousel = false}) =>
+          HomeServiceCard(key: Key('${section.key}-${card.id}'), card: card, carousel: carousel, onFavorite: () => toggleHomeFavorite(context, card.id));
       return framed(
         title,
-        ZCardGrid(children: [
-          for (final card in cards) HomeServiceCard(key: Key('${section.key}-${card.id}'), card: card, onFavorite: () => toggleHomeFavorite(context, card.id)),
-        ]),
+        section.key == 'popular'
+            ? SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [for (final c in cards) card(c, carousel: true)]),
+              )
+            : list([for (final c in cards) card(c)]),
         onAll: full ? () => openHomeSection(context, section.key, title) : null,
       );
     case 'masters':
       final masters = data.masters.take(section.limit).toList();
       if (masters.isEmpty) return const [];
-      return framed(s['homeMasters'], ZCardGrid(children: [for (final m in masters) HomeMasterTile(key: Key('master-${m.master.id}'), item: m)]));
+      return framed(s['homeMasters'], list([for (final m in masters) HomeMasterTile(key: Key('master-${m.master.id}'), item: m)]));
     case 'offers':
       final offers = data.offers.take(section.limit).toList();
       if (offers.isEmpty) return const [];
@@ -55,12 +63,7 @@ List<Widget> homeBlock(BuildContext context, HomeSection section, HomeData data)
     case 'repeat':
       final repeats = data.repeats.take(section.limit).toList();
       if (repeats.isEmpty) return const [];
-      return framed(
-        s['homeRepeat'],
-        Column(children: [
-          for (var i = 0; i < repeats.length; i++) ...[if (i > 0) SizedBox(height: u(16)), _Repeat(key: Key('repeat-${repeats[i].orderId}'), item: repeats[i])],
-        ]),
-      );
+      return framed(s['homeRepeat'], list([for (final r in repeats) _Repeat(key: Key('repeat-${r.orderId}'), item: r)]));
     default:
       return const [];
   }
@@ -86,13 +89,11 @@ class _OfferPagesState extends State<_OfferPages> {
 
   @override
   Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
     final offers = widget.offers;
     return Column(children: [
       LayoutBuilder(
         builder: (context, box) => SizedBox(
-          height: box.maxWidth / 3.9 < 104 ? 104 : box.maxWidth / 3.9,
+          height: MediaQuery.textScalerOf(context).scale(1) * 40 + 92,
           child: PageView.builder(
             key: const Key('home-offers'),
             itemCount: offers.length,
@@ -102,23 +103,23 @@ class _OfferPagesState extends State<_OfferPages> {
               return SeenProbe(
                 key: ValueKey('seen-${o.id}'),
                 onSeen: () => _viewed(o.id),
-                child: ZOfferBanner(
-                key: Key('offer-${o.id}'),
-                headline: s['homeOfferHeadline'].replaceFirst('{percent}', '${o.percent}'),
-                subtitle: o.subtitle ?? s['homeOfferFor'].replaceFirst('{title}', o.serviceTitle),
-                cta: s['homeOfferMore'],
-                badge: '−${o.percent}%',
-                image: homePhoto(o.imageUrl, logicalWidth: 160),
-                onTap: () {
-                  reportMarketingEvent(signedInGrowthOf(context), 'promotion_clicked', dedupeKey: marketingEventKey('pc'), props: {'promo': o.id});
-                  openHomeService(context, o.serviceId);
-                },
-              ));
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: _OfferCard(
+                    key: Key('offer-${o.id}'),
+                    offer: o,
+                    onTap: () {
+                      reportMarketingEvent(signedInGrowthOf(context), 'promotion_clicked', dedupeKey: marketingEventKey('pc'), props: {'promo': o.id});
+                      openHomeService(context, o.serviceId);
+                    },
+                  ),
+                ),
+              );
             },
           ),
         ),
       ),
-      if (offers.length > 1) ...[SizedBox(height: u(16)), ZCarouselDots(count: offers.length, index: _page.clamp(0, offers.length - 1))],
+      if (offers.length > 1) ...[const SizedBox(height: 12), ZCarouselDots(count: offers.length, index: _page.clamp(0, offers.length - 1))],
     ]);
   }
 }
@@ -158,12 +159,71 @@ class _RepeatState extends State<_Repeat> {
     final s = Strings.of(context);
     final at = widget.item.orderedAt;
     final date = '${formatDayShort(s.lang, at).replaceAll('.', '')} ${at.year}';
-    return ZRepeatCard(
-      title: widget.item.title,
-      subtitle: s['homeRepeatDate'].replaceFirst('{date}', date),
-      action: s['homeRepeatAction'],
-      iconKey: widget.item.categoryIcon,
-      onAction: _again,
+    final z = ZV31.of(context);
+    return InkWell(
+      onTap: _again,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(children: [
+          V31Thumb(size: 40, fallback: ZCategoryIcon(iconKey: widget.item.categoryIcon, size: 22, color: z.ink)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+              Text(widget.item.title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+              Text(s['homeRepeatDate'].replaceFirst('{date}', date), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            ]),
+          ),
+          const SizedBox(width: 8),
+          Text(s['homeRepeatAction'], style: ZV31Text.label.copyWith(color: z.ink)),
+          ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
+        ]),
+      ),
+    );
+  }
+}
+
+/// A special offer: the photo, "Скидка N%" tag, the service and both prices.
+class _OfferCard extends StatelessWidget {
+  const _OfferCard({super.key, required this.offer, required this.onTap});
+  final HomeOffer offer;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    Widget tag(String text) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(color: z.accentSoft, borderRadius: BorderRadius.circular(z.radiusTag)),
+          child: Text(text, style: ZV31Text.microStrong.copyWith(color: z.onAccentSoft)),
+        );
+    return V31Card(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(children: [
+          Stack(children: [
+            V31Thumb(size: 88, image: homePhoto(offer.imageUrl, logicalWidth: 88)),
+            Positioned(left: 4, top: 4, child: tag('−${offer.percent}%')),
+          ]),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
+              tag(s['homeOfferHeadline'].replaceFirst('{percent}', '${offer.percent}')),
+              Text(offer.subtitle ?? s['homeOfferFor'].replaceFirst('{title}', offer.serviceTitle), maxLines: 2, overflow: TextOverflow.ellipsis, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: formatPrice(offer.priceFromTenge), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                  const WidgetSpan(child: SizedBox(width: 8)),
+                  TextSpan(text: formatPrice(offer.originalPriceTenge), style: ZV31Text.caption.copyWith(color: z.inkMuted, decoration: TextDecoration.lineThrough)),
+                ]),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ]),
+          ),
+        ]),
+      ),
     );
   }
 }

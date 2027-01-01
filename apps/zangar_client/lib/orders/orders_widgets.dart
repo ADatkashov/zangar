@@ -6,6 +6,7 @@ import '../checkout/checkout_common.dart' show priceLabel;
 import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDay, formatDayShort, formatPrice, formatTime;
+import 'order_parts.dart';
 import 'orders_models.dart';
 
 const ordersGradient = [ZV2.primary, ZV2.primary];
@@ -336,7 +337,7 @@ class StarRating extends StatelessWidget {
   }
 }
 
-/// One thing the client liked: a V2 chip that stays a real checkbox for assistive technology.
+/// One thing the client liked: a V3.1 pill that stays a real checkbox for assistive technology.
 class CheckChip extends StatelessWidget {
   const CheckChip({super.key, required this.chipKey, required this.label, required this.value, required this.onChanged});
   final Key chipKey;
@@ -344,34 +345,7 @@ class CheckChip extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
   @override
-  Widget build(BuildContext context) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return Semantics(
-      container: true,
-      checked: value,
-      label: label,
-      onTap: () => onChanged(!value),
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: chipKey,
-        behavior: HitTestBehavior.opaque,
-        onTap: () => onChanged(!value),
-        child: Container(
-          constraints: BoxConstraints(minHeight: u(92) < 48 ? 48 : u(92)),
-          padding: EdgeInsets.symmetric(horizontal: u(30), vertical: u(14)),
-          decoration: BoxDecoration(
-            color: value ? ZHomeColors.primary : c.card,
-            borderRadius: BorderRadius.circular(u(46)),
-            border: Border.all(color: value ? ZHomeColors.primary : c.cardBorder),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Flexible(child: Text(label, style: zHomeText(size: u(28), weight: FontWeight.w600, color: value ? Colors.white : c.ink, height: 1.25))),
-          ]),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => OrderPill(key: chipKey, label: label, selected: value, semanticsChecked: true, onTap: () => onChanged(!value));
 }
 
 /// Section title used on the history and review screens.

@@ -11,7 +11,7 @@ Source of truth: `registry/screens.json` (474 records). Edit the JSON, then run
 |---|---|
 | id | Stable id: app (CL, BZ, PR, CT), direction (HS, BE, PF) and number. Never renumber. |
 | app, direction, title | Application, business direction (platform = Super App, cross-direction) and screen name. |
-| references | Reference files in the repository. |
+| references | Reference files kept in the repository; empty where the Figma frame is the only reference. |
 | figma | fileKey, nodeId, url. Null until a frame exists. A link means a Figma frame was built, not that it passed visual comparison. |
 | flutter | Implementation files. Some are section level; see the record's blockers. |
 | apis | Endpoints reached from the record's Flutter files (`design_registry.py apis`), each present in an OpenAPI spec. File level and incomplete; [] means nothing was derived, not that there are no calls. |
@@ -27,8 +27,8 @@ Source of truth: `registry/screens.json` (474 records). Edit the JSON, then run
 
 | Status | Rule |
 |---|---|
-| NOT_STARTED | No implementation and no reference image for this record (or a listed concept only). |
-| REFERENCE_IMPORTED | A reference exists in design/ but there is no implementation. |
+| NOT_STARTED | No implementation and no reference for this record (or a listed concept only). |
+| REFERENCE_IMPORTED | A reference (Figma frame) exists but there is no implementation. |
 | FIGMA_READY | A Figma frame exists. Not used yet. |
 | COMPONENTS_MAPPED | Figma components are mapped to code. Not used yet. |
 | FLUTTER_IMPLEMENTED | Screen or a partial version exists in Flutter. |

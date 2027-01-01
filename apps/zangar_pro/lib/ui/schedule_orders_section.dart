@@ -68,7 +68,7 @@ class ScheduleOrdersSection extends StatelessWidget {
               title,
               key: const Key('schedule-orders-title'),
               style: TextStyle(
-                fontFamily: 'Manrope',
+                fontFamily: zV31FontFamily,
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
                 color: z.ink,

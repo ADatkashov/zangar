@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zangar_client/account/strings_account.dart';
+import 'package:zangar_client/beauty/strings_visit.dart';
 import 'package:zangar_client/beauty/strings_beauty.dart';
 import 'package:zangar_client/beauty/strings_promo.dart';
 import 'package:zangar_client/checkout/strings_checkout.dart';
@@ -25,6 +26,7 @@ typedef Table = Map<String, Map<String, String>>;
 const _publicTables = <String, Table>{
   'lib/account/strings_account.dart': accountStrings,
   'lib/beauty/strings_beauty.dart': beautyStrings,
+  'lib/beauty/strings_visit.dart': beautyVisitStrings,
   'lib/beauty/strings_promo.dart': beautyPromoStrings,
   'lib/checkout/strings_checkout.dart': checkoutStrings,
   'lib/disputes/strings_threads.dart': threadsStrings,

@@ -3,17 +3,11 @@ name: iOS build
 # install/launch in light and dark appearance. No secrets. Analyze and unit tests stay in the
 # Linux app workflows; this one only proves what needs Xcode.
 on:
+  # Owner decision 2026-12-31: app changes do not wait for iOS before merge; main builds them after it. A pull request
+  # runs this only when it edits the iOS pipeline itself. Restore the app paths here (the list under `push`) before
+  # TestFlight is set up.
   pull_request:
     paths:
-      - 'apps/**'
-      - '!apps/**/*.md'
-      - '!apps/*/android/**'
-      - '!apps/*/test/**'
-      - 'packages/**'
-      - 'services/home-services/api/openapi.yaml'
-      - 'services/beauty/api/openapi.yaml'
-      - 'packages/zangar_workspaces/**'
-      - 'packages/zangar_beauty_api/**'
       - '.github/workflows/ios.yml'
       - '.github/actions/ios-flutter-setup/**'
       - 'scripts/ios/**'

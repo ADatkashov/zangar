@@ -69,7 +69,7 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
     final number = widget.job.orderNumber;
-    final heading = TextStyle(fontFamily: 'Manrope', fontSize: 18, fontWeight: FontWeight.w800, color: z.ink);
+    final heading = TextStyle(fontFamily: zV31FontFamily, fontSize: 18, fontWeight: FontWeight.w800, color: z.ink);
     final scrolls = footScrolls(context);
     final bar = DeclineActionBar(busy: _busy, canConfirm: _reason != null, onConfirm: _submit);
     return Scaffold(

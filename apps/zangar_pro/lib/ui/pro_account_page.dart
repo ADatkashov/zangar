@@ -59,7 +59,7 @@ class ProAccountPage extends StatelessWidget {
                         title,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontFamily: 'Manrope',
+                          fontFamily: zV31FontFamily,
                           fontSize: 34,
                           height: 1.14,
                           fontWeight: FontWeight.w800,

@@ -5,7 +5,7 @@ import java.util.Map;
 /**
  * All values are configurable per authentication flow (authenticator config); these are the owner-approved defaults.
  * The per-phone send limit can only be lowered by configuration: {@link #MAX_SENDS_PER_PHONE_PER_HOUR} is a hard ceiling.
- * The single way above it is a temporary elevation for controlled DEV tests, see {@link #phoneSendLimit}.
+ * Above it: synthetic test numbers on DEV (owner decision 2026-12-31) and a temporary elevation, see {@link #phoneSendLimit}.
  */
 public record OtpConfig(int length, int ttlSeconds, int resendCooldownSeconds, int maxAttempts,
                         int sendsPerPhonePerHour, int sendsPerIpPerHour, boolean allowRegistration, String defaultCountryCode,
@@ -13,6 +13,8 @@ public record OtpConfig(int length, int ttlSeconds, int resendCooldownSeconds, i
 
     public static final int MAX_SENDS_PER_PHONE_PER_HOUR = 5;
     static final int MAX_ELEVATED_SENDS_PER_PHONE_PER_HOUR = 50;
+    /** Standing limit of a synthetic test number on DEV (owner decision 2026-12-31), so screen captures are not held back. */
+    static final int DEV_SYNTHETIC_SENDS_PER_PHONE_PER_HOUR = 50;
     /** An elevation that ends further ahead than this is ignored as a whole, so it can never be made permanent. */
     static final long MAX_ELEVATION_SECONDS = 2 * 3600;
 
@@ -44,14 +46,16 @@ public record OtpConfig(int length, int ttlSeconds, int resendCooldownSeconds, i
     }
 
     /**
-     * Sends per hour allowed for this number right now. The elevated value applies only when ALL of these hold: the server runs
-     * with ZANGAR_ENV dev or local, the number is synthetic (+7701999xxxx, never a real subscriber), and the elevation ends in the
-     * future but no further than {@link #MAX_ELEVATION_SECONDS} ahead. Otherwise the base limit applies; nothing has to be undone.
+     * Sends per hour allowed for this number right now. A synthetic number (+7701999xxxx, never a real subscriber) always has
+     * {@link #DEV_SYNTHETIC_SENDS_PER_PHONE_PER_HOUR} when the server runs with ZANGAR_ENV dev. The elevated value applies only
+     * when ALL of these hold: ZANGAR_ENV dev or local, a synthetic number, and the elevation ends in the future but no further
+     * than {@link #MAX_ELEVATION_SECONDS} ahead. Every other case has the base limit.
      */
     int phoneSendLimit(String e164, String env, long nowMillis) {
+        boolean synthetic = TestNumbers.SYNTHETIC.matcher(e164).matches();
+        if (synthetic && "dev".equals(env)) return DEV_SYNTHETIC_SENDS_PER_PHONE_PER_HOUR;
         long left = elevatedUntilEpochSeconds - nowMillis / 1000;
-        boolean elevated = ("dev".equals(env) || "local".equals(env)) && TestNumbers.SYNTHETIC.matcher(e164).matches()
-                && left > 0 && left <= MAX_ELEVATION_SECONDS;
+        boolean elevated = synthetic && "local".equals(env) && left > 0 && left <= MAX_ELEVATION_SECONDS;
         return elevated ? Math.max(sendsPerPhonePerHour, elevatedSendsPerPhonePerHour) : sendsPerPhonePerHour;
     }
 

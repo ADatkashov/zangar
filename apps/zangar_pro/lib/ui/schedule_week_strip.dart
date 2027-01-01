@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'schedule_format.dart';
@@ -43,7 +44,7 @@ class ScheduleWeekStrip extends StatelessWidget {
                   key: const Key('week-range'),
                   maxLines: 1,
                   style: const TextStyle(
-                    fontFamily: 'Manrope',
+                    fontFamily: zV31FontFamily,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                   ),

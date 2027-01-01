@@ -24,9 +24,12 @@ Rollback: set the ruleset's enforcement to **Disabled** on the same page.
 
 ## Branches need not be up to date
 `strict_required_status_checks_policy` is `false` on purpose. With several agents merging, "up to date" would restart
-every open pull request's CI on each merge, and with iOS builds taking over half an hour plus the macOS queue a pull
+every open pull request's CI on each merge, and with slow builds a pull
 request could stay behind for ever. The cost: two changes that are green apart can break together. `main-gate` on every
 merge commit is what catches that; a red `main-gate` is fixed or reverted before further merges.
+
+The iOS build of app changes is also checked only there (owner decision 2026-12-31, see `docs/mobile/IOS.md`); it
+returns to `ci-gate` before TestFlight is set up.
 
 ## Compatibility
 - Dependabot: `ci-gate` is published by `workflow_run`, which has the permission to write it for Dependabot heads too.

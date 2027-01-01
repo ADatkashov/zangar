@@ -4,7 +4,6 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'job_cancellation_card.dart';
 import 'strings.dart';
-import 'pro_palette.dart';
 import 'slide_action.dart';
 
 /// What sits at the foot of the job screen; nothing when there is nothing to do or say.
@@ -131,8 +130,6 @@ class JobActionBar extends StatelessWidget {
       onPressed: busy ? null : () => onAction(next),
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(54),
-        backgroundColor: ProPalette.action,
-        foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(depart ? 18 : 26)),
         textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
       ),
@@ -169,8 +166,6 @@ class AssignedActions extends StatelessWidget {
           onPressed: busy ? null : onAccept,
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(56),
-            backgroundColor: ProPalette.action,
-            foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           child: Text(busy ? '…' : s['accept'], textAlign: TextAlign.center),

@@ -42,7 +42,7 @@ class AvailabilityHero extends StatelessWidget {
                   child: Text(
                     on ? s['availableForOrders'] : s['unavailCardTitle'],
                     style: TextStyle(
-                      fontFamily: 'Manrope',
+                      fontFamily: zV31FontFamily,
                       fontWeight: FontWeight.w800,
                       color: z.ink,
                       fontSize: narrow ? 23 : 30,

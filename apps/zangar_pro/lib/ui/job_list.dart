@@ -58,7 +58,7 @@ class JobList extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(22, 4, 18, 0),
                   child: Text(
                     row,
-                    style: TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w800, color: z.muted),
+                    style: TextStyle(fontFamily: zV31FontFamily, fontSize: 15, fontWeight: FontWeight.w800, color: z.muted),
                   ),
                 );
               }
@@ -88,7 +88,7 @@ class JobList extends StatelessWidget {
   }
 }
 
-/// Segment chip with a count capsule (refs 16-19): selected = deep emerald, white text.
+/// Segment chip with a count capsule (refs 16-19): selected = filled with the primary colour.
 class JobSegmentChip extends StatelessWidget {
   const JobSegmentChip({
     super.key,
@@ -108,12 +108,12 @@ class JobSegmentChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final fg = selected ? Colors.white : z.ink;
+    final fg = selected ? z.onPrimary : z.ink;
     return Semantics(
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? const Color(0xFF4C32BF) : z.card,
+        color: selected ? z.primary : z.card,
         shape: StadiumBorder(side: BorderSide(color: selected ? Colors.transparent : z.outline.withValues(alpha: 0.6))),
         child: InkWell(
           customBorder: const StadiumBorder(),
@@ -137,7 +137,7 @@ class JobSegmentChip extends StatelessWidget {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: selected
-                          ? Colors.white.withValues(alpha: 0.28)
+                          ? z.onPrimary.withValues(alpha: 0.28)
                           : (dark ? const Color(0xFF2A2D36) : const Color(0xFFEFEDEA)),
                       shape: count < 100 ? BoxShape.circle : BoxShape.rectangle,
                       borderRadius: count < 100 ? null : BorderRadius.circular(13),

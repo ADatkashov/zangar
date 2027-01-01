@@ -1,5 +1,7 @@
 package com.zangar.homeservices.disputes.application.business;
 
+import org.springframework.dao.DuplicateKeyException;
+import com.zangar.homeservices.booking.application.BookingRecords;
 import com.zangar.homeservices.booking.application.BookingAccess;
 import com.zangar.homeservices.booking.application.Dtos.PhotoViewUrl;
 import com.zangar.homeservices.booking.application.Dtos.RequestThreadPhoto;
@@ -28,12 +30,32 @@ public class BusinessDisputeService {
     private final DisputeThreads threads;
     private final BookingAccess access;
     private final PartnerAccess partners;
+    private final BookingRecords bookings;
 
-    BusinessDisputeService(DisputeRepository repo, DisputeThreads threads, BookingAccess access, PartnerAccess partners) {
+    BusinessDisputeService(DisputeRepository repo, DisputeThreads threads, BookingAccess access, PartnerAccess partners, BookingRecords bookings) {
+        this.bookings = bookings;
         this.repo = repo;
         this.threads = threads;
         this.access = access;
         this.partners = partners;
+    }
+
+    /** Only while the order is in progress: the way out when the customer and the company cannot agree on the amount. */
+    @Transactional
+    public DisputeView openPartnerDispute(String subject, UUID id, OpenDispute req) {
+        partners.require(subject, Permission.DISPUTES_WRITE);
+        var booking = access.readableBooking(subject, id);
+        if (!"in_progress".equals(booking.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A company can open a dispute for an order in progress");
+        }
+        UUID did = UUID.randomUUID();
+        try {
+            repo.insertCompanyDispute(did, id, req.reason(), req.description().strip());
+        } catch (DuplicateKeyException e) {
+            throw new ApiException(HttpStatus.CONFLICT, "dispute_open", "This job already has an open dispute");
+        }
+        bookings.addEvent(id, "business", subject, "dispute_opened", booking.status(), booking.status(), req.reason());
+        return repo.dispute(did).orElseThrow();
     }
 
     public List<DisputeView> partnerDisputes(String subject, UUID id) {

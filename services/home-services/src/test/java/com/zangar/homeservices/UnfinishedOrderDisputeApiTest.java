@@ -1,0 +1,121 @@
+package com.zangar.homeservices;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+
+/** An order stuck in progress: the customer or the company disputes it and an operator completes or cancels it. */
+@SpringBootTest
+@AutoConfigureMockMvc
+class UnfinishedOrderDisputeApiTest extends IntegrationBase {
+    @DynamicPropertySource
+    static void properties(DynamicPropertyRegistry r) { props(r); }
+
+    @Autowired MockMvc mvc;
+
+    private record Order(String business, String pro, String client, String id) {}
+
+    private JsonNode send(MockHttpServletRequestBuilder request, String subject, String role, String json, int expected) throws Exception {
+        var who = "control".equals(role) ? BookingApiTest.control() : BookingApiTest.as(subject, role);
+        if (json != null) request.contentType("application/json").content(json);
+        var out = mvc.perform(request.with(who)).andExpect(status().is(expected)).andReturn().getResponse().getContentAsString();
+        return out.isEmpty() ? null : BookingApiTest.JSON.readTree(out);
+    }
+
+    /** A real order in progress whose only proposed amount the customer rejected. */
+    private Order stuck(int day) throws Exception {
+        String biz = "biz-" + BookingApiTest.uid(), pro = "pro-" + BookingApiTest.uid(), client = "c-" + BookingApiTest.uid();
+        String partner = send(post("/api/v1/control/partners"), "ctl", "control",
+                "{\"name\":\"D " + biz + "\",\"memberSubject\":\"" + biz + "\"}", 201).get("id").asString();
+        String spec = send(post("/api/v1/control/partners/" + partner + "/specialists"), "ctl", "control",
+                "{\"name\":\"М " + pro + "\",\"memberSubject\":\"" + pro + "\"}", 201).get("id").asString();
+        String offer = send(post("/api/v1/partner/services"), biz, "business", """
+                {"city":"almaty","title":"Электрик","summary":"Электрик на дом","priceFrom":8000,"masterName":"Ерлан",
+                 "included":["Диагностика"],"workStart":"09:00","workEnd":"13:00","slotMinutes":60}""", 201).get("id").asString();
+        String id = send(post("/api/v1/booking-requests").header("Idempotency-Key", "k-" + BookingApiTest.uid()), client, "consumer", """
+                {"serviceId":"%s","slot":"%s","street":"ул. Абая 10","apartment":"25","note":"x"}""".formatted(offer, BookingApiTest.slot(day, 10)), 201)
+                .get("id").asString();
+        send(post("/api/v1/partner/booking-requests/" + id + "/confirm"), biz, "business", null, 200);
+        send(post("/api/v1/partner/booking-requests/" + id + "/assign"), biz, "business", "{\"specialistId\":\"" + spec + "\"}", 200);
+        for (String a : new String[] {"accept", "depart", "arrive"}) send(post("/api/v1/pro/jobs/" + id + "/" + a), pro, "pro", null, 200);
+        String estimate = send(post("/api/v1/pro/jobs/" + id + "/estimates"), pro, "pro",
+                "{\"kind\":\"estimate\",\"title\":\"Работа\",\"amountTenge\":20000}", 201).get("id").asString();
+        send(post("/api/v1/pro/jobs/" + id + "/start"), pro, "pro", null, 200);
+        send(post("/api/v1/booking-requests/" + id + "/estimates/" + estimate + "/reject"), client, "consumer", null, 200);
+        return new Order(biz, pro, client, id);
+    }
+
+    private static final String DISPUTE = "{\"reason\":\"price\",\"description\":\"Не согласны о сумме\"}";
+
+    private JsonNode decide(String dispute, String extra, int expected) throws Exception {
+        return send(post("/api/v1/control/dispute-cases/" + dispute + "/decision").header("Idempotency-Key", UUID.randomUUID().toString()),
+                "ctl", "control", "{\"outcome\":\"resolved\",\"resolution\":\"Решение оператора\"" + extra + "}", expected);
+    }
+
+    private String orderStatus(Order o) throws Exception {
+        return send(get("/api/v1/booking-requests/" + o.id()), o.client(), "consumer", null, 200).get("status").asString();
+    }
+
+    @Test void theOperatorCompletesTheOrderForTheAmountTheySet() throws Exception {
+        Order o = stuck(3);
+        var opened = send(post("/api/v1/booking-requests/" + o.id() + "/disputes"), o.client(), "consumer", DISPUTE, 201);
+        String dispute = opened.get("id").asString();
+        assertThat(opened.get("openedBy").asString()).isEqualTo("consumer");
+
+        // upholding it has to say what happens to the order, by either Control endpoint
+        assertThat(decide(dispute, "", 422).get("code").asString()).isEqualTo("order_action_required");
+        send(post("/api/v1/control/disputes/" + dispute + "/resolve"), "ctl", "control",
+                "{\"outcome\":\"resolved\",\"resolution\":\"Решение\"}", 422);
+        decide(dispute, ",\"orderAction\":\"complete\"", 422);
+        decide(dispute, ",\"orderAction\":\"cancel\",\"amountTenge\":100", 422);
+        assertThat(orderStatus(o)).isEqualTo("in_progress");
+
+        decide(dispute, ",\"orderAction\":\"complete\",\"amountTenge\":15000", 200);
+        assertThat(orderStatus(o)).isEqualTo("completed");
+        var estimates = send(get("/api/v1/booking-requests/" + o.id() + "/estimates"), o.client(), "consumer", null, 200);
+        assertThat(estimates.get(estimates.size() - 1).get("status").asString()).isEqualTo("approved");
+        assertThat(estimates.get(estimates.size() - 1).get("amountTenge").asInt()).isEqualTo(15000);
+        var jobs = send(get("/api/v1/pro/jobs"), o.pro(), "pro", null, 200).toString();
+        assertThat(jobs).contains("\"agreedAmountTenge\":15000");
+        var events = send(get("/api/v1/control/booking-requests/" + o.id() + "/events"), "ctl", "control", null, 200).toString();
+        assertThat(events).contains("dispute_resolved", "operator 15000");
+    }
+
+    @Test void theCompanyDisputesAndTheOperatorCancels() throws Exception {
+        Order o = stuck(4), other = stuck(5);
+        String url = "/api/v1/partner/booking-requests/" + o.id() + "/disputes";
+        send(post(url), other.business(), "business", DISPUTE, 404);
+        String dispute = send(post(url), o.business(), "business", DISPUTE, 201).get("id").asString();
+        assertThat(send(post(url), o.business(), "business", DISPUTE, 409).get("code").asString()).isEqualTo("dispute_open");
+        // the customer sees it, answers in it, but cannot withdraw the company's dispute
+        var seen = send(get("/api/v1/booking-requests/" + o.id() + "/disputes"), o.client(), "consumer", null, 200);
+        assertThat(seen.get(0).get("openedBy").asString()).isEqualTo("business");
+        send(post("/api/v1/booking-requests/" + o.id() + "/disputes/" + dispute + "/cancel"), o.client(), "consumer", null, 409);
+
+        assertThat(send(get("/api/v1/control/dispute-cases/" + dispute), "ctl", "control", null, 200).get("openedBy").asString()).isEqualTo("business");
+        decide(dispute, ",\"orderAction\":\"cancel\"", 200);
+        assertThat(orderStatus(o)).isEqualTo("cancelled");
+        send(post("/api/v1/pro/jobs/" + o.id() + "/complete"), o.pro(), "pro", null, 409);
+        assertThat(send(post(url), o.business(), "business", DISPUTE, 409).get("code").asString()).isEqualTo("invalid_state");
+    }
+
+    @Test void aRejectedDisputeLeavesTheOrderInProgress() throws Exception {
+        Order o = stuck(6);
+        String dispute = send(post("/api/v1/booking-requests/" + o.id() + "/disputes"), o.client(), "consumer", DISPUTE, 201).get("id").asString();
+        send(post("/api/v1/control/disputes/" + dispute + "/resolve"), "ctl", "control",
+                "{\"outcome\":\"rejected\",\"resolution\":\"Оснований нет\"}", 200);
+        assertThat(orderStatus(o)).isEqualTo("in_progress");
+    }
+}

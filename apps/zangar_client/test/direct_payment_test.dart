@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_client/ui/client_theme.dart';
 import 'package:zangar_client/booking/scope.dart';
 import 'package:zangar_client/legal/delete_account_screen.dart';
 import 'package:zangar_client/orders/orders_widgets.dart' show GradientPill;
@@ -13,7 +14,6 @@ import 'package:zangar_client/payments/http_payments_api.dart';
 import 'package:zangar_client/shell/notification_center.dart';
 import 'package:zangar_client/ui/feedback_section.dart' show DisputeScreen;
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
-import 'package:zangar_design/zangar_design.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
@@ -33,8 +33,8 @@ Future<void> _pump(WidgetTester t, Widget home, {String lang = 'ru', Size size =
     api: FakeBackend(),
     now: () => DateTime(2026, 12, 12),
     child: MaterialApp(
-      theme: zangarLightTheme(),
-      darkTheme: zangarDarkTheme(),
+      theme: clientTheme(Brightness.light),
+      darkTheme: clientTheme(Brightness.dark),
       themeMode: dark ? ThemeMode.dark : ThemeMode.light,
       locale: Locale(lang),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],

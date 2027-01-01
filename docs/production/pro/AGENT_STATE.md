@@ -113,6 +113,19 @@ ZANGAR-FIGMA sends new node ids.
 #1162 (`0d8f28b1`, Today and accepted job screens, push cold-start taps) and #1198 (`12b1948d`, DEV walker; merge
 approved by the owner). Neither is verified on a DEV device yet.
 
+## V3.1 theme for the whole app (2026-12-31)
+
+The Home Services app now runs on `zangarV31Theme(ZV31Family.work)` (Golos Text, V3.1 work colours, light and dark);
+`ProPalette` takes its values from the same tokens. The Beauty shell is unchanged. Theme and layout are different
+things:
+
+- **V3.1 theme and V3.1 layout** (compared with the Figma frames; captures `v31_*` in `test/support/shell_captures.dart`):
+  Today, new assignment, decline, accepted job, cancelled order, no longer assigned.
+- **V3.1 theme only, V2 layout**: everything else (orders, schedule, income, profile, sign-in, price, photos, chat,
+  route, call, reschedule, problem report, job screen while en route/arrived/in progress).
+
+Not verified on DEV or a device. At 320 dp with text scale 2.0 some titles wrap tightly in the app bar.
+
 ## Next actions
 
 1. PR #1106 merged 2026-12-31 (`de512f2`).
