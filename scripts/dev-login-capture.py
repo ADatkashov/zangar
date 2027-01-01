@@ -1304,12 +1304,17 @@ def _capture_client_account_screens(package, screen, back):
     """Profile -> Settings -> agreement draft and account deletion. Both are only opened: nothing is submitted."""
     _tap_tab(package, {"Профиль", "Profile"}, lambda tree: labelled(tree, {"Настройки"}) is not None or labelled(tree, {"Адреса", "Addresses"}) is not None, "Client profile")
     tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Настройки"}), "Settings menu entry"))
-    for row, title, name in (("Пользовательское соглашение", "Черновик", "terms-draft"), ("Удалить аккаунт", "Вы действительно", "delete-account")):
+    for parent, row, title, name in (("Конфиденциальность", "Пользовательское соглашение", "Черновик", "terms-draft"),
+                                     (None, "Удалить аккаунт", "Вы действительно", "delete-account")):
+        if parent:
+            tap(_swipe_until_found(package, lambda tree, label=parent: tightest(tree, label), parent))
         tap(_swipe_until_found(package, lambda tree, label=row: tightest(tree, label), row))
         wait_for(package, lambda tree, expected=title: containing(tree, expected), name, 60)
         time.sleep(2)
         capture_png(screen(name))
         back()
+        if parent:
+            back()
     back()
 
 
@@ -1368,8 +1373,9 @@ def capture_client_new_screens(package, output):
     capture_png(screen("favorites-screen"))
     back()
     # --- Security hub from the profile menu (unavailable state is a valid capture until provisioned). ---
-    entry = _swipe_until_found(package, lambda tree: labelled(tree, {"Безопасность", "Security"}), "Security menu entry")
-    tap(entry)
+    # V3.1 moved Security from the profile menu into Settings.
+    tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Настройки", "Settings"}), "Settings menu entry"))
+    tap(_swipe_until_found(package, lambda tree: tightest(tree, "Безопасность"), "Security settings row"))
     time.sleep(1)
     wait_for(
         package,
@@ -1386,10 +1392,11 @@ def capture_client_new_screens(package, output):
     time.sleep(3)
     capture_png(screen("security"))
     back()
+    back()  # Settings -> profile
     _capture_client_account_screens(package, screen, back)
     # --- Dispute thread: first completed order whose history carries the thread entry. ---
-    _tap_tab(package, {"Заказы", "Orders", "Тапсырыстар"}, lambda tree: containing(tree, "Z-") is not None or labelled(tree, {"Завершённые", "Completed"}) is not None, "Client orders")
-    tap(wait_for(package, lambda tree: tightest(tree, "Завершённые"), "Completed tab", 60))
+    _tap_tab(package, {"Заказы", "Orders", "Тапсырыстар"}, lambda tree: containing(tree, "Z-") is not None or labelled(tree, {"Выполненные", "Completed"}) is not None, "Client orders")
+    tap(wait_for(package, lambda tree: tightest(tree, "Выполненные"), "Completed tab", 60))
     time.sleep(3)
     opened = False
     seen_orders = set()
@@ -1743,7 +1750,7 @@ def _orders_flow(package, output, verify_pay=False):
     def pay_flow():
         # Direct payment of the completed fixture order: choose a method, report "I paid" and stop at "awaiting
         # confirmation". Only the business can confirm, so the client capture never shows a paid order it made itself.
-        go("Завершённые", "completed tab for payment")
+        go("Выполненные", "completed tab for payment")
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "completed orders for payment", 60)
         tap(wait_for(package, payable_completed_card, "completed payable order card", 60))
         wait_for(package, lambda tree: containing(tree, "История заказа"), "completed order history", 60)
@@ -1786,21 +1793,20 @@ def _orders_flow(package, output, verify_pay=False):
         # iteration), and service titles exist on every tab, so select Active explicitly and wait for a stage label
         # that only active cards render.
         go("Активные", "active tab")
-        wait_for(package, lambda tree: containing(tree, "Заказ принят"), "active orders", 90)
+        wait_for(package, lambda tree: containing(tree, "Заказ № "), "active orders", 90)
         shot(f"active-{suffix}")
-        go("Завершённые", "completed tab")
-        wait_for(package, lambda tree: first_found(labelled(tree, {"Выполнен"}), containing(tree, "Итоговая стоимость")), "completed orders", 60)
+        go("Выполненные", "completed tab")
+        wait_for(package, lambda tree: containing(tree, ", Выполнен, "), "completed orders", 60)
         shot(f"completed-{suffix}")
         go("Отменённые", "cancelled tab")
-        wait_for(package, lambda tree: containing(tree, "Тестовая отмена"), "cancelled order with its reason", 60)
+        wait_for(package, lambda tree: containing(tree, ", Отменён, "), "cancelled order", 60)
         shot(f"cancelled-{suffix}")
         go("Активные", "active tab")
-        wait_for(package, lambda tree: containing(tree, "Заказ принят"), "active orders again", 60)
+        wait_for(package, lambda tree: containing(tree, "Заказ № "), "active orders again", 60)
         if suffix == "light":
-            go("Поиск заказа", "search icon")
             field = wait_for(package, editable, "search field", 30)
             tap(field)
-            enter("ZG")
+            enter("Z-1")
             hide_keyboard()
             shot("search")
             go("Закрыть поиск", "close search")
@@ -1813,28 +1819,17 @@ def _orders_flow(package, output, verify_pay=False):
         back()
         if suffix == "light":
             # an order still awaiting a master can be changed or cancelled: open it and show the sheet (nothing is confirmed)
-            tap(wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "awaiting order card", 60))
+            tap(wait_for(package, lambda tree: containing(tree, ", Подтверждён, "), "confirmed order card", 60))
             go("Изменить или отменить заказ", "change or cancel button")
             shot("change-cancel")
             back()
             back()
-        go("Завершённые", "completed tab")
+        go("Выполненные", "completed tab")
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "rate-master button", 60)
         time.sleep(5)  # the list refreshes after coming back; tap only once the layout has settled
-        def visible_rate(tree):
-            cards = []
-            for n in tree:
-                if "Оценить мастера" in n.get("text", "") + n.get("content-desc", ""):
-                    b = tuple(map(int, re.findall(r"\d+", n.get("bounds", "0 0 0 0"))))
-                    if b[3] <= 2130 and b[3] > b[1]:  # fully above the bottom navigation, so the pill is on screen
-                        cards.append((b[1], n))
-            return min(cards, key=lambda c: c[0])[1] if cards else None
-
-        rate = wait_for(package, visible_rate, "rate-master button", 30)
-        # The card exposes one merged button node; the pill sits in its bottom-left corner (about 270 px in, 90 px up at 1080 px wide).
-        x1, y1, x2, y2 = map(int, re.findall(r"\d+", rate.get("bounds", "")))
+        rate = wait_for(package, lambda tree: tightest(tree, "Оценить мастера"), "rate-master button", 30)
         capture_png(output.with_name(f"{output.stem}-pre-rate-{suffix}{output.suffix}"))
-        adb("shell", "input", "tap", str(x1 + 270), str(y2 - 90))
+        tap(rate)
         time.sleep(3)
         capture_png(output.with_name(f"{output.stem}-post-rate-{suffix}{output.suffix}"))
         wait_for(package, lambda tree: containing(tree, "Отправить отзыв"), "review screen", 60)
@@ -2307,6 +2302,9 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_client_details(package, output.with_name(output.stem.replace("-home", "-details") + output.suffix))
             return
 
+        if role == "client":
+            # The shell may restore the last opened tab (run 53075664600 pictured Profile as «client-home»).
+            tap(wait_for(package, lambda tree: labelled(tree, {"Главная"}), "Home tab", 60))
         time.sleep(10)  # the Home content comes from the API and the cover images from storage: let them load before the picture
         capture_png(output)
         # Same screen in the dark system theme (the app follows the system setting by default).
@@ -2350,7 +2348,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-control-sections", action="store_true", help="Control role: capture every drawer section and the platform settings screens in light and dark themes (read only)")
     parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
     parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
-    parser.add_argument("--client-tour", choices=("home", "orders", "profile", "settings", "account", "sessions", "support", "photo", "recovery"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
+    parser.add_argument("--client-tour", choices=("home", "orders", "profile", "settings", "account", "sessions", "support", "photo", "recovery", "beauty"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
     parser.add_argument("--chain-step", choices=tuple(CHAIN_STEPS), help="Cross-app step on the ORDER_NUMBER order or visit (dev_cross_app, dev_beauty_chain)")
     args = parser.parse_args()
     # Taken from the environment so a dispatch input never becomes part of a shell command line.

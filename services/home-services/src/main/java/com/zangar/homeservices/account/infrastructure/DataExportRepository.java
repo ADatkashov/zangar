@@ -23,7 +23,9 @@ public class DataExportRepository {
                     FROM booking_request b LEFT JOIN service_offer o ON o.id = b.offer_id
                     WHERE b.consumer_subject = :s ORDER BY b.created_at DESC""",
             "estimates", """
-                    SELECT e.id, e.booking_id, e.kind, e.title, e.amount_tenge, e.status, e.revision, e.created_at, e.decided_at
+                    SELECT e.id, e.booking_id, e.kind, e.title, e.amount_tenge, e.status, e.revision, e.created_at, e.decided_at,
+                           (SELECT coalesce(jsonb_agg(v - 'note'), '[]'::jsonb) FROM jsonb_array_elements(e.previous_revisions) v)
+                               AS previous_revisions
                     FROM estimate e JOIN booking_request b ON b.id = e.booking_id
                     WHERE b.consumer_subject = :s ORDER BY e.created_at DESC""",
             "estimateLines", """

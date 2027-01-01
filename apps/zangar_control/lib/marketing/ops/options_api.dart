@@ -11,7 +11,7 @@ class OptionsApi {
   final OpsHttp _http;
 
   Future<List<Option>> cities(String lang) async => [
-    for (final c in opsRows(await _http.root('GET', '/api/v1/cities', query: {'lang': lang}))) (code: c['slug'] as String, name: c['name'] as String),
+    for (final c in opsRows(await _http.root('GET', '/api/v1/me/geo/cities', query: {'lang': lang}))) (code: c['slug'] as String, name: c['name'] as String),
   ];
 
   /// Verticals with their stored codes (`home_services`, `beauty`). The settings list includes switched-off ones; a role

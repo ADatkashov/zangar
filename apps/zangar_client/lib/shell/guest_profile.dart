@@ -53,7 +53,7 @@ class GuestProfileScreen extends StatelessWidget {
                   listenable: home,
                   builder: (context, _) => AccountCard(children: [
                     AccountRow(key: const Key('guest-city'), icon: Icons.location_on_outlined, label: s['guestCityRow'], value: home.cityName, onTap: () => openCityPicker(context)),
-                    AccountRow(key: const Key('guest-settings'), icon: Icons.settings_outlined, label: s['settings'], value: s['guestSettingsSub'], onTap: () => _push(context, SettingsScreen(controller: controller))),
+                    AccountRow(key: const Key('guest-settings'), icon: Icons.light_mode_outlined, label: s['settings'], value: s['guestSettingsSub'], onTap: () => _push(context, SettingsScreen(controller: controller))),
                     AccountRow(key: const Key('guest-faq'), icon: Icons.help_outline_rounded, label: s['supportFaqTitle'], onTap: () => _push(context, const SupportFaqScreen())),
                     // Not on the V3.1 frame: the way to support, which continues after sign-in.
                     AccountRow(key: const Key('guest-support'), icon: Icons.headset_mic_outlined, label: s['support'], onTap: () => AuthGuard.require(context, reasonKey: 'authGuardSupport', action: () => _push(context, const SupportScreen()))),

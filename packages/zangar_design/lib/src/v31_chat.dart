@@ -3,8 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'tokens.g.dart';
 import 'v31_theme.dart';
 
-/// `V3/ChatBubble`: own messages on the primary fill at the end, the other side on the alternate surface at the
-/// start. [attachments] (photo thumbnails) sit between the text and the [meta] line. Screen readers get
+/// `V3/ChatBubble` Style: Solid (Pro) is primary against the alternate surface; Soft (Client) is the soft
+/// primary against a white card with a shadow.
+enum ZV31BubbleStyle { solid, soft }
+
+/// `V3/ChatBubble`: own messages at the end, the other side at the start, coloured by [style]. [attachments] (photo thumbnails) sit between the text and the [meta] line. Screen readers get
 /// author, meta and text as one node; the attachments stay reachable on their own.
 class ZV31ChatBubble extends StatelessWidget {
   const ZV31ChatBubble({
@@ -14,7 +17,10 @@ class ZV31ChatBubble extends StatelessWidget {
     required this.own,
     this.author,
     this.attachments,
+    this.style = ZV31BubbleStyle.solid,
   });
+
+  final ZV31BubbleStyle style;
 
   final String text;
 
@@ -27,8 +33,11 @@ class ZV31ChatBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = ZV31.of(context);
-    final ink = own ? z.onPrimary : z.ink;
-    final muted = own ? z.onPrimary : z.inkMuted;
+    final soft = style == ZV31BubbleStyle.soft;
+    final onOwn = soft ? z.onPrimarySoft : z.onPrimary;
+    final ink = own ? onOwn : z.ink;
+    final muted = own ? onOwn : z.inkMuted;
+    final fill = own ? (soft ? z.primarySoft : z.primary) : (soft ? z.surface : z.surfaceAlt);
     return Align(
       alignment: own ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
       child: ConstrainedBox(
@@ -39,8 +48,9 @@ class ZV31ChatBubble extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: own ? z.primary : z.surfaceAlt,
+              color: fill,
               borderRadius: BorderRadius.circular(z.radiusCard),
+              boxShadow: soft && !own ? ZV31.cardShadow : null,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
