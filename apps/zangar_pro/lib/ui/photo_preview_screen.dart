@@ -54,7 +54,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     final many = _photos.length > 1;
     final second = many ? 'photoDelete' : (widget.source == PhotoSource.camera ? 'photoRetake' : 'photoPickOther');
     return Scaffold(
-      appBar: proSubAppBar(context, s['photoPreviewTitle'], centered: true),
+      appBar: proV31BackAppBar(context, s['photoPreviewTitle']),
       body: SafeArea(
         top: false,
         child: Padding(

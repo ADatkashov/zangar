@@ -78,7 +78,7 @@ class _PhotoKindScreenState extends State<PhotoKindScreen> {
           }
         },
         child: Scaffold(
-          appBar: proSubAppBar(context, s['todayPhotosRow'], centered: true),
+          appBar: proV31BackAppBar(context, s['todayPhotosRow']),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
             children: [

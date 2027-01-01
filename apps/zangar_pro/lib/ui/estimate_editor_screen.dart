@@ -154,7 +154,7 @@ class _EstimateEditorScreenState extends State<EstimateEditorScreen> {
     final s = Strings.of(context);
     final z = ZV31.of(context);
     return DockedScaffold(
-      appBar: proSubAppBar(context, s['estimateTitle']),
+      appBar: proV31BackAppBar(context, s['estimateTitle']),
       actions: [
         FilledButton(key: const Key('est-send'), onPressed: _busy ? null : _send, child: Text(_busy ? '…' : s['estSendNow'])),
         TextButton(key: const Key('est-preview'), onPressed: _busy ? null : _preview, child: Text(s['estPreviewLink'])),
