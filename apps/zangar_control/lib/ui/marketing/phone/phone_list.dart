@@ -31,14 +31,15 @@ class PhoneListHead extends StatelessWidget {
   final Widget? create;
   final Key moreKey;
   final bool active;
-  final VoidCallback onMore;
+  /// Null: the frame draws no filter chip.
+  final VoidCallback? onMore;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 4, 14, 8),
+    padding: EdgeInsets.fromLTRB(20, 4, onMore == null ? 20 : 14, 8),
     child: Row(spacing: 6, children: [
       Expanded(child: create ?? const SizedBox.shrink()),
-      QueueMoreChip(key: moreKey, active: active, onTap: onMore),
+      if (onMore != null) QueueMoreChip(key: moreKey, active: active, onTap: onMore!),
     ]),
   );
 }
