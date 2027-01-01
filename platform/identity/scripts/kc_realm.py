@@ -189,8 +189,10 @@ def domain_client_errors(cid, c):
         errors.append(f"{cid}: its token carries no roles")
     if c.get("defaultClientScopes") != ["basic"] or c.get("optionalClientScopes"):
         errors.append(f"{cid}: the only scope is basic")
-    audiences = [m.get("config", {}).get("included.custom.audience") for m in c.get("protocolMappers", [])]
-    if audiences != [SERVICE_AUDIENCE]:
+    # The whole mapper: another mapper type or one more config key could put an API audience or a role into the token.
+    mappers = [(m.get("protocolMapper"), m.get("config")) for m in c.get("protocolMappers", [])]
+    wanted = {"included.custom.audience": SERVICE_AUDIENCE, "access.token.claim": "true", "id.token.claim": "false"}
+    if mappers != [("oidc-audience-mapper", wanted)]:
         errors.append(f"{cid}: the only mapper adds the audience {SERVICE_AUDIENCE}, never an API audience")
     if c.get("attributes", {}).get("access.token.lifespan") != "300":
         errors.append(f"{cid}: access tokens live 5 minutes")

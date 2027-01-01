@@ -25,8 +25,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     environment: dev
-    env:
-      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
     steps:
       - name: A change needs the typed confirmation
         if: inputs.mode != 'status'
@@ -39,4 +37,5 @@ jobs:
       - name: Read or switch the channel (secret values masked)
         env:
           CHANNEL_MODE: ${{ inputs.mode }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
         run: python -u infrastructure/scripts/global-channel-env.py

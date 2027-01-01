@@ -91,6 +91,12 @@ class GlobalChannelEnvTest(unittest.TestCase):
         self.assertEqual([m.base.HOME_SERVICES, m.base.BEAUTY, m.CORE], [sid for sid, _ in render.deployed])
         self.assertEqual("false", render.env[m.CORE]["ZANGAR_CORE_IDENTITY_ENABLED"])
 
+    def test_off_tries_every_sender_and_keeps_the_platform_on_after_a_failure(self):
+        render = FakeRender(broken=m.base.HOME_SERVICES)
+        with self.assertRaises(SystemExit):
+            run(render, "off")
+        self.assertEqual([m.base.HOME_SERVICES, m.base.BEAUTY], [sid for sid, _ in render.deployed])
+
     def test_a_token_platform_core_would_refuse_changes_nothing(self):
         class WrongAudience(FakeKeycloak):
             audience = "zangar-api"

@@ -21,7 +21,9 @@ class PolicyTest(unittest.TestCase):
         changes = (lambda c: c.update(publicClient=True), lambda c: c.update(fullScopeAllowed=True),
                    lambda c: c["x-zangar"].update(scopeRoles=["control"]), lambda c: c.update(defaultClientScopes=["basic", "roles"]),
                    lambda c: c["protocolMappers"][0]["config"].update({"included.custom.audience": "zangar-api"}),
-                   lambda c: c["attributes"].update({"zangar.service-account.realm-roles": "manage-users"}))
+                   lambda c: c["attributes"].update({"zangar.service-account.realm-roles": "manage-users"}),
+                   lambda c: c["protocolMappers"][0]["config"].update({"included.client.audience": "zangar-client"}),
+                   lambda c: c["protocolMappers"][0].update(protocolMapper="oidc-hardcoded-claim-mapper"))
         for change in changes:
             clients = copy.deepcopy(self.clients)
             change(next(c for c in clients if c["clientId"] == "zangar-svc-beauty"))

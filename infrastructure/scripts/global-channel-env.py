@@ -89,7 +89,7 @@ def apply(render, sid, name, values, image, sleep):
         if status in ("build_failed", "update_failed", "canceled", "deactivated"):
             break
         sleep(20)
-    fail("deploy of %s did not become live; the services after it were not changed" % name)
+    fail("deploy of %s did not become live" % name)
 
 
 def run(render, keycloak_factory, mode, sleep=time.sleep):
@@ -114,8 +114,16 @@ def run(render, keycloak_factory, mode, sleep=time.sleep):
     images = {name: live_image(render, ids[name], repo, name) for name, repo in IMAGES.items()}
     if mode == "off":
         # Senders first: a switched-off platform module refuses events and they become dead letters.
+        # Every sender is tried even when one fails, so that as few as possible keep copying.
+        failed = []
         for name in DOMAINS:
-            apply(render, ids[name], name, {key: "false" for key in DOMAIN_SWITCHES}, images[name], sleep)
+            try:
+                apply(render, ids[name], name, {key: "false" for key in DOMAIN_SWITCHES}, images[name], sleep)
+            except SystemExit as e:
+                print(e)
+                failed.append(name)
+        if failed:
+            fail("not switched off: %s; platform-core was left on, run off again" % ", ".join(failed))
         apply(render, ids[CORE], CORE, {key: "false" for key in CORE_SWITCHES}, images[CORE], sleep)
         return
 
