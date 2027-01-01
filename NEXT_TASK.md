@@ -22,7 +22,7 @@ are merged. #1272 (9bc5428d, Home block order of Figma V3.1, V135) is merged, DE
 DEV order fixtures passed (run 53087753759). #1280 (9d153528, QA-0021) is merged. V135 DB, Deploy and Smoke runs on DEV passed (53091117682,
 53091302280, 53091671683). #1289 (435bb1e7, QA-0022 Pro part) and #1310 (864e8a29, direction names, V136) are merged and on DEV (ZANGAR-DB: rehearsal 53112440280, migrate 53112758301, deploy 53112959928; DEV Smoke 53116899879 passed, with time off and the operator decision on a started order).
 Next free Home migration: V137. The same smoke covers dispute,
-company price and time off; estimate history and the repeated Pro report are not yet checked on DEV. State and open items: `docs/home-services/AGENT_STATE.md`.
+company price and time off; DEV Smoke 53125364883 covers estimate history and the repeated Pro report. State and open items: `docs/home-services/AGENT_STATE.md`.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
