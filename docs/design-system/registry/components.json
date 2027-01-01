@@ -1763,7 +1763,7 @@
      "file": "apps/zangar_control/lib/ui/kpi_tiles.dart"
     },
     {
-     "symbol": "DashboardMetric",
+     "symbol": "HomeStats",
      "file": "apps/zangar_business/lib/ui/overview_sections.dart"
     },
     {
