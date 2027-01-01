@@ -9,12 +9,12 @@
 | Updated | 2027-01-01 |
 
 ## Now
-Estimate history pull request (#1249, V134). #1219, #1225 (V132) and #1235 are on DEV per ZANGAR-DB (deploy 53073254285, smoke 53074050697), flows not yet checked there; #1242 (V133) too (deploy 53075721514, smoke 53076046024).
+Refund audit and DEV order fixtures pull request. #1249 (V134) is merged, DEV deploy pending at ZANGAR-DB. #1219, #1225 (V132) and #1235 are on DEV per ZANGAR-DB (deploy 53073254285, smoke 53074050697), flows not yet checked there; #1242 (V133) too (deploy 53075721514, smoke 53076046024).
 
 ## Next
 1. DEV proof of the dispute, company price and time-off flows (QA asked).
 2. Pro and Business time-off screens are with their agents; contracts sent.
-3. QA-0021 rest: identity admin calls inside transactions; estimate history (H-09, V134, in review); Control refund endpoint without audit row (QA-0012).
+3. QA-0021 rest: identity admin calls inside transactions.
 
 ## Dependencies on other agents
 | Agent / PR | Needed |
