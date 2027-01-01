@@ -3,18 +3,25 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../admin/access.dart';
+import '../admin/access_scope.dart';
+import '../applications/applications_api.dart';
 import '../catalog/catalog_api.dart';
 import '../disputes/disputes_api.dart';
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../realtime/live.dart';
+import '../reviews/reviews_api.dart';
 import '../support/support_api.dart';
 import '../ui/access_denied_screen.dart';
+import '../ui/localization/today_loc.dart';
 import '../ui/strings.dart';
 import '../ui/v2_blocks.dart';
-import 'overview_hero.dart';
+import 'control_backends.dart';
 import 'overview_stats.dart';
 import 'overview_data.dart';
+import 'overview_today.dart';
+import 'overview_today_data.dart';
 import '../events/events_api.dart';
 import '../events/events_screen.dart';
 import 'insights_api.dart';
@@ -22,7 +29,6 @@ import 'overview_charts.dart';
 import 'overview_insights.dart';
 import 'overview_kpis.dart';
 import 'overview_queues.dart';
-import '../net/server_caps.dart';
 
 /// Dashboard (slot 006): KPIs and attention queues from the existing control lists.
 /// Prefer the server snapshot. Older servers can still render bounded list counts.
@@ -34,6 +40,12 @@ class OverviewScreen extends StatefulWidget {
     this.orders,
     this.partners,
     this.catalog,
+    this.applications,
+    this.reviews,
+    this.events,
+    this.onCompanies,
+    this.onSpecialists,
+    this.onReviews,
     required this.onDisputes,
     required this.onSupport,
     this.onOrders,
@@ -45,6 +57,14 @@ class OverviewScreen extends StatefulWidget {
   final ControlOrdersApi? orders;
   final PartnersApi? partners;
   final CatalogApi? catalog;
+
+  /// Sources of the queues and the event list of the Today board; each block is left out without its source.
+  final ApplicationsApi? applications;
+  final ReviewsApi? reviews;
+  final EventsApi? events;
+  final VoidCallback? onCompanies;
+  final VoidCallback? onSpecialists;
+  final VoidCallback? onReviews;
   final VoidCallback onDisputes;
   final VoidCallback onSupport;
   final VoidCallback? onOrders;
@@ -56,6 +76,7 @@ class OverviewScreen extends StatefulWidget {
 
 class _OverviewScreenState extends State<OverviewScreen> {
   late OverviewData _data;
+  TodayData? _today;
 
   /// (length in days, days ago, chip key, label key) — ref 060 period pills.
   static const _periods = <(int, int, String, String)>[
@@ -112,6 +133,30 @@ class _OverviewScreenState extends State<OverviewScreen> {
     partnersApi: widget.partners,
   );
 
+  /// Company applications are read only by an operator who may manage partners.
+  ApplicationsApi? get _applications =>
+      AccessScope.can(context, Perm.partnersManage) ? widget.applications : null;
+
+  TodayData _readToday() {
+    // Paged orders and specialist requests come from the tree, like on their own screens.
+    final backends = ControlBackends.maybeOf(context);
+    return TodayData(
+      ordersPage: backends?.ordersPage,
+      specialists: backends?.specialistRequests,
+      applications: _applications,
+      reviews: widget.reviews,
+      events: widget.events,
+      support: widget.support,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Permissions may arrive after the first build.
+    if (_today == null || (_today!.applications == null) != (_applications == null)) _today = _readToday();
+  }
+
   void _load() {
     _generation++;
     _insightsFuture = _insights();
@@ -119,25 +164,35 @@ class _OverviewScreenState extends State<OverviewScreen> {
     _data = _read();
   }
 
+  void _reload() => setState(() {
+    _load();
+    _today = _readToday();
+  });
+
   Future<void> _refreshLive() async {
     final shown = _data;
     final period = _periodIndex;
     final fresh = _read();
     final insightsRead = _insights();
+    final todayRead = _readToday().settledOver(_today!);
     final next = await fresh.settledOver(shown);
+    final today = await todayRead;
     final insights = await insightsRead;
     if (!mounted || next == null || !identical(shown, _data)) return;
     setState(() {
       _asOf = almatyWallNow(DateTime.now());
       _data = next;
+      _today = today;
       // The period chosen meanwhile has its own read; a failed one keeps the cards as they are.
       if (period == _periodIndex && insights != null) _insightsFuture = SynchronousFuture(insights);
     });
   }
 
   @override
-  Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.everything, onRefresh: _refreshLive, child: _dashboard());
+  Widget build(BuildContext context) => Theme(
+    data: zangarV31Theme(ZV31Family.work, Theme.of(context).brightness),
+    child: RealtimeRefresh(topics: LiveTopics.everything, onRefresh: _refreshLive, child: Builder(builder: (_) => _dashboard())),
+  );
 
   Widget _dashboard() => FutureBuilder<DashboardSummary?>(
     key: ValueKey(_generation),
@@ -149,7 +204,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
             Align(
               alignment: Alignment.centerRight,
               child: IconButton(
-                onPressed: () => setState(_load),
+                onPressed: _reload,
                 icon: const Icon(Icons.refresh),
                 tooltip: Strings.of(context)['refresh'],
               ),
@@ -191,7 +246,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
     );
     final refresh = IconButton(
       key: const Key('overview-refresh'),
-      onPressed: () => setState(_load),
+      onPressed: _reload,
       icon: const Icon(Icons.refresh),
       tooltip: s['refresh'],
     );
@@ -208,148 +263,104 @@ class _OverviewScreenState extends State<OverviewScreen> {
       ),
       const SizedBox(height: ZSpace.md),
     ];
-    return ListView(
-      key: const Key('overview-scroll'),
-      padding: const EdgeInsets.all(ZSpace.md),
-      children: [
-        FutureBuilder<List<ControlOrder>?>(
-          future: _data.orders,
-          builder: (context, snapshot) => HomeHero(orders: snapshot.data, onOrders: widget.onOrders),
-        ),
-        const SizedBox(height: ZSpace.md),
-        if (!desktop)
-          // Chips get the full width (they scroll); the range and refresh sit on their own line so they never overlap.
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SingleChildScrollView(
-                key: const Key('period-chips'),
-                scrollDirection: Axis.horizontal,
-                child: Row(spacing: ZSpace.xs, children: chips),
-              ),
-              Row(
-                children: [
-                  Expanded(child: range),
-                  refresh,
-                ],
-              ),
-            ],
+    final events = widget.orders is EventsApi
+        ? () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => EventsScreen(api: widget.orders! as EventsApi)),
           )
-        else
-          Wrap(
-            spacing: ZSpace.sm,
-            runSpacing: ZSpace.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
+        : null;
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final wide = bounds.maxWidth >= 600;
+        // The board shows the events link inside its event list; without that list it sits with the indicators.
+        final eventsInBoard = wide && widget.events != null;
+        return SingleChildScrollView(
+          key: const Key('overview-scroll'),
+          padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 20, vertical: wide ? 24 : 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ...chips,
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: ZangarColors.of(context).card,
-                  border: Border.all(color: ZangarColors.of(context).outline),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+              TodayBoard(
+                base: _data,
+                today: _today!,
+                onDisputes: widget.onDisputes,
+                onSupport: widget.onSupport,
+                onOrders: widget.onOrders,
+                onCompanies: widget.onCompanies,
+                onSpecialists: widget.onSpecialists,
+                onReviews: widget.onReviews,
+                onEvents: eventsInBoard ? events : null,
+              ),
+              const SizedBox(height: ZSpace.lg),
+              Text(todayText(s, 'indicators'), style: ZV31Text.subtitle.copyWith(color: ZV31.of(context).ink)),
+              const SizedBox(height: ZSpace.sm),
+              if (!desktop)
+                // Chips get the full width (they scroll); the range and refresh sit on their own line so they never overlap.
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.calendar_today_outlined, size: 16),
-                    const SizedBox(width: ZSpace.sm),
-                    Flexible(child: range),
+                    SingleChildScrollView(
+                      key: const Key('period-chips'),
+                      scrollDirection: Axis.horizontal,
+                      child: Row(spacing: ZSpace.xs, children: chips),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(child: range),
+                        refresh,
+                      ],
+                    ),
                   ],
+                )
+              else
+                Wrap(
+                  spacing: ZSpace.sm,
+                  runSpacing: ZSpace.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [...chips, range, refresh],
+                ),
+              if (events != null && !eventsInBoard)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    key: const Key('open-events'),
+                    onPressed: events,
+                    icon: const ZV31Icon(ZV31Glyph.bell, size: 18),
+                    label: Text(s['evOpen']),
+                  ),
+                ),
+              const SizedBox(height: ZSpace.md),
+              FutureBuilder<List<ControlOrder>?>(
+                future: _data.orders,
+                builder: (context, snapshot) => OverviewKpis(
+                  ordersFuture: snapshot,
+                  clients: _data.clients,
+                  partners: _data.partners,
+                  period: _period,
+                  now: asOf,
+                  report: report,
+                  onOrders: widget.onOrders,
                 ),
               ),
-              refresh,
+              const SizedBox(height: ZSpace.md),
+              if (desktop) ...charts,
+              OverviewInsights(key: ValueKey(_periodIndex), future: _insightsFuture),
+              if (!desktop) ...charts,
+              FutureBuilder<List<ControlOrder>?>(
+                future: _data.orders,
+                builder: (context, snapshot) => LatestOrders(
+                  orders: snapshot.data,
+                  loaded: snapshot.connectionState == ConnectionState.done,
+                  onTap: widget.onOrders,
+                ),
+              ),
+              if (widget.quick.isNotEmpty) ...[
+                const SizedBox(height: ZSpace.md),
+                QuickActions(title: s['dashQuickActions'], keyPrefix: 'overview-quick-', actions: widget.quick),
+              ],
             ],
           ),
-        if (widget.orders is EventsApi)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const Key('open-events'),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      EventsScreen(api: widget.orders! as EventsApi),
-                ),
-              ),
-              icon: const Icon(Icons.notifications_none),
-              label: Text(s['evOpen']),
-            ),
-          ),
-        const SizedBox(height: ZSpace.md),
-        Text(s['dashIndicators'], style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: ZSpace.sm),
-        FutureBuilder<List<ControlOrder>?>(
-          future: _data.orders,
-          builder: (context, snapshot) => OverviewKpis(
-            ordersFuture: snapshot,
-            attention: summary?.needsAttention,
-            clients: _data.clients,
-            partners: _data.partners,
-            period: _period,
-            now: asOf,
-            report: report,
-            onOrders: widget.onOrders,
-          ),
-        ),
-        const SizedBox(height: ZSpace.md),
-        if (desktop) ...charts,
-        if (widget.quick.isNotEmpty) ...[
-          QuickActions(title: s['dashQuickActions'], keyPrefix: 'overview-quick-', actions: widget.quick),
-          const SizedBox(height: ZSpace.md),
-        ],
-        Text(s['dashQueues'], style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: ZSpace.sm),
-        LayoutBuilder(
-          builder: (context, bounds) {
-            final cardWidth = bounds.maxWidth >= 640
-                ? (bounds.maxWidth - ZSpace.md) / 2
-                : bounds.maxWidth;
-            return Wrap(
-              spacing: ZSpace.md,
-              runSpacing: ZSpace.md,
-              children: [
-                SizedBox(
-                  width: cardWidth,
-                  child: QueueSummary(
-                    key: const Key('overview-disputes'),
-                    title: s['queue'],
-                    icon: Icons.flag_outlined,
-                    count: _data.disputes,
-                    limit: ServerCaps.disputes,
-                    onTap: widget.onDisputes,
-                  ),
-                ),
-                SizedBox(
-                  width: cardWidth,
-                  child: QueueSummary(
-                    key: const Key('overview-support'),
-                    title: s['supportQueue'],
-                    icon: Icons.support_agent_outlined,
-                    count: _data.support,
-                    limit: ServerCaps.support,
-                    onTap: widget.onSupport,
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: ZSpace.md),
-        OverviewInsights(key: ValueKey(_periodIndex), future: _insightsFuture),
-        if (!desktop) ...charts,
-        FutureBuilder<List<ControlOrder>?>(
-          future: _data.orders,
-          builder: (context, snapshot) => LatestOrders(
-            orders: snapshot.data,
-            loaded: snapshot.connectionState == ConnectionState.done,
-            onTap: widget.onOrders,
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 }

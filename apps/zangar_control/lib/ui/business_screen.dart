@@ -20,10 +20,12 @@ import 'access_denied_screen.dart';
 import 'onboarding_screen.dart';
 import '../shell/shell_layout.dart';
 import 'business_parts.dart';
+import 'business_specialists.dart';
 import 'company_card_screen.dart';
-import 'kpi_tiles.dart';
+import 'company_panel.dart';
+import 'localization/people_loc.dart';
+import 'people_v31.dart';
 import 'strings.dart';
-import 'control_palette.dart';
 import '../net/server_caps.dart';
 import '../realtime/live.dart';
 
@@ -55,7 +57,8 @@ class BusinessScreen extends StatefulWidget {
 }
 
 class _BusinessScreenState extends State<BusinessScreen> {
-  int _segment = 0; // 0 companies, 1 applications
+  int _segment = 0; // 0 companies, 1 applications, 2 specialists
+  String? _selected;
   List<Partner>? _items;
   Object? _error;
   bool _loading = true;
@@ -158,10 +161,15 @@ class _BusinessScreenState extends State<BusinessScreen> {
   });
 
   @override
-  Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.business, onRefresh: _refreshLive, child: _screen(context));
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: LiveTopics.business,
+    onRefresh: _refreshLive,
+    child: PeopleTheme(
+      builder: (context) => LayoutBuilder(builder: (context, bounds) => _screen(context, bounds.maxWidth)),
+    ),
+  );
 
-  Widget _screen(BuildContext context) {
+  Widget _screen(BuildContext context, double width) {
     final partner = _historyFor;
     if (partner != null && widget.orders != null) {
       return SpecialistHistory.company(
@@ -183,110 +191,106 @@ class _BusinessScreenState extends State<BusinessScreen> {
       );
     }
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final all = _items;
-    final now = DateTime.now();
-    final visible = all == null
-        ? const <Partner>[]
-        : [
-            for (final p in all)
-              if (_query.trim().isEmpty ||
-                  '${p.name} ${p.tradeName ?? ''} ${p.city ?? ''}'
-                      .toLowerCase()
-                      .contains(_query.trim().toLowerCase()))
-                p,
-          ];
+    final z = ZV31.of(context);
+    final framed = isFramed(context, width);
+    final side = framed ? 24.0 : ZSpace.md;
+    final manage = AccessScope.can(context, Perm.partnersManage);
+    final applications = widget.applications != null && manage;
+    final segments = BusinessSegments(
+      segment: _segment,
+      showApplications: applications,
+      onChanged: (v) => setState(() => _segment = v),
+    );
+    final refresh = IconButton(
+      key: const Key('biz-refresh'),
+      tooltip: s['refresh'],
+      onPressed: _loading ? null : _load,
+      icon: const Icon(Icons.refresh),
+    );
+    final Widget? create = !manage
+        ? null
+        : MediaQuery.sizeOf(context).width < 700
+        ? IconButton.filled(
+            key: const Key('biz-create-partner'),
+            tooltip: s['bizCreate'],
+            onPressed: _createPartner,
+            icon: const Icon(Icons.add),
+          )
+        : IntrinsicWidth(
+            child: FilledButton.icon(
+              key: const Key('biz-create-partner'),
+              style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
+              onPressed: _createPartner,
+              icon: const Icon(Icons.add),
+              label: Text(PeopleStrings.of(context)['createCompany']),
+            ),
+          );
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              ZSpace.md,
-              ZSpace.md,
-              ZSpace.md,
-              0,
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (!isShellCompact(context))
-                        Text(
-                          s['tabBusiness'],
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
+          // The shell already names the section; the frame starts with the switch and the primary action.
+          if (framed)
+            Padding(
+              padding: EdgeInsets.fromLTRB(side, 24, side, 12),
+              child: Row(
+                children: [
+                  Expanded(child: segments),
+                  refresh,
+                  if (create != null) ...[const SizedBox(width: 8), create],
+                ],
+              ),
+            )
+          else ...[
+            Padding(
+              padding: EdgeInsets.fromLTRB(side, ZSpace.md, side, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (!isShellCompact(context))
+                          Text(
+                            s['tabBusiness'],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: ZV31Text.title.copyWith(color: z.ink),
                           ),
+                        Text(
+                          s['bizSubtitle'],
+                          key: const Key('biz-subtitle'),
+                          maxLines: sectionSubtitleLines(context),
+                          overflow: TextOverflow.ellipsis,
+                          style: ZV31Text.body.copyWith(color: z.inkMuted),
                         ),
-                      Text(
-                        s['bizSubtitle'],
-                        key: const Key('biz-subtitle'),
-                        maxLines: sectionSubtitleLines(context),
-                        overflow: TextOverflow.ellipsis,
-                        style: t.bodyMedium?.copyWith(color: z.muted),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  key: const Key('biz-refresh'),
-                  tooltip: s['refresh'],
-                  onPressed: _loading ? null : _load,
-                  icon: const Icon(Icons.refresh),
-                ),
-                const SizedBox(width: ZSpace.xs),
-                if (!AccessScope.can(context, Perm.partnersManage))
-                  const SizedBox.shrink()
-                else if (MediaQuery.sizeOf(context).width < 700)
-                  IconButton.filled(
-                    key: const Key('biz-create-partner'),
-                    tooltip: s['bizCreate'],
-                    onPressed: _createPartner,
-                    icon: const Icon(Icons.add),
-                  )
-                else
-                  IntrinsicWidth(
-                    child: FilledButton.icon(
-                      key: const Key('biz-create-partner'),
-                      onPressed: _createPartner,
-                      icon: const Icon(Icons.add),
-                      label: Text(s['bizCreate']),
+                      ],
                     ),
                   ),
-              ],
+                  refresh,
+                  if (create != null) ...[const SizedBox(width: ZSpace.xs), create],
+                ],
+              ),
             ),
-          ),
-          BusinessSegments(
-            segment: _segment,
-            companiesCount: all?.length ?? 0,
-            showApplications: widget.applications != null && AccessScope.can(context, Perm.partnersManage),
-            onChanged: (v) => setState(() => _segment = v),
-          ),
+            Padding(padding: EdgeInsets.symmetric(horizontal: side, vertical: 4), child: segments),
+          ],
           Expanded(
-            child: _segment == 1 && widget.applications != null && AccessScope.can(context, Perm.partnersManage)
-                ? ApplicationsScreen(
-                    key: const Key('biz-applications'),
-                    api: widget.applications!,
-                  )
-                : _companies(s, all, visible, now),
+            child: switch (_segment) {
+              1 when applications => ApplicationsScreen(key: const Key('biz-applications'), api: widget.applications!),
+              2 => BusinessSpecialists(partners: widget.partners, orders: widget.orders),
+              _ => _companies(context, width, framed),
+            },
           ),
         ],
       ),
     );
   }
 
-  Widget _companies(
-    Strings s,
-    List<Partner>? all,
-    List<Partner> visible,
-    DateTime now,
-  ) {
+  Widget _companies(BuildContext context, double width, bool framed) {
+    final s = Strings.of(context);
+    final p = PeopleStrings.of(context);
+    final all = _items;
     if (_loading && all == null) {
       return ListView(
         padding: const EdgeInsets.all(ZSpace.md),
@@ -317,84 +321,77 @@ class _BusinessScreenState extends State<BusinessScreen> {
       );
     }
     final items = all ?? const <Partner>[];
-    return Column(
+    final now = DateTime.now();
+    final query = _query.trim().toLowerCase();
+    final visible = [
+      for (final x in items)
+        if (query.isEmpty || '${x.name} ${x.tradeName ?? ''} ${x.city ?? ''}'.toLowerCase().contains(query)) x,
+    ];
+    final wide = width >= 700 && MediaQuery.textScalerOf(context).scale(16) <= 20;
+    final panel = framed && width >= sidePanelFrom;
+    final selected = panel ? visible.where((x) => x.id == _selected).firstOrNull : null;
+    final header = <Widget>[
+      PKpiRow(
+        tiles: [
+          PKpi(
+            key: const Key('kpi-biz-total'),
+            label: s['bizTotal'],
+            value: items.length >= ServerCaps.partners ? '≥${items.length}' : '${items.length}',
+          ),
+          PKpi(
+            key: const Key('kpi-biz-services'),
+            label: s['bizWithServices'],
+            value: '${items.where((x) => x.servicesCount > 0).length}',
+          ),
+          PKpi(
+            key: const Key('kpi-biz-new'),
+            label: s['bizNew7'],
+            value: '${items.where((x) => _isNew(x, now)).length}',
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      KeyedSubtree(
+        key: const Key('companies-search'),
+        child: PSearch(
+          controller: _search,
+          hint: p['searchCompany'],
+          onChanged: (v) => setState(() => _query = v),
+        ),
+      ),
+      const SizedBox(height: 12),
+      if (visible.isEmpty) ZEmptyState(key: const Key('companies-empty'), title: s['bizEmpty']),
+    ];
+    final list = RefreshIndicator(
+      onRefresh: _load,
+      child: visible.isEmpty
+          ? ListView(padding: const EdgeInsets.all(ZSpace.md), children: header)
+          : wide
+          ? CompanyTable(
+              items: visible,
+              header: header,
+              selected: selected?.id,
+              padding: EdgeInsets.fromLTRB(framed ? 24 : ZSpace.md, 0, selected == null ? (framed ? 24 : ZSpace.md) : 0, 24),
+              // Beside the side panel a tap selects; otherwise it opens the card.
+              onOpen: panel ? (x) => setState(() => _selected = x.id) : _showFacts,
+            )
+          : CompanyCards(items: visible, header: header, onOpen: _showFacts),
+    );
+    if (selected == null) return list;
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Expanded(child: list),
         Padding(
-          padding: const EdgeInsets.fromLTRB(
-            ZSpace.md,
-            ZSpace.sm,
-            ZSpace.md,
-            0,
+          padding: const EdgeInsets.fromLTRB(16, 0, 24, 24),
+          child: CompanySidePanel(
+            key: ValueKey(selected.id),
+            partner: selected,
+            partners: widget.partners,
+            onOpen: () => _showFacts(selected),
           ),
-          child: KpiGrid(
-            tiles: [
-              KpiTile(
-                key: const Key('kpi-biz-total'),
-                label: s['bizTotal'],
-                value: items.length >= ServerCaps.partners
-                    ? '≥${items.length}'
-                    : '${items.length}',
-                icon: Icons.business_outlined,
-                tint: controlViolet,
-              ),
-              KpiTile(
-                key: const Key('kpi-biz-services'),
-                label: s['bizWithServices'],
-                value: '${items.where((p) => p.servicesCount > 0).length}',
-                icon: Icons.handyman_outlined,
-                tint: controlGreen,
-              ),
-              KpiTile(
-                key: const Key('kpi-biz-new'),
-                label: s['bizNew7'],
-                value: '${items.where((p) => _isNew(p, now)).length}',
-                icon: Icons.auto_awesome_outlined,
-                tint: controlViolet,
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            ZSpace.md,
-            ZSpace.sm,
-            ZSpace.md,
-            ZSpace.sm,
-          ),
-          child: TextField(
-            key: const Key('companies-search'),
-            controller: _search,
-            onChanged: (v) => setState(() => _query = v),
-            decoration: InputDecoration(
-              hintText: s['bizSearchHint'],
-              prefixIcon: const Icon(Icons.search),
-              isDense: true,
-            ),
-          ),
-        ),
-        Expanded(
-          child: visible.isEmpty
-              ? ZEmptyState(
-                  key: const Key('companies-empty'),
-                  title: s['bizEmpty'],
-                )
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: LayoutBuilder(
-                    builder: (context, bounds) {
-                      final wide =
-                          bounds.maxWidth >= 700 &&
-                          MediaQuery.textScalerOf(context).scale(16) <= 20;
-                      return wide
-                          ? CompanyTable(items: visible, onOpen: _showFacts)
-                          : CompanyCards(items: visible, onOpen: _showFacts);
-                    },
-                  ),
-                ),
         ),
       ],
     );
   }
 }
-

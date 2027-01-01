@@ -10,5 +10,4 @@ const controlAmber = Color(0xFFF59E0B);
 const controlSignInViolet = Color(0xFF7226D9);
 
 /// Direction heroes of Control Design V2.
-const controlHomeHero = [Color(0xFF291962), Color(0xFF5639B2), Color(0xFF7251D1)];
 const controlBeautyHero = [Color(0xFF6E2E60), Color(0xFF9B4E82), Color(0xFFBC749B)];

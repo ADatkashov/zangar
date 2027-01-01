@@ -6,23 +6,27 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../reviews/review_insights_api.dart';
-import 'admins/admin_parts.dart';
 import 'complaint_decision_dialog.dart';
+import 'localization/moderation_v31_loc.dart';
 import 'localization/wire_strings.dart';
 import 'paged_view.dart';
+import 'review_complaint_rows.dart';
 import 'review_range_button.dart';
+import 'review_v31_parts.dart';
 import 'wire_errors.dart';
-import 'control_palette.dart';
 import '../realtime/live.dart';
 
 const complaintReasons = ['inaccurate', 'abusive', 'not_real', 'not_order', 'extortion', 'other'];
 
-/// Complaints that businesses filed about reviews (slot 079): status tabs with the server counters, reason / priority / period
+/// Complaints that businesses filed about reviews (frame 127:249390): status tabs with the server counters, reason / priority / period
 /// filters, search and the decision (take into work, resolve with optional hiding of the review, reject). The author column of the
 /// reference is the complaining company: consumer identity is never exposed.
 class ReviewComplaintsView extends StatefulWidget {
-  const ReviewComplaintsView({super.key, required this.api});
+  const ReviewComplaintsView({super.key, required this.api, this.tabs = const []});
   final ReviewInsightsApi api;
+
+  /// The section tabs, drawn on the left of the filter row.
+  final List<Widget> tabs;
 
   @override
   State<ReviewComplaintsView> createState() => _ReviewComplaintsViewState();
@@ -80,74 +84,89 @@ class _ReviewComplaintsViewState extends State<ReviewComplaintsView> {
     }
   }
 
-  ZStatusKind _kind(String s) => switch (s) {
-    'new' => ZStatusKind.pending,
-    'in_work' => ZStatusKind.confirmed,
-    'resolved' => ZStatusKind.success,
-    _ => ZStatusKind.declined,
-  };
+  VoidCallback? _decision(ReviewComplaint c) {
+    final open = c.status == 'new' || c.status == 'in_work';
+    if (!open || !AccessScope.can(context, Perm.disputesResolve)) return null;
+    return () => _decide(c);
+  }
 
-  Widget _tabs(WireStrings w) {
+  Widget _statusChips(WireStrings w) {
     final c = _counts;
     final all = c == null ? null : c.created + c.inWork + c.resolved + c.rejected;
     String label(String key, int? n) => n == null ? w[key] : '${w[key]} ($n)';
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-      child: Row(
-        children: [
-          for (final (id, key, n) in [
-            (null, 'rcAll', all),
-            ('new', 'rcNew', c?.created),
-            ('in_work', 'rcInWork', c?.inWork),
-            ('resolved', 'rcResolved', c?.resolved),
-            ('rejected', 'rcRejected', c?.rejected),
-          ])
-            TopTab(label: label(key, n), selected: _status == id, onTap: () => _refresh(() => _status = id)),
-        ],
-      ),
+    return V31ChipRow(
+      children: [
+        for (final (id, key, n) in [
+          (null, 'rcAll', all),
+          ('new', 'rcNew', c?.created),
+          ('in_work', 'rcInWork', c?.inWork),
+          ('resolved', 'rcResolved', c?.resolved),
+          ('rejected', 'rcRejected', c?.rejected),
+        ])
+          V31Chip(label: label(key, n), active: _status == id, onTap: () => _refresh(() => _status = id)),
+      ],
     );
   }
 
-  Widget _card(ReviewComplaint c, WireStrings w) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final open = c.status == 'new' || c.status == 'in_work';
-    return ZCard(
-      key: Key('rc-${c.id}'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(c.number, style: t.titleSmall?.copyWith(color: controlViolet))),
-              ZStatusBadge(kind: _kind(c.status), label: w.wire('rcSt', c.status)),
-            ],
-          ),
-          const SizedBox(height: ZSpace.xs),
-          Row(
-            children: [
-              const Icon(Icons.star, size: 16, color: controlAmber),
-              Text(' ${c.rating} · ${c.orderNumber}', style: t.bodyMedium),
-              if (!c.reviewPublished) ...[const SizedBox(width: 6), Text(w['rcHidden'], style: t.bodySmall?.copyWith(color: z.muted))],
-            ],
-          ),
-          if ((c.reviewComment ?? '').isNotEmpty) Text('«${c.reviewComment}»', style: t.bodyMedium, maxLines: 3, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: ZSpace.xs),
-          Text(
-            '${w['rcBy']}: ${c.partnerName} · ${w.wire('rcReason', c.reason)} · ${w.wire('rcPriority', c.priority)} · ${wireStamp(c.createdAt)}',
-            style: t.bodySmall?.copyWith(color: z.muted),
-          ),
-          if ((c.comment ?? '').isNotEmpty) Text(c.comment!, style: t.bodySmall),
-          if ((c.resolution ?? '').isNotEmpty) Text('${w['rcResolution']}: ${c.resolution}', style: t.bodySmall),
-          if (open && AccessScope.can(context, Perm.disputesResolve)) ...[
-            const SizedBox(height: ZSpace.sm),
-            Wrap(
-              children: [
-                FilledButton(key: Key('rc-decide-${c.id}'), style: inlineButton, onPressed: _busy ? null : () => _decide(c), child: Text(w['rcReview'])),
-              ],
+  Widget _filterRow(WireStrings w) {
+    final l = ModStrings.of(context);
+    final filters = Wrap(
+      spacing: ZSpace.xs,
+      runSpacing: ZSpace.xs,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        SizedBox(
+          width: 300,
+          child: TextField(
+            key: const Key('rc-search'),
+            maxLength: 120,
+            onChanged: (v) {
+              _debounce?.cancel();
+              _debounce = Timer(const Duration(milliseconds: 350), () => _refresh(() => _query = v.trim()));
+            },
+            decoration: InputDecoration(
+              hintText: w['rcSearch'],
+              prefixIcon: const Icon(Icons.search, size: 20),
+              filled: true,
+              fillColor: v31Of(context).surfaceAlt,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(v31Of(context).radiusControl),
+                borderSide: BorderSide.none,
+              ),
+              counterText: '',
             ),
-          ],
+          ),
+        ),
+        V31MenuChip(
+          key: const Key('rc-priority'),
+          label: l['thPriority'],
+          allLabel: w['rcAllPriorities'],
+          values: {for (final r in ['high', 'medium', 'low']) r: w.wire('rcPriority', r)},
+          value: _priority,
+          onChanged: (v) => _refresh(() => _priority = v),
+        ),
+        V31MenuChip(
+          key: const Key('rc-reason'),
+          label: l['thReason'],
+          allLabel: w['rcAllReasons'],
+          values: {for (final r in complaintReasons) r: w.wire('rcReason', r)},
+          value: _reason,
+          onChanged: (v) => _refresh(() => _reason = v),
+        ),
+        ReviewRangeButton(range: _range, chipLabel: l['period'], onChanged: (r) => _refresh(() => _range = r)),
+      ],
+    );
+    final side = MediaQuery.sizeOf(context).width < 600 ? ZSpace.md : ZSpace.lg;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(side, ZSpace.md, side, 0),
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: ZSpace.md,
+        runSpacing: ZSpace.xs,
+        children: [
+          if (widget.tabs.isNotEmpty) Wrap(spacing: ZSpace.xs, children: widget.tabs),
+          filters,
         ],
       ),
     );
@@ -156,59 +175,32 @@ class _ReviewComplaintsViewState extends State<ReviewComplaintsView> {
   @override
   Widget build(BuildContext context) {
     final w = WireStrings.of(context);
-    return Column(
-      key: const Key('rc-body'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _tabs(w),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-          child: Row(
-            children: [
-              FilterDrop(
-                key: ValueKey('rc-reason-$_reason'),
-                label: w['rcReasonLabel'],
-                allLabel: w['rcAllReasons'],
-                value: _reason,
-                values: {for (final r in complaintReasons) r: w.wire('rcReason', r)},
-                onChanged: (v) => _refresh(() => _reason = v),
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide = box.maxWidth >= 900 && MediaQuery.textScalerOf(context).scale(14) <= 18;
+        final head = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [_filterRow(w), _statusChips(w)]);
+        return Column(
+          key: const Key('rc-body'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Bounded so the filters of a short phone screen scroll instead of squeezing the list out.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: box.maxHeight * 0.55),
+              child: SingleChildScrollView(child: head),
+            ),
+            Expanded(
+              child: PagedView<ReviewComplaint>(
+                topics: LiveTopics.reviews,
+                version: _version,
+                fetch: _fetch,
+                emptyText: w['rcEmpty'],
+                bodyBuilder: wide ? (context, items) => ComplaintTable(items: items, onDecide: _decision) : null,
+                itemBuilder: (context, c) => ComplaintCard(complaint: c, onDecide: _decision(c)),
               ),
-              const SizedBox(width: ZSpace.xs),
-              FilterDrop(
-                key: ValueKey('rc-priority-$_priority'),
-                label: w['rcPriorityLabel'],
-                allLabel: w['rcAllPriorities'],
-                value: _priority,
-                values: {for (final r in ['high', 'medium', 'low']) r: w.wire('rcPriority', r)},
-                onChanged: (v) => _refresh(() => _priority = v),
-              ),
-              ReviewRangeButton(range: _range, onChanged: (r) => _refresh(() => _range = r)),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-          child: TextField(
-            key: const Key('rc-search'),
-            maxLength: 120,
-            onChanged: (v) {
-              _debounce?.cancel();
-              _debounce = Timer(const Duration(milliseconds: 350), () => _refresh(() => _query = v.trim()));
-            },
-            decoration: InputDecoration(hintText: w['rcSearch'], prefixIcon: const Icon(Icons.search), isDense: true, counterText: ''),
-          ),
-        ),
-        Expanded(
-          child: PagedView<ReviewComplaint>(
-            topics: LiveTopics.reviews,
-            version: _version,
-            fetch: _fetch,
-            emptyText: w['rcEmpty'],
-            itemBuilder: (context, c) => _card(c, w),
-          ),
-        ),
-      ],
+            ),
+          ],
+        );
+      },
     );
   }
 }
