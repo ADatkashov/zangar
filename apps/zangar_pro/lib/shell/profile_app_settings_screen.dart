@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import '../beauty/invite.dart';
@@ -58,7 +57,6 @@ class ProfileAppSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
     return ProfileGreenScaffold(
       title: s['appSettingsTitle'],
       body: ListenableBuilder(
@@ -100,21 +98,6 @@ class ProfileAppSettingsScreen extends StatelessWidget {
                   ),
                 ),
               ),
-            ListTileTheme.merge(
-              iconColor: z.muted, // the chevron, as in the other rows
-              horizontalTitleGap: 12,
-              titleTextStyle: ZV31Text.subtitle.copyWith(color: z.ink),
-              subtitleTextStyle: ZV31Text.caption.copyWith(color: z.muted),
-              child: NavigatorPreferenceTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(color: z.skeleton, borderRadius: BorderRadius.circular(10)),
-                  child: Icon(Icons.navigation_outlined, size: 20, color: z.ink),
-                ),
-              ),
-            ),
             // Not in the frame: joining a salon by its code, offered only while the server offers it.
             if (invite case final invite? when !invite.isSpecialist())
               ProfileMenuRow(

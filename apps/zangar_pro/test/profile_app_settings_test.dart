@@ -33,8 +33,7 @@ void main() {
       expect(find.byKey(const Key('settings-marketing')), findsNothing); // no push, no offers row
       expect(find.text('Заказы, сообщения, изменения'), findsOneWidget);
       expect(find.text('Версия ${AppConfig.version}'), findsOneWidget);
-      expect(find.byKey(const Key('navigator-preference')), findsOneWidget);
-      expect(find.text('Всегда спрашивать'), findsOneWidget);
+      expect(find.byKey(const Key('navigator-preference')), findsNothing); // not in the frame
       // no fake switches for OS permissions / offline mode
       expect(find.byType(Switch), findsNothing);
       await tab(t, 'settings-theme');

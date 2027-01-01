@@ -75,6 +75,17 @@ void main() {
     expect(find.byKey(const Key('next-job-card')), findsOneWidget);
   });
 
+  testWidgets('in work the day figures come before the next order', (t) async {
+    final api = FakeApi([
+      job(JobStatus.inProgress, id: 'a', slot: _today(10)),
+      job(JobStatus.accepted, id: 'b', slot: _today(17)),
+    ]);
+    await _show(t, api);
+    final figures = find.byKey(const Key('summary-view-all'), skipOffstage: false);
+    final next = find.byKey(const Key('next-job-card'), skipOffstage: false);
+    expect(t.getTopLeft(figures).dy, lessThan(t.getTopLeft(next).dy));
+  });
+
   testWidgets('sliding to the end sends the next step once', (t) async {
     final api = FakeApi([job(JobStatus.accepted, id: 'a', slot: _today(10))]);
     await _show(t, api);

@@ -1,6 +1,4 @@
-import 'package:zangar_observability/zangar_observability.dart' show DiagnosticsSetting;
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/pro_v31.dart';
@@ -18,11 +16,6 @@ class ProfileSecurityScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    // Ref 73 rows without a Pro identity contract (change password, phone
-    // confirmation, the 2FA switch, the session list, sign-out everywhere) stay
-    // absent: sign-in is phone OTP only, the app stores no password, and the
-    // identity SDK exposes no session list here. The biometric switch of the
-    // reference is the local app lock. Nothing is faked.
     return ProfileGreenScaffold(
       title: s['securityAccountTitle'],
       body: ListView(
@@ -41,13 +34,6 @@ class ProfileSecurityScreen extends StatelessWidget {
             label: s['devicesTitle'],
             subtitle: s['devicesRowSub'],
             onTap: () => _push(context, const ProfileDevicesScreen()),
-          ),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20, vertical: ZSpace.sm),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [DiagnosticsSetting(), AppLockSetting(padding: EdgeInsets.only(top: ZSpace.sm))],
-            ),
           ),
         ],
       ),

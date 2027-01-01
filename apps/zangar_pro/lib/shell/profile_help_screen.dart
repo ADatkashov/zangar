@@ -21,18 +21,6 @@ class ProfileHelpScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    // Ref 76 order: orders, payment, estimate, photos, schedule, profile,
-    // availability. Icons mirror the mock's per-question glyphs.
-    const faqIcons = {
-      1: Icons.call_outlined,
-      5: Icons.payments_outlined,
-      2: Icons.receipt_long_outlined,
-      3: Icons.photo_camera_outlined,
-      6: Icons.calendar_month_outlined,
-      7: Icons.person_outline,
-      4: Icons.schedule_outlined,
-    };
     return ProfileGreenScaffold(
       title: s['helpTitle'],
       body: ListView(
@@ -55,27 +43,6 @@ class ProfileHelpScreen extends StatelessWidget {
             icon: Icons.info_outline,
             label: s['aboutApp'],
             onTap: () => showProfileAbout(context),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: ZSpace.sm),
-            child: Semantics(
-              header: true,
-              child: Text(s['helpFaqTitle'], style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-            ),
-          ),
-          for (final n in [1, 5, 2, 3, 6, 7, 4])
-            ExpansionTile(
-              key: Key('faq-$n'),
-              shape: const Border(),
-              collapsedShape: const Border(),
-              tilePadding: const EdgeInsets.symmetric(horizontal: 20),
-              leading: Icon(faqIcons[n], color: z.ink, size: 20),
-              title: Text(s['faq${n}Q'], style: ZV31Text.body.copyWith(color: z.ink)),
-              children: [ListTile(title: Text(s['faq${n}A']))],
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, ZSpace.md, 20, 0),
-            child: ProNotice(s['supportBody'], key: const Key('support-body')),
           ),
         ],
       ),
