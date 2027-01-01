@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../ui/pro_chrome.dart';
+import '../ui/pro_v31.dart';
 import '../ui/strings.dart';
 import 'profile_green_scaffold.dart';
 import 'profile_passkey_screen.dart';
@@ -14,10 +14,6 @@ export 'profile_passkey_screen.dart' show ProfilePasskeyScreen;
 /// Security page: the real passkey and devices info rows (sign-in is phone OTP only).
 class ProfileSecurityScreen extends StatelessWidget {
   const ProfileSecurityScreen({super.key});
-
-  Widget _securityCard(Key key, IconData icon, String label, String subtitle, VoidCallback onTap) => ProfileMenuCard(
-    children: [ProfileMenuRow(key: key, icon: icon, label: label, subtitle: subtitle, subtitleLines: 2, onTap: onTap)],
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -30,26 +26,28 @@ class ProfileSecurityScreen extends StatelessWidget {
     return ProfileGreenScaffold(
       title: s['securityScreenTitle'],
       body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
         children: [
-          Text(s['securityBody']),
-          const SizedBox(height: ZSpace.md),
-          const DiagnosticsSetting(),
-          const AppLockSetting(padding: EdgeInsets.only(bottom: ZSpace.sm)),
-          _securityCard(
-            const Key('security-passkey'),
-            Icons.fingerprint,
-            s['passkeyTitle'],
-            s['passkeyRowSub'],
-            () => _push(context, const ProfilePasskeyScreen()),
+          ProfileMenuRow(
+            key: const Key('security-passkey'),
+            icon: Icons.fingerprint,
+            label: s['passkeyTitle'],
+            subtitle: s['passkeyRowSub'],
+            onTap: () => _push(context, const ProfilePasskeyScreen()),
           ),
-          const SizedBox(height: ZSpace.sm),
-          _securityCard(
-            const Key('security-devices'),
-            Icons.devices_outlined,
-            s['devicesTitle'],
-            s['devicesRowSub'],
-            () => _push(context, const ProfileDevicesScreen()),
+          ProfileMenuRow(
+            key: const Key('security-devices'),
+            icon: Icons.devices_outlined,
+            label: s['devicesTitle'],
+            subtitle: s['devicesRowSub'],
+            onTap: () => _push(context, const ProfileDevicesScreen()),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20, vertical: ZSpace.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [DiagnosticsSetting(), AppLockSetting(padding: EdgeInsets.only(top: ZSpace.sm))],
+            ),
           ),
         ],
       ),
@@ -71,63 +69,18 @@ class ProfileDevicesScreen extends StatelessWidget {
     return ProfileGreenScaffold(
       title: s['devicesTitle'],
       body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
         children: [
-          const _CurrentDeviceCard(),
-          const SizedBox(height: ZSpace.md),
-          TintedNote(title: s['securityScreenTitle'], body: s['devicesBody']),
-        ],
-      ),
-    );
-  }
-}
-
-/// Ref 75: the current device on a tinted card with a filled pill. Model name, location
-/// and last activity need a sessions API, so only "this device" is shown.
-class _CurrentDeviceCard extends StatelessWidget {
-  const _CurrentDeviceCard();
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      key: const Key('device-current'),
-      padding: const EdgeInsets.all(ZSpace.md),
-      decoration: BoxDecoration(
-        color: ProPalette.tile(dark),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.smartphone_outlined, color: scheme.primary, size: 40),
-          const SizedBox(width: ZSpace.md),
-          Expanded(
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: ZSpace.sm,
-              runSpacing: ZSpace.xs,
-              children: [
-                Text(s['thisDevice'], style: t.titleMedium),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  decoration: ShapeDecoration(
-                    color: scheme.primary,
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Text(
-                    s['deviceCurrent'],
-                    style: t.labelMedium?.copyWith(color: scheme.onPrimary),
-                  ),
-                ),
-              ],
-            ),
+          // Model name, location and last activity need a sessions API, so only «this device» is shown.
+          ProfileMenuRow(
+            key: const Key('device-current'),
+            icon: Icons.smartphone_outlined,
+            label: s['thisDevice'],
+            value: s['deviceCurrent'],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, ZSpace.md, 20, 0),
+            child: ProNotice(s['devicesBody']),
           ),
         ],
       ),

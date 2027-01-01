@@ -1,5 +1,4 @@
 const customerRu = <String, String>{
-  'addressShort': 'Адрес',
   'openOnMap': 'Открыть на карте',
   'address': 'Адрес',
   'openDirections': 'Открыть маршрут',
@@ -35,7 +34,6 @@ const customerRu = <String, String>{
 };
 
 const customerKk = <String, String>{
-  'addressShort': 'Мекенжай',
   'openOnMap': 'Картада ашу',
   'address': 'Мекенжай',
   'openDirections': 'Бағытты ашу',
@@ -71,7 +69,6 @@ const customerKk = <String, String>{
 };
 
 const customerEn = <String, String>{
-  'addressShort': 'Address',
   'openOnMap': 'Open on map',
   'address': 'Address',
   'openDirections': 'Open directions',
