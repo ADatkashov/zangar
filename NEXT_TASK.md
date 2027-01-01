@@ -1,5 +1,14 @@
 # Next task
 
+## ZANGAR-PRO: job in work, stages and profile leftovers (2027-01-01, branch `pro-v31-inprogress`, local, not pushed)
+
+Job in work (Figma `9625:87162`, not yet owner-accepted), «Этапы и комментарий» (`127:203280`, work-report API), the
+profile row and extra block, review rows and the schedule working-time line are ported. Local on this branch:
+`flutter analyze` clean, `flutter test` 508 passed, 94 skipped. Three capture tests of `design_shots_test.dart`
+(photo flow, filter, direct payment) fail with `ZANGAR_SHOTS` set, as they did on `4d55bb5a` before the change.
+No CI run yet; not verified on DEV or a device. Next: push and PR, green `ci-gate`, then a DEV Pro capture run.
+Details: `docs/production/pro/AGENT_STATE.md`.
+
 ## ZANGAR-BUSINESS: V3.1 (2027-01-01, branch `claude/kind-mayer-uor83j`)
 
 #1234 (bd273797) ported the Business app to V3.1. The follow-up PR adds the in-progress dispute (#1225), the company
