@@ -1413,7 +1413,8 @@ def capture_client_new_screens(package, output):
         for node in tree:
             label = node.get("text", "") + node.get("content-desc", "")
             found = re.search(r"Z-\d+", label)
-            if found and found.group(0) not in seen_orders:
+            # A sliver of a card under the header cannot be opened (run 53097337766): it comes back whole or not at all.
+            if found and found.group(0) not in seen_orders and _bounds_height(node.get("bounds", "")) >= 100:
                 target = (found.group(0), node)
                 break
         if target is None:
@@ -1855,6 +1856,11 @@ def restart(package):
 
 
 CHECKOUT_SERVICE = "Замена кухонного смесителя"
+
+
+def _bounds_height(bounds):
+    numbers = [int(value) for value in re.findall(r"\d+", bounds or "")]
+    return numbers[3] - numbers[1] if len(numbers) == 4 else 0
 
 
 def open_completed_order(number, node):
