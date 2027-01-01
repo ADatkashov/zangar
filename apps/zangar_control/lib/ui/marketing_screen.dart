@@ -96,7 +96,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
   }
 
   /// Parts drawn to their V3.1 frames: no title line, the actions stand in the view's own top row.
-  bool get _ported => _center != null && _tab == 0;
+  bool get _ported => _center != null && (_tab == 0 || _tab == 2);
 
   /// A tab whose permission was withdrawn while open falls back to the dashboard.
   Widget _centerBody() => _tab >= firstOpsTab && opsTabsFor(context, _ops).containsKey(_tab)
@@ -107,24 +107,25 @@ class _MarketingScreenState extends State<MarketingScreen> {
             api: _center!,
             actions: _actions(Strings.of(context)),
           )),
-          2 => MarketingPromosView(
+          2 => v31Scope((_) => MarketingPromosView(
             key: const Key('mkt-promos'),
             api: _center!,
             onOpen: _promoEdit == null ? null : _openPromo,
-            revision: _promoRevision,
-          ),
-          3 => MarketingCampaignsView(
+            revision: _promoRevision + _viewRevision,
+            actions: _actions(Strings.of(context)),
+          )),
+          3 => v31Scope((_) => MarketingCampaignsView(
             key: const Key('mkt-campaigns'),
             api: _center!,
             revision: _campaignRevision,
             onOpen: _ops != null && AccessScope.can(context, Perm.marketingRead)
                 ? _openCampaign
                 : null,
-          ),
-          _ => MarketingMailingsView(
+          )),
+          _ => v31Scope((_) => MarketingMailingsView(
             key: const Key('mkt-mailings'),
             api: _center!,
-          ),
+          )),
         };
 
   @override
@@ -229,7 +230,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
         ),
       const SizedBox(width: ZSpace.xs),
       if (_tab == 2 && _promoEdit != null && canWrite)
-        _create('mkt-create-promo', Loc.of(context)['prCreate'], () => _openPromo(null))
+        _create('mkt-create-promo', Loc.of(context)['mcCreatePromo'], () => _openPromo(null))
       else if (_tab == 3 && _ops != null && canWrite)
         _create('mkt-create-campaign', Loc.of(context)['mk.camp.create'], () => _openCampaign(null))
       else if (_bannersTab && canWrite)

@@ -9,6 +9,7 @@ import 'package:zangar_control/ui/marketing_screen.dart';
 import 'marketing_center_wired_test.dart' show FakeCenter;
 import 'marketing_test.dart' show FakeBanners;
 import 'onboarding_test.dart' show FakePartners;
+import 'promo_screens_test.dart' show FakePromos;
 import 'support/home_fakes.dart';
 import 'support/shot.dart';
 import 'support_test.dart' show FakeSupport;
@@ -62,7 +63,7 @@ void main() {
     builder: (context) => Scaffold(
       appBar: desk ? null : controlPhoneBar(context, title: 'Маркетинг'),
       bottomNavigationBar: desk ? null : const SizedBox(height: 80),
-      body: ShellTitle(child: MarketingScreen(api: FakeBanners(), center: FakeCenter())),
+      body: ShellTitle(child: MarketingScreen(api: FakeBanners(), center: FakeCenter(), promoEdit: FakePromos())),
     ),
   );
 

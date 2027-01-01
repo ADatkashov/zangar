@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../../marketing/marketing_center_api.dart';
 import '../../marketing/ops/budget_api.dart' show paidChannels;
+import '../finance_v31_table.dart' show V31ListCard;
 import '../localization/loc.dart';
 import 'marketing_format.dart';
 import 'marketing_paged_list.dart';
@@ -15,28 +16,24 @@ ZStatusKind marketingStatusKind(String status) => switch (status.toLowerCase()) 
   _ => ZStatusKind.neutral,
 };
 
-Widget marketingRowCard(BuildContext context, String key, String title, String? subtitle, String status, String statusLabel, List<String> lines, {VoidCallback? onTap}) {
-  final t = Theme.of(context).textTheme;
-  final z = ZangarColors.of(context);
-  return ZCard(
-    key: Key(key),
-    onTap: onTap,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(children: [
-          Expanded(child: Text(title, style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
-          const SizedBox(width: ZSpace.xs),
-          Flexible(child: ZStatusBadge(kind: marketingStatusKind(status), label: statusLabel)),
-        ]),
-        if (subtitle != null) Text(subtitle, style: t.bodySmall?.copyWith(color: z.muted), maxLines: 2, overflow: TextOverflow.ellipsis),
-        const SizedBox(height: 4),
-        for (final line in lines) Text(line, style: t.bodySmall),
-      ],
-    ),
-  );
-}
+ZV31Tone marketingTone(String status) => switch (marketingStatusKind(status)) {
+  ZStatusKind.success => ZV31Tone.success,
+  ZStatusKind.confirmed => ZV31Tone.info,
+  ZStatusKind.pending => ZV31Tone.warning,
+  ZStatusKind.danger => ZV31Tone.danger,
+  _ => ZV31Tone.neutral,
+};
 
+Widget marketingRowCard(BuildContext context, String key, String title, String? subtitle, String status, String statusLabel, List<String> lines, {VoidCallback? onTap}) =>
+    KeyedSubtree(
+      key: Key(key),
+      child: V31ListCard(
+        title: title,
+        lines: [?subtitle, ...lines],
+        tag: ZV31StatusTag(statusLabel, tone: marketingTone(status)),
+        onTap: onTap,
+      ),
+    );
 
 /// Compact KPI wrap used above the campaign and mailing lists.
 class KpiStripOf extends StatelessWidget {
