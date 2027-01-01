@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_workspaces/zangar_workspaces.dart';
 
+import 'biz_states.dart';
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
@@ -173,16 +174,16 @@ class _CalendarScreenState extends State<CalendarScreen> with LiveReload<Calenda
     final orders = _orders;
     if (orders == null) {
       final e = _error;
-      if (e == null) return const Center(child: CircularProgressIndicator());
+      if (e == null) return const BizLoading();
       return isOfflineError(e)
-          ? ZOfflineState(
+          ? BizOfflineState(
               key: const Key('calendar-offline'),
               title: s['offlineTitle'],
-              message: s['offlineBody'],
+              message: s['offlineStateBody'],
               retryLabel: s['retry'],
               onRetry: _load,
             )
-          : ZErrorState(
+          : BizErrorState(
               key: const Key('calendar-error'),
               title: s['loadFailedTitle'],
               message: s['loadFailedBody'],
@@ -281,7 +282,7 @@ class _CalendarScreenState extends State<CalendarScreen> with LiveReload<Calenda
       ),
       const Divider(height: 24, indent: 20, endIndent: 20),
       if (ofDay.isEmpty)
-        ZEmptyState(key: const Key('calendar-empty'), title: s['v2NoOrdersDay'])
+        BizEmptyState(key: const Key('calendar-empty'), title: s['v2NoOrdersDay'])
       else ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
@@ -331,7 +332,7 @@ class _CalendarScreenState extends State<CalendarScreen> with LiveReload<Calenda
     return [
       const SizedBox(height: ZSpace.xs),
       if (ofDay.isEmpty)
-        ZEmptyState(key: const Key('calendar-empty'), title: s['v2NoOrdersDay'])
+        BizEmptyState(key: const Key('calendar-empty'), title: s['v2NoOrdersDay'])
       else ...[
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),

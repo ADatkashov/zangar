@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'dispute_detail_screen.dart';
@@ -178,15 +179,15 @@ class _DisputesScreenState extends State<DisputesScreen> with LiveReload<Dispute
     final error = _error;
     if (error != null && _disputes == null) {
       if (isOfflineError(error)) {
-        return ZOfflineState(
+        return BizOfflineState(
           key: const Key('disputes-offline'),
           title: s['offlineTitle'],
-          message: s['offlineBody'],
+          message: s['offlineStateBody'],
           retryLabel: s['retry'],
           onRetry: _load,
         );
       }
-      return ZErrorState(
+      return BizErrorState(
         key: const Key('disputes-error'),
         title: s['disputesFailed'],
         message: s['loadFailedBody'],
@@ -196,7 +197,7 @@ class _DisputesScreenState extends State<DisputesScreen> with LiveReload<Dispute
     }
     final all = _disputes ?? const [];
     if (all.isEmpty && _query.isEmpty) {
-      return ZEmptyState(
+      return BizEmptyState(
         key: const Key('disputes-empty'),
         title: s['disputesEmptyTitle'],
         message: s['disputesEmptyBody'],
@@ -218,7 +219,7 @@ class _DisputesScreenState extends State<DisputesScreen> with LiveReload<Dispute
                 d,
           ];
     if (disputes.isEmpty) {
-      return ZEmptyState(
+      return BizEmptyState(
         key: const Key('disputes-search-empty'),
         title: s['disputesSearchEmpty'],
         message: s['disputesEmptyBody'],

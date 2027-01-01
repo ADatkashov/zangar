@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
@@ -353,7 +354,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
   Widget _thread(Strings s) {
     final messages = _messages;
     if (_failed && messages == null) {
-      return ZErrorState(
+      return BizErrorState(
         key: const Key('dispute-detail-error'),
         title: s['loadFailedTitle'],
         message: s['loadFailedBody'],

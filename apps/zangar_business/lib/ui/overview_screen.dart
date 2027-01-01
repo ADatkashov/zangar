@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
@@ -39,6 +40,7 @@ class OverviewScreen extends StatefulWidget {
     required this.openTeam,
     required this.openProfile,
     required this.openNotifications,
+    this.openCalendar,
     this.companyLoader,
     this.autoRefreshInterval,
   });
@@ -50,6 +52,9 @@ class OverviewScreen extends StatefulWidget {
   final VoidCallback openTeam;
   final VoidCallback openProfile;
   final VoidCallback openNotifications;
+
+  /// The schedule tab; null hides its button on the «all done» state.
+  final VoidCallback? openCalendar;
 
   /// Names the city under the header; null hides it (widget-test hosts).
   final Future<CompanyProfile> Function(String lang)? companyLoader;
@@ -76,6 +81,10 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
   Future<_Overview>? _snapshot;
   String? _snapshotLang;
   Timer? _autoTimer;
+
+  /// When the shown snapshot was read, and whether the connection was lost since.
+  DateTime? _readAt;
+  bool _offline = false;
 
   @override
   get liveTopics => overviewTopics;
@@ -115,8 +124,9 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     try {
       final data = await _fetch(Strings.of(context).lang);
       if (mounted && revision == _revision) setState(() { _snapshot = SynchronousFuture(data); });
-    } catch (_) {
-      // keep what is on screen
+    } catch (e) {
+      // keep what is on screen, and say when it was read if the connection is gone
+      if (mounted && revision == _revision && _readAt != null && isOfflineError(e)) setState(() => _offline = true);
     }
   }
 
@@ -151,6 +161,8 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
       widget.services.list(),
       widget.api.specialists(),
     ).wait;
+    _readAt = CityTime.now();
+    _offline = false;
     return (
       orders: orders,
       services: services,
@@ -246,36 +258,38 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
         builder: (context, snapshot) {
           final data = snapshot.data;
           if (snapshot.connectionState == ConnectionState.waiting && data == null) {
-            return ListView(
-              padding: const EdgeInsets.all(ZSpace.md),
-              children: [
-                for (var i = 0; i < 3; i++)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: ZSpace.md),
-                    child: ZSkeleton(height: 120),
-                  ),
-              ],
-            );
+            return const SafeArea(bottom: false, child: BizLoading());
           }
-          if (snapshot.hasError || data == null) {
-            if (snapshot.error != null && isOfflineError(snapshot.error!)) {
-              return ZOfflineState(
-                key: const Key('overview-offline'),
-                title: s['offlineTitle'],
-                message: s['offlineBody'],
-                retryLabel: s['retry'],
-                onRetry: _refresh,
-              );
-            }
-            return ZErrorState(
-              title: s['overviewFailed'],
-              message: s['loadFailedBody'],
-              retryLabel: s['retry'],
-              onRetry: _refresh,
-            );
-          }
+          if (snapshot.hasError || data == null) return _failure(s, snapshot.error);
           return _content(context, s, data);
         },
+      ),
+    );
+  }
+
+  /// A first load that failed: the header stays, so notifications remain reachable.
+  Widget _failure(Strings s, Object? error) {
+    // The joint wait wraps the first failure; the orders call is the one that says there is no company.
+    final cause = error is ParallelWaitError ? (error.errors as (AsyncError?, AsyncError?, AsyncError?)).$1?.error : error;
+    final Widget state;
+    if (cause is OrdersApiException && cause.notPartner) {
+      state = BizEmptyState(key: const Key('not-linked'), title: s['notLinkedTitle'], message: s['notLinkedBody'], actionLabel: s['refresh'], onAction: _refresh);
+    } else if (error != null && isOfflineError(error)) {
+      state = BizOfflineState(key: const Key('overview-offline'), title: s['offlineTitle'], message: s['offlineStateBody'], retryLabel: s['retry'], onRetry: _refresh);
+    } else {
+      state = BizErrorState(title: s['overviewFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _refresh);
+    }
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.only(top: ZSpace.sm),
+        children: [
+          _inset(Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            HomeHeader(subtitle: MaterialLocalizations.of(context).formatMediumDate(CityTime.now()), unread: false, onNotifications: widget.openNotifications),
+            const V31DomainSwitch(padding: EdgeInsets.only(top: ZSpace.sm)),
+          ])),
+          state,
+        ],
       ),
     );
   }
@@ -297,6 +311,8 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
     final access = PartnerAccessScope.of(context);
     final claims = data.claims;
     final urgent = pending.firstOrNull;
+    // Frame 180: nothing waits for a decision or a master and no order is ahead.
+    final allDone = pending.isEmpty && unassigned.isEmpty && (claims?.total ?? 0) == 0 && today.isEmpty && upcoming.isEmpty;
 
     return SafeArea(
       bottom: false,
@@ -310,6 +326,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
               HomeHeader(subtitle: [date, ?city].join(' · '), unread: data.unread > 0, onNotifications: widget.openNotifications),
               const V31DomainSwitch(padding: EdgeInsets.only(top: ZSpace.sm)),
               const SizedBox(height: ZSpace.sm),
+              if (_offline && _readAt != null) ...[BizStaleBanner(_readAt!), const SizedBox(height: ZSpace.sm)],
               if (urgent != null) ...[
                 UrgentRequestCard(
                   key: Key('overview-order-${urgent.id}'),
@@ -355,7 +372,15 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                   subtitle: claims.items.isEmpty ? '' : '${payMethodLabel(s, claims.items.first.payment.method)} · ${formatPrice(claims.items.first.payment.amountTenge)}',
                   onTap: () => _openClaims(claims),
                 ),
-              if (pending.isEmpty && unassigned.isEmpty)
+              if (allDone)
+                BizEmptyState(
+                  key: const Key('overview-all-done'),
+                  title: s['allDoneTitle'],
+                  message: s['allDoneBody'],
+                  actionLabel: s['openSchedule'],
+                  onAction: widget.openCalendar,
+                )
+              else if (pending.isEmpty && unassigned.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: ZSpace.sm),
                   child: Text(s['noNewRequests'], key: const Key('overview-no-attention'), style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),

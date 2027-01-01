@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'order_navigation.dart';
@@ -232,11 +233,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> with LiveRelo
       );
 
   Widget _list(Strings s, ZV31 z, Feed? feed, List<FeedItem> filtered, List<(String, List<FeedItem>)> sections) => _failed
-          ? ZErrorState(key: const Key('notifications-failed'), title: s['notificationsFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load)
+          ? BizErrorState(key: const Key('notifications-failed'), title: s['notificationsFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load)
           : feed == null
               ? ListView(padding: const EdgeInsets.all(ZSpace.md), children: [for (var i = 0; i < 4; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 72))])
               : filtered.isEmpty
-                  ? ZEmptyState(key: const Key('notifications-empty'), title: s['notificationsEmptyTitle'], message: s['notificationsEmptyBody'])
+                  ? BizEmptyState(key: const Key('notifications-empty'), title: s['notificationsEmptyTitle'], message: s['notificationsEmptyBody'])
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView(

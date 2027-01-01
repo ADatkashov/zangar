@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../orders/activity_intervals.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
@@ -145,15 +146,15 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
     final error = _error;
     if (error != null && _byDay == null) {
       if (isOfflineError(error)) {
-        return ZOfflineState(
+        return BizOfflineState(
           key: const Key('activity-offline'),
           title: s['offlineTitle'],
-          message: s['offlineBody'],
+          message: s['offlineStateBody'],
           retryLabel: s['retry'],
           onRetry: _load,
         );
       }
-      return ZErrorState(
+      return BizErrorState(
         key: const Key('activity-error'),
         title: s['loadFailedTitle'],
         message: s['loadFailedBody'],

@@ -45,7 +45,10 @@ String payErrorText(Strings s, Object error) {
 }
 
 String payLoadErrorBody(Strings s, Object? error) =>
-    error is OrdersApiException && error.status == 403 ? s['payErr_insufficient_role'] : s['loadFailedBody'];
+    payRoleRefused(error) ? s['payErr_insufficient_role'] : s['loadFailedBody'];
+
+/// The role may not see payments at all: a retry cannot help.
+bool payRoleRefused(Object? error) => error is OrdersApiException && error.status == 403;
 
 String payMoment(Strings s, DateTime t) => formatDayTime(s, t);
 

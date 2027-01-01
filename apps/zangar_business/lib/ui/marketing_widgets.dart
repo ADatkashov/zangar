@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'biz_states.dart';
 import '../marketing/marketing_api.dart';
 import 'strings.dart';
 
@@ -46,10 +47,10 @@ class _MarketingLoadState<T> extends State<MarketingLoad<T>> {
           return RefreshIndicator(onRefresh: _reload, child: widget.builder(context, snapshot.data as T, _reload));
         }
         if (error is! MarketingException) {
-          return ZOfflineState(
+          return BizOfflineState(
             key: const Key('mkt-offline'),
             title: s['offlineTitle'],
-            message: s['offlineBody'],
+            message: s['offlineStateBody'],
             retryLabel: s['retry'],
             onRetry: _reload,
           );
@@ -57,10 +58,11 @@ class _MarketingLoadState<T> extends State<MarketingLoad<T>> {
         if (error.code == 'feature_disabled') {
           return ZStateView(key: const Key('mkt-off'), icon: Icons.local_offer_outlined, title: s['mktOff'], message: s['mktOffBody']);
         }
-        return ZErrorState(
+        if (error.status == 403) return BizNoAccessState(key: const Key('mkt-failed'), message: s['mktForbidden']);
+        return BizErrorState(
           key: const Key('mkt-failed'),
           title: s['mktLoadFailed'],
-          message: error.status == 403 ? s['mktForbidden'] : s['loadFailedBody'],
+          message: s['loadFailedBody'],
           retryLabel: s['retry'],
           onRetry: _reload,
         );

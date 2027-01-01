@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../payments/payment_models.dart';
 import '../payments/payments_api.dart';
 import 'order_payment_section.dart';
@@ -192,7 +193,9 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
       backLabel: s['back'],
       body: _settings == null
           ? _failed
-                ? ZErrorState(key: const Key('pay-hub-failed'), title: s['payLoadFailed'], message: payLoadErrorBody(s, _startError), retryLabel: s['retry'], onRetry: _start)
+                ? payRoleRefused(_startError)
+                      ? BizNoAccessState(key: const Key('pay-hub-failed'), message: s['payErr_insufficient_role'])
+                      : BizErrorState(key: const Key('pay-hub-failed'), title: s['payLoadFailed'], message: payLoadErrorBody(s, _startError), retryLabel: s['retry'], onRetry: _start)
                 : ListView(padding: const EdgeInsets.all(v31Gutter), children: const [ZSkeleton(height: 120)])
           : RefreshIndicator(onRefresh: _load, child: _body(context, s)),
     );
@@ -261,7 +264,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> with LiveReload<Payment
         ] else if (_loading && _items.isEmpty)
           const ZSkeleton(height: 96)
         else if (_items.isEmpty && waiting.isEmpty)
-          ZEmptyState(key: const Key('pay-empty'), title: s['payEmpty'], message: s['payEmptyBody'])
+          BizEmptyState(key: const Key('pay-empty'), title: s['payEmpty'], message: s['payEmptyBody'])
         else ...[
           ..._rows(context, s, operations),
           if (data != null && _items.length < data.total)

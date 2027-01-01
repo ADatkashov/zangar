@@ -41,7 +41,7 @@ Salon: 140-176 (164, 169, 171, 172 partly) and the final amount of a "from" pric
 client. Evidence: widget tests and host captures, mostly RU light. Most frames had one comparison round, not two;
 dark, KK and EN were barely looked at; nothing from this port is checked on DEV or a device yet.
 
-Not ported: 134 (`packages/zangar_push`), 180-191, 200-209, 001-013 (shared sign-in), HS dispute A1 (server #1225 is
+Not ported: 134 (`packages/zangar_push`), 200-209, 001-013 (shared sign-in), HS dispute A1 (server #1225 is
 on main).
 
 Next: DEV captures from the merged APK (`dev-app-login-capture.yml`, business), fix what the walker and the captures
@@ -55,6 +55,26 @@ events `reschedule_requested` and `problem_reported` show a generic label. Compl
 Requested by ZANGAR-BEAUTY (after #1183 is on DEV): final price for `priceType=from`, specialists of a service, feed
 texts for price_accept/price_decline, check that the membership probe does not read 403 feature_disabled as "not a
 member".
+
+## States (BZ-V3-180 to 191, 2027-01-01)
+
+Home Services states use the shared `ZV31State` / `ZV31Skeleton` through `lib/ui/biz_states.dart`. Evidence:
+`test/states_capture_test.dart` (host captures, RU light only, two comparison rounds against section `127:144485`);
+`flutter analyze` and `flutter test` pass. Not checked: dark, KK, EN captures, DEV, a device.
+
+Deviations:
+- All frames: a glyph in a circle instead of the 3D illustration (no assets in the app or design package).
+- 180: the counters, today's section and quick actions stay under or over the state.
+- 181: title stays «Заявок пока нет»: the DEV walker (`scripts/dev-login-capture.py`) matches it. Pull down reloads.
+- 182, 183: search and all filter chips stay.
+- 187: on the Orders list and Today only; no «Действия недоступны», because actions are not blocked offline. The time
+  is when the app last read the list.
+- 188: only where the server answers 403 (payments hub and payment settings, marketing), in the words of that screen.
+- 189: the text asks to contact support; there is no support action for an unlinked account. «Выйти» is on Orders only.
+- 190: banner above the order headline, on the order card after a refused action; no «Открыть заказ» (already there).
+- 191: only the first load of the company application.
+
+Not ported: the Beauty cabinet keeps its own states; section loads inside a screen keep their small skeletons.
 
 ## Audit backlog (2026-12-30, static reading; verify before fixing)
 

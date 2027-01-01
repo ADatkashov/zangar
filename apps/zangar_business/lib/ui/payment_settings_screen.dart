@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../access/partner_access.dart';
 import '../payments/payment_models.dart';
 import '../payments/payments_api.dart';
@@ -131,7 +132,9 @@ class _PaymentSettingsScreenState extends State<PaymentSettingsScreen> {
       footer: canEdit ? FilledButton(key: const Key('pay-save'), onPressed: _busy ? null : _save, child: Text(_busy ? '…' : s['paySave'])) : null,
       body: settings == null
           ? _failed
-                ? ZErrorState(key: const Key('pay-settings-failed'), title: s['payLoadFailed'], message: payLoadErrorBody(s, _loadError), retryLabel: s['retry'], onRetry: _load)
+                ? payRoleRefused(_loadError)
+                      ? BizNoAccessState(key: const Key('pay-settings-failed'), message: s['payErr_insufficient_role'])
+                      : BizErrorState(key: const Key('pay-settings-failed'), title: s['payLoadFailed'], message: payLoadErrorBody(s, _loadError), retryLabel: s['retry'], onRetry: _load)
                 : ListView(padding: const EdgeInsets.all(v31Gutter), children: const [ZSkeleton(height: 160)])
           : _body(context, s, settings, canEdit),
     );

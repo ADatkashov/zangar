@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../realtime/live_reload.dart';
@@ -182,7 +183,7 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> with LiveReload<O
     final photos = _photos;
     final work = _work;
     if (_failed && photos == null) {
-      return ZErrorState(key: const Key('report-photos-error'), title: s['photosError'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load);
+      return BizErrorState(key: const Key('report-photos-error'), title: s['photosError'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load);
     }
     final shown = [for (final p in photos ?? const <OrderPhoto>[]) if (p.kind == _tab) p];
     return ListView(

@@ -43,6 +43,9 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
   late Order _order = widget.order;
   bool _busy = false;
   String? _message;
+
+  /// An action was refused because the order had changed; the fresh one is shown (frame 190).
+  bool _conflict = false;
   String? _callMessage;
   Specialist? _executor;
   List<OrderEvent> _events = const [];
@@ -73,7 +76,10 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
     if (fresh.version < _order.version) return;
     final reassigned = fresh.specialistId != _order.specialistId;
     setState(() {
-      if (fresh.status != _order.status) _message = null;
+      if (fresh.status != _order.status) {
+        _message = null;
+        _conflict = false;
+      }
       _replace(fresh);
     });
     if (!reassigned && !(_work?.busy ?? true)) unawaited(_work!.load());
@@ -174,6 +180,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
     setState(() {
       _busy = true;
       _message = null;
+      _conflict = false;
     });
     try {
       final o = await call();
@@ -203,7 +210,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
           setState(() {
             _order = fresh.first;
             _busy = false;
-            _message = s['actionStale'];
+            _conflict = true;
           });
           return;
         } catch (_) {
@@ -230,6 +237,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
     setState(() {
       _busy = true;
       _message = null;
+      _conflict = false;
     });
     Specialist? picked;
     try {
@@ -260,6 +268,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
     setState(() {
       _busy = true;
       _message = null;
+      _conflict = false;
     });
     final flow = await showAcceptSheet(context, widget.api, _order);
     if (!mounted) return;
@@ -306,6 +315,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
         busy: _busy,
         assignedAt: assigned,
         message: _message,
+        conflict: _conflict,
         callMessage: _callMessage,
         onCall: _callCustomer,
         onSpecialist: _openProfile() ?? dial,
@@ -338,6 +348,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
         onReschedule: _reschedule,
         orderMapBuilder: widget.orderMapBuilder,
         message: _message,
+        conflict: _conflict,
         dispute: openDisputeOf(_order, _disputes),
         onEstimatesChanged: liveReload,
         footer: OrderBottomBar(

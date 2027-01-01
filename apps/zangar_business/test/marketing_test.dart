@@ -141,7 +141,7 @@ void main() {
     await _pump(t, MarketingScreen(api: server.api));
     expect(_key('mkt-offline'), findsOneWidget);
     server.offline = false;
-    await _tap(t, find.byType(FilledButton));
+    await _tap(t, find.text('Повторить'));
     expect(_key('mkt-figures'), findsOneWidget);
   });
 

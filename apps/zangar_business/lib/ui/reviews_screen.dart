@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
@@ -142,7 +143,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
     final incomplete = _error != null || _unread > 0;
     if (rows.isEmpty && incomplete) return ReviewsFailure(error: _error, keyPrefix: 'reviews', onRetry: _load);
     if (rows.isEmpty) {
-      return ZEmptyState(
+      return BizEmptyState(
         key: const Key('reviews-empty'),
         title: s['reviewsEmptyTitle'],
         message: s['reviewsEmptyBody'],

@@ -35,7 +35,7 @@ void main() {
     api.orders = [];
     await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back') || (w is ZV31IconButton && w.glyph == ZV31Glyph.arrowLeft)));
     await t.pumpAndSettle();
-    expect(find.text('Новых заявок нет'), findsOneWidget);
+    expect(find.text('Всё под контролем'), findsOneWidget);
   });
 
   testWidgets('home: the request is accepted on the card; search lists matches with a count and clears', (t) async {

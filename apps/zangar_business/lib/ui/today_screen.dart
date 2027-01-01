@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
@@ -229,16 +230,10 @@ class _TodayScreenState extends State<TodayScreen> with LiveReload<TodayScreen> 
 
   Widget _body(Strings s) {
     if (_failed && _orders == null) {
-      return ZErrorState(
-        key: const Key('today-error'),
-        title: s['todayFailed'],
-        message: s['loadFailedBody'],
-        retryLabel: s['retry'],
-        onRetry: _load,
-      );
+      return BizErrorState(key: const Key('today-error'), title: s['todayFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load);
     }
     final all = _orders;
-    if (all == null) return const Center(child: CircularProgressIndicator());
+    if (all == null) return const BizLoading();
     final today = all.where(_isToday).toList();
     final yesterday = all
         .where((o) => _isDay(o, _today.subtract(const Duration(days: 1))))
@@ -294,7 +289,7 @@ class _TodayScreenState extends State<TodayScreen> with LiveReload<TodayScreen> 
           ),
           const SizedBox(height: ZSpace.lg),
           if (today.isEmpty)
-            ZEmptyState(
+            BizEmptyState(
               key: const Key('today-empty'),
               title: s['todayEmptyTitle'],
               message: s['todayEmptyBody'],
