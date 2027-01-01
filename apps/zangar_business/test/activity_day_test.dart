@@ -68,14 +68,13 @@ void main() {
     expect(find.textContaining('Свободно'), findsNothing);
     expect(find.text('12:00 – 12:00'), findsNothing);
     expect(t.widget<Text>(find.byKey(const Key('activity-block-time-b'))).data, '12:00');
-    expect(_value(t, 'activity-summary-free'), '—');
-    expect(_value(t, 'activity-summary-load'), '—');
+    expect(find.byKey(const Key('activity-summary-free')), findsNothing);
   });
 
   testWidgets('a day without working hours and bookings is empty, not free', (t) async {
     await _pump(t, const [], window: null);
     expect(find.byKey(const Key('activity-empty-day')), findsOneWidget);
-    expect(_value(t, 'activity-summary-orders'), '0');
+    expect(find.byKey(const Key('activity-summary-orders')), findsNothing);
   });
 
   testWidgets('no overflow at 320dp with 200% text', (t) async {

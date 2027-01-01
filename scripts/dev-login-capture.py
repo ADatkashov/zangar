@@ -1316,6 +1316,14 @@ def _business_flow(package, output):
         back()  # dismiss the dialog
     except RuntimeError as error:
         print(f"Business call-through step skipped: {error}", flush=True)
+    # The history screen behind the order's last row (BZ-V3-057); read only, optional like the steps around it.
+    try:
+        tap(_find_in_list(package, lambda tree: labelled(tree, BUSINESS_HISTORY), "Business order history row"))
+        time.sleep(3)
+        capture_png(screen("order-history"))
+        back()
+    except RuntimeError as error:
+        print(f"Business order history step skipped: {error}", flush=True)
     # Today summary (ref 14): the overview section link pushes TodayScreen; best effort like the team steps.
     # Last of all: opening it has killed the CI emulator (QA-0026), which must not cost the other screens.
     for _ in range(3):

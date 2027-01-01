@@ -16,13 +16,13 @@ import 'specialist_presentation.dart';
 import 'strings.dart';
 import 'team_v31.dart';
 
-/// One specialist's busy calendar (BZ-V3-081): Неделя/Месяц/Список modes and the effective
+/// One specialist's busy calendar (BZ-V3-081): Неделя/Месяц modes and the effective
 /// schedule. The week view is built from the partner
 /// bookings list (server source, filtered by `specialistId`) and the duration
 /// snapshot on each order (`slotMinutes`, Flyway V35) inside the effective
 /// working window: the specialist's personal schedule when set, else the
-/// partner schedule. Without a window or a duration the free/load values are
-/// shown as `—`, never invented. No break/lunch field exists server-side, so
+/// partner schedule. Without a window or a duration the summary tiles are left
+/// out, never invented. No break/lunch field exists server-side, so
 /// no break block is fabricated. Month mode keeps the original grid and keys.
 class EmployeeActivityScreen extends StatefulWidget {
   const EmployeeActivityScreen({super.key, required this.api, required this.specialist, this.initialMonth});
@@ -36,7 +36,7 @@ class EmployeeActivityScreen extends StatefulWidget {
   State<EmployeeActivityScreen> createState() => _EmployeeActivityScreenState();
 }
 
-enum _ActivityMode { week, month, list }
+enum _ActivityMode { week, month }
 
 class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with LiveReload<EmployeeActivityScreen> {
   Map<DateTime, List<Order>>? _byDay;
@@ -169,7 +169,7 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         children: [
           TeamSegments(
-            labels: [s['activityWeek'], s['activityMonthMode'], s['activityList']],
+            labels: [s['activityWeek'], s['activityMonthMode']],
             keys: [for (final mode in _ActivityMode.values) Key('activity-mode-${mode.name}')],
             labelKeys: [for (final mode in _ActivityMode.values) Key('activity-mode-${mode.name}-label')],
             selected: _mode.index,
@@ -183,12 +183,9 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
           const SizedBox(height: 12),
           if (_mode == _ActivityMode.month)
             _monthSection(context, s)
-          else if (_mode == _ActivityMode.week)
-            _weekSection(context, s)
           else
-            _listSection(context, s),
-          const SizedBox(height: 16),
-          _workHours(context, s),
+            _weekSection(context, s),
+          if (_schedule != null && _schedule!.isNotEmpty) ...[const SizedBox(height: 16), _workHours(context, s)],
         ],
       ),
     );
@@ -329,27 +326,6 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
       ),
     );
     if (mounted) await _load();
-  }
-
-  Widget _listSection(BuildContext context, Strings s) {
-    final z = ZV31.of(context);
-    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
-    var any = false;
-    final children = <Widget>[_weekNav(context, s), const SizedBox(height: 8)];
-    for (var i = 0; i < 7; i++) {
-      final day = DateUtils.addDaysToDate(_weekStart, i);
-      final orders = _dayOrders(day);
-      if (orders.isNotEmpty) any = true;
-      children.add(Text(_dayTitle(s.lang, day), style: ZV31Text.subtitle.copyWith(color: z.ink)));
-      if (orders.isEmpty) {
-        children.add(Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(s['employeeActivityEmptyDay'], style: muted)));
-      } else {
-        children.addAll([for (final order in orders) ActivityOrderRow(order: order, onTap: () => _openOrder(order))]);
-      }
-      children.add(const SizedBox(height: 8));
-    }
-    if (!any) children.add(Text(s['employeeActivityEmptyDay'], key: const Key('activity-empty-day'), style: muted));
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children);
   }
 
   Widget _selectedDaySection(BuildContext context, Strings s) {

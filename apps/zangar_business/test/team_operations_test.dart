@@ -209,14 +209,7 @@ void main() {
     expect((t.widget(find.byKey(const Key('activity-summary-orders-value'))) as Text).data, '2');
     expect((t.widget(find.byKey(const Key('activity-summary-free-value'))) as Text).data, '6 ч');
     expect((t.widget(find.byKey(const Key('activity-summary-load-value'))) as Text).data, '40%');
-    // list mode keeps the week orders
-    await t.tap(find.byKey(const Key('activity-mode-list')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('activity-week-label')), findsOneWidget);
-    expect(find.byKey(const Key('activity-order-w1')), findsOneWidget);
-    expect(find.byKey(const Key('activity-order-w2')), findsOneWidget);
-
-    // no schedule window and no duration snapshot: tiles stay honest em dashes
+    // no schedule window and no duration snapshot: no tiles rather than invented figures
     final bare = FakeApi([
       Order(
         id: 'b1',
@@ -244,8 +237,8 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(find.byKey(const Key('activity-order-b1')), findsOneWidget);
-    expect((t.widget(find.byKey(const Key('activity-summary-free-value'))) as Text).data, '—');
-    expect((t.widget(find.byKey(const Key('activity-summary-load-value'))) as Text).data, '—');
+    expect(find.byKey(const Key('activity-summary-free')), findsNothing);
+    expect(find.byKey(const Key('activity-summary-load')), findsNothing);
   });
 
   testWidgets('invite form sends a phone invite and the team shows the pending badge', (t) async {
