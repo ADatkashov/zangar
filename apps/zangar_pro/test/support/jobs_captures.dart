@@ -370,7 +370,7 @@ void registerJobsCaptures() {
       settle: (t) async {
         await t.pumpAndSettle();
         await tab(t, 'tab-orders');
-        await t.tap(find.byKey(const Key('jobs-filter')));
+        await t.tap(find.byTooltip('Фильтр'));
         await t.pumpAndSettle();
       },
     );
