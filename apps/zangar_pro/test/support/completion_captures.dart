@@ -185,6 +185,10 @@ void registerCompletionCaptures() {
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('photo-add-tile')));
         await t.pumpAndSettle();
+        if (find.byKey(const Key('photo-gallery')).evaluate().isEmpty) {
+          await t.tap(find.byKey(const Key('photo-add-tile')).first);
+          await t.pumpAndSettle();
+        }
         await t.tap(find.byKey(const Key('photo-gallery')));
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('photo-next')));
@@ -204,6 +208,10 @@ void registerCompletionCaptures() {
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('photo-add-tile')));
         await t.pumpAndSettle();
+        if (find.byKey(const Key('photo-camera')).evaluate().isEmpty) {
+          await t.tap(find.byKey(const Key('photo-add-tile')).first);
+          await t.pumpAndSettle();
+        }
         await t.tap(find.byKey(const Key('photo-camera')));
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('photo-send')));
@@ -222,6 +230,10 @@ void registerCompletionCaptures() {
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('photo-add-tile')));
         await t.pumpAndSettle();
+        if (find.byKey(const Key('photo-camera')).evaluate().isEmpty) {
+          await t.tap(find.byKey(const Key('photo-add-tile')).first);
+          await t.pumpAndSettle();
+        }
         await t.tap(find.byKey(const Key('photo-camera')));
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('photo-send')));

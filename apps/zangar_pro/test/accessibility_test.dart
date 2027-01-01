@@ -546,7 +546,7 @@ void main() {
         t,
         JobScreen(
           job: ui.job(
-            JobStatus.enRoute,
+            JobStatus.inProgress,
             id: 'x',
             slot: DateTime(2026, 12, 14, 14),
             title: 'Fix tap',
@@ -557,13 +557,13 @@ void main() {
         ),
       );
       expect(
-        t.getSemantics(find.text('Order №Z-1')),
-        isA<SemanticsNode>().having((n) => n.label, 'label', 'Order №Z-1').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
+        t.getSemantics(find.text('Active order')),
+        isA<SemanticsNode>().having((n) => n.label, 'label', 'Active order').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
       );
-      final cur = t.getSemantics(find.byKey(const Key('job-step-enRoute')));
-      expect(cur.label, 'On the way');
+      final cur = t.getSemantics(find.byKey(const Key('job-step-inProgress')));
+      expect(cur.label, 'In progress');
       expect(cur.flagsCollection.isSelected, Tristate.isTrue);
-      final other = t.getSemantics(find.byKey(const Key('job-step-arrived')));
+      final other = t.getSemantics(find.byKey(const Key('job-step-enRoute')));
       expect(other.flagsCollection.isSelected, Tristate.isFalse);
       // The status pill is a single labelled node: the inner icon and text
       // must not be announced a second time.

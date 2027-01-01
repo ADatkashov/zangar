@@ -14608,7 +14608,7 @@
     "apps/zangar_pro/test/photos_test.dart",
     "apps/zangar_pro/test/state_coverage_test.dart"
    ],
-   "lastChecked": "2026-12-24",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "BACKEND_INTEGRATED",
    "blockers": [
@@ -14616,7 +14616,9 @@
     "Visual comparison not passed: no basemap/route or ETA (needs device-location routing)"
    ],
    "evidence": [
-    "design/verification/pro/screen-29-en-route"
+    "design/verification/pro/screen-29-en-route",
+    "design/verification/pro/v31-jobstates/jobstate-enroute.png",
+    "design/verification/pro/v31-jobstates/jobstate-enroute-200.png"
    ]
   },
   {
@@ -14701,14 +14703,15 @@
     "apps/zangar_pro/test/photos_test.dart",
     "apps/zangar_pro/test/state_coverage_test.dart"
    ],
-   "lastChecked": "2026-12-24",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/pro/v2/ is the current primary reference; not compared screen by screen for this record."
    ],
    "evidence": [
-    "design/verification/pro/screen-31-arrived"
+    "design/verification/pro/screen-31-arrived",
+    "design/verification/pro/v31-jobstates/jobstate-arrived.png"
    ]
   },
   {
@@ -15306,14 +15309,16 @@
     "apps/zangar_pro/test/navigation_nested_test.dart",
     "apps/zangar_pro/test/order_chat_shots_test.dart"
    ],
-   "lastChecked": "2026-12-24",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/pro/v2/ is the current primary reference; not compared screen by screen for this record."
    ],
    "evidence": [
-    "design/verification/pro/screen-46-photos-before"
+    "design/verification/pro/screen-46-photos-before",
+    "design/verification/pro/v31-jobstates/jobstate-photos.png",
+    "design/verification/pro/v31-jobstates/jobstate-photos-source.png"
    ]
   },
   {
@@ -15399,14 +15404,15 @@
     "apps/zangar_pro/test/photos_test.dart",
     "apps/zangar_pro/test/state_coverage_test.dart"
    ],
-   "lastChecked": "2026-12-25",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/pro/v2/ is the current primary reference; not compared screen by screen for this record."
    ],
    "evidence": [
-    "design/verification/pro/screen-49-photos"
+    "design/verification/pro/screen-49-photos",
+    "design/verification/pro/v31-jobstates/jobstate-photos-preview.png"
    ]
   },
   {
@@ -15438,14 +15444,15 @@
     "apps/zangar_pro/test/photos_test.dart",
     "apps/zangar_pro/test/state_coverage_test.dart"
    ],
-   "lastChecked": "2026-12-24",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/pro/v2/ is the current primary reference; not compared screen by screen for this record."
    ],
    "evidence": [
-    "design/verification/pro/screen-50-photos"
+    "design/verification/pro/screen-50-photos",
+    "design/verification/pro/v31-jobstates/jobstate-photos-uploading.png"
    ]
   },
   {
@@ -15477,14 +15484,15 @@
     "apps/zangar_pro/test/photos_test.dart",
     "apps/zangar_pro/test/state_coverage_test.dart"
    ],
-   "lastChecked": "2026-12-24",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/pro/v2/ is the current primary reference; not compared screen by screen for this record."
    ],
    "evidence": [
-    "design/verification/pro/screen-51-photos"
+    "design/verification/pro/screen-51-photos",
+    "design/verification/pro/v31-jobstates/jobstate-photos-failed.png"
    ]
   },
   {
@@ -15575,14 +15583,16 @@
     "apps/zangar_pro/test/navigation_nested_test.dart",
     "apps/zangar_pro/test/order_chat_shots_test.dart"
    ],
-   "lastChecked": "2026-12-24",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/pro/v2/ is the current primary reference; not compared screen by screen for this record."
    ],
    "evidence": [
-    "design/verification/pro/screen-53-completion-report"
+    "design/verification/pro/screen-53-completion-report",
+    "design/verification/pro/v31-jobstates/jobstate-report.png",
+    "design/verification/pro/v31-jobstates/jobstate-money.png"
    ]
   },
   {

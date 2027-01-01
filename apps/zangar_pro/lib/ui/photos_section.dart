@@ -10,12 +10,12 @@ import '../jobs/photo_io.dart';
 import 'photo_add_tile.dart';
 import 'job_snapshot.dart';
 import 'photo_grid.dart';
-import 'photo_hint.dart';
 import 'photo_preview_screen.dart';
-import 'photo_thumb.dart';
 import 'photo_upload_error_dialog.dart';
 import 'photo_upload_queue.dart';
 import 'photo_upload_errors.dart';
+import 'photo_viewer_screen.dart';
+import 'pro_v31.dart';
 import 'pro_unsaved_guard.dart';
 import 'strings.dart';
 enum _Phase { uploading, failed }
@@ -41,9 +41,10 @@ class PhotosSection extends StatefulWidget {
     required this.api,
     required this.picker,
     required this.uploader,
-    this.fixedKind,
-    this.onVisibleCountChanged,
-    this.onQueueChanged,
+    required this.fixedKind,
+    this.guarded = true,
+    this.optional = false,
+    this.onPendingChanged,
   });
   final String jobId;
   final JobStatus status;
@@ -51,28 +52,29 @@ class PhotosSection extends StatefulWidget {
   final PhotoPicker picker;
   final PhotoUploader uploader;
 
-  /// Locks the section to one kind (refs 46/52 dedicated screens): the kind
-  /// segmented control is hidden and only that kind's photos are listed.
-  final PhotoKind? fixedKind;
+  /// The one kind this section lists and adds to.
+  final PhotoKind fixedKind;
 
-  /// Called with the uploaded count of the current kind after every load.
-  final ValueChanged<int>? onVisibleCountChanged;
+  /// False when the screen holding several sections guards leaving itself.
+  final bool guarded;
 
-  /// Dedicated screens only: true while the upload queue replaces the photo list (ref 50).
-  final ValueChanged<bool>? onQueueChanged;
+  /// With nothing of its kind yet, only a quiet «add» line instead of a whole section.
+  final bool optional;
+
+  /// Number of photos not yet on the server.
+  final ValueChanged<int>? onPendingChanged;
 
   @override
-  State<PhotosSection> createState() => _PhotosSectionState();
+  State<PhotosSection> createState() => PhotosSectionState();
 }
 
-class _PhotosSectionState extends State<PhotosSection> {
+class PhotosSectionState extends State<PhotosSection> {
   List<JobPhoto> _photos = const [];
   final _uploads = <_Upload>[];
   int _nextId = 0;
   bool _errorDialogOpen = false;
-  late PhotoKind _kind =
-      widget.fixedKind ??
-      (widget.status == JobStatus.inProgress ? PhotoKind.after : PhotoKind.before);
+  PhotoKind get _kind => widget.fixedKind;
+  late bool _revealed = !widget.optional;
   String? _loadError;
 
   bool get _canAdd => widget.status == JobStatus.arrived || widget.status == JobStatus.inProgress;
@@ -84,14 +86,9 @@ class _PhotosSectionState extends State<PhotosSection> {
   }
 
   @override
-  void didUpdateWidget(PhotosSection old) {
-    super.didUpdateWidget(old);
-    if (old.status != widget.status) {
-      _kind =
-          widget.fixedKind ??
-          (widget.status == JobStatus.inProgress ? PhotoKind.after : _kind);
-      _load();
-    }
+  void didUpdateWidget(PhotosSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.status != widget.status) _load();
   }
 
   /// [silent]: a re-read after a signal keeps the grid (and its thumbnails) when nothing changed or it failed.
@@ -103,15 +100,13 @@ class _PhotosSectionState extends State<PhotosSection> {
         _photos = l;
         _loadError = null;
       });
-      widget.onVisibleCountChanged?.call(
-        l.where((p) => p.kind == _kind && p.status == PhotoStatus.uploaded).length,
-      );
     } catch (_) {
       if (mounted && !silent) setState(() => _loadError = 'photoLoadFailed');
     }
   }
 
-  void _dropAll() {
+  /// Forgets the photos that are not on the server yet; none of them is confirmed afterwards.
+  void dropAll() {
     _uploads.clear();
     _queueChanged();
   }
@@ -120,9 +115,11 @@ class _PhotosSectionState extends State<PhotosSection> {
     final picked = await _pickUsable(source);
     if (picked.isEmpty || !mounted) return;
     final kept = await Navigator.of(context).push<List<PickedPhoto>>(
-      MaterialPageRoute(builder: (_) => PhotoPreviewScreen(photos: picked, kind: _kind)),
+      MaterialPageRoute(builder: (_) => PhotoPreviewScreen(photos: picked, kind: _kind, source: source)),
     );
-    if (kept == null || kept.isEmpty || !mounted) return;
+    if (kept == null || !mounted) return;
+    // An empty answer asks for another shot from the same place.
+    if (kept.isEmpty) return _add(source);
     final batch = [for (final photo in kept) _Upload(_nextId++, _kind, photo)];
     setState(() => _uploads.addAll(batch));
     _queueChanged();
@@ -213,11 +210,11 @@ class _PhotosSectionState extends State<PhotosSection> {
   }
 
   Future<void> _chooseSource() async {
-    final source = await showPhotoSourceSheet(context);
+    final source = await showPhotoSourceSheet(context, _kind);
     if (source != null && mounted) await _add(source);
   }
 
-  void _queueChanged() => widget.onQueueChanged?.call(_uploads.isNotEmpty);
+  void _queueChanged() => widget.onPendingChanged?.call(_uploads.length);
 
   void _remove(_Upload u) {
     setState(() => _uploads.remove(u));
@@ -226,24 +223,20 @@ class _PhotosSectionState extends State<PhotosSection> {
 
   Future<void> _view(JobPhoto p) async {
     final s = Strings.of(context);
-    try {
-      final url = await widget.api.photoViewUrl(widget.jobId, p.id);
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          content: Semantics(image: true, label: photoLabel(s, _photos, p), child: Image.network(url, key: const Key('photo-view'), fit: BoxFit.contain, errorBuilder: (_, _, _) => Text(s['photoViewFailed']))),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(s['close']))],
+    final shown = _photos.where((x) => x.status == PhotoStatus.uploaded && x.kind == _kind).toList();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PhotoViewerScreen(
+          count: shown.length,
+          start: shown.indexWhere((x) => x.id == p.id),
+          load: (i) => widget.api.photoViewUrl(widget.jobId, shown[i].id),
+          label: (i) => photoLabel(s, shown, shown[i]),
+          failure: s['photoViewFailed'],
+          imageKey: const Key('photo-view'),
+          retryKey: const Key('photo-view-retry'),
         ),
-      );
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['photoViewFailed'])));
-    }
-  }
-
-  Widget? _hint(bool uploading, bool empty) {
-    if (uploading) return const PhotoUploadingHint();
-    return _canAdd && empty ? PhotoHint(kind: _kind) : null;
+      ),
+    );
   }
 
   @override
@@ -252,139 +245,77 @@ class _PhotosSectionState extends State<PhotosSection> {
     bookingId: widget.jobId,
     onRefresh: () => _load(silent: true),
     // Ask before leaving with photos not yet on the server; a confirmed leave cancels them.
-    child: ProUnsavedGuard(isDirty: () => _uploads.isNotEmpty, onDiscard: _dropAll, child: _section(context)),
+    child: ProV31(
+      child: Builder(
+        builder: (context) => widget.guarded
+            ? ProUnsavedGuard(isDirty: () => _uploads.isNotEmpty, onDiscard: dropAll, child: _section(context))
+            : _section(context),
+      ),
+    ),
   );
 
   Widget _section(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final visible = _photos
-        .where(
-          (p) =>
-              p.status == PhotoStatus.uploaded &&
-              (widget.fixedKind == null || p.kind == widget.fixedKind),
-        )
-        .toList();
-    if (!_canAdd && visible.isEmpty) return const SizedBox.shrink();
-    final queueOnly = widget.fixedKind != null && _uploads.isNotEmpty;
-    final uploading = _uploads.any((u) => u.phase == _Phase.uploading);
-    // the ref 52 tile replaces the two source buttons once photos exist
-    final showTile = visible.isNotEmpty && !queueOnly && _canAdd && widget.fixedKind != null && _photos.length + _uploads.length < maxPhotosPerJob;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Ref 46: on a dedicated stage screen the hint sits above the counter.
-        if (widget.fixedKind != null) ?_hint(queueOnly && uploading, visible.isEmpty),
-        if (!queueOnly) PhotosHeader(
-          title: widget.fixedKind != null ? s['photosList_${widget.fixedKind!.name}'] : s['photosTitle'],
-          count: widget.fixedKind != null ? _photos.where((p) => p.status == PhotoStatus.uploaded).length : null,
-          max: widget.fixedKind != null ? maxPhotosPerJob : null,
+    final z = ZV31.of(context);
+    final visible = _photos.where((p) => p.status == PhotoStatus.uploaded && p.kind == _kind).toList();
+    if (!_revealed && visible.isEmpty && _uploads.isEmpty) {
+      if (!_canAdd) return const SizedBox.shrink();
+      return TextButton.icon(
+        key: Key('photo-kind-${_kind.name}'),
+        onPressed: () => setState(() => _revealed = true),
+        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+        icon: const Icon(Icons.add, size: 20),
+        label: Text(s['photoAddEvidence'], textAlign: TextAlign.center),
+      );
+    }
+    final full = _photos.length + _uploads.length >= maxPhotosPerJob;
+    final items = [
+      for (final u in _uploads)
+        UploadQueueItem(
+          id: u.id,
+          kindKey: u.kind.name,
+          bytes: u.photo.bytes,
+          progress: u.progress,
+          errorKey: u.phase == _Phase.failed ? u.errorKey : null,
+          onRetry: () => _run(u),
+          onDrop: () => _remove(u),
         ),
-        const SizedBox(height: ZSpace.sm),
-        if (widget.fixedKind == null) ?_hint(false, true),
-        if (_loadError != null)
-          Row(children: [
-            Expanded(child: Text(s[_loadError!], style: t.bodyMedium?.copyWith(color: z.danger))),
-            TextButton(key: const Key('photos-reload'), onPressed: _load, child: Text(s['retry'])),
-          ]),
-        if (visible.isEmpty && _uploads.isEmpty && _loadError == null)
-          widget.fixedKind != null && _canAdd
-              ? _dropZone(s, t, z)
-              : Text(s['photosEmpty'], style: t.bodyMedium?.copyWith(color: z.muted)),
-        if (visible.isNotEmpty && !queueOnly)
-          Padding(
-            padding: const EdgeInsets.only(bottom: ZSpace.sm),
-            child: PhotoGrid(photos: visible, viewUrl: (p) => widget.api.photoViewUrl(widget.jobId, p.id), onOpen: _view),
-          ),
-        if (_uploads.isNotEmpty)
-          UploadQueue(
-            items: [
-              for (final u in _uploads)
-                UploadQueueItem(
-                  id: u.id,
-                  kindKey: u.kind.name,
-                  bytes: u.photo.bytes,
-                  progress: u.progress,
-                  errorKey: u.phase == _Phase.failed ? u.errorKey : null,
-                  onRetry: () => _run(u),
-                  onDrop: () => _remove(u),
-                ),
-            ],
-            done: [
-              if (queueOnly)
-                for (final p in visible)
-                  UploadedRow(
-                    thumbnail: PhotoThumb(load: () => widget.api.photoViewUrl(widget.jobId, p.id)),
-                    sizeBytes: p.sizeBytes,
-                  ),
-            ],
-            uploaded: visible.length,
-            uploadedBytes: visible.fold(0, (a, p) => a + p.sizeBytes),
-          ),
-        if (showTile)
-          Padding(
-            padding: const EdgeInsets.only(bottom: ZSpace.sm),
-            child: PhotoAddTile(max: maxPhotosPerJob, onTap: _chooseSource),
-          ),
-        if (_canAdd && !showTile && !(queueOnly && uploading)) ...[
-          const SizedBox(height: ZSpace.xs),
-          if (widget.fixedKind == null) ...[
-            SegmentedButton<PhotoKind>(
-              key: const Key('photo-kind'),
-              showSelectedIcon: false,
-              segments: [for (final k in PhotoKind.values) ButtonSegment(value: k, label: Text(s['photoKind_${k.name}']))],
-              selected: {_kind},
-              onSelectionChanged: (v) => setState(() => _kind = v.first),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        Semantics(
+          header: true,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              s['photoSection_${_kind.name}'].replaceAll('{n}', '${visible.length}'),
+              key: const Key('photos-counter'),
+              style: ZV31Text.section.copyWith(color: z.ink),
             ),
-            const SizedBox(height: ZSpace.sm),
+          ),
+        ),
+        if (_loadError != null)
+          Row(
+            children: [
+              Expanded(child: Text(s[_loadError!], style: ZV31Text.caption.copyWith(color: z.dangerFg))),
+              TextButton(key: const Key('photos-reload'), onPressed: _load, child: Text(s['retry'])),
+            ],
+          ),
+        if (!_canAdd && visible.isEmpty && _loadError == null) Text(s['photosEmpty'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+        PhotoGrid(
+          photos: visible,
+          viewUrl: (p) => widget.api.photoViewUrl(widget.jobId, p.id),
+          onOpen: _view,
+          trailing: [
+            for (final item in items) (side) => UploadTile(item: item, side: side),
+            if (_canAdd && !full) (side) => PhotoAddTile(side: side, onTap: _chooseSource),
           ],
-          if (widget.fixedKind != null)
-            Row(children: [
-              Expanded(child: _tonalButton(const Key('photo-camera'), Icons.photo_camera_outlined, s['photoTakeShort'], () => _add(PhotoSource.camera), z)),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(child: _tonalButton(const Key('photo-gallery'), Icons.photo_library_outlined, s['photoPickShort'], () => _add(PhotoSource.gallery), z)),
-            ])
-          else
-            Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.sm, children: [
-              OutlinedButton.icon(key: const Key('photo-camera'), onPressed: () => _add(PhotoSource.camera), icon: const Icon(Icons.photo_camera_outlined), label: Text(s['photoCamera'])),
-              OutlinedButton.icon(key: const Key('photo-gallery'), onPressed: () => _add(PhotoSource.gallery), icon: const Icon(Icons.photo_library_outlined), label: Text(s['photoGallery'])),
-            ]),
-        ],
+        ),
+        if (_canAdd && full) Text(s['photoLimit'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+        if (items.isNotEmpty) UploadQueue(items: items, uploaded: visible.length),
       ],
     );
   }
-
-  Widget _tonalButton(Key key, IconData icon, String label, VoidCallback onTap, ZangarColors z) => FilledButton.tonalIcon(
-        key: key,
-        onPressed: onTap,
-        icon: Icon(icon, size: 20),
-        label: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1)),
-        style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(46),
-          backgroundColor: z.primary.withValues(alpha: 0.12),
-          foregroundColor: z.primary,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      );
-
-  Widget _dropZone(Strings s, TextTheme t, ZangarColors z) => Padding(
-        padding: const EdgeInsets.only(bottom: ZSpace.sm),
-        child: CustomPaint(
-        key: const Key('photo-dropzone'),
-        painter: DashedBorderPainter(z.primary.withValues(alpha: 0.5)),
-        child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
-        child: Column(children: [
-          Icon(Icons.photo_camera_outlined, color: z.primary, size: 34),
-          const SizedBox(height: 8),
-          Text(s['photoDropTitle'], style: t.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          Text(s['photoDropBody'], textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: z.muted)),
-        ]),
-        ),
-        ),
-      );
 }
-

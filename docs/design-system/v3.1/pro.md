@@ -452,3 +452,22 @@ the app shows a button, not a slide, and has no bottom gate screen. Sample value
 
 Checked by script in all six variants: entry links, destinations stay in the variant, no broken links, targets at least
 48. Screenshots: RU and EN Dark. Presentation click-through (RU Light included) NOT TESTED; no 320/200% frames.
+## Flutter port: client, call, route, reschedule, problem report, disputes
+
+Compared with the RU light frames at 390x844; captures come from `apps/zangar_pro/test/support/v31_comms_captures.dart`
+(light, Dark and KK 200% at 320). Not checked on a device.
+
+| Frame | Kept differences and reasons |
+|---|---|
+| `127:202880` client and call | The address row and map buttons stay: they are the way to the route from here. «Написать» appears only when chat is available. After a confirmed test call a snackbar says that nothing was connected. The job screen and Today still ask for the call first and then show its result. |
+| `127:202836` route | Map controls, the distance (only when it is known), copying the address, the customer's note and «Открыть на карте» stay. Without a customer point the screen says so. |
+| `127:202982` reschedule | The default date is tomorrow, from the device clock. |
+| `127:202993` problem report | None. |
+| `127:204048` disputes | The second line is the status and the dispute reason the API returns. |
+| `127:204053` dispute | No «Фото» row: the Pro API gives no way to open dispute photos. The booked time stays under the status. |
+
+Gaps:
+- No frame for an empty dispute list, or for a decided or rejected dispute: the shared empty state and the same entries are used.
+- Chat (`127:202890`–`127:202960`) is drawn by `packages/zangar_chat`, which this port did not change. Its header, bubbles,
+  quick replies, empty state and closed-chat notice still differ from the frames.
+- At 320 and 200% the title of `ZV31Dialog` breaks inside a Kazakh word. The component is shared and was not changed.

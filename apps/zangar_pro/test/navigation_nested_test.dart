@@ -95,6 +95,13 @@ Future<_Env> _openJob(WidgetTester t, FakeApi api, Job j, {FakePicker? picker}) 
   return e;
 }
 
+/// The camera of the «before work» section: its «Take» tile, then the sheet's first button.
+Future<void> _camera(WidgetTester t, dynamic e) async {
+  await t.tap(find.byKey(const Key('photo-add-tile')).first);
+  await t.pumpAndSettle();
+  await e.tap('photo-camera');
+}
+
 void main() {
   testWidgets('Schedule tab: scroll offset survives a trip to another tab', (t) async {
     final e = _Env(t);
@@ -145,16 +152,19 @@ void main() {
     final depth = e.nav.depth;
     await e.tap('photo-kind-before');
     final kindDepth = e.nav.depth;
-    await e.tap('photo-camera');
+    await _camera(t, e);
     expect(e.has('photo-preview'), true);
     expect(e.nav.depth, kindDepth + 1);
     await e.back();
     expect(e.has('photo-preview'), false);
     expect(e.nav.depth, kindDepth, reason: 'Back leaves the preview only');
     expect(api.calls, isEmpty, reason: 'nothing uploaded');
-    await e.tap('photo-camera');
+    await _camera(t, e);
     await e.tap('photo-discard');
-    expect(e.nav.depth, kindDepth, reason: 'Delete closes the preview');
+    expect(e.has('photo-preview'), true, reason: 'Retake shoots again');
+    expect(e.nav.depth, kindDepth + 1, reason: 'no second preview route');
+    await e.back();
+    expect(e.nav.depth, kindDepth);
     expect(api.calls, isEmpty);
     await e.back();
     expect(e.nav.depth, depth, reason: 'photo-kind screen pops to the job');

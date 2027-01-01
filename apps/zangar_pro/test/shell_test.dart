@@ -143,7 +143,12 @@ void main() {
       await tab(t, 'open-notifications');
       expect(find.byKey(const Key('notification-1')), findsOneWidget);
       expect(find.text('Назначен новый заказ'), findsOneWidget);
+      // Reading is explicit: opening the list marks nothing.
+      expect(api.feedRead, isFalse);
+      await t.tap(find.byKey(const Key('ntf-mark-read')));
+      await t.pumpAndSettle();
       expect(api.feedRead, isTrue);
+      expect(find.byKey(const Key('ntf-mark-read')), findsNothing);
       await t.tap(find.byKey(const Key('notification-1')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('job-back')), findsOneWidget); // the card opens its job (wave 21)

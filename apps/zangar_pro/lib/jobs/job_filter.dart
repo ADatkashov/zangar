@@ -24,12 +24,12 @@ class JobFilter {
   final String query;
   final String period; // all | today | tomorrow | week
   final String status; // all | fresh | active | done | cancelled (ref 20 chips)
-  final String sort; // default (server order) | time (nearest slot first)
+  final String sort; // default (by status: open first) | time (nearest slot first)
   bool get isActive => query.trim().isNotEmpty || period != 'all' || status != 'all' || sort != 'default';
 
   bool matches(Job j) {
     final q = query.trim().toLowerCase();
-    if (q.isNotEmpty && !'${j.serviceTitle} ${j.address}'.toLowerCase().contains(q)) {
+    if (q.isNotEmpty && !'${j.orderNumber ?? ''} ${j.serviceTitle} ${j.address}'.toLowerCase().contains(q)) {
       return false;
     }
     final statusOk = switch (status) {
@@ -61,7 +61,8 @@ class JobFilter {
           ? 2
           : 0;
       final ra = rank(a.status), rb = rank(b.status);
-      return ra != rb ? ra - rb : a.slot.compareTo(b.slot);
+      if (ra != rb) return ra - rb;
+      return ra == 0 ? a.slot.compareTo(b.slot) : b.slot.compareTo(a.slot); // history: newest first
     });
   }
 }

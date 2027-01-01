@@ -6,11 +6,43 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import '../jobs/models.dart';
 import 'ids.dart';
 import 'load_error_state.dart';
+import 'pro_comms_page.dart';
 import 'strings.dart';
 import 'thread_bubbles.dart';
 
 typedef ThreadLoader = Future<List<ThreadMsg>> Function();
 typedef ThreadPoster = Future<void> Function(String messageId, String body);
+
+/// How a thread is drawn: chat bubbles (support requests), or the dated entries of the V3.1 dispute with its «Ответ»
+/// field and pinned «Отправить».
+enum ThreadStyle { bubbles, entries }
+
+/// One dated entry: who and when, then what was written.
+class ThreadEntry extends StatelessWidget {
+  const ThreadEntry({super.key, required this.title, required this.body});
+
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+            const SizedBox(height: 2),
+            Text(body, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 /// A dispute/support message thread: server messages oldest first, one composer with a
 /// client-generated id (a retry replays the same message instead of duplicating it).
@@ -22,11 +54,17 @@ class ThreadView extends StatefulWidget {
     this.readOnly = false,
     this.header,
     this.titleKey = 'thread',
-  });
+    this.style = ThreadStyle.bubbles,
+    this.footer,
+  }) : assert(style == ThreadStyle.bubbles || header != null);
   final ThreadLoader load;
   final ThreadPoster post;
   final bool readOnly;
   final String titleKey;
+  final ThreadStyle style;
+
+  /// Under the messages, in the entries style.
+  final Widget? footer;
 
   /// When set, the view fills its parent (ref 79): [header] and the messages scroll
   /// and the composer stays pinned to the bottom edge.
@@ -125,10 +163,11 @@ class _ThreadViewState extends State<ThreadView> {
     final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
     final header = widget.header;
+    final entries = widget.style == ThreadStyle.entries;
     Widget wrap(Widget body) => header == null
         ? body
         : ListView(
-            padding: const EdgeInsets.all(ZSpace.md),
+            padding: entries ? const EdgeInsets.fromLTRB(20, 8, 20, 24) : const EdgeInsets.all(ZSpace.md),
             children: [
               header,
               const SizedBox(height: ZSpace.md),
@@ -149,6 +188,7 @@ class _ThreadViewState extends State<ThreadView> {
       );
     }
     final messages = _messages ?? const <ThreadMsg>[];
+    if (entries) return _entries(s, messages, wrap);
     final list = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -192,17 +232,58 @@ class _ThreadViewState extends State<ThreadView> {
     );
   }
 
-  Widget _composer(Strings s) => Row(
+  Widget _entries(Strings s, List<ThreadMsg> messages, Widget Function(Widget) wrap) => Column(
     children: [
       Expanded(
-        child: TextField(
-          key: const Key('thread-input'),
-          controller: _controller,
-          inputFormatters: [LengthLimitingTextInputFormatter(1000)],
-          decoration: InputDecoration(hintText: s['writeMessage']),
-          onSubmitted: (_) => _send(),
+        child: wrap(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final m in messages)
+                ThreadEntry(
+                  key: Key('thread-msg-${m.id}'),
+                  title: '${_author(s, m.authorRole)} · ${formatDay(s.lang, m.createdAt)}',
+                  body: m.body,
+                ),
+              ?widget.footer,
+              if (!widget.readOnly) ...[
+                const SizedBox(height: 4),
+                ProLabeled(label: s['reply'], child: _input(minLines: 1, maxLines: 4)),
+              ],
+            ],
+          ),
         ),
       ),
+      if (!widget.readOnly)
+        ProPinnedAction(
+          child: FilledButton(
+            key: const Key('thread-send'),
+            onPressed: _sending ? null : _send,
+            child: Text(_sending ? '…' : s['threadSend'], textAlign: TextAlign.center),
+          ),
+        ),
+    ],
+  );
+
+  static String _author(Strings s, String role) => switch (role) {
+    'pro' => s['you'],
+    'control' => s['supportName'],
+    _ => s['customer'],
+  };
+
+  Widget _input({String? hint, int? minLines, int maxLines = 1}) => TextField(
+    key: const Key('thread-input'),
+    controller: _controller,
+    inputFormatters: [LengthLimitingTextInputFormatter(1000)],
+    minLines: minLines,
+    maxLines: maxLines,
+    decoration: InputDecoration(hintText: hint),
+    onSubmitted: (_) => _send(),
+  );
+
+  Widget _composer(Strings s) => Row(
+    children: [
+      Expanded(child: _input(hint: s['writeMessage'])),
       const SizedBox(width: ZSpace.sm),
       IconButton.filled(
         key: const Key('thread-send'),

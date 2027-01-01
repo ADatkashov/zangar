@@ -90,16 +90,16 @@ void main() {
         ),
       ]);
       await pump(t, api);
-      expect(find.text('№ Z-10458'), findsOneWidget);
-      // The V2 card puts «client · time · day» on one line.
-      expect(find.textContaining('Айнур М. · 09:00'), findsOneWidget);
+      // The V3.1 card: «day · number · address» under the service, the time of an open job or the date of a finished one.
+      expect(find.textContaining('№Z-10458 · Абая 10, 25'), findsOneWidget);
       expect(find.text('Новый заказ'), findsOneWidget);
       expect(find.text('Выполнен'), findsOneWidget);
       final newY = t.getTopLeft(find.byKey(const Key('job-new'))).dy;
       final doneY = t.getTopLeft(find.byKey(const Key('job-done'))).dy;
       expect(newY, lessThan(doneY));
       expect(find.textContaining('9 дек'), findsOneWidget);
-      expect(find.textContaining('09:00'), findsNWidgets(2));
+      expect(find.text('7 дек'), findsOneWidget);
+      expect(find.text('09:00'), findsOneWidget);
     },
   );
 
@@ -210,8 +210,8 @@ void main() {
         ('action-arrive', 'На месте'),
         ('action-start', 'В работе'),
       ]) {
-        // On an accepted job the step is slid; its tap alternative confirms in a dialog.
-        final slid = key == 'action-depart';
+        // Every step after accepting is slid; its tap alternative confirms in a dialog.
+        final slid = key != 'action-accept';
         await t.tap(find.byKey(Key(slid ? 'slide-alternative' : key)));
         await t.pumpAndSettle();
         // Accept is one press, as on «Today»; the later steps still ask.
@@ -395,9 +395,9 @@ void main() {
         findsNothing,
       ); // one open proposal at a time
 
-      await t.tap(find.byKey(const Key('action-start')));
+      await t.tap(find.byKey(const Key('slide-alternative')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('action-confirm')));
+      await t.tap(find.byKey(const Key('slide-confirm')));
       await t.pumpAndSettle();
       Future<void> tapKey(String key) async {
         await t.ensureVisible(find.byKey(Key(key)));

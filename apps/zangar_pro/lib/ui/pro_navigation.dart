@@ -24,14 +24,18 @@ class ProBackTile extends StatelessWidget {
 }
 
 /// Header of a pushed screen (Design V2): back tile, title and an optional muted subtitle.
-AppBar proSubAppBar(BuildContext context, String title, {String? subtitle, Key? backKey}) {
+AppBar proSubAppBar(BuildContext context, String title, {String? subtitle, Key? backKey, bool centered = false}) {
   final z = ZangarColors.of(context);
   return AppBar(
     toolbarHeight: subtitle == null ? 64 : 84,
     automaticallyImplyLeading: false,
     leading: BackButton(key: backKey),
+    centerTitle: centered,
     title: subtitle == null
-        ? Text(title, maxLines: 2, overflow: TextOverflow.ellipsis)
+        // A centred title (an order number) is scaled down rather than cut when it does not fit.
+        ? (centered
+              ? FittedBox(fit: BoxFit.scaleDown, child: Text(title, maxLines: 1))
+              : Text(title, maxLines: 2, overflow: TextOverflow.ellipsis))
         : Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

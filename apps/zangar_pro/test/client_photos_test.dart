@@ -83,7 +83,7 @@ void main() {
     await t.pumpAndSettle();
     api.problemUrlError = null;
     api.calls.clear();
-    await t.tap(find.byType(CloseButton));
+    await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
     expect(api.calls, contains('problem-url:a'));
   });
