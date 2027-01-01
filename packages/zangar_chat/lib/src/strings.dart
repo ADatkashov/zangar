@@ -23,6 +23,10 @@ class ChatStrings {
   String status(OutgoingStatus status) => this['status_${status.name}'];
   List<String> quickReplies(ChatSide side) => [for (var i = 1; i <= 3; i++) this['quick_${side.name}_$i']];
   String orderNumber(String number) => this['orderNumber'].replaceAll('{n}', number);
+
+  /// The shorter texts of the soft look's frames.
+  String orderLine(String number) => this['orderLine'].replaceAll('{n}', number);
+  String closedShort(ChatClosedReason reason) => this['short_closed_${reason.wire}'];
   String unread(int n) => this['unread'].replaceAll('{n}', '$n');
 
   static const tables = <String, Map<String, String>>{
@@ -65,6 +69,13 @@ class ChatStrings {
       'quick_specialist_1': 'Уже выезжаю',
       'quick_specialist_2': 'Скоро буду',
       'quick_specialist_3': 'Я на месте',
+      'chat': 'Чат',
+      'orderLine': 'Заказ №{n}',
+      'tapRetry': 'Не отправлено. Нажмите, чтобы повторить.',
+      'short_closed_completed': 'Заказ завершён. Только для чтения',
+      'short_closed_cancelled': 'Заказ отменён. Только для чтения',
+      'short_closed_declined': 'Заказ отклонён. Только для чтения',
+      'short_closed_no_specialist': 'Мастер не назначен. Только для чтения',
     },
     'kk': {
       'writeMaster': 'Шеберге жазу',
@@ -105,6 +116,13 @@ class ChatStrings {
       'quick_specialist_1': 'Жолға шықтым',
       'quick_specialist_2': 'Жақында боламын',
       'quick_specialist_3': 'Мен келдім',
+      'chat': 'Чат',
+      'orderLine': 'Тапсырыс №{n}',
+      'tapRetry': 'Жіберілмеді. Қайталау үшін басыңыз.',
+      'short_closed_completed': 'Тапсырыс аяқталды. Тек оқуға болады',
+      'short_closed_cancelled': 'Тапсырыс тоқтатылды. Тек оқуға болады',
+      'short_closed_declined': 'Тапсырыс қабылданбады. Тек оқуға болады',
+      'short_closed_no_specialist': 'Шебер тағайындалмаған. Тек оқуға болады',
     },
     'en': {
       'writeMaster': 'Message the specialist',
@@ -145,6 +163,13 @@ class ChatStrings {
       'quick_specialist_1': 'I am on my way',
       'quick_specialist_2': 'I will be there soon',
       'quick_specialist_3': 'I have arrived',
+      'chat': 'Chat',
+      'orderLine': 'Order №{n}',
+      'tapRetry': 'Not sent. Tap to retry.',
+      'short_closed_completed': 'The order is completed. Read only',
+      'short_closed_cancelled': 'The order is cancelled. Read only',
+      'short_closed_declined': 'The order is declined. Read only',
+      'short_closed_no_specialist': 'No specialist is assigned. Read only',
     },
   };
 }
