@@ -2211,8 +2211,10 @@ def _capture_client_guest_inner(package, output):
     shot("home")
     scroll_home(package, shot, "home")
     tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 60))
-    time.sleep(2)
-    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "guest catalog", 160)
+    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}), "guest Services tab", 160)
+    time.sleep(4)
+    shot("services-hub")
+    open_client_catalog(package)  # since V3.1 the tab is a hub, the search field is one tap further
     time.sleep(4)
     shot("catalog")
     # The catalog opens on categories; the concrete services appear after the category chip/card tap.
