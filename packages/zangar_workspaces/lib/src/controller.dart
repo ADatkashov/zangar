@@ -43,6 +43,9 @@ class WorkspaceController extends ChangeNotifier {
   WorkspaceDomain? _wanted;
   bool _unchecked = false;
 
+  /// The open domain stands in for a default domain that has not answered: it is not saved as the user's choice.
+  bool _provisional = false;
+
   WorkspaceStatus get status => _status;
 
   /// The default domain said "not a member", no membership is confirmed and another domain did not answer.
@@ -134,7 +137,10 @@ class WorkspaceController extends ChangeNotifier {
     // Not in the default domain and silence elsewhere: its own screens still open, with a way to check again.
     _unchecked = members.isEmpty && unanswered && results.first.membership == Membership.notMember;
     final choice = members.containsKey(_wanted) ? _wanted : _selected ?? remembered.choice;
-    if (members.containsKey(_wanted)) _wanted = null;
+    if (members.containsKey(_wanted)) {
+      _wanted = null;
+      _provisional = false;
+    }
     final selected = members.containsKey(choice)
         ? choice!
         : results.first.membership == Membership.notMember && members.isNotEmpty
@@ -142,12 +148,19 @@ class WorkspaceController extends ChangeNotifier {
             : members.containsKey(modules.first.domain) || members.isEmpty
                 ? modules.first.domain
                 : members.keys.first;
+    if (members.containsKey(choice) && choice != null) {
+      // A stand-in stays one until the user picks, or the default domain turns the user down.
+      if (choice != _selected || results.first.membership == Membership.notMember) _provisional = false;
+    } else {
+      _provisional = selected != modules.first.domain && results.first.membership == Membership.unknown;
+    }
     _open(selected, members);
     await _write(selected, members);
   }
 
   Future<void> select(WorkspaceDomain domain) async {
-    if (!_members.containsKey(domain) || domain == _selected) return;
+    if (!_members.containsKey(domain) || (domain == _selected && !_provisional)) return;
+    _provisional = false;
     _open(domain, _members);
     await _write(domain, _members);
   }
@@ -166,6 +179,7 @@ class WorkspaceController extends ChangeNotifier {
     _wanted = null;
     _members = {};
     _unchecked = false;
+    _provisional = false;
     _status = WorkspaceStatus.loading;
     _notify();
     try {
@@ -199,7 +213,11 @@ class WorkspaceController extends ChangeNotifier {
   Future<void> _write(WorkspaceDomain choice, Map<WorkspaceDomain, String?> members) async {
     try {
       await store.write(
-          storeKey, jsonEncode({'choice': choice.id, 'members': {for (final e in members.entries) e.key.id: e.value}}));
+          storeKey,
+          jsonEncode({
+            'choice': _provisional ? null : choice.id,
+            'members': {for (final e in members.entries) e.key.id: e.value},
+          }));
     } on Object {
       // Persisting is a convenience; the next launch probes again.
     }
