@@ -202,7 +202,7 @@ class HttpCatalogApi implements CatalogApi, ClientPageApi {
   Future<List<CityRow>> cities(String lang) async => [
         for (final j in ((await _call(
           'GET',
-          '/api/v1/cities?lang=$lang',
+          '/api/v1/me/geo/cities?lang=$lang',
         )) as List<dynamic>).cast<Map<String, dynamic>>())
           CityRow(slug: j['slug'] as String, name: j['name'] as String),
       ];

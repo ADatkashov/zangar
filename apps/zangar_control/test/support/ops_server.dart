@@ -71,7 +71,7 @@ class OpsServer {
     if (path == '/spend') return empty ? const [] : _spend;
     if (path == '/budgets/journal') return empty ? const [] : _journal;
     if (path == '/calendar') return {'items': empty ? const [] : _calendar, 'truncated': false};
-    if (path == '/api/v1/cities') return const [{'slug': 'test-city', 'name': 'Тестовый город'}, {'slug': 'other-city', 'name': 'Другой город'}];
+    if (path == '/api/v1/me/geo/cities') return const [{'slug': 'test-city', 'name': 'Тестовый город'}, {'slug': 'other-city', 'name': 'Другой город'}];
     if (path == '/api/v1/control/verticals') {
       return const {'items': [{'code': 'home_services', 'titleRu': 'Услуги для дома', 'titleKk': 'Үй қызметтері', 'titleEn': 'Home services'}]};
     }
