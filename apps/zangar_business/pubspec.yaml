@@ -96,7 +96,6 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
-    - assets/welcome_briefcase.png
     - assets/onboarding/
 
   # To add assets to your application, add an assets section, like this:

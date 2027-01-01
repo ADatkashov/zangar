@@ -1320,11 +1320,12 @@
    "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
-    "nodeId": "52:11338",
-    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11338"
+    "nodeId": "127:140444",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-140444"
    },
    "flutter": [
-    "apps/zangar_business/lib/shell/splash.dart"
+    "apps/zangar_business/lib/shell/splash.dart",
+    "apps/zangar_business/lib/ui/biz_wordmark.dart"
    ],
    "apis": [],
    "lightDark": "light",
@@ -1332,22 +1333,16 @@
     "ru"
    ],
    "tests": [
-    "apps/zangar_business/test/shell_test.dart",
     "apps/zangar_business/test/welcome_test.dart"
    ],
-   "lastChecked": "2026-12-12",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 merged after this record was made; status and other blockers not re-checked."
+    "V3.1 deviations: the backdrop blooms are drawn approximations; the three dots animate as the loading indicator."
    ],
    "evidence": [
-    "design/verification/business/ref01_auth_round1_cmp.jpg",
-    "design/verification/business/ref01_splash_cmp.jpg",
-    "design/verification/business/ref01_splash_round2_cmp.jpg",
-    "design/verification/business/ref01_splash_round3_cmp.jpg",
-    "design/verification/business/MATRIX.md"
+    "design/verification/business/v31_entry_001-003_cmp.jpg"
    ]
   },
   {
@@ -1358,8 +1353,8 @@
    "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
-    "nodeId": "44:7300",
-    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=44-7300"
+    "nodeId": "127:140457",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-140457"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/sign_in_screen.dart"
@@ -1372,18 +1367,15 @@
    "tests": [
     "apps/zangar_business/test/onboarding_sign_in_test.dart"
    ],
-   "lastChecked": "2026-12-16",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 merged after this record was made; status and other blockers not re-checked."
+    "V3.1 deviations: the shared phone field shows the flag and country code; a Passkey link the frame does not draw is kept (existing sign-in method).",
+    "DEV capture on the device not taken yet."
    ],
    "evidence": [
-    "design/verification/business/ref02_after_cmp.jpg",
-    "design/verification/business/ref02_auth_round0_cmp.jpg",
-    "design/verification/business/ref02_auth_round1_cmp.jpg",
-    "design/verification/business/MATRIX.md"
+    "design/verification/business/v31_entry_001-003_cmp.jpg"
    ]
   },
   {
@@ -1394,8 +1386,8 @@
    "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
-    "nodeId": "52:11389",
-    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11389"
+    "nodeId": "127:140469",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-140469"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/sign_in_screen.dart"
@@ -1408,17 +1400,15 @@
    "tests": [
     "apps/zangar_business/test/onboarding_sign_in_test.dart"
    ],
-   "lastChecked": "2026-12-16",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 merged after this record was made; status and other blockers not re-checked."
+    "V3.1 deviation: the cell count follows the server challenge (6 on DEV); error, expiry and dead-code states have no V3.1 frame.",
+    "DEV capture on the device not taken yet."
    ],
    "evidence": [
-    "design/verification/business/ref03_after_cmp.jpg",
-    "design/verification/business/ref03_auth_round1_cmp.jpg",
-    "design/verification/business/MATRIX.md"
+    "design/verification/business/v31_entry_001-003_cmp.jpg"
    ]
   },
   {

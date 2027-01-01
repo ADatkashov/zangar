@@ -2,67 +2,50 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../ui/biz_chrome.dart';
+import '../ui/biz_wordmark.dart';
 import '../ui/strings.dart';
 
+/// Shown while the stored session is restored (V3.1 127:140444): the wordmark, the tagline and three dots that are
+/// the loading indicator itself. No network is needed for this step.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final s = Strings.of(context);
+    const lavender = Color(0xFFD9CEFF);
     return Scaffold(
       key: const Key('splash'),
+      backgroundColor: const Color(0xFF1E0562),
       body: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle.light,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: dark
-                  ? const [
-                      Color(0xFF201044),
-                      Color(0xFF39177D),
-                      Color(0xFF6238A3),
-                    ]
-                  : const [
-                      Color(0xFF3A0FA0),
-                      Color(0xFF6A34EA),
-                      Color(0xFFC29DFC),
-                    ],
-            ),
-          ),
-          child: CustomPaint(
-            key: const Key('splash-waves'),
-            painter: _SplashWavesPainter(dark: dark),
-            child: SafeArea(
-              child: LayoutBuilder(
-                builder: (context, constraints) => SingleChildScrollView(
-                  padding: const EdgeInsets.all(ZSpace.lg),
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: (constraints.maxHeight - 2 * ZSpace.lg)
-                          .clamp(0.0, double.infinity)
-                          .toDouble(),
+        child: CustomPaint(
+          painter: const _BackdropPainter(),
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const BizWordmark(
+                      key: Key('splash-mark'),
+                      markHeight: 30,
+                      color: Colors.white,
+                      mark: Color(0xFFB7A1FF),
+                      badge: Color(0xFFB7A1FF),
+                      badgeText: Color(0xFF1B0462),
                     ),
-                    child: Center(
-                      child: TweenAnimationBuilder<double>(
-                        tween: Tween(
-                          begin: reduceMotion ? 1.0 : 0.85,
-                          end: 1.0,
-                        ),
-                        duration: reduceMotion
-                            ? Duration.zero
-                            : const Duration(milliseconds: 360),
-                        curve: Curves.easeOut,
-                        builder: (context, opacity, child) =>
-                            Opacity(opacity: opacity, child: child),
-                        child: const _WelcomeContent(),
-                      ),
+                    const SizedBox(height: 28),
+                    Text(
+                      s['welcomeTagline'],
+                      key: const Key('splash-tagline'),
+                      textAlign: TextAlign.center,
+                      style: ZV31Text.title.copyWith(color: lavender),
                     ),
-                  ),
+                    const SizedBox(height: 28),
+                    ZangarLoadingDots(semanticLabel: s['splashLoading']),
+                  ],
                 ),
               ),
             ),
@@ -73,165 +56,24 @@ class SplashScreen extends StatelessWidget {
   }
 }
 
-/// Soft translucent wave bands behind the content (ref 01).
-class _SplashWavesPainter extends CustomPainter {
-  const _SplashWavesPainter({required this.dark});
-  final bool dark;
+/// The frame's backdrop: deep indigo with a few soft violet blooms.
+class _BackdropPainter extends CustomPainter {
+  const _BackdropPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    final a = dark ? 0.5 : 1.0;
-    // Dark lobe on the left-centre.
-    final dk = Path()
-      ..moveTo(0, h * 0.37)
-      ..cubicTo(w * 0.35, h * 0.38, w * 0.55, h * 0.22, w, h * 0.2)
-      ..lineTo(w, h * 0.62)
-      ..cubicTo(w * 0.7, h * 0.48, w * 0.2, h * 0.5, 0, h * 0.7)
-      ..close();
-    canvas.drawPath(
-      dk,
-      Paint()..color = const Color(0xFF2A0C8C).withValues(alpha: 0.30 * a),
-    );
-    // Bright upper-right band.
-    final up = Path()
-      ..moveTo(w * 0.45, 0)
-      ..cubicTo(w * 0.7, h * 0.14, w * 0.9, h * 0.1, w, h * 0.07)
-      ..lineTo(w, 0)
-      ..close();
-    canvas.drawPath(
-      up,
-      Paint()..color = Colors.white.withValues(alpha: 0.10 * a),
-    );
-    // Light lower sweep.
-    final lo = Path()
-      ..moveTo(0, h * 0.62)
-      ..cubicTo(w * 0.35, h * 0.72, w * 0.55, h * 0.95, w * 0.8, h)
-      ..lineTo(0, h)
-      ..close();
-    canvas.drawPath(
-      lo,
-      Paint()..color = Colors.white.withValues(alpha: 0.10 * a),
-    );
-    final edge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = Colors.white.withValues(alpha: 0.14 * a);
-    canvas.drawPath(
-      Path()
-        ..moveTo(w * 0.42, h * 0.38)
-        ..cubicTo(w * 0.7, h * 0.3, w * 0.85, h * 0.2, w, h * 0.21),
-      edge,
-    );
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..color = const Color(0xFF1E0562));
+    void bloom(double x, double y, double r, Color color) {
+      final circle = Rect.fromCircle(center: Offset(size.width * x, size.height * y), radius: size.height * r);
+      canvas.drawRect(rect, Paint()..shader = RadialGradient(colors: [color, color, color.withValues(alpha: 0)], stops: const [0, 0.45, 1]).createShader(circle));
+    }
+
+    bloom(0.08, 0.06, 0.26, const Color(0x99452A9C));
+    bloom(1.02, 0.86, 0.30, const Color(0x994A2AA6));
+    bloom(1.0, 0.04, 0.24, const Color(0x80140340));
   }
 
   @override
-  bool shouldRepaint(_SplashWavesPainter old) => old.dark != dark;
-}
-
-class _WelcomeContent extends StatelessWidget {
-  const _WelcomeContent();
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 400),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            label: 'ZANGAR Business',
-            excludeSemantics: true,
-            child: Column(
-              children: [
-                const SizedBox(
-                  key: Key('splash-mark'),
-                  width: 110,
-                  height: 104,
-                  child: CustomPaint(painter: BizCloverPainter()),
-                ),
-                const SizedBox(height: ZSpace.sm),
-                Text(
-                  'ZANGAR',
-                  textAlign: TextAlign.center,
-                  style: textTheme.displaySmall?.copyWith(
-                    color: Colors.white,
-                    fontSize: 66,
-                    height: 1.1,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: ZSpace.xs),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF7A4BEA),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: ZSpace.xs + 2,
-                      horizontal: ZSpace.xl,
-                    ),
-                    child: Text(
-                      'BUSINESS',
-                      textAlign: TextAlign.center,
-                      style: textTheme.labelLarge?.copyWith(
-                        color: Colors.white,
-                        letterSpacing: 5,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: ZSpace.lg),
-          Image.asset(
-            key: const Key('splash-briefcase'),
-            'assets/welcome_briefcase.png',
-            width: 280,
-            height: 176,
-            fit: BoxFit.contain,
-            excludeFromSemantics: true,
-          ),
-          const SizedBox(height: ZSpace.md),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 330),
-            child: Text(
-              key: const Key('splash-tagline'),
-              Strings.of(context)['welcomeTagline'],
-              textAlign: TextAlign.center,
-              style: textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w400,
-                fontSize: 25,
-              ),
-            ),
-          ),
-          // Ref 01: the dots sit well below the tagline.
-          const SizedBox(height: ZSpace.xl + ZSpace.lg),
-          // Reference dots: decorative loading indicator, not a control.
-          ExcludeSemantics(
-            child: Row(
-              key: const Key('splash-dots'),
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < 3; i++)
-                  Container(
-                    width: 8,
-                    height: 8,
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: i == 0 ? 1 : 0.45),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  bool shouldRepaint(_BackdropPainter old) => false;
 }
