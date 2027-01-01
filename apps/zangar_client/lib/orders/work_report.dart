@@ -95,16 +95,10 @@ class _WorkReportSectionState extends State<WorkReportSection> {
     final report = _report;
     if (report == null || report.isEmpty) return const SizedBox.shrink();
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     Widget card(Widget child) => Padding(
-          padding: EdgeInsets.fromLTRB(u(40), u(10), u(40), 0),
-          child: Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(u(28)),
-            decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(36)), border: Border.all(color: c.cardBorder)),
-            child: child,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Card(child: Padding(padding: const EdgeInsets.all(16), child: child)),
         );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (report.stages.isNotEmpty) ...[
@@ -113,17 +107,15 @@ class _WorkReportSectionState extends State<WorkReportSection> {
           for (final stage in report.stages)
             MergeSemantics(
               child: Padding(
-                padding: EdgeInsets.symmetric(vertical: u(10)),
-                child: Row(children: [
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(spacing: 10, children: [
                   Icon(
                     switch (stage.status) { 'done' => Icons.check_circle_rounded, 'in_progress' => Icons.timelapse_rounded, _ => Icons.radio_button_unchecked_rounded },
-                    size: u(44),
-                    color: stage.status == 'pending' ? c.hint : c.accent,
+                    size: 22,
+                    color: stage.status == 'pending' ? z.inkMuted : z.primary,
                   ),
-                  SizedBox(width: u(20)),
-                  Expanded(child: Text(stage.title, style: zHomeText(size: u(30), weight: FontWeight.w700, color: c.ink))),
-                  SizedBox(width: u(14)),
-                  Text(s['orHStage_${const {'done', 'in_progress'}.contains(stage.status) ? stage.status : 'pending'}'], style: zHomeText(size: u(24), color: c.hint)),
+                  Expanded(child: Text(stage.title, style: ZV31Text.bodyStrong.copyWith(color: z.ink))),
+                  Text(s['orHStage_${const {'done', 'in_progress'}.contains(stage.status) ? stage.status : 'pending'}'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
                 ]),
               ),
             ),
@@ -131,7 +123,7 @@ class _WorkReportSectionState extends State<WorkReportSection> {
       ],
       if (report.comment != null) ...[
         OrderSectionTitle(s['orHMasterComment']),
-        card(Text(report.comment!, key: const Key('history-master-comment'), style: zHomeText(size: u(28), color: c.ink, height: 1.35))),
+        card(SizedBox(width: double.infinity, child: Text(report.comment!, key: const Key('history-master-comment'), style: ZV31Text.body.copyWith(color: z.ink)))),
       ],
     ]);
   }

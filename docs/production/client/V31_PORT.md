@@ -119,6 +119,9 @@ Deviations: the cancel dialog keeps the reason field; "confirm completion" stays
 instead of 3D art; guest home differs from its frame. Still on the older tokens: parts of `orders/`, `ui/components`,
 `ui/ref_widgets`, the support photo picker, splash and vertical cards.
 
+instead of 3D art; guest home differs from its frame. The older-token files left at that date are covered
+under "Older tokens removed" below. Chat waits for the shared components.
+
 ## Chat threads and DEV-review polish (2027-01-01; `test/v31_chat_shots_test.dart`; host captures, RU Light)
 
 Dispute thread `127:104020` and support thread `127:104559`, `171:367598` on the shared `ZV31ChatBubble`,
@@ -196,3 +199,30 @@ Deviations:
 - The order row keeps the master's specialty as a second line and the unread counter on the avatar (real data).
 - Loading, failed, revoked and empty states have no frame and are unchanged.
 
+
+## Older tokens removed (2027-01-01, host captures, RU Light)
+
+Orders list, order history, review, work result, cancel, reschedule, estimate and dispute form; payment headers;
+master profile; support request; draft photos; thread states; reviews, referral, direction cards, pay banner,
+avatars, brand tiles and the address map.
+
+Compared twice with frames: review `127:104226`, history `127:103985`, reschedule `127:103830` (second round only
+on the shared day chip and time slot). Compared once: work result `127:103878`/`127:104084`, dispute header
+`127:104020`, support request `127:104537`, master `127:103120`, orders `127:104109`. No frame, restyled on tokens
+only and not visually reviewed screen by screen: work report, destination and master location cards, contact sheet,
+order documents and photos, estimate, payment screens, referral, reviews, direction cards, pay banner, address map,
+thread states, draft photos (captured on the support request only).
+
+Deviations:
+
+- Review keeps the longer criteria texts, the specialty and service under the name and the 0/500 counter (server
+  limit); chosen photos are tiles above the "add photo" row.
+- Work result has no master avatar or comment time; the agreed sum shows only when the order has a price.
+- The dispute header card has only "reason" and "status", as the frame draws; the service and order number line is gone.
+- Master profile: the heart stays in the app bar (not on the frame), service cards have no heart (as the frame draws);
+  tile labels are "отзывы" and "опыт, лет" to avoid plural forms.
+- Support request keeps the counter and the note about where the answer appears.
+
+Still on the older names: `ui/components` (`SkeletonBlock` uses `ZangarColors`, which is filled from V3.1;
+`DayChip` and `SummaryRow` are unused but listed in the design-system registry), `ZHomeColors.favorite` in the salon
+list card. Scaled `ZHomeScale` layouts remain on several screens; their colours are already V3.1.

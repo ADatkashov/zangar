@@ -10,7 +10,7 @@ class MapPinWithRadius extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     return IgnorePointer(
       child: Align(
         child: Stack(
@@ -23,9 +23,9 @@ class MapPinWithRadius extends StatelessWidget {
                   width: diameter,
                   height: diameter,
                   decoration: BoxDecoration(
-                    color: c.accent.withValues(alpha: 0.12),
+                    color: z.primary.withValues(alpha: 0.12),
                     shape: BoxShape.circle,
-                    border: Border.all(color: c.accent.withValues(alpha: 0.35), width: 1.4),
+                    border: Border.all(color: z.primary.withValues(alpha: 0.35), width: 1.4),
                   ),
                 );
               },

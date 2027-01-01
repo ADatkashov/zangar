@@ -125,7 +125,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
           PaymentText(s['payForOrder'].replaceFirst('{n}', p.orderNumber), size: 32, weight: FontWeight.w800),
           if (p.partnerName != null) PaymentText(s['dpPartner'].replaceFirst('{name}', p.partnerName!), size: 27, hint: true),
           SizedBox(height: u(12)),
-          PaymentText(paymentStatusLabel(s, p), key: const Key('payment-status'), size: 30, weight: FontWeight.w800, color: ZHomeColors.of(context).accent),
+          PaymentText(paymentStatusLabel(s, p), key: const Key('payment-status'), size: 30, weight: FontWeight.w800, color: ZV31.of(context).primary),
           SizedBox(height: u(12)),
           if (p.discountTenge > 0) ...[
             PaymentRow(s['payServiceCost'], formatPrice(p.amountTenge + p.discountTenge)),
@@ -138,7 +138,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
           if (p.confirmedAt != null) PaymentRow(s['dpConfirmedAt'], paymentWhen(s, p.confirmedAt!)),
           if (refunded != null) PaymentText(refunded, size: 28, weight: FontWeight.w700),
           if (p.rejectionReason != null)
-            PaymentText(s['dpRejectedBody'].replaceFirst('{r}', p.rejectionReason!), size: 27, color: paymentDangerColor),
+            PaymentText(s['dpRejectedBody'].replaceFirst('{r}', p.rejectionReason!), size: 27, color: ZV31.of(context).dangerFg),
           if (p.direct && p.paid) PaymentText(s['dpNotBank'], size: 26, hint: true),
         ]),
       ),
@@ -161,7 +161,7 @@ class _PaymentDetailScreenState extends State<PaymentDetailScreen> {
       ],
       if (_errorKey != null) ...[
         SizedBox(height: u(20)),
-        Semantics(liveRegion: true, child: PaymentText(s[_errorKey!], key: const Key('payment-detail-error'), size: 27, color: paymentDangerColor)),
+        Semantics(liveRegion: true, child: PaymentText(s[_errorKey!], key: const Key('payment-detail-error'), size: 27, color: ZV31.of(context).dangerFg)),
       ],
       if (d.history.isNotEmpty) ...[gap, PaymentText(s['dpHistoryTitle'], size: 34, weight: FontWeight.w800), SizedBox(height: u(16)), PaymentTimeline(entries: d.history)],
       if (p.direct) ...[gap, PaymentCard(tinted: true, child: PaymentText(s['dpReceiptNote'], size: 27))],

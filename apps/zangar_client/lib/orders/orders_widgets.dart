@@ -1,16 +1,14 @@
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import '../account/account_widgets.dart' show AccountGlyph;
 import '../booking/models.dart';
 import '../checkout/checkout_common.dart' show priceLabel;
-import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatDay, formatPrice, formatTime;
 import 'card_date.dart';
 import 'order_parts.dart';
 import 'orders_models.dart';
-
-const ordersGradient = [ZV2.primary, ZV2.primary];
 
 String statusWire(BookingStatus s) => switch (s) {
       BookingStatus.enRoute => 'en_route',
@@ -35,64 +33,27 @@ class OrderStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final c = ZHomeColors.of(context);
-    final (Color fg, Color bg) = switch (status) {
-      BookingStatus.completed => dark ? (const Color(0xFF6FE0A0), const Color(0xFF12301F)) : (const Color(0xFF0E6B3D), const Color(0xFFE3F3E9)),
-      BookingStatus.declined => dark ? (const Color(0xFFFF9C9C), const Color(0xFF3A1717)) : (const Color(0xFF9B1C1C), const Color(0xFFFBE9E9)),
-      BookingStatus.pending => dark ? (const Color(0xFFFFD27A), const Color(0xFF3A2A0B)) : (const Color(0xFF8A3F00), const Color(0xFFFBEEDF)),
-      BookingStatus.cancelled => (c.hint, c.tile),
-      _ => (c.accent, c.accentSoft),
+    final tone = switch (status) {
+      BookingStatus.completed => ZV31Tone.success,
+      BookingStatus.declined => ZV31Tone.danger,
+      BookingStatus.pending => ZV31Tone.warning,
+      BookingStatus.cancelled => ZV31Tone.neutral,
+      _ => ZV31Tone.info,
     };
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
-      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
-      child: Text(statusText(s, status), style: zHomeText(size: 12, weight: FontWeight.w600, color: fg, height: 16 / 12)),
-    );
+    return ZV31StatusTag(statusText(Strings.of(context), status), tone: tone, showIcon: false);
   }
 }
 
-/// Primary pill with the brand gradient; disabled looks flat and never relies on colour alone (the label stays).
+/// The primary action of a screen; [compact] is the medium button that hugs its label.
 class GradientPill extends StatelessWidget {
-  const GradientPill({super.key, required this.label, required this.onPressed, this.compact = false, this.busy = false, this.icon});
+  const GradientPill({super.key, required this.label, required this.onPressed, this.compact = false, this.busy = false});
   final String label;
   final VoidCallback? onPressed;
   final bool compact;
   final bool busy;
-  final IconData? icon;
 
   @override
-  Widget build(BuildContext context) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final enabled = onPressed != null && !busy;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: enabled ? onPressed : null,
-        child: Container(
-          constraints: BoxConstraints(minHeight: u(compact ? 84 : 120)),
-          padding: EdgeInsets.symmetric(horizontal: u(compact ? 34 : 44), vertical: u(14)),
-          decoration: BoxDecoration(
-            color: enabled ? ZHomeColors.primary : c.dotIdle,
-            borderRadius: BorderRadius.circular(u(28)),
-          ),
-          child: Row(mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max, mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (busy)
-              SizedBox(width: u(36), height: u(36), child: const CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
-            else ...[
-              if (icon != null) ...[Icon(icon, color: Colors.white, size: u(40)), SizedBox(width: u(12))],
-              Flexible(child: Text(label, textAlign: TextAlign.center, style: zHomeText(size: u(compact ? 28 : 34), weight: FontWeight.w800, color: enabled ? Colors.white : c.hint, height: 1.2))),
-            ],
-          ]),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ZV31Button(label: label, onPressed: onPressed, loading: busy, medium: compact, expand: !compact);
 }
 
 /// V3.1 segmented control of the three lists; the count of active orders is read out, not drawn.
@@ -105,12 +66,12 @@ class OrdersTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final labels = {OrdersTab.active: s['orTabActive'], OrdersTab.completed: s['orTabDone'], OrdersTab.cancelled: s['orTabCancelled']};
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: DecoratedBox(
-        decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(16)),
+        decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusControl)),
         child: IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (final t in OrdersTab.values)
@@ -129,8 +90,8 @@ class OrdersTabs extends StatelessWidget {
                       constraints: const BoxConstraints(minHeight: 48),
                       padding: const EdgeInsets.all(4),
                       alignment: Alignment.center,
-                      decoration: t == current ? BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.hint)) : null,
-                      child: Text(labels[t]!, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: zHomeText(size: 14, weight: FontWeight.w600, color: t == current ? c.ink : c.hint, height: 19 / 14)),
+                      decoration: t == current ? BoxDecoration(color: z.surface, borderRadius: BorderRadius.circular(z.radiusControl), border: Border.all(color: z.controlBorder)) : null,
+                      child: Text(labels[t]!, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: ZV31Text.label.copyWith(color: t == current ? z.ink : z.inkMuted)),
                     ),
                   ),
                 ),
@@ -171,11 +132,11 @@ class OrderCardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final o = order;
     final done = o.tab == OrdersTab.completed;
-    final muted = zHomeText(size: 13, color: c.hint, height: 18 / 13);
-    final title = zHomeText(size: 16, weight: FontWeight.w600, color: c.ink, height: 22 / 16);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    final title = ZV31Text.subtitle.copyWith(color: z.ink);
     final price = done && o.finalPrice != null ? formatPrice(o.finalPrice! - o.discountTenge) : priceLabel(s, o.priceType, o.priceFrom);
     Widget line(String text, {Key? key, bool full = false}) => Padding(padding: const EdgeInsets.only(top: 8), child: Text(text, key: key, maxLines: full ? null : 2, overflow: full ? null : TextOverflow.ellipsis, style: muted));
     final master = o.masterName?.trim() ?? ''; // a blank name is no master
@@ -185,8 +146,8 @@ class OrderCardView extends StatelessWidget {
         container: true,
         label: '${s['orNumber'].replaceAll('{n}', o.orderNumber)}, ${statusText(s, o.status)}, ${o.serviceTitle}',
         child: Material(
-          color: c.card,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: c.cardBorder)),
+          color: z.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(z.radiusCard), side: BorderSide(color: z.divider)),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             key: Key('order-card-${o.id}'),
@@ -196,7 +157,7 @@ class OrderCardView extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
                   OrderStatusBadge(status: o.status),
-                  Text(_date(s), style: zHomeText(size: 13, weight: FontWeight.w600, color: c.ink, height: 18 / 13)),
+                  Text(_date(s), style: ZV31Text.captionStrong.copyWith(color: z.ink)),
                 ]),
                 const SizedBox(height: 8),
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -211,12 +172,7 @@ class OrderCardView extends StatelessWidget {
                 if (done && o.review == null) ...[
                   if (master.isNotEmpty) line(master),
                   const SizedBox(height: 10),
-                  FilledButton(
-                    key: Key('order-rate-${o.id}'),
-                    onPressed: onRate,
-                    style: FilledButton.styleFrom(backgroundColor: ZHomeColors.primary, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                    child: Text(s['orRate'], textAlign: TextAlign.center, style: zHomeText(size: 16, weight: FontWeight.w600, color: Colors.white)),
-                  ),
+                  ZV31Button(key: Key('order-rate-${o.id}'), label: s['orRate'], medium: true, onPressed: onRate),
                 ],
                 if (o.tab == OrdersTab.cancelled)
                   if (o.autoDeclined)
@@ -237,70 +193,37 @@ class OrderSkeleton extends StatelessWidget {
   const OrderSkeleton({super.key});
   @override
   Widget build(BuildContext context) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    Widget bar(double w, double h) => Container(width: u(w), height: u(h), decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(12))));
+    final z = ZV31.of(context);
+    Widget bar(double width, double height) => Container(width: width, height: height, decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusTag)));
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(40), 0, u(40), u(26)),
-      child: Container(
-        padding: EdgeInsets.all(u(32)),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(40)), border: Border.all(color: c.cardBorder)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          bar(320, 32),
-          SizedBox(height: u(24)),
-          Row(children: [
-            Container(width: u(170), height: u(170), decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(26)))),
-            SizedBox(width: u(26)),
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [bar(360, 30), SizedBox(height: u(14)), bar(260, 24), SizedBox(height: u(14)), bar(300, 24)]),
-          ]),
-          SizedBox(height: u(30)),
-          bar(700, 20),
-        ]),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [bar(120, 20), bar(220, 18), bar(180, 14)]),
+        ),
       ),
     );
   }
 }
 
-/// "Нужна помощь?" block: links to the existing support channel (a request the team answers in the app).
+/// "Нужна помощь?" row: links to the existing support channel (a request the team answers in the app).
 class HelpCard extends StatelessWidget {
   const HelpCard({super.key, required this.onTap});
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     return Padding(
+      key: const Key('orders-help'),
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-      child: Semantics(
-        button: true,
-        label: s['orHelpButton'],
-        child: Material(
-          color: c.accentSoft,
-          borderRadius: BorderRadius.circular(u(36)),
-          child: InkWell(
-            key: const Key('orders-help-button'),
-            borderRadius: BorderRadius.circular(u(36)),
-            onTap: onTap,
-            child: Padding(
-              key: const Key('orders-help'),
-              padding: EdgeInsets.symmetric(horizontal: u(34), vertical: u(30)),
-              child: Row(children: [
-                Icon(Icons.headset_mic_outlined, color: c.accent, size: u(60)),
-                SizedBox(width: u(26)),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(s['orHelpTitle'], style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink)),
-                    SizedBox(height: u(4)),
-                    Text(s['orHelpSub'], style: zHomeText(size: u(24), color: c.hint, height: 1.3)),
-                  ]),
-                ),
-                SizedBox(width: u(16)),
-                Icon(Icons.chevron_right_rounded, color: c.ink, size: u(48)),
-              ]),
-            ),
-          ),
-        ),
+      child: ZV31ListRow(
+        key: const Key('orders-help-button'),
+        leading: AccountGlyph(icon: Icons.headset_mic_outlined, color: z.ink),
+        title: s['orHelpTitle'],
+        subtitle: s['orHelpSub'],
+        onTap: onTap,
       ),
     );
   }
@@ -315,7 +238,7 @@ class StarRating extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
+    final z = ZV31.of(context);
     return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
       for (var i = 1; i <= 5; i++)
         Semantics(
@@ -328,8 +251,8 @@ class StarRating extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: () => onChanged(i),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: u(10), vertical: u(10)),
-              child: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded, size: u(96), color: i <= value ? refStar : ZV31.of(context).inkMuted),
+              padding: const EdgeInsets.all(6),
+              child: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded, size: 40, color: i <= value ? z.accent : z.inkMuted),
             ),
           ),
         ),
@@ -348,23 +271,12 @@ class CheckChip extends StatelessWidget {
   Widget build(BuildContext context) => OrderPill(key: chipKey, label: label, selected: value, semanticsChecked: true, onTap: () => onChanged(!value));
 }
 
-/// Section title used on the history and review screens.
+/// Section title used on the history screen.
 class OrderSectionTitle extends StatelessWidget {
-  const OrderSectionTitle(this.text, {super.key, this.trailing});
+  const OrderSectionTitle(this.text, {super.key});
   final String text;
-  final Widget? trailing;
   @override
-  Widget build(BuildContext context) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(u(45), u(34), u(45), u(16)),
-      child: Row(children: [
-        Expanded(child: Semantics(header: true, child: Text(text, style: zHomeText(size: u(38), weight: FontWeight.w800, color: c.ink, height: 1.2)))),
-        ?trailing,
-      ]),
-    );
-  }
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 4), child: ZV31SectionHeader(title: text));
 }
 
 /// Announces a result to screen readers (used after actions that change the screen without moving focus).

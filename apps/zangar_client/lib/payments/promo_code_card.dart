@@ -121,7 +121,7 @@ class _PromoCodeCardState extends State<PromoCodeCard> {
         ],
         if (_errorKey != null) ...[
           SizedBox(height: u(16)),
-          Semantics(liveRegion: true, child: PaymentText(s[_errorKey!], key: const Key('promo-error'), size: 27, color: paymentDangerColor)),
+          Semantics(liveRegion: true, child: PaymentText(s[_errorKey!], key: const Key('promo-error'), size: 27, color: ZV31.of(context).dangerFg)),
         ],
       ]),
     );

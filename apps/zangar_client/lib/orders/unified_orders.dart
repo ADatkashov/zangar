@@ -42,24 +42,13 @@ class OrdersFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
     Widget chip(Key key, String label, String? code) => Padding(
-          padding: EdgeInsets.only(right: u(14)),
-          child: ChoiceChip(
-            key: key,
-            label: Text(label, style: zHomeText(size: u(27), weight: FontWeight.w700, color: selected == code ? c.accent : c.ink)),
-            selected: selected == code,
-            showCheckmark: false,
-            selectedColor: c.accentSoft,
-            backgroundColor: c.card,
-            side: BorderSide(color: selected == code ? c.accent : c.cardBorder),
-            onSelected: (_) => onSelected(code),
-          ),
+          padding: const EdgeInsets.only(right: 8),
+          child: ZV31Chip(key: key, label: label, selected: selected == code, onTap: () => onSelected(code)),
         );
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.fromLTRB(u(40), 0, u(40), u(16)),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
       child: Row(children: [
         chip(const Key('orders-filter-all'), s['ordersAll'], null),
         chip(const Key('orders-filter-home_services'), s['ordersHome'], Vertical.homeServices),
