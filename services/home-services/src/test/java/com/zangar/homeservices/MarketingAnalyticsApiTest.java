@@ -51,7 +51,7 @@ class MarketingAnalyticsApiTest extends IntegrationBase {
                 .andReturn().getResponse().getContentAsString()).get("id").asString());
         UUID offer = UUID.fromString(body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(owner, "business")).contentType(JSON)
                 .content("""
-                        {"city":"%s","title":"Электрик","summary":"Электрик на дом","priceFrom":8000,"masterName":"Ерлан",
+                        {"city":"%s","title":"Электрик","summary":"Электрик на дом","categoryId":"3f1c0001-0000-4000-8000-000000000001","priceFrom":8000,"masterName":"Ерлан",
                          "included":["Диагностика"],"workStart":"09:00","workEnd":"13:00","slotMinutes":60}""".formatted(city)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
         return new Company(partner, offer, city, owner);

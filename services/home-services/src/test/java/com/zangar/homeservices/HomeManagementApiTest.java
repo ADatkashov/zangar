@@ -77,7 +77,7 @@ class HomeManagementApiTest extends IntegrationBase {
 
     private String service(String biz, String city, String title, int price) throws Exception {
         return json(send(post("/api/v1/partner/services"), BookingApiTest.as(biz, "business"),
-                "{\"city\":\"" + city + "\",\"title\":\"" + title + "\",\"summary\":\"S\",\"priceFrom\":" + price + ",\"masterName\":\"M\"}")
+                "{\"city\":\"" + city + "\",\"title\":\"" + title + "\",\"summary\":\"S\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":" + price + ",\"masterName\":\"M\"}")
                 .andExpect(status().isCreated())).get("id").asString();
     }
 

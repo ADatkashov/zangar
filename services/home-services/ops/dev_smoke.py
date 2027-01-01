@@ -174,7 +174,7 @@ def main():
         expect(s == 201, f"partner onboarding failed: {s} {body}")
         partner_id = body["id"]
         s, body = call("GET", "/api/v1/partner/services", a); expect(s == 403, f"consumer on partner endpoint must be 403, got {s}")
-        offer = {"city": "almaty", "title": f"[DEV smoke] Cleaning {rid}", "summary": "Smoke test offer", "priceFrom": 15000,
+        offer = {"city": "almaty", "categoryId": "3f1c0001-0000-4000-8000-000000000003", "title": f"[DEV smoke] Cleaning {rid}", "summary": "Smoke test offer", "priceFrom": 15000,
                  "masterName": "Smoke Master", "included": ["Supplies"], "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60}
         s, svc = call("POST", "/api/v1/partner/services", p, offer); expect(s == 201, f"offer create {s} {svc}")
         sid = svc["id"]; my_offers.append(sid)

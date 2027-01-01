@@ -79,7 +79,7 @@ class ServiceDetailsApiTest extends IntegrationBase {
 
     private String offer(String biz, String city, String title, int price) throws Exception {
         return body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType(JSON)
-                .content("{\"city\":\"" + city + "\",\"title\":\"" + title + "\",\"summary\":\"Описание\",\"priceFrom\":" + price + ",\"masterName\":\"M\"}"))
+                .content("{\"city\":\"" + city + "\",\"title\":\"" + title + "\",\"summary\":\"Описание\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":" + price + ",\"masterName\":\"M\"}"))
                 .andExpect(status().isCreated()).andReturn()).get("id").asString();
     }
 
@@ -185,7 +185,7 @@ class ServiceDetailsApiTest extends IntegrationBase {
                 .andExpect(status().isBadRequest());
         // the legacy "included" text stays visible for services without work rows
         String legacy = body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType(JSON)
-                .content("{\"city\":\"" + city + "\",\"title\":\"L\",\"summary\":\"S\",\"priceFrom\":1,\"masterName\":\"M\",\"included\":[\"Первое\",\"Второе\"]}"))
+                .content("{\"city\":\"" + city + "\",\"title\":\"L\",\"summary\":\"S\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":1,\"masterName\":\"M\",\"included\":[\"Первое\",\"Второе\"]}"))
                 .andExpect(status().isCreated()).andReturn()).get("id").asString();
         assertThat(details(me, legacy, "").get("included").size()).isEqualTo(2);
         // a null work item is a validation error, not a server error
@@ -366,7 +366,7 @@ class ServiceDetailsApiTest extends IntegrationBase {
 
     private String offerIn(String biz, String city, String title, int price, String categoryId) throws Exception {
         return body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType(JSON)
-                .content("{\"city\":\"" + city + "\",\"title\":\"" + title + "\",\"summary\":\"Описание " + title + "\",\"priceFrom\":" + price
+                .content("{\"city\":\"" + city + "\",\"title\":\"" + title + "\",\"summary\":\"Описание " + title + "\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":" + price
                         + ",\"masterName\":\"M\",\"categoryId\":\"" + categoryId + "\"}")).andExpect(status().isCreated()).andReturn()).get("id").asString();
     }
 

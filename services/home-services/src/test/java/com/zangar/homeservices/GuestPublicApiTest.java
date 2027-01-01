@@ -41,7 +41,7 @@ class GuestPublicApiTest extends IntegrationBase {
                 .content("{\"name\":\"GuestCo " + biz + "\",\"memberSubject\":\"" + biz + "\"}")).andExpect(status().isCreated());
         String city = isolatedCity();
         String offer = BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business"))
-                        .contentType("application/json").content("{\"city\":\"" + city + "\",\"title\":\"Guest faucet\",\"summary\":\"s\",\"priceFrom\":5000,\"masterName\":\"M\"}"))
+                        .contentType("application/json").content("{\"city\":\"" + city + "\",\"title\":\"Guest faucet\",\"summary\":\"s\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":5000,\"masterName\":\"M\"}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString();
         String me = "guest-" + BookingApiTest.uid();
         jdbc.sql("INSERT INTO user_profile(subject, city) VALUES (:s, :c)").param("s", me).param("c", city).update();

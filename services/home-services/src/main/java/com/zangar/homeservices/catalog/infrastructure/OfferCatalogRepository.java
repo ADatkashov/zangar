@@ -152,7 +152,7 @@ public class OfferCatalogRepository {
     public boolean updateOffer(UUID partnerId, UUID id, UpdateOffer o, OfferHours hours) {
         return jdbc.sql("""
                 UPDATE service_offer SET title = :title, summary = :summary, price_from = :price, master_name = :master,
-                  included = :included, work_start = :ws, work_end = :we, slot_minutes = :slot, category_id = :cat,
+                  included = :included, work_start = :ws, work_end = :we, slot_minutes = :slot, category_id = COALESCE(CAST(:cat AS uuid), category_id),
                   service_type = coalesce(:type, service_type), visit_fee = coalesce(:fee, visit_fee)
                 WHERE id = :id AND partner_id = :p AND archived_at IS NULL""")
                 .param("id", id).param("p", partnerId).param("title", o.title().strip()).param("summary", o.summary().strip())

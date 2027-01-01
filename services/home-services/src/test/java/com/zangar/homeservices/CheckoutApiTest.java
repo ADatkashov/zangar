@@ -86,7 +86,7 @@ class CheckoutApiTest extends IntegrationBase {
     private UUID offer(String biz, String city) throws Exception {
         return UUID.fromString(body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType("application/json")
                 .content("""
-                        {"city":"%s","title":"Установка смесителя","summary":"Замена","priceFrom":6000,"masterName":"Алмат",
+                        {"city":"%s","title":"Установка смесителя","summary":"Замена","categoryId":"3f1c0001-0000-4000-8000-000000000001","priceFrom":6000,"masterName":"Алмат",
                          "workStart":"09:00","workEnd":"13:00","slotMinutes":60}""".formatted(city)))
                 .andExpect(status().isCreated()).andReturn()).get("id").asString());
     }

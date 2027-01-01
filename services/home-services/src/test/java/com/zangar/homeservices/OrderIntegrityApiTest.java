@@ -214,7 +214,7 @@ class OrderIntegrityApiTest extends IntegrationBase {
     }
 
     private static String offerBody(int minutes, String extra) {
-        return "{\"city\":\"" + CITY + "\",\"title\":\"Услуга\",\"summary\":\"Услуга на дом\",\"priceFrom\":8000,\"masterName\":\"Ерлан\","
+        return "{\"city\":\"" + CITY + "\",\"title\":\"Услуга\",\"summary\":\"Услуга на дом\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":8000,\"masterName\":\"Ерлан\","
                 + "\"included\":[\"Диагностика\"],\"workStart\":\"09:00\",\"workEnd\":\"13:00\",\"slotMinutes\":" + minutes + extra + "}";
     }
 

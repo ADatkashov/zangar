@@ -81,15 +81,37 @@ def seed():
         s, body = call("POST", "/api/v1/control/partners", c, {"name": "DEV demo partner", "memberSubject": sub})
         expect(s == 201, f"partner onboarding failed: {s} {body}")
     s, mine = call("GET", "/api/v1/partner/services", p); expect(s == 200, f"own offers {s} {mine}")
+    categorize(p, mine)
     active = [x for x in mine if x.get("title") == TITLE and x.get("active", True)]
     if active:
         offer = active[0]["id"]; print("DEMO_OFFER reused", offer)
     else:
-        s, svc = call("POST", "/api/v1/partner/services", p, {"city": "almaty", "title": TITLE, "summary": "Demo offer for the device check",
+        s, svc = call("POST", "/api/v1/partner/services", p, {"city": "almaty", "title": TITLE, "summary": "Demo offer for the device check", "categoryId": CLEANING,
                       "priceFrom": 15000, "masterName": "Demo Master", "included": ["Supplies"], "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60})
         expect(s == 201, f"offer create {s} {svc}"); offer = svc["id"]; print("DEMO_OFFER created", offer)
     s, cat = call("GET", "/api/v1/services?city=almaty", p)
     print("DEMO_RESULT", json.dumps({"partner_user": u["username"], "partner_created": bool(created), "offer": offer, "in_almaty_catalog": any(x["id"] == offer for x in cat)}))
+
+
+# Categories seeded by migration V13.
+PLUMBING = "3f1c0001-0000-4000-8000-000000000002"
+CLEANING = "3f1c0001-0000-4000-8000-000000000003"
+REPAIR = "3f1c0001-0000-4000-8000-000000000004"
+
+
+def categorize(partner_token, mine):
+    """Services created before a category was required stay hidden from the category catalogue: give each one a category.
+    A full update through the partner API that keeps every stored field."""
+    for v in mine:
+        if v.get("categoryId") or v.get("archived"):
+            continue
+        category = PLUMBING if v.get("title") == "Установка смесителя" else CLEANING if v.get("title") == TITLE else REPAIR
+        s, r = call("PUT", f"/api/v1/partner/services/{v['id']}", partner_token, {
+            "title": v["title"], "summary": v["summary"], "priceFrom": v["priceFrom"], "masterName": v["master"]["name"],
+            "included": v.get("included") or [], "workStart": v["hours"]["start"], "workEnd": v["hours"]["end"],
+            "slotMinutes": v["slotMinutes"], "categoryId": category, "serviceType": v.get("serviceType"), "visitFee": v.get("visitFee")})
+        expect(s == 200, f"categorize {v['id']} {s} {r}")
+        print("DEMO_CATEGORIZED", v["id"], category)
 
 
 HOME_OFFERS = [("Установка смесителя", 6000, "faucet", "Сантехника"), ("Монтаж освещения", 5000, "lamp", "Электрика")]

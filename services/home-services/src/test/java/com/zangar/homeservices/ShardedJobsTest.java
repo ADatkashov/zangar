@@ -284,7 +284,7 @@ class ShardedJobsTest {
                 .content("{\"name\":\"Master\",\"memberSubject\":\"" + pro + "\"}"))).get("id").asString();
         String service = json(ok(post("/api/v1/partner/services").with(BookingApiTest.as(business, "business"))
                 .contentType("application/json")
-                .content("{\"city\":\"" + city + "\",\"title\":\"Tap\",\"summary\":\"Swap\",\"priceFrom\":6000,"
+                .content("{\"city\":\"" + city + "\",\"title\":\"Tap\",\"summary\":\"Swap\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":6000,"
                         + "\"masterName\":\"Almat\",\"workStart\":\"09:00\",\"workEnd\":\"21:00\","
                         + "\"slotMinutes\":60}"))).get("id").asString();
         return new Company(business, pro, specialist, service);
