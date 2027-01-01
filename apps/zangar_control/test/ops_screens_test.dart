@@ -590,7 +590,8 @@ void main() {
     await _tap(t, 'fin-tab-payouts');
     await _tap(t, 'payout-c1');
     expect(find.byKey(const Key('leg-l1')), findsOneWidget);
-    await _tap(t, 'ops-back');
+    await _tap(t, MediaQuery.sizeOf(t.element(find.byKey(const Key('payout-card')))).width < 600 ? 'ops-back' : 'payout-close');
+    expect(find.byKey(const Key('payout-card')), findsNothing);
     await _tap(t, 'fin-export');
     await _tap(t, 'export-run');
     expect(api.exports, ['payouts']);
