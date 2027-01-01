@@ -32,6 +32,9 @@ Widget? homePhoto(String? url, {double logicalWidth = 220}) => url == null
         ),
       );
 
+/// The same picture as an [ImageProvider], for widgets that take one (the shared avatar).
+ImageProvider? homeImage(String? url) => url == null ? null : debugHomePhotos?.call(url) ?? CachedNetworkImageProvider(url, cacheKey: imageCacheKeyOf(url));
+
 String homePriceText(Strings s, String priceType, int tenge) => switch (priceType) {
       'fixed' => formatPrice(tenge),
       'negotiable' => s['detailsPriceNegotiable'],
@@ -46,11 +49,12 @@ Future<void> openHomeService(BuildContext context, String serviceId) async {
   await home.refresh();
 }
 
-/// The one service card of every block: a list card, or with [carousel] the 232 px card of the popular row.
+/// The service card: a list card with a favourite heart (the "All" lists and the master profile), or with
+/// [carousel] the 232 px `V3/ServiceCard` of the popular row, which the frame draws without a heart.
 class HomeServiceCard extends StatelessWidget {
-  const HomeServiceCard({super.key, required this.card, required this.onFavorite, this.onOpen, this.carousel = false});
+  const HomeServiceCard({super.key, required this.card, this.onFavorite, this.onOpen, this.carousel = false});
   final HomeCard card;
-  final VoidCallback onFavorite;
+  final VoidCallback? onFavorite;
   final VoidCallback? onOpen;
   final bool carousel;
 
@@ -63,8 +67,8 @@ class HomeServiceCard extends StatelessWidget {
           Text(homePriceText(s, card.priceType, card.priceFromTenge), style: ZV31Text.bodyStrong.copyWith(color: z.primary)),
           if (card.originalPriceTenge != null) Text(formatPrice(card.originalPriceTenge!), style: ZV31Text.caption.copyWith(color: z.inkMuted, decoration: TextDecoration.lineThrough)),
         ]);
-        final heart = V31Heart(key: const Key('favorite-toggle'), favorite: card.favorite, label: s['homeFavorite'], onTap: onFavorite, disc: carousel);
         if (!carousel) {
+          final heart = V31Heart(key: const Key('favorite-toggle'), favorite: card.favorite, label: s['homeFavorite'], onTap: onFavorite, disc: false);
           return V31ItemCard(thumb: V31Thumb(image: homePhoto(card.imageUrl, logicalWidth: 88)), title: card.title, price: price, trailing: heart, onTap: open);
         }
         return SizedBox(
@@ -73,12 +77,11 @@ class HomeServiceCard extends StatelessWidget {
             onTap: open,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               SizedBox(
-                height: 128,
+                height: 112,
                 child: Stack(fit: StackFit.expand, children: [
                   ColoredBox(color: z.surfaceAlt),
                   Icon(Icons.home_repair_service_outlined, size: 36, color: z.inkMuted),
                   ?homePhoto(card.imageUrl, logicalWidth: 232),
-                  Positioned(top: 4, right: 4, child: heart),
                 ]),
               ),
               Padding(

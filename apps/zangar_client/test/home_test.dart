@@ -54,18 +54,19 @@ Future<FakeBackend> _open(WidgetTester t, {HomeData? data, Size size = const Siz
 }
 
 void main() {
-  testWidgets('home shows the city, banner, the eight categories and the popular services with real prices', (t) async {
+  testWidgets('home shows the city, banner, seven categories and "All", and the popular services with real prices', (t) async {
     await _open(t);
     expect(find.text('Алматы'), findsOneWidget);
     expect(find.text('Домашние услуги для вашего дома'), findsOneWidget);
     expect(find.text('Проверенные мастера, гарантия и безопасная оплата'), findsOneWidget);
     expect(find.text('Заказать услугу'), findsOneWidget);
-    expect(find.text('Категории услуг'), findsOneWidget);
-    expect(find.text('Все'), findsNWidgets(2)); // categories and popular
-    for (final title in ['Сантехника', 'Электрика', 'Ремонт', 'Уборка', 'Сборка мебели', 'Мелкий ремонт', 'Другие услуги']) {
+    expect(find.text('Все'), findsNWidgets(2)); // the last circle and popular
+    for (final title in ['Сантехника', 'Электрика', 'Ремонт', 'Уборка', 'Сборка мебели', 'Мелкий ремонт', 'Климат']) {
       expect(find.text(title), findsOneWidget, reason: title);
     }
-    expect(find.textContaining('Климат'), findsOneWidget);
+    expect(find.text('Другие услуги'), findsNothing, reason: 'the eighth circle is "All"');
+    expect(find.byKey(const Key('pay-banner')), findsNothing);
+    expect(find.byKey(const Key('home-filters')), findsNothing);
     await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text('Установка смесителя'), findsOneWidget);
     expect(find.text('от ${formatPrice(6000)}'), findsOneWidget);
@@ -87,22 +88,30 @@ void main() {
     expect(find.byKey(const Key('unread-dot')), findsOneWidget);
   });
 
-  testWidgets('favourite: the heart is saved on the server, shown at once and survives a reload (restart)', (t) async {
-    final b = await _open(t);
+  Future<void> openFaucet(WidgetTester t) async {
     await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
-    final first = find.descendant(of: find.byKey(const Key('popular-faucet')), matching: find.byKey(const Key('favorite-toggle')));
-    expect(find.descendant(of: first, matching: find.byIcon(Icons.favorite_border_rounded)), findsOneWidget);
-    await t.tap(first);
+    await t.ensureVisible(find.byKey(const Key('popular-faucet')));
     await t.pump();
-    expect(find.descendant(of: first, matching: find.byIcon(Icons.favorite_rounded)), findsOneWidget);
+    await t.tap(find.byKey(const Key('popular-faucet')));
+    await pause(t);
+  }
+
+  testWidgets('favourite: the popular card draws no heart; its service page saves it, and it survives a reload', (t) async {
+    final b = await _open(t);
+    expect(find.byKey(const Key('favorite-toggle')), findsNothing);
+    await openFaucet(t);
+    await t.tap(find.byKey(const Key('details-favorite')));
     await pause(t);
     expect(b.favorites, contains('faucet'));
+    await t.tap(find.byKey(const Key('details-back')));
+    await pause(t);
     // The screen reloads what the server stored (a new app start loads the same Home call).
     b.homeData = null; // the fake now derives favourites from its stored set
     await ShellScope.of(t.element(find.byKey(const Key('super-home')))).home.refresh();
     await pause(t);
-    expect(find.descendant(of: first, matching: find.byIcon(Icons.favorite_rounded)), findsOneWidget);
-    await t.tap(first);
+    await openFaucet(t);
+    expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
+    await t.tap(find.byKey(const Key('details-favorite')));
     await pause(t);
     expect(b.favorites, isNot(contains('faucet')));
   });
@@ -110,11 +119,10 @@ void main() {
   testWidgets('favourite: when the server refuses, the heart goes back and the user is told', (t) async {
     final b = await _open(t);
     b.favoriteError = const BookingApiException(500, 'http_500');
-    await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
-    final first = find.descendant(of: find.byKey(const Key('popular-faucet')), matching: find.byKey(const Key('favorite-toggle')));
-    await t.tap(first);
+    await openFaucet(t);
+    await t.tap(find.byKey(const Key('details-favorite')));
     await pause(t);
-    expect(find.descendant(of: first, matching: find.byIcon(Icons.favorite_border_rounded)), findsOneWidget);
+    expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
     expect(find.text('Не удалось обновить избранное. Попробуйте ещё раз.'), findsOneWidget);
   });
 
@@ -164,7 +172,7 @@ void main() {
     await t.tap(find.byKey(const Key('home-retry')));
     await pause(t);
     expect(find.byKey(const Key('home-error')), findsNothing);
-    expect(find.text('Категории услуг'), findsOneWidget);
+    expect(find.byKey(const Key('all-categories')), findsOneWidget);
   });
 
   testWidgets('loading state is a skeleton, not a spinner of invented data', (t) async {
@@ -183,13 +191,13 @@ void main() {
     await ShellScope.of(t.element(find.byKey(const Key('super-home')))).home.refresh();
     await pause(t);
     expect(find.byKey(const Key('home-stale')), findsOneWidget);
-    expect(find.text('Категории услуг'), findsOneWidget);
+    expect(find.byKey(const Key('all-categories')), findsOneWidget);
   });
 
   testWidgets('empty blocks are hidden entirely, without invented content', (t) async {
     await _open(t, data: _data(banners: const [], popular: const [], categories: const []));
     expect(find.byKey(const Key('banner-cta')), findsNothing);
-    expect(find.text('Категории услуг'), findsNothing);
+    expect(find.byKey(const Key('all-categories')), findsNothing);
     expect(find.text('Популярные услуги'), findsNothing);
   });
 
@@ -207,7 +215,7 @@ void main() {
     ShellScope.of(t.element(find.byKey(const Key('super-home')))).settings.setLanguage('kk');
     await pause(t);
     expect(b.homeLang, 'kk');
-    expect(find.text('Қызмет санаттары'), findsOneWidget);
+    expect(find.text('Барлығы'), findsWidgets);
   });
 
   for (final (name, size, scale, dark) in [('320 dp at 200% text', const Size(320, 568), 2.0, false), ('dark 360 dp', const Size(360, 800), 1.0, true), ('tablet 800 dp', const Size(800, 1000), 1.0, false)]) {
