@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'tokens.g.dart';
+import 'v31_layout.dart';
 import 'v31_theme.dart';
 
 /// `V3/SectionHeader`: a 48 px row with the section title and an optional text action.
@@ -19,26 +20,25 @@ class ZV31SectionHeader extends StatelessWidget {
     final z = ZV31.of(context);
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: _button.height),
-      child: Row(
-        spacing: 12,
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(title, style: ZV31Text.section.copyWith(color: z.ink)),
+      child: action == null
+          ? Align(alignment: AlignmentDirectional.centerStart, child: _heading(z))
+          : ZV31EndOrBelow(
+              centerEnd: true,
+              start: _heading(z),
+              end: TextButton(
+                key: actionKey,
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: _button),
+                onPressed: onAction,
+                child: Text(action!, style: ZV31Text.label.copyWith(color: z.primary)),
+              ),
             ),
-          ),
-          if (action != null)
-            TextButton(
-              key: actionKey,
-              style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: _button),
-              onPressed: onAction,
-              child: Text(action!, style: ZV31Text.label.copyWith(color: z.primary)),
-            ),
-        ],
-      ),
     );
   }
+
+  Widget _heading(ZV31 z) => Semantics(
+    header: true,
+    child: Text(title, style: ZV31Text.section.copyWith(color: z.ink)),
+  );
 }
 
 /// `V3/SummaryLine`: a price or detail line. [total] is the bold sum at the end of a breakdown; with [onTap] the
@@ -65,7 +65,10 @@ class ZV31SummaryLine extends StatelessWidget {
           spacing: 16,
           runSpacing: 4,
           children: [
-            Text(label, style: total ? ZV31Text.subtitle.copyWith(color: z.ink) : ZV31Text.body.copyWith(color: z.inkMuted)),
+            Text(
+              label,
+              style: total ? ZV31Text.subtitle.copyWith(color: z.ink) : ZV31Text.body.copyWith(color: z.inkMuted),
+            ),
             Text(
               value,
               style: total
