@@ -11,6 +11,8 @@ import 'chat_header.dart';
 import 'composer.dart';
 import 'message_list.dart';
 import 'notices.dart';
+import 'soft_look.dart';
+import 'soft_widgets.dart';
 
 export 'chat_header.dart' show ChatHeader;
 
@@ -135,6 +137,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       orderNumber: _header.orderNumber.isEmpty ? _ctl.orderNumber : _header.orderNumber,
       status: _header.status,
     );
+    final soft = ChatSoftLook.of(context);
     return RealtimeRefresh(
       topics: const {RealtimeTopics.chat, RealtimeTopics.order},
       bookingId: widget.bookingId,
@@ -142,7 +145,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       child: Scaffold(
         key: const Key('order-chat'),
         backgroundColor: z.background,
-        appBar: ChatHeaderBar(header: header, fallbackName: s.peer(side)),
+        appBar: soft
+            ? SoftHeaderBar(name: header.name.isEmpty ? s.peer(side) : header.name)
+            : ChatHeaderBar(header: header, fallbackName: s.peer(side)) as PreferredSizeWidget,
         body: switch (_ctl.phase) {
           ChatPhase.loading => const Center(child: CircularProgressIndicator()),
           ChatPhase.failed => ZStateView(
@@ -158,17 +163,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             title: s['revoked'],
             message: s['revokedHint'],
           ),
-          ChatPhase.ready => _thread(context, s),
+          ChatPhase.ready => _thread(context, s, soft ? header.orderNumber : ''),
         },
       ),
     );
   }
 
-  Widget _thread(BuildContext context, ChatStrings s) {
+  /// [orderLine] is the number the soft look writes at the top of the thread, having no room for it in the header.
+  Widget _thread(BuildContext context, ChatStrings s, String orderLine) {
     final closed = _ctl.closedReason;
+    final lead = orderLine.isEmpty ? null : SoftOrderLine(number: orderLine);
     return Column(
       children: [
         if (_ctl.offline) const OfflineBar(),
+        if (_ctl.messages.isEmpty) ?lead,
         Expanded(
           child: _ctl.messages.isEmpty
               ? ZStateView(
@@ -177,12 +185,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   title: s['empty'],
                   message: _ctl.canPost ? s['emptyHint'] : null,
                 )
-              : SafeArea(top: false, bottom: false, child: MessageList(controller: _ctl)),
+              : SafeArea(top: false, bottom: false, child: MessageList(controller: _ctl, lead: lead)),
         ),
         if (_ctl.canPost)
           Composer(quickReplies: s.quickReplies(widget.services.api.side), onSend: _ctl.send)
         else if (closed != null)
-          ClosedFooter(text: s.closed(closed)),
+          ChatSoftLook.of(context) ? SoftClosedFooter(text: s.closedShort(closed)) : ClosedFooter(text: s.closed(closed)),
       ],
     );
   }

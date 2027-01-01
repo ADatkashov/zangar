@@ -10,12 +10,22 @@ import '../state/chat_receipts.dart';
 import '../strings.dart';
 import 'chat_screen.dart';
 import 'initials_avatar.dart';
+import 'soft_look.dart';
+import 'soft_widgets.dart';
 import 'unread_badge.dart';
 
 /// The order screen's way into the chat, with the unread counter. Shown while the chat is open and afterwards only if
 /// there is something to read; hidden without [ChatScope].
 class ChatEntry extends StatefulWidget {
-  const ChatEntry({super.key, required this.bookingId, this.header = const ChatHeader(), this.loadHeader, this.padding = EdgeInsets.zero});
+  const ChatEntry({
+    super.key,
+    required this.bookingId,
+    this.header = const ChatHeader(),
+    this.loadHeader,
+    this.padding = EdgeInsets.zero,
+    this.subtitle,
+    this.fallback,
+  });
 
   final String bookingId;
   final ChatHeader header;
@@ -23,6 +33,12 @@ class ChatEntry extends StatefulWidget {
 
   /// Applied only when the entry is shown.
   final EdgeInsets padding;
+
+  /// Under the name, in the soft look only.
+  final String? subtitle;
+
+  /// Drawn instead of the entry while it is hidden, e.g. the plain row of the person it would have named.
+  final Widget? fallback;
 
   @override
   State<ChatEntry> createState() => _ChatEntryState();
@@ -118,17 +134,27 @@ class _ChatEntryState extends State<ChatEntry> with WidgetsBindingObserver, Auto
   Widget build(BuildContext context) {
     super.build(context);
     final services = _services;
-    if (services == null) return const SizedBox.shrink();
+    final hidden = widget.fallback ?? const SizedBox.shrink();
+    if (services == null) return hidden;
     return RealtimeRefresh(
       topics: const {RealtimeTopics.chat, RealtimeTopics.order},
       bookingId: widget.bookingId,
       onRefresh: _load,
-      child: _shown ? Padding(padding: widget.padding, child: _card(context, services.api.side)) : const SizedBox.shrink(),
+      child: _shown ? Padding(padding: widget.padding, child: _card(context, services.api.side)) : hidden,
     );
   }
 
   Widget _card(BuildContext context, ChatSide side) {
     final s = ChatStrings.of(context);
+    if (ChatSoftLook.of(context)) {
+      return SoftChatEntryRow(
+        header: widget.header,
+        fallbackName: s.peer(side),
+        subtitle: widget.subtitle,
+        unread: _unread,
+        onTap: _openChat,
+      );
+    }
     final z = ZangarColors.of(context);
     final text = Theme.of(context).textTheme;
     final name = widget.header.name.isEmpty ? s.peer(side) : widget.header.name;

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../strings.dart';
+import 'soft_look.dart';
 
 /// "Сегодня", "Вчера" or the date, above the first message of a day.
 class DaySeparator extends StatelessWidget {
@@ -24,6 +25,19 @@ class DaySeparator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (ChatSoftLook.of(context)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Semantics(
+          header: true,
+          child: Text(
+            label(ChatStrings.of(context), day, today, MaterialLocalizations.of(context)),
+            textAlign: TextAlign.center,
+            style: ZV31Text.microStrong.copyWith(color: ZV31.of(context).inkMuted),
+          ),
+        ),
+      );
+    }
     final z = ZangarColors.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),

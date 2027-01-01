@@ -71,11 +71,11 @@ were done against the frames; `AGENTS.md` asks for two, so a row with one round 
 
 Main deviations: checkout stays three steps (the frame draws one screen) and has no payment or promo row (no API
 input at that point); no category photos or 3D art that the data and assets do not provide; the chat screen is in
-`packages/zangar_chat` and is not restyled; the Beauty app follows the owner's rule (a visit completes without the
+`packages/zangar_chat` (see "Order chat" below); the Beauty app follows the owner's rule (a visit completes without the
 client's confirmation), not the older frame text.
 
 Not ported: city picker, address form, onboarding and sign-in, system states, Beauty salon, catalog, booking,
-reschedule and review screens, guest orders, chat.
+reschedule and review screens, guest orders.
 
 ## Beauty screens (2027-01-01, host captures; capture test `test/v31_beauty2_shots_test.dart`)
 
@@ -117,7 +117,7 @@ guest home `127:102864` (unchanged). Own review inside a visit has no frame (gap
 
 Deviations: the cancel dialog keeps the reason field; "confirm completion" stays; notices show service and time; glyphs
 instead of 3D art; guest home differs from its frame. Still on the older tokens: parts of `orders/`, `ui/components`,
-`ui/ref_widgets`, the support photo picker, splash and vertical cards. Chat waits for the shared components.
+`ui/ref_widgets`, the support photo picker, splash and vertical cards.
 
 ## Chat threads and DEV-review polish (2027-01-01; `test/v31_chat_shots_test.dart`; host captures, RU Light)
 
@@ -127,8 +127,7 @@ Dispute thread `127:104020` and support thread `127:104559`, `171:367598` on the
 ported (this replaces the two older notes saying otherwise).
 
 Dispute and support bubbles use the soft style the Client frames draw (`ZV31BubbleStyle.soft`, #1250). The composer
-is the soft one (`ZV31Composer(soft: true)`). The order chat lives in `packages/zangar_chat` and is not
-restyled. Deviations: "add message" step and camera button stay; tab "Services"
+is the soft one (`ZV31Composer(soft: true)`). The order chat is described under "Order chat" below. Deviations: "add message" step and camera button stay; tab "Services"
 keeps the Material glyph.
 
 ## Search, security and cancelled orders after the DEV review (2027-01-01; `test/v31_search_shots_test.dart`; host captures, RU Light, 2 rounds)
@@ -149,8 +148,7 @@ Deviations:
 - Search cards keep the border of the shared app card; the Services tab keeps the Material grid glyph.
 
 Order screen `127:103682`: one master row. While the chat is open, the chat card is that row (it was drawn twice on
-DEV run `53082176370`). Still open: a finished order with chat history may show both, and the card keeps the
-`zangar_chat` look instead of the flat row with "Чат".
+DEV run `53082176370`). Finished orders and the flat row are closed by "Order chat" below.
 
 ## Home (2027-01-01, host captures, RU Light; `test/v31_home_shots_test.dart`)
 
@@ -178,3 +176,23 @@ Data gaps (the card or circle stays honest, nothing is bundled instead):
 | Offer card | old price struck through; flat border, no shadow | reads as an old price without relying on size |
 | Active order | "Сегодня, 14:00", not "сегодня 14:00" | the order cards' time format; the order number is read out, not drawn |
 | Repeat date | the year is added when it is not the current one | otherwise ambiguous |
+
+## Order chat (2027-01-01; `test/v31_chat_shots_test.dart`; host captures at 390x844, RU Light, 2 rounds)
+
+Frames `127:104182`, `127:104205`, `171:306150` and the master row of `127:103682`. The look is opt-in:
+`ChatSoftLook` in `clientTheme` (`packages/zangar_chat`); Pro does not set it and looks as before. Name in the
+header with the order number under it, soft bubbles with time and receipt inside, plain day line, a short thread
+starts at the top, soft composer, tinted closed footer, and one flat master row with "Чат" on the order screen
+(also on a finished order). Not captured on DEV, dark theme and KK/EN not compared visually.
+
+Deviations:
+
+- Quick replies are not on the frames but are a real function: they stay above the field.
+- A failed own message stays on the own side in the own colour. Frame `171:306150` draws it white on the other
+  side, which would read as the other person's message.
+- `ZV31ChatBubble` hugs its text up to 300 dp and writes the meta line in the caption style; the frames draw 270 dp
+  bubbles with a 12 px meta line. The component has no such variant.
+- The offline banner stays when there is no connection (real behaviour, not drawn).
+- The order row keeps the master's specialty as a second line and the unread counter on the avatar (real data).
+- Loading, failed, revoked and empty states have no frame and are unchanged.
+

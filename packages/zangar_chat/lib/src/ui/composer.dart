@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../state/chat_controller.dart';
 import '../strings.dart';
+import 'soft_look.dart';
 
 /// Quick replies, the text field and the round send button.
 class Composer extends StatefulWidget {
@@ -33,8 +34,54 @@ class _ComposerState extends State<Composer> {
   OutlineInputBorder _border(Color color) =>
       OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: color));
 
+  /// The shared soft bar. Quick replies (not in the frames) sit above it, and the counter near the limit with them.
+  Widget _soft(BuildContext context) {
+    final s = ChatStrings.of(context);
+    final z = ZV31.of(context);
+    final replies = SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        spacing: 8,
+        children: [
+          for (final (i, reply) in widget.quickReplies.indexed)
+            ActionChip(key: Key('chat-quick-$i'), label: Text(reply), onPressed: () => widget.onSend(reply)),
+        ],
+      ),
+    );
+    // The frames keep the round button neutral while there is nothing to send.
+    return IconButtonTheme(
+      data: IconButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.disabled) ? z.surfaceAlt : null),
+        ),
+      ),
+      child: ValueListenableBuilder(
+        valueListenable: _text,
+        builder: (context, value, _) => ZV31Composer(
+          soft: true,
+          controller: _text,
+          hint: s['hint'],
+          sendLabel: s['send'],
+          inputKey: const Key('chat-input'),
+          sendKey: const Key('chat-send'),
+          maxLength: ChatController.maxLength,
+          onSend: value.text.trim().isEmpty ? null : _send,
+          above: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              replies,
+              if (value.text.length >= ChatController.maxLength - 100)
+                Text('${value.text.length}/${ChatController.maxLength}', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (ChatSoftLook.of(context)) return _soft(context);
     final s = ChatStrings.of(context);
     final z = ZangarColors.of(context);
     return Container(
