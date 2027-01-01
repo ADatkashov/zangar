@@ -457,6 +457,9 @@ DELETE /api/v1/control/settings/maintenance/window primary
 POST /api/v1/control/settings/maintenance/integrity-check primary
 GET /api/v1/partner/specialists/{id}/schedule company
 PUT /api/v1/partner/specialists/{id}/schedule company
+GET /api/v1/partner/specialists/{id}/time-off company
+POST /api/v1/partner/specialists/{id}/time-off company
+DELETE /api/v1/partner/specialists/{id}/time-off/{timeOffId} company
 GET /api/v1/partner/schedule primary
 PUT /api/v1/partner/schedule primary
 GET /api/v1/partner/specialists company
@@ -480,6 +483,9 @@ GET /api/v1/pro/me pro
 POST /api/v1/pro/invite/accept primary
 PUT /api/v1/pro/availability pro
 GET /api/v1/pro/schedule pro
+GET /api/v1/pro/time-off pro
+POST /api/v1/pro/time-off pro
+DELETE /api/v1/pro/time-off/{timeOffId} pro
 GET /api/v1/me/support-requests primary
 PUT /api/v1/me/support-requests/{id} primary
 GET /api/v1/me/support-requests/{id}/messages primary

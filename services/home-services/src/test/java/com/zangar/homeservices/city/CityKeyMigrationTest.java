@@ -125,6 +125,9 @@ class CityKeyMigrationTest {
         // The grants file always describes the newest schema, and a deployment applies it after every migration.
         flyway("latest");
         migrator(script("runtime-grants.sql"));
+        // Newer than the seed, which is also written into the old schema: one row so that the report covers it.
+        migrator("INSERT INTO specialist_time_off (id, specialist_id, starts_on, ends_on) "
+                + "SELECT gen_random_uuid(), id, '2030-01-01', '2030-01-02' FROM specialist LIMIT 1");
         var before = report("without_city");
         // Documents are written by identity intake, not by this service's runtime role: everything else runs as that role.
         String[] parts = seed(2).split("(?m)^(?=INSERT INTO specialist_document)|(?<=, 'identity'\\);\n)");

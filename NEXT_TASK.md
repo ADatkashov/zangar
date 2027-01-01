@@ -9,8 +9,8 @@ Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not
 
 Merged: #1205 (8a158ec0; on DEV per ZANGAR-DB: migrate 53041329384, deploy 53042708647, DEV Smoke 53043341879) and
 #1219 (89479100, completion needs an approved final amount) and #1225 (bdf40d0d, owner decision A1, V132); ZANGAR-DB
-asked to deploy both to DEV. In review: company estimate (no migration). Next: specialist time off (V133), built
-locally. State and open items: `docs/home-services/AGENT_STATE.md`.
+asked to deploy both to DEV (#1219 on DEV per ZANGAR-DB: deploy 53065274688, smoke 53066636369). Company estimate
+merged as #1235 (2878c71f, not on DEV yet). In review: specialist time off (V133). State and open items: `docs/home-services/AGENT_STATE.md`.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 

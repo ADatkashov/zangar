@@ -1,5 +1,9 @@
 package com.zangar.homeservices.specialists.application.pro;
 
+import java.util.List;
+import com.zangar.homeservices.specialists.application.TimeOffBook;
+import com.zangar.homeservices.specialists.application.SpecialistDtos.TimeOffInput;
+import com.zangar.homeservices.specialists.application.SpecialistDtos.TimeOff;
 import com.zangar.homeservices.account.domain.IdentityAdminClient;
 import com.zangar.homeservices.specialists.application.SpecialistAccess;
 import com.zangar.homeservices.specialists.application.SpecialistDtos.AvailabilityInput;
@@ -23,12 +27,14 @@ public class ProSpecialistService {
     private final SpecialistRepository repo;
     private final ScheduleRepository schedules;
     private final SpecialistAccess access;
+    private final TimeOffBook timeOff;
     private final Clock clock;
     private final IdentityAdminClient identities;
     private final TransactionTemplate tx;
 
     ProSpecialistService(SpecialistRepository repo, ScheduleRepository schedules, SpecialistAccess access, Clock clock,
-                         IdentityAdminClient identities, PlatformTransactionManager transactions) {
+                         IdentityAdminClient identities, PlatformTransactionManager transactions, TimeOffBook timeOff) {
+        this.timeOff = timeOff;
         this.repo = repo;
         this.schedules = schedules;
         this.access = access;
@@ -69,6 +75,14 @@ public class ProSpecialistService {
         }
         return proMe(subject);
     }
+
+    public List<TimeOff> timeOff(String subject) { return timeOff.list(access.specialist(subject)); }
+
+    @Transactional
+    public TimeOff addTimeOff(String subject, TimeOffInput in) { return timeOff.add(access.specialist(subject), in); }
+
+    @Transactional
+    public void removeTimeOff(String subject, UUID id) { timeOff.remove(access.specialist(subject), id); }
 
     /** The calling specialist's profile: company name and rating are resolved server-side, never client-chosen. */
     public ProMeView proMe(String subject) {

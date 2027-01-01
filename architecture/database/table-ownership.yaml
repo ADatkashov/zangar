@@ -1991,6 +1991,18 @@ tables:
       partition_key: none
       dependencies: [specialist]
       migration: add-city-key
+    specialist_time_off:
+      domain: home_services
+      module: com.zangar.homeservices.specialists
+      current_schema: public
+      target_database: home_db
+      target_schema: public
+      placement: shard-local
+      shard_key: city_id
+      shard_key_source: specialist_time_off.specialist_id -> specialist.partner_id -> partner.city
+      partition_key: none
+      dependencies: [specialist]
+      migration: add-city-key
     support_message:
       domain: home_services
       module: com.zangar.homeservices.support
