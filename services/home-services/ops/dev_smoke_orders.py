@@ -1,4 +1,4 @@
-"""DEV smoke checks for the company side of an unfinished order: specialist time off, a company estimate and the operator's decision."""
+"""DEV smoke checks for the company side of an order: time off, company estimates, disputes on a started order and the direct payment record."""
 import datetime as dt
 import secrets
 import uuid
@@ -96,3 +96,45 @@ def unfinished_dispute(call, expect, tokens, specialist_id, service_id, slot, ac
     status = "completed" if action == "complete" else "cancelled"
     expect(s == 200 and seen["status"] == status, f"the client must see the order {status} {s} {seen}")
     return order
+
+
+def company_dispute_lifecycle(call, expect, tokens, specialist_id, service_id, slot, amount):
+    """The client approves the company's amount, the company's own dispute is dismissed and the order runs to its payment record.
+
+    Returns the order id and how the payment ended: {@code "received"}, or why no payment could be recorded.
+    """
+    order = _order_in_progress(call, expect, tokens, specialist_id, service_id, slot)
+    _company_estimate(call, expect, tokens, order, amount, "approve")
+    client, business = tokens["client"], tokens["business"]
+    path = f"/api/v1/partner/booking-requests/{order}/disputes"
+    body = {"reason": "other", "description": "DEV smoke: opened by the company"}
+    s, dispute = call("POST", path, business, body)
+    expect(s == 201, f"company dispute on a started order {s} {dispute}")
+    s, err = call("POST", path, business, body)
+    expect(s == 409 and err["code"] == "dispute_open", f"a second open dispute {s} {err}")
+    s, seen = call("GET", f"/api/v1/booking-requests/{order}/disputes", client)
+    expect(s == 200 and any(x["id"] == dispute["id"] for x in seen), f"the client must see the company's dispute {s} {seen}")
+    s, decided = call("POST", f"/api/v1/control/disputes/{dispute['id']}/resolve", tokens["control"],
+                      {"outcome": "rejected", "resolution": "DEV smoke: the order goes on"})
+    expect(s == 200 and decided["status"] == "rejected", f"dismiss the company dispute {s} {decided}")
+    s, done = call("POST", f"/api/v1/pro/jobs/{order}/complete", tokens["pro"])
+    expect(s == 200 and done["status"] == "completed", f"complete after the dismissed dispute {s} {done}")
+    s, confirmed = call("POST", f"/api/v1/booking-requests/{order}/confirm-completion", client)
+    expect(s == 200, f"confirm completion {s} {confirmed}")
+    return order, _direct_payment(call, expect, client, business, order, amount)
+
+
+def _direct_payment(call, expect, client, business, order, amount):
+    """The company records that the client paid it directly; no money moves through ZANGAR."""
+    path = f"/api/v1/partner/orders/{order}/payment"
+    s, view = call("GET", path, business)
+    expect(s == 200, f"company payment view {s} {view}")
+    if view["mode"] != "direct" or not view["canConfirm"] or not view["methods"]:
+        return f"not_recorded mode={view['mode']} can_confirm={view['canConfirm']} methods={len(view['methods'])}"
+    expect(view["amountTenge"] == amount, f"the amount due is the approved estimate {view}")
+    receipt = {"amountTenge": amount, "method": view["methods"][0]}
+    s, paid = call("POST", f"{path}/confirm", business, receipt)
+    expect(s == 200 and paid["payment"], f"record the receipt {s} {paid}")
+    s, mine = call("GET", f"/api/v1/me/payments/{paid['payment']['id']}", client)
+    expect(s == 200, f"the client must see the payment record {s} {mine}")
+    return "received"
