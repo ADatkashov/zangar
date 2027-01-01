@@ -3,13 +3,14 @@
   "53160023031",
   "53167425138",
   "53162937744",
-  "53175928089"
+  "53175928089",
+  "53185843289"
  ],
  "screens": {
   "BZ-HS-001": {
    "status": "differs",
    "run": "53175928089",
-   "note": "major: four-petal logo stacked over a large wordmark, frame has the Z mark inline; lighter gradient with wave shapes, frame is dark navy/violet with soft glows; tagline and dots sit much lower. splash-1..3 are blank white before it"
+   "note": "major: four-petal logo stacked over a large wordmark, frame has the Z mark inline; lighter gradient with wave shapes, frame is dark navy/violet with soft glows; tagline and dots sit much lower. splash-1..3 are blank white before it. STALE: captured before PR #1392 changed the splash; recapture"
   },
   "BZ-HS-002": {
    "status": "not_captured",
@@ -59,7 +60,7 @@
   "BZ-HS-011": {
    "status": "not_captured",
    "run": null,
-   "note": "no Today tab capture (only an older load-failure capture)"
+   "note": "frame state has a new incoming request card; DEV had none. The rest of Today (run 53185843289) shows no major difference"
   },
   "BZ-HS-012": {
    "status": "unmapped",
@@ -72,9 +73,9 @@
    "note": "Obsolete dashboard variants; V3.1 comparison frames are different designs"
   },
   "BZ-HS-014": {
-   "status": "unmapped",
-   "run": null,
-   "note": "No separate today-summary frame; folded into Today 127:140625"
+   "status": "match",
+   "run": "53185843289",
+   "note": "covered by 127:140625 (gaps.json). KPI card and attention row match, light and dark seen. minor: extra \"Details\" link, \"Revenue\" for \"Оплачено\", no city in the header date, English locale"
   },
   "BZ-HS-015": {
    "status": "not_captured",
@@ -84,7 +85,7 @@
   "BZ-HS-016": {
    "status": "differs",
    "run": "53160023031",
-   "note": "major: \"Дом и ремонт / Красота\" segmented control missing; \"В работе\" chip is orange with clock, frame violet with info icon. minor: date group headers, row subtitle content"
+   "note": "major: \"Дом и ремонт / Красота\" segmented control missing; \"В работе\" chip is orange with clock, frame violet with info icon. minor: date group headers, row subtitle content. Today (run 53185843289) does show the switch"
   },
   "BZ-HS-017": {
    "status": "match",
@@ -92,9 +93,9 @@
    "note": "minor: extra \"Срочный\" chip and title chevron; \"от\" price; no client photo thumbnails (none shown for this DEV order, so that element is not verified); English locale capture"
   },
   "BZ-HS-018": {
-   "status": "unmapped",
-   "run": null,
-   "note": "Ambiguous: original mixes incoming and assigned states (candidates 127:141441, 127:141498)"
+   "status": "match",
+   "run": "53167425138",
+   "note": "covered by 127:141441 (gaps.json); same capture and minor notes as BZ-HS-017"
   },
   "BZ-HS-019": {
    "status": "match",
@@ -239,7 +240,7 @@
   "BZ-HS-047": {
    "status": "differs",
    "run": "53160023031",
-   "note": "major: segmented direction control missing; bell replaced by \"...\" menu. minor: row subtitle content"
+   "note": "major: segmented direction control missing; bell replaced by \"...\" menu. minor: row subtitle content. Today (run 53185843289) does show the switch"
   },
   "BZ-HS-048": {
    "status": "not_captured",
@@ -337,9 +338,9 @@
    "note": "no DEV capture of this state"
   },
   "BZ-HS-067": {
-   "status": "unmapped",
+   "status": "not_captured",
    "run": null,
-   "note": "No activate-employee confirmation frame"
+   "note": "now mapped to drawn frame 9645:156020 (not yet owner-accepted); no DEV capture"
   },
   "BZ-HS-068": {
    "status": "not_captured",
@@ -347,16 +348,16 @@
    "note": "frame shows resending an expired invitation; capture is the new-invite form, which is a different state"
   },
   "BZ-HS-069": {
-   "status": "unmapped",
+   "status": "not_captured",
    "run": null,
-   "note": "No company members (roles and removal) frame"
+   "note": "now mapped to drawn frame 9645:156143 (not yet owner-accepted); no DEV capture"
   }
  },
  "totals": {
   "denominator": 69,
-  "match": 8,
+  "match": 10,
   "differs": 8,
-  "not_captured": 41,
-  "unmapped": 12
+  "not_captured": 43,
+  "unmapped": 8
  }
 }
