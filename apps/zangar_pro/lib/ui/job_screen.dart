@@ -12,10 +12,8 @@ import 'job_problem_screen.dart';
 import 'job_reschedule_screen.dart';
 import 'photo_kind_screen.dart';
 import 'strings.dart';
-import 'job_cards.dart';
-import 'job_details_card.dart';
 import 'job_maps.dart';
-import 'job_progress.dart';
+import 'job_report_view.dart';
 import 'job_work_cards.dart';
 import 'job_client_screen.dart';
 import 'assigned_job_view.dart';
@@ -25,13 +23,11 @@ import 'job_screen_cards.dart';
 import 'job_active_summary.dart';
 import 'job_completion_screen.dart';
 import 'job_decline_screen.dart';
-import 'job_action_screen.dart';
 import 'job_cancellation_card.dart';
 import 'job_estimates_section.dart';
 import 'job_report_card.dart';
 import 'job_accepted_view.dart';
 import 'job_action_bar.dart';
-import 'job_payment_card.dart';
 import 'estimate_detail_live.dart';
 import 'estimate_detail_screen.dart' show confirmWithdrawEstimate;
 import 'job_call_dialog.dart';
@@ -140,12 +136,10 @@ class _JobScreenState extends State<JobScreen> {
   Future<String?> _thumbUrl(String photoId) =>
       widget.api.photoViewUrl(_job.id, photoId).then<String?>((url) => url, onError: (_) => null);
 
-  /// Refs 46/52: one entry row per photo kind; opens its dedicated screen and
-  /// refreshes the counts (final-report card included) on return.
+  /// Opens the before/after photos; the counts are read again on return.
   Future<void> _openPhotoKind(PhotoKind kind) async {
-    final report = await openPhotoKindScreen(context, job: _job, kind: kind, api: widget.api, picker: _picker, uploader: _uploader);
-    if (!mounted) return;
-    await (report == true ? _confirmThenRun(JobAction.complete) : _loadEstimates());
+    await openPhotoKindScreen(context, job: _job, kind: kind, api: widget.api, picker: _picker, uploader: _uploader);
+    if (mounted) await _loadEstimates();
   }
 
   /// Ref 34: the customer sub-card opens the dedicated about-the-customer screen.
@@ -245,10 +239,8 @@ class _JobScreenState extends State<JobScreen> {
     await _loadEstimates();
   }
 
+  /// The steps that open a screen of their own: decline (reason) and completion (review). The other steps are slid.
   Future<void> _confirmThenRun(JobAction action) async {
-    // Every action is a full screen, not a dialog: refs 22/28/30/32 via
-    // JobActionScreen, decline via _confirmDecline (ref 23, wave 8) and
-    // complete via the final report (ref 53) into its confirmation (ref 54, wave 11).
     if (action == JobAction.decline) {
       await _confirmDecline();
       return;
@@ -277,26 +269,7 @@ class _JobScreenState extends State<JobScreen> {
         return;
       }
       _applyActionResult(result, action);
-      return;
     }
-    final result = await Navigator.of(context).push<Object>(
-      MaterialPageRoute<Object>(
-        builder: (_) => JobActionScreen(
-          api: widget.api,
-          job: _job,
-          action: action,
-          onDecline: action == JobAction.accept ? _confirmDecline : null,
-          onCall: _callCustomer,
-          onDirections: _openDirections,
-        ),
-      ),
-    );
-    if (!mounted || result == null) return;
-    if (result is JobsApiException) {
-      await _handleActionError(result);
-      return;
-    }
-    _applyActionResult(result, action);
   }
 
   /// A slid step is its own confirmation: it is sent at once, the server's answer replaces the job.
@@ -369,15 +342,25 @@ class _JobScreenState extends State<JobScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
-  Widget _photosCard() => _job.status == JobStatus.inProgress
-      ? JobWorkPhotosCard(photos: _photos, onOpen: _openPhotoKind, thumbnail: _thumbUrl)
-      : JobPhotosCard(photos: _photos, onOpen: _openPhotoKind, thumbnail: _thumbUrl);
+  Widget _estimatesSection() => JobEstimatesSection(
+      estimates: _estimates,
+      priceStage: _priceStage,
+      busy: _busy,
+      onWithdraw: (e) async {
+        if (await confirmWithdrawEstimate(context)) await _withdraw(e);
+      },
+      onOpen: _openEstimate,
+      onPropose: _propose,
+    );
+
+  bool get _beforeWork =>
+      _job.status == JobStatus.accepted || _job.status == JobStatus.enRoute || _job.status == JobStatus.arrived;
 
   String _title(Strings s) {
     final number = _job.orderNumber;
     if (_job.status == JobStatus.assigned && number == null) return s['jobDetailsNew'];
     if (_job.status == JobStatus.inProgress) return s['activeOrderTitle'];
-    if (number == null || _job.status == JobStatus.completed) return s['jobDetails'];
+    if (number == null) return s['jobDetails'];
     return s['orderNumberTitle'].replaceAll('{n}', number);
   }
 
@@ -404,13 +387,13 @@ class _JobScreenState extends State<JobScreen> {
     );
     final barScrolls = jobBarScrolls(context, _job);
     return Scaffold(
-      appBar: proSubAppBar(context, _title(s), backKey: const Key('job-back')),
+      appBar: proSubAppBar(context, _title(s), backKey: const Key('job-back'), centered: true),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md),
         children: [
           if (_job.status == JobStatus.cancelled)
             JobCancelledView(job: _job)
-          else if (_job.status == JobStatus.accepted)
+          else if (_beforeWork)
             JobAcceptedView(
               api: widget.api,
               job: _job,
@@ -420,6 +403,8 @@ class _JobScreenState extends State<JobScreen> {
               onDirections: _openDirections,
               onReschedule: _requestReschedule,
               onProblem: _reportProblem,
+              sharing: _job.status == JobStatus.enRoute ? LocationSharingCard(job: _job) : null,
+              workPhotos: _job.status == JobStatus.arrived ? JobPhotosRow(photos: _photos, onOpen: _openPhotoKind) : null,
             )
           else if (_job.status == JobStatus.assigned)
             AssignedJobView(
@@ -428,7 +413,7 @@ class _JobScreenState extends State<JobScreen> {
               onDirections: _openDirections,
               onCall: _callCustomer,
             )
-          else if (JobActiveSummary.covers(_job.status))
+          else if (_job.status == JobStatus.inProgress)
             JobActiveSummary(
               job: _job,
               estimates: _estimates,
@@ -437,56 +422,39 @@ class _JobScreenState extends State<JobScreen> {
               onCall: _callCustomer,
               onDirections: _openDirections,
               onEstimate: _openEstimate,
-              sharing: LocationSharingCard(job: _job),
             )
-          else ...[
-            if (_job.status == JobStatus.completed) ...[
-              // Payment is what is still open on a finished job, so it comes before the details.
-              JobPaymentCard(api: widget.api, job: _job),
-              const SizedBox(height: ZSpace.sm),
-            ],
-            JobRefCard(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-              child: JobDetailsCard(
-                job: _job,
-                busy: _busy,
-                onClient: _openClient,
-                onCall: _callCustomer,
-                onDirections: _openDirections,
-              ),
+          else
+            JobReportView(
+              api: widget.api,
+              job: _job,
+              photos: _photos,
+              onOpen: _openPhotoKind,
+              estimates: _estimates.isEmpty ? null : _estimatesSection(),
             ),
-          ],
-          if (_job.status.index > JobStatus.accepted.index && _job.status != JobStatus.cancelled)
+          if (_job.status == JobStatus.inProgress || _job.status == JobStatus.completed)
             ClientPhotosCard(key: ValueKey('client-photos-${_job.id}'), api: widget.api, jobId: _job.id),
-          if (_job.status != JobStatus.accepted)
-            JobChatEntry(key: const ValueKey('job-chat-entry'), api: widget.api, job: _job),
-          if (_job.status == JobStatus.completed) JobProgress.of(_job, s),
-          if (_job.status == JobStatus.inProgress) ...[const SizedBox(height: ZSpace.sm), _photosCard()],
-          if (_priceStage || _estimates.isNotEmpty)
-            JobEstimatesSection(
-              estimates: _estimates,
-              priceStage: _priceStage,
-              busy: _busy,
-              onWithdraw: (e) async {
-                if (await confirmWithdrawEstimate(context)) await _withdraw(e);
-              },
-              onOpen: _openEstimate,
-              onPropose: _propose,
-            ),
+          if (!_beforeWork && _job.status != JobStatus.completed) JobChatEntry(key: const ValueKey('job-chat-entry'), api: widget.api, job: _job),
+          if (_job.status == JobStatus.inProgress) ...[
+            const SizedBox(height: ZSpace.sm),
+            JobWorkPhotosCard(photos: _photos, onOpen: _openPhotoKind, thumbnail: _thumbUrl),
+          ],
+          if (_job.status != JobStatus.completed && (_priceStage || _estimates.isNotEmpty)) _estimatesSection(),
           if (_job.status == JobStatus.inProgress) ...[
             const SizedBox(height: ZSpace.md),
             JobReportCard(estimates: _estimates, photos: _photos),
           ],
-          if (_job.status.index < JobStatus.completed.index) ...[
+          if (_job.status == JobStatus.accepted) ...[
             const SizedBox(height: ZSpace.md),
-            if (_job.status == JobStatus.accepted)
-              BookingCalendarButton(title: _job.serviceTitle, start: _job.slot, end: _job.slotEnd),
-            if (_job.status != JobStatus.accepted)
-              JobSecondaryActions(status: _job.status, busy: _busy, onReschedule: _requestReschedule, onProblem: _reportProblem),
+            BookingCalendarButton(title: _job.serviceTitle, start: _job.slot, end: _job.slotEnd),
           ],
-          if (_job.status.index >= JobStatus.arrived.index && _job.status != JobStatus.inProgress && (_job.status != JobStatus.cancelled || _photos.isNotEmpty)) ...[
+          if (_job.status == JobStatus.assigned || _job.status == JobStatus.inProgress) ...[
             const SizedBox(height: ZSpace.md),
-            _photosCard(),
+            JobSecondaryActions(status: _job.status, busy: _busy, onReschedule: _requestReschedule, onProblem: _reportProblem),
+          ],
+          // A cancelled order keeps what was photographed, read only.
+          if (_job.status == JobStatus.cancelled && _photos.isNotEmpty) ...[
+            const SizedBox(height: ZSpace.md),
+            JobPhotosCard(photos: _photos, onOpen: _openPhotoKind, thumbnail: _thumbUrl),
           ],
           if (barScrolls) ?bar,
         ],

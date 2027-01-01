@@ -6,8 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import 'photo_grid.dart';
 import 'strings.dart';
 
-/// One in-flight or failed upload as the queue shows it (ref 50). Built from
-/// the real upload state of the photo section; nothing here is invented.
+/// One in-flight or failed upload. Built from the real upload state of the photo section; nothing here is invented.
 class UploadQueueItem {
   const UploadQueueItem({
     required this.id,
@@ -34,243 +33,161 @@ class UploadQueueItem {
   bool get failed => errorKey != null;
 }
 
-String formatMegabytes(int bytes, Strings s) {
-  final mb = bytes / (1024 * 1024);
-  return '${mb.toStringAsFixed(1).replaceAll('.', s['decimalSep'])} ${s['unitMb']}';
-}
+/// V3.1 pending photo: the picture with its «Загрузка» or «Ошибка» tag, and a cancel cross while it is on its way.
+class UploadTile extends StatelessWidget {
+  const UploadTile({super.key, required this.item, required this.side});
 
-/// Upload queue (ref 50): overall "Загружено N из M" with a percent bar and a
-/// row per pending photo with thumbnail, size, status and retry/cancel.
-/// The reference's file names and time estimate are not available (the picker
-/// returns bytes only), so they are omitted rather than faked.
-class UploadQueue extends StatelessWidget {
-  const UploadQueue({
-    super.key,
-    required this.items,
-    required this.uploaded,
-    required this.uploadedBytes,
-    this.done = const [],
-  });
-
-  /// Rows of already confirmed photos (dedicated screen), shown above the pending ones.
-  final List<Widget> done;
-
-  final List<UploadQueueItem> items;
-
-  /// Photos of this list already confirmed by the server, and their total size.
-  final int uploaded;
-  final int uploadedBytes;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final total = uploaded + items.length;
-    final inFlight = items.fold<double>(
-      0,
-      (a, i) => a + (i.failed ? 0 : i.progress),
-    );
-    final fraction = total == 0
-        ? 0.0
-        : ((uploaded + inFlight) / total).clamp(0.0, 1.0);
-    final allBytes =
-        uploadedBytes + items.fold<int>(0, (a, i) => a + i.bytes.length);
-    final sentBytes =
-        uploadedBytes +
-        items.fold<double>(
-          0,
-          (a, i) => a + i.bytes.length * (i.failed ? 0 : i.progress),
-        );
-    return Column(
-      key: const Key('upload-queue'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                s['photoQueueCount']
-                    .replaceAll('{n}', '$uploaded')
-                    .replaceAll('{total}', '$total'),
-                key: const Key('upload-queue-count'),
-                style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
-            Text(
-              '${(fraction * 100).round()}%',
-              key: const Key('upload-queue-percent'),
-              style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(6),
-          child: LinearProgressIndicator(
-            key: const Key('upload-queue-bar'),
-            value: fraction,
-            minHeight: 8,
-            backgroundColor: z.skeleton,
-            color: z.primary,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          '${formatMegabytes(sentBytes.round(), s)} ${s['photoQueueOf']} ${formatMegabytes(allBytes, s)}',
-          style: t.bodySmall?.copyWith(color: z.muted),
-        ),
-        const SizedBox(height: ZSpace.sm),
-        for (final row in done)
-          Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: row),
-        for (final i in items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: ZSpace.sm),
-            child: _Row(item: i),
-          ),
-      ],
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({required this.item});
   final UploadQueueItem item;
+  final double side;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final failed = item.failed;
-    return ZCard(
+    final z = ZV31.of(context);
+    final (bg, fg) = item.failed ? (z.dangerBg, z.dangerFg) : (z.surfaceAlt, z.inkMuted);
+    return SizedBox(
       key: Key('upload-${item.id}'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: Image.memory(
-                  item.bytes,
-                  width: 56,
-                  height: 56,
-                  fit: BoxFit.cover,
-                  semanticLabel: newPhotoLabel(s, item.kindKey),
-                  errorBuilder: (_, _, _) =>
-                      const SizedBox(width: 56, height: 56),
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      s['photoKind_${item.kindKey}'],
-                      style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+      width: side,
+      height: side,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.memory(
+              item.bytes,
+              fit: BoxFit.cover,
+              cacheWidth: 360,
+              semanticLabel: newPhotoLabel(s, item.kindKey),
+              errorBuilder: (_, _, _) => ColoredBox(color: z.surfaceAlt),
+            ),
+            Positioned(
+              left: 4,
+              right: 4,
+              bottom: 4,
+              child: Align(
+                alignment: AlignmentDirectional.bottomStart,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(z.radiusTag)),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 4,
+                      children: [
+                        if (item.failed) Icon(Icons.error_outline, size: 14, color: fg),
+                        Text(s[item.failed ? 'photoTagFailed' : 'photoTagUploading'], style: ZV31Text.microStrong.copyWith(color: fg)),
+                      ],
                     ),
-                    Text(
-                      formatMegabytes(item.bytes.length, s),
-                      style: t.bodySmall?.copyWith(color: z.muted),
-                    ),
-                  ],
-                ),
-              ),
-              if (failed)
-                Icon(Icons.error_outline, color: z.danger, size: 22)
-              else
-                Text(
-                  item.progress == 0
-                      ? s['photoUploading']
-                      : s['photoUploadingPct'].replaceAll(
-                          '{p}',
-                          '${(item.progress * 100).round()}',
-                        ),
-                  style: t.bodyMedium?.copyWith(
-                    color: z.primary,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              if (!failed)
-                IconButton(
+              ),
+            ),
+            if (!item.failed)
+              Positioned(
+                top: 0,
+                right: 0,
+                child: IconButton(
                   key: Key('upload-cancel-${item.id}'),
                   tooltip: s['photoCancel'],
                   onPressed: item.onDrop,
-                  icon: const Icon(Icons.close),
-                ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.sm),
-          if (!failed)
-            LinearProgressIndicator(
-              key: Key('upload-progress-${item.id}'),
-              value: item.progress == 0 ? null : item.progress,
-            )
-          else ...[
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                s[item.errorKey!],
-                key: Key('upload-error-${item.id}'),
-                style: t.bodyMedium?.copyWith(
-                  color: z.danger,
-                  fontWeight: FontWeight.w600,
+                  style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+                  icon: const CircleAvatar(
+                    radius: 12,
+                    backgroundColor: Color(0x99000000),
+                    child: Icon(Icons.close, size: 16, color: Colors.white),
+                  ),
                 ),
               ),
-            ),
-            Row(
-              children: [
-                TextButton(
-                  key: Key('upload-retry-${item.id}'),
-                  onPressed: item.onRetry,
-                  child: Text(s['retry']),
-                ),
-                TextButton(
-                  key: Key('upload-drop-${item.id}'),
-                  onPressed: item.onDrop,
-                  child: Text(s['photoDrop']),
-                ),
-              ],
-            ),
           ],
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Ref 50 row of a photo the server already confirmed: thumbnail, size, «Загружено».
-class UploadedRow extends StatelessWidget {
-  const UploadedRow({super.key, required this.thumbnail, required this.sizeBytes});
-  final Widget thumbnail;
-  final int sizeBytes;
+/// What the pictures above are doing: one line while they are on their way, one box for each that did not make it.
+class UploadQueue extends StatelessWidget {
+  const UploadQueue({super.key, required this.items, required this.uploaded});
+
+  final List<UploadQueueItem> items;
+
+  /// Photos of this kind already confirmed by the server.
+  final int uploaded;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return ZCard(
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: SizedBox(width: 56, height: 56, child: thumbnail),
+    final z = ZV31.of(context);
+    final pending = items.where((i) => !i.failed).toList();
+    final percent = pending.isEmpty
+        ? 0
+        : (pending.fold<double>(0, (a, i) => a + i.progress) / pending.length * 100).round();
+    final count = s['photoQueueCount'].replaceAll('{n}', '$uploaded').replaceAll('{total}', '${uploaded + items.length}');
+    return Column(
+      key: const Key('upload-queue'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        if (pending.isNotEmpty)
+          Container(
+            key: const Key('photo-uploading-hint'),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(12)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Icon(Icons.upload_outlined, size: 18, color: z.primary),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s['photoUploadingNotice'], style: ZV31Text.captionStrong.copyWith(color: z.ink)),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          Text(count, key: const Key('upload-queue-count'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                          Text('$percent%', key: const Key('upload-queue-percent'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(width: ZSpace.sm),
-          Expanded(
-            child: Text(formatMegabytes(sizeBytes, s), style: t.bodyMedium),
-          ),
-          Icon(Icons.check_circle, color: z.primary, size: 20),
-          const SizedBox(width: 6),
-          Text(
-            s['photoUploaded'],
-            style: t.bodyMedium?.copyWith(color: z.primary, fontWeight: FontWeight.w600),
-          ),
-        ],
-      ),
+        for (final item in items)
+          if (item.failed)
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+              decoration: BoxDecoration(color: z.dangerBg, borderRadius: BorderRadius.circular(12)),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 8,
+                children: [
+                  Icon(Icons.error_outline, size: 20, color: z.dangerFg),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s['photoSendFailed'], style: ZV31Text.captionStrong.copyWith(color: z.dangerFg)),
+                        Text(s[item.errorKey!], key: Key('upload-error-${item.id}'), style: ZV31Text.caption.copyWith(color: z.dangerFg)),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            TextButton(key: Key('upload-retry-${item.id}'), onPressed: item.onRetry, child: Text(s['retry'])),
+                            TextButton(key: Key('upload-drop-${item.id}'), onPressed: item.onDrop, child: Text(s['photoDrop'])),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+      ],
     );
   }
 }

@@ -10,7 +10,8 @@ import 'job_maps.dart';
 import 'strings.dart';
 import 'today_job_card.dart';
 
-/// V3.1 «details (accepted)»: the job card, route and reschedule, what the customer sent, and the problem link.
+/// V3.1 «details» before the work starts (accepted, on the way, on site): the job card, the route (and rescheduling
+/// while the server still takes it), what the customer sent, and the problem link.
 class JobAcceptedView extends StatelessWidget {
   const JobAcceptedView({
     super.key,
@@ -22,6 +23,8 @@ class JobAcceptedView extends StatelessWidget {
     required this.onDirections,
     required this.onReschedule,
     required this.onProblem,
+    this.sharing,
+    this.workPhotos,
   });
   final JobsApi api;
   final Job job;
@@ -31,6 +34,12 @@ class JobAcceptedView extends StatelessWidget {
   final VoidCallback onDirections;
   final VoidCallback onReschedule;
   final VoidCallback onProblem;
+
+  /// On the way: the location consent control.
+  final Widget? sharing;
+
+  /// On site: the row that opens the specialist's photos.
+  final Widget? workPhotos;
 
   @override
   Widget build(BuildContext context) {
@@ -68,15 +77,19 @@ class JobAcceptedView extends StatelessWidget {
                 icon: const Icon(Icons.location_on_outlined, size: 20),
                 label: Text(s['todayRoute'], textAlign: TextAlign.center),
               ),
-            FilledButton.icon(
-              key: const Key('job-reschedule-request'),
-              onPressed: busy ? null : onReschedule,
-              style: soft,
-              icon: const Icon(Icons.calendar_today_outlined, size: 20),
-              label: Text(s['jobReschedule'], textAlign: TextAlign.center),
-            ),
+            // The server takes a reschedule request only before departure.
+            if (job.status == JobStatus.accepted)
+              FilledButton.icon(
+                key: const Key('job-reschedule-request'),
+                onPressed: busy ? null : onReschedule,
+                style: soft,
+                icon: const Icon(Icons.calendar_today_outlined, size: 20),
+                label: Text(s['jobReschedule'], textAlign: TextAlign.center),
+              ),
           ],
         ),
+        ?sharing,
+        if (workPhotos != null) ...[const SizedBox(height: 4), workPhotos!],
         ClientPhotosCard(key: ValueKey('client-photos-${job.id}'), api: api, jobId: job.id),
         JobChatEntry(key: const ValueKey('job-chat-entry'), api: api, job: job),
         if (job.materialsNeeded) ...[

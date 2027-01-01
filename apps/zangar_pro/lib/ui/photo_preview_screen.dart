@@ -4,15 +4,17 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import '../jobs/photo_io.dart';
 import 'photo_grid.dart';
-import 'pro_chrome.dart';
+import 'pro_navigation.dart';
+import 'pro_v31.dart';
 import 'strings.dart';
-import 'pro_palette.dart';
 
-/// Ref 49: full-screen preview before uploading. Several picked photos page with
-/// arrows or swipes, with a counter and a thumbnail strip; [Удалить] drops the
-/// shown one. Pops the photos to upload (empty when all were dropped).
+/// V3.1 «Предпросмотр» before uploading. Several picked photos page with arrows or swipes, with a thumbnail strip.
+/// Pops the photos to upload; an empty list asks for another shot (the single photo was turned down); leaving the
+/// screen or dropping every one of several photos pops nothing.
 class PhotoPreviewScreen extends StatefulWidget {
-  const PhotoPreviewScreen({super.key, required this.photos, required this.kind});
+  const PhotoPreviewScreen({super.key, required this.photos, required this.kind, this.source = PhotoSource.camera});
+
+  final PhotoSource source;
 
   final List<PickedPhoto> photos;
   final PhotoKind kind;
@@ -38,48 +40,38 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
   }
 
   void _discard() {
-    if (_photos.length == 1) return Navigator.pop(context, <PickedPhoto>[]);
+    if (_photos.length == 1) return Navigator.pop(context, widget.photos.length == 1 ? <PickedPhoto>[] : null);
     setState(() => _photos.removeAt(_index));
     _show(_index < _photos.length ? _index : _photos.length - 1);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ProV31(child: Builder(builder: _screen));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final z = ZV31.of(context);
     final many = _photos.length > 1;
+    final second = many ? 'photoDelete' : (widget.source == PhotoSource.camera ? 'photoRetake' : 'photoPickOther');
     return Scaffold(
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              s['photoPreviewTitle'],
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontFamily: zV31FontFamily, fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            if (many)
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  s['photoPosition'].replaceAll('{n}', '${_index + 1}').replaceAll('{max}', '${_photos.length}'),
-                  key: const Key('photo-position'),
-                  maxLines: 1,
-                  style: TextStyle(fontSize: 13, color: z.muted),
-                ),
-              ),
-          ],
-        ),
-      ),
+      appBar: proSubAppBar(context, s['photoPreviewTitle'], centered: true),
       body: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (many)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    s['photoPosition'].replaceAll('{n}', '${_index + 1}').replaceAll('{max}', '${_photos.length}'),
+                    key: const Key('photo-position'),
+                    textAlign: TextAlign.center,
+                    style: ZV31Text.caption.copyWith(color: z.inkMuted),
+                  ),
+                ),
               Expanded(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
@@ -96,11 +88,10 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                           fit: BoxFit.cover,
                           semanticLabel: newPhotoLabel(s, widget.kind.name),
                           errorBuilder: (_, _, _) => Center(
-                            child: Text(s['photoBadType'], style: t.bodyMedium?.copyWith(color: z.danger)),
+                            child: Text(s['photoBadType'], style: ZV31Text.caption.copyWith(color: z.dangerFg)),
                           ),
                         ),
                       ),
-                      Positioned(top: 12, left: 12, child: _KindPill(widget.kind)),
                       if (_index > 0) _arrow(const Key('photo-previous'), Alignment.centerLeft, Icons.chevron_left, s['photoPrevious'], _index - 1),
                       if (_index < _photos.length - 1) _arrow(const Key('photo-next'), Alignment.centerRight, Icons.chevron_right, s['photoNext'], _index + 1),
                     ],
@@ -112,40 +103,18 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                 _Strip(photos: _photos, selected: _index, onSelect: _show),
               ],
               const SizedBox(height: ZSpace.md),
-              Row(
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton.icon(
-                      key: const Key('photo-discard'),
-                      onPressed: _discard,
-                      icon: const Icon(Icons.delete_outline, size: 20),
-                      label: Text(s['photoDelete']),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(54),
-                        backgroundColor: ProPalette.tile(dark),
-                        foregroundColor: z.primary,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        textStyle: t.labelLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(
-                    flex: 3,
-                    child: FilledButton.icon(
-                      key: const Key('photo-send'),
-                      onPressed: () => Navigator.pop(context, _photos),
-                      icon: const Icon(Icons.check, size: 20),
-                      label: Text(s['photoUse'], maxLines: 1, overflow: TextOverflow.ellipsis),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(54),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        textStyle: t.labelLarge?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ],
+              FilledButton(
+                key: const Key('photo-send'),
+                onPressed: () => Navigator.pop(context, _photos),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                child: Text(s['photoSendOne'], textAlign: TextAlign.center),
+              ),
+              const SizedBox(height: ZSpace.xs),
+              TextButton(
+                key: const Key('photo-discard'),
+                onPressed: _discard,
+                style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                child: Text(s[second], textAlign: TextAlign.center),
               ),
             ],
           ),
@@ -167,31 +136,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
       ),
     ),
   );
-}
-
-class _KindPill extends StatelessWidget {
-  const _KindPill(this.kind);
-  final PhotoKind kind;
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    decoration: BoxDecoration(color: z.primary, borderRadius: BorderRadius.circular(999)),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.check, color: z.onPrimary, size: 14),
-        const SizedBox(width: 4),
-        Text(
-          Strings.of(context)['photoBadge_${kind.name}'],
-          style: TextStyle(color: z.onPrimary, fontSize: 13, fontWeight: FontWeight.w700),
-        ),
-      ],
-    ),
-  );
-  }
 }
 
 class _Strip extends StatelessWidget {

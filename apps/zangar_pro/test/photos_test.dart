@@ -73,6 +73,15 @@ Future<void> open(WidgetTester t, FakeApi api, FakePicker picker, FakeUploader u
   await t.pumpAndSettle();
 }
 
+/// Taps the first «Take» tile (unless the source sheet is already open) and then the [source] button.
+Future<void> pickFrom(WidgetTester t, String source) async {
+  if (find.byKey(Key(source)).evaluate().isEmpty) {
+    await t.tap(find.byKey(const Key('photo-add-tile')).first);
+    await t.pumpAndSettle();
+  }
+  await t.tap(find.byKey(Key(source)));
+}
+
 void main() {
   test('image type comes from the bytes, not from a name', () {
     expect(sniffImageType(jpeg), 'image/jpeg');
@@ -82,7 +91,7 @@ void main() {
     expect(sniffImageType(Uint8List(0)), isNull);
   });
 
-  testWidgets('fixed-kind section lists uploaded photos as a mosaic with an N / 20 counter', (t) async {
+  testWidgets('fixed-kind section lists uploaded photos as a row of equal tiles under its count', (t) async {
     PhotoThumb.provider = (_) => MemoryImage(png);
     addTearDown(() => PhotoThumb.provider = NetworkImage.new);
     final api = FakeApi([]);
@@ -103,17 +112,15 @@ void main() {
     expect(find.byKey(const Key('photo-a1')), findsOneWidget);
     expect(find.byKey(const Key('photo-a3')), findsOneWidget);
     expect(find.byKey(const Key('photo-b1')), findsNothing);
-    // counter is the job total against the server cap (all kinds)
-    expect(t.widget<Text>(find.byKey(const Key('photos-counter'))).data, matches(r'^\(4 \D+ 20\)$'));
+    expect(t.widget<Text>(find.byKey(const Key('photos-counter'))).data, endsWith('· 3'));
     final a1 = t.getTopLeft(find.byKey(const Key('photo-a1')));
     final a2 = t.getTopLeft(find.byKey(const Key('photo-a2')));
     final a3 = t.getTopLeft(find.byKey(const Key('photo-a3')));
-    // mosaic (refs 49-52): first photo spans two rows, the next two stack beside it
     expect(a2.dy, a1.dy);
+    expect(a3.dy, a1.dy);
     expect(a2.dx, greaterThan(a1.dx));
-    expect(a3.dy, greaterThan(a2.dy));
-    expect(a3.dx, a2.dx);
-    expect(t.getSize(find.byKey(const Key('photo-a1'))).height, greaterThan(t.getSize(find.byKey(const Key('photo-a2'))).height * 1.9));
+    expect(a3.dx, greaterThan(a2.dx));
+    expect(t.getSize(find.byKey(const Key('photo-a1'))), t.getSize(find.byKey(const Key('photo-a2'))));
   });
 
   testWidgets('pick, preview, upload with the server-reserved URL, confirm, and show it uploaded', (t) async {
@@ -123,8 +130,8 @@ void main() {
     await open(t, api, picker, up);
     await t.tap(find.byKey(const Key('photo-kind-before')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('photo-camera')), findsOneWidget);
-    await t.tap(find.byKey(const Key('photo-camera')));
+    expect(find.byKey(const Key('photo-add-tile')), findsNWidgets(2));
+    await pickFrom(t, 'photo-camera');
     await t.pumpAndSettle();
     expect(picker.last, PhotoSource.camera);
     expect(find.byKey(const Key('photo-preview')), findsOneWidget);
@@ -142,9 +149,13 @@ void main() {
     await open(t, api, FakePicker(PickedPhoto(png, 'image/png')), up);
     await t.tap(find.byKey(const Key('photo-kind-before')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('photo-gallery')));
+    await pickFrom(t, 'photo-gallery');
     await t.pumpAndSettle();
+    // «Choose another» opens the gallery again; leaving that preview drops the pick.
     await t.tap(find.byKey(const Key('photo-discard')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('photo-preview')), findsOneWidget);
+    await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
     expect(api.calls, isEmpty);
     expect(up.sent, isEmpty);
@@ -156,7 +167,7 @@ void main() {
     await open(t, api, FakePicker(PickedPhoto(png, 'image/png')), up);
     await t.tap(find.byKey(const Key('photo-kind-before')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('photo-camera')));
+    await pickFrom(t, 'photo-camera');
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
     await t.pumpAndSettle();
@@ -179,7 +190,7 @@ void main() {
     await open(t, api, FakePicker(PickedPhoto(png, 'image/png')), up);
     await t.tap(find.byKey(const Key('photo-kind-before')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('photo-camera')));
+    await pickFrom(t, 'photo-camera');
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
     await t.pumpAndSettle();
@@ -195,7 +206,7 @@ void main() {
     await open(t, api, FakePicker(PickedPhoto(png, 'image/png')), up);
     await t.tap(find.byKey(const Key('photo-kind-before')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('photo-camera')));
+    await pickFrom(t, 'photo-camera');
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
     await t.pumpAndSettle();
@@ -216,7 +227,7 @@ void main() {
     await open(t, api, FakePicker(PickedPhoto(Uint8List.fromList('<html>'.codeUnits), 'application/octet-stream')), FakeUploader());
     await t.tap(find.byKey(const Key('photo-kind-before')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('photo-gallery')));
+    await pickFrom(t, 'photo-gallery');
     await t.pumpAndSettle();
     expect(find.textContaining('JPEG, PNG'), findsOneWidget);
     expect(api.calls, isEmpty);
@@ -249,7 +260,7 @@ void main() {
       await open(t, api, FakePicker(PickedPhoto(png, 'image/png')), up);
       await t.tap(find.byKey(const Key('photo-kind-before')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('photo-camera')));
+      await pickFrom(t, 'photo-camera');
       await t.pumpAndSettle();
       expect(
         find.byKey(const Key('upload-error-dialog')),
@@ -284,7 +295,7 @@ void main() {
     );
     await t.tap(find.byKey(const Key('photo-kind-before')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('photo-camera')));
+    await pickFrom(t, 'photo-camera');
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
     await t.pumpAndSettle();
@@ -325,7 +336,7 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('photo-camera')));
+      await pickFrom(t, 'photo-camera');
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('photo-send')));
       await t.pump();
@@ -375,7 +386,7 @@ void main() {
       ),
     ));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('photo-camera')));
+    await pickFrom(t, 'photo-camera');
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
     await t.pump();
@@ -390,7 +401,7 @@ void main() {
   });
 
   testWidgets(
-    'dashed add tile appears under the grid when photos exist and offers camera or gallery',
+    'the add tile follows the photos and offers camera or gallery',
     (t) async {
       PhotoThumb.provider = (_) => MemoryImage(png);
       addTearDown(() => PhotoThumb.provider = NetworkImage.new);
@@ -406,7 +417,7 @@ void main() {
       final picker = FakePicker(PickedPhoto(png, 'image/png'));
       await t.binding.setSurfaceSize(const Size(400, 1400));
       addTearDown(() => t.binding.setSurfaceSize(null));
-      Widget host(JobStatus st, PhotoKind? fixed) => MaterialApp(
+      Widget host(JobStatus st, PhotoKind fixed) => MaterialApp(
         home: Scaffold(
           body: ListView(
             children: [
@@ -430,11 +441,14 @@ void main() {
       await t.tap(find.byKey(const Key('photo-add-tile')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('photo-gallery')), findsOneWidget);
-      await t.tap(find.byKey(const Key('photo-camera')));
+      await pickFrom(t, 'photo-camera');
       await t.pumpAndSettle();
       expect(picker.last, PhotoSource.camera);
       expect(find.byKey(const Key('photo-preview')), findsOneWidget);
       await t.tap(find.byKey(const Key('photo-discard')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('photo-preview')), findsOneWidget); // retake
+      await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
       await t.pumpWidget(
         host(JobStatus.completed, PhotoKind.after),
@@ -505,7 +519,7 @@ void main() {
     await expectLater(offline.put('https://storage.test/x', jpeg, 'image/jpeg', (_) {}), throwsA(isA<PhotoUploadException>().having((e) => e.status, 'status', 0)));
   });
 
-  testWidgets('queue screen replaces the photo list, then offers the final report', (t) async {
+  testWidgets('an upload is shown among the photos, and leaving with it on the way asks first', (t) async {
     PhotoThumb.provider = (_) => MemoryImage(png);
     addTearDown(() => PhotoThumb.provider = NetworkImage.new);
     final api = FakeApi([]);
@@ -524,20 +538,24 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('photo-camera')));
+    await pickFrom(t, 'photo-camera');
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('photo-send')));
     await t.pump();
     await t.pump(const Duration(seconds: 1));
     expect(find.byKey(const Key('photo-uploading-hint')), findsOneWidget);
-    expect(find.text('Uploading photos'), findsNWidgets(2));
-    expect(find.byKey(const Key('photo-kind-continue')), findsNothing);
+    await t.tap(find.byKey(const Key('photo-kind-continue')));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byKey(const Key('discard-dialog')), findsOneWidget);
+    await t.tap(find.byKey(const Key('discard-stay')));
+    await t.pump(const Duration(seconds: 1));
     api.photos_.add(
       JobPhoto(id: 'done', kind: PhotoKind.after, status: PhotoStatus.uploaded, sizeBytes: 1),
     );
     gate.complete();
     await t.pumpAndSettle();
     expect(find.byKey(const Key('photo-uploading-hint')), findsNothing);
-    expect(find.text('Go to the final report'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+    expect(api.calls.where((c) => c.startsWith('confirm:')), hasLength(1));
   });
 }

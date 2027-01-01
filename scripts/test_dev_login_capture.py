@@ -229,7 +229,7 @@ class DeviceCaptureTest(unittest.TestCase):
 
     def test_pro_primary_action_matches_each_lifecycle_label(self):
         pro_primary_action = capture_script["pro_primary_action"]
-        for label in ("Принять заказ", "Выезжаю", "Я на месте", "Начать выполнение работ", "Завершить работы"):
+        for label in ("Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Завершить работы"):
             tree = ElementTree.fromstring(
                 f"""<hierarchy><node text="Заказ"/><node text="{label}"/></hierarchy>"""
             )
@@ -280,9 +280,10 @@ class DeviceCaptureTest(unittest.TestCase):
         ui = Path(__file__).parent.parent / "apps/zangar_pro/lib/ui"
         strings = "".join((ui / f"localization/{name}.dart").read_text(encoding="utf-8") for name in ("job_actions", "dashboard"))
         bar = (ui / "job_action_bar.dart").read_text(encoding="utf-8")
-        renamed = dict(re.findall(r"JobAction\.(\w+): '(\w+)'", bar))  # buttons not named after their action
-        # Depart is offered only on the accepted screen's slide control, which is named after the action itself.
-        keys = ("accept", "depart", *(renamed.get(action, action) for action in ("arrive", "start", "complete")))
+        # Every step before completion is slid and named after the action itself; completion has its own button.
+        self.assertIn("label: s[next.name]", bar)
+        self.assertIn("s['completeWorkAction']", bar)
+        keys = ("accept", "depart", "arrive", "start", "completeWorkAction")
 
         def ru(key):
             return re.search(rf"'{key}': '([^']+)'", strings).group(1)

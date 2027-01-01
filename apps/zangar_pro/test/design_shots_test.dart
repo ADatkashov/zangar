@@ -1,4 +1,5 @@
 import 'support/shell_captures.dart';
+import 'support/jobstate_captures.dart';
 import 'support/jobs_captures.dart';
 import 'support/workspace_captures.dart';
 import 'support/completion_captures.dart';
@@ -20,4 +21,5 @@ void main() {
   registerV31ProfileCaptures();
   registerTodayCaptures();
   registerV31CommsCaptures();
+  registerJobStateCaptures();
 }

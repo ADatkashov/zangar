@@ -65,7 +65,7 @@ void main() {
   for (final (status, routeKey) in [
     (JobStatus.accepted, 'job-directions'),
     (JobStatus.enRoute, 'job-directions'),
-    (JobStatus.arrived, 'map-route'),
+    (JobStatus.arrived, 'job-directions'),
     (JobStatus.inProgress, 'map-route'),
   ]) {
     testWidgets('${status.name}: route and «Открыть на карте» send only the point', (t) async {
