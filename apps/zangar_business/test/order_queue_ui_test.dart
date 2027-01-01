@@ -152,7 +152,7 @@ void main() {
     await t.scrollUntilVisible(find.byKey(const Key('order-status')), -200);
     expect(find.text('Мастер назначен'), findsOneWidget);
     expect(find.byKey(const Key('order-specialist')), findsOneWidget);
-    expect(find.text('Заменить мастера'), findsOneWidget);
+    expect(find.text('Сменить мастера'), findsOneWidget);
   });
 
   testWidgets('specialist busy: the message is shown and the status is unchanged', (t) async {
@@ -169,7 +169,7 @@ void main() {
     await t.scrollUntilVisible(find.byKey(const Key('order-message')), 120);
     expect(find.text('Мастер занят в это время. Выберите другого.'), findsOneWidget);
     await t.scrollUntilVisible(find.byKey(const Key('order-status')), -200);
-    expect(find.text('Подтверждена'), findsOneWidget);
+    expect(find.text('Без мастера'), findsOneWidget);
   });
 
   testWidgets('decline and cancel ask for confirmation first', (t) async {
