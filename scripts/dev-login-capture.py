@@ -1625,11 +1625,11 @@ def capture_client_catalog(package, output):
     # pops the Services tab back to the tab it was opened from (Profile in this flow; run 51046740666). The chips sit above the IME.
     time.sleep(3)
     try:
-        wait_for(package, lambda tree: labelled(tree, {"Все"}), "category chips after clearing search", 60)
+        # V3.1: the cleared catalog is the category tiles, without the chip row (run 53180371484).
+        wait_for(package, lambda tree: labelled(tree, {"Сантехника"}), "category tiles after clearing search", 60)
     except RuntimeError:
         capture_png(Path("dev-login-diagnostics") / "client-catalog-after-clear.png")
         raise
-    swipe_chips(nodes(package), "right")  # refreshes the chip row height: it differs from the search layout
     # Plumbing -> faucet service -> details -> back keeps the category.
     tap(chip(package, "Сантехника"))
     category_services_shown(package, "Сантехника")
