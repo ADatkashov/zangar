@@ -6,7 +6,10 @@
   "53104492976",
   "53175880616",
   "53172905411",
-  "53176315927"
+  "53176315927",
+  "53181265666",
+  "53181771541",
+  "53183562211"
  ],
  "screens": {
   "CL-HS-001": {
@@ -22,9 +25,9 @@
    "note": "Run 53180371484 shows the full catalog \"Дом и ремонт\" (chips, category search), not the mapped Services hub 127:102943 (\"Сервисы\"). Registry title \"Catalog with category chips\" suggests the mapping may need review."
   },
   "CL-HS-003": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53181265666",
+   "note": "Significant: info box restyled (two bold/muted lines, other wording); master row has no chevron and falls below the fold; CTA reads «Заказать услугу», not «Выбрать время и заказать». Minor: extra description line and «Прозрачная цена» row. Rating, guarantee, photos are data."
   },
   "CL-HS-004": {
    "status": "not_captured",
@@ -43,8 +46,8 @@
   },
   "CL-HS-007": {
    "status": "differs",
-   "run": "53122696801",
-   "note": "Significant, and the only one: extra direction chips row (Все / Дом и ремонт / Красота) between search and list. Cards, tabs, search, nav match.",
+   "run": "53183562211",
+   "note": "Significant, and the only one: extra direction chips row (Все / Дом и ремонт / Красота) between search and list.",
    "deviation": "recorded",
    "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988), Deviations table: \"Orders | direction filter | chips above the cards once another direction has visits\"."
   },
@@ -60,13 +63,13 @@
   },
   "CL-HS-010": {
    "status": "match",
-   "run": "53122696801",
-   "note": "Minor: longer chip label stacks chips in 3 rows; master subtitle is service name. Only unrated state captured; rated state (stars, selected chips) not seen."
+   "run": "53183562211",
+   "note": "Minor: master subtitle is service name; 0/500 counter. Only unrated state captured; rated state not seen."
   },
   "CL-HS-011": {
    "status": "differs",
    "run": "53122696801",
-   "note": "fixed in #1400, not recaptured. Last capture: history was a section of order details."
+   "note": "fixed in #1400, not recaptured. Run 53183562211 shows the «История заказа» row on the order, but the history screen was not opened."
   },
   "CL-HS-012": {
    "status": "not_captured",
@@ -86,7 +89,7 @@
   "CL-HS-015": {
    "status": "not_captured",
    "run": null,
-   "note": "Run 53122696801 shows only the change/cancel bottom sheet, not the cancel form."
+   "note": "Runs 53122696801 / 53183562211 show only the change/cancel bottom sheet, not the cancel form."
   },
   "CL-HS-016": {
    "status": "match",
@@ -161,9 +164,9 @@
    "note": "No V3.1 node in screen-node-map.json."
   },
   "CL-HS-030": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53181771541",
+   "note": "Minor: search field outlined instead of filled; no row dividers; check mark on the current city; more cities (data)."
   },
   "CL-HS-031": {
    "status": "match",
@@ -281,9 +284,9 @@
   }
  },
  "totals": {
-  "match": 8,
-  "differs": 7,
-  "not_captured": 32,
+  "match": 9,
+  "differs": 8,
+  "not_captured": 30,
   "unmapped": 5,
   "total": 52
  }
