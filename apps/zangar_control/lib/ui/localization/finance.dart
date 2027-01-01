@@ -41,6 +41,8 @@ const financeRu = <String, String>{
   'finLegsTitle': 'Операции',
   'finLegs': 'Операций',
   'finPayoutsEmpty': 'Начислений пока нет',
+  'finPayoutsDirectEmpty':
+      'В режиме прямой оплаты деньги остаются у компании, поэтому выплачивать нечего. Начисления появятся после включения онлайн-оплаты.',
   'finPayoutsNotice': 'Расчётный реестр',
   'finPayoutPartners': 'Компании с начислениями',
   'finPayoutNet': 'Итого к выплате',
@@ -108,6 +110,8 @@ const financeKk = <String, String>{
   'finLegsTitle': 'Операциялар',
   'finLegs': 'Операциялар',
   'finPayoutsEmpty': 'Әзірге есептеулер жоқ',
+  'finPayoutsDirectEmpty':
+      'Тікелей төлем режимінде ақша компанияда қалады, сондықтан төлейтін ештеңе жоқ. Есептеулер онлайн төлем қосылғаннан кейін пайда болады.',
   'finPayoutsNotice': 'Есеп тізілімі',
   'finPayoutPartners': 'Есептеулері бар компаниялар',
   'finPayoutNet': 'Төленуге барлығы',
@@ -175,6 +179,8 @@ const financeEn = <String, String>{
   'finLegsTitle': 'Legs',
   'finLegs': 'Legs',
   'finPayoutsEmpty': 'No accruals yet',
+  'finPayoutsDirectEmpty':
+      'With direct payment the money stays with the company, so there is nothing to pay out. Accruals appear once online payment is switched on.',
   'finPayoutsNotice': 'Settlement ledger',
   'finPayoutPartners': 'Companies with accruals',
   'finPayoutNet': 'Net to pay',
