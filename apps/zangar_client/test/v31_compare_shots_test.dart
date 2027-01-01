@@ -10,6 +10,7 @@ import 'package:zangar_client/payments/payment_screen.dart';
 import 'package:zangar_client/ui/client_theme.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
+import 'direction_closed_test.dart' show ClosedBackend;
 import 'orders_fakes.dart';
 import 'orders_test.dart' show tapKey;
 import 'support/direct_payments_server.dart';
@@ -111,6 +112,14 @@ void main() {
     await shotOf(t, key, 'pay-online-failed');
   });
 
+  testWidgets('direction closed capture', skip: !shotsEnabled, (t) async {
+    await loadShotFonts();
+    phoneChrome(t);
+    final key = GlobalKey();
+    await signedIn(t, ClosedBackend(), openServices: false, size: _size, wrap: (app) => RepaintBoundary(key: key, child: app));
+    await shotOf(t, key, 'direction-closed');
+  });
+
   testWidgets('order section captures', skip: !shotsEnabled, (t) async {
     await loadShotFonts();
     phoneChrome(t);
@@ -118,6 +127,8 @@ void main() {
     final orders = FakeOrdersApi([
       FakeOrder('a1', number: 'Z-100043', status: BookingStatus.enRoute, master: 'Ерлан Садыков', title: 'Замена розеток', events: ['create', 'confirm', 'assign', 'depart']),
       FakeOrder('e1', number: 'Z-100044', status: BookingStatus.inProgress, master: 'Ерлан Садыков', title: 'Замена смесителя', events: ['create', 'confirm', 'estimate_proposed'])..estimateLines = _lines,
+      FakeOrder('d1', number: 'Z-100045', status: BookingStatus.inProgress, master: 'Ерлан Садыков', title: 'Замена смесителя')
+        ..estimateLines = [for (final l in _lines) EstimateLineData(id: l.id, title: l.title, amount: l.amount, status: 'approved', note: null, extra: l.extra)],
     ])
       ..report = const WorkReport(stages: [WorkStage(title: 'Диагностика', status: 'done'), WorkStage(title: 'Замена смесителя', status: 'in_progress'), WorkStage(title: 'Проверка', status: 'pending')], comment: 'Заменил подводку, проверил соединения.');
     await signedIn(t, FakeBackend(services: [electrician]), openServices: false, size: _size, orders: orders, wrap: (app) => RepaintBoundary(key: key, child: app));
@@ -138,5 +149,12 @@ void main() {
     await pause(t);
     await tapKey(t, 'history-estimate');
     await shotOf(t, key, 'estimate');
+    for (var i = 0; i < 2; i++) {
+      await tapKey(t, 'checkout-back');
+    }
+    await tapKey(t, 'order-card-d1');
+    await t.scrollUntilVisible(find.byKey(const Key('doc-estimate')), 250, scrollable: list);
+    await tapKey(t, 'doc-estimate');
+    await shotOf(t, key, 'estimate-document');
   });
 }
