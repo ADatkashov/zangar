@@ -1304,12 +1304,17 @@ def _capture_client_account_screens(package, screen, back):
     """Profile -> Settings -> agreement draft and account deletion. Both are only opened: nothing is submitted."""
     _tap_tab(package, {"Профиль", "Profile"}, lambda tree: labelled(tree, {"Настройки"}) is not None or labelled(tree, {"Адреса", "Addresses"}) is not None, "Client profile")
     tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Настройки"}), "Settings menu entry"))
-    for row, title, name in (("Пользовательское соглашение", "Черновик", "terms-draft"), ("Удалить аккаунт", "Вы действительно", "delete-account")):
+    for parent, row, title, name in (("Конфиденциальность", "Пользовательское соглашение", "Черновик", "terms-draft"),
+                                     (None, "Удалить аккаунт", "Вы действительно", "delete-account")):
+        if parent:
+            tap(_swipe_until_found(package, lambda tree, label=parent: tightest(tree, label), parent))
         tap(_swipe_until_found(package, lambda tree, label=row: tightest(tree, label), row))
         wait_for(package, lambda tree, expected=title: containing(tree, expected), name, 60)
         time.sleep(2)
         capture_png(screen(name))
         back()
+        if parent:
+            back()
     back()
 
 
@@ -1794,7 +1799,7 @@ def _orders_flow(package, output, verify_pay=False):
         wait_for(package, lambda tree: containing(tree, ", Выполнен, "), "completed orders", 60)
         shot(f"completed-{suffix}")
         go("Отменённые", "cancelled tab")
-        wait_for(package, lambda tree: containing(tree, "Тестовая отмена"), "cancelled order with its reason", 60)
+        wait_for(package, lambda tree: containing(tree, ", Отменён, "), "cancelled order", 60)
         shot(f"cancelled-{suffix}")
         go("Активные", "active tab")
         wait_for(package, lambda tree: containing(tree, "Заказ № "), "active orders again", 60)
@@ -1814,7 +1819,7 @@ def _orders_flow(package, output, verify_pay=False):
         back()
         if suffix == "light":
             # an order still awaiting a master can be changed or cancelled: open it and show the sheet (nothing is confirmed)
-            tap(wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "awaiting order card", 60))
+            tap(wait_for(package, lambda tree: containing(tree, ", Подтверждён, "), "confirmed order card", 60))
             go("Изменить или отменить заказ", "change or cancel button")
             shot("change-cancel")
             back()
@@ -1822,20 +1827,9 @@ def _orders_flow(package, output, verify_pay=False):
         go("Выполненные", "completed tab")
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "rate-master button", 60)
         time.sleep(5)  # the list refreshes after coming back; tap only once the layout has settled
-        def visible_rate(tree):
-            cards = []
-            for n in tree:
-                if "Оценить мастера" in n.get("text", "") + n.get("content-desc", ""):
-                    b = tuple(map(int, re.findall(r"\d+", n.get("bounds", "0 0 0 0"))))
-                    if b[3] <= 2130 and b[3] > b[1]:  # fully above the bottom navigation, so the pill is on screen
-                        cards.append((b[1], n))
-            return min(cards, key=lambda c: c[0])[1] if cards else None
-
-        rate = wait_for(package, visible_rate, "rate-master button", 30)
-        # The card exposes one merged button node; the pill sits in its bottom-left corner (about 270 px in, 90 px up at 1080 px wide).
-        x1, y1, x2, y2 = map(int, re.findall(r"\d+", rate.get("bounds", "")))
+        rate = wait_for(package, lambda tree: tightest(tree, "Оценить мастера"), "rate-master button", 30)
         capture_png(output.with_name(f"{output.stem}-pre-rate-{suffix}{output.suffix}"))
-        adb("shell", "input", "tap", str(x1 + 270), str(y2 - 90))
+        tap(rate)
         time.sleep(3)
         capture_png(output.with_name(f"{output.stem}-post-rate-{suffix}{output.suffix}"))
         wait_for(package, lambda tree: containing(tree, "Отправить отзыв"), "review screen", 60)
