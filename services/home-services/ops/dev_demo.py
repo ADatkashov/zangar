@@ -10,12 +10,14 @@ modes (env DEMO_MODE):
               Idempotent: an existing active service of the same title is reused and its content and cover are re-applied.
   faucet_reset deactivate the demo "Установка смесителя" so that `home` + `details` build it again with a fresh gallery (DEV cannot delete gallery images).
   curated     one seasonal collection and one special offer through the Control API (dev_curated.py; run `services` first).
+  promo_on / promo_off  switch marketing.promo_codes through the Control API (owner-approved for DEV 2027-01-01).
   retire  deactivate the demo partner's active offers (soft, by ID; the runtime role has no DELETE).
 Env as in dev_smoke.py: HS_URL KC_URL KC_REALM KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET. Prints no secrets."""
 import json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(__file__))
 import dev_curated  # noqa: E402
+import dev_marketing  # noqa: E402
 import dev_smoke as sm  # noqa: E402
 
 kc, ds, call, expect = sm.kc, sm.ds, sm.call, sm.expect
@@ -379,7 +381,14 @@ def curated():
     dev_curated.run(sys.modules[__name__])
 
 
+def switch_promo(enabled):
+    control = dev_curated.control_token(kc)
+    dev_marketing._set_flag(call, control, dev_marketing.PROMO_FLAG, enabled)
+    print("DEMO_RESULT", json.dumps({dev_marketing.PROMO_FLAG: dev_marketing._flag(call, control, dev_marketing.PROMO_FLAG)}))
+
+
 if __name__ == "__main__":
     ds._install_header_and_tolerant_admin()
     wait_ready()
-    {"seed": seed, "home": home, "catalog": catalog, "details": details, "services": services, "faucet_reset": faucet_reset, "confirm": confirm, "curated": curated, "retire": retire}[os.environ["DEMO_MODE"]]()
+    {"seed": seed, "home": home, "catalog": catalog, "details": details, "services": services, "faucet_reset": faucet_reset, "confirm": confirm, "curated": curated, "retire": retire,
+     "promo_on": lambda: switch_promo(True), "promo_off": lambda: switch_promo(False)}[os.environ["DEMO_MODE"]]()
