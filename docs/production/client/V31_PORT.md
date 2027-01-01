@@ -147,3 +147,7 @@ Deviations:
 - The biometric lock and diagnostics rows stay on Security (real functions, not on the frame).
 - A category with no title in the Home answer leaves the line out. A "Фильтры • N" link appears while filters are on.
 - Search cards keep the border of the shared app card; the Services tab keeps the Material grid glyph.
+
+Order screen `127:103682`: one master row. While the chat is open, the chat card is that row (it was drawn twice on
+DEV run `53082176370`). Still open: a finished order with chat history may show both, and the card keeps the
+`zangar_chat` look instead of the flat row with "Чат".

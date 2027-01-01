@@ -83,6 +83,7 @@ void main() {
     await openOrder(t);
     await t.ensureVisible(find.byKey(const Key('chat-entry')));
     await pause(t);
+    expect(find.text('Ерлан С.'), findsOneWidget);
     expect(find.text('Написать мастеру'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('chat-entry')), matching: find.text('1')), findsOneWidget);
     await t.tap(find.byKey(const Key('chat-entry')));
