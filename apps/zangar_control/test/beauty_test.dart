@@ -150,7 +150,9 @@ void main() {
     final fake = FakeBeauty();
     await beautyShell(t, fake);
     await openBeauty(t, 'tab-orders');
-    await tapKey(t, 'beauty-status-pending');
+    await tapKey(t, 'beauty-status');
+    await t.tap(find.byType(PopupMenuItem<String>).at(1)); // after «Все»: pending
+    await t.pumpAndSettle();
     expect(fake.calls.last.$2.queryParameters['status'], 'pending');
     await tapKey(t, 'beauty-appointment-a1');
     expect(find.byKey(const Key('beauty-history-0')), findsOneWidget);

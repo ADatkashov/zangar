@@ -31,3 +31,15 @@ PTag salonTag(Strings s, ControlSalon salon) => salon.suspended
     : salon.active
         ? PTag(tone: PTone.success, label: s['beautyActive'])
         : PTag(tone: PTone.neutral, label: s['beautyOff']);
+
+/// The V3.1 status tag of an appointment; an unknown wire status is shown as is.
+PTag appointmentTag(Strings s, String status) => PTag(
+      tone: switch (status) {
+        'pending' => PTone.warning,
+        'confirmed' || 'assigned' || 'accepted' || 'in_progress' => PTone.info,
+        'completed' => PTone.success,
+        'declined' || 'no_show' => PTone.danger,
+        _ => PTone.neutral,
+      },
+      label: beautyStatusLabel(s, status),
+    );
