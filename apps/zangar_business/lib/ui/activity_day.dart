@@ -117,8 +117,8 @@ class ActivityDay extends StatelessWidget {
             )
           else
             for (final order in segment.orders) ActivityOrderRow(order: order, onTap: () => onOpen(order)),
-        const SizedBox(height: 16),
-        TeamMetricRow([
+        if (free != null) const SizedBox(height: 16),
+        if (free != null) TeamMetricRow([
           TeamMetric(
             key: const Key('activity-summary-orders'),
             label: activityOrdersWord(s, occupying.length),
@@ -128,7 +128,7 @@ class ActivityDay extends StatelessWidget {
           TeamMetric(
             key: const Key('activity-summary-free'),
             label: s['activityFreeLabel'],
-            value: free == null ? '—' : activityDuration(s.lang, free, compact: true),
+            value: activityDuration(s.lang, free, compact: true),
             valueKey: const Key('activity-summary-free-value'),
           ),
           TeamMetric(
