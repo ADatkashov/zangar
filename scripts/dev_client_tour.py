@@ -115,7 +115,7 @@ COMPLETED_ENTRIES = (
 def _completed_orders(t, limit=6):
     """Walk completed orders until every entry was captured once (each one exists only on some orders)."""
     t.tab("Заказы")
-    t.open("Завершённые")
+    t.open("Выполненные")
     visited, missing = set(), list(COMPLETED_ENTRIES)
     while missing and len(visited) < limit:
         number, node = None, None
