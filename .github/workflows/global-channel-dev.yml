@@ -1,0 +1,42 @@
+name: Global Channel DEV
+# Manual, main only, DEV only. Reads or switches the global data channel (ADR-025) between Home Services, Beauty and
+# platform-core: infrastructure/scripts/global-channel-env.py. `status` only reads. `on` copies DEV personal records to
+# platform-core and needs the owner's permission; it also needs the clients zangar-svc-* (Identity Realm Apply).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "status = read only; on / off = write the settings and redeploy platform-core, Home Services and Beauty"
+        type: choice
+        options: [status, "on", "off"]
+        default: status
+      confirm:
+        description: "on/off only: type dev-channel"
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: global-channel-dev
+  cancel-in-progress: false
+jobs:
+  channel:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: dev
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - name: A change needs the typed confirmation
+        if: inputs.mode != 'status'
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+        run: '[ "$CONFIRM" = dev-channel ] || { echo "::error::type dev-channel to change the channel"; exit 1; }'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: '3.12'}
+      - name: Read or switch the channel (secret values masked)
+        env:
+          CHANNEL_MODE: ${{ inputs.mode }}
+        run: python -u infrastructure/scripts/global-channel-env.py

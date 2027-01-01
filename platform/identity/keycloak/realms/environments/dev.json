@@ -45,6 +45,14 @@
       "redirectUris": [],
       "postLogoutRedirectUris": []
     },
+    "zangar-svc-home": {
+      "redirectUris": [],
+      "postLogoutRedirectUris": []
+    },
+    "zangar-svc-beauty": {
+      "redirectUris": [],
+      "postLogoutRedirectUris": []
+    },
     "zangar-api-admin": {
       "redirectUris": [],
       "postLogoutRedirectUris": []
