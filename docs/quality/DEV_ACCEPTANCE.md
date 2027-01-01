@@ -57,6 +57,7 @@ same here.
 | B14 | A taken time slot cannot be booked again | Client | API | PASS | 53187465569 (2027-01-01, `scenarios`: `slot_taken` for the same specialist and time); app screens not checked | BEAUTY |
 | B15 | Salon registers and is approved | Business, Control | - | NO CHECK | | BEAUTY, CONTROL |
 | B16 | Main Beauty screens of each app open with DEV data | all four | UI | NO CHECK | | each app's agent |
+| B16 | Account deletion: a live visit holds it, then Beauty erases and sign-in is disabled | Client | API | PASS | 53196557202 (2027-01-01, `deletion`); app screens not checked | BEAUTY |
 
 ## How to run
 
