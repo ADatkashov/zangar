@@ -41,13 +41,27 @@ def _order_in_progress(call, expect, tokens, specialist_id, service_id, slot):
 
 
 def _company_estimate(call, expect, tokens, order, amount, answer):
-    s, est = call("POST", f"/api/v1/partner/booking-requests/{order}/estimates", tokens["business"],
-                  {"kind": "estimate", "title": "Smoke company amount", "amountTenge": amount})
+    path = f"/api/v1/partner/booking-requests/{order}/estimates"
+    s, est = call("POST", path, tokens["business"], {"kind": "estimate", "title": "Smoke company amount", "amountTenge": amount - 1000})
     expect(s in (200, 201), f"company estimate {s} {est}")
+    s, revised = call("PUT", f"{path}/{est['id']}", tokens["business"], {"title": "Smoke company amount", "amountTenge": amount})
+    expect(s == 200 and revised["amountTenge"] == amount, f"revise company estimate {s} {revised}")
     s, seen = call("GET", f"/api/v1/booking-requests/{order}/estimates", tokens["client"])
-    expect(s == 200 and any(x["id"] == est["id"] for x in seen), f"the client must see the company's estimate {s} {seen}")
+    mine = [x for x in seen if x["id"] == est["id"]] if s == 200 else []
+    expect(mine and mine[0]["amountTenge"] == amount, f"the client must see the revised estimate {s} {seen}")
+    expect([x["amountTenge"] for x in mine[0]["previousRevisions"]] == [amount - 1000], f"the earlier version must be kept {mine[0]}")
     s, r = call("POST", f"/api/v1/booking-requests/{order}/estimates/{est['id']}/{answer}", tokens["client"])
     expect(s == 200, f"{answer} company estimate {s} {r}")
+
+
+def _repeated_problem_report(call, expect, tokens, order):
+    """A report sent again after a lost answer is the same request, not a second one."""
+    sent = []
+    for _ in range(2):
+        s, r = call("POST", f"/api/v1/pro/jobs/{order}/problem", tokens["pro"], {"reason": "materials", "comment": "DEV smoke problem"})
+        expect(s == 201, f"pro problem report {s} {r}")
+        sent.append(r["id"])
+    expect(sent[0] == sent[1], f"a repeated report must return the first request {sent}")
 
 
 def unfinished_dispute(call, expect, tokens, specialist_id, service_id, slot, action, amount):
@@ -56,6 +70,7 @@ def unfinished_dispute(call, expect, tokens, specialist_id, service_id, slot, ac
     {@code action} is "complete" (with {@code amount}) or "cancel" (amount None).
     """
     order = _order_in_progress(call, expect, tokens, specialist_id, service_id, slot)
+    _repeated_problem_report(call, expect, tokens, order)
     _company_estimate(call, expect, tokens, order, 25000, "reject")
     s, err = call("POST", f"/api/v1/pro/jobs/{order}/complete", tokens["pro"])
     expect(s == 409 and err["code"] == "estimate_required", f"complete with a rejected amount {s} {err}")
