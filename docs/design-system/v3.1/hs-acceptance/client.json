@@ -49,16 +49,18 @@
   "CL-HS-007": {
    "status": "differs",
    "run": "53183562211",
-   "note": "Significant, and the only one: extra direction chips row (Все / Дом и ремонт / Красота) between search and list.",
+   "note": "older capture (run 53183562211, APK 53181228360 = 80e47ca1), removed in #1460, recapture.",
    "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988), Deviations table: \"Orders | direction filter | chips above the cards once another direction has visits\"."
+   "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988), Deviations table: \"Orders | direction filter | chips above the cards once another direction has visits\".",
+   "current": false
   },
   "CL-HS-008": {
    "status": "differs",
    "run": "53190240375",
-   "note": "Significant, and the only one: extra «Код приглашения мастера» card below the second group (no mock). Seen in runs 53105420161 and 53190240375.",
+   "note": "older capture (run 53190240375, APK 53188150397 = 67e3e037), removed in #1460, recapture.",
    "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md, Deviations: Profile | direction entries, referral programme | a block below the two groups."
+   "evidence": "docs/production/client/V31_PORT.md, Deviations: Profile | direction entries, referral programme | a block below the two groups.",
+   "current": false
   },
   "CL-HS-009": {
    "status": "not_captured",
@@ -128,7 +130,7 @@
   "CL-HS-022": {
    "status": "differs",
    "run": "53105420161",
-   "note": "Major: second tab is \"Салоны · 0\" instead of \"Мастера\". Only the empty state captured; list rows with \"Убрать\" not seen. Same in run 53126938387.",
+   "note": "Second tab is «Салоны · 0»; V3.1 draws «Услуги | Мастера» only (127:104328, 171:305640, 171:305687, 1280:216086, 1280:216132). No V3.1 Client frame draws a «Салоны» tab; 171:305687 has the line «Салоны показываются, только когда направление «Красота» включено.», also missing in the app, and different empty copy («В избранном пусто»). Capture is run 53105420161.",
    "deviation": "data",
    "evidence": "FavoriteController has GET /me/favorites (services only); masters have only PUT/DELETE /me/catalog/masters/{id}/favorite, no favourite-masters list."
   },
@@ -210,8 +212,8 @@
   "CL-HS-038": {
    "status": "differs",
    "run": "53126938387",
-   "note": "Significant, and the only one: extra \"Биометрический вход\" card. Minor: device rows show app and IP; longer list.",
-   "deviation": "feature",
+   "note": "Only difference: biometric-login card (kept: needed to turn the lock off). No V3.1 Client frame draws a biometric setting (RU light sections of page 127:102716 searched by text).",
+   "deviation": "recorded",
    "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988): \"The biometric lock and diagnostics rows stay on Security\"; apps/zangar_client/lib/security/security_screen.dart:222, packages/zangar_app_lock."
   },
   "CL-HS-039": {
@@ -222,8 +224,8 @@
   "CL-HS-040": {
    "status": "differs",
    "run": "53126938387",
-   "note": "Same frame and capture as CL-HS-038: extra biometric card; device rows otherwise match.",
-   "deviation": "feature",
+   "note": "Only difference: biometric-login card (kept: needed to turn the lock off). No V3.1 Client frame draws a biometric setting (RU light sections of page 127:102716 searched by text).",
+   "deviation": "recorded",
    "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988): \"The biometric lock and diagnostics rows stay on Security\"; apps/zangar_client/lib/security/security_screen.dart:222, packages/zangar_app_lock."
   },
   "CL-HS-041": {
