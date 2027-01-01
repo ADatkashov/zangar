@@ -12,6 +12,15 @@ import dev_beauty_client
 TABS = ("Главная", "Сервисы", "Заказы", "Профиль")
 
 
+def _first(match, tree, text):
+    """The node [match] finds for [text], or for the first of several labels (a screen renames its rows between builds)."""
+    for label in (text,) if isinstance(text, str) else text:
+        node = match(tree, label)
+        if node is not None:
+            return node
+    return None
+
+
 class Tour:
     def __init__(self, h, package, output):
         self.h, self.package, self.output = h, package, output
@@ -34,7 +43,7 @@ class Tour:
         """Smallest node containing [text]: looks down the list first, then back up (lists keep their position)."""
         for up, count in ((False, scrolls), (True, scrolls * 2)):
             for _ in range(count):
-                node = self.h.tightest(self.h.nodes(self.package), text)
+                node = _first(self.h.tightest, self.h.nodes(self.package), text)
                 if node is not None:
                     return node
                 self.swipe(up)
@@ -52,7 +61,7 @@ class Tour:
         def ready(tree):
             if gone is not None and self.h.containing(tree, gone) is not None:
                 return None
-            return self.h.containing(tree, text)
+            return _first(self.h.containing, tree, text)
 
         self.h.wait_for(self.package, ready, name, 45)
         time.sleep(2)
@@ -157,7 +166,8 @@ def profile(t):
     t.tab("Профиль")
     t.shot("profile")
     t.visit("favorites", "Избранное", "Избранное")
-    t.visit("payment-methods", "Способы оплаты", "Способы оплаты")
+    payments = ("Способы оплаты", "История платежей")  # the row and its screen follow the saved-cards setting
+    t.visit("payment-methods", payments, payments)
 
     def addresses():
         t.open("Мои адреса")
@@ -224,7 +234,7 @@ def support(t):
             raise RuntimeError("support hub lost after the create form")
         t.open("Мои обращения")
         t.expect("Мои обращения", "appeals")
-        t.visit("appeal-details", "Открыто", "Обращение")
+        t.visit("appeal-details", ("Ожидает ответа", "Есть ответ", "Открыто"), "Обращение")
     t.step("support", screens)
 
     def add_address():
