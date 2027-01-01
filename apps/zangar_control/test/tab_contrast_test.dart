@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_control/ui/admins/admin_parts.dart';
 import 'package:zangar_control/ui/control_theme.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -17,5 +18,11 @@ void main() {
         expect(_contrast(theme.tabBarTheme.labelColor!, surface), greaterThanOrEqualTo(4.5));
       }
     }
+  });
+
+  testWidgets('the selected underline section tab takes the theme colour in dark', (tester) async {
+    final theme = controlTheme(zangarDarkTheme());
+    await tester.pumpWidget(MaterialApp(theme: theme, home: Scaffold(body: TopTab(label: 'Tab', selected: true, onTap: () {}))));
+    expect(tester.widget<Text>(find.text('Tab')).style!.color, theme.tabBarTheme.labelColor);
   });
 }
