@@ -1,5 +1,9 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2027-01-01, direction names
+
+- `/verticals` names and subtitles follow Figma V3.1 in ru, kk and en (V136): «Дом и ремонт», and the Beauty line «Волосы, ногти, брови». Texts changed in Control are kept. The frame with only Home Services also names climate; the server has one line, the shorter one. Not on DEV yet.
+
 ## 2027-01-01, repeated Pro report
 
 - A problem report or reschedule request sent again with the same words, while the first is unanswered, returns that request instead of a second one (QA-0022, Pro part). Not on DEV yet.

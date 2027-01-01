@@ -9,7 +9,7 @@
 | Updated | 2027-01-01 |
 
 ## Now
-Repeated Pro report pull request (QA-0022, Pro part). #1280 is merged; V135 runs on DEV passed (DB 53091117682, deploy 53091302280, smoke 53091671683). #1249 (V134) is on DEV per ZANGAR-DB (deploy 53085342409, smoke 53085645195); #1266 is merged. #1219, #1225 (V132) and #1235 are on DEV per ZANGAR-DB (deploy 53073254285, smoke 53074050697), flows not yet checked there; #1242 (V133) too (deploy 53075721514, smoke 53076046024).
+Direction names pull request (V136). #1289 is merged. #1280 is merged; V135 runs on DEV passed (DB 53091117682, deploy 53091302280, smoke 53091671683). #1249 (V134) is on DEV per ZANGAR-DB (deploy 53085342409, smoke 53085645195); #1266 is merged. #1219, #1225 (V132) and #1235 are on DEV per ZANGAR-DB (deploy 53073254285, smoke 53074050697), flows not yet checked there; #1242 (V133) too (deploy 53075721514, smoke 53076046024).
 
 ## Next
 1. DEV proof of the dispute, company price and time-off flows (QA asked).
