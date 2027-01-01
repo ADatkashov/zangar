@@ -201,12 +201,6 @@ class _BusinessScreenState extends State<BusinessScreen> {
       showApplications: applications,
       onChanged: (v) => setState(() => _segment = v),
     );
-    final refresh = IconButton(
-      key: const Key('biz-refresh'),
-      tooltip: s['refresh'],
-      onPressed: _loading ? null : _load,
-      icon: const Icon(Icons.refresh),
-    );
     final Widget? create = !manage
         ? null
         : MediaQuery.sizeOf(context).width < 700
@@ -236,7 +230,6 @@ class _BusinessScreenState extends State<BusinessScreen> {
               child: Row(
                 children: [
                   Expanded(child: segments),
-                  refresh,
                   if (create != null) ...[const SizedBox(width: 8), create],
                 ],
               ),
@@ -268,7 +261,6 @@ class _BusinessScreenState extends State<BusinessScreen> {
                       ],
                     ),
                   ),
-                  refresh,
                   if (create != null) ...[const SizedBox(width: ZSpace.xs), create],
                 ],
               ),
