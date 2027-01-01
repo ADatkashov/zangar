@@ -54,7 +54,7 @@ class OrderLifecycleRaceTest extends IntegrationBase {
                 .contentType("application/json").content("{\"name\":\"М " + pro + "\",\"memberSubject\":\"" + pro + "\"}"), 201));
         UUID offer = idOf(send(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType("application/json")
                 .content("""
-                        {"city":"race-city","title":"Электрик","summary":"Электрик на дом","priceFrom":8000,"masterName":"Ерлан",
+                        {"city":"race-city","title":"Электрик","summary":"Электрик на дом","categoryId":"3f1c0001-0000-4000-8000-000000000001","priceFrom":8000,"masterName":"Ерлан",
                          "included":["Диагностика"],"workStart":"09:00","workEnd":"13:00","slotMinutes":60}"""), 201));
         device(client, "client");
         device(biz, "business");

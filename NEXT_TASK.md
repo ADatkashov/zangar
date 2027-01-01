@@ -1,13 +1,18 @@
 # Next task
 
+## ZANGAR-QA: DEV regression of the day's flows (2027-01-01)
+PASS in the apps on DEV: price proposal chain on Z-100207 (53169185201 completes it), Pro day off add/remove
+(53161037584); Control dispute decisions by ZANGAR-CONTROL (53168456176, 53168951366). Walker fixes up to #1377,
+evidence in `docs/quality/DEV_ACCEPTANCE.md` (#1378, #1380). Open: client and company screens after a dispute
+decision; review in the Client app (H06); demo services without a category are hidden from Client catalog
+categories; the estimate screen shows no «approved» mark after Client approval. DEV is not yet complete.
+
 ## ZANGAR-PRO: job in work, stages and profile leftovers (2027-01-01, merged in #1359)
 
-Job in work (Figma `9625:87162`, not yet owner-accepted), «Этапы и комментарий» (`127:203280`, work-report API), the
-profile row and extra block, review rows and the schedule working-time line are ported. Local on this branch:
-`flutter analyze` clean, `flutter test` 508 passed, 94 skipped. Three capture tests of `design_shots_test.dart`
-(photo flow, filter, direct payment) fail with `ZANGAR_SHOTS` set, as they did on `4d55bb5a` before the change.
-No CI run yet; not verified on DEV or a device. Next: push and PR, green `ci-gate`, then a DEV Pro capture run.
-Details: `docs/production/pro/AGENT_STATE.md`.
+Job in work (Figma `9625:87162`, not yet owner-accepted), «Этапы и комментарий» (`127:203280`), profile and schedule
+leftovers are on `main`; DEV capture run 53166436097. The opt-in capture tests are fixed (#1370). #1385 moves the job
+screen to the V3.1 back app bar. Not seen on DEV: the schedule working-time line. Details:
+`docs/production/pro/AGENT_STATE.md`.
 
 ## ZANGAR-BUSINESS: V3.1 (2027-01-01, branch `claude/kind-mayer-uor83j`)
 
@@ -38,7 +43,7 @@ are merged. #1272 (9bc5428d, Home block order of Figma V3.1, V135) is merged, DE
 DEV order fixtures passed (run 53087753759). #1280 (9d153528, QA-0021) is merged. V135 DB, Deploy and Smoke runs on DEV passed (53091117682,
 53091302280, 53091671683). #1289 (435bb1e7, QA-0022 Pro part) and #1310 (864e8a29, direction names, V136) are merged and on DEV (ZANGAR-DB: rehearsal 53112440280, migrate 53112758301, deploy 53112959928; DEV Smoke 53116899879 passed, with time off and the operator decision on a started order).
 Next free Home migration: V137. The same smoke covers dispute,
-company price and time off; DEV Smoke 53125364883 covers estimate history and the repeated Pro report; 53162106124 (#1352) the company-opened dispute, company estimate approval and the direct payment record. #1358 is on DEV (deploy 53165747532, Smoke 53166544366); #1362 is not in that image. State and open items: `docs/home-services/AGENT_STATE.md`.
+company price and time off; DEV Smoke 53125364883 covers estimate history and the repeated Pro report; 53162106124 (#1352) the company-opened dispute, company estimate approval and the direct payment record. #1358 is on DEV (deploy 53165747532, Smoke 53166544366); #1362 followed (deploy 53167488642, Smoke 53168081513). Next: merge and deploy the mandatory service category, then DEV Demo `seed` to categorise old demo services; ZANGAR-BUSINESS removes «no category» from the edit form. State and open items: `docs/home-services/AGENT_STATE.md`.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 

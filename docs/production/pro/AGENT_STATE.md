@@ -191,7 +191,8 @@ Not verified on DEV or a device. At 320 dp with text scale 2.0 some titles wrap 
 - Merged: #1359 (`f994daf9`), #1370 (`f2450bbd`, opt-in capture tests follow the V3.1 screens; all 52 passed locally).
 - DEV: capture run 53166436097 (APK 53164681649, `main` `f994daf9`): job in work, «Этапы и комментарий», profile,
   empty days off. Not seen: the «Рабочее время» line on the schedule (hidden without company weekly hours or when
-  reading them fails; which one is not established). Days-off add and delete are not verified on DEV.
+  reading them fails; which one is not established). Days-off add and remove passed in ZANGAR-QA's DEV regression (run 53161037584,
+  `docs/quality/DEV_ACCEPTANCE.md`).
 - ZANGAR-FIGMA: major items closed. Job header now uses the V3.1 back app bar (frame 9625:87162, host capture only).
 - Kept: date line on a job that is not today; no problem line under the client name (the customer note keeps its own
   block, so a long note is not cut); third profile tag; «★ 5 · услуга» in reviews (frame 127:203922).

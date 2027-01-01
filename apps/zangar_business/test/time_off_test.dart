@@ -63,6 +63,10 @@ void main() {
     expect(find.text('5 янв 2027 – 9 янв 2027'), findsOneWidget);
     expect(find.textContaining('Уже назначенные заказы остаются'), findsOneWidget);
     await _tap(t, 'time-off-remove-a');
+    await _tap(t, 'time-off-remove-keep');
+    expect(api.calls, isNot(contains('removeDaysOff:sp1:a')));
+    await _tap(t, 'time-off-remove-a');
+    await _tap(t, 'time-off-remove-confirm');
     expect(api.calls, contains('removeDaysOff:sp1:a'));
     expect(find.byKey(const Key('time-off-empty')), findsOneWidget);
     expect(find.text('Выходные убраны.'), findsOneWidget);
@@ -93,6 +97,7 @@ void main() {
     api.daysOff = [_period()];
     final loads = api.daysOffLoads;
     await _tap(t, 'time-off-remove-a');
+    await _tap(t, 'time-off-remove-confirm');
     expect(find.text('Этот период уже убран.'), findsOneWidget);
     expect(api.daysOffLoads, loads + 1);
   });

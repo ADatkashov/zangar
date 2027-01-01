@@ -151,7 +151,7 @@ def ensure_dataset(call, tokens, specialist, new_slot):
         offer = offers.get(title + " · DEV")
         if offer is None:
             offer = call("POST", "/partner/services", business, {
-                "city": "almaty", "title": title + " · DEV", "summary": description,
+                "city": "almaty", "title": title + " · DEV", "summary": description, "categoryId": "3f1c0001-0000-4000-8000-000000000004",
                 "priceFrom": price, "masterName": SPECIALIST_NAME,
                 "included": ["Выезд мастера", "Проверка после работы"],
                 "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60,
