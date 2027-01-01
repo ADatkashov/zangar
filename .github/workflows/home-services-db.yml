@@ -123,7 +123,7 @@ jobs:
           test -n "$sid" || { echo "::error::Render service zangar-dev-home-services does not exist yet (needs the approved Terraform Apply); rotation refused so the password is not lost"; exit 1; }
           export SID=$sid
           rp="python3 platform/identity/scripts/render_env.py"
-          printf '%s' "${JDBC_URL}" | $rp put DB_URL
+          printf '%s' "${JDBC_URL}" | python3 infrastructure/scripts/db_url_tls.py verify-full | $rp put DB_URL
           printf '%s' "${APP_ROLE}" | $rp put DB_USER
           PASSWORD_SINK_CMD="$rp put DB_PASSWORD" services/home-services/ops/db-provision.sh rotate
           echo "runtime credentials delivered to Render service ${sid} (values not shown)" >> "$GITHUB_STEP_SUMMARY"
