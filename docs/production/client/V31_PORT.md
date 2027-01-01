@@ -151,3 +151,30 @@ Deviations:
 Order screen `127:103682`: one master row. While the chat is open, the chat card is that row (it was drawn twice on
 DEV run `53082176370`). Still open: a finished order with chat history may show both, and the card keeps the
 `zangar_chat` look instead of the flat row with "Чат".
+
+## Home (2027-01-01, host captures, RU Light; `test/v31_home_shots_test.dart`)
+
+Frames `127:102912` (two directions), `127:102836` (one direction, active order), `127:102892` (scrolled). The last two
+compare rounds were side by side with fresh frame exports. Not captured on DEV, dark theme not compared. The category
+pictures in the captures are the DEV seed files, passed with `ZANGAR_PHOTOS`; the app ships none of them.
+
+Data gaps (the card or circle stays honest, nothing is bundled instead):
+
+- `/api/v1/verticals` has no picture, so the direction cards are a plain dark ground, not photos;
+- the Home answer has no category picture, so Home also reads the catalog category list (`imageUrl`), one more request;
+  without a picture a circle shows the category glyph.
+
+| Element | Difference | Reason |
+|---|---|---|
+| Section order | the server (Control "Главный экран") decides; categories alone are held under the directions | reordering is a Control function. The DB seed (`V82__home_management.sql`) still says popular, masters, seasonal, offers, recommended, recent, repeat; the frames need popular, repeat, offers, masters, seasonal. Only the app fallback follows the frames |
+| Category label | a trailing "(...)" is dropped in the circle ("Климат (кондиционеры)" is "Климат") | the frame's short name; the full name is the spoken label and the catalog title. With large text the grid takes 3 or 2 columns; a word wider than half the screen would still break |
+| Categories | at most 7 server categories, then "Все" | two rows of four; the rest are behind "Все" |
+| Hero banner | kept | Control marketing with its own actions and view/click events; no other entry |
+| "Рекомендуемые", "Недавно" | kept, as flat rows | curated in Control, and view history: no other entry |
+| "Новые услуги" | removed from Home | automatic list; every service is in the catalog |
+| "Оплата после работы" | removed from Home, stays on "Сервисы" | not in the frames |
+| Search filters | button removed | the frames have none; the catalog search screen keeps the filters |
+| Favourites | no heart on popular cards and rows | service heart on the service page; the master heart moved to the master profile |
+| Offer card | old price struck through; flat border, no shadow | reads as an old price without relying on size |
+| Active order | "Сегодня, 14:00", not "сегодня 14:00" | the order cards' time format; the order number is read out, not drawn |
+| Repeat date | the year is added when it is not the current one | otherwise ambiguous |
