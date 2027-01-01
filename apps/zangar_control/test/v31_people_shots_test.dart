@@ -156,6 +156,8 @@ void main() {
     'block-dialog': [...card, 'client-block'],
     'companies': ['tab-moderation-none', 'tab-business'],
     'companies-selected': ['tab-business', 'company-p1'],
+    'specialists': ['tab-specialists'],
+    'specialists-selected': ['tab-specialists', 'specialist-sp1'],
     'companies-specialists': ['tab-business', 'biz-seg-specialists', 'biz-specialist-sp1'],
     'company-card': ['tab-business', 'company-p1', 'biz-open-card'],
   };
