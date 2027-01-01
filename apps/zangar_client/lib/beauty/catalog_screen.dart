@@ -14,8 +14,7 @@ import 'beauty_store.dart';
 import 'beauty_text.dart';
 import 'beauty_ui.dart';
 import 'catalog_controller.dart';
-import 'category_tiles.dart';
-import 'filters_sheet.dart';
+import 'filters_screen.dart';
 import 'salon_list_card.dart';
 import 'salon_screen.dart';
 
@@ -86,8 +85,12 @@ class _BeautyCatalogScreenState extends State<BeautyCatalogScreen> {
   }
 
   Future<void> _filters() async {
-    final picked = await showBeautyFilters(context, sort: _c.sort, today: _c.availableToday);
-    if (picked != null) _c.setFilters(sort: picked.sort, availableToday: picked.today);
+    final picked = await openBeautyFilters(context, sort: _c.sort, categoryId: _c.categoryId, categories: _c.categories);
+    if (picked == null || !mounted) return;
+    if (picked.categoryId != _c.categoryId) _selectCategory(picked.categoryId);
+    if (picked.sort == _c.sort) return;
+    if (picked.sort == 'distance') return _near();
+    _c.setFilters(sort: picked.sort);
   }
 
   Future<void> _near() async {
@@ -128,103 +131,74 @@ class _BeautyCatalogScreenState extends State<BeautyCatalogScreen> {
     );
   }
 
+  /// The city stays reachable from the bar: the catalog is searched per city.
   Widget _header(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
     final city = ShellScope.of(context).home.cityName;
-    return ZPageHeader(
-      title: s['beTitle'],
-      backLabel: s['detailsBack'],
-      onBack: () => Navigator.of(context).maybePop(),
-      trailing: ActionChip(
-        key: const Key('beauty-city'),
-        backgroundColor: c.tile,
-        shape: const StadiumBorder(),
-        side: BorderSide.none,
-        onPressed: _city,
-        label: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(city ?? s['hubChooseCity'], style: zHomeText(size: u(28), weight: FontWeight.w700, color: c.ink)),
-          Icon(Icons.expand_more_rounded, size: u(36), color: c.accent),
-        ]),
-      ),
+    return KeyedSubtree(
+      key: const Key('beauty-bar'),
+      child: beautyAppBar(context, s['beTitle'], s['detailsBack'], action: city ?? s['hubChooseCity'], onAction: _city),
     );
   }
 
-  Widget _searchRow(BuildContext context) {
+  List<Widget> _chips(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final pill = OutlineInputBorder(borderRadius: BorderRadius.circular(u(44)), borderSide: BorderSide.none);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(u(37), u(8), u(37), u(24)),
-      child: Row(children: [
-        Expanded(
-          child: TextField(
-            key: const Key('beauty-search'),
-            controller: _search,
-            onChanged: _c.setQuery,
-            textInputAction: TextInputAction.search,
-            style: zHomeText(size: u(30), color: c.ink),
-            decoration: InputDecoration(
-              hintText: s['beSearch'],
-              hintStyle: zHomeText(size: u(28), color: c.hint),
-              prefixIcon: Icon(Icons.search_rounded, color: c.hint),
-              filled: true,
-              fillColor: c.field,
-              isDense: true,
-              border: pill,
-              enabledBorder: pill,
-              focusedBorder: pill.copyWith(borderSide: BorderSide(color: c.accent)),
-            ),
-          ),
-        ),
-        SizedBox(width: u(16)),
-        IconButton.filled(
-          key: const Key('beauty-filters'),
-          tooltip: s['beFilters'],
-          style: IconButton.styleFrom(backgroundColor: c.tile, foregroundColor: c.accent, minimumSize: const Size(48, 48)),
-          onPressed: _filters,
-          icon: const Icon(Icons.tune_rounded),
-        ),
-      ]),
-    );
+    final chosen = _c.categories.where((c) => c.id == _c.categoryId).firstOrNull;
+    return [
+      BeautyChip(
+        key: const Key('chip-all'),
+        label: s['beAll'],
+        selected: _c.categoryId == null && !_c.availableToday,
+        onTap: () {
+          _c.categoryId = null;
+          _c.setFilters(availableToday: false);
+        },
+      ),
+      if (chosen != null) BeautyChip(key: const Key('chip-category'), label: chosen.title, selected: true, onTap: () => _selectCategory(null)),
+      BeautyChip(key: const Key('chip-today'), label: s['beToday'], selected: _c.availableToday, onTap: () => _c.setFilters(availableToday: !_c.availableToday)),
+      BeautyChip(key: const Key('chip-near'), label: s['beNear'], selected: _c.sort == 'distance', onTap: _near),
+    ];
   }
 
   List<Widget> _body(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     return [
-      _searchRow(context),
-      CategoryTiles(categories: _c.categories, selected: _c.categoryId, onSelected: _selectCategory),
-      SizedBox(height: u(24)),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+        child: ZV31Search(
+          key: const Key('beauty-search'),
+          controller: _search,
+          hint: s['beSearch'],
+          clearLabel: s['srClear'],
+          onChanged: _c.setQuery,
+          onFilter: _filters,
+          filterLabel: s['beFilters'],
+        ),
+      ),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: u(37)),
-        child: Row(children: [
-          BeautyChip(key: const Key('chip-today'), label: s['beToday'], selected: _c.availableToday, onTap: () => _c.setFilters(availableToday: !_c.availableToday)),
-          SizedBox(width: u(14)),
-          BeautyChip(key: const Key('chip-near'), label: s['beNear'], selected: _c.sort == 'distance', onTap: _near),
-          SizedBox(width: u(14)),
-          BeautyChip(key: const Key('chip-top'), label: s['beTop'], selected: _c.sort == 'rating', onTap: () => _c.setFilters(sort: 'rating')),
-        ]),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(spacing: 8, children: _chips(context)),
       ),
       Padding(
-        padding: EdgeInsets.fromLTRB(u(37), u(28), u(37), u(14)),
-        child: Row(children: [
-          Expanded(child: Text(s['beSalonsNear'], style: zHomeText(size: u(34), weight: FontWeight.w800, color: ZHomeColors.of(context).ink))),
-          if (!_c.loading && _c.error == null) Text(s['beFound'].replaceAll('{n}', '${_c.total}'), style: zHomeText(size: u(26), color: ZHomeColors.of(context).hint)),
-        ]),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+        child: !_c.loading && _c.error == null ? Text(s['beFound'].replaceAll('{n}', '${_c.total}'), style: muted) : const SizedBox.shrink(),
       ),
       ..._results(context),
-      SizedBox(height: u(48)),
+      // What "from" means, wherever the list shows such prices.
+      if (!_c.loading && _c.salons.any((x) => x.minPrice != null))
+        Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: Text(s['beFromNote'], key: const Key('catalog-from-note'), style: muted)),
+      const SizedBox(height: 24),
     ];
   }
 
   List<Widget> _results(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    if (_c.loading) return [Padding(padding: EdgeInsets.all(u(80)), child: const Center(key: Key('beauty-loading'), child: CircularProgressIndicator()))];
+    if (_c.loading) {
+      return [Padding(key: const Key('beauty-loading'), padding: const EdgeInsets.symmetric(horizontal: 20), child: ZV31Skeleton(label: s['beTitle'], hero: false))];
+    }
     final error = _c.error;
     if (error != null) {
       return [BeautyMessage(key: const Key('beauty-error'), icon: Icons.cloud_off_rounded, title: error.offline ? errorText(s, error) : s['beLoadFailed'], action: s['retry'], onAction: _c.search)];
@@ -233,7 +207,7 @@ class _BeautyCatalogScreenState extends State<BeautyCatalogScreen> {
     return [
       for (final salon in _c.salons)
         Padding(
-          padding: EdgeInsets.fromLTRB(u(37), 0, u(37), u(20)),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
           child: SalonListCard(
             salon: salon,
             favorite: widget.store.isFavorite(salon.id),
