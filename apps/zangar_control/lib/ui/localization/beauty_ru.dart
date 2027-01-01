@@ -157,7 +157,7 @@ const beautyRu = <String, String>{
   'dashQuickActions': 'Быстрые действия',
   'dashIndicators': 'Показатели',
   'tabFlags': 'Feature Flags',
-  'flagNote': 'Флаги платформы из сервиса feature flags. Изменения действуют на все приложения и записываются в аудит.',
+  'flagNote': 'Изменения действуют во всех приложениях сразу и попадают в аудит.',
   'flagOn': 'Активно',
   'flagOff': 'Отключено',
   'flagEmpty': 'Флагов пока нет',

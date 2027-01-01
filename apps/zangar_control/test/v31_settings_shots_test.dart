@@ -258,6 +258,17 @@ void main() {
           logical: suffix == '-phone' ? size : _inner, mode: mode);
     });
 
+    testWidgets('capture v31 flags-registry$suffix', skip: !shotsEnabled || suffix == '-phone', (t) async {
+      final flags = PlatformFlags(FakeFlags().api);
+      await flags.load();
+      await captureScreen(
+          t,
+          'flags-registry$suffix',
+          _scoped(DatabaseInfrastructureScreen(api: _Registry(), side: FlagsScreen(flags: flags, canChange: true, cardOnly: true))),
+          logical: _inner,
+          mode: mode);
+    });
+
     testWidgets('capture v31 sign-in$suffix', skip: !shotsEnabled, (t) async {
       final auth = ControlAuth(
         session: IdentitySession(

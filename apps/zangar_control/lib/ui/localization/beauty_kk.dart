@@ -157,7 +157,7 @@ const beautyKk = <String, String>{
   'dashQuickActions': 'Жылдам әрекеттер',
   'dashIndicators': 'Көрсеткіштер',
   'tabFlags': 'Feature Flags',
-  'flagNote': 'Feature flags қызметіндегі платформа жалаушалары. Өзгерістер барлық қосымшаға әсер етеді және аудитке жазылады.',
+  'flagNote': 'Өзгерістер барлық қолданбада бірден күшіне енеді және аудитке жазылады.',
   'flagOn': 'Қосулы',
   'flagOff': 'Өшірулі',
   'flagEmpty': 'Әзірге жалаушалар жоқ',

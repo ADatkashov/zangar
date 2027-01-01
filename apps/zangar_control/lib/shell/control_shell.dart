@@ -15,13 +15,11 @@ import '../support/support_api.dart';
 import 'section_stack.dart';
 import 'section_back.dart';
 import 'unsaved_guard.dart';
-import '../ui/infrastructure/database_infrastructure_screen.dart';
 import '../admin/access.dart';
 import '../admin/access_scope.dart';
 import '../security_trust/trust_models.dart' show TrustPerm;
 import '../ui/strings.dart';
 import 'app_settings.dart';
-import '../flags/flags_screen.dart';
 import '../ui/localization/today_loc.dart';
 import '../flags/platform_flags.dart';
 import 'control_domain.dart';
@@ -38,6 +36,7 @@ import 'shell_layout.dart';
 import 'header_brand.dart';
 import 'home_services_backends.dart';
 import 'home_services_router.dart';
+import 'platform_page.dart';
 
 class ControlShell extends StatefulWidget implements HomeServicesBackends {
   const ControlShell({
@@ -230,16 +229,14 @@ class _ControlShellState extends State<ControlShell> {
       : null;
 
   Widget _body(Strings s, ControlSection section) {
-    if (section == ControlSection.flags) {
-      final flags = widget.flags;
-      if (flags == null) return const SizedBox.shrink();
-      return FlagsScreen(flags: flags, canChange: widget.access?.can(Perm.adminsManage) ?? false);
-    }
-    // Platform-wide, like the flags: the same screen in every direction.
-    if (section == ControlSection.infrastructure) {
-      return _showInfrastructure
-          ? DatabaseInfrastructureScreen(key: const Key('section-infrastructure'), api: widget.registry!)
-          : const SizedBox.shrink();
+    // Platform-wide: the same screens in every direction.
+    if (section == ControlSection.flags || section == ControlSection.infrastructure) {
+      return PlatformPage(
+        section: section,
+        flags: widget.flags,
+        registry: _showInfrastructure ? widget.registry : null,
+        canChange: widget.access?.can(Perm.adminsManage) ?? false,
+      );
     }
     final domain = _domain;
     if (domain != null && section != ControlSection.settings) {
