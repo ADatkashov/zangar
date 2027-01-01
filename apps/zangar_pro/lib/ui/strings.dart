@@ -11,6 +11,7 @@ import 'localization/estimates.dart';
 import 'localization/support.dart';
 import 'localization/schedule.dart';
 import 'localization/sharing.dart';
+import 'localization/time_off.dart';
 import 'localization/job_list.dart';
 import 'localization/job_actions.dart';
 import 'localization/customer.dart';
@@ -57,6 +58,7 @@ class Strings {
       ...commonRu,
       ...a11yRu,
       ...sharingRu,
+      ...timeOffRu,
     },
     'kk': {
       ...accountKk,
@@ -74,6 +76,7 @@ class Strings {
       ...commonKk,
       ...a11yKk,
       ...sharingKk,
+      ...timeOffKk,
     },
     'en': {
       ...accountEn,
@@ -91,6 +94,7 @@ class Strings {
       ...commonEn,
       ...a11yEn,
       ...sharingEn,
+      ...timeOffEn,
     },
   };
 }
