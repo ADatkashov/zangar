@@ -371,7 +371,12 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
                   width: 300,
                   child: row == null
                       ? const SizedBox.shrink()
-                      : OrderProblemAside(key: ValueKey('aside-${row.id}'), row: row, api: widget.api, actions: _actions),
+                      : OrderProblemAside(
+                          key: ValueKey('aside-${row.id}'),
+                          row: row,
+                          api: widget.api,
+                          actions: _actions,
+                        ),
                 ),
               ],
             ),
