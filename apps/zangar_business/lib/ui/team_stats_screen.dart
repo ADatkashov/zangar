@@ -242,7 +242,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
           key: Key('team-stat-${e.id}'),
           onTap: _people[e.id] == null ? null : () => _openPerson(_people[e.id]!),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            padding: const EdgeInsets.symmetric(vertical: 16),
             child: Row(
               children: [
                 TeamAvatar(name: _people[e.id]?.name ?? '?'),

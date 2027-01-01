@@ -117,10 +117,15 @@ member invitation UI for managers/staff/viewers, workload planning; Beauty dispu
 
 ## Blockers
 
-- V3.1 frames are not accepted and may change.
-- DEV and device verification not run in this session.
+- DEV onboarding capture: registration screens 004-006 captured (run 53196773001); 007-010 not yet.
+
+## Team statistics (BZ-V3-078, 2027-01-01)
+
+Rebuilt to the frame on the user's rule that what has no frame is removed: no custom period, refresh button, popular
+services or busy/free/inactive summary. Orders are counted from the company's order list (cancelled and declined left
+out) and are not shown when the list is at its 200 cap. Compared with the frame from a host capture; no DEV capture yet.
 
 ## Next
 
-The remaining V3.1 Business screens: order states (BZ-V3-032 to 058), Today, schedule,
-team, services, finance.
+- Same rule for the other screens that differ from their frame: 016, 024, 047, 053/065, 063.
+- DEV capture of the remaining frames.
