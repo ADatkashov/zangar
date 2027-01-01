@@ -324,3 +324,11 @@ Category tiles show the catalog's picture (glyph without one), a long word shrin
 shows only while no city is chosen (Home carries the picker) and the section is "Категории". Deviations: the direction
 cards stay the shared two-direction cards (Beauty is on in DEV) instead of the frame's single photo banner; the pay
 banner stays below the masters row. Host captures only for this change.
+
+## Service details `127:103270`
+
+The pay note is one paragraph with the frame's wording and the button says "Выбрать время и заказать". Deviations: the
+master row has no chevron (the contract gives the card no action, and there is no master profile to open); the server's
+description and its third benefit stay, the description below the master so the frame's blocks keep their order.
+The photo is taller than in the frame (`ZServiceGallery` is shared; its ratio is not changed here), so the master row
+stays below the fold on a small screen. Host capture only for this change.
