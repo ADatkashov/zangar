@@ -26,6 +26,10 @@ jobs:
           python -m pip install Pillow==12.1.1
           python -m unittest discover -s scripts -p "test_dev_*.py"
       - run: python scripts/validate_registry.py
+      # design-system.yml runs only for design paths, but the component registry names symbols in apps/: a pull request
+      # that removes or renames one must fail here, not later on main. Standard library only, under a second.
+      - name: Component registry still matches the code (also for app changes that skip the Design system workflow)
+        run: python scripts/design_components.py validate
       - name: No unjustified hardcode or credential literals (docs/engineering/HARDCODE.md, no baseline)
         run: python scripts/hardcode_quality.py
       - name: Every workflow and composite action must parse as YAML (a broken file silently disables its workflow)
