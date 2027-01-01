@@ -1386,11 +1386,17 @@ def _business_flow(package, output):
     print("Business screens captured (orders, order detail with history, company edit, disputes, services, service photos)", flush=True)
 
 
+def services_search_card(tree):
+    """The search card of the Services hub; V3.1 127:102943 renames its hint, old builds keep the first one."""
+    old = containing(tree, "Найти услугу или мастера")
+    return old if old is not None else containing(tree, "Что нужно сделать?")
+
+
 def open_client_catalog(package):
     """From the Services tab to the loaded catalog. Since V3.1 the tab is a hub whose search card opens the catalog."""
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}), "loaded Services catalog", 160)
     if editable(nodes(package)) is None:
-        tap(wait_for(package, lambda tree: containing(tree, "Найти услугу или мастера"), "Services search card", 60))
+        tap(wait_for(package, services_search_card, "Services search card", 60))
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
 
 

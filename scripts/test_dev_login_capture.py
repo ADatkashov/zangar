@@ -48,19 +48,20 @@ class DeviceCaptureTest(unittest.TestCase):
             self.assertIsNone(challenge_button(buffer.getvalue()))
 
     def test_client_catalog_opens_through_the_v31_hub_search_card(self):
-        opened, tapped = [], []
+        for hint in ("Найти услугу или мастера", "Что нужно сделать?"):
+            opened, tapped = [], []
 
-        def wait(package, find, what, seconds=0):
-            hub = [{"text": "Сантехника"}, {"content-desc": "Найти услугу или мастера"}]
-            found = find(hub + ([{"class": "android.widget.EditText"}] if opened else []))
-            self.assertIsNotNone(found, what)
-            return found
+            def wait(package, find, what, seconds=0):
+                hub = [{"text": "Сантехника"}, {"content-desc": hint}]
+                found = find(hub + ([{"class": "android.widget.EditText"}] if opened else []))
+                self.assertIsNotNone(found, what)
+                return found
 
-        helper = capture_script["open_client_catalog"]
-        fakes = {"wait_for": wait, "nodes": lambda package: [], "tap": lambda node: (tapped.append(node), opened.append(1))}
-        with mock.patch.dict(helper.__globals__, fakes):
-            helper("pkg")
-        self.assertEqual([n["content-desc"] for n in tapped], ["Найти услугу или мастера"])
+            helper = capture_script["open_client_catalog"]
+            fakes = {"wait_for": wait, "nodes": lambda package: [], "tap": lambda node: (tapped.append(node), opened.append(1))}
+            with mock.patch.dict(helper.__globals__, fakes):
+                helper("pkg")
+            self.assertEqual([n["content-desc"] for n in tapped], [hint])
 
     def test_primary_pixel_accepts_the_v31_button_and_its_gradient(self):
         primary = capture_script["_primary_pixel"]

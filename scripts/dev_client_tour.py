@@ -238,7 +238,9 @@ def services(t):
     """The V3.1 frames no other part reaches: services hub, one category page and the order history screen."""
     def hub():
         t.tab("Сервисы")
-        t.expect("Найти услугу или мастера", "services-hub")
+        t.h.wait_for(t.package, t.h.services_search_card, "services-hub", 45)
+        time.sleep(2)
+        t.shot("services-hub")
 
     def category():
         t.tab("Главная")
