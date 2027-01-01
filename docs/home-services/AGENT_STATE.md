@@ -6,14 +6,14 @@
 | Role | Home Services business direction: domain rules, backend, API contracts, cross-app integration |
 | Branch | `claude/vigilant-cannon-3b760s` |
 | Stage | 1 (audit) done for the backend and app wiring; stage 2 (critical defects) in progress |
-| Updated | 2026-12-31 |
+| Updated | 2027-01-01 |
 
 ## Now
-Company estimate pull request. #1219 and #1225 (A1, V132) are merged, DEV deploy pending at ZANGAR-DB.
+Estimate history pull request (#1249, V134). #1219, #1225 (V132) and #1235 are on DEV per ZANGAR-DB (deploy 53073254285, smoke 53074050697), flows not yet checked there; #1242 (V133) is not on DEV.
 
 ## Next
-1. Specialist time off (V133), built on a local branch.
-2. DEV proof with run ids for #1219, A1, company estimate and time off.
+1. DEV proof of the dispute, company price and time-off flows (QA asked).
+2. Pro and Business time-off screens are with their agents; contracts sent.
 3. QA-0021 rest: identity admin calls inside transactions; estimate history (H-09, V134, in review); Control refund endpoint without audit row (QA-0012).
 
 ## Dependencies on other agents
