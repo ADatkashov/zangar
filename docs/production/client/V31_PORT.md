@@ -226,3 +226,7 @@ Deviations:
 Still on the older names: `ui/components` (`SkeletonBlock` uses `ZangarColors`, which is filled from V3.1;
 `DayChip` and `SummaryRow` are unused but listed in the design-system registry), `ZHomeColors.favorite` in the salon
 list card. Scaled `ZHomeScale` layouts remain on several screens; their colours are already V3.1.
+
+## Dispute thread (127:104020)
+
+The composer is shown at once; the «Добавить сообщение» button came from the removed old reference. The description bubble shows no time when the server has no message row for it: the dispute contract has no creation time. Not yet verified on DEV.

@@ -7,11 +7,11 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 
 | target database | global | shard-local | reference-replicated | tables |
 |---|---|---|---|---|
-| beauty_db | 15 | 26 | 1 | 42 |
+| beauty_db | 16 | 26 | 1 | 43 |
 | home_db | 72 | 55 | 11 | 138 |
 | platform_db | 60 | 0 | 4 | 64 |
 | tower_db | 12 | 0 | 0 | 12 |
-| total | 159 | 81 | 16 | 256 |
+| total | 160 | 81 | 16 | 257 |
 
 ## ai-tower (12 tables, database `zangar_ai_tower`)
 
@@ -33,7 +33,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 ### ai-tower: mixed tables and notes
 
 
-## beauty (45 tables, database `zangar_beauty`)
+## beauty (46 tables, database `zangar_beauty`)
 
 | table | module | target | placement | city_id derived from | partition key | columns | FK parents | migration |
 |---|---|---|---|---|---|---|---|---|
@@ -49,6 +49,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | completion_confirmation | appointment | beauty_db | shard-local | completion_confirmation.appointment_id -> appointment_request.city | none | 4 | appointment_request | add-city-key |
 | consumer_favorite_salon | salon | beauty_db | shard-local | consumer_favorite_salon.partner_id -> partner.city | none | 4 | partner | add-city-key |
 | control_audit_log | operators | beauty_db | global | - | created_at (monthly RANGE) | 10 | - | stay |
+| control_client_block | clients | beauty_db | global | - | none | 4 | - | stay |
 | control_operator | operators | platform_db | global | - | none | 8 | - | move-to-platform |
 | global_aggregate_version | global | beauty_db | global | - | none | 3 | - | stay |
 | global_backfill | global | beauty_db | global | - | none | 5 | - | stay |
@@ -147,7 +148,7 @@ migrated schemas. Do not edit. Target columns describe the target topology, not 
 | control_support_note | support | home_db | global | - | none | 6 | support_request | stay |
 | dispute | disputes | home_db | shard-local | dispute.booking_id -> booking_request.offer_id -> service_offer.city | none | 12 | booking_request | add-city-key |
 | dispute_message | disputes | home_db | shard-local | dispute_message.dispute_id -> dispute.booking_id -> booking_request -> service_offer.city | none | 7 | dispute | add-city-key |
-| estimate | jobs | home_db | shard-local | estimate.booking_id -> booking_request.offer_id -> service_offer.city | none | 13 | booking_request, specialist | add-city-key |
+| estimate | jobs | home_db | shard-local | estimate.booking_id -> booking_request.offer_id -> service_offer.city | none | 14 | booking_request, specialist | add-city-key |
 | estimate_line | jobs | home_db | shard-local | estimate_line.estimate_id -> estimate.booking_id -> booking_request -> service_offer.city | none | 10 | estimate | add-city-key |
 | fraud_case | trust | platform_db | global | - | none | 7 | risk_signal | move-to-platform |
 | fraud_case_event | trust | platform_db | global | - | none | 6 | fraud_case | move-to-platform |

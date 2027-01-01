@@ -3,9 +3,10 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../../home/home_models.dart';
 import '../localization/loc.dart';
+import '../v31_tabs.dart' show v31PhoneWidth;
 import 'publication_window.dart';
 
-/// One Home block in the layout editor: order, visibility, card count and publication period.
+/// One row of the Home layout editor (Figma 127:246882, phone 9615:422256): order, visibility, card count and period.
 class BlockCard extends StatefulWidget {
   const BlockCard({
     super.key,
@@ -36,7 +37,6 @@ class _BlockCardState extends State<BlockCard> {
   Widget _icon(String key, IconData icon, String tooltip, VoidCallback? onPressed) => IconButton(
     key: Key('$key-${widget.block.key}'),
     tooltip: tooltip,
-    visualDensity: VisualDensity.compact,
     onPressed: widget.editable ? onPressed : null,
     icon: Icon(icon, size: 20),
   );
@@ -44,88 +44,109 @@ class _BlockCardState extends State<BlockCard> {
   @override
   Widget build(BuildContext context) {
     final l = Loc.of(context);
-    final t = Theme.of(context).textTheme;
-    final muted = ZangarColors.of(context).muted;
+    final z = ZV31.of(context);
     final b = widget.block;
-    final name = l['hm.sec.${b.key}'] == 'hm.sec.${b.key}' ? b.key : l['hm.sec.${b.key}'];
-    final stepper = Row(
+    final name = blockName(l, b.key);
+    final wide = MediaQuery.sizeOf(context).width >= v31PhoneWidth && MediaQuery.textScalerOf(context).scale(16) <= 20;
+    final period = b.startsAt == null && b.endsAt == null ? l['hmNoTimeLimit'] : cityPeriod(l, b.startsAt, b.endsAt);
+
+    final handle = widget.editable
+        ? ReorderableDragStartListener(
+            index: widget.index,
+            child: Tooltip(
+              message: l['hmDrag'],
+              child: SizedBox(
+                width: wide ? 48 : 32,
+                height: 48,
+                child: Icon(Icons.drag_indicator, color: z.inkMuted),
+              ),
+            ),
+          )
+        : const SizedBox(width: 12);
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('${l['hmCards']}:', style: t.bodySmall?.copyWith(color: muted)),
-        _icon('home-less', Icons.remove_circle_outline, l['hmFewer'],
-            b.limit > HomeBlock.minLimit ? () => widget.onChanged(b.copyWith(limit: b.limit - 1)) : null),
-        SizedBox(
-          width: 24,
-          child: Text('${b.limit}', key: Key('home-limit-${b.key}'), textAlign: TextAlign.center, style: t.titleSmall),
+        Text(
+          wide ? name : '${widget.index + 1}. $name',
+          style: ZV31Text.bodyStrong.copyWith(color: b.enabled ? z.ink : z.inkMuted),
         ),
-        _icon('home-more', Icons.add_circle_outline, l['hmMore'],
-            b.limit < HomeBlock.maxLimit ? () => widget.onChanged(b.copyWith(limit: b.limit + 1)) : null),
+        InkWell(
+          key: Key('home-period-${b.key}'),
+          onTap: () => setState(() => _open = !_open),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 32),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(
+                    '${l['hmCards']}: ${b.limit} · $period',
+                    style: ZV31Text.caption.copyWith(color: z.inkMuted),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(_open ? Icons.expand_less : Icons.expand_more, size: 16, color: z.inkMuted),
+              ],
+            ),
+          ),
+        ),
       ],
     );
-    return ZCard(
+    final controls = [
+      _icon('home-less', Icons.remove_circle_outline, l['hmFewer'],
+          b.limit > HomeBlock.minLimit ? () => widget.onChanged(b.copyWith(limit: b.limit - 1)) : null),
+      ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 24),
+        child: Text('${b.limit}',
+            key: Key('home-limit-${b.key}'), textAlign: TextAlign.center, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+      ),
+      _icon('home-more', Icons.add_circle_outline, l['hmMore'],
+          b.limit < HomeBlock.maxLimit ? () => widget.onChanged(b.copyWith(limit: b.limit + 1)) : null),
+      const SizedBox(width: 8),
+      _icon('home-up', Icons.arrow_upward, l['hmMoveUp'], widget.index > 0 ? () => widget.onMove(-1) : null),
+      _icon('home-down', Icons.arrow_downward, l['hmMoveDown'],
+          widget.index < widget.count - 1 ? () => widget.onMove(1) : null),
+    ];
+    final toggle = Semantics(
+      label: '${l['hmEnabledHint']}: $name',
+      child: Switch(
+        key: Key('home-enabled-${b.key}'),
+        value: b.enabled,
+        onChanged: widget.editable ? (v) => widget.onChanged(b.copyWith(enabled: v)) : null,
+      ),
+    );
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: wide ? 16 : 4, vertical: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              if (widget.editable)
-                ReorderableDragStartListener(
-                  index: widget.index,
-                  child: Tooltip(
-                    message: l['hmDrag'],
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: ZSpace.sm),
-                      child: Icon(Icons.drag_indicator, color: muted),
-                    ),
-                  ),
-                ),
-              Expanded(
-                child: Text('${widget.index + 1}. $name', style: t.titleSmall?.copyWith(color: b.enabled ? null : muted)),
-              ),
-              Semantics(
-                label: '${l['hmEnabledHint']}: $name',
-                child: Switch(
-                  key: Key('home-enabled-${b.key}'),
-                  value: b.enabled,
-                  onChanged: widget.editable ? (v) => widget.onChanged(b.copyWith(enabled: v)) : null,
-                ),
-              ),
+              handle,
+              const SizedBox(width: 8),
+              Expanded(child: text),
+              if (wide && widget.editable) ...controls,
+              const SizedBox(width: 12),
+              toggle,
             ],
           ),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              stepper,
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _icon('home-up', Icons.arrow_upward, l['hmMoveUp'], widget.index > 0 ? () => widget.onMove(-1) : null),
-                  _icon('home-down', Icons.arrow_downward, l['hmMoveDown'],
-                      widget.index < widget.count - 1 ? () => widget.onMove(1) : null),
-                ],
-              ),
-            ],
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: Key('home-period-${b.key}'),
-              onPressed: () => setState(() => _open = !_open),
-              icon: Icon(_open ? Icons.expand_less : Icons.schedule, size: 18),
-              label: Text(cityPeriod(l, b.startsAt, b.endsAt), maxLines: 2),
-            ),
-          ),
+          if (!wide && widget.editable) Row(mainAxisAlignment: MainAxisAlignment.end, children: controls),
           if (_open)
-            PublicationWindow(
-              keyPrefix: 'home-window-${b.key}',
-              startsAt: b.startsAt,
-              endsAt: b.endsAt,
-              enabled: widget.editable,
-              onChanged: (from, to) => widget.onChanged(b.withPeriod(from, to)),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: PublicationWindow(
+                keyPrefix: 'home-window-${b.key}',
+                startsAt: b.startsAt,
+                endsAt: b.endsAt,
+                enabled: widget.editable,
+                onChanged: (from, to) => widget.onChanged(b.withPeriod(from, to)),
+              ),
             ),
         ],
       ),
     );
   }
 }
+
+String blockName(Loc l, String key) => l['hm.sec.$key'] == 'hm.sec.$key' ? key : l['hm.sec.$key'];

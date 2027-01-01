@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../catalog/catalog_api.dart';
 import '../../disputes/models.dart' show ControlApiException;
 import '../access_denied_screen.dart';
+import '../finance_v31_table.dart' show V31FilterPill;
 import '../localization/loc.dart';
 
 /// Operator text for a failed call of this section; the server code first, the correlation id appended.
@@ -116,6 +117,40 @@ class HomeCityField extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// What the city selector of the layout editor shows and changes; null [value] is the common layout.
+class CityPick {
+  const CityPick({required this.value, required this.cities, required this.onChanged});
+  final String? value;
+  final List<CityAdminRow> cities;
+  final ValueChanged<String?>? onChanged;
+}
+
+/// The city selector as the V3.1 filter chip of the frame.
+class CityPill extends StatelessWidget {
+  const CityPill({super.key, required this.pick});
+  final CityPick pick;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = Loc.of(context);
+    final value = pick.value;
+    final label = value == null ? l['hmCommonLayout'] : cityName(pick.cities, value, l.lang);
+    return PopupMenuButton<String>(
+      key: const Key('home-city'),
+      tooltip: l['hmCity'],
+      enabled: pick.onChanged != null,
+      initialValue: value ?? '',
+      onSelected: (v) => pick.onChanged?.call(v.isEmpty ? null : v),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: '', child: Text(l['hmCommonLayout'])),
+        for (final c in pick.cities) PopupMenuItem(value: c.slug, child: Text(c.name(l.lang))),
+        if (value != null && !pick.cities.any((c) => c.slug == value)) PopupMenuItem(value: value, child: Text(value)),
+      ],
+      child: V31FilterPill(label: label, active: true),
     );
   }
 }

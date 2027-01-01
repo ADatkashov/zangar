@@ -103,7 +103,11 @@ class PartitioningTest {
 
     @Test @Order(1)
     void upgradeKeepsRowsStructureGrantsAndSequence() throws Exception {
-        assertThat(snapshot()).isEqualTo(before);
+        var expected = new java.util.TreeMap<>(before);
+        // V42, later than the conversion, lets the audit log name a client.
+        expected.computeIfPresent("control_audit_log constraints",
+                (k, v) -> v.replace("'review'::text]", "'review'::text, 'client'::text]"));
+        assertThat(snapshot()).isEqualTo(expected);
         for (String t : TABLES) {
             assertThat(text("SELECT relkind::text FROM pg_class WHERE relname = '" + t + "'")).isEqualTo("p");
             assertThat(number("SELECT count(*) FROM " + t + "_history")).isEqualTo(15);

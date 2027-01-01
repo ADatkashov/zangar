@@ -174,6 +174,15 @@ class ShardRoutingApiTest {
         assertThat(created(booking(consumer, moving, "10:00", kept)).get("id").asString())
                 .as("a replayed key returns the appointment that moved").isEqualTo(inMoving);
         mvc.perform(booking(consumer, moving, "11:00", kept)).andExpect(status().is(422));
+        // The block lives on the primary and closes a salon of either shard.
+        var operator = jwt().jwt(j -> j.subject("ctl-1").audience(List.of("zangar-api", "zangar-control-api")))
+                .authorities(new SimpleGrantedAuthority("ROLE_control"));
+        ok(post("/api/v1/control/clients/" + consumer + "/block").with(operator).contentType("application/json")
+                .content("{\"reason\":\"no-shows\"}"));
+        mvc.perform(booking(consumer, moving, "18:00", key())).andExpect(status().isForbidden());
+        mvc.perform(booking(consumer, staying, "18:00", key())).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/control/clients/" + consumer + "/unblock").with(operator))
+                .andExpect(status().isNoContent());
         mvc.perform(booking(consumer, staying, "10:00", key())).andExpect(status().isConflict());
         mvc.perform(booking(consumer, moving, "12:00", key())).andExpect(status().isConflict());
         String newInMoving = created(booking(consumer, moving, "14:00", key())).get("id").asString();

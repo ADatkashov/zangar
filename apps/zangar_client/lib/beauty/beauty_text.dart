@@ -53,6 +53,7 @@ String errorText(Strings s, BeautyException e) => s[e.offline
         'booking_limit_reached' => 'beBookingLimit',
         'feature_disabled' => 'beDisabled',
         'rate_limited' => 'beRateLimited',
+        'account_blocked' => 'accountBlocked',
         'slot_taken' => 'beSlotTaken',
         'consumer_time_conflict' => 'beTimeConflict',
         'specialist_not_available' || 'specialist_not_found' => 'beMasterBusy',
