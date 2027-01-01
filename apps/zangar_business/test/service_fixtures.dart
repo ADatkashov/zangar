@@ -13,8 +13,10 @@ OfferService offer({
   ServiceType type = ServiceType.home,
   int visitFee = 0,
   List<ServiceAddon> addons = const [],
+  String? category = 'c1',
 }) => OfferService(
   id: id,
+  categoryId: category,
   title: title,
   summary: 'На дом',
   priceFrom: price,
