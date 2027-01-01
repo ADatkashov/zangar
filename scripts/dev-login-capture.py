@@ -13,6 +13,7 @@ from xml.etree import ElementTree
 import dev_beauty_chain
 import dev_estimate_chain
 import dev_cross_app
+import dev_dispute_chain
 
 FIXTURE_NUMBERS = {
     "client": "+77019990001",
@@ -2195,7 +2196,7 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (whole home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
-CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS}
+CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS, **dev_dispute_chain.STEPS}
 
 
 def run_chain_step(step, package, output, number):
