@@ -7,6 +7,7 @@ import '../admin/access_scope.dart';
 import '../catalog/catalog_api.dart';
 import '../geo/geo_api.dart';
 import 'catalog/catalog_v31.dart';
+import 'geo/city_views.dart';
 import 'people_v31.dart';
 import 'geo/geo_coverage_view.dart';
 import 'geo/geo_zones_view.dart';
@@ -94,8 +95,6 @@ class _GeographyScreenState extends State<GeographyScreen> {
       });
     }
   }
-
-  static String _coord(double? v) => v == null ? '—' : v.toStringAsFixed(4);
 
   Future<void> _showCity(Strings s, CityAdminRow c) async {
     // A full page inside the shell (reference: «Настройки города»), not a sheet.
@@ -216,93 +215,21 @@ class _GeographyScreenState extends State<GeographyScreen> {
     onChanged: (v) => setState(() => _query = v),
   );
 
-  PTag _status(CityAdminRow c) => PTag(
-    tone: c.active ? PTone.success : PTone.neutral,
-    label: catText(_themed!, c.active ? 'active' : 'off'),
-  );
-
-  /// Desktop (127:246827): the city table with the selected city's form beside it.
   Widget _tableBody(Strings s, List<CityAdminRow> all, List<CityAdminRow> visible, Widget? refresh) {
-    final context = _themed!;
-    final z = ZV31.of(context);
     final selected = visible.where((c) => c.slug == _selected).firstOrNull ?? visible.firstOrNull;
-    final editable = AccessScope.can(context, Perm.catalogWrite);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (refresh == null)
-                _searchField(s)
-              else
-                Row(children: [Expanded(child: _searchField(s)), const SizedBox(width: 8), refresh]),
-              const SizedBox(height: 12),
-              Expanded(
-                child: visible.isEmpty
-                    ? SingleChildScrollView(child: ZV31State.empty(key: const Key('geo-empty'), title: s['geoEmpty']))
-                    : ListView(
-                        key: const Key('geo-scroll'),
-                        children: [
-                          V31Table(
-                            columns: [
-                              V31Column(catText(context, 'city'), flex: 1),
-                              V31Column(catText(context, 'code'), width: 130),
-                              V31Column(catText(context, 'centre'), width: 210),
-                              V31Column(catText(context, 'status'), width: 140),
-                            ],
-                            rows: [
-                              for (final c in visible)
-                                V31Row(
-                                  key: Key('geo-city-${c.slug}'),
-                                  selected: c.slug == selected?.slug,
-                                  onTap: () => _selectCity(c.slug),
-                                  cells: [
-                                    V31Cell(c.name(s.lang), strong: true, sub: '${c.nameKk} · ${c.nameEn}'),
-                                    V31Cell(c.slug),
-                                    V31Cell(
-                                      c.centerLat != null && c.centerLon != null
-                                          ? '${c.centerLat!.toStringAsFixed(3)}, ${c.centerLon!.toStringAsFixed(3)}'
-                                          : '—',
-                                    ),
-                                    _status(c),
-                                  ],
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            '${s['ordersShown']}: ${visible.length} · ${catText(context, 'total')}: ${all.length}, '
-                            '${catText(context, 'activeCount')}: ${all.where((c) => c.active).length}, '
-                            '${catText(context, 'boxed')}: ${all.where((c) => c.hasBox).length}',
-                            key: const Key('geo-shown'),
-                            style: ZV31Text.caption.copyWith(color: z.inkMuted),
-                          ),
-                        ],
-                      ),
-              ),
-            ],
-          ),
-        ),
-        if (selected != null) ...[const SizedBox(width: 16), _cityPanel(s, selected, editable)],
-      ],
+    return CityTableView(
+      search: _searchField(s),
+      refresh: refresh,
+      all: all,
+      visible: visible,
+      selected: selected,
+      panel: selected == null ? null : _cityPanel(s, selected, AccessScope.can(_themed!, Perm.catalogWrite)),
+      onSelect: (c) => _selectCity(c.slug),
     );
   }
 
   Widget _cityPanel(Strings s, CityAdminRow c, bool editable) {
-    if (!editable) {
-      return V31Panel(
-        key: const Key('geo-panel'),
-        children: [
-          Text(c.name(s.lang), style: ZV31Text.subtitle.copyWith(color: ZV31.of(_themed!).ink)),
-          PLine(catText(_themed!, 'code'), c.slug),
-          PLine(catText(_themed!, 'centreLat'), _coord(c.centerLat)),
-          PLine(catText(_themed!, 'centreLon'), _coord(c.centerLon)),
-          PLine(catText(_themed!, 'status'), catText(_themed!, c.active ? 'active' : 'off')),
-        ],
-      );
-    }
+    if (!editable) return CityFactsPanel(city: c);
     final draft = _drafts[widget.api];
     return SizedBox(
       key: const Key('geo-panel'),
@@ -330,67 +257,13 @@ class _GeographyScreenState extends State<GeographyScreen> {
     );
   }
 
-  Widget _listBody(Strings s, List<CityAdminRow> all, List<CityAdminRow> visible) {
-    final context = _themed!;
-    final z = ZV31.of(context);
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        key: const Key('geo-scroll'),
-        padding: EdgeInsets.zero,
-        children: [
-          KpiStrip(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-            children: [
-              zKpiTile(context, 'kpi-geo-total', s['geoTotal'], '${all.length}', Icons.place_outlined, z.primary),
-              zKpiTile(context, 'kpi-geo-active', s['geoActiveKpi'], '${all.where((c) => c.active).length}', Icons.check_circle_outline, z.successFg),
-              zKpiTile(context, 'kpi-geo-box', s['geoWithBox'], '${all.where((c) => c.hasBox).length}', Icons.crop_square_outlined, z.warningFg),
-            ],
-          ),
-          Padding(padding: const EdgeInsets.all(ZSpace.md), child: _searchField(s)),
-          if (visible.isEmpty)
-            ZV31State.empty(key: const Key('geo-empty'), title: s['geoEmpty'])
-          else
-            for (final c in visible)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, 8),
-                child: PCard(
-                  clip: true,
-                  padding: EdgeInsets.zero,
-                  child: InkWell(
-                    key: Key('geo-city-${c.slug}'),
-                    onTap: AccessScope.can(context, Perm.catalogWrite) ? () => _showCity(s, c) : null,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: V31Cell(
-                              c.name(s.lang),
-                              strong: true,
-                              sub: [
-                                c.slug,
-                                if (c.centerLat != null && c.centerLon != null) '${_coord(c.centerLat)}, ${_coord(c.centerLon)}',
-                                if (!c.hasBox) s['geoNoBox'],
-                              ].join(' · '),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(child: _status(c)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-            child: Text('${s['ordersShown']}: ${visible.length}', key: const Key('geo-shown'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _listBody(Strings s, List<CityAdminRow> all, List<CityAdminRow> visible) => CityCardsView(
+    search: _searchField(s),
+    all: all,
+    visible: visible,
+    onRefresh: _load,
+    onOpen: AccessScope.can(_themed!, Perm.catalogWrite) ? (c) => _showCity(s, c) : null,
+  );
 }
 
 class _CitySheet extends StatefulWidget {
@@ -409,7 +282,7 @@ class _CitySheet extends StatefulWidget {
 }
 
 class _CitySheetState extends State<_CitySheet> {
-  static String _coord(double? v) => v == null ? '—' : v.toStringAsFixed(4);
+  static String cityCoord(double? v) => v == null ? '—' : v.toStringAsFixed(4);
 
   late final Map<String, String> _stored = {
     'ru': widget.city.nameRu,
@@ -531,20 +404,6 @@ class _CitySheetState extends State<_CitySheet> {
     ),
   );
 
-  Widget _card(ZV31 z, String title, List<Widget> children) => Padding(
-    padding: const EdgeInsets.only(bottom: ZSpace.md),
-    child: PCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
-          const SizedBox(height: 12),
-          ...children,
-        ],
-      ),
-    ),
-  );
-
   @override
   Widget build(BuildContext context) => PeopleTheme(builder: _form);
 
@@ -566,7 +425,7 @@ class _CitySheetState extends State<_CitySheet> {
       pair(_field(z.ink, 'geo-f-south', _south, s['geoSouth']), _field(z.ink, 'geo-f-north', _north, s['geoNorth'])),
       pair(_field(z.ink, 'geo-f-west', _west, s['geoWest']), _field(z.ink, 'geo-f-east', _east, s['geoEast'])),
       Text(
-        widget.city.hasBox ? '${s['geoBox']}: ${_coord(widget.city.south)} → ${_coord(widget.city.north)}, ${_coord(widget.city.west)} → ${_coord(widget.city.east)}' : s['geoNoBox'],
+        widget.city.hasBox ? '${s['geoBox']}: ${cityCoord(widget.city.south)} → ${cityCoord(widget.city.north)}, ${cityCoord(widget.city.west)} → ${cityCoord(widget.city.east)}' : s['geoNoBox'],
         key: const Key('geo-city-box'),
         style: ZV31Text.caption.copyWith(color: z.inkMuted),
       ),
@@ -615,54 +474,15 @@ class _CitySheetState extends State<_CitySheet> {
         ],
       );
     }
-    final general = _card(z, widget.city.name(s.lang), names);
-    final visibility = _card(z, catText(context, 'status'), [status]);
-    final coords = _card(z, s['geoBox'], [pair(centreLat, centreLon), ...bounds]);
-    final actions = Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: [
-        Expanded(child: OutlinedButton(key: const Key('geo-cancel'), style: outlineButton(context), onPressed: _busy ? null : () => Navigator.of(context).pop(false), child: Text(s['cancel']))),
-        const SizedBox(width: ZSpace.sm),
-        Expanded(child: save),
-      ],
-    );
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final wide = box.maxWidth >= 900;
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(ZSpace.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      IconButton(key: const Key('geo-back'), icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).pop(false)),
-                      Expanded(
-                        child: Text('${s['geoEdit']} · ${widget.city.slug}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.title.copyWith(color: z.ink)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: ZSpace.sm),
-                  if (wide)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(flex: 3, child: Column(children: [general, coords])),
-                        const SizedBox(width: ZSpace.md),
-                        Expanded(flex: 2, child: visibility),
-                      ],
-                    )
-                  else ...[general, visibility, coords],
-                  if (error != null) Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: error),
-                  Align(alignment: Alignment.centerRight, child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420), child: actions)),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
+    return CityFormPage(
+      title: '${s['geoEdit']} · ${widget.city.slug}',
+      name: widget.city.name(s.lang),
+      names: names,
+      status: status,
+      coordinates: [pair(centreLat, centreLon), ...bounds],
+      error: error,
+      save: save,
+      onCancel: _busy ? null : () => Navigator.of(context).pop(false),
     );
   }
 }

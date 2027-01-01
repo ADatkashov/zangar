@@ -9,6 +9,7 @@ import '../localization/loc.dart';
 import '../people_v31.dart';
 import '../wired/failure.dart';
 import 'service_attributes.dart';
+import 'service_header.dart';
 import 'service_key.dart';
 
 /// Create (serviceId == null) or edit form of one service on the Control editor contract.
@@ -296,16 +297,6 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
     ),
   );
 
-  /// Two fields side by side, stacked when there is no room.
-  Widget _pair(Widget first, Widget second) => LayoutBuilder(
-    builder: (context, box) => box.maxWidth >= 520
-        ? Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [Expanded(child: first), const SizedBox(width: 12), Expanded(child: second)],
-          )
-        : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [first, second]),
-  );
-
   Widget _basic(Loc l) {
     final context = _themed!;
     final cats = {for (final c in _categories) c.id: c.title(l.lang)};
@@ -340,17 +331,17 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
         children: [
           _title2(catText(context, 'mainInfo')),
           _text('se-title', _title, l['seTitleRu'], max: 120, error: _req(_title, l)),
-          _pair(
+          fieldPair(
             _dropdown<String>('se-category', l['seCategory'], _categoryId, cats, (v) => setState(() => _categoryId = v),
                 error: _submitted && _categoryId == null ? l['seRequired'] : null),
             _dropdown<String>('se-city', l['seCity'], _city, cities, (v) => setState(() => _city = v),
                 error: _submitted && _city == null ? l['seRequired'] : null),
           ),
-          _pair(
+          fieldPair(
             _dropdown<String>('se-price-type', l['sePriceType'], _priceType, {for (final e in _priceTypes.entries) e.key: l[e.value]}, (v) => setState(() => _priceType = v ?? 'from')),
             _text('se-price', _price, l['sePrice'], digits: true, error: _submitted && _int(_price, 0, 100000000) == null ? l['sePriceBad'] : null),
           ),
-          _pair(duration, partner),
+          fieldPair(duration, partner),
           _text('se-summary', _summary, l['seSummary'], max: 500, lines: 4, error: _req(_summary, l), showCount: true),
           _text('se-warranty', _warranty, l['seWarranty'], digits: true, error: _submitted && !_warrantyOk ? l['seWarrantyBad'] : null),
           ExpansionTile(
@@ -421,26 +412,7 @@ class _ServiceEditorScreenState extends State<ServiceEditorScreen> {
   Widget _page(BuildContext context) {
     _themed = context;
     final l = Loc.of(context);
-    final header = Container(
-      constraints: const BoxConstraints(minHeight: 64),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(color: _z.surface, border: Border(bottom: BorderSide(color: _z.divider))),
-      child: Row(
-        children: [
-          IconButton(key: const Key('se-back'), icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.of(context).maybePop(false)),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Text(
-              _create ? l['seCreateTitle'] : l['seEditTitle'],
-              key: const Key('se-title-text'),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: ZV31Text.title.copyWith(color: _z.ink),
-            ),
-          ),
-        ],
-      ),
-    );
+    final header = ServiceEditorHeader(title: _create ? l['seCreateTitle'] : l['seEditTitle']);
     if (_loading) {
       return Column(children: [
         header,

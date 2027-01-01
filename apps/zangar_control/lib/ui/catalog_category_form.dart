@@ -106,7 +106,7 @@ class _CategoryFormState extends State<CategoryForm> {
     }
   }
 
-  Widget _field(Color ink, String key, TextEditingController c, String label, {String? error, TextInputType? type, int? max = 60}) =>
+  Widget _field(Color ink, String key, TextEditingController c, String label, {String? error, TextInputType? type, int? max}) =>
       V31Labelled(
         label,
         child: TextField(
@@ -130,9 +130,9 @@ class _CategoryFormState extends State<CategoryForm> {
     final fields = <Widget>[
       Text(title, style: (widget.panel ? ZV31Text.subtitle : ZV31Text.title).copyWith(color: z.ink)),
       const SizedBox(height: 12),
-      _field(z.ink, 'cat-ru', _ru, catText(context, 'nameRu')),
-      _field(z.ink, 'cat-kk', _kk, catText(context, 'nameKk')),
-      _field(z.ink, 'cat-en', _en, catText(context, 'nameEn')),
+      _field(z.ink, 'cat-ru', _ru, catText(context, 'nameRu'), max: 60),
+      _field(z.ink, 'cat-kk', _kk, catText(context, 'nameKk'), max: 60),
+      _field(z.ink, 'cat-en', _en, catText(context, 'nameEn'), max: 60),
       _field(
         z.ink,
         'cat-sort',

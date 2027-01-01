@@ -1,3 +1,4 @@
+import '../strings.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -161,5 +162,44 @@ class _CatalogCitiesViewState extends State<CatalogCitiesView> {
       const SizedBox(height: 12),
       Text(s['gapCoverageNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
     ];
+  }
+}
+
+/// Cities availability (slot 059): active dictionary cities with live counts from
+/// the loaded control services list (capped server-side — counts are a lower bound).
+class CatalogCitiesTab extends StatelessWidget {
+  const CatalogCitiesTab({super.key, required this.future, required this.categories, required this.services, required this.onRetry});
+  final Future<List<CityRow>> future;
+  final List<Category> categories;
+  final List<CatalogService> services;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return FutureBuilder<List<CityRow>>(
+      key: const Key('cat-cities-future'),
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return ListView(
+            padding: const EdgeInsets.all(ZSpace.md),
+            children: const [
+              Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(key: Key('cat-cities-loading'), height: 64)),
+            ],
+          );
+        }
+        if (snapshot.hasError) {
+          return SingleChildScrollView(
+            child: ZV31State.error(key: const Key('cat-cities-failed'), title: s['dirFailed'], action: s['retry'], onAction: onRetry),
+          );
+        }
+        final cities = snapshot.data ?? const <CityRow>[];
+        if (cities.isEmpty) {
+          return SingleChildScrollView(child: ZV31State.empty(key: const Key('cat-cities-empty'), title: s['catCitiesEmpty']));
+        }
+        return CatalogCitiesView(cities: cities, categories: categories, services: services);
+      },
+    );
   }
 }
