@@ -2975,12 +2975,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ClientUnblockRequest'
       parameters:
       - name: subject
         in: path
@@ -4770,12 +4764,6 @@ components:
       type: object
       required:
       - reason
-      properties:
-        reason:
-          type: string
-          maxLength: 500
-    ClientUnblockRequest:
-      type: object
       properties:
         reason:
           type: string

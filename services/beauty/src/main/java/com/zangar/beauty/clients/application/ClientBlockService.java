@@ -56,10 +56,10 @@ public class ClientBlockService {
 
     /** Idempotent: unblocking a client that is not blocked writes no audit row. */
     @Transactional
-    public void unblock(Jwt actor, String subject, String reason) {
+    public void unblock(Jwt actor, String subject) {
         if (blocks.delete(subject) == 1) {
             audit.record(actor, "client.unblocked", "client", subject, Map.of("blocked", true),
-                    Map.of("blocked", false), reason);
+                    Map.of("blocked", false), null);
         }
     }
 

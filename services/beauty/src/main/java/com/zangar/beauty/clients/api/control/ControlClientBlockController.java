@@ -35,8 +35,6 @@ public class ControlClientBlockController {
 
     public record BlockRequest(@NotBlank @Size(max = 500) String reason) {}
 
-    public record UnblockRequest(@Size(max = 500) String reason) {}
-
     @GetMapping("/api/v1/control/clients/blocked")
     @PreAuthorize(BLOCK)
     PageResult<ClientBlock> blocked(@RequestParam(defaultValue = "0") int page,
@@ -54,9 +52,8 @@ public class ControlClientBlockController {
     @PostMapping("/api/v1/control/clients/{subject}/unblock")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize(BLOCK)
-    void unblock(@AuthenticationPrincipal Jwt jwt, @PathVariable String subject,
-                 @Valid @RequestBody(required = false) UnblockRequest body) {
-        blocks.unblock(jwt, checked(subject), body == null ? null : body.reason());
+    void unblock(@AuthenticationPrincipal Jwt jwt, @PathVariable String subject) {
+        blocks.unblock(jwt, checked(subject));
     }
 
     private static String checked(String subject) {
