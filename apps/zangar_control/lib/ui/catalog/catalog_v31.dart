@@ -111,9 +111,14 @@ class V31Table extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = ZV31.of(context);
-    return PCard(
-      clip: true,
-      padding: EdgeInsets.zero,
+    // The border is drawn over the rows, so their fills don't cover its rounded corners.
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(z.radiusCard)),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(z.radiusCard),
+        border: Border.all(color: z.divider),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

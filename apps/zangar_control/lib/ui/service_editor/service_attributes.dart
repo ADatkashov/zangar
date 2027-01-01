@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../../catalog/service_editor_api.dart';
-import '../admins/admin_parts.dart' show inlineButton;
+import '../catalog/catalog_v31.dart';
 import '../localization/loc.dart';
 
 const kMaxServiceAttributes = 30;
@@ -94,25 +94,23 @@ class ServiceAttributesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = Loc.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
     return ListenableBuilder(
       listenable: model,
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l['seAttributes'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: ZSpace.sm),
+          Text(catText(context, 'serviceAttributes'), style: ZV31Text.subtitle.copyWith(color: z.ink)),
+          const SizedBox(height: 8),
           if (model.length == 0)
-            Text(l['seAttrEmpty'], key: const Key('se-attr-empty'), style: t.bodyMedium?.copyWith(color: z.muted)),
+            Text(l['seAttrEmpty'], key: const Key('se-attr-empty'), style: ZV31Text.body.copyWith(color: z.inkMuted)),
           for (var i = 0; i < model.length; i++) _row(context, l, i),
           const SizedBox(height: ZSpace.xs),
           if (editable)
             Align(
               alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
+              child: TextButton.icon(
                 key: const Key('se-attr-add'),
-                style: inlineButton,
                 onPressed: model.canAdd
                     ? () {
                         model.add();
@@ -124,7 +122,7 @@ class ServiceAttributesCard extends StatelessWidget {
               ),
             ),
           if (!model.canAdd)
-            Text(l['seAttrLimit'], key: const Key('se-attr-limit'), style: t.bodySmall?.copyWith(color: z.muted)),
+            Text(l['seAttrLimit'], key: const Key('se-attr-limit'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
         ],
       ),
     );
@@ -145,24 +143,27 @@ class ServiceAttributesCard extends StatelessWidget {
         children: [
           LayoutBuilder(
             builder: (context, box) {
-              final code = TextField(
+              final codeField = TextField(
                 key: Key('se-attr-code-$i'),
                 controller: r.code,
                 readOnly: !editable,
                 maxLength: 40,
                 onChanged: changed,
-                decoration: InputDecoration(labelText: l['seAttrCode'], isDense: true, counterText: ''),
+                decoration: const InputDecoration(counterText: ''),
               );
-              final value = TextField(
+              final valueField = TextField(
                 key: Key('se-attr-value-$i'),
                 controller: r.value,
                 readOnly: !editable,
                 maxLength: 200,
                 onChanged: changed,
-                decoration: InputDecoration(labelText: l['seAttrValue'], isDense: true, counterText: ''),
+                decoration: const InputDecoration(counterText: ''),
               );
+              final code = V31Labelled(l['seAttrCode'], child: codeField);
+              final value = V31Labelled(l['seAttrValue'], child: valueField);
               final remove = editable
                   ? IconButton(
+                      padding: const EdgeInsets.only(top: 22),
                       key: Key('se-attr-remove-$i'),
                       tooltip: l['seAttrRemove'],
                       icon: const Icon(Icons.delete_outline),
@@ -172,13 +173,13 @@ class ServiceAttributesCard extends StatelessWidget {
                       },
                     )
                   : const SizedBox.shrink();
-              if (box.maxWidth >= 420) {
+              if (box.maxWidth >= 360) {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(flex: 2, child: code),
+                    Expanded(child: code),
                     const SizedBox(width: ZSpace.sm),
-                    Expanded(flex: 3, child: value),
+                    Expanded(child: value),
                     remove,
                   ],
                 );
@@ -187,7 +188,6 @@ class ServiceAttributesCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   code,
-                  const SizedBox(height: ZSpace.xs),
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: value), remove]),
                 ],
               );
@@ -199,7 +199,7 @@ class ServiceAttributesCard extends StatelessWidget {
               child: Text(
                 !model.codeValid(i) ? l['seAttrCodeBad'] : l['seAttrValueBad'],
                 key: Key('se-attr-error-$i'),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).danger),
+                style: ZV31Text.caption.copyWith(color: ZV31.of(context).dangerFg),
               ),
             ),
         ],
