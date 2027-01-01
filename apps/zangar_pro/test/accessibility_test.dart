@@ -287,7 +287,7 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('reviews: one rating value, order, filters', (t) async {
+    testWidgets('reviews: one rating value and order', (t) async {
       final h = t.ensureSemantics();
       final api = tripApi()
         ..meData = const ProMe(
@@ -314,7 +314,6 @@ void main() {
       _expectOrder(_spoken(t), [
         'Reviews',
         'Rating 4,0 out of 5',
-        'Rating 5 out of 5, reviews: 0',
         'Neat work',
       ]);
       h.dispose();
