@@ -40,11 +40,11 @@ Future<ManageChoice?> showManageSheet(BuildContext context, OrderActions actions
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Expanded(child: Semantics(header: true, child: Text(s['orManageTitle'], style: ZV31Text.title.copyWith(color: z.ink)))),
-              IconButton(key: const Key('manage-close'), tooltip: s['cancel'], onPressed: () => Navigator.of(context).pop(), icon: Icon(Icons.close_rounded, color: z.ink)),
+              ZV31IconButton(key: const Key('manage-close'), glyph: ZV31Glyph.close, style: ZV31IconButtonStyle.tonal, label: s['cancel'], onPressed: () => Navigator.of(context).pop()),
             ]),
             const SizedBox(height: 8),
             if (actions.reschedule) row(const Key('manage-reschedule'), Icons.calendar_today_outlined, s['orHReschedule'], ManageChoice.reschedule),
-            if (actions.cancel) row(const Key('manage-cancel'), Icons.close_rounded, s['orHCancel'], ManageChoice.cancel, subtitle: s['cancelFreeNote']),
+            if (actions.cancel) row(const Key('manage-cancel'), Icons.close_rounded, s['orHCancel'], ManageChoice.cancel, subtitle: s['cancelFreeShort']),
             row(const Key('manage-support'), Icons.help_outline_rounded, s['orHelpButton'], ManageChoice.support),
           ]),
         ),
@@ -117,7 +117,12 @@ class _CancelOrderScreenState extends State<CancelOrderScreen> {
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Icon(Icons.warning_amber_rounded, size: 20, color: z.warningFg),
                     const SizedBox(width: 10),
-                    Expanded(child: Text(s['cancelFreeNote'], style: ZV31Text.caption.copyWith(color: z.warningFg))),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(s['cancelWarningTitle'], style: ZV31Text.caption.copyWith(color: z.warningFg, fontWeight: FontWeight.w700)),
+                        Text('${s['cancelWarningBody']} ${s['cancelFreeNote']}', style: ZV31Text.caption.copyWith(color: z.warningFg)),
+                      ]),
+                    ),
                   ]),
                 ),
               ]),
