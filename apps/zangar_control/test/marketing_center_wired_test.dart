@@ -162,6 +162,10 @@ void main() {
     await t.tap(find.byKey(const Key('mkt-tab-3')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('mk-row-c1')), findsOneWidget);
+    // Frame 127:249545: the table only.
+    for (final k in ['mk-search', 'mk-st-all', 'mk-kpi-total', 'mkt-refresh']) {
+      expect(find.byKey(Key(k)), findsNothing, reason: k);
+    }
     expect(find.textContaining('820 000 ₸'), findsWidgets);
     expect(find.byKey(const Key('mk-note')), findsOneWidget);
   });

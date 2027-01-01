@@ -250,7 +250,8 @@ class _MarketingScreenState extends State<MarketingScreen> {
   List<Widget> _actions(Strings s) {
     final canWrite = _canWrite;
     return [
-      if (!widget.bannersOnly && _tab != 0)
+      // The overview (127:249481) and campaigns (127:249545) frames draw no refresh button.
+      if (!widget.bannersOnly && _tab != 0 && _tab != 3)
         IconButton(
           key: const Key('mkt-refresh'),
           tooltip: s['refresh'],

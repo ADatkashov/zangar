@@ -41,6 +41,7 @@ class MarketingPagedList<T> extends StatefulWidget {
     this.noteOnTop = false,
     this.searchHint,
     this.phone,
+    this.bare = false,
   });
   final String keyPrefix;
   final MktFetch<T> fetch;
@@ -66,6 +67,9 @@ class MarketingPagedList<T> extends StatefulWidget {
 
   /// Replaces the table and cards on a phone.
   final MktPhoneList<T>? phone;
+
+  /// Rows only, for frames that draw no search, status chips or totals; the pager appears when the rows do not fit.
+  final bool bare;
 
   /// Width from which [side] stands beside the table.
   static const sideWidth = 1120.0;
@@ -221,8 +225,13 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 16),
         children: [
-          if (!empty || filtered)
-            PhoneListHead(create: empty ? null : phone.createButton, moreKey: Key('$p-more'), active: filtered, onMore: () => _sheet(l)),
+          if (widget.bare ? !empty && phone.createButton != null : !empty || filtered)
+            PhoneListHead(
+              create: empty ? null : phone.createButton,
+              moreKey: Key('$p-more'),
+              active: filtered,
+              onMore: widget.bare ? null : () => _sheet(l),
+            ),
           if (empty)
             PhoneState(key: Key('$p-empty'), title: l['mcEmpty'], action: phone.createButton)
           else
@@ -279,11 +288,13 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
     final list = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _search(l),
-        const SizedBox(height: 8),
-        if (widget.filters != null) widget.filters!,
-        _statusChips(l, page),
-        const SizedBox(height: 8),
+        if (!widget.bare) ...[
+          _search(l),
+          const SizedBox(height: 8),
+          if (widget.filters != null) widget.filters!,
+          _statusChips(l, page),
+          const SizedBox(height: 8),
+        ],
         if (page.items.isEmpty)
           SizedBox(
             height: 200,
@@ -293,7 +304,7 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
           Padding(padding: const EdgeInsets.only(bottom: 8), child: widget.table!(context, page.items, side))
         else
           for (final row in page.items) widget.rowBuilder(context, row),
-        _pager(page.total),
+        if (!widget.bare || page.total > _size || _page > 0) _pager(page.total),
         if (note != null && !widget.noteOnTop) note,
       ],
     );
