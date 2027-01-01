@@ -24,6 +24,7 @@ class JobsTransport {
     String method,
     String path, {
     Map<String, Object?>? body,
+    Map<String, String> headers = const {},
     int okStatus = 200,
     int? alsoOk,
   }) => _json(
@@ -32,6 +33,7 @@ class JobsTransport {
         method,
         Uri.parse('$baseUrl/api/v1/pro/$path'),
       )..headers['Accept'] = 'application/json';
+      request.headers.addAll(headers);
       if (body != null) {
         request.headers['Content-Type'] = 'application/json';
         request.body = jsonEncode(body);

@@ -164,7 +164,7 @@ void registerCompletionCaptures() {
       JobScreen(job: inProgressJob, api: afterApi),
       logical: const Size(450, 800),
       settle: (t) async {
-        await openKind('photo-kind-after');
+        await openKind('photo-kind-before');
         // in-memory photos decode on a real async tick the fake clock skips
         await t.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 300)),

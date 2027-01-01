@@ -129,10 +129,12 @@ void main() {
     await r.tap('job-p1');
     expect(r.has('job-back'), true);
     expect(r.nav.depth, 2);
-    await r.openAndBack('job-map-open');
+    await r.openAndBack('map-show');
     await r.openAndBack('job-problem-report');
     await r.openAndBack('photo-kind-before');
+    await r.tap('job-price');
     await r.openAndBack('propose-price');
+    await r.back(); // price -> job
     await r.back();
     expect(r.nav.depth, 1);
     expect(r.exits, 0);
@@ -150,6 +152,7 @@ void main() {
       ..estimates_.add(const Estimate(id: 'e1', kind: EstimateKind.estimate, title: 'Смета', amountTenge: 5000, status: EstimateStatus.proposed));
     final r = await orders(t, api);
     await r.tap('job-p1');
+    await r.tap('job-price');
     await r.openAndBack('estimate-open-e1');
   });
 
@@ -182,12 +185,14 @@ void main() {
     await r.tap('job-p1');
     await r.tap('job-problem-report');
     await dirtyBack(r, t, 'problem-comment', 'сломался домофон');
+    await r.tap('job-price');
     await r.tap('propose-price');
     await dirtyBack(r, t, 'est-title', 'Замена проводки');
     await r.tap('propose-price');
     await r.tap('est-add-line');
     await dirtyBack(r, t, 'line-title', 'Кабель');
     await r.back(); // the clean estimate editor pops silently
+    await r.back(); // price -> job
     await r.back(); // job -> Orders
     await r.tap('job-a1');
     await r.tap('job-reschedule-request');

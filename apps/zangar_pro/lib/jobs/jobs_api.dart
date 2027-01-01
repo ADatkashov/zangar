@@ -7,15 +7,17 @@ import 'jobs_contract.dart';
 import 'jobs_transport.dart';
 import 'models.dart';
 import 'time_off.dart';
+import 'work_report.dart';
 
 export 'jobs_contract.dart';
 export 'jobs_transport.dart' show AuthorizedSend;
+export 'work_report.dart';
 
 part 'payment_api.dart';
 part 'problem_photo_api.dart';
 
 /// Real implementation of the Pro part of the Home Services contract. No data is invented on the client.
-class HttpJobsApi implements JobsApi {
+class HttpJobsApi implements JobsApi, JobStagesApi {
   HttpJobsApi({
     required this.baseUrl,
     required this.send,
@@ -39,6 +41,19 @@ class HttpJobsApi implements JobsApi {
   late final _support = JobSupportApi(_transport);
   late final _photos = JobPhotoApi(_transport);
   late final _timeOff = TimeOffApi(_transport);
+  late final _report = WorkReportApi(_transport);
+
+  @override
+  Future<WorkReport> workReport(String jobId) => _report.read(jobId);
+
+  @override
+  Future<WorkStage> addStage(String jobId, String title, {required String key}) => _report.add(jobId, title, key);
+
+  @override
+  Future<WorkStage> advanceStage(String jobId, String stageId, StageStatus to) => _report.advance(jobId, stageId, to);
+
+  @override
+  Future<String> saveMasterComment(String jobId, String comment) => _report.saveComment(jobId, comment);
 
   @override
   Future<List<Job>> list() async {

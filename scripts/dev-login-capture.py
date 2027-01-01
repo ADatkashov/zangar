@@ -409,7 +409,8 @@ PRO_JOB_TITLES = {
     "Активный заказ", "Active order", "Белсенді тапсырыс",
 }
 PRO_NUMBER_TITLE = re.compile(r"(?:Заказ|Order|Тапсырыс) №\S+")
-PRO_ACTION_LABELS = {"Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Завершить работы"}
+PRO_COMPLETE_LABEL = {"Работа выполнена"}  # slid like the other steps, then the review opens
+PRO_ACTION_LABELS = {"Принять заказ", "Выезжаю", "Я на месте", "Начать работу"} | PRO_COMPLETE_LABEL
 PRO_ACCEPT_LABEL = {"Принять заказ"}  # sent at once; older builds ask to confirm
 # A slide control ignores a plain tap; this button under it marks the screen as having one.
 PRO_SLIDE_ALTERNATIVE = {"Нажать вместо свайпа"}
@@ -546,7 +547,10 @@ def capture_pro_lifecycle(package, output, number=None):
             raise RuntimeError("Pro E2E blocked: an open estimate awaits the customer on this fixture job")
         action = wait_for(package, lambda t: pro_primary_action(t), f"Pro E2E step {step} action", 90)
         sliding = labelled(nodes(package), PRO_SLIDE_ALTERNATIVE) is not None
-        if sliding or labelled([action], PRO_ACCEPT_LABEL) is not None:
+        reviewing = labelled([action], PRO_COMPLETE_LABEL) is not None
+        if sliding and reviewing:
+            pro_slide(package, action)
+        elif sliding or labelled([action], PRO_ACCEPT_LABEL) is not None:
             if sliding:
                 pro_slide(package, action)
             else:
@@ -558,7 +562,8 @@ def capture_pro_lifecycle(package, output, number=None):
             time.sleep(4)
             capture_png(screen(f"e2e-step-{step}"))
             continue
-        tap(action)
+        else:
+            tap(action)
         time.sleep(2)
         try:
             confirm = wait_for(package, lambda t: labelled(t, PRO_CONFIRM_LABELS | PRO_FINISH_SLIDE), f"Pro E2E step {step} confirmation", 60)

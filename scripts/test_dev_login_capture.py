@@ -251,7 +251,7 @@ class DeviceCaptureTest(unittest.TestCase):
 
     def test_pro_primary_action_matches_each_lifecycle_label(self):
         pro_primary_action = capture_script["pro_primary_action"]
-        for label in ("Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Завершить работы"):
+        for label in ("Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Работа выполнена"):
             tree = ElementTree.fromstring(
                 f"""<hierarchy><node text="Заказ"/><node text="{label}"/></hierarchy>"""
             )
@@ -302,16 +302,17 @@ class DeviceCaptureTest(unittest.TestCase):
         ui = Path(__file__).parent.parent / "apps/zangar_pro/lib/ui"
         strings = "".join((ui / f"localization/{name}.dart").read_text(encoding="utf-8") for name in ("job_actions", "dashboard"))
         bar = (ui / "job_action_bar.dart").read_text(encoding="utf-8")
-        # Every step before completion is slid and named after the action itself; completion has its own button.
+        # Every step, completion included, is slid and named after the action itself.
         self.assertIn("label: s[next.name]", bar)
-        self.assertIn("s['completeWorkAction']", bar)
-        keys = ("accept", "depart", "arrive", "start", "completeWorkAction")
+        self.assertIn("next == JobAction.complete ? onAction(next) : onSlide(next)", bar)
+        keys = ("accept", "depart", "arrive", "start", "complete")
 
         def ru(key):
             return re.search(rf"'{key}': '([^']+)'", strings).group(1)
 
         self.assertEqual({ru(key) for key in keys}, capture_script["PRO_ACTION_LABELS"])
         self.assertEqual({ru("accept")}, capture_script["PRO_ACCEPT_LABEL"])
+        self.assertEqual({ru("complete")}, capture_script["PRO_COMPLETE_LABEL"])
         self.assertEqual({ru("todaySlideAlternative")}, capture_script["PRO_SLIDE_ALTERNATIVE"])
 
     def test_pro_job_screen_is_recognised_by_a_fixed_or_numbered_title(self):

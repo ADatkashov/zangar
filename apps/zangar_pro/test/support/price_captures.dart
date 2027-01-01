@@ -1,3 +1,4 @@
+import 'job_steps.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_pro/jobs/models.dart';
@@ -101,7 +102,7 @@ void registerPriceCaptures() {
       final api = _api(status);
       await shot(name, JobScreen(key: UniqueKey(), job: api.jobs.single, api: api), (t) async {
         await t.pumpAndSettle();
-        await tap(t, 'action-complete');
+        await openCompletion(t);
       });
     }
 
