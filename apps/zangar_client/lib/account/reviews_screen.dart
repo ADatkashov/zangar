@@ -101,11 +101,8 @@ class _ReviewCard extends StatelessWidget {
             Semantics(
               label: '${review.rating}/5',
               excludeSemantics: true,
-              child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
-                ZV31Icon(ZV31Glyph.star, size: 16, color: z.accent),
-                // The rating is a whole number of stars; English writes the decimal with a point.
-                Text('${review.rating}${s.lang == 'en' ? '.' : ','}0', style: ZV31Text.captionStrong.copyWith(color: z.ink)),
-              ]),
+              // The rating is a whole number of stars; English writes the decimal with a point.
+              child: ZV31Rating(value: '${review.rating}${s.lang == 'en' ? '.' : ','}0'),
             ),
             if (review.comment != null && review.comment!.isNotEmpty) Text(review.comment!, style: ZV31Text.body.copyWith(color: z.inkMuted)),
             if (review.reply != null && review.reply!.isNotEmpty) Text('${s['accReviewReply']}: ${review.reply}', style: ZV31Text.caption.copyWith(color: z.ink)),

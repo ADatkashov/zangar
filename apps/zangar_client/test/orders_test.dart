@@ -18,6 +18,7 @@ import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 
 import 'orders_fakes.dart';
 import 'support_test.dart' show FakeSupport;
+import 'support/stars.dart';
 
 Future<FakeOrdersApi> openOrders(WidgetTester t, List<FakeOrder> orders, {Size size = const Size(400, 800), double textScale = 1, FakePicker? picker, FakeUploader? uploader, SupportCenter? support, FakeBackend? backend}) async {
   final api = FakeOrdersApi(orders);
@@ -28,8 +29,9 @@ Future<FakeOrdersApi> openOrders(WidgetTester t, List<FakeOrder> orders, {Size s
 }
 
 /// Scrolls the topmost vertical list until the keyed widget is built (lists build their rows lazily).
-Future<void> reveal(WidgetTester t, String k) async {
-  final f = find.byKey(Key(k));
+Future<void> reveal(WidgetTester t, String k) => revealFinder(t, find.byKey(Key(k)));
+
+Future<void> revealFinder(WidgetTester t, Finder f) async {
   if (f.evaluate().isEmpty) {
     final lists = find.byWidgetPredicate((w) => w is ListView && w.scrollDirection == Axis.vertical);
     final scrollable = find.descendant(of: lists.last, matching: find.byType(Scrollable)).first;
@@ -543,15 +545,15 @@ void main() {
       expect(find.byKey(const Key('review-master')), findsOneWidget);
       expect(find.text('Ерлан С.'), findsOneWidget);
       expect(find.byKey(const Key('review-verified')), findsOneWidget); // verified only because the server says so
-      expect(find.byIcon(Icons.star_rounded), findsNothing); // empty until chosen
+      expect(filledStars(), findsNothing); // empty until chosen
       expect(find.text('Нажмите на звезду, чтобы поставить оценку'), findsOneWidget);
       const names = {1: 'Очень плохо', 2: 'Плохо', 3: 'Удовлетворительно', 4: 'Хорошо', 5: 'Отлично!'};
       for (final e in names.entries) {
-        await t.tap(find.byKey(Key('star-${e.key}')));
+        await t.tap(star(e.key));
         await t.pump();
         expect(find.byKey(const Key('rating-text')), findsOneWidget);
         expect(find.text(e.value), findsOneWidget);
-        expect(find.byIcon(Icons.star_rounded), findsNWidgets(e.key));
+        expect(filledStars(), findsNWidgets(e.key));
       }
       for (final k in ['crit-punctual', 'crit-quality', 'crit-tidy']) {
         await reveal(t, k);
@@ -568,7 +570,7 @@ void main() {
 
     testWidgets('the three criteria are independent and are sent with the review; the text is trimmed', (t) async {
       final (api, _, _) = await openReview(t);
-      await t.tap(find.byKey(const Key('star-4')));
+      await t.tap(star(4));
       await t.pump();
       await t.enterText(find.byKey(const Key('checkout-description')).first, '  Всё хорошо  ');
       await tapKey(t, 'crit-punctual', settle: false);
@@ -586,7 +588,7 @@ void main() {
 
     testWidgets('the comment counter stops at 500 characters', (t) async {
       await openReview(t);
-      await t.tap(find.byKey(const Key('star-5')));
+      await t.tap(star(5));
       final field = find.byType(TextField).first;
       await t.ensureVisible(field);
       await t.enterText(field, 'а' * 520);
@@ -598,7 +600,7 @@ void main() {
 
     testWidgets('photos: gallery pick uploads through the server, can be removed, limit of five is explained', (t) async {
       final (api, picker, uploader) = await openReview(t);
-      await t.tap(find.byKey(const Key('star-5')));
+      await t.tap(star(5));
       await t.pump();
       await tapKey(t, 'add-photo');
       await tapKey(t, 'review-photo-gallery');
@@ -630,7 +632,7 @@ void main() {
     testWidgets('an upload that fails can be retried; sending waits for photos', (t) async {
       final (api, _, uploader) = await openReview(t);
       uploader.error = StateError('network');
-      await t.tap(find.byKey(const Key('star-5')));
+      await t.tap(star(5));
       await t.pump();
       await tapKey(t, 'add-photo');
       await tapKey(t, 'review-photo-gallery');
@@ -647,7 +649,7 @@ void main() {
     testWidgets('double tap sends exactly one review', (t) async {
       final (api, _, _) = await openReview(t);
       api.reviewGate = Completer();
-      await t.tap(find.byKey(const Key('star-5')));
+      await t.tap(star(5));
       await t.pump();
       await reveal(t, 'checkout-next');
       await t.pumpAndSettle();
@@ -663,14 +665,14 @@ void main() {
     testWidgets('a temporary error keeps the rating, text, criteria and photos; the retry succeeds', (t) async {
       final (api, _, _) = await openReview(t);
       api.reviewError = const BookingApiException(503, 'down');
-      await t.tap(find.byKey(const Key('star-3')));
+      await t.tap(star(3));
       await t.pump();
       await t.enterText(find.byType(TextField).first, 'Нормально');
       await tapKey(t, 'crit-quality', settle: false);
       await tapKey(t, 'checkout-next');
       expect(find.byKey(const Key('review-note-rvSendFailed')), findsOneWidget);
       expect(find.text('Нормально'), findsOneWidget);
-      expect(find.byIcon(Icons.star_rounded), findsNWidgets(3));
+      expect(filledStars(), findsNWidgets(3));
       api.reviewError = null;
       await tapKey(t, 'checkout-next');
       expect(api.reviews.single['comment'], 'Нормально');
@@ -679,7 +681,7 @@ void main() {
 
     testWidgets('after sending, "К моим заказам" returns to the list and the order shows its rating', (t) async {
       await openReview(t);
-      await t.tap(find.byKey(const Key('star-5')));
+      await t.tap(star(5));
       await t.pump();
       await tapKey(t, 'checkout-next');
       await tapKey(t, 'review-done');
@@ -713,7 +715,9 @@ void main() {
       await t.tap(find.byKey(const Key('checkout-back')));
       await pause(t);
       await tapKey(t, 'order-rate-c1');
-      await tapKey(t, 'star-5', settle: false);
+      await revealFinder(t, find.byType(ZV31RatingInput));
+      await t.tap(star(5));
+      await t.pump();
       await t.pump();
       expect(t.takeException(), isNull);
     }

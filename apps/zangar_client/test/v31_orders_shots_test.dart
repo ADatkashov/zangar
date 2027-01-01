@@ -8,6 +8,7 @@ import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
 import 'orders_test.dart' show tapKey;
 import 'support/shot.dart';
+import 'support/stars.dart';
 
 const _lines = [
   EstimateLineData(id: 'l1', title: 'Замена смесителя', amount: 8000, status: 'proposed', note: null, extra: false),
@@ -76,7 +77,7 @@ void main() {
     await back();
     await tapKey(t, 'orders-tab-completed');
     await tapKey(t, 'order-rate-c1');
-    await t.tap(find.byKey(const Key('star-4')));
+    await t.tap(star(4));
     await t.pump();
     await shotOf(t, key, 'review');
     await t.tap(find.text('Отправить отзыв'));

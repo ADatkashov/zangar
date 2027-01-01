@@ -13,6 +13,7 @@ import 'booking_test.dart' show fixedNow, pause, signedIn;
 import 'orders_fakes.dart';
 import 'support.dart';
 import 'support/shell_steps.dart';
+import 'support/stars.dart';
 
 Future<void> tapKey(WidgetTester t, String key) async {
   final finder = find.byKey(Key(key));
@@ -282,7 +283,8 @@ void main() {
     await tapKey(t, 'appointment-complete');
     await reveal(t, 'appointment-page', 'appointment-review');
     await tapKey(t, 'appointment-review');
-    await tapKey(t, 'star-5');
+    await t.tap(star(5));
+      await t.pumpAndSettle();
     await tapKey(t, 'beReviewQuality');
     await tapKey(t, 'review-send');
     expect(beauty.count('POST', '/consumer/appointments/a1/review'), 1);

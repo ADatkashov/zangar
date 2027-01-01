@@ -66,7 +66,7 @@ void main() {
     expect(find.text('Установка, замена и подключение смесителей'), findsOneWidget);
     expect(find.text('от ${formatPrice(6000)}'), findsOneWidget);
     expect(find.text('4,9'), findsWidgets); // the service rating, and the master's own once that card is built
-    expect(find.text('(${reviewCountLabel('ru', 328)})'), findsOneWidget);
+    expect(find.text(reviewCountLabel('ru', 328)), findsOneWidget);
     expect(find.text('Гарантия до 12 мес'), findsOneWidget);
     expect(find.text('В удобное время'), findsOneWidget);
     expect(find.text('Прозрачная цена'), findsOneWidget);

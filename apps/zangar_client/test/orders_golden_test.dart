@@ -7,6 +7,7 @@ import 'package:zangar_client/booking/models.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
+import 'support/stars.dart';
 
 /// Goldens of the three order-management screens (layout regression, not a pixel comparison with the mock-ups). Test data only; photos are
 /// not fetched. Regenerate with `flutter test --update-goldens test/orders_golden_test.dart`.
@@ -69,7 +70,7 @@ void main() {
       await pause(t);
       await tapKey('orders-tab-completed');
       await tapKey('order-rate-c1');
-      await t.tap(find.byKey(const Key('star-4')));
+      await t.tap(star(4));
       await t.pump();
       await shot('review');
     });
