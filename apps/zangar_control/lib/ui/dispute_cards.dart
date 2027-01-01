@@ -4,46 +4,18 @@ import 'package:zangar_design/zangar_design.dart';
 import '../disputes/disputes_api.dart';
 import '../disputes/models.dart';
 import 'dispute_presentation.dart';
+import 'dispute_v31.dart';
+import 'localization/dispute_v31_loc.dart';
 import 'strings.dart';
-import 'control_palette.dart';
 
-/// Icon + title row used by every card of the dispute detail (ref 019).
-Widget disputeCardTitle(BuildContext context, IconData icon, String title) {
-  final t = Theme.of(context).textTheme;
-  return Row(
-    children: [
-      Icon(icon, size: 19, color: controlViolet),
-      const SizedBox(width: ZSpace.xs),
-      Expanded(child: Text(title, style: t.titleSmall)),
-    ],
-  );
-}
+/// Title of a block of the dispute detail.
+Widget disputeCardTitle(BuildContext context, String title) => V31Heading(title);
 
-/// Label/value row of a dispute detail card.
-Widget disputeInfoRow(BuildContext context, String label, String value) {
-  final t = Theme.of(context).textTheme;
-  final z = ZangarColors.of(context);
-  return Padding(
-    padding: const EdgeInsets.only(bottom: 6),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted)),
-        ),
-        Flexible(
-          child: Text(
-            value,
-            style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-            textAlign: TextAlign.end,
-          ),
-        ),
-      ],
-    ),
-  );
-}
+/// Label/value row of a dispute detail block.
+Widget disputeInfoRow(BuildContext context, String label, String value) => V31Line(label, value);
 
 /// «Финансовые данные» (ref 019): only the order amount is real. Commission, payout and hold status are not in the
-/// dispute contract, so the card says so instead of inventing numbers.
+/// dispute contract, so the block says so instead of inventing numbers.
 class DisputeFinanceCard extends StatelessWidget {
   const DisputeFinanceCard({super.key, required this.dispute});
   final Dispute dispute;
@@ -51,23 +23,14 @@ class DisputeFinanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return ZCard(
+    return Column(
       key: const Key('dispute-finance'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          disputeCardTitle(
-            context,
-            Icons.account_balance_wallet_outlined,
-            s['dspFinTitle'],
-          ),
-          const SizedBox(height: ZSpace.sm),
-          disputeInfoRow(context, s['dspCost'], disputePrice(s, dispute)),
-          Text(s['dspFinNote'], style: t.bodySmall?.copyWith(color: z.muted)),
-        ],
-      ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        disputeCardTitle(context, s['dspFinTitle']),
+        disputeInfoRow(context, s['dspCost'], disputePrice(s, dispute)),
+        Text(s['dspFinNote'], style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
+      ],
     );
   }
 }
@@ -96,147 +59,95 @@ class DisputeEvidenceCard extends StatelessWidget {
         if (seen.add(p.id)) photos.add(p);
       }
     }
-    return ZCard(
+    return Column(
       key: const Key('dispute-evidence'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          disputeCardTitle(
-            context,
-            Icons.attach_file,
-            '${s['dspEvidence']} (${photos.length})',
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (thread == null && !threadFailed)
+          const ZSkeleton(height: 72)
+        else if (photos.isNotEmpty)
+          EvidencePhotos(
+            load: () async => [
+              for (final p in photos)
+                EvidencePhoto(
+                  id: p.id,
+                  kindLabel: p.contentType.startsWith('image/') ? s['photoEvidence'] : p.contentType,
+                  sizeBytes: p.sizeBytes,
+                ),
+            ],
+            viewUrl: (photoId) => api.photoViewUrl(dispute.id, photoId),
+            title: '${s['dspEvidence']} (${photos.length})',
+            emptyText: s['dspNoMessages'],
+            errorText: s['dirFailed'],
+            retryLabel: s['retry'],
+            viewFailedText: s['photoViewFailed'],
+            closeLabel: s['close'],
           ),
-          const SizedBox(height: ZSpace.md),
-          if (thread == null && !threadFailed)
-            const ZSkeleton(height: 96)
-          else if (photos.isEmpty)
-            Text(
-              s['dspNoMessages'],
-              style: Theme.of(context).textTheme.bodySmall,
-            )
-          else
-            EvidencePhotos(
-              load: () async => [
-                for (final p in photos)
-                  EvidencePhoto(
-                    id: p.id,
-                    kindLabel: p.contentType.startsWith('image/')
-                        ? s['photoEvidence']
-                        : p.contentType,
-                    sizeBytes: p.sizeBytes,
-                  ),
-              ],
-              viewUrl: (photoId) => api.photoViewUrl(dispute.id, photoId),
-              title: s['dspEvidence'],
-              emptyText: s['dspNoMessages'],
-              errorText: s['dirFailed'],
-              retryLabel: s['retry'],
-              viewFailedText: s['photoViewFailed'],
-              closeLabel: s['close'],
-            ),
-        ],
-      ),
+      ],
     );
   }
 }
 
 /// «Ход рассмотрения» timeline (ref 019).
 class DisputeTimelineCard extends StatelessWidget {
-  const DisputeTimelineCard({
-    super.key,
-    required this.dispute,
-    required this.thread,
-  });
+  const DisputeTimelineCard({super.key, required this.dispute, required this.thread});
   final Dispute dispute;
   final List<ThreadMessage>? thread;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     final d = dispute;
-    final proMessages = [
-      for (final m in thread ?? const <ThreadMessage>[])
-        if (m.authorRole == 'pro') m,
-    ];
-    final firstPro = proMessages.isEmpty ? null : proMessages.first.createdAt;
-    final steps = <(String, DateTime?, bool)>[
-      (s['dspStepCreated'], d.createdAt, true),
-      (s['dspStepProReply'], firstPro, firstPro != null),
-      (s['dspStepReview'], firstPro ?? d.createdAt, d.isOpen),
-      (s['dspStepDecision'], d.resolvedAt, !d.isOpen),
-    ];
-    return ZCard(
+    DateTime? firstPro;
+    for (final m in thread ?? const <ThreadMessage>[]) {
+      if (m.authorRole == 'pro') {
+        firstPro = m.createdAt;
+        break;
+      }
+    }
+    return Column(
       key: const Key('dispute-timeline'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          disputeCardTitle(
-            context,
-            Icons.chat_bubble_outline,
-            s['dspTimeline'],
-          ),
-          const SizedBox(height: ZSpace.md),
-          for (var i = 0; i < steps.length; i++) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: steps[i].$3
-                        ? controlViolet
-                        : Colors.transparent,
-                    border: Border.all(
-                      color: steps[i].$3 ? controlViolet : z.outline,
-                      width: 2,
-                    ),
-                  ),
-                  child: steps[i].$3
-                      ? const Icon(Icons.check, size: 14, color: Colors.white)
-                      : null,
-                ),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        steps[i].$1,
-                        style: t.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (steps[i].$2 != null)
-                        Text(
-                          formatWhen(s.lang, steps[i].$2!),
-                          style: t.bodySmall?.copyWith(color: z.muted),
-                        ),
-                      if (i == steps.length - 1 &&
-                          (d.resolution ?? '').isNotEmpty)
-                        Text(d.resolution!, style: t.bodyMedium),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (i < steps.length - 1)
-              Container(
-                width: 2,
-                height: 18,
-                margin: const EdgeInsets.only(left: 12),
-                color: z.outline,
-              ),
-          ],
-        ],
-      ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        disputeCardTitle(context, s['dspTimeline']),
+        V31Step(label: s['dspStepCreated'], done: true, time: formatWhen(s.lang, d.createdAt)),
+        V31Step(
+          label: s['dspStepProReply'],
+          done: firstPro != null,
+          time: firstPro == null ? null : formatWhen(s.lang, firstPro),
+        ),
+        V31Step(
+          label: s['dspStepDecision'],
+          done: !d.isOpen,
+          current: d.isOpen,
+          time: d.resolvedAt == null ? null : formatWhen(s.lang, d.resolvedAt!),
+          note: (d.resolution ?? '').isEmpty ? null : d.resolution,
+        ),
+      ],
     );
   }
 }
 
+/// The status of a dispute as a `V3/StatusTag`.
+class DisputeStatusTag extends StatelessWidget {
+  const DisputeStatusTag({super.key, required this.dispute});
+  final Dispute dispute;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final (_, label) = disputeBadge(s, dispute);
+    final (tone, icon) = switch (dispute.status) {
+      DisputeStatus.open => (V31Tone.warning, Icons.schedule),
+      DisputeStatus.resolved => (V31Tone.success, Icons.check_circle_outline),
+      DisputeStatus.rejected => (V31Tone.danger, Icons.cancel_outlined),
+      DisputeStatus.cancelled => (V31Tone.neutral, Icons.remove_circle_outline),
+    };
+    return V31Tag(label: label, icon: icon, tone: tone);
+  }
+}
+
+/// Subject, context line and the customer's claim: the head of the record.
 class DisputeEssenceCard extends StatelessWidget {
   const DisputeEssenceCard({super.key, required this.dispute});
   final Dispute dispute;
@@ -244,81 +155,52 @@ class DisputeEssenceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
     final d = dispute;
-    final (kind, badgeLabel) = disputeBadge(s, d);
-    final narrow =
-        MediaQuery.sizeOf(context).width < 600 ||
-        MediaQuery.textScalerOf(context).scale(16) > 20;
-    final statusBlock = Column(
-      crossAxisAlignment: narrow ? CrossAxisAlignment.start : CrossAxisAlignment.end,
-      children: [
-        Text(s['tableStatus'], style: t.bodySmall?.copyWith(color: z.muted)),
-        const SizedBox(height: 4),
-        ZStatusBadge(kind: kind, label: badgeLabel),
-      ],
-    );
-    final row = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: controlViolet.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: const Icon(
-            Icons.flag_outlined,
-            color: controlViolet,
-            size: 24,
-          ),
-        ),
-        const SizedBox(width: ZSpace.sm),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                s['dspEssence'],
-                style: t.titleSmall?.copyWith(color: z.muted),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                d.description,
-                key: const Key('dispute-description'),
-                style: t.bodyLarge,
-              ),
-              Text(
-                '${reasonLabel(s, d.reason)} · ${formatWhen(s.lang, d.createdAt)}',
-                style: t.bodySmall?.copyWith(color: z.muted),
-              ),
-            ],
-          ),
-        ),
-        if (!narrow) ...[const SizedBox(width: ZSpace.sm), statusBlock],
-      ],
-    );
-    return ZCard(
+    final meta = [
+      reasonLabel(s, d.reason),
+      if (d.partnerName.isNotEmpty) d.partnerName,
+      if ((d.specialistName ?? '').isNotEmpty) d.specialistName!,
+      if (d.slot != null) '${dv(context, 'visit')} ${formatWhen(s.lang, d.slot!)}',
+      '${s['opened']} ${formatWhen(s.lang, d.createdAt)}',
+    ].join(' · ');
+    return Column(
       key: const Key('dispute-essence'),
-      child: narrow
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                row,
-                const SizedBox(height: ZSpace.sm),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: statusBlock,
-                ),
-              ],
-            )
-          : row,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            Text(
+              d.serviceTitle.isEmpty ? reasonLabel(s, d.reason) : d.serviceTitle,
+              style: ZV31Text.title.copyWith(color: z.ink),
+            ),
+            DisputeStatusTag(dispute: d),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          meta,
+          key: const Key('dispute-reason'),
+          style: ZV31Text.caption.copyWith(color: z.inkMuted),
+        ),
+        if (d.description.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            '«${d.description}»',
+            key: const Key('dispute-description'),
+            style: ZV31Text.body.copyWith(color: z.ink),
+          ),
+        ],
+      ],
     );
   }
 }
 
+/// «Заказ №…»: what the dispute data says about the order.
 class DisputeOrderCard extends StatelessWidget {
   const DisputeOrderCard({super.key, required this.dispute});
   final Dispute dispute;
@@ -326,105 +208,19 @@ class DisputeOrderCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
     final d = dispute;
-    return ZCard(
+    final done = d.completedAt ?? d.slot;
+    return Column(
       key: const Key('dispute-order'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          disputeCardTitle(context, Icons.receipt_outlined, s['dspOrder']),
-          const SizedBox(height: ZSpace.sm),
-          if (d.orderNumber.isNotEmpty)
-            Text(
-              d.orderNumber,
-              style: t.titleMedium?.copyWith(
-                color: controlViolet,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          disputeInfoRow(
-            context,
-            s['dspService'],
-            d.serviceTitle.isEmpty ? '—' : d.serviceTitle,
-          ),
-          disputeInfoRow(context, s['dspCost'], disputePrice(s, d)),
-          disputeInfoRow(
-            context,
-            s['dspDoneAt'],
-            d.completedAt == null
-                ? (d.slot == null ? '—' : formatWhen(s.lang, d.slot!))
-                : formatWhen(s.lang, d.completedAt!),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class DisputePartiesCard extends StatelessWidget {
-  const DisputePartiesCard({super.key, required this.dispute});
-  final Dispute dispute;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final d = dispute;
-    return ZCard(
-      key: const Key('dispute-parties'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          disputeCardTitle(context, Icons.people_outline, s['dspParties']),
-          const SizedBox(height: ZSpace.sm),
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 21,
-                backgroundColor: controlViolet
-                    .withValues(alpha: 0.14),
-                child: Text(
-                  (d.specialistName ?? '').trim().isEmpty
-                      ? '—'
-                      : d.specialistName!.trim().substring(0, 1),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: controlViolet,
-                  ),
-                ),
-              ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      s['dspExecutor'],
-                      style: t.bodySmall?.copyWith(color: z.muted),
-                    ),
-                    Text(
-                      d.specialistName ?? d.partnerName,
-                      style: t.titleSmall,
-                    ),
-                    Text(
-                      d.partnerName,
-                      style: t.bodySmall?.copyWith(color: z.muted),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.sm),
-          Text(
-            s['dspPartiesNote'],
-            style: t.bodySmall?.copyWith(color: z.muted),
-          ),
-        ],
-      ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        disputeCardTitle(context, '${s['dspOrder']} ${d.orderNumber.isEmpty ? '' : '№${d.orderNumber}'}'.trim()),
+        if (d.partnerName.isNotEmpty) V31Line(dv(context, 'company'), d.partnerName),
+        if ((d.specialistName ?? '').isNotEmpty) V31Line(dv(context, 'specialist'), d.specialistName!),
+        V31Line(s['dspService'], d.serviceTitle.isEmpty ? '—' : d.serviceTitle),
+        V31Line(s['dspCost'], disputePrice(s, d)),
+        V31Line(s['dspDoneAt'], done == null ? '—' : formatWhen(s.lang, done)),
+      ],
     );
   }
 }

@@ -4,18 +4,24 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../reviews/review_insights_api.dart';
+import 'localization/moderation_v31_loc.dart';
 import 'localization/wire_strings.dart';
 import 'paged_view.dart' show LoadFailure;
 import 'review_range_button.dart';
 import 'review_timeline_chart.dart';
+import 'review_v31_parts.dart';
+import 'strings.dart';
 import '../realtime/live.dart';
 
-/// Rating analytics over published reviews (slot 080). Not in the contract and not drawn: the city and category pickers of the
+/// Rating analytics over published reviews (frame 127:249337). Not in the contract and not drawn: the city and category pickers of the
 /// reference (the API accepts them but no dictionary is wired here), the "by order result" donut (only the share of orders with a
 /// dispute exists) and per-day review volume beyond the server buckets.
 class ReviewAnalyticsView extends StatefulWidget {
-  const ReviewAnalyticsView({super.key, required this.api});
+  const ReviewAnalyticsView({super.key, required this.api, this.tabs = const []});
   final ReviewInsightsApi api;
+
+  /// The section tabs, drawn on the left of the period row.
+  final List<Widget> tabs;
 
   @override
   State<ReviewAnalyticsView> createState() => _ReviewAnalyticsViewState();
@@ -35,70 +41,73 @@ class _ReviewAnalyticsViewState extends State<ReviewAnalyticsView> {
   String _pct(int part, int total) =>
       total == 0 ? '—' : '${(part * 100 / total).toStringAsFixed(1)}%';
 
-  Widget _tile(String key, String label, String value, {String? sub}) =>
-      Container(
-        key: Key(key),
-        width: 190,
-        padding: const EdgeInsets.all(ZSpace.sm),
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: ZangarColors.of(context).muted.withValues(alpha: 0.25),
-          ),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: ZangarColors.of(context).muted),
-            ),
-            Text(
-              value,
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            if (sub != null)
-              Text(sub, style: Theme.of(context).textTheme.bodySmall),
-          ],
-        ),
-      );
-
-  Widget _card(String title, Widget child, {Key? key}) => Padding(
-    padding: const EdgeInsets.only(bottom: ZSpace.md),
-    child: ZCard(
-      key: key,
+  Widget _tile(String key, String label, String value, {String? sub, Color? color}) {
+    final c = v31Of(context);
+    return V31Pane(
+      key: Key(key),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 14),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          child,
+          Text(label, style: ZV31Text.caption.copyWith(color: c.inkMuted)),
+          Text(value, style: ZV31Text.headline.copyWith(color: color ?? c.ink)),
+          if (sub != null) Text(sub, style: ZV31Text.caption.copyWith(color: c.inkMuted)),
         ],
       ),
+    );
+  }
+
+  Widget _card(String title, List<Widget> children, {Key? key}) => V31Pane(
+    key: key,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        V31Heading(title),
+        const SizedBox(height: ZSpace.xs),
+        ...children,
+      ],
     ),
   );
 
-  Widget _body(RatingAnalytics a, WireStrings w) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final delta = a.delta;
-    final maxCount = a.distribution.fold<int>(
-      1,
-      (m, d) => d.count > m ? d.count : m,
+  Widget _bars(RatingAnalytics a) {
+    final c = v31Of(context);
+    final max = a.distribution.fold<int>(1, (m, d) => d.count > m ? d.count : m);
+    final caption = ZV31Text.caption.copyWith(color: c.inkMuted);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        for (final d in a.distribution.reversed)
+          Expanded(
+            child: Semantics(
+              label: '${d.stars} ★: ${d.count}, ${_pct(d.count, a.total)}',
+              excludeSemantics: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('${d.count}', style: caption),
+                  const SizedBox(height: 4),
+                  Container(
+                    width: 28,
+                    height: 10 + 186 * d.count / max,
+                    decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(c.radiusControl)),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('${d.stars}', style: caption),
+                ],
+              ),
+            ),
+          ),
+      ],
     );
+  }
+
+  Widget _body(RatingAnalytics a, WireStrings w, bool wide) {
+    final l = ModStrings.of(context);
+    final c = v31Of(context);
+    final muted = ZV31Text.caption.copyWith(color: c.inkMuted);
+    final delta = a.delta;
     String cat(
-      ({
-        String? id,
-        String? titleRu,
-        String? titleKk,
-        String? titleEn,
-        double? average,
-        int reviews,
-        double? delta,
-      })
-      c,
+      ({String? id, String? titleRu, String? titleKk, String? titleEn, double? average, int reviews, double? delta}) c,
     ) =>
         (switch (w.lang) {
               'kk' => c.titleKk,
@@ -107,164 +116,93 @@ class _ReviewAnalyticsViewState extends State<ReviewAnalyticsView> {
             } ??
             c.titleRu) ??
         w['raNoCategory'];
+    final tiles = [
+      _tile('ra-total', l['kpiTotal'], '${a.total}', sub: '${w['raWithDispute']}: ${a.withDispute}'),
+      _tile(
+        'ra-average',
+        l['kpiAverage'],
+        a.average == null ? '—' : a.average!.toStringAsFixed(2),
+        sub: delta == null ? w['raNoDelta'] : '${delta >= 0 ? '+' : ''}${delta.toStringAsFixed(2)}',
+      ),
+      _tile('ra-published', l['kpiPublished'], '${a.moderation.published}'),
+      _tile('ra-hidden', l['kpiHidden'], '${a.moderation.hidden} / ${a.moderation.pending}', color: c.warningFg),
+    ];
+    final charts = [
+      _card(w['raDistribution'], [_bars(a)], key: const Key('ra-distribution')),
+      const SizedBox(height: ZSpace.md),
+      _card(
+        '${w['raTimeline']} (${w.wire('raBucket', a.bucket)})',
+        [if (a.timeline.isEmpty) Text(w['raEmpty'], style: muted) else ReviewTimelineChart(points: a.timeline)],
+        key: const Key('ra-timeline'),
+      ),
+    ];
+    final side = _card(l['categories'], [
+      Column(
+        key: const Key('ra-categories'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (a.categories.isEmpty) Text(w['raEmpty'], style: muted),
+          for (final row in a.categories)
+            V31Line(
+              cat(row),
+              '${row.average?.toStringAsFixed(2) ?? '—'} (${row.reviews})${row.delta == null ? '' : '  ${row.delta! >= 0 ? '+' : ''}${row.delta!.toStringAsFixed(2)}'}',
+            ),
+        ],
+      ),
+      V31Heading(l['sentiment']),
+      for (final (key, label, value) in [
+        ('ra-positive', 'rvPositive', a.positive),
+        ('ra-neutral', 'rvNeutral', a.neutral),
+        ('ra-negative', 'rvNegative', a.negative),
+      ])
+        KeyedSubtree(key: Key(key), child: V31Line(Strings.of(context)[label], '$value · ${_pct(value, a.total)}')),
+      V31Heading(l['top']),
+      Column(
+        key: const Key('ra-top'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (a.topSpecialists.isEmpty) Text(w['raTopEmpty'], key: const Key('ra-top-empty'), style: muted),
+          for (final s in a.topSpecialists) ...[
+            V31Line(s.name, '${s.average?.toStringAsFixed(2) ?? '—'} (${s.reviews})'),
+            if (s.specialty != null) Text(s.specialty!, style: muted),
+          ],
+        ],
+      ),
+    ]);
     return SingleChildScrollView(
       key: const Key('ra-body'),
-      padding: const EdgeInsets.all(ZSpace.md),
+      padding: EdgeInsets.fromLTRB(wide ? ZSpace.lg : ZSpace.md, ZSpace.xs, wide ? ZSpace.lg : ZSpace.md, ZSpace.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: ZSpace.sm,
-            runSpacing: ZSpace.sm,
-            children: [
-              _tile(
-                'ra-average',
-                w['raAverage'],
-                a.average == null ? '—' : a.average!.toStringAsFixed(2),
-                sub: delta == null
-                    ? w['raNoDelta']
-                    : '${delta >= 0 ? '+' : ''}${delta.toStringAsFixed(2)}',
+          for (var i = 0; i < tiles.length; i += wide ? 4 : 2) ...[
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (j, tile) in tiles.skip(i).take(wide ? 4 : 2).indexed) ...[
+                    if (j > 0) const SizedBox(width: ZSpace.sm),
+                    Expanded(child: tile),
+                  ],
+                ],
               ),
-              _tile(
-                'ra-total',
-                w['raTotal'],
-                '${a.total}',
-                sub: '${w['raWithDispute']}: ${a.withDispute}',
-              ),
-              _tile(
-                'ra-positive',
-                w['raPositive'],
-                '${a.positive}',
-                sub: _pct(a.positive, a.total),
-              ),
-              _tile(
-                'ra-neutral',
-                w['raNeutral'],
-                '${a.neutral}',
-                sub: _pct(a.neutral, a.total),
-              ),
-              _tile(
-                'ra-negative',
-                w['raNegative'],
-                '${a.negative}',
-                sub: _pct(a.negative, a.total),
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.md),
-          _card(
-            w['raDistribution'],
-            Column(
-              children: [
-                for (final d in a.distribution.reversed)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(
-                      children: [
-                        SizedBox(width: 36, child: Text('${d.stars} ★')),
-                        Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: LinearProgressIndicator(
-                              minHeight: 10,
-                              value: d.count / maxCount,
-                            ),
-                          ),
-                        ),
-                        SizedBox(
-                          width: 90,
-                          child: Text(
-                            '${_pct(d.count, a.total)}  ${d.count}',
-                            textAlign: TextAlign.end,
-                            style: t.bodySmall,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
             ),
-            key: const Key('ra-distribution'),
-          ),
-          _card(
-            '${w['raTimeline']} (${w.wire('raBucket', a.bucket)})',
-            a.timeline.isEmpty
-                ? Text(
-                    w['raEmpty'],
-                    style: t.bodySmall?.copyWith(color: z.muted),
-                  )
-                : ReviewTimelineChart(points: a.timeline),
-            key: const Key('ra-timeline'),
-          ),
-          _card(
-            w['raTop'],
-            a.topSpecialists.isEmpty
-                ? Text(
-                    w['raTopEmpty'],
-                    key: const Key('ra-top-empty'),
-                    style: t.bodySmall?.copyWith(color: z.muted),
-                  )
-                : Column(
-                    children: [
-                      for (final (i, s) in a.topSpecialists.indexed)
-                        ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          leading: CircleAvatar(
-                            radius: 14,
-                            child: Text('${i + 1}'),
-                          ),
-                          title: Text(s.name),
-                          subtitle: s.specialty == null
-                              ? null
-                              : Text(s.specialty!),
-                          trailing: Text(
-                            '${s.average?.toStringAsFixed(2) ?? '—'} (${s.reviews})',
-                          ),
-                        ),
-                    ],
-                  ),
-            key: const Key('ra-top'),
-          ),
-          _card(
-            w['raCategories'],
-            a.categories.isEmpty
-                ? Text(
-                    w['raEmpty'],
-                    style: t.bodySmall?.copyWith(color: z.muted),
-                  )
-                : Column(
-                    children: [
-                      for (final c in a.categories)
-                        ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(cat(c)),
-                          subtitle: Text('${w['raReviews']}: ${c.reviews}'),
-                          trailing: Text(
-                            '${c.average?.toStringAsFixed(2) ?? '—'}${c.delta == null ? '' : '  ${c.delta! >= 0 ? '+' : ''}${c.delta!.toStringAsFixed(2)}'}',
-                          ),
-                        ),
-                    ],
-                  ),
-            key: const Key('ra-categories'),
-          ),
-          _card(
-            w['raModeration'],
-            Wrap(
-              spacing: ZSpace.sm,
-              runSpacing: ZSpace.sm,
+            const SizedBox(height: ZSpace.md),
+          ],
+          if (wide)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _tile(
-                  'ra-published',
-                  w['raPublished'],
-                  '${a.moderation.published}',
-                ),
-                _tile('ra-hidden', w['raHidden'], '${a.moderation.hidden}'),
-                _tile('ra-pending', w['raPending'], '${a.moderation.pending}'),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: charts)),
+                const SizedBox(width: ZSpace.md),
+                SizedBox(width: 360, child: side),
               ],
-            ),
-          ),
+            )
+          else ...[
+            ...charts,
+            const SizedBox(height: ZSpace.md),
+            side,
+          ],
         ],
       ),
     );
@@ -283,58 +221,60 @@ class _ReviewAnalyticsViewState extends State<ReviewAnalyticsView> {
 
   Widget _screen(BuildContext context) {
     final w = WireStrings.of(context);
+    final side = MediaQuery.sizeOf(context).width < 600 ? ZSpace.md : ZSpace.lg;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-          child: Row(
+          padding: EdgeInsets.fromLTRB(side, ZSpace.md, side, 0),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: ZSpace.md,
             children: [
-              Expanded(
-                child: Text(
-                  _range == null
-                      ? w['raDefaultPeriod']
-                      : '${wireDate(_range!.start)} – ${wireDate(_range!.end)}',
-                  key: const Key('ra-period'),
-                ),
-              ),
-              ReviewRangeButton(
-                range: _range,
-                onChanged: (r) {
-                  _range = r;
-                  _reload();
-                },
-              ),
-              IconButton(
-                key: const Key('ra-refresh'),
-                tooltip: w['refresh'],
-                onPressed: _reload,
-                icon: const Icon(Icons.refresh),
+              Wrap(spacing: ZSpace.xs, children: widget.tabs),
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: ZSpace.xs,
+                children: [
+                  ReviewRangeButton(
+                    range: _range,
+                    chipLabel: w['raDefaultPeriod'],
+                    labelKey: const Key('ra-period'),
+                    onChanged: (r) {
+                      _range = r;
+                      _reload();
+                    },
+                  ),
+                  IconButton(
+                    key: const Key('ra-refresh'),
+                    tooltip: w['refresh'],
+                    onPressed: _reload,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
               ),
             ],
           ),
         ),
         Expanded(
-          child: FutureBuilder<RatingAnalytics>(
-            future: _load,
-            builder: (context, snap) {
-              if (snap.connectionState != ConnectionState.done) {
-                return ListView(
-                  padding: const EdgeInsets.all(ZSpace.md),
-                  children: [
-                    for (var i = 0; i < 3; i++)
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 10),
-                        child: ZSkeleton(height: 90),
-                      ),
-                  ],
-                );
-              }
-              if (snap.hasError) {
-                return LoadFailure(error: snap.error!, onRetry: _reload);
-              }
-              return _body(snap.requireData, w);
-            },
+          child: LayoutBuilder(
+            builder: (context, box) => FutureBuilder<RatingAnalytics>(
+              future: _load,
+              builder: (context, snap) {
+                if (snap.connectionState != ConnectionState.done) {
+                  return ListView(
+                    padding: const EdgeInsets.all(ZSpace.md),
+                    children: [
+                      for (var i = 0; i < 3; i++)
+                        const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 90)),
+                    ],
+                  );
+                }
+                if (snap.hasError) return LoadFailure(error: snap.error!, onRetry: _reload);
+                return _body(snap.requireData, w, v31Wide(context, box));
+              },
+            ),
           ),
         ),
       ],
