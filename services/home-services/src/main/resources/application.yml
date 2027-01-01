@@ -231,6 +231,10 @@ notifications:
     enabled: ${NOTIFICATIONS_PUSH_ENABLED:false}
 management:
   metrics:
+    web:
+      server:
+        # The default (100) is below the number of routes: every URI after the hundredth, and its 5xx, is not measured.
+        max-uri-tags: 1000
     distribution:
       slo:
         http.server.requests: 25ms,50ms,100ms,250ms,500ms,1s,2s,5s,10s,30s
