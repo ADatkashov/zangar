@@ -49,7 +49,7 @@ class RestrictedState extends StatelessWidget {
                 maxLines: 1,
                 softWrap: false,
                 textScaler: TextScaler.noScaling,
-                style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: z.ink),
+                style: TextStyle(fontFamily: zV31FontFamily, fontSize: 28, fontWeight: FontWeight.w800, color: z.ink),
               ),
               const SizedBox(width: ZSpace.xs),
               Container(

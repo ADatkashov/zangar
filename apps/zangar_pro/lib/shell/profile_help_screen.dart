@@ -53,7 +53,7 @@ class ProfileHelpScreen extends StatelessWidget {
                         child: Text(
                           s['helpHeroTitle'],
                           style: TextStyle(
-                            fontFamily: 'Manrope',
+                            fontFamily: zV31FontFamily,
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
                             color: z.ink,
@@ -77,7 +77,7 @@ class ProfileHelpScreen extends StatelessWidget {
             child: Text(
               s['helpFaqTitle'],
               style: TextStyle(
-                fontFamily: 'Manrope',
+                fontFamily: zV31FontFamily,
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
                 color: z.ink,

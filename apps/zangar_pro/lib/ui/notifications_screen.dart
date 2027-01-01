@@ -267,7 +267,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(describeProFeedItem(n, (k) => s[k]), style: TextStyle(fontFamily: 'Manrope', fontSize: 15, fontWeight: FontWeight.w800, color: z.ink, height: 1.25)),
+                  Text(describeProFeedItem(n, (k) => s[k]), style: TextStyle(fontFamily: zV31FontFamily, fontSize: 15, fontWeight: FontWeight.w800, color: z.ink, height: 1.25)),
                   const SizedBox(height: 2),
                   Text(
                     n.orderNumber == null

@@ -132,7 +132,7 @@ class ProJobCard extends StatelessWidget {
     backgroundColor: soft ? z.primaryContainer : z.primary,
     foregroundColor: soft ? z.primary : z.onPrimary,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-    textStyle: const TextStyle(fontFamily: 'Manrope', fontSize: 14, fontWeight: FontWeight.w800),
+    textStyle: const TextStyle(fontFamily: zV31FontFamily, fontSize: 14, fontWeight: FontWeight.w800),
   );
 
   /// Both buttons open the order: the confirmation dialog and the server state machine live on the details screen.

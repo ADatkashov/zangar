@@ -68,7 +68,7 @@ class RatingScreen extends StatelessWidget {
                     average,
                     key: const Key('rating-average'),
                     style: TextStyle(
-                      fontFamily: 'Manrope',
+                      fontFamily: zV31FontFamily,
                       fontSize: 44,
                       fontWeight: FontWeight.w800,
                       color: white,

@@ -256,7 +256,7 @@ class DisputeDetailsScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    badge,
+                    Flexible(child: badge),
                   ],
                 );
               },

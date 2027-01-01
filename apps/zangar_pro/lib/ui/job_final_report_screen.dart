@@ -80,7 +80,7 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
           child: Text(
             title,
             style: TextStyle(
-              fontFamily: 'Manrope',
+              fontFamily: zV31FontFamily,
               fontSize: 16.5,
               fontWeight: FontWeight.w800,
               color: z.ink,
@@ -155,7 +155,7 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
                   Text(
                     orderTitle,
                     style: TextStyle(
-                      fontFamily: 'Manrope',
+                      fontFamily: zV31FontFamily,
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
                       color: z.ink,
@@ -293,7 +293,7 @@ class _FinalReportScreenState extends State<JobFinalReportScreen> {
                 Text(
                   ProKit.money(approvedTotal),
                   style: TextStyle(
-                    fontFamily: 'Manrope',
+                    fontFamily: zV31FontFamily,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: z.primary,

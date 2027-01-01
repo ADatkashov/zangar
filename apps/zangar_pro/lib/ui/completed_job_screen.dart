@@ -58,7 +58,7 @@ class _CompletedJobScreenState extends State<CompletedJobScreen> {
               key: const Key('job-done-title'),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontFamily: 'Manrope',
+                fontFamily: zV31FontFamily,
                 fontSize: 32,
                 fontWeight: FontWeight.w800,
                 color: z.ink,
@@ -191,7 +191,7 @@ class _CompletedJobScreenState extends State<CompletedJobScreen> {
                       Text(
                         ProKit.money(total),
                         style: TextStyle(
-                          fontFamily: 'Manrope',
+                          fontFamily: zV31FontFamily,
                           fontSize: 22,
                           fontWeight: FontWeight.w800,
                           color: z.primary,
@@ -211,8 +211,6 @@ class _CompletedJobScreenState extends State<CompletedJobScreen> {
             label: Text(s['toOrders']),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
-              backgroundColor: ProPalette.action,
-              foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),

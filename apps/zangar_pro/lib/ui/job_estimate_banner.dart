@@ -83,7 +83,7 @@ class JobEstimateBanner extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontFamily: 'Manrope',
+                    fontFamily: zV31FontFamily,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                     color: z.ink,

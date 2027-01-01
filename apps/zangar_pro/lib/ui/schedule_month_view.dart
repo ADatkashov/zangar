@@ -133,7 +133,7 @@ class ScheduleMonthGrid extends StatelessWidget {
                 key: const Key('month-range'),
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontFamily: 'Manrope',
+                  fontFamily: zV31FontFamily,
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
                 ),

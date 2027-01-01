@@ -122,7 +122,7 @@ class _SignInScreenState extends State<SignInScreen> {
                               ),
                               textScaler: TextScaler.noScaling,
                               style: const TextStyle(
-                                fontFamily: 'Manrope',
+                                fontFamily: zV31FontFamily,
                                 fontSize: 36,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 1.2,
@@ -148,7 +148,7 @@ class _SignInScreenState extends State<SignInScreen> {
                         s['signInTitle'],
                         key: const Key('sign-in-title'),
                         style: TextStyle(
-                          fontFamily: 'Manrope',
+                          fontFamily: zV31FontFamily,
                           fontSize: 41,
                           fontWeight: FontWeight.w800,
                           color: z.ink,
@@ -309,7 +309,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   s['otpTitle'],
                   key: const Key('otp-title'),
                   style: TextStyle(
-                    fontFamily: 'Manrope',
+                    fontFamily: zV31FontFamily,
                     fontSize: 34,
                     fontWeight: FontWeight.w800,
                     color: z.ink,

@@ -191,7 +191,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
                           Text(
                             orderTitle,
                             style: TextStyle(
-                              fontFamily: 'Manrope',
+                              fontFamily: zV31FontFamily,
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
                               color: z.ink,
@@ -206,7 +206,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
                       ),
                     ),
                     const SizedBox(width: ZSpace.sm),
-                    Container(
+                    Flexible(child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 6,
@@ -223,7 +223,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
                           color: z.primary,
                         ),
                       ),
-                    ),
+                    )),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -267,7 +267,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
           Text(
             s['estimatePreviewLinesTitle'],
             style: TextStyle(
-              fontFamily: 'Manrope',
+              fontFamily: zV31FontFamily,
               fontSize: 19,
               fontWeight: FontWeight.w800,
               color: z.ink,
@@ -379,7 +379,7 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
                     Text(
                       ProKit.money(_total),
                       style: TextStyle(
-                        fontFamily: 'Manrope',
+                        fontFamily: zV31FontFamily,
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                         color: z.primary,
@@ -416,8 +416,6 @@ class EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
             onPressed: _busy ? null : _send,
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(54),
-              backgroundColor: const Color(0xFF4C32BF),
-              foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -451,7 +449,7 @@ AppBar _previewAppBar(String title, Color ink) => AppBar(
   title: Text(
     title,
     maxLines: 2,
-    style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w700, color: ink, height: 1.15),
+    style: TextStyle(fontFamily: zV31FontFamily, fontSize: 19, fontWeight: FontWeight.w700, color: ink, height: 1.15),
   ),
 );
 

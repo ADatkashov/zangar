@@ -92,7 +92,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
           Expanded(
             child: Text(
               s['lineTotal'],
-              style: TextStyle(fontFamily: 'Manrope', fontSize: 22, fontWeight: FontWeight.w700, color: z.ink),
+              style: TextStyle(fontFamily: zV31FontFamily, fontSize: 22, fontWeight: FontWeight.w700, color: z.ink),
             ),
           ),
           Flexible(
@@ -101,7 +101,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
               child: Text(
                 ProKit.money(_sum),
                 key: const Key('line-sum'),
-                style: TextStyle(fontFamily: 'Manrope', fontSize: 30, fontWeight: FontWeight.w600, color: z.ink),
+                style: TextStyle(fontFamily: zV31FontFamily, fontSize: 30, fontWeight: FontWeight.w600, color: z.ink),
               ),
             ),
           ),
@@ -335,7 +335,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
                     children: [
                       Text(
                         widget.orderNumber == null ? s['createEstimate'] : '${s['estimateNo']}${widget.orderNumber}',
-                        style: TextStyle(fontFamily: 'Manrope', fontSize: 18.5, fontWeight: FontWeight.w700, color: z.ink, height: 1.2),
+                        style: TextStyle(fontFamily: zV31FontFamily, fontSize: 18.5, fontWeight: FontWeight.w700, color: z.ink, height: 1.2),
                       ),
                       if ((widget.orderTitle ?? '').isNotEmpty)
                         Text(widget.orderTitle!, style: TextStyle(fontSize: 16.5, color: z.muted, height: 1.3)),
@@ -357,26 +357,21 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
                     children: [
                       ProIconTile(icon: kindIcon, size: 40, radius: 12, iconSize: 26),
                       const SizedBox(width: 14),
-                      Text(
-                        kindLabel,
-                        style: TextStyle(fontFamily: 'Manrope', fontSize: 19, fontWeight: FontWeight.w700, color: z.ink),
-                      ),
+                      Expanded(child: Text(kindLabel, style: TextStyle(fontFamily: zV31FontFamily, fontSize: 19, fontWeight: FontWeight.w700, color: z.ink))),
                     ],
                   ),
                 ),
                 ...fields,
                 const SizedBox(height: 20),
                 Container(
-                  height: 57,
-                  padding: const EdgeInsets.symmetric(horizontal: 13),
+                  constraints: const BoxConstraints(minHeight: 57),
+                  padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
                   decoration: BoxDecoration(color: ProKit.mintOf(context), borderRadius: BorderRadius.circular(14)),
                   child: Row(
                     children: [
                       Expanded(child: Text(s['lineSum'], style: TextStyle(fontSize: 18, color: z.ink))),
-                      Text(
-                        ProKit.money(_sum),
-                        key: const Key('line-sum'),
-                        style: TextStyle(fontFamily: 'Manrope', fontSize: 26, fontWeight: FontWeight.w700, color: z.primary),
+                      Flexible(
+                        child: Text(ProKit.money(_sum), key: const Key('line-sum'), style: TextStyle(fontFamily: zV31FontFamily, fontSize: 26, fontWeight: FontWeight.w700, color: z.primary)),
                       ),
                     ],
                   ),
@@ -413,7 +408,7 @@ class _EstimateLineScreenState extends State<EstimateLineScreen> {
                     softWrap: false,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontFamily: 'Manrope',
+                      fontFamily: zV31FontFamily,
                       fontSize: 19,
                       fontWeight: FontWeight.w600,
                       color: on ? ProKit.onCtaOf(context) : z.ink,

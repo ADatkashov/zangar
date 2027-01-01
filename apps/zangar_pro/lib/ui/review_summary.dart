@@ -93,7 +93,7 @@ class ReviewSummaryCard extends StatelessWidget {
   }
 
   TextStyle _figure() => const TextStyle(
-    fontFamily: 'Manrope',
+    fontFamily: zV31FontFamily,
     fontSize: 26,
     fontWeight: FontWeight.w800,
     color: Colors.white,

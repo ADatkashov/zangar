@@ -80,7 +80,7 @@ class _EstimatePendingCardState extends State<EstimatePendingCard> {
                 ProKit.money(e.amountTenge),
                 key: const Key('estimate-detail-total'),
                 style: TextStyle(
-                  fontFamily: 'Manrope',
+                  fontFamily: zV31FontFamily,
                   fontSize: 26,
                   fontWeight: FontWeight.w800,
                   color: z.ink,

@@ -4,7 +4,6 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'job_plain_fact.dart';
 import 'job_status.dart' show statusLabel;
-import 'pro_palette.dart';
 import 'strings.dart';
 
 /// A cancelled order (Figma V3.1 `127:202736`): what it was, why it stopped, when and where it would have been.
@@ -27,7 +26,7 @@ class JobCancelledView extends StatelessWidget {
         const SizedBox(height: 12),
         Text(
           job.serviceTitle,
-          style: TextStyle(fontFamily: 'Manrope', fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.2),
+          style: TextStyle(fontFamily: zV31FontFamily, fontSize: 28, fontWeight: FontWeight.w800, color: z.ink, height: 1.2),
         ),
         const SizedBox(height: 16),
         Container(
@@ -87,8 +86,6 @@ class JobBackToOrdersButton extends StatelessWidget {
           onPressed: () => Navigator.of(context).maybePop(),
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(56),
-            backgroundColor: ProPalette.action,
-            foregroundColor: Colors.white,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
           child: Text(Strings.of(context)['backToOrders'], textAlign: TextAlign.center),
