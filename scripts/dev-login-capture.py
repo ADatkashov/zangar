@@ -1407,7 +1407,7 @@ def capture_client_new_screens(package, output):
     time.sleep(3)
     opened = False
     seen_orders = set()
-    for _attempt in range(10):
+    for _attempt in range(20):  # the disputed order sinks as newer orders are completed
         target = None
         tree = nodes(package)
         for node in tree:
@@ -1865,10 +1865,10 @@ def _bounds_height(bounds):
 
 def open_completed_order(number, node):
     """Opens the card of a completed order, not its «Оценить мастера» button. The node that carries the order number can be
-    only as tall as that button (runs 53090136124, 53091294087), so then the tap goes to the card text above it."""
+    that button (runs 53090136124, 53091294087): it is inset from the card edge, and then the tap goes above it."""
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
     print(f"DEV dispute hunt: order {number} node bounds {node.get('bounds')}", flush=True)
-    if y2 - y1 < 300:
+    if x1 > 70:  # a card starts at x≈54, its button at x≈94
         adb("shell", "input", "tap", str((x1 + x2) // 2), str(y1 - 200))
     else:
         tap_at(node, 0.5, 0.2)
