@@ -76,3 +76,15 @@ client's confirmation), not the older frame text.
 
 Not ported: city picker, address form, onboarding and sign-in, system states, Beauty salon, catalog, booking,
 reschedule and review screens, guest orders, chat.
+
+## Beauty screens (2027-01-01, host captures; capture test `test/v31_beauty2_shots_test.dart`)
+
+| Screens | Frames | Rounds |
+|---|---|---|
+| Catalog, salon services and masters, confirm, orders cards, reschedule | `127:104758`, `127:104809`, `127:104828`, `127:104905`, `127:105031`, `127:104988` | 2 |
+| Filters, salon reviews and info, time, review, favorites, invite | `127:104788`, `127:104844`, `127:104861`, `127:104880`, `127:105018`, `127:104328`, `127:105039` | 1 |
+
+Deviations: time and specialist have their own screen; filters are a full screen with category chips; no opening
+hours on cards and no specialty or rating on specialists (not in the API); the invite screen omits the frame's
+"phone must match the sign-in number", which the server does not check (a design error to correct). Not restyled:
+own review, payment section, cancel dialog (`127:105008`), Beauty notifications (`171:306382`).
