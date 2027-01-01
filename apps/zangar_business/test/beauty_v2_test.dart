@@ -117,8 +117,8 @@ void main() {
     f.withClient = true;
     await _pump(t, BookingScreen(key: UniqueKey(), api: f.api, id: '1'));
     expect(find.text('Алия Т.'), findsOneWidget);
-    expect(find.text('+7 7** *** 12 34'), findsOneWidget);
-    expect(find.text('Ход работы'), findsOneWidget);
+    expect(find.textContaining('+7 7** *** 12 34'), findsOneWidget);
+    expect(find.text('Ход работы'), findsNothing, reason: 'a pending request has no progress yet');
   });
 
   testWidgets('a walk-in visit is sent with the chosen service, start, name and an idempotency key', (t) async {
@@ -202,14 +202,13 @@ void main() {
     if (tomorrow.weekday != 1) {
       await _tap(t, 'week-day-${tomorrow.weekday - 1}');
       expect(find.byKey(const Key('agenda-1')), findsOneWidget);
-      await _tap(t, 'calendar-view');
-      await _tap(t, 'view-masters');
       expect(find.byKey(const Key('block-1')), findsOneWidget);
       expect(find.byKey(const Key('column-m1')), findsOneWidget);
     } else {
       await _tap(t, 'calendar-next');
     }
-    await _tap(t, 'calendar-view');
+    await _tap(t, 'view-week');
+    expect(find.byKey(const Key('week-row-1')), findsOneWidget);
     await _tap(t, 'view-month');
     expect(find.byKey(Key('month-${today.month}-${today.day}')), findsOneWidget);
     await _tap(t, 'block-time');
@@ -241,7 +240,7 @@ void main() {
     await _tap(t, 'more-finance');
     await _tap(t, 'segment-2');
     expect(find.byKey(const Key('paid-total')), findsOneWidget);
-    await _tap(t, 'segment-3');
+    await _tap(t, 'segment-4');
     await _tap(t, 'period-apply');
     expect(find.byKey(const Key('paid-total')), findsOneWidget);
   });

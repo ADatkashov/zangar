@@ -24,7 +24,7 @@ void main() {
       await pump(t, FakeApi([], team: const []), size: Size(width, 915));
       await t.tap(find.byKey(const Key('tab-team')));
       await t.pumpAndSettle();
-      for (final label in ['Поиск сотрудника', 'Добавить сотрудника']) {
+      for (final label in ['Имя или специальность', 'Добавить сотрудника']) {
         expect(t.renderObject<RenderParagraph>(find.text(label).first).didExceedMaxLines, isFalse, reason: '$label at $width');
       }
     }

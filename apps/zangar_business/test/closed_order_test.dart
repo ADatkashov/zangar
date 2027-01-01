@@ -58,10 +58,10 @@ void main() {
     expect(find.byKey(const Key('order-menu')), findsNothing);
     expect(t.takeException(), isNull);
 
-    expect(find.text('Абая 10, кв. 25'), findsNothing);
+    // BZ-V3-058: the address is on the page itself; the rest of the order opens in place.
+    expect(find.text('Абая 10, кв. 25'), findsOneWidget);
     await t.tap(find.byKey(const Key('closed-row-details')));
     await t.pumpAndSettle();
-    expect(find.text('Абая 10, кв. 25'), findsOneWidget);
     expect(find.byKey(const Key('order-price')), findsOneWidget);
   });
 
@@ -103,7 +103,7 @@ void main() {
         OrderEvent(action: 'auto_decline', toStatus: 'declined', actorRole: 'system', at: DateTime(2026, 3, 5, 14, 50)),
       ];
     await pump(t, api, namedOrder(OrderStatus.declined, 'd1', 'Электрик'));
-    expect(find.text('Отклонённый заказ'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('order-status')), matching: find.text('Отклонён')), findsOneWidget);
     expect(find.text('Причина отклонения'), findsOneWidget);
     expect(
       find.descendant(of: find.byKey(const Key('order-cancelled-by')), matching: find.text('Система')),

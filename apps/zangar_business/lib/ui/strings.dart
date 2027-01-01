@@ -11,6 +11,7 @@ import 'localization/schedule.dart';
 import 'localization/estimates.dart';
 import 'localization/finance.dart';
 import 'localization/marketing.dart';
+import 'localization/order_status.dart';
 import 'localization/orders.dart';
 import 'localization/work_report.dart';
 import 'localization/common.dart';
@@ -46,6 +47,7 @@ class Strings {
       ...estimatesRu,
       ...financeRu,
       ...ordersRu,
+      ...orderStatusRu,
       ...workReportRu,
       ...commonRu,
       ...paymentsRu,
@@ -62,6 +64,7 @@ class Strings {
       ...estimatesKk,
       ...financeKk,
       ...ordersKk,
+      ...orderStatusKk,
       ...workReportKk,
       ...commonKk,
       ...paymentsKk,
@@ -78,6 +81,7 @@ class Strings {
       ...estimatesEn,
       ...financeEn,
       ...ordersEn,
+      ...orderStatusEn,
       ...workReportEn,
       ...commonEn,
       ...paymentsEn,

@@ -59,6 +59,9 @@ _Services _one() => _Services([_tap])
   ..analyticsData = const ServiceAnalytics(serviceId: 's1', days: 30, views: 246, orders: 12, completed: 9, cancelled: 1, declined: 2, revenueTenge: 96000, daily: []);
 
 Future<void> _tapKey(WidgetTester t, String key) async {
+  if (find.byKey(Key(key)).evaluate().isEmpty) {
+    await t.scrollUntilVisible(find.byKey(Key(key)), 200, scrollable: find.byType(Scrollable).first);
+  }
   await t.ensureVisible(find.byKey(Key(key)));
   await t.pumpAndSettle();
   await t.tap(find.byKey(Key(key)));
@@ -93,14 +96,15 @@ void main() {
       FocusManager.instance.primaryFocus?.unfocus();
       await t.pumpAndSettle();
       if (step == 1) return;
-      await _tapKey(t, 'wiz-next');
-      await t.enterText(find.byKey(const Key('svc-price')), '8000');
-      await _tapKey(t, 'svc-visit-check');
-      await t.enterText(find.byKey(const Key('svc-visit-fee')), '1000');
+      // Add-ons are part of the details step (BZ-V3-093).
       await _tapKey(t, 'svc-addon-add');
       await t.enterText(find.byKey(const Key('svc-addon-title')), 'Срочный вызов');
       await t.enterText(find.byKey(const Key('svc-addon-price')), '2000');
       await _tapKey(t, 'svc-addon-confirm');
+      await _tapKey(t, 'wiz-next');
+      await t.enterText(find.byKey(const Key('svc-price')), '8000');
+      await _tapKey(t, 'svc-visit-check');
+      await t.enterText(find.byKey(const Key('svc-visit-fee')), '1000');
       FocusManager.instance.primaryFocus?.unfocus();
       await t.pumpAndSettle();
       if (step == 2) return;

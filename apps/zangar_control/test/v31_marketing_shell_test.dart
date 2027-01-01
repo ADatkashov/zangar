@@ -44,25 +44,27 @@ const _campaigns = {
   'totals': {'budgetTotalTenge': 280000, 'spentTenge': 0},
 };
 
-BannersApi _banners(OpsServer server) => HttpBannersApi(
+BannersApi _banners(OpsServer server, {bool promosOff = false}) => HttpBannersApi(
   baseUrl: 'https://test.invalid',
   send: (build) async {
     final path = (build() as http.Request).url.path;
     http.Response json(Object body) => http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
-    if (path.endsWith('/marketing/promos/page')) return json(_promos);
+    if (path.endsWith('/marketing/promos/page')) {
+      return promosOff ? http.Response('{"code":"feature_disabled"}', 404) : json(_promos);
+    }
     if (path.endsWith('/marketing/campaigns/page')) return json(_campaigns);
     if (path.contains('/marketing/')) return server.send(build);
     return json(const []);
   },
 );
 
-Widget _shell(OpsServer server, ControlAccess access) => AccessScope(
+Widget _shell(OpsServer server, ControlAccess access, {bool promosOff = false}) => AccessScope(
   access: access,
   child: ControlShell(
     api: FakeApi([dispute()]),
     partners: FakePartners(),
     support: FakeSupport(),
-    banners: _banners(server),
+    banners: _banners(server, promosOff: promosOff),
     orders: FakeNoticeOrders(),
     access: access,
     settings: AppSettings(),
@@ -86,7 +88,7 @@ Future<void> _open(WidgetTester t) async {
   await _tap(t, 'tab-marketing');
 }
 
-Future<void> _pump(WidgetTester t, OpsServer server, {Size size = const Size(390, 844)}) async {
+Future<void> _pump(WidgetTester t, OpsServer server, {Size size = const Size(390, 844), bool promosOff = false}) async {
   await setView(t, size);
   await t.pumpWidget(
     MaterialApp(
@@ -94,7 +96,7 @@ Future<void> _pump(WidgetTester t, OpsServer server, {Size size = const Size(390
       locale: const Locale('ru'),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: _shell(server, _operator()),
+      home: _shell(server, _operator(), promosOff: promosOff),
     ),
   );
   await t.pumpAndSettle();
@@ -142,6 +144,20 @@ void main() {
       await t.pumpAndSettle();
       expect(_title(t), 'Маркетинг');
       expect(_key('mkt-dashboard'), findsOneWidget);
+    });
+  }
+
+  for (final size in const [Size(390, 844), Size(1440, 900)]) {
+    testWidgets('a list whose flag is off says so, not that loading failed (${size.width.toInt()})', (t) async {
+      await _pump(t, OpsServer(), size: size, promosOff: true);
+      if (size.width < 700) {
+        await _open(t);
+      } else {
+        await _tap(t, 'tab-marketing');
+      }
+      await _tap(t, 'mkt-tab-2');
+      expect(find.text('Раздел выключен'), findsOneWidget);
+      expect(find.text('Не удалось загрузить данные'), findsNothing);
     });
   }
 

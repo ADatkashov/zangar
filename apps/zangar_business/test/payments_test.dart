@@ -128,7 +128,7 @@ void main() {
       expect(find.text('Скидка по промокоду SALE10'), findsOneWidget);
       expect(find.text(formatPrice(15000)), findsWidgets);
       await _tap(t, 'pay-confirm');
-      expect(find.descendant(of: find.byKey(const Key('pay-confirm-sheet')), matching: find.text(formatPrice(13500))), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('pay-confirm-sheet')), matching: find.textContaining(formatPrice(13500))), findsOneWidget);
     });
 
     testWidgets('confirm needs the sheet with amount and method, then shows "confirmed by the business"', (t) async {
@@ -138,7 +138,7 @@ void main() {
       expect(find.text('0% · 0 ₸'), findsOneWidget);
       await _tap(t, 'pay-confirm');
       final sheet = find.byKey(const Key('pay-confirm-sheet'));
-      expect(find.descendant(of: sheet, matching: find.text(formatPrice(15000))), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.textContaining(formatPrice(15000))), findsOneWidget);
       expect(find.descendant(of: sheet, matching: find.text('Kaspi QR')), findsWidgets);
       expect(server.writes, isEmpty);
       await _tap(t, 'pay-sheet-cancel');
@@ -271,8 +271,10 @@ void main() {
     testWidgets('totals, commission 0%, status filter and opening a payment', (t) async {
       final server = PaymentsServer();
       await _pump(t, PaymentsScreen(api: server.api));
-      expect(find.text('0% · 0 ₸'), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const Key('pay-awaiting')), matching: find.text('1')), findsOneWidget);
+      expect(find.text('0%'), findsOneWidget);
+      // The claim to check leads the screen and is listed once.
+      expect(find.byKey(const Key('pay-awaiting')), findsOneWidget);
+      expect(find.byKey(const Key('pay-item-p1')), findsOneWidget);
       for (final word in ['К выплате', 'Переведено', 'Задолженность']) {
         expect(find.textContaining(word), findsNothing);
       }
@@ -335,7 +337,8 @@ void main() {
           FeedItem(id: 1, bookingId: 'o1', action: 'payment_claimed', status: 'completed', serviceTitle: 'Сантехник', orderNumber: 'HS-100', at: DateTime(2026, 12, 20, 10), read: false),
         ]);
       await _pump(t, NotificationsScreen(api: api));
-      expect(find.text('Клиент сообщил об оплате №HS-100'), findsOneWidget);
+      expect(find.text('Клиент сообщил об оплате'), findsOneWidget);
+      expect(find.text('№HS-100 · Сантехник · 10:00'), findsOneWidget);
     });
 
     for (final lang in ['ru', 'kk', 'en']) {

@@ -2,13 +2,24 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
-import 'biz_chrome.dart' show serviceGlyph;
-import 'biz_kit.dart';
 import 'price_format.dart';
+import 'service_v31.dart';
 import 'strings.dart';
 
-class ServiceOfferCard extends StatelessWidget {
-  const ServiceOfferCard({
+/// Lifecycle first: archived, then moderation, then the catalog switch.
+String serviceRowStatus(Strings s, OfferService offer) => s[offer.archived
+    ? 'svcRowArchived'
+    : offer.awaitsModeration
+    ? 'svcRowModeration'
+    : offer.rejected
+    ? 'svcRowRejected'
+    : offer.active
+    ? 'svcRowPublished'
+    : 'svcRowHidden'];
+
+/// One offer of the services list: cover, title, duration and status, price.
+class ServiceOfferRow extends StatelessWidget {
+  const ServiceOfferRow({
     super.key,
     required this.offer,
     this.orders,
@@ -19,7 +30,6 @@ class ServiceOfferCard extends StatelessWidget {
     required this.onEdit,
     required this.onChangeVisibility,
     required this.onArchive,
-    required this.onRestore,
   });
   final OfferService offer;
 
@@ -28,153 +38,81 @@ class ServiceOfferCard extends StatelessWidget {
   final bool busy;
   final bool busyHere;
   final VoidCallback onOpen;
-  /// False for roles without OFFERS_WRITE: the card is read-only (no menu).
+
+  /// False for roles without OFFERS_WRITE: the row is read-only (no menu).
   final bool canWrite;
   final VoidCallback onEdit;
   final VoidCallback onChangeVisibility;
   final VoidCallback onArchive;
-  final VoidCallback onRestore;
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-
-    final text = Theme.of(context).textTheme;
-    final colors = ZangarColors.of(context);
-    final muted = text.bodySmall?.copyWith(color: colors.muted);
-
-    // The pill sits at the row's end as in Design V2; under the text when the screen or text size leaves no room.
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    // The price moves under the text when the screen or the text size leaves no room beside it.
     final roomy = MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1) >= 340;
-
-    return BizCard(
+    final price = Text('${s['svcFrom']} ${formatPrice(offer.priceFrom)}', style: ZV31Text.bodyStrong.copyWith(color: z.ink));
+    return InkWell(
       key: Key('service-${offer.id}'),
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        onTap: busy ? null : onOpen,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(13, ZSpace.sm, ZSpace.xs, ZSpace.sm),
-          child: Row(children: [
-            _thumb(offer, colors),
-            const SizedBox(width: ZSpace.sm),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(offer.title, style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+      onTap: busy ? null : onOpen,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(children: [
+          ServiceThumb(title: offer.title, url: offer.imageUrl, imageKey: Key('service-cover-${offer.id}')),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(offer.title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+              const SizedBox(height: 2),
+              Wrap(children: [
+                if (!offer.archived && offer.slotMinutes > 0) Text('${offer.slotMinutes} ${s['svcMinutes']} · ', style: muted),
+                Text(serviceRowStatus(s, offer), key: Key('service-pill-${offer.id}'), style: muted),
+              ]),
+              // Not on the frame; the all-time order count of the list is kept on its own line.
+              if (!offer.archived)
                 FutureBuilder<int?>(
                   future: orders,
-                  builder: (context, count) => Text(
-                    '${orderCountText(s.lang, count.data)} · ${s['svcFrom']} ${formatPrice(offer.priceFrom)}',
-                    key: Key('service-orders-${offer.id}'),
-                    style: muted,
-                  ),
+                  builder: (context, count) => Text(orderCountText(s.lang, count.data), key: Key('service-orders-${offer.id}'), style: muted),
                 ),
-                if (!roomy) ...[const SizedBox(height: ZSpace.xs), _statusPill(s, offer, colors)],
-              ]),
-            ),
-            if (roomy) ...[const SizedBox(width: ZSpace.sm), _statusPill(s, offer, colors)],
-            if (!canWrite)
-              const SizedBox(width: ZSpace.sm)
-            else if (busyHere)
-              const Padding(
-                padding: EdgeInsets.all(12),
-                child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-              )
-            else
-              PopupMenuButton<String>(
-                key: Key('service-menu-${offer.id}'),
-                tooltip: s['svcMenu'],
-                enabled: !busy,
-                icon: Icon(Icons.more_horiz, color: colors.muted),
-                onSelected: (v) => switch (v) {
-                  'edit' => onEdit(),
-                  'archive' => onArchive(),
-                  'restore' => onRestore(),
-                  _ => onChangeVisibility(),
-                },
-                itemBuilder: (_) => offer.archived
-                    ? [PopupMenuItem(key: Key('service-restore-${offer.id}'), value: 'restore', child: Text(s['svcRestore']))]
-                    : [
-                        PopupMenuItem(key: Key('service-edit-${offer.id}'), value: 'edit', child: Text(s['svcEdit'])),
-                        PopupMenuItem(
-                          key: Key('service-visibility-${offer.id}'),
-                          value: 'visibility',
-                          child: Text(
-                            offer.active ? s['svcDeactivate'] : s['svcActivate'],
-                            style: offer.active ? TextStyle(color: colors.danger) : null,
-                          ),
-                        ),
-                        PopupMenuItem(
-                          key: Key('service-archive-${offer.id}'),
-                          value: 'archive',
-                          child: Text(s['svcArchive'], style: TextStyle(color: colors.danger)),
-                        ),
-                      ],
-              ),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  Widget _statusPill(Strings s, OfferService offer, ZangarColors colors) {
-    // Lifecycle first: archived, then moderation, then the catalog switch.
-    final (label, fg, bg) = offer.archived
-        ? (s['svcStatusArchived'], colors.muted, colors.skeleton)
-        : offer.awaitsModeration
-        ? (s['svcStatusModeration'], const Color(0xFF8A5A00), const Color(0xFFFFF1D6))
-        : offer.rejected
-        ? (s['svcStatusRejected'], colors.danger, colors.danger.withValues(alpha: .12))
-        : offer.active
-        ? (s['svcStatusActive'], const Color(0xFF1B8A4B), const Color(0xFFE3F5EA))
-        : (s['svcStatusInactive'], colors.muted, colors.skeleton);
-    return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.2,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-          child: Text(
-            label,
-            key: Key('service-pill-${offer.id}'),
-            style: TextStyle(
-              color: fg,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
+              if (!roomy) price,
+            ]),
           ),
-        ),
+          if (roomy) ...[const SizedBox(width: 8), price],
+          if (busyHere)
+            const Padding(padding: EdgeInsets.all(14), child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)))
+          else if (canWrite && !offer.archived)
+            _menu(s, z)
+          else
+            Padding(padding: const EdgeInsets.only(left: 8), child: ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted)),
+        ]),
       ),
     );
   }
 
-  Widget _thumb(OfferService offer, ZangarColors colors) {
-    const size = 44.0;
-    final radius = BorderRadius.circular(14);
-    final fallback = Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: radius,
+  Widget _menu(Strings s, ZV31 z) => SizedBox(
+    width: 32,
+    height: 48,
+    child: PopupMenuButton<String>(
+    key: Key('service-menu-${offer.id}'),
+    tooltip: s['svcMenu'],
+    enabled: !busy,
+    padding: EdgeInsets.zero,
+    icon: Icon(Icons.more_vert, color: z.inkMuted, size: 20),
+    onSelected: (v) => switch (v) {
+      'edit' => onEdit(),
+      'archive' => onArchive(),
+      _ => onChangeVisibility(),
+    },
+    itemBuilder: (_) => [
+      PopupMenuItem(key: Key('service-edit-${offer.id}'), value: 'edit', child: Text(s['svcEdit'])),
+      PopupMenuItem(
+        key: Key('service-visibility-${offer.id}'),
+        value: 'visibility',
+        child: Text(offer.active ? s['svcDeactivate'] : s['svcActivate'], style: offer.active ? TextStyle(color: z.dangerFg) : null),
       ),
-      child: Icon(
-        serviceGlyph(offer.title),
-        color: colors.primary,
-        size: 22,
-      ),
-    );
-    if (offer.imageUrl == null) return fallback;
-    return ClipRRect(
-      borderRadius: radius,
-      child: Image.network(
-        offer.imageUrl!,
-        key: Key('service-cover-${offer.id}'),
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => fallback,
-      ),
-    );
-  }
+      PopupMenuItem(key: Key('service-archive-${offer.id}'), value: 'archive', child: Text(s['svcArchive'], style: TextStyle(color: z.dangerFg))),
+    ],
+  ),
+  );
 }

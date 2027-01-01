@@ -6,7 +6,7 @@ import 'package:zangar_pro/ui/job_card.dart';
 
 import 'support/fake_jobs.dart';
 
-/// The Design V2 order card is one column at every width; it must not overflow and keeps the facts in order.
+/// The V3.1 order card is one column at every width; it must not overflow and keeps the facts in order.
 void main() {
   for (final (width, scale) in [(411.0, 1.0), (320.0, 1.0), (411.0, 2.0)]) {
     testWidgets('order card at $width dp x$scale', (t) async {
@@ -38,7 +38,7 @@ void main() {
       );
       await t.pumpAndSettle();
       final title = t.getTopLeft(find.text('Электрик'));
-      final address = t.getTopLeft(find.text('Абая 10, 25'));
+      final address = t.getTopLeft(find.textContaining('Абая 10, 25'));
       expect(address.dy, greaterThan(title.dy));
       expect(address.dx, title.dx);
       expect(find.text('В работе'), findsOneWidget);

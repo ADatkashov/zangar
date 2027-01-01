@@ -19,6 +19,7 @@ class ScheduleDayView extends StatelessWidget {
     required this.onOpenJob,
     required this.onOpenCompanyHours,
     required this.onOpenHistory,
+    required this.onOpenTimeOff,
   });
 
   final DateTime selected;
@@ -32,6 +33,7 @@ class ScheduleDayView extends StatelessWidget {
   final ValueChanged<Job> onOpenJob;
   final VoidCallback onOpenCompanyHours;
   final VoidCallback onOpenHistory;
+  final VoidCallback onOpenTimeOff;
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +85,14 @@ class ScheduleDayView extends StatelessWidget {
           ),
           icon: const Icon(Icons.search, size: 20),
           label: Text(s['scheduleHistory'], textAlign: TextAlign.center),
+        ),
+        const SizedBox(height: 8),
+        ZV31ListRow(
+          key: const Key('open-time-off'),
+          icon: ZV31Glyph.checkCircle,
+          title: s['timeOffTitle'],
+          subtitle: s['timeOffEntryNote'],
+          onTap: onOpenTimeOff,
         ),
       ],
     );

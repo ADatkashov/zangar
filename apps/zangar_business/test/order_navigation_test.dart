@@ -50,6 +50,8 @@ void main() {
       addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
       await t.tap(find.byKey(const Key('incoming-accept')));
       await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('accept-without')));
+      await t.pumpAndSettle();
       expect(api.calls, contains('confirm:in1'));
       expect(impacts.where((v) => v == 'HapticFeedbackType.mediumImpact'), hasLength(1));
       // back in the queue the order is confirmed and waits for a specialist

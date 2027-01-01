@@ -248,6 +248,33 @@ class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi {
     return meData;
   }
 
+  final timeOffData = <ProTimeOff>[];
+  Object? timeOffError;
+  Object? addTimeOffError;
+  Object? removeTimeOffError;
+
+  @override
+  Future<List<ProTimeOff>> timeOff() async {
+    if (timeOffError != null) throw timeOffError!;
+    return List.of(timeOffData);
+  }
+
+  @override
+  Future<ProTimeOff> addTimeOff(DateTime startsOn, DateTime endsOn) async {
+    calls.add('time-off-add:${startsOn.toIso8601String().substring(0, 10)}:${endsOn.toIso8601String().substring(0, 10)}');
+    if (addTimeOffError != null) throw addTimeOffError!;
+    final added = ProTimeOff(id: 'off-${timeOffData.length + 1}', startsOn: startsOn, endsOn: endsOn);
+    timeOffData.add(added);
+    return added;
+  }
+
+  @override
+  Future<void> removeTimeOff(String id) async {
+    calls.add('time-off-remove:$id');
+    if (removeTimeOffError != null) throw removeTimeOffError!;
+    timeOffData.removeWhere((p) => p.id == id);
+  }
+
   final scheduleData = <ProScheduleDay>[];
 
   @override

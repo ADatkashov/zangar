@@ -1,3 +1,5 @@
+import 'strings.dart';
+
 String formatPrice(int v) {
   final digits = v.toString();
   final out = StringBuffer();
@@ -18,4 +20,16 @@ String orderCountText(String lang, int? count) {
   if (ones == 1) return '$n заказ';
   if (ones >= 2 && ones <= 4) return '$n заказа';
   return '$n заказов';
+}
+
+/// The word after a count. [key] holds the forms joined by `|`: one|few|many for Russian, one|other for English,
+/// a single form for Kazakh.
+String pluralWord(Strings s, String key, int count) {
+  final forms = s[key].split('|');
+  if (forms.length == 1) return forms.first;
+  if (s.lang != 'ru') return count == 1 ? forms.first : forms.last;
+  final tens = count % 100, ones = count % 10;
+  if (tens >= 11 && tens <= 14) return forms.last;
+  if (ones == 1) return forms.first;
+  return ones >= 2 && ones <= 4 ? forms[1] : forms.last;
 }

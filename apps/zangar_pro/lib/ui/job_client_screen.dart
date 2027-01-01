@@ -1,19 +1,20 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_chat/zangar_chat.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
+import 'job_call_dialog.dart';
+import 'job_chat.dart';
 import 'job_map_screen.dart';
 import 'job_maps.dart';
-import 'pro_chrome.dart';
-import 'job_fact.dart';
-import 'job_status.dart' show statusLabel;
+import 'pro_comms_page.dart';
+import 'pro_v31.dart';
 import 'strings.dart';
 
-/// Ref 34: about the customer as a dedicated screen. The avatar is the masked-name
-/// initials (there is no customer photo API and no fake people); the call goes through
-/// the platform session (B2), the map button opens the existing route screen.
-/// «Написать» from the mock is absent: there is no consumer↔Pro chat contract.
+/// V3.1 «Клиент»: the masked name, the note that calls and chat go through the platform, then the call (confirmed first,
+/// `127:202880`) and the chat. The address row and the map buttons under them are not in the frame: they are the way
+/// from here to the route.
 class JobClientScreen extends StatefulWidget {
   const JobClientScreen({super.key, required this.api, required this.job});
   final JobsApi api;
@@ -27,278 +28,79 @@ class _ClientScreenState extends State<JobClientScreen> {
   bool _busy = false;
 
   Future<void> _call() async {
-    if (_busy) return;
-    final s = Strings.of(context);
+    if (_busy || !await confirmClientCall(context) || !mounted) return;
     setState(() => _busy = true);
-    CallSession? session;
-    try {
-      session = await widget.api.requestCall(widget.job.id);
-    } catch (_) {
-      session = null;
-    }
+    final session = await widget.api.requestCall(widget.job.id).then<CallSession?>((v) => v, onError: (_) => null);
     if (!mounted) return;
     setState(() => _busy = false);
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        key: const Key('client-call-dialog'),
-        title: Text(s['callCustomer']),
-        content: Text(
-          session == null
-              ? s['callFailed']
-              : '${session.customerName ?? s['customer']}\n${s['callMockNote']}',
-          key: const Key('client-call-message'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(s['close']),
-          ),
-        ],
-      ),
-    );
+    final s = Strings.of(context);
+    // A real call needs no word from the app; the test mode and a failure do.
+    final note = session == null ? s['callFailed'] : (session.mode == 'mock' ? s['callMockNote'] : null);
+    if (note == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(note, key: const Key('client-call-message'))));
   }
 
-  Future<void> _openDirections() => openJobMap(context, widget.job);
-
-  void _openMap() => Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => JobMapScreen(
-        job: widget.job,
-        onDirections: _openDirections,
-        onCall: _call,
-      ),
+  void _openChat(ChatServices chat) => Navigator.of(context).push(
+    ChatScreen.route(
+      services: chat,
+      bookingId: widget.job.id,
+      header: jobChatHeader(Strings.of(context), widget.job),
+      loadHeader: jobChatHeaderLoader(widget.api, widget.job.id),
     ),
   );
 
-  String _initials(String? name) {
-    if (name == null || name.trim().isEmpty) return '';
-    return name
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
-        .take(2)
-        .map((w) => w[0].toUpperCase())
-        .join();
-  }
+  void _openMap() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => JobMapScreen(job: widget.job, onDirections: () => openJobMap(context, widget.job)),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final job = widget.job;
-    final initials = _initials(job.customerName);
-    return Scaffold(
-      appBar: proSubAppBar(context, s['clientTitle']),
+    final chat = ChatScope.maybeOf(context);
+    return ProCommsPage(
+      title: s['customer'],
       body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
-          ZCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 64,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: ProPalette.tile(dark),
-                        shape: BoxShape.circle,
-                      ),
-                      child: initials.isEmpty
-                          ? Icon(Icons.person, color: z.primary, size: 34)
-                          : Center(
-                              child: Text(
-                                initials,
-                                style: TextStyle(
-                                  fontFamily: zV31FontFamily,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w800,
-                                  color: z.primary,
-                                ),
-                              ),
-                            ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            job.customerName ?? s['customer'],
-                            key: const Key('client-name'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            s['customer'],
-                            style: t.bodyMedium?.copyWith(color: z.muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: ZSpace.md),
-                FilledButton.icon(
-                  key: const Key('client-call'),
-                  onPressed: _busy ? null : _call,
-                  icon: const Icon(Icons.call_outlined, size: 20),
-                  label: Text(s['callCustomer']),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(50),
-                    backgroundColor: ProPalette.tile(dark),
-                    foregroundColor: z.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ],
+          ProV31(
+            child: ZV31ListRow(
+              key: const Key('client-name'),
+              icon: ZV31Glyph.user,
+              title: job.customerName ?? s['customer'],
+              subtitle: s['phoneHidden'],
             ),
           ),
-          const SizedBox(height: ZSpace.md),
-          ZCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.location_on_outlined, color: z.primary, size: 28),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            s['clientAddressTitle'],
-                            style: t.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(job.address, style: t.bodyLarge),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    InkWell(
-                      key: const Key('client-map'),
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: _openMap,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: ProPalette.tile(dark),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.location_on_outlined,
-                              color: z.primary,
-                              size: 18,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              s['onMap'],
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: z.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: ZSpace.sm),
-                JobMapButtons(job: job),
-              ],
-            ),
+          const SizedBox(height: 12),
+          ProNotice(s['platformContact'], icon: Icons.verified_user_outlined),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            key: const Key('client-call'),
+            onPressed: _busy ? null : _call,
+            icon: const Icon(Icons.call_outlined, size: 20),
+            label: Text(s['callAction']),
           ),
-          const SizedBox(height: ZSpace.md),
-          ZCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.assignment_outlined, color: z.primary, size: 24),
-                    const SizedBox(width: 10),
-                    Flexible(
-                      child: Text(
-                        s['clientOrderInfo'],
-                        style: t.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: ZSpace.sm),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        job.orderNumber == null
-                            ? job.serviceTitle
-                            : s['orderNumberTitle'].replaceAll(
-                                '{n}',
-                                job.orderNumber!,
-                              ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: t.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    ProStatusPill(
-                      status: job.status,
-                      label: statusLabel(s, job.status),
-                    ),
-                  ],
-                ),
-                Divider(height: 17, color: z.outline.withValues(alpha: 0.55)),
-                JobFact(icon: Icons.build_outlined, value: job.serviceTitle),
-                Divider(height: 17, color: z.outline.withValues(alpha: 0.55)),
-                JobFact(
-                  icon: Icons.calendar_today_outlined,
-                  value: formatSlotRange(s.lang, job.slot, job.slotEnd),
-                ),
-                if (job.note != null && job.note!.trim().isNotEmpty) ...[
-                  const SizedBox(height: ZSpace.sm),
-                  Text(
-                    s['clientComment'],
-                    style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: ZSpace.xs),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: z.skeleton.withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(job.note!, style: t.bodyMedium),
-                  ),
-                ],
-              ],
+          if (chat != null) ...[
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const Key('client-chat'),
+              onPressed: () => _openChat(chat),
+              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
+              label: Text(s['writeAction']),
             ),
+          ],
+          const SizedBox(height: 12),
+          ZV31ListRow(
+            key: const Key('client-map'),
+            icon: ZV31Glyph.mapPin,
+            title: job.address,
+            subtitle: s['onMap'],
+            onTap: _openMap,
           ),
+          const SizedBox(height: 8),
+          JobMapButtons(job: job),
         ],
       ),
     );

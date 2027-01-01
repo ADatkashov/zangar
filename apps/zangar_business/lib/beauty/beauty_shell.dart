@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_push/zangar_push.dart';
 
 import '../shell/app_settings.dart';
-import '../ui/biz_chrome.dart';
 import 'alerts/bell.dart';
 import 'alerts/notifications_screen.dart';
 import 'beauty_strings.dart';
@@ -14,6 +14,7 @@ import 'home_tab.dart';
 import 'media/beauty_media.dart';
 import 'more_tab.dart';
 import 'team_tab.dart';
+import '../ui/v31_work_theme.dart';
 
 /// The salon cabinet: the Beauty workspace of ZANGAR Business.
 class BeautyShell extends StatefulWidget {
@@ -80,19 +81,17 @@ class _BeautyShellState extends State<BeautyShell> {
               push: widget.push,
               actions: [NotificationBell(api: widget.api)]),
         },
-        bottomNavigationBar: BizNavFrame(
-          child: NavigationBar(
-            selectedIndex: _tab,
-            onDestinationSelected: _select,
-            destinations: [
-              NavigationDestination(key: const Key('beauty-tab-home'), icon: const Icon(Icons.home_outlined), label: s['navToday']),
-              NavigationDestination(key: const Key('beauty-tab-bookings'), icon: const Icon(Icons.assignment_outlined), label: s['navRecords']),
-              NavigationDestination(key: const Key('beauty-tab-calendar'), icon: const Icon(Icons.calendar_today_outlined), label: s['navCalendar']),
-              NavigationDestination(key: const Key('beauty-tab-team'), icon: const Icon(Icons.group_outlined), label: s['navTeam']),
-              NavigationDestination(key: const Key('beauty-tab-more'), icon: const Icon(Icons.person_outline), label: s['navProfile']),
-            ],
-          ),
-        ),
+        bottomNavigationBar: V31WorkTheme(child: ZV31NavBar.work(
+          index: _tab,
+          onSelected: _select,
+          items: [
+            ZV31NavItem(ZV31Glyph.inbox, s['navToday'], key: const Key('beauty-tab-home')),
+            ZV31NavItem(ZV31Glyph.list, s['navRecords'], key: const Key('beauty-tab-bookings')),
+            ZV31NavItem(ZV31Glyph.calendar, s['navCalendar'], key: const Key('beauty-tab-calendar')),
+            ZV31NavItem(ZV31Glyph.team, s['navTeam'], key: const Key('beauty-tab-team')),
+            ZV31NavItem(ZV31Glyph.store, s['navProfile'], key: const Key('beauty-tab-more')),
+          ],
+        )),
       ),
     );
   }

@@ -1,76 +1,83 @@
-import 'dart:ui' show PathMetric;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../jobs/models.dart';
 import '../jobs/photo_io.dart';
+import 'pro_v31.dart';
 import 'strings.dart';
 
-/// Camera or gallery, asked when the add tile is tapped.
-Future<PhotoSource?> showPhotoSourceSheet(BuildContext context) {
+/// V3.1 source sheet: the kind's name, the camera first, then the gallery.
+Future<PhotoSource?> showPhotoSourceSheet(BuildContext context, PhotoKind kind) {
   final s = Strings.of(context);
   return showModalBottomSheet<PhotoSource>(
     context: context,
-    showDragHandle: true,
-    builder: (sheet) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (key, icon, label, source) in [
-            ('photo-camera', Icons.photo_camera_outlined, 'photoTakeShort', PhotoSource.camera),
-            ('photo-gallery', Icons.photo_library_outlined, 'photoPickShort', PhotoSource.gallery),
-          ])
-            ListTile(
-              key: Key(key),
-              leading: Icon(icon),
-              title: Text(s[label]),
-              onTap: () => Navigator.pop(sheet, source),
-            ),
-        ],
+    isScrollControlled: true,
+    builder: (sheet) => ProV31(
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              ZV31SheetHeader(title: s['photoSheet_${kind.name}'], closeLabel: s['close']),
+              FilledButton.icon(
+                key: const Key('photo-camera'),
+                onPressed: () => Navigator.pop(sheet, PhotoSource.camera),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                icon: const Icon(Icons.photo_camera_outlined, size: 20),
+                label: Text(s['photoOpenCamera'], textAlign: TextAlign.center),
+              ),
+              OutlinedButton.icon(
+                key: const Key('photo-gallery'),
+                onPressed: () => Navigator.pop(sheet, PhotoSource.gallery),
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+                icon: const Icon(Icons.image_outlined, size: 20),
+                label: Text(s['photoPickShort'], textAlign: TextAlign.center),
+              ),
+            ],
+          ),
+        ),
       ),
     ),
   );
 }
 
-/// Dashed "Добавить фото (до N фотографий)" tile under the photo grid (ref 52).
+/// V3.1 «Снять»: the tile at the end of a photo row.
 class PhotoAddTile extends StatelessWidget {
-  const PhotoAddTile({super.key, required this.max, required this.onTap});
+  const PhotoAddTile({super.key, required this.side, required this.onTap});
 
-  final int max;
+  final double side;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
+    final label = Strings.of(context)['photoShoot'];
     return Semantics(
       button: true,
-      label: s['photoAddTile'],
-      child: CustomPaint(
-        painter: _Dashed(z.primary.withValues(alpha: 0.5)),
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap,
+      child: Material(
+        color: z.surfaceAlt,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: z.controlBorder),
+        ),
         child: InkWell(
           key: const Key('photo-add-tile'),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           onTap: onTap,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: side, maxWidth: side, minHeight: side),
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 6,
               children: [
-                Icon(Icons.photo_camera_outlined, color: z.primary, size: 34),
-                const SizedBox(height: 6),
-                Text(
-                  s['photoAddTile'],
-                  style: t.titleSmall?.copyWith(
-                    color: z.primary,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  s['photoAddTileHint'].replaceAll('{max}', '$max'),
-                  style: t.bodyMedium?.copyWith(color: z.muted),
-                ),
+                Icon(Icons.photo_camera_outlined, color: z.primary, size: 20),
+                Text(label, textAlign: TextAlign.center, style: ZV31Text.captionStrong.copyWith(color: z.primary)),
               ],
             ),
           ),
@@ -78,29 +85,4 @@ class PhotoAddTile extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Dashed extends CustomPainter {
-  _Dashed(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-    final path = Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(16)),
-      );
-    for (final PathMetric m in path.computeMetrics()) {
-      for (var d = 0.0; d < m.length; d += 9) {
-        canvas.drawPath(m.extractPath(d, d + 5), p);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Dashed old) => old.color != color;
 }

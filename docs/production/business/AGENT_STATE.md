@@ -1,12 +1,19 @@
 # ZANGAR-BUSINESS — agent state
 
-Updated 2026-12-31. Scope: ZANGAR Business app (`apps/zangar_business`) and the backend it needs. On 2026-12-31 the
+Updated 2027-01-01. Scope: ZANGAR Business app (`apps/zangar_business`) and the backend it needs. On 2026-12-31 the
 owner told this session to port the Figma V3.1 screens now, without waiting for acceptance (replaces the earlier
 condition). Frames may still change. No own design system (tokens, fonts and shared components: ZANGAR-FLUTTER-DS);
 not the new logo. Beauty stays off in PROD; no PROD operations without permission. Merge slots come from
 ZANGAR-ORCHESTRATOR.
 
 ## Current work
+
+Merged: #1234 (`bd273797`) - the Business app on V3.1. In the follow-up PR: in-progress dispute, company price
+proposal, specialist days off, states 180-191. Nothing of this is checked on DEV yet.
+
+Specialist days off (2027-01-01, local commit, server #1242): a section on the Home Services specialist profile lists,
+adds and removes whole days off (read `SCHEDULE_READ`, change `SCHEDULE_WRITE`). No V3.1 frame was compared for it: it
+is composed from the shared team pieces. Host tests and capture only; not checked on DEV or a device.
 
 Merged: #1107 (`5230c91`) - open orders survive the list cap; role limits for STAFF and VIEWER. #1121 (`2271fab`) - app
 defects: ticking countdown, Beauty loader, partial reviews, dark history rows, grouped amounts.
@@ -29,12 +36,19 @@ list and all other screens still use the old theme.
 Current task (ORCHESTRATOR, 2026-12-31): finish the Business app on DEV - all screens on V3.1, flows verified against
 the DEV backend with screenshots; no PROD or store work.
 
-033 and 034 (confirmed without a specialist, assigned) are ported: the map opens from the address row; work stages,
-photos, the estimate and history, which the mocks do not draw, stay reachable. Host captures RU light only.
+#1195 (`19a1a728`) - 033/034 on V3.1 and the estimate-required message.
 
-Not ported yet (RU frames BZ-V3): 031, 035-039, 050-058, 200-205 (orders); 040-048 (accept and assign); 020, 025;
-060-069 (schedule); 070-081 (team); 090-107, 206-207 (services); 110-134 (hub, finance, disputes, reviews, profile);
-140-176 (salon); 180-191, 208-209 (states); 001-013 (sign-in, registration).
+V3.1 port PR (2027-01-01): the app theme and work tab bar, both shells. Home Services: 020, 025, 030-058 (037 partly:
+the payment card is shared), 060-069, 070-081, 090-107 (092, 094, 103 partly: contract), 110-133 (131, 133 partly).
+Salon: 140-176 (164, 169, 171, 172 partly) and the final amount of a "from" price; completion never waits for the
+client. Evidence: widget tests and host captures, mostly RU light. Most frames had one comparison round, not two;
+dark, KK and EN were barely looked at; nothing from this port is checked on DEV or a device yet.
+
+Not ported: 134 (`packages/zangar_push`), 200-209, 001-013 (shared sign-in), HS dispute A1 (server #1225 is
+on main).
+
+Next: DEV captures from the merged APK (`dev-app-login-capture.yml`, business), fix what the walker and the captures
+show, second comparison round per screen, then the remaining frames and A1.
 
 DEV gaps passed on by ZANGAR-HOME-SERVICES (2026-12-31), open: partner invitations and member roles (a company cannot
 add staff); service KK/EN content, image and specialist links; partner verifications; support chat is not connected;
@@ -44,6 +58,26 @@ events `reschedule_requested` and `problem_reported` show a generic label. Compl
 Requested by ZANGAR-BEAUTY (after #1183 is on DEV): final price for `priceType=from`, specialists of a service, feed
 texts for price_accept/price_decline, check that the membership probe does not read 403 feature_disabled as "not a
 member".
+
+## States (BZ-V3-180 to 191, 2027-01-01)
+
+Home Services states use the shared `ZV31State` / `ZV31Skeleton` through `lib/ui/biz_states.dart`. Evidence:
+`test/states_capture_test.dart` (host captures, RU light only, two comparison rounds against section `127:144485`);
+`flutter analyze` and `flutter test` pass. Not checked: dark, KK, EN captures, DEV, a device.
+
+Deviations:
+- All frames: a glyph in a circle instead of the 3D illustration (no assets in the app or design package).
+- 180: the counters, today's section and quick actions stay under or over the state.
+- 181: title stays «Заявок пока нет»: the DEV walker (`scripts/dev-login-capture.py`) matches it. Pull down reloads.
+- 182, 183: search and all filter chips stay.
+- 187: on the Orders list and Today only; no «Действия недоступны», because actions are not blocked offline. The time
+  is when the app last read the list.
+- 188: only where the server answers 403 (payments hub and payment settings, marketing), in the words of that screen.
+- 189: the text asks to contact support; there is no support action for an unlinked account. «Выйти» is on Orders only.
+- 190: banner above the order headline, on the order card after a refused action; no «Открыть заказ» (already there).
+- 191: only the first load of the company application.
+
+Not ported: the Beauty cabinet keeps its own states; section loads inside a screen keep their small skeletons.
 
 ## Audit backlog (2026-12-30, static reading; verify before fixing)
 

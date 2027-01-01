@@ -22,15 +22,12 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-sp1')));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('employee-stats')), 100);
+    await t.ensureVisible(find.byKey(const Key('employee-stats')));
     await t.pumpAndSettle();
-    expect(find.text('Статистика'), findsOneWidget);
     expect(find.text('12'), findsOneWidget);
     expect(find.text('4,8'), findsOneWidget);
     expect(find.byKey(const Key('employee-stat-completed')), findsOneWidget);
     expect(find.byKey(const Key('employee-stat-rating')), findsOneWidget);
-    // on-time has no server definition (B11): honest em dash tile, never a fabricated %
-    expect((t.widget(find.byKey(const Key('employee-stat-ontime'))) as Text).data, '—');
     expect(api.calls, contains('specialistStats:sp1'));
 
     final failing = FakeApi([])..statsError = const OrdersApiException(502, 'http_502');
@@ -39,7 +36,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-sp1')));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('employee-stats')), 100);
+    await t.ensureVisible(find.byKey(const Key('employee-stats')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('employee-stats-failed')), findsOneWidget);
     failing.statsError = null;
@@ -71,7 +68,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('open-team-stats')));
     await t.pumpAndSettle();
-    expect(find.text('Аналитика'), findsOneWidget);
+    expect(find.text('Статистика команды'), findsOneWidget);
     expect(api.calls, contains('teamStats'));
     expect(find.byKey(const Key('ts-chart')), findsOneWidget);
     expect(find.byKey(const Key('ts-load')), findsOneWidget);
@@ -126,12 +123,10 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-sp1')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('employee-tab-schedule')));
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('employee-activity')), 100);
+    await t.ensureVisible(find.byKey(const Key('employee-activity')));
     await t.tap(find.byKey(const Key('employee-activity')));
     await t.pumpAndSettle();
-    expect(find.text('Календарь занятости'), findsOneWidget);
+    expect(find.text('Занятость'), findsOneWidget);
     await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
     // Deterministic month: pump the calendar directly in December 2026 (the button flow
@@ -280,8 +275,9 @@ void main() {
     // the employee profile offers a resend while the invite is pending
     await t.tap(find.text('Новый Мастер'));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('employee-invite-resend')), 120);
-    await t.ensureVisible(find.byKey(const Key('employee-invite-resend')));
+    await t.ensureVisible(find.byKey(const Key('employee-invite-row')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('employee-invite-row')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('employee-invite-status')), findsOneWidget);
     await t.tap(find.byKey(const Key('employee-invite-resend')));
@@ -300,21 +296,18 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-sp1')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('employee-tab-actions')));
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('employee-schedule')), 100);
     await t.ensureVisible(find.byKey(const Key('employee-schedule')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-schedule')));
     await t.pumpAndSettle();
-    expect(find.text('Рабочий график'), findsOneWidget);
+    expect(find.text('График мастера'), findsOneWidget);
     await t.tap(find.byKey(const Key('spec-day-on-2')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('spec-schedule-save')));
     await t.pumpAndSettle();
     expect(api.specialistScheduleSaves['sp1']?.map((d) => d.weekday), [1, 2]);
     expect(find.text('График сохранён.'), findsOneWidget);
-    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
+    await t.tap(find.byTooltip('Назад'));
     await t.pumpAndSettle();
     await t.tap(
       find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')),

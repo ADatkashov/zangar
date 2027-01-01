@@ -29,9 +29,11 @@ class _BookingActionsState extends State<BookingActions> {
     widget.changed();
   }
 
-  Future<void> _ask(String title, String action, String endpoint) async {
+  Future<void> _ask(String title, String action, String endpoint, {String? body, bool danger = true}) async {
     final s = BeautyStrings.of(context);
-    if (await beautyConfirm(context, title: title, body: s['irreversible'], action: action, keep: s['keep'])) {
+    final keep = switch (endpoint) { 'decline' => s['keepDecline'], 'cancel' => s['keepCancel'], _ => s['cancel'] };
+    if (await beautyConfirm(context,
+        title: title, body: body ?? s['irreversible'], action: action, keep: keep, danger: danger)) {
       await _run(() => widget.api.act(widget.visit, endpoint));
     }
   }
@@ -51,57 +53,48 @@ class _BookingActionsState extends State<BookingActions> {
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
     final api = widget.api;
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
     final v = widget.visit;
     final status = v.status;
     final live = const {'confirmed', 'assigned', 'accepted'}.contains(status);
     final started = !CityTime.now().isBefore(v.start);
+    final masterLabel = s[v.specialistId == null ? 'pickMaster' : 'changeMaster'];
 
     VoidCallback? on(VoidCallback f) => _busy ? null : f;
-    Widget primary(String key, IconData icon, String label, VoidCallback f) =>
-        FilledButton.icon(key: Key('act-$key'), onPressed: on(f), icon: Icon(icon), label: Text(label));
-    Widget tonal(String key, String label, VoidCallback f) => FilledButton.tonal(
-          key: Key('act-$key'),
-          style: FilledButton.styleFrom(
-              backgroundColor: z.primaryContainer, foregroundColor: z.onPrimaryContainer, padding: const EdgeInsets.symmetric(horizontal: 8)),
-          onPressed: on(f),
-          child: Text(label, textAlign: TextAlign.center),
-        );
-    Widget outlined(String key, String label, VoidCallback f, {bool danger = false}) => OutlinedButton(
-          key: Key('act-$key'),
-          style: danger
-              ? OutlinedButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.error, side: BorderSide(color: Theme.of(context).colorScheme.error))
-              : null,
-          onPressed: on(f),
-          child: Text(label),
-        );
-    Widget pair(Widget a, Widget b) => Row(children: [Expanded(child: a), const SizedBox(width: ZSpace.sm), Expanded(child: b)]);
+    Widget primary(String key, String label, VoidCallback f) =>
+        FilledButton(key: Key('act-$key'), onPressed: on(f), child: Text(label, textAlign: TextAlign.center));
+    Widget outlined(String key, String label, VoidCallback f) => OutlinedButton(
+        key: Key('act-$key'),
+        style: OutlinedButton.styleFrom(foregroundColor: z.ink, padding: const EdgeInsets.symmetric(horizontal: 8)),
+        onPressed: on(f),
+        child: Text(label, textAlign: TextAlign.center));
+    Widget quiet(String key, String label, VoidCallback f) =>
+        TextButton(key: Key('act-$key'), onPressed: on(f), child: Text(label, textAlign: TextAlign.center));
+    Widget pair(Widget a, Widget b) => Row(children: [Expanded(child: a), const SizedBox(width: 12), Expanded(child: b)]);
+    Widget reschedule() => outlined('reschedule', s['reschedule'], _reschedule);
+    void noShow() => _ask(s['noShowAsk'], s['noShowMark'], 'no-show', body: s['noShowLater'], danger: false);
 
     final rows = <Widget>[
       if (status == 'pending') ...[
-        primary('confirm', Icons.check, s['confirm'], () => _run(() => api.confirm(v))),
-        pair(tonal('master', s['pickMaster'], () => _pickMaster((id) => api.confirm(v, specialistId: id))),
-            outlined('decline', s['decline'], () => _ask(s['declineAsk'], s['decline'], 'decline'), danger: true)),
+        primary('confirm', s['confirm'], () => _run(() => api.confirm(v))),
+        pair(outlined('master', masterLabel, () => _pickMaster((id) => api.confirm(v, specialistId: id))),
+            quiet('decline', s['decline'], () => _ask(s['declineAsk'], s['decline'], 'decline'))),
+        quiet('reschedule', s['reschedule'], _reschedule),
       ],
-      if (status == 'confirmed')
-        primary('master', Icons.person_add_alt, s['pickMaster'], () => _pickMaster((id) => api.assign(v, id))),
+      if (status == 'confirmed') primary('master', masterLabel, () => _pickMaster((id) => api.assign(v, id))),
       if (status == 'assigned' || status == 'accepted')
-        primary('start', Icons.play_arrow, s['start'], () => _run(() => api.act(v, 'start'))),
-      if (status == 'in_progress') primary('complete', Icons.check, s['complete'], () => _run(() => api.act(v, 'complete'))),
+        primary('start', s['start'], () => _run(() => api.act(v, 'start'))),
+      if (status == 'in_progress') primary('complete', s['complete'], () => _run(() => api.act(v, 'complete'))),
       if (live) ...[
-        tonal('reschedule', s['reschedule'], _reschedule),
-        if (!started) BizNote(s['noShowLater']),
-        if (started)
-          pair(outlined('no-show', s['noShow'], () => _ask(s['noShowAsk'], s['noShow'], 'no-show')),
-              outlined('cancel', s['cancelBooking'], () => _ask(s['cancelAsk'], s['cancelBooking'], 'cancel'), danger: true))
-        else
-          outlined('cancel', s['cancelBooking'], () => _ask(s['cancelAsk'], s['cancelBooking'], 'cancel'), danger: true),
+        if (started) pair(reschedule(), outlined('no-show', s['noShow'], noShow)) else reschedule(),
+        if (!started)
+          Text(s['noShowLater'],
+              textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+        quiet('cancel', s['cancelBooking'], () => _ask(s['cancelAsk'], s['cancelBooking'], 'cancel')),
       ],
-      if (status == 'pending') tonal('reschedule', s['reschedule'], _reschedule),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      for (final row in rows) Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: row),
+      for (final row in rows) Padding(padding: const EdgeInsets.only(bottom: 8), child: row),
     ]);
   }
 }

@@ -11,8 +11,10 @@ void main() {
       return [z.background, z.card, z.ink, z.muted, z.outline, z.skeleton, z.primary, z.onPrimary, z.primaryContainer, z.onPrimaryContainer, z.confirmed.fg, z.confirmed.bg, z.neutral.fg, z.neutral.bg];
     }
 
-    expect(app(businessLightTheme()), [ZTokenBusinessLight.background, ZTokenBusinessLight.card, ZTokenBusinessLight.ink, ZTokenBusinessLight.muted, ZTokenBusinessLight.outline, ZTokenBusinessLight.skeleton, ZTokenBusinessLight.primary, ZTokenBusinessLight.onPrimary, ZTokenBusinessLight.primaryContainer, ZTokenBusinessLight.onPrimaryContainer, ZTokenBusinessLight.confirmedFg, ZTokenBusinessLight.confirmedBg, ZTokenBusinessLight.neutralFg, ZTokenBusinessLight.neutralBg]);
+    List<Color> tokens(ZV31 v) => [v.bg, v.surface, v.ink, v.inkMuted, v.divider, v.surfaceAlt, v.primary, v.onPrimary, v.primarySoft, v.onPrimarySoft, v.onPrimarySoft, v.primarySoft, v.inkMuted, v.surfaceAlt];
 
-    expect(app(businessDarkTheme()), [ZTokenBusinessDark.background, ZTokenBusinessDark.card, ZTokenBusinessDark.ink, ZTokenBusinessDark.muted, ZTokenBusinessDark.outline, ZTokenBusinessDark.skeleton, ZTokenBusinessDark.primary, ZTokenBusinessDark.onPrimary, ZTokenBusinessDark.primaryContainer, ZTokenBusinessDark.onPrimaryContainer, ZTokenBusinessDark.confirmedFg, ZTokenBusinessDark.confirmedBg, ZTokenBusinessDark.neutralFg, ZTokenBusinessDark.neutralBg]);
+    for (final theme in [businessLightTheme(), businessDarkTheme()]) {
+      expect(app(theme), tokens(zangarV31Theme(ZV31Family.work, theme.brightness).extension<ZV31>()!));
+    }
   });
 }

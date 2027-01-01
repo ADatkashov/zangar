@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
-import 'package:zangar_design/zangar_design.dart';
 
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
@@ -47,31 +46,27 @@ class _HoursFormState extends State<HoursForm> {
     return Column(children: [
       Expanded(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, ZSpace.sm),
-          child: BizCard(
-            padding: EdgeInsets.zero,
-            child: Column(children: [
-              for (var weekday = 1; weekday <= 7; weekday++)
-                ListTile(
-                  key: Key('day-$weekday'),
-                  title: Text(_name(context, weekday)),
-                  subtitle: Text(_days[weekday] == null ? s['dayOff'] : '${_days[weekday]!.start}–${_days[weekday]!.end}'),
-                  onTap: _days[weekday] == null ? null : () => _edit(_days[weekday]!),
-                  trailing: Switch(
-                    key: Key('day-switch-$weekday'),
-                    value: _days[weekday] != null,
-                    onChanged: (on) => setState(() =>
-                        on ? _days[weekday] = WorkingDay(weekday, '10:00', '20:00') : _days.remove(weekday)),
-                  ),
-                ),
-            ]),
-          ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (var weekday = 1; weekday <= 7; weekday++)
+              SalonSwitchRow(
+                key: Key('day-$weekday'),
+                switchKey: Key('day-switch-$weekday'),
+                title: _name(context, weekday),
+                subtitle: _days[weekday] == null ? s['dayOff'] : '${_days[weekday]!.start}–${_days[weekday]!.end}',
+                value: _days[weekday] != null,
+                onTap: _days[weekday] == null ? () {} : () => _edit(_days[weekday]!),
+                onChanged: (on) => setState(
+                    () => on ? _days[weekday] = WorkingDay(weekday, '10:00', '20:00') : _days.remove(weekday)),
+              ),
+          ]),
         ),
       ),
       SafeArea(
         top: false,
+        minimum: const EdgeInsets.only(bottom: 12),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
           child: SizedBox(
             width: double.infinity,
             child: FilledButton(

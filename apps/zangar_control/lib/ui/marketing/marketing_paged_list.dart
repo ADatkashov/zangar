@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../../disputes/models.dart' show ControlApiException;
 import '../../marketing/marketing_center_api.dart';
 import '../localization/loc.dart';
 import '../orders_pager.dart';
@@ -137,6 +138,11 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
     return _load();
   }
 
+  static (String, String) _failure(Loc l, Object error) =>
+      error is ControlApiException && error.code == 'feature_disabled'
+      ? (l['mcOff'], l['mcOffHint'])
+      : (l['mcLoadFailed'], failureText(l, error));
+
   Widget _search(Loc l) => ZV31Search(
     key: Key('${widget.keyPrefix}-search'),
     controller: _input,
@@ -244,20 +250,22 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
       );
     }
     if (_error != null && d == null) {
+      // The server answers 404 `feature_disabled` for a part whose flag is off: that is not a failed load.
+      final (title, message) = _failure(l, _error!);
       if (phone != null) {
         return SingleChildScrollView(
           child: PhoneState(
             key: Key('$p-error'),
-            title: l['mcLoadFailed'],
-            message: failureText(l, _error!),
+            title: title,
+            message: message,
             action: PhoneButton(l['retry'], onPressed: _load),
           ),
         );
       }
       return ZErrorState(
         key: Key('$p-error'),
-        title: l['mcLoadFailed'],
-        message: failureText(l, _error!),
+        title: title,
+        message: message,
         retryLabel: l['retry'],
         onRetry: _load,
       );

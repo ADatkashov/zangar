@@ -4,14 +4,12 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
+import 'calendar/calendar_model.dart';
+import 'calendar/counts.dart';
 
 /// Picks an active, available specialist. The server has no free-at-this-time list; it refuses a busy one.
-Future<String?> showMasterSheet(BuildContext context, BeautyApi api, Appointment visit) => showModalBottomSheet<String>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => FractionallySizedBox(heightFactor: .6, child: _MasterSheet(api: api, visit: visit)),
-    );
+Future<String?> showMasterSheet(BuildContext context, BeautyApi api, Appointment visit) =>
+    showSalonSheet<String>(context, builder: (context) => _MasterSheet(api: api, visit: visit));
 
 class _MasterSheet extends StatefulWidget {
   const _MasterSheet({required this.api, required this.visit});
@@ -25,65 +23,108 @@ class _MasterSheet extends StatefulWidget {
 class _MasterSheetState extends State<_MasterSheet> {
   late String? _chosen = widget.visit.specialistId;
 
+  Future<(List<Specialist>, List<Appointment>)> _load() async {
+    final day = DateUtils.dateOnly(widget.visit.start);
+    final (all, visits) =
+        await (widget.api.specialists(), widget.api.appointmentList(from: day, to: day)).wait;
+    return (all, visits.items.where((v) => DateUtils.isSameDay(v.start, day) && occupies(v)).toList());
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
     final v = widget.visit;
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(s['whoTakes'], style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          Text('${day(context, v.start)} · ${clock(v.start)}–${clock(v.end)}', style: t.bodySmall?.copyWith(color: z.muted)),
-        ]),
-      ),
-      Expanded(
-        child: BeautyLoad<List<Specialist>>(
-          load: widget.api.specialists,
-          refreshable: false,
-          builder: (context, all, _) {
-            final free = all.where((m) => m.active && m.available && !m.restricted).toList();
-            if (free.isEmpty) return Center(child: Text(s['noMasters']));
-            return Column(children: [
-              Expanded(
-                child: BeautyList(children: [
-                  BizRows(children: [
+    final today = DateUtils.isSameDay(v.start, CityTime.now());
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * .6,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: SalonSheetTitle(s['whoTakes'], subtitle: '${v.fullTitle} · ${clock(v.start)}'),
+        ),
+        Expanded(
+          child: BeautyLoad<(List<Specialist>, List<Appointment>)>(
+            load: _load,
+            refreshable: false,
+            builder: (context, data, _) {
+              final (all, visits) = data;
+              final free = all.where((m) => m.active && m.available && !m.restricted).toList();
+              if (free.isEmpty) return Center(child: Text(s['noMasters']));
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(
+                  child: BeautyList(children: [
                     for (final m in free)
-                      Semantics(
-                        inMutuallyExclusiveGroup: true,
-                        checked: _chosen == m.id,
-                        child: BizRow(
-                          key: Key('master-${m.id}'),
-                          initial: m.name.characters.first,
-                          title: m.name,
-                          onTap: () => setState(() => _chosen = m.id),
-                          trailing: Icon(_chosen == m.id ? Icons.radio_button_checked : Icons.radio_button_off,
-                              color: _chosen == m.id ? Theme.of(context).colorScheme.primary : z.outline),
-                        ),
+                      _Choice(
+                        key: Key('master-${m.id}'),
+                        name: m.name,
+                        note: '${bookingCount(s.lang, visits.where((x) => x.specialistId == m.id).length)}'
+                            ' ${s[today ? 'today' : 'visitsOnDay'].toLowerCase()}',
+                        chosen: _chosen == m.id,
+                        onTap: () => setState(() => _chosen = m.id),
                       ),
                   ]),
-                ]),
-              ),
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      key: const Key('master-assign'),
-                      onPressed: free.any((m) => m.id == _chosen) ? () => Navigator.pop(context, _chosen) : null,
-                      child: Text(s['assignAction']),
-                    ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  child: FilledButton(
+                    key: const Key('master-assign'),
+                    onPressed: free.any((m) => m.id == _chosen) ? () => Navigator.pop(context, _chosen) : null,
+                    child: Text(s['assignAction']),
                   ),
                 ),
+              ]);
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// One specialist as a radio card.
+class _Choice extends StatelessWidget {
+  const _Choice({super.key, required this.name, required this.note, required this.chosen, required this.onTap});
+  final String name;
+  final String note;
+  final bool chosen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    final radius = BorderRadius.circular(z.radiusControl);
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: chosen,
+      child: Material(
+        color: chosen ? z.primarySoft : z.surface,
+        shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: chosen ? z.primary : z.divider)),
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(children: [
+              SalonInitials(name),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                  Text(note, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                ]),
               ),
-            ]);
-          },
+              Container(
+                width: 22,
+                height: 22,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: chosen ? z.primary : z.controlBorder, width: chosen ? 7 : 2),
+                ),
+              ),
+            ]),
+          ),
         ),
       ),
-    ]);
+    );
   }
 }
