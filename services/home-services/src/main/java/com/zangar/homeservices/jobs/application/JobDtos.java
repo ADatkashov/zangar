@@ -26,8 +26,13 @@ public final class JobDtos {
 
     public record EstimateLineView(UUID id, String kind, String title, int qty, String unit, int unitPriceTenge, int lineTotalTenge, int position) {}
 
+    /** A price the customer could see before the open estimate was revised. */
+    public record EstimateRevisionView(int revision, String title, int amountTenge, String note, List<EstimateLineView> lines,
+                                       String replacedAt) {}
+
     public record EstimateView(UUID id, UUID bookingId, String kind, String title, int amountTenge, String note, String status,
-                               String createdAt, String decidedAt, List<EstimateLineView> lines, int revision, String revisedAt) {}
+                               String createdAt, String decidedAt, List<EstimateLineView> lines, int revision, String revisedAt,
+                               List<EstimateRevisionView> previousRevisions) {}
 
     public record RequestPhoto(@NotBlank @Pattern(regexp = "before|after|evidence") String kind,
                                @NotBlank @Pattern(regexp = "image/jpeg|image/png|image/webp") String contentType,

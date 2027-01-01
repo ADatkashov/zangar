@@ -128,11 +128,14 @@ class PrivacyApiTest extends IntegrationBase {
                 INSERT INTO estimate(id, booking_id, kind, title, amount_tenge, note, proposed_by)
                 SELECT gen_random_uuid(), CAST(:b AS uuid), 'estimate', 'New socket', 4000, 'master words', id FROM specialist LIMIT 1""")
                 .param("b", order).update();
+        jdbc.sql("""
+                UPDATE estimate SET previous_revisions = '[{"revision":1,"title":"Old socket","note":"earlier master words"}]'
+                WHERE booking_id = CAST(:b AS uuid)""").param("b", order).update();
         jdbc.sql("INSERT INTO mkt_referral(id, referrer_subject, referee_subject) VALUES (gen_random_uuid(), :a, :b)")
                 .param("a", me).param("b", friend).update();
         jdbc.sql("INSERT INTO mkt_attribution_touch(subject, source) VALUES (:s, 'partner-site')").param("s", me).update();
         String body = export(me);
-        assertThat(body).contains("\"service_title\":\"Socket repair\"", "New socket", "\"role\":\"referrer\"", "partner-site")
+        assertThat(body).contains("\"service_title\":\"Socket repair\"", "New socket", "Old socket", "\"role\":\"referrer\"", "partner-site")
                 .doesNotContain(friend, "master words");
     }
 
