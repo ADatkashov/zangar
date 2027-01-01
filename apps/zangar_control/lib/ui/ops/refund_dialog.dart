@@ -11,6 +11,13 @@ import '../wired/failure.dart';
 /// The key and payload of a submitted refund whose outcome is unknown. While set, the form is locked and a retry
 /// repeats exactly the same request, so money cannot move twice.
 class RefundAttempt {
+  RefundAttempt();
+
+  static final _byIntent = <String, RefundAttempt>{};
+
+  /// One attempt per payment across screens, so a retry after an unanswered request keeps its key.
+  factory RefundAttempt.forIntent(String intentId) => _byIntent.putIfAbsent(intentId, RefundAttempt.new);
+
   String? key;
   int? amount;
   String? reason;

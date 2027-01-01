@@ -34,7 +34,7 @@ class OrderDirectPaymentCards extends StatelessWidget {
           api: finance,
           intentId: detail.payment.intentId,
           refundable: detail.refundableTenge,
-          attempt: attempt ?? RefundAttempt(),
+          attempt: attempt ?? RefundAttempt.forIntent(detail.payment.intentId),
           direct: true,
         ),
       ),

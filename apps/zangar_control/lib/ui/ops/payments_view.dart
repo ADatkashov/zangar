@@ -48,7 +48,6 @@ class _PaymentsViewState extends State<PaymentsView> {
   final _list = GlobalKey<ServerListState<FinancePaymentPage>>();
 
   /// Unanswered refunds of the panel: a retry has to repeat the same key.
-  final _attempts = <String, RefundAttempt>{};
   late String? _status = widget.initialStatus;
   String? _mode;
   String? _method;
@@ -86,7 +85,7 @@ class _PaymentsViewState extends State<PaymentsView> {
                   key: ValueKey(selected),
                   api: widget.api,
                   intentId: selected,
-                  attempt: _attempts.putIfAbsent(selected, RefundAttempt.new),
+                  attempt: RefundAttempt.forIntent(selected),
                   onClose: () => setState(() => _selected = null),
                   onOpenCard: () => _open(selected),
                   onChanged: () => _list.currentState?.reload(),

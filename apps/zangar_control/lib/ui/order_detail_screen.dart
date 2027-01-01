@@ -10,7 +10,6 @@ import '../order_actions/order_actions_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
 import '../realtime/live.dart';
-import 'ops/refund_dialog.dart';
 import 'order_actions_bar.dart';
 import 'order_communications_tab.dart';
 import 'order_detail_tabs.dart';
@@ -70,7 +69,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   int _manual = 0;
 
   /// A refund whose answer never arrived is retried with the same key while the card is open.
-  final _refundAttempt = RefundAttempt();
   late final OrderActionsApi? _actions = orderActionsOf(widget.api);
   List<AuditEvent>? _events;
   List<ControlEstimate>? _estimates;
@@ -345,7 +343,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     'payment' => OrderPaymentTab(
       order: o,
       api: widget.api,
-      refundAttempt: _refundAttempt,
       finance: _finance,
       direct: _directLoad,
       revision: _revision,
