@@ -128,7 +128,7 @@ class _NotificationSettingsScreenState
       return SettingsPage(
         title: p['notificationsTitle'],
         children: [
-          ...filters,
+          for (final f in filters) SettingsInset(child: f),
           SettingsPending(error: _error, onRetry: _load),
         ],
       );
@@ -154,9 +154,26 @@ class _NotificationSettingsScreenState
         Text('${r['code']} · ${details(r).join(' · ')}', style: muted),
       ],
     );
+    final phone = settingsPhone(context);
     return SettingsPage(
       title: p['notificationsTitle'],
       children: [
+        if (phone)
+          Column(
+            key: const Key('nt-channels'),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: ZSpace.xs,
+            children: [
+              for (final c in channels)
+                SettingsRow(
+                  key: Key('nt-channel-${c['key']}'),
+                  title: p.wire('ch', '${c['key']}'),
+                  lines: [if (c['note'] != null) '${c['note']}'],
+                  value: p.wire('st', '${c['status']}'),
+                ),
+            ],
+          )
+        else
         V31Pane(
           key: const Key('nt-channels'),
           child: Column(
@@ -176,7 +193,19 @@ class _NotificationSettingsScreenState
             ],
           ),
         ),
-        Text(p['delivery'], style: heading),
+        SettingsInset(child: Text(p['delivery'], style: heading)),
+        if (phone)
+          Column(
+            children: [
+              for (final k in const ['devices', 'queued', 'accepted', 'dead', 'suppressed'])
+                Padding(
+                  key: Key('nt-delivery-$k'),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: V31Line(p[k], '${delivery[k] ?? '—'}'),
+                ),
+            ],
+          )
+        else
         Wrap(
           spacing: 12,
           runSpacing: 12,
@@ -198,12 +227,31 @@ class _NotificationSettingsScreenState
               ),
           ],
         ),
-        Text('${p['lastAccepted']}: ${serverStamp(delivery['lastAcceptedAt'])}', style: muted),
-        Text('${p['templates']} · $total', style: heading),
-        ...filters,
+        SettingsInset(child: Text('${p['lastAccepted']}: ${serverStamp(delivery['lastAcceptedAt'])}', style: muted)),
+        SettingsInset(child: Text('${p['templates']} · $total', style: heading)),
+        for (final f in filters) SettingsInset(child: f),
         if (rows.isEmpty)
-          Text(p['empty'], key: const Key('nt-empty'), style: muted),
-        if (rows.isNotEmpty)
+          SettingsInset(child: Text(p['empty'], key: const Key('nt-empty'), style: muted)),
+        if (rows.isNotEmpty && phone)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final r in rows)
+                Container(
+                  key: Key('nt-template-${r['code']}'),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: z.divider))),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      template(r),
+                      Text('${p.wire('app', '${r['app']}')} · ${p.wire('cat', '${r['category']}')}', style: muted),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        if (rows.isNotEmpty && !phone)
           LayoutBuilder(
             builder: (context, box) => box.maxWidth >= 600
                 ? V31Table(
@@ -252,7 +300,7 @@ class _NotificationSettingsScreenState
             onPrev: () => _page(-_limit),
             onNext: () => _page(_limit),
           ),
-        Text(p['readOnly'], style: muted),
+        SettingsInset(child: Text(p['readOnly'], style: muted)),
       ],
     );
   }
