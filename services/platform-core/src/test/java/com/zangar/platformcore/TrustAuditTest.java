@@ -153,7 +153,7 @@ class TrustAuditTest {
         append("1", noisy);
         assertThat(drain()).isEqualTo(1);
         assertThat(platform.queryForList("SELECT row_to_json(e)::text FROM core.trust_audit_event e", String.class))
-                .singleElement().asString().doesNotContain("+7 701", "87010000000", "example.org", "phone");
+                .singleElement().asString().doesNotContain("701 000", "7010000000", "example.org", "phone");
         assertThat(count("resource_id IS NULL AND correlation_id IS NULL")).isOne();
 
         for (ObjectNode bad : List.of(payload("", "a@example.org"), payload("", "alice").put("severity", "FATAL"),
