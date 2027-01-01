@@ -37,7 +37,11 @@ Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not
 
 Merged: #1223 (7eebad8c, salon owner role; Beauty DEV deploy 53069013231, smoke 53069443663), #1245 and #1258 (Client
 Beauty tour). DEV: B11 passed (run 53081612991); B03 passed (ZANGAR-QA). Open: B04 and B10 have no check; account
-deletion through the global channel: `platform-core` is on DEV (2027-01-01), the channel is still switched off.
+deletion through the global channel: the channel is on DEV (#1391, run 53177781996); the end-to-end check waits for the
+owner's permission to let Home Services execute a deletion on DEV.
+
+API walk of the visit lifecycle on DEV (`beauty-dev-demo.yml`, input `scenarios`; #1355, #1360, #1410): run 53187465569
+passed, DEV_ACCEPTANCE B05-B08 and B12-B14; app screens were not checked. Open: B09 notifications and live updates.
 
 ## ZANGAR-HOME-SERVICES: DEV gaps (2027-01-01, branch `claude/vigilant-cannon-3b760s`)
 

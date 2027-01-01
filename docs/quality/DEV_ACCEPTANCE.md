@@ -45,16 +45,16 @@ same here.
 | B02 | Client books, salon confirms, client cancels | Client, Business | API | PASS | 53020416230 | BEAUTY |
 | B03 | Salon adds a walk-in, specialist performs it, salon sees it completed | Business, Pro | UI | PASS | 53086855955, 53088285083, 53088626283 (visit BK-100006, 2027-01-01); first Pro attempt 53087627447 timed out at sign-in, rerun once | BEAUTY, BUSINESS, PRO |
 | B04 | Client books a salon in the Client app | Client | UI | PASS | 53118288241 (2027-01-01), visit BK-100013 waiting for the salon's confirmation; the run is red because the walker did not return to Home afterwards | CLIENT, BEAUTY |
-| B05 | Visit is rescheduled | Client, Business | - | NO CHECK | | BEAUTY |
-| B06 | Client reviews a completed visit | Client | - | NO CHECK | | BEAUTY |
-| B07 | Direct payment: client claims, salon confirms | Client, Business | - | NO CHECK | | BEAUTY |
-| B08 | "From" price: client confirms the final amount | Client, Business | - | NO CHECK | | BEAUTY |
-| B09 | Favourite salons, notifications, live updates | Client, Business, Pro | - | NO CHECK | | BEAUTY |
+| B05 | Visit is rescheduled | Client, Business | API | PASS | 53187465569 (2027-01-01, `scenarios`: by the client and by the salon); app screens not checked | BEAUTY |
+| B06 | Client reviews a completed visit | Client | API | PASS | 53187465569 (2027-01-01, `scenarios`: one review per visit, the salon reads it); app screens not checked | BEAUTY |
+| B07 | Direct payment: client claims, salon confirms | Client, Business | API | PASS | 53187465569 (2027-01-01, `scenarios`: claim, reject, claim, confirm; 0% commission); app screens not checked | BEAUTY |
+| B08 | "From" price: client confirms the final amount | Client, Business | API | PASS | 53187465569 (2027-01-01, `scenarios`: accepted, declined and unanswered proposals; completion without the client); app screens not checked | BEAUTY |
+| B09 | Favourite salons, notifications, live updates | Client, Business, Pro | - | NO CHECK | favourite add, list and remove passed through the API (53187465569); notifications and live updates not checked | BEAUTY |
 | B10 | Operator manages salons and admins | Control | - | NO CHECK | | CONTROL, BEAUTY |
 | B11 | Client opens Beauty from the Client home and sees salons | Client | UI | PASS | 53081612991 (`--client-tour beauty`: home, catalogue with 2 salons, salon, free times; nothing booked) | CLIENT, BEAUTY |
-| B12 | Salon declines a new booking | Business | - | NO CHECK | | BEAUTY |
-| B13 | Salon cancels; the client sees it | Business, Client | - | NO CHECK | | BEAUTY |
-| B14 | A taken time slot cannot be booked again | Client | - | NO CHECK | | BEAUTY |
+| B12 | Salon declines a new booking | Business | API | PASS | 53187465569 (2027-01-01, `scenarios`); app screens not checked | BEAUTY |
+| B13 | Salon cancels; the client sees it | Business, Client | API | PASS | 53187465569 (2027-01-01, `scenarios`); app screens not checked | BEAUTY |
+| B14 | A taken time slot cannot be booked again | Client | API | PASS | 53187465569 (2027-01-01, `scenarios`: `slot_taken` for the same specialist and time); app screens not checked | BEAUTY |
 | B15 | Salon registers and is approved | Business, Control | - | NO CHECK | | BEAUTY, CONTROL |
 | B16 | Main Beauty screens of each app open with DEV data | all four | UI | NO CHECK | | each app's agent |
 
