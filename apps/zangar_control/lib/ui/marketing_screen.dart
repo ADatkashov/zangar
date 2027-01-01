@@ -86,11 +86,18 @@ class _MarketingScreenState extends State<MarketingScreen> {
   }
 
   Widget _tabs(bool subPage) => MarketingTabs(
-    tabs: {...const ['mcTabDashboard', 'mcTabBanners', 'mcTabPromos', 'mcTabCampaigns', 'mcTabMailings'].asMap(), ...opsTabsFor(context, _ops)},
+    tabs: {
+      ...const ['mcTabDashboard', 'mcTabBanners', 'mcTabPromos', 'mcTabCampaigns', 'mcTabMailings'].asMap(),
+      ...opsTabsFor(context, _ops),
+    }..removeWhere((i, _) => i == 1 && _bannersElsewhere),
     selected: _tab,
     onSelected: (i) => setState(() => _tab = i),
     subPage: subPage,
   );
+
+  /// V3.1 draws no banners chip here: banners are a tab of the Home screen section (127:246882). Only an operator who
+  /// cannot open that section (no order reading: marketing_admin, marketing_manager) still finds them here.
+  bool get _bannersElsewhere => AccessScope.can(context, Perm.ordersRead);
 
   void _toOverview() => setState(() => _tab = 0);
 
@@ -206,7 +213,16 @@ class _MarketingScreenState extends State<MarketingScreen> {
           if (_ops != null && AccessScope.can(context, Perm.marketingRead))
             Padding(
               padding: EdgeInsets.symmetric(horizontal: _ported && MediaQuery.sizeOf(context).width >= v31PhoneWidth ? 8 : 0),
-              child: EmergencyStopBar(key: ValueKey('stop-$_opsRevision'), api: _ops.budget, onlyWhenEngaged: subPage, onChanged: () => setState(() => _opsRevision++)),
+              child: EmergencyStopBar(
+                key: ValueKey('stop-$_opsRevision-$_tab'),
+                api: _ops.budget,
+                // The frames draw the switch on the budget tab only; elsewhere the bar shows while the stop is on.
+                onlyWhenEngaged: _tab != firstOpsTab,
+                offNote: _tab == 0 && MediaQuery.sizeOf(context).width < v31PhoneWidth
+                    ? '${Loc.of(context)['mcPeriod30']} · ${Loc.of(context)['mcStopOff']}'
+                    : null,
+                onChanged: () => setState(() => _opsRevision++),
+              ),
             ),
           Expanded(
             child: !_bannersTab
@@ -234,7 +250,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
   List<Widget> _actions(Strings s) {
     final canWrite = _canWrite;
     return [
-      if (!widget.bannersOnly)
+      if (!widget.bannersOnly && _tab != 0)
         IconButton(
           key: const Key('mkt-refresh'),
           tooltip: s['refresh'],
