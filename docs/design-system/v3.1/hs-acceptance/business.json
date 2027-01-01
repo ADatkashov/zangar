@@ -1,0 +1,361 @@
+{
+ "runs_used": [
+  "53160023031",
+  "53167425138",
+  "53162937744"
+ ],
+ "screens": {
+  "BZ-HS-001": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-002": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-003": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-004": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-005": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-006": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-007": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-008": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-009": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-010": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-011": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no Today tab capture (only an older load-failure capture)"
+  },
+  "BZ-HS-012": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Obsolete dashboard variants; V3.1 comparison frames are different designs"
+  },
+  "BZ-HS-013": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Obsolete dashboard variants; V3.1 comparison frames are different designs"
+  },
+  "BZ-HS-014": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No separate today-summary frame; folded into Today 127:140625"
+  },
+  "BZ-HS-015": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-016": {
+   "status": "differs",
+   "run": "53160023031",
+   "note": "major: \"Дом и ремонт / Красота\" segmented control missing; \"В работе\" chip is orange with clock, frame violet with info icon. minor: date group headers, row subtitle content"
+  },
+  "BZ-HS-017": {
+   "status": "match",
+   "run": "53167425138",
+   "note": "minor: extra \"Срочный\" chip and title chevron; \"от\" price; no client photo thumbnails (none shown for this DEV order, so that element is not verified); English locale capture"
+  },
+  "BZ-HS-018": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Ambiguous: original mixes incoming and assigned states (candidates 127:141441, 127:141498)"
+  },
+  "BZ-HS-019": {
+   "status": "match",
+   "run": "53167425138",
+   "note": "minor: sheet opens over the order, frame shows Today behind it; 2 masters (DEV data); English locale capture"
+  },
+  "BZ-HS-020": {
+   "status": "not_captured",
+   "run": null,
+   "note": "\"Принято без мастера\" toast state not captured"
+  },
+  "BZ-HS-021": {
+   "status": "match",
+   "run": "53162937744",
+   "note": "minor: button \"Назначить мастера\", frame \"Назначить Ерлана\"; 2 masters (DEV data)"
+  },
+  "BZ-HS-022": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-023": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-024": {
+   "status": "differs",
+   "run": "53160023031",
+   "note": "major: extra large map with two buttons; \"Открыть спор\" where frame has \"Перенести\"; extra site-photo section. Estimate row differs by data. Top of screen seen only dimmed in the call-session capture"
+  },
+  "BZ-HS-025": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-026": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-027": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-028": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-029": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-030": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-031": {
+   "status": "match",
+   "run": "53160023031",
+   "note": "minor: filter chips scroll sideways instead of wrapping; row subtitle omits who opened; \"дек.\" with a period"
+  },
+  "BZ-HS-032": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-033": {
+   "status": "match",
+   "run": "53160023031",
+   "note": "minor: extra \"На модерации\" chip (clipped); kebab instead of chevron; order count line; category icons where no photo"
+  },
+  "BZ-HS-034": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-035": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-036": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-037": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-038": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-039": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-040": {
+   "status": "match",
+   "run": "53160023031",
+   "note": "minor: \"Добавить фото\" placeholder (no photo on DEV); extra \"На дому\" line"
+  },
+  "BZ-HS-041": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-042": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-043": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-044": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-045": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-046": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-047": {
+   "status": "differs",
+   "run": "53160023031",
+   "note": "major: segmented direction control missing; bell replaced by \"...\" menu. minor: row subtitle content"
+  },
+  "BZ-HS-048": {
+   "status": "not_captured",
+   "run": null,
+   "note": "\"Новый сотрудник\" form not captured (team-invite capture is the separate invite form)"
+  },
+  "BZ-HS-049": {
+   "status": "match",
+   "run": "53160023031",
+   "note": "minor: no specialty/experience line (DEV data); Pro badge wording"
+  },
+  "BZ-HS-050": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-051": {
+   "status": "match",
+   "run": "53160023031",
+   "note": "minor: extra calendar icon; no specialty line; all days off (DEV data)"
+  },
+  "BZ-HS-052": {
+   "status": "differs",
+   "run": "53160023031",
+   "note": "major: KPI set differs (Выполнено/Средний рейтинг/Активных vs Заказы/Выполнено/Рейтинг); \"Выполненные заказы\" and \"Популярные услуги\" instead of \"Заказы по дням\" and \"Нагрузка мастеров\" (within visible area); extra \"Период\" tab"
+  },
+  "BZ-HS-053": {
+   "status": "differs",
+   "run": "53160023031",
+   "note": "major: extra \"Список\" tab, week navigator, day heading, three stat cards and a \"График · — · —\" footer. Screen changed by PR #1350 after this capture: recapture"
+  },
+  "BZ-HS-054": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-055": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-056": {
+   "status": "not_captured",
+   "run": null,
+   "note": "deactivate sheet not visible (only old pre-V3.1 tabbed profile button)"
+  },
+  "BZ-HS-057": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Consumer catalog views; no Business frame"
+  },
+  "BZ-HS-058": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Consumer catalog views; no Business frame"
+  },
+  "BZ-HS-059": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Consumer catalog views; no Business frame"
+  },
+  "BZ-HS-060": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Consumer catalog views; no Business frame"
+  },
+  "BZ-HS-061": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Consumer catalog views; no Business frame"
+  },
+  "BZ-HS-062": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Consumer catalog views; no Business frame"
+  },
+  "BZ-HS-063": {
+   "status": "differs",
+   "run": "53160023031",
+   "note": "major: \"Логотип\" row missing; \"Вид деятельности\" field replaced by \"Описание деятельности\" textarea with counter. Fields empty on DEV"
+  },
+  "BZ-HS-064": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-065": {
+   "status": "differs",
+   "run": "53160023031",
+   "note": "same frame 127:142668 and capture as BZ-HS-053; recapture after PR #1350"
+  },
+  "BZ-HS-066": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-067": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No activate-employee confirmation frame"
+  },
+  "BZ-HS-068": {
+   "status": "not_captured",
+   "run": null,
+   "note": "frame shows resending an expired invitation; capture is the new-invite form, which is a different state"
+  },
+  "BZ-HS-069": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No company members (roles and removal) frame"
+  }
+ },
+ "totals": {
+  "denominator": 69,
+  "match": 8,
+  "differs": 7,
+  "not_captured": 42,
+  "unmapped": 12
+ }
+}

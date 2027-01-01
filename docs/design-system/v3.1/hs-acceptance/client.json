@@ -1,0 +1,277 @@
+{
+ "runs_used": [
+  "53122696801",
+  "53126938387",
+  "53105420161",
+  "53104492976"
+ ],
+ "screens": {
+  "CL-HS-001": {
+   "status": "differs",
+   "run": "53105420161",
+   "note": "Major: no \"Дом и ремонт\" photo hero; two dark tiles (Услуги для дома / Красота) instead; extra purple promo banner pushes Popular services below the fold. Minor: category set/photos. Lower sections (run 53104492976) are below the 844px frame, not judged."
+  },
+  "CL-HS-002": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-003": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-004": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Captures exist only in failed run 53166420159 (checkout details); not counted."
+  },
+  "CL-HS-005": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Captures exist only in failed run 53166420159 (checkout address); not counted."
+  },
+  "CL-HS-006": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Capture exists only in failed run 53166420159 (checkout placed); not counted."
+  },
+  "CL-HS-007": {
+   "status": "differs",
+   "run": "53122696801",
+   "note": "Significant, and the only one: extra direction chips row (Все / Дом и ремонт / Красота) between search and list. Cards, tabs, search, nav match."
+  },
+  "CL-HS-008": {
+   "status": "match",
+   "run": "53105420161",
+   "note": "Minor: extra \"Код приглашения мастера\" card below second group; notification badge; photo avatar; wallet icon."
+  },
+  "CL-HS-009": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-010": {
+   "status": "match",
+   "run": "53122696801",
+   "note": "Minor: longer chip label stacks chips in 3 rows; master subtitle is service name. Only unrated state captured; rated state (stars, selected chips) not seen."
+  },
+  "CL-HS-011": {
+   "status": "differs",
+   "run": "53122696801",
+   "note": "Major: no standalone \"История заказа\" screen; history/photos/documents are sections of order details (status card, summary, master, address, map buttons, CTA). Documents not issued, no stage photos."
+  },
+  "CL-HS-012": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Estimate capture exists only in failed run 53168546020; not counted."
+  },
+  "CL-HS-013": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-014": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-015": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Run 53122696801 shows only the change/cancel bottom sheet, not the cancel form."
+  },
+  "CL-HS-016": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-017": {
+   "status": "match",
+   "run": "53126938387",
+   "note": "Minor: extra camera button in composer; placeholder text; larger title. Only own message present; incoming support/master bubbles not seen."
+  },
+  "CL-HS-018": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-019": {
+   "status": "match",
+   "run": "53105420161",
+   "note": "No visible difference beyond data."
+  },
+  "CL-HS-020": {
+   "status": "match",
+   "run": "53105420161",
+   "note": "Minor: photo avatar instead of initials."
+  },
+  "CL-HS-021": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-022": {
+   "status": "differs",
+   "run": "53105420161",
+   "note": "Major: second tab is \"Салоны · 0\" instead of \"Мастера\". Only the empty state captured; list rows with \"Убрать\" not seen. Same in run 53126938387."
+  },
+  "CL-HS-023": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "CL-HS-024": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-025": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-026": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-027": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-028": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-029": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "CL-HS-030": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-031": {
+   "status": "match",
+   "run": "53126938387",
+   "note": "Minor: spacing under \"Найдено\" on Masters/Companies. Bottom nav hidden by the keyboard, not verifiable."
+  },
+  "CL-HS-032": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "CL-HS-033": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-034": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-035": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-036": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "CL-HS-037": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-038": {
+   "status": "differs",
+   "run": "53126938387",
+   "note": "Significant, and the only one: extra \"Биометрический вход\" card. Minor: device rows show app and IP; longer list."
+  },
+  "CL-HS-039": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Security screen shows the \"Мои Passkey\" entry only; list not opened."
+  },
+  "CL-HS-040": {
+   "status": "differs",
+   "run": "53126938387",
+   "note": "Same frame and capture as CL-HS-038: extra biometric card; device rows otherwise match."
+  },
+  "CL-HS-041": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-042": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-043": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-044": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-045": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-046": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-047": {
+   "status": "match",
+   "run": "53126938387",
+   "note": "Minor: longer body copy."
+  },
+  "CL-HS-048": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Demo account has orders; empty state not captured."
+  },
+  "CL-HS-049": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-050": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "CL-HS-051": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "CL-HS-052": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  }
+ },
+ "totals": {
+  "match": 7,
+  "differs": 6,
+  "not_captured": 34,
+  "unmapped": 5,
+  "total": 52
+ }
+}

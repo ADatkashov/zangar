@@ -1,0 +1,469 @@
+{
+ "runs_used": [
+  "53166436097",
+  "53169185201",
+  "53161037584",
+  "53157335240",
+  "53154534773",
+  "53122720373",
+  "53103773216",
+  "53101396142",
+  "53072765871",
+  "53068249933",
+  "53067602293"
+ ],
+ "screens": {
+  "PR-HS-001": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-002": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-003": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-004": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-005": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-006": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-007": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-008": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-009": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-010": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Frame is the accepted state; Today captured only in progress (see PR-HS-033)."
+  },
+  "PR-HS-011": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-012": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Availability overlay not opened; only the toggle is visible."
+  },
+  "PR-HS-013": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-014": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-015": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-016": {
+   "status": "match",
+   "run": "53166436097",
+   "note": "Orders/all. Minor: extra Home/Beauty direction switch (dual-direction DEV master), not in frame."
+  },
+  "PR-HS-017": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-018": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-019": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-020": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-021": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-022": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-023": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-024": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Accepted state not captured; job detail seen only in progress (53166436097) and arrived (53169185201)."
+  },
+  "PR-HS-025": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-026": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-027": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-028": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-029": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-030": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-031": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-032": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-033": {
+   "status": "differs",
+   "run": "53166436097",
+   "note": "Major: today summary strip (payments/in work/assigned/done) not visible on first screen; it was visible in run 53157335240. Minor: Z logomark missing; extra direction dropdown."
+  },
+  "PR-HS-034": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-035": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-036": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-037": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-038": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-039": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-040": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-041": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-042": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-043": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-044": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-045": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-046": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-047": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-048": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-049": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-050": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-051": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-052": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-053": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Only a pre-port capture of a completed order (run 53072765871, layout unlike the frame); treated as stale."
+  },
+  "PR-HS-054": {
+   "status": "match",
+   "run": "53169185201",
+   "note": "Review before completing. Minor: no stages row and no materials line (none on this order); photo row icon differs."
+  },
+  "PR-HS-055": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json. Run 53169185201 captures an \"order completed / payment\" screen; registry has node 42:7536."
+  },
+  "PR-HS-056": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-057": {
+   "status": "match",
+   "run": "53166436097",
+   "note": "Schedule/day. Minor: working-hours caption \"Рабочее время\" absent; extra direction switch."
+  },
+  "PR-HS-058": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-059": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Only the \"company sets the schedule\" note on the day view is visible."
+  },
+  "PR-HS-060": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Availability overlay not opened."
+  },
+  "PR-HS-061": {
+   "status": "differs",
+   "run": "53166436097",
+   "note": "Major: large rating headline absent; DEV has 0 published reviews, so possibly data only. Rows match."
+  },
+  "PR-HS-062": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-063": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-064": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-065": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-066": {
+   "status": "match",
+   "run": "53166436097",
+   "note": "Profile. Minor: extra direction switch; verification/orders chips instead of verified/rating (data); no experience subtitle."
+  },
+  "PR-HS-067": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-068": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-069": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-070": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-071": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-072": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-073": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-074": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-075": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-076": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-077": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-078": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-079": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-080": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-081": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Only pre-port captures (run 53072765871 and earlier: other illustration, old nav); treated as stale."
+  },
+  "PR-HS-082": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-083": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-084": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-085": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-086": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-087": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-088": {
+   "status": "not_captured",
+   "run": null,
+   "note": ""
+  },
+  "PR-HS-089": {
+   "status": "match",
+   "run": "53161037584",
+   "note": "Days off list with one period matches frame. Empty, confirm-delete and new-period states have no frame under this id."
+  }
+ },
+ "totals": {
+  "screens": 89,
+  "match": 5,
+  "differs": 2,
+  "not_captured": 71,
+  "unmapped": 11
+ }
+}

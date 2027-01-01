@@ -1,0 +1,606 @@
+{
+ "runs_used": [
+  "53108450894",
+  "53162827211",
+  "53168951366"
+ ],
+ "screens": {
+  "CT-BE-002": {
+   "status": "match",
+   "run": "53108450894",
+   "note": "vs phone frame 02m (127:245682), light EN; 1440 frame 02 not captured. Minor: data, date format."
+  },
+  "CT-HS-001": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-002": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-003": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-004": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-005": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-006": {
+   "status": "match",
+   "run": "53108450894",
+   "note": "vs phone frame 02m (127:245682), light EN; 1440 frame 02 not captured. Minor: data, date format. Indicators view below is not in 02m and not judged."
+  },
+  "CT-HS-007": {
+   "status": "differs",
+   "run": "53108450894",
+   "note": "vs frame 28 (no phone frame): title \"Event center\" with 5 KPI cards and period chips; no Notifications/Events tabs, mark-all-read or unread state."
+  },
+  "CT-HS-008": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-009": {
+   "status": "differs",
+   "run": "53162827211",
+   "note": "vs frame 12: 3 KPI cards and status filters absent (filter icon only); rows lack ID and first order. Near unaccepted phone list 9615:422191."
+  },
+  "CT-HS-010": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-011": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-012": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-013": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-014": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-015": {
+   "status": "differs",
+   "run": "53162827211",
+   "note": "vs frame 14: rows omit city, specialist count and join date; side panel not shown."
+  },
+  "CT-HS-016": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-017": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-018": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-019": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-020": {
+   "status": "not_captured",
+   "run": "53162827211",
+   "note": "only the global specialists list captured, not the company-scoped view."
+  },
+  "CT-HS-021": {
+   "status": "not_captured",
+   "run": "53162827211",
+   "note": "only the global specialists list captured, not the company-scoped view."
+  },
+  "CT-HS-022": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-023": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-024": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-025": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-026": {
+   "status": "differs",
+   "run": "53162827211",
+   "note": "vs frame 15: different section tabs (underline, Connection requests/Specialist services); 4 KPI cards, Company/Verification filters and link badge absent."
+  },
+  "CT-HS-027": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-028": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-029": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-030": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-031": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-032": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-033": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-034": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-035": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-036": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-037": {
+   "status": "differs",
+   "run": "53108450894",
+   "note": "vs 11m: extra refresh and list/map toolbar; large total/page/rows-per-page footer; more status chips; rows add badge and date."
+  },
+  "CT-HS-038": {
+   "status": "match",
+   "run": "53162827211",
+   "note": "vs phone frame 119m (127:251964). Minor: extra filter icon button; dispute rows have no age badge."
+  },
+  "CT-HS-039": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-040": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-041": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-042": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-043": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-044": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-045": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-046": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-047": {
+   "status": "not_captured",
+   "run": "53108450894",
+   "note": "map toggle visible, map not opened."
+  },
+  "CT-HS-048": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-049": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-050": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-051": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-052": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-053": {
+   "status": "not_captured",
+   "run": "53162827211",
+   "note": "phone Services list consistent with frame 16 (minor: extra add and refresh, \"Cities\" for \"Geography\"); 1440 table and side panel not captured."
+  },
+  "CT-HS-054": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-055": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-056": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-057": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-058": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-059": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-060": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-061": {
+   "status": "differs",
+   "run": "53162827211",
+   "note": "vs frame 21: extra search and two filters (modes, methods), extra KPI \"Awaiting confirmation\"; payment rows below the fold."
+  },
+  "CT-HS-062": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-063": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-064": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-065": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-066": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-067": {
+   "status": "match",
+   "run": "53162827211",
+   "note": "vs phone frame 03m (127:245769). Minor: extra filter icon button; one row without price."
+  },
+  "CT-HS-068": {
+   "status": "differs",
+   "run": "53168951366",
+   "note": "vs 03n: decision button not pinned to bottom; extra chat, message field, order-action step, order summary and progress blocks; amount missing from subtitle."
+  },
+  "CT-HS-069": {
+   "status": "not_captured",
+   "run": "53168951366",
+   "note": "captured dispute has no photos; evidence review state not visible."
+  },
+  "CT-HS-070": {
+   "status": "match",
+   "run": "53168951366",
+   "note": "confirm dialog vs phone frame 03p (127:255014). Minor: dialog wording (order cancel wording)."
+  },
+  "CT-HS-071": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-072": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-073": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-074": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-075": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-076": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-077": {
+   "status": "match",
+   "run": "53162827211",
+   "note": "vs phone frame 123m (127:252009). Minor: third chip \"Published\" not \"Hidden\"; extra filter icon and pager; no author in rows."
+  },
+  "CT-HS-078": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-079": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-080": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-081": {
+   "status": "differs",
+   "run": "53162827211",
+   "note": "vs frame 74: extra emergency-stop card; KPIs are plain rows, not cards; sources card not visible; fewer tabs."
+  },
+  "CT-HS-082": {
+   "status": "differs",
+   "run": "53162827211",
+   "note": "vs frame 75: no budget/spend/views/orders/approval; extra \"Create campaign\". Matches unaccepted phone frame 9630:427459."
+  },
+  "CT-HS-083": {
+   "status": "not_captured",
+   "run": "53162827211",
+   "note": "home screen captured on Blocks tab only."
+  },
+  "CT-HS-084": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-085": {
+   "status": "not_captured",
+   "run": "53162827211",
+   "note": "only the \"part is switched off\" flag state captured; promo list not visible."
+  },
+  "CT-HS-086": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-087": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-088": {
+   "status": "differs",
+   "run": "53162827211",
+   "note": "vs frame 22: no 7/30/90 period chips and no CSV report button; category and top-company blocks not visible."
+  },
+  "CT-HS-089": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-090": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-091": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-092": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-093": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-094": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-095": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-096": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-097": {
+   "status": "differs",
+   "run": "53162827211",
+   "note": "vs frame 18: tabs Cities/Zones/Coverage instead of Services/Categories/Geography; extra KPIs and search; no \"Add city\"."
+  },
+  "CT-HS-098": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-099": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-100": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-101": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-102": {
+   "status": "differs",
+   "run": "53162827211",
+   "note": "vs frame 23: tabs Operators/Audit/Active sessions; System, Flags, Security, Roles tabs absent."
+  },
+  "CT-HS-103": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-104": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-105": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-106": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-107": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-108": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-109": {
+   "status": "differs",
+   "run": "53162827211",
+   "note": "vs frame 25: a settings menu hub; integrations table, templates and maintenance panel are not on the screen."
+  },
+  "CT-HS-110": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-111": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-112": {
+   "status": "differs",
+   "run": "53162827211",
+   "note": "vs frame 25: separate channels page with push delivery stats and chip filters; no templates table as drawn."
+  },
+  "CT-HS-113": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no capture of this screen or state"
+  },
+  "CT-HS-114": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-115": {
+   "status": "differs",
+   "run": "53162827211",
+   "note": "vs frame 25: separate page; status is plain text, not badges; templates and maintenance panel absent."
+  },
+  "CT-HS-116": {
+   "status": "unmapped",
+   "run": null,
+   "note": "no V3.1 node in screen-node-map"
+  },
+  "CT-HS-117": {
+   "status": "differs",
+   "run": "53162827211",
+   "note": "vs frame 25: no maintenance toggle, user message field or \"Schedule window\" button."
+  }
+ },
+ "totals": {
+  "total": 118,
+  "match": 6,
+  "differs": 16,
+  "not_captured": 71,
+  "unmapped": 25
+ }
+}
