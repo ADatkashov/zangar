@@ -11,6 +11,7 @@ import 'package:zangar_control/orders/orders_page_api.dart';
 import 'package:zangar_control/reviews/reviews_api.dart' show ControlReview;
 import 'package:zangar_control/shell/app_settings.dart';
 import 'package:zangar_control/shell/control_backends.dart';
+import 'package:zangar_control/shell/control_domain.dart';
 import 'package:zangar_control/shell/control_shell.dart';
 import 'package:zangar_control/shell/insights_api.dart';
 import 'package:zangar_control/support/support_api.dart';
@@ -135,7 +136,7 @@ ApplicationsApi _applications() => ApplicationsApi(
   ),
 );
 
-Widget _app() {
+Widget todayShotApp({List<ControlDomain> domains = const []}) {
   final access = makeAccess();
   access.load();
   return ControlBackends(
@@ -163,6 +164,7 @@ Widget _app() {
         accountSecurity: FakeAccountSecurity(),
         settings: AppSettings(),
         onSignOut: () {},
+        domains: domains,
       ),
     ),
   );
@@ -177,12 +179,12 @@ void main() {
     ('phone-full', const Size(390, 2600), ThemeMode.light),
   ]) {
     testWidgets('capture v31 today $name', skip: !shotsEnabled, (t) async {
-      await captureScreen(t, 'today-$name', _app(), logical: size, mode: mode);
+      await captureScreen(t, 'today-$name', todayShotApp(), logical: size, mode: mode);
     });
   }
   for (final (lang, size) in [('kk', const Size(390, 844)), ('en', const Size(1440, 900))]) {
     testWidgets('capture v31 today $lang', skip: !shotsEnabled, (t) async {
-      await captureScreen(t, 'today-$lang', _app(), logical: size, locale: Locale(lang));
+      await captureScreen(t, 'today-$lang', todayShotApp(), logical: size, locale: Locale(lang));
     });
   }
 }

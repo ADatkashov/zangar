@@ -121,8 +121,9 @@ void main() {
     expect(find.descendant(of: disputes, matching: find.text('≥200')), findsOneWidget);
     api.listError = StateError('offline');
 
-    await reveal(t, 'overview-refresh', delta: -200);
-    await t.tap(find.byKey(const Key('overview-refresh')));
+    // The phone Today has no refresh button: pull down from the top.
+    await reveal(t, 'overview-support', delta: -200);
+    await t.fling(find.byKey(const Key('overview-scroll')), const Offset(0, 500), 1500);
     await t.pumpAndSettle();
     await reveal(t, 'overview-disputes');
     expect(find.descendant(of: disputes, matching: find.text('Не удалось загрузить')), findsOneWidget);

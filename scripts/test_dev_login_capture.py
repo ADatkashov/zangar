@@ -152,6 +152,15 @@ class DeviceCaptureTest(unittest.TestCase):
         ):
             with self.subTest(key=key):
                 self.assertEqual(shipped(app, key), capture_script[constant])
+        for key in ("tabProblems", "tabIndicators"):
+            constant = (capture_script["CONTROL_INDICATORS"] if key == "tabIndicators"
+                        else dict(capture_script["CONTROL_SECTIONS"])["problems"])
+            with self.subTest(app="zangar_control", key=key):
+                self.assertEqual(shipped("zangar_control", key), constant)
+        self.assertLessEqual(shipped("zangar_control", "tabToday"), capture_script["HOME_LABELS"]["control"])
+        self.assertLessEqual(shipped("zangar_control", "tabBusiness"),
+                             dict(capture_script["CONTROL_SECTIONS"])["business"])
+        self.assertLessEqual(shipped("zangar_control", "tabMore"), capture_script["CONTROL_MORE"])
         # The Client is driven in Russian only; its Russian table comes first.
         client = "".join(p.read_text(encoding="utf-8") for p in sorted((apps / "zangar_client/lib").rglob("*.dart")))
         self.assertIn({re.search(r"'tabCatalog': '([^']*)'", client).group(1)}, [capture_script["CLIENT_SERVICES_TAB"]])

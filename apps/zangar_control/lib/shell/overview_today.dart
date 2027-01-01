@@ -29,6 +29,7 @@ class TodayBoard extends StatelessWidget {
     required this.onDisputes,
     required this.onSupport,
     this.onOrders,
+    this.onProblems,
     this.onCompanies,
     this.onSpecialists,
     this.onReviews,
@@ -40,6 +41,10 @@ class TodayBoard extends StatelessWidget {
   final VoidCallback onDisputes;
   final VoidCallback onSupport;
   final VoidCallback? onOrders;
+
+  /// The problem orders queue; without it the rows and the tile open the order list.
+  final VoidCallback? onProblems;
+  VoidCallback? get _problems => onProblems ?? onOrders;
   final VoidCallback? onCompanies;
   final VoidCallback? onSpecialists;
   final VoidCallback? onReviews;
@@ -146,7 +151,7 @@ class TodayBoard extends StatelessWidget {
           rowKey: const Key('today-queue-problems'),
           glyph: TodayGlyph.alert,
           title: todayText(s, 'problemOrders'),
-          onTap: onOrders!,
+          onTap: _problems!,
           open: problemCount,
           loading: problemCount == null && _waiting(orders),
           failed: problemCount == null && !_waiting(orders),
@@ -168,7 +173,7 @@ class TodayBoard extends StatelessWidget {
       note: todayText(s, note),
       value: problemCount,
       color: z.warningFg,
-      onTap: onOrders,
+      onTap: _problems,
     );
     TodayKpi overdueTile(String label, String note) => TodayKpi(
       id: 'overdue',
@@ -273,7 +278,7 @@ class TodayBoard extends StatelessWidget {
             problem.partnerName,
           ].join(' · '),
           trailing: right(todayAge(s, now.difference(problem.slot))),
-          onTap: onOrders,
+          onTap: _problems,
         ),
     ];
     return rows;
