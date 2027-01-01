@@ -1388,8 +1388,8 @@ def capture_client_new_screens(package, output):
     back()
     _capture_client_account_screens(package, screen, back)
     # --- Dispute thread: first completed order whose history carries the thread entry. ---
-    _tap_tab(package, {"Заказы", "Orders", "Тапсырыстар"}, lambda tree: containing(tree, "Z-") is not None or labelled(tree, {"Завершённые", "Completed"}) is not None, "Client orders")
-    tap(wait_for(package, lambda tree: tightest(tree, "Завершённые"), "Completed tab", 60))
+    _tap_tab(package, {"Заказы", "Orders", "Тапсырыстар"}, lambda tree: containing(tree, "Z-") is not None or labelled(tree, {"Выполненные", "Completed"}) is not None, "Client orders")
+    tap(wait_for(package, lambda tree: tightest(tree, "Выполненные"), "Completed tab", 60))
     time.sleep(3)
     opened = False
     seen_orders = set()
@@ -1743,7 +1743,7 @@ def _orders_flow(package, output, verify_pay=False):
     def pay_flow():
         # Direct payment of the completed fixture order: choose a method, report "I paid" and stop at "awaiting
         # confirmation". Only the business can confirm, so the client capture never shows a paid order it made itself.
-        go("Завершённые", "completed tab for payment")
+        go("Выполненные", "completed tab for payment")
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "completed orders for payment", 60)
         tap(wait_for(package, payable_completed_card, "completed payable order card", 60))
         wait_for(package, lambda tree: containing(tree, "История заказа"), "completed order history", 60)
@@ -1786,21 +1786,20 @@ def _orders_flow(package, output, verify_pay=False):
         # iteration), and service titles exist on every tab, so select Active explicitly and wait for a stage label
         # that only active cards render.
         go("Активные", "active tab")
-        wait_for(package, lambda tree: containing(tree, "Заказ принят"), "active orders", 90)
+        wait_for(package, lambda tree: containing(tree, "Заказ № "), "active orders", 90)
         shot(f"active-{suffix}")
-        go("Завершённые", "completed tab")
-        wait_for(package, lambda tree: first_found(labelled(tree, {"Выполнен"}), containing(tree, "Итоговая стоимость")), "completed orders", 60)
+        go("Выполненные", "completed tab")
+        wait_for(package, lambda tree: containing(tree, ", Выполнен, "), "completed orders", 60)
         shot(f"completed-{suffix}")
         go("Отменённые", "cancelled tab")
         wait_for(package, lambda tree: containing(tree, "Тестовая отмена"), "cancelled order with its reason", 60)
         shot(f"cancelled-{suffix}")
         go("Активные", "active tab")
-        wait_for(package, lambda tree: containing(tree, "Заказ принят"), "active orders again", 60)
+        wait_for(package, lambda tree: containing(tree, "Заказ № "), "active orders again", 60)
         if suffix == "light":
-            go("Поиск заказа", "search icon")
             field = wait_for(package, editable, "search field", 30)
             tap(field)
-            enter("ZG")
+            enter("Z-1")
             hide_keyboard()
             shot("search")
             go("Закрыть поиск", "close search")
@@ -1818,7 +1817,7 @@ def _orders_flow(package, output, verify_pay=False):
             shot("change-cancel")
             back()
             back()
-        go("Завершённые", "completed tab")
+        go("Выполненные", "completed tab")
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "rate-master button", 60)
         time.sleep(5)  # the list refreshes after coming back; tap only once the layout has settled
         def visible_rate(tree):
