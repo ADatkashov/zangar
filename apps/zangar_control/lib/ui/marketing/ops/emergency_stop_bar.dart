@@ -67,7 +67,7 @@ class EmergencyStopBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: ZSpace.xs),
+              padding: const EdgeInsets.all(ZSpace.md),
               child: SizedBox(
                 width: double.infinity,
                 child: Wrap(

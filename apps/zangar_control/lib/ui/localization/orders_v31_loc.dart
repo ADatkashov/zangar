@@ -6,6 +6,9 @@ import '../strings.dart';
 const _orderV31 = <String, Map<String, String>>{
   'ru': {
     'problem': 'Проблема',
+    'all': 'Все',
+    'visitAt': 'визит {x}',
+    'yesterday': 'вчера',
     'tab.estimate': 'Смета',
     'tab.messages': 'Связь',
     'tab.photos': 'Фото',
@@ -33,6 +36,9 @@ const _orderV31 = <String, Map<String, String>>{
   },
   'kk': {
     'problem': 'Мәселе',
+    'all': 'Барлығы',
+    'visitAt': 'бару уақыты {x}',
+    'yesterday': 'кеше',
     'tab.estimate': 'Смета',
     'tab.messages': 'Байланыс',
     'tab.photos': 'Фото',
@@ -60,6 +66,9 @@ const _orderV31 = <String, Map<String, String>>{
   },
   'en': {
     'problem': 'Problem',
+    'all': 'All',
+    'visitAt': 'visit {x}',
+    'yesterday': 'yesterday',
     'tab.estimate': 'Estimate',
     'tab.messages': 'Messages',
     'tab.photos': 'Photos',
