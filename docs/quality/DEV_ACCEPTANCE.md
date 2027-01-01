@@ -17,7 +17,7 @@ that a screen offers the action. `PARTIAL` means some of it passed. Numbers in "
 | H03 | Company accepts the order and assigns a specialist | Business | UI | PASS | 53021047616, Z-100129. Two earlier runs used an APK older than the walker (test error) | BUSINESS |
 | H04 | Specialist accepts, travels, arrives, works, completes | Pro | UI | PASS | 53031481178 (accept to arrive), 53034266636 (work to completion), Z-100129, final sum 9 000 ₸ | PRO |
 | H05 | Client sees the order as completed | Client | UI | PASS | 53035911420, Z-100129 listed as done with 9 000 ₸ | CLIENT |
-| H06 | Client approves the final amount before completion (owner decision 2026-12-31), then reviews | Client, Pro | UI, API | PARTIAL | Approval in the apps: 53031481178 (proposed), 53033761665 (approved), completed afterwards. Review only by API (53015699435). The server refusing completion without approval is not yet in main | HOME-SERVICES |
+| H06 | Client approves the final amount before completion (owner decision 2026-12-31), then reviews | Client, Pro | UI, API | PARTIAL | Approval in the apps: 53031481178 (proposed), 53033761665 (approved), completed afterwards. Review only by API (53015699435). Completion without approval is refused: 53116899879 (2027-01-01). Review in the Client app is not checked | HOME-SERVICES |
 | H07 | Company cancels; the client sees it | Business, Client | UI | PASS | 52988796679, 52989328471 (Z-100122) | BUSINESS, CLIENT |
 | H08 | Client cancels; company and specialist see it | Client | UI | NO CHECK | | CLIENT |
 | H09 | Order is rescheduled | Client, Business | UI | NO CHECK | | CLIENT, BUSINESS |
@@ -31,6 +31,8 @@ that a screen offers the action. `PARTIAL` means some of it passed. Numbers in "
 | H17 | Company registers, is rejected, resubmits and is activated | Business, Control | API | PASS | 53018183690 | BUSINESS, CONTROL |
 | H18 | Promo code and marketing consent | all four | API | PASS | 53015699435, 53018183690 | GROWTH |
 | H19 | Main screens of each app open with DEV data | all four | UI | PARTIAL | Client 53016580926, Pro 53016583414, Control 53016588106. Business 53016585746: employee profile, services and today summary not reached | each app's agent |
+| H20 | Specialist's day off closes that day's slots and refuses a booking; removing it reopens them | Business, Client | API | PASS | 53116899879 (2027-01-01) | HOME-SERVICES |
+| H21 | Client rejects the company's amount on a started order and disputes it; only the operator's decision ends it, completed or cancelled (owner decision A1) | Client, Business, Control | API | PASS | 53116899879 (2027-01-01). A dispute opened by the company and an approved company estimate are not checked | HOME-SERVICES, CONTROL |
 
 ## Beauty
 
@@ -42,7 +44,7 @@ same here.
 | B01 | Service is up, direction enabled, public catalogue answers, private paths refuse | - | API | PASS | 53018166688 | BEAUTY |
 | B02 | Client books, salon confirms, client cancels | Client, Business | API | PASS | 53020416230 | BEAUTY |
 | B03 | Salon adds a walk-in, specialist performs it, salon sees it completed | Business, Pro | UI | PASS | 53086855955, 53088285083, 53088626283 (visit BK-100006, 2027-01-01); first Pro attempt 53087627447 timed out at sign-in, rerun once | BEAUTY, BUSINESS, PRO |
-| B04 | Client books a salon in the Client app | Client | UI | NOT RUN | The "beauty" vertical is on in Home Services DEV since 2026-12-31 18:40 UTC (run 53020259243 shows the tile); 53081612991 walks up to the free times and does not book | CLIENT, BEAUTY |
+| B04 | Client books a salon in the Client app | Client | UI | PASS | 53118288241 (2027-01-01), visit BK-100013 waiting for the salon's confirmation; the run is red because the walker did not return to Home afterwards | CLIENT, BEAUTY |
 | B05 | Visit is rescheduled | Client, Business | - | NO CHECK | | BEAUTY |
 | B06 | Client reviews a completed visit | Client | - | NO CHECK | | BEAUTY |
 | B07 | Direct payment: client claims, salon confirms | Client, Business | - | NO CHECK | | BEAUTY |

@@ -38,7 +38,6 @@ which changed with them and are not yet compared with their own frames.
 | Notifications | unread dot | on the row's glyph | the server keeps read state, the frame does not show it |
 | Orders | help block under the list | kept | the existing way to support from this screen |
 | Orders | search field | on all three lists, the frames draw it on "active" only | the server search covers every list |
-| Orders | date | "7 декабря, 14:00", not "Сегодня" or a weekday | no relative-date formatter yet |
 | Orders | pending order | one more line with the time left for the answer | a real server deadline the frames do not show |
 | Orders | direction filter | chips above the cards once another direction has visits | Beauty visits share the list |
 | Support · my tickets | row | the message and the reply stay under the status; no order number | the request has no order number; the reply was already shown here |
@@ -244,10 +243,55 @@ Not swapped:
 
 | Component | Where | Why |
 |---|---|---|
-| `ZV31OrderCard` | Orders lists, Beauty cards (`127:104109`-`127:104130`, `127:105031`) | the price does not wrap: with 200% text a price such as "от 15 000 ₸" overflows the card and the title gets no width. It also has no place for the keys of the reason, auto-decline and final price lines |
 | `ZV31TimelineItem` | Order placed (`127:103554`) | no subtitle: the confirmation state and the timing of the next steps would go |
 | `ZV31TimelineItem` | Order history (`127:103985`) | no detail line (reason, new time) and no failed step marker |
 
 Deviations: the slot-taken, send-failed, Beauty slot-taken and stale banners keep the existing texts (one sentence,
 where the frames write a title and a sentence); "Повторить" stands under the send-failed and stale banners.
 
+
+## Order cards on `ZV31OrderCard` (2027-01-01; host captures, RU Light; 2 compare rounds)
+
+Frames `127:104109`, `127:104120`, `127:104130`, `127:105031`. Home service cards and salon visit cards are the shared
+card; the price moves under a long title or with large text. Checked at 320 and 360 dp with 200% text
+(`test/order_card_text_scale_test.dart`). Not captured on DEV.
+
+| Element | Difference | Reason |
+|---|---|---|
+| Reason, auto-decline and final price | their keys (`order-cancel-reason`, `order-auto-declined`, `order-final-price`) wrap the whole card | the shared card takes plain strings for the meta line and the price |
+| Pending order | the time left for the answer is a second meta line | a real server deadline the frames do not show |
+| Salon visit date | "Сб 5 дек., 14:00" with the dot and no "Сегодня" | the existing Beauty date text is kept |
+| Mixed list | a home service card shows master and address, not "Дом и ремонт" | the master and address are real data of the order |
+
+## Compared after the recolouring (2027-01-01; `test/v31_compare_shots_test.dart`; host captures at 390x844, RU Light)
+
+| Screen | Frames | Rounds |
+|---|---|---|
+| Payment: choose, pay and confirm, claim dialog, partner instruction | `127:103902`, `127:103934`, `127:103950`, `171:367649` | 2 |
+| Payment detail: a sent return, a rejection | `127:103971`, `127:103956` | 2 and 1 |
+| Online payment: checkout, success, failure | `127:104046`, `127:104066`, `127:104075` | 2 |
+| Issued estimate (the approval `127:103853` was looked at again, unchanged) | `171:306219` | 1 |
+| Closed direction | `127:104698` | 1 |
+| My reviews, checkout address with the map | `127:104252`, `127:103507` | looked at, unchanged |
+
+No frame, unchanged: referral, the contact sheet, the destination and master location cards, the work report (stages
+and master's comment), the "pay after the work" banner on Services, the thread's loading, failed, revoked and empty
+states, payment awaiting and confirmed on the payment screen. The frame "Service reviews · all" (`171:306067`) has no
+screen in the app.
+
+Deviations:
+
+- No QR picture on "pay and confirm": the payment contract carries only the partner's instruction text.
+- The method and the recipient stand with the amount, and the title stays "Оплата заказа" (the DEV capture walks by it).
+- The partner's instruction also stands under the method list, before a method is chosen.
+- "Детали платежа", "Сообщить о проблеме с оплатой" and "История платежей" stay under the payment (real functions).
+- The claim dialog, the rejection banner and the direct-payment note keep their longer texts.
+- A rejected payment shows on the payment screen and on the detail; the detail keeps the payee, commission, status and
+  receipt note, and its button is "Перейти к оплате" (the report is made on the payment screen).
+- History steps keep a line with the time, who, the sum and the reason under `ZV31TimelineItem`.
+- Online payment lists the saved methods on the screen instead of one "Способ оплаты" row, keeps "Безопасная оплата",
+  has no test-mode banner and keeps the history link.
+- Estimate approval keeps the per-line status and "Отклонить" (the server decides line by line) and "Обсудить изменения".
+- Closed direction: no illustration, the title names the direction (Home has no app bar to name it).
+- Order documents stay two rows with their own state and sum; the hub frames draw one row that leads to no frame.
+- Not captured on DEV; dark theme and KK/EN not compared.

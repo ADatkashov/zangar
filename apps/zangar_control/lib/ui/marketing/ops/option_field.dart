@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../../marketing/ops/options_api.dart';
 import '../../admins/admin_parts.dart' show inlineButton;
 import '../../localization/loc.dart';
+import '../phone/phone_fields.dart';
 import 'ops_load.dart';
 
 typedef OptionLoader = Future<List<Option>> Function();
@@ -74,8 +75,14 @@ class _OptionFieldState extends State<OptionField> {
     key: _field,
     initialValue: widget.selected,
     validator: (_) => widget.required && widget.selected.isEmpty ? Loc.of(context)['mo.required'] : null,
-    builder: (field) => InputDecorator(
-      decoration: InputDecoration(labelText: widget.required ? '${widget.label} *' : widget.label, errorText: field.errorText),
+    builder: _input,
+  );
+
+  Widget _input(FormFieldState<List<String>> field) {
+    final label = widget.required ? '${widget.label} *' : widget.label;
+    final phone = PhoneForm.of(context);
+    final box = InputDecorator(
+      decoration: InputDecoration(labelText: phone ? null : label, errorText: field.errorText),
       child: Wrap(
         spacing: ZSpace.xs,
         runSpacing: ZSpace.xs,
@@ -91,8 +98,9 @@ class _OptionFieldState extends State<OptionField> {
           TextButton(key: Key(widget.fieldKey), style: inlineButton, onPressed: _pick, child: Text(Loc.of(context)['mk.choose'])),
         ],
       ),
-    ),
-  );
+    );
+    return phone ? PhoneLabeled(label, child: box) : box;
+  }
 }
 
 class _OptionDialog extends StatefulWidget {

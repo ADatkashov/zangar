@@ -40,3 +40,32 @@ PreferredSizeWidget controlPhoneBar(BuildContext context, {required String title
     actions: [?bell, const SizedBox(width: 8)],
   );
 }
+
+/// The back bar of a part the phone frames draw as its own page (9630:426787): arrow, the title centred in the rest of
+/// the width, no bell.
+PreferredSizeWidget controlPhoneBackBar(BuildContext context, {required String title, required VoidCallback onBack}) {
+  final theme = zangarV31Theme(ZV31Family.work, Theme.of(context).brightness);
+  final z = theme.extension<ZV31>()!;
+  return AppBar(
+    automaticallyImplyLeading: false,
+    leadingWidth: 60,
+    leading: Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: IconButton(
+        key: const Key('shell-back'),
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        onPressed: onBack,
+        icon: ZV31Icon(ZV31Glyph.arrowLeft, size: 24, color: z.ink),
+      ),
+    ),
+    titleSpacing: 0,
+    backgroundColor: theme.scaffoldBackgroundColor,
+    surfaceTintColor: Colors.transparent,
+    scrolledUnderElevation: 0,
+    title: SizedBox(
+      width: double.infinity,
+      child: Text(title, key: const Key('shell-title'), textAlign: TextAlign.center, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+    ),
+    actions: const [SizedBox(width: 8)],
+  );
+}

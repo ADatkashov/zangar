@@ -310,6 +310,25 @@ def signed_in(tree, role):
     )
 
 
+def sign_in_shape(tree, role):
+    """What the screen is made of when sign-in never lands: yes/no facts and a count only, never text that could hold the code."""
+    return {
+        "nodes": len(tree),
+        "home": labelled(tree, HOME_LABELS[role]) is not None,
+        "profile": labelled(tree, PROFILE | (CONTROL_MORE if role == "control" else set())) is not None,
+        "sign_in_button": labelled(tree, GET_CODE | SIGN_IN) is not None,
+        "text_field": any("EditText" in node.get("class", "") for node in tree),
+    }
+
+
+def wait_for_signed_in(package, role):
+    try:
+        wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
+    except RuntimeError:
+        print(f"Sign-in did not land: {sign_in_shape(nodes(package), role)}", flush=True)
+        raise
+
+
 def favorite_control(tree, checked=None):
     control = next(
         (
@@ -787,6 +806,23 @@ def _capture_control_platform(package, shot, dark):
         time.sleep(2)
 
 
+# Chips of the Marketing overview that open a list with its own back bar on a phone.
+CONTROL_MARKETING_LISTS = (
+    ("marketing-promos", {"Promo codes", "Промокоды", "Промокодтар"}),
+    ("marketing-campaigns", {"Campaigns", "Кампании", "Науқандар"}),
+)
+
+
+def _capture_control_marketing(package, shot, dark):
+    """Opens each marketing list from the overview, captures it and goes back. Nothing is changed."""
+    for name, labels in CONTROL_MARKETING_LISTS:
+        tap(wait_for(package, lambda tree: labelled(tree, labels), name + " chip", 30))
+        time.sleep(10)
+        capture_png(shot(name, dark))
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+
+
 def capture_control_sections(package, output):
     """Control sweep (read only): every drawer section in light and dark themes; a section that fails is skipped and recorded."""
     def shot(name, dark):
@@ -805,6 +841,8 @@ def capture_control_sections(package, output):
                 capture_png(shot(name, dark))
                 if name == "settings":
                     _capture_control_platform(package, shot, dark)
+                if name == "marketing":
+                    _capture_control_marketing(package, shot, dark)
             except RuntimeError as error:
                 failed.append(f"{name}{'-dark' if dark else ''}: {error}")
                 adb("shell", "input", "keyevent", "KEYCODE_BACK")
@@ -1410,15 +1448,7 @@ def capture_client_new_screens(package, output):
     opened = False
     seen_orders = set()
     for _attempt in range(20):  # the disputed order sinks as newer orders are completed
-        target = None
-        tree = nodes(package)
-        for node in tree:
-            label = node.get("text", "") + node.get("content-desc", "")
-            found = re.search(r"Z-\d+", label)
-            # A sliver of a card under the header cannot be opened (run 53097337766): it comes back whole or not at all.
-            if found and found.group(0) not in seen_orders and _bounds_height(node.get("bounds", "")) >= 100:
-                target = (found.group(0), node)
-                break
+        target = _dispute_hunt_target(nodes(package), seen_orders)
         if target is None:
             adb("shell", "input", "swipe", "540", "1700", "540", "700", "400")
             time.sleep(2)
@@ -1869,6 +1899,20 @@ def _bounds_height(bounds):
     return numbers[3] - numbers[1] if len(numbers) == 4 else 0
 
 
+def _dispute_hunt_target(tree, seen):
+    """The next unvisited order on screen that can be opened safely. A card cut by the header shows only its lower part, where
+    a tap lands on «Оценить мастера» (runs 53097337766, 53125702112): it comes back whole on a later scroll."""
+    for node in tree:
+        bounds = node.get("bounds", "")
+        found = re.search(r"Z-\d+", node.get("text", "") + node.get("content-desc", ""))
+        if not found or found.group(0) in seen:
+            continue
+        is_button = int(re.findall(r"\d+", bounds)[0]) > 70
+        if _bounds_height(bounds) >= (100 if is_button else 300):
+            return found.group(0), node
+    return None
+
+
 def open_completed_order(number, node):
     """Opens the card of a completed order, not its «Оценить мастера» button. The node that carries the order number can be
     that button (runs 53090136124, 53091294087): it is inset from the card edge, and then the tap goes above it."""
@@ -2242,7 +2286,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         else:
             adb("shell", "input", "tap", str(submit_x), str(submit_y))
         print("SMS challenge submitted", flush=True)
-        wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
+        wait_for_signed_in(package, role)
         if role in ("client", "pro"):
             # The pre-OTP OCR expects English. Switch only after the signed-in screen is visible.
             adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
@@ -2378,7 +2422,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-control-sections", action="store_true", help="Control role: capture every drawer section and the platform settings screens in light and dark themes (read only)")
     parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
     parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
-    parser.add_argument("--client-tour", choices=("home", "orders", "profile", "settings", "account", "sessions", "support", "photo", "recovery", "beauty"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
+    parser.add_argument("--client-tour", choices=("home", "orders", "profile", "settings", "account", "sessions", "support", "photo", "recovery", "beauty", "beauty-book"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
     parser.add_argument("--chain-step", choices=tuple(CHAIN_STEPS), help="Cross-app step on the ORDER_NUMBER order or visit (dev_cross_app, dev_beauty_chain)")
     args = parser.parse_args()
     # Taken from the environment so a dispatch input never becomes part of a shell command line.

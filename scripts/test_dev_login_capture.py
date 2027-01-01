@@ -100,6 +100,19 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertEqual(taps, [("540", "900")])
         self.assertEqual(fractions, [(0.5, 0.2)])
 
+    def test_sign_in_shape_carries_no_screen_text(self):
+        shape = capture_script["sign_in_shape"]
+        tree = [ElementTree.Element("node", {"class": "android.widget.EditText", "text": "123456"})]
+        self.assertEqual(shape(tree, "control"), {"nodes": 1, "home": False, "profile": False, "sign_in_button": False, "text_field": True})
+
+    def test_dispute_hunt_skips_a_clipped_card(self):
+        pick = capture_script["_dispute_hunt_target"]
+        tree = [ElementTree.Element("node", {"content-desc": name, "bounds": bounds}) for name, bounds in
+                (("Z-100087", "[53,296][1028,483]"), ("Z-100085", "[53,500][1028,1000]"), ("Z-100001", "[94,1100][986,1224]"))]
+        self.assertEqual(pick(tree, set())[0], "Z-100085")
+        self.assertEqual(pick(tree, {"Z-100085"})[0], "Z-100001")
+        self.assertIsNone(pick(tree[:1], set()))
+
     def test_landing_requires_navigation_and_hides_auth(self):
         tree = ElementTree.fromstring(
             """<hierarchy>

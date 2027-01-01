@@ -3,13 +3,19 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/client_theme.dart';
 
-/// Puts a ported screen or block under the shared V3.1 theme (colours, Golos Text, shapes).
+/// Puts a ported screen or block under the shared V3.1 theme (colours, Golos Text, shapes). Where that theme is
+/// already ambient it adds none: a copy would be captured by dialogs and sheets, which would then keep the old
+/// colours when the system theme changes while they are open.
 class AccountTheme extends StatelessWidget {
   const AccountTheme({super.key, required this.builder});
   final WidgetBuilder builder;
 
   @override
-  Widget build(BuildContext context) => Theme(data: clientTheme(Theme.of(context).brightness), child: Builder(builder: builder));
+  Widget build(BuildContext context) {
+    final ambient = Theme.of(context);
+    if (ambient.extension<ZV31>() != null) return Builder(builder: builder);
+    return Theme(data: clientTheme(ambient.brightness), child: Builder(builder: builder));
+  }
 }
 
 /// Figma `V3/elevation/card`.

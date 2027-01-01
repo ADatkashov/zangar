@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../../localization/loc.dart';
 import '../../section_layout.dart';
+import '../phone/phone_parts.dart';
 
 typedef OpsColumn = ({String title, int flex});
 
@@ -201,18 +202,23 @@ class OpsLink extends StatelessWidget {
 
 /// Pushed marketing page: its own app bar, content capped to a readable width.
 class OpsPage extends StatelessWidget {
-  const OpsPage({super.key, required this.title, required this.body});
+  const OpsPage({super.key, required this.title, required this.body, this.phoneBackKey});
   final String title;
   final Widget body;
 
+  /// Set on a page drawn to the V3.1 phone frames: a phone then gets their back bar.
+  final Key? phoneBackKey;
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
-    body: SafeArea(
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: kCompactWidth), child: body),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => phoneBackKey != null && marketingPhone(context)
+      ? PhonePage(title: title, backKey: phoneBackKey!, child: body)
+      : Scaffold(
+          appBar: AppBar(title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          body: SafeArea(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: kCompactWidth), child: body),
+            ),
+          ),
+        );
 }

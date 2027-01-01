@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'tokens.g.dart';
 import 'v31_icons.dart';
+import 'v31_layout.dart';
 import 'v31_theme.dart';
 
 // V3.1 components (design not accepted; frames may still change). Use them under `zangarV31Theme`.
@@ -331,6 +332,18 @@ class ZV31ListRow extends StatelessWidget {
   /// Set false for a row that acts in place rather than opening a screen.
   final bool showChevron;
 
+  Widget _heading(ZV31 z, Color ink) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(title, style: ZV31Text.subtitle.copyWith(color: ink)),
+      if (subtitle != null) ...[
+        const SizedBox(height: 2),
+        Text(subtitle!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+      ],
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final z = ZV31.of(context);
@@ -357,22 +370,14 @@ class ZV31ListRow extends StatelessWidget {
               children: [
                 if (head != null) ...[head, const SizedBox(width: 12)],
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(title, style: ZV31Text.subtitle.copyWith(color: ink)),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(subtitle!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-                      ],
-                    ],
-                  ),
+                  child: trailing == null
+                      ? _heading(z, ink)
+                      : ZV31EndOrBelow(
+                          centerEnd: true,
+                          start: _heading(z, ink),
+                          end: Text(trailing!, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                        ),
                 ),
-                if (trailing != null) ...[
-                  const SizedBox(width: 12),
-                  Text(trailing!, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-                ],
                 if (onTap != null && showChevron) ...[
                   const SizedBox(width: 12),
                   ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
