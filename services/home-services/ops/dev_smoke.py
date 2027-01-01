@@ -14,6 +14,7 @@ import kc  # noqa: E402
 import dev_curated  # noqa: E402  (same directory as this script)
 import dev_marketing  # noqa: E402
 import dev_realtime  # noqa: E402
+import dev_smoke_orders  # noqa: E402
 import test_dev_smoke as ds  # noqa: E402  (reuses the admin edge-secret header + tolerant admin login)
 
 HS = os.environ["HS_URL"].rstrip("/")
@@ -266,6 +267,14 @@ def main():
         s, rs = call("POST", f"/api/v1/control/disputes/{dp['id']}/resolve", c, {"outcome": "resolved", "resolution": "DEV smoke"}); expect(s == 200 and rs["status"] != dp["status"], f"resolve {s} {rs}")
         s, err = call("POST", f"/api/v1/control/disputes/{dp['id']}/resolve", c, {"outcome": "rejected", "resolution": "again"}); expect(s == 409, f"second resolution {s} {err}")
         step("review_dispute", review=5, dispute=rs["status"])
+        tokens = {"client": a, "business": p, "pro": pt, "control": c}
+        dev_smoke_orders.time_off(call, expect, p, a, sp["id"], sid, day + dt.timedelta(days=1))
+        step("time_off", closed=True, reopened=True)
+        for offset, action, amount in ((2, "complete", 20000), (3, "cancel", None)):
+            s, free = call("GET", f"/api/v1/services/{sid}/slots?date={day + dt.timedelta(days=offset)}", a)
+            expect(s == 200 and free, f"slots for the {action} order {s}")
+            order = dev_smoke_orders.unfinished_dispute(call, expect, tokens, sp["id"], sid, free[0]["start"], action, amount)
+            step("unfinished_dispute", order=order, company_estimate="rejected", operator=action)
         s, nf = call("GET", "/api/v1/me/notifications", a); expect(s == 200 and nf["unread"] > 0 and nf["items"], f"customer must have notifications about the partner/Pro status changes {s} {nf}")
         expect(all("actorSubject" not in x for x in nf["items"]), "notifications must not expose actors")
         s, _ = call("POST", "/api/v1/me/notifications/read", a); expect(s == 204, f"mark read {s}")
