@@ -323,7 +323,7 @@
   "PR-HS-061": {
    "status": "differs",
    "run": "53210186583",
-   "note": "Rating headline now shown (5,0). Major: \"Мой рейтинг\" link and star filter chips are not in the frame."
+   "note": "Frame 127:203922 does have the \"Мой рейтинг ›\" link (an earlier note said otherwise, wrong). Extra star filter chips; removed in #1463, not recaptured."
   },
   "PR-HS-062": {
    "status": "match",
@@ -368,7 +368,8 @@
   "PR-HS-070": {
    "status": "differs",
    "run": "53210186583",
-   "note": "Major: rows \"Акции и новости\" and \"У меня есть код салона\" are in no V3.1 settings variant. Minor: notifications row wording and no value."
+   "note": "Major: rows \"Акции и новости\" and \"У меня есть код салона\" are in no V3.1 settings variant. Minor: notifications row wording and no value. The \"У меня есть код салона\" row is in none of the six settings frames; kept by ZANGAR-PRO as the only entry for an HS specialist to the invite-code screen 127:204295.",
+   "deviation": "recorded"
   },
   "PR-HS-071": {
    "status": "match",
