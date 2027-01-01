@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../account/account_widgets.dart' show AccountTheme;
 import '../shell/scope.dart';
-import '../ui/ref_widgets.dart';
 import '../ui/sign_in_screen.dart';
 import '../ui/strings.dart';
 import 'auth_controller.dart';
@@ -28,21 +28,24 @@ abstract final class AuthGuard {
       return;
     }
     final s = Strings.of(context);
+    // V3.1 127:102754: the reason as the sheet title, why a number is needed, sign in or not now.
     final login = await showModalBottomSheet<bool>(
       context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(s[reasonKey], key: const Key('auth-guard-reason'), style: refText(context, size: 19, weight: FontWeight.w800, height: 1.25)),
-            const SizedBox(height: 8),
-            Text(s['authGuardBody'], style: refText(context, size: 14, weight: FontWeight.w500, color: ZHomeColors.of(context).hint, height: 1.35)),
-            const SizedBox(height: 20),
-            RefGradientButton(buttonKey: const Key('auth-guard-login'), label: s['authGuardLogin'], onPressed: () => Navigator.of(context).pop(true)),
-            const SizedBox(height: 8),
-            RefSoftButton(buttonKey: const Key('auth-guard-cancel'), label: s['authGuardLater'], onPressed: () => Navigator.of(context).pop(false)),
-          ]),
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: false,
+      builder: (_) => AccountTheme(
+        builder: (context) => SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+              ZV31SheetHeader(key: const Key('auth-guard-reason'), title: s[reasonKey], closeLabel: s['back']),
+              Text(s['authGuardBody'], style: ZV31Text.body.copyWith(color: ZV31.of(context).inkMuted)),
+              FilledButton(key: const Key('auth-guard-login'), onPressed: () => Navigator.of(context).pop(true), child: Text(s['authGuardLogin'])),
+              TextButton(key: const Key('auth-guard-cancel'), onPressed: () => Navigator.of(context).pop(false), child: Text(s['authGuardLater'])),
+            ]),
+          ),
         ),
       ),
     );
