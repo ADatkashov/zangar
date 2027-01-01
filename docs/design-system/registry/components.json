@@ -71,7 +71,12 @@
    "category": "Actions",
    "figmaNodeId": "5:314",
    "variants": 8,
-   "dart": [],
+   "dart": [
+    {
+     "symbol": "ZV31Chip",
+     "file": "packages/zangar_design/lib/src/v31_chips.dart"
+    }
+   ],
    "apps": [
     "client",
     "business",
@@ -1296,7 +1301,7 @@
     },
     {
      "symbol": "ZV31SectionHeader",
-     "file": "packages/zangar_design/lib/src/v31_cards.dart"
+     "file": "packages/zangar_design/lib/src/v31_lines.dart"
     }
    ],
    "apps": [
@@ -2343,6 +2348,44 @@
     {
      "symbol": "ZV31Composer",
      "file": "packages/zangar_design/lib/src/v31_chat.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "pro",
+    "business",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "FilterChip",
+   "category": "Inputs",
+   "figmaNodeId": "127:100543",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31FilterChip",
+     "file": "packages/zangar_design/lib/src/v31_chips.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "pro",
+    "business",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "SummaryLine",
+   "category": "Data display",
+   "figmaNodeId": "127:100290",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31SummaryLine",
+     "file": "packages/zangar_design/lib/src/v31_lines.dart"
     }
    ],
    "apps": [

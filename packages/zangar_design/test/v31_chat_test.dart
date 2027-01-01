@@ -26,6 +26,8 @@ void main() {
                   children: const [
                     ZV31ChatBubble(text: 'Буду через 15 минут', meta: '14:05', own: false, author: 'Мастер'),
                     ZV31ChatBubble(text: 'Жду', meta: '14:06', own: true),
+                    ZV31ChatBubble(text: 'Хорошо', meta: '14:07', own: true, style: ZV31BubbleStyle.soft),
+                    ZV31ChatBubble(text: 'Еду', meta: '14:08', own: false, style: ZV31BubbleStyle.soft),
                   ],
                 ),
               ),
