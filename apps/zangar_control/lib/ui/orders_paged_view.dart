@@ -329,6 +329,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
                       : OrderSidePanel(
                           key: ValueKey(row.id),
                           row: row,
+                          banner: true,
                           actions: _actions,
                           onOpen: (tab) => unawaited(_open(row, tab)),
                           onChanged: () => _load(reload: true),

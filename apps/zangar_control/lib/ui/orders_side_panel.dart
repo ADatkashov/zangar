@@ -20,7 +20,11 @@ class OrderSidePanel extends StatelessWidget {
     required this.onOpen,
     required this.actions,
     required this.onChanged,
+    this.banner = false,
   });
+
+  /// The reason of a problem order in a warning block on top (the problem view) instead of a line at the bottom.
+  final bool banner;
 
   final OrderRowDto row;
 
@@ -61,6 +65,16 @@ class OrderSidePanel extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text([o.serviceTitle, ?o.city].join(' · '), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+              if (banner && o.problem && o.problemReason != null)
+                Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: z.warningBg, borderRadius: BorderRadius.circular(z.radiusControl)),
+                  child: Text(
+                    orderV31Text(context, 'reason.${o.problemReason}'),
+                    style: ZV31Text.captionStrong.copyWith(color: z.warningFg),
+                  ),
+                ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -96,7 +110,7 @@ class OrderSidePanel extends StatelessWidget {
               ),
               OrderLine31(s['odCost'], o.priceLabel),
               OrderLine31(s['ordersThStatus'], orderStatusLabel(s, o.status)),
-              if (o.problem && o.problemReason != null) ...[
+              if (!banner && o.problem && o.problemReason != null) ...[
                 const SizedBox(height: 4),
                 Text(
                   orderV31Text(context, 'reason.${o.problemReason}'),
