@@ -286,7 +286,8 @@ def main():
     expect(kc.REALM == "zangar-dev", "DEV realm only")
     ds._install_header_and_tolerant_admin()  # the DEV admin API needs the edge secret
     wait_ready()
-    owner = owner_token()
+    session = owner_tokens()
+    owner = session["access_token"]
     salon = ensure_salon(owner)
     services = ensure_catalog(owner)
     public = ok("GET", "/api/v1/public/salons?city=almaty")
@@ -297,7 +298,7 @@ def main():
                                   control_token(), owner, salon, services[0])
     print("DEMO_PROMO", json.dumps(promo))
     if os.environ.get("BEAUTY_SCENARIOS") == "1":
-        results = beauty_demo_scenarios.run(sys.modules[__name__], salon, services)
+        results = beauty_demo_scenarios.run(sys.modules[__name__], session, salon, services)
         print("DEMO_SCENARIOS", json.dumps(results))
         expect(all(value == "ok" for value in results.values()), "a scenario failed, see DEMO_SCENARIOS")
 
