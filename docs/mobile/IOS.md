@@ -24,7 +24,7 @@ Owner actions (Apple, Firebase, App Store Connect): [IOS_OWNER_ACTIONS.md](IOS_O
 ## CI/CD
 - `ios.yml` runs on every push to main that affects an app, and on dispatch. It does **not** block pull requests (owner decision 2026-12-31: about 36 minutes per build, TestFlight not set up yet); a pull request runs it only when it edits the iOS pipeline itself. An iOS break therefore shows up on main (`main-gate` red): fix or revert it first. **Return it to the required pull request checks before TestFlight is set up.**
 - `ios.yml`: unsigned release build and simulator launch (light and dark, screenshots) for affected apps. "Affected" follows what the build compiles: a shared package counts for the apps that depend on it, and package tests, examples, Android code and OpenAPI files build nothing (`scripts/ios/affected_apps.py`).
-- `ios-testflight-dev.yml`: internal-only TestFlight upload after the app pipeline, Architecture Gate and Secret Scan pass on main.
+- `ios-testflight-dev.yml`: internal-only TestFlight upload, manual dispatch only for now (owner decision 2026-12-31). Restore its `workflow_run` start after the app pipelines when TestFlight is set up; it still requires the app pipeline, Architecture Gate and Secret Scan to be green.
 - `ios-testflight-prod.yml`: manual, approval-gated, TestFlight only. Nothing submits to the public App Store.
 - `ios-runner-recovery.yml`: recovery from GitHub macOS capacity shortages ("The job was not acquired by Runner of type hosted"), see below.
 
