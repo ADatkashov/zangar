@@ -55,6 +55,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   IconData _icon(AppNotification n) {
     if (_paymentActions.contains(n.action)) return Icons.account_balance_wallet_outlined;
+    if (n.action == 'dispute_opened') return Icons.gavel_rounded;
     if (n.action == 'reschedule') return Icons.calendar_today_outlined;
     return switch (n.status) {
       BookingStatus.completed => Icons.check_rounded,
@@ -139,6 +140,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           .replaceAll('{date}', formatDayShort(s.lang, moved))
           .replaceAll('{time}', formatTime(moved));
       return (s['notificationMoved'], line);
+    }
+    // Only the company's report reaches the customer's feed: the server drops their own events.
+    if (n.action == 'dispute_opened') {
+      final line = s['notificationDisputeLine'].replaceAll('{n}', number.isEmpty ? n.bookingId : number);
+      return (s['notificationDisputeTitle'], '$line · ${formatTime(n.at)}');
     }
     final title = _paymentActions.contains(n.action)
         ? s['orEv_${n.action}']
