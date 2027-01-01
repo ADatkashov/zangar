@@ -1,0 +1,145 @@
+"""Read-only sweep of the Control nested screens (cards, tabs, side panels) that the section sweep does not open.
+
+A route opens a section, taps chips or the first row of a list, takes pictures and goes back. Nothing is typed, saved,
+published, blocked or decided. A step that finds nothing is reported and the next route starts.
+"""
+import re
+import time
+from dataclasses import dataclass
+
+BACKS = 4
+BUDGET_SECONDS = 900
+
+
+@dataclass(frozen=True)
+class Route:
+    name: str  # screenshot name
+    section: str  # a CONTROL_SECTIONS name, or "orders" for the bottom tab
+    steps: tuple = ()  # a label to tap, or a pattern that finds the first row of a list
+    tabs: tuple = ()  # chips of the opened screen, each captured after the route's own picture
+
+
+def row(pattern):
+    return re.compile(pattern)
+
+
+CLIENT_ROW = row(r"\d+ order\(s\)")
+ORDER_ROW = row(r"№Z-\d+")
+
+ROUTES = (
+    Route("client-card", "clients", (CLIENT_ROW,), ("Orders", "Addresses", "Reviews", "Disputes")),
+    Route("company-card", "business", (row(r"Orders: \d+"),)),
+    Route("company-applications", "business", ("Applications",)),
+    Route("specialist", "specialists", (row(r"^Smoke Pro"),)),
+    Route("specialist-requests", "specialists", ("Connection requests",)),
+    Route("order", "orders", (ORDER_ROW,),
+          ("Estimate & extra work", "Specialist", "Photo report", "Communications", "Statuses", "Payment")),
+    Route("catalog-categories", "catalog", ("Categories",)),
+    Route("catalog-cities", "catalog", ("Cities",)),
+    Route("catalog-service", "catalog", (row(r"^from [\d ]+ ?₸"),)),
+    Route("finance-payment", "finance", (ORDER_ROW,)),
+    Route("finance-refunds", "finance", ("Refunds",)),
+    Route("finance-reconciliation", "finance", ("Reconciliation",)),
+    Route("dispute", "disputes", (ORDER_ROW,)),
+    Route("review", "reviews", (ORDER_ROW,)),
+    Route("review-complaints", "reviews", ("Complaints",)),
+    Route("home-banners", "home-screen", ("Banners",)),
+    Route("home-collections", "home-screen", ("Collections",)),
+    Route("admin", "admins", (row(r"^sub "),)),
+    Route("audit-log", "admins", ("Audit log",)),
+    Route("order-rules", "settings", ("Order rules",)),
+    Route("system-monitoring", "settings", ("System monitoring",)),
+    Route("geo-zones", "geography", ("Service zones",)),
+    Route("geo-coverage", "geography", ("Service coverage",)),
+    Route("geo-city", "geography", (row(r"^Almaty"),)),
+)
+
+
+def _lines(node):
+    return [line for attribute in ("text", "content-desc") for line in (node.get(attribute) or "").splitlines()]
+
+
+def find(tree, step):
+    """The first node with the label as a whole line, or with a line the row pattern matches."""
+    hit = step.search if isinstance(step, re.Pattern) else step.__eq__
+    return next((node for node in tree if any(hit(line) for line in _lines(node))), None)
+
+
+def _centre_y(node):
+    numbers = [int(value) for value in re.findall(r"\d+", node.get("bounds") or "")]
+    return (numbers[1] + numbers[3]) // 2 if len(numbers) == 4 else None
+
+
+class Tour:
+    def __init__(self, host, package, output):
+        self.h, self.package, self.output = host, package, output
+        self.sections = dict(host.CONTROL_SECTIONS)
+
+    def shot(self, name):
+        time.sleep(self.settle)
+        self.h.capture_png(self.output.with_name(self.output.stem.replace("-home", "-" + name) + self.output.suffix))
+
+    settle = 8  # DEV data loads take several seconds
+
+    def back(self):
+        self.h.adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+
+    def home(self):
+        """Goes back until the bottom bar shows; never presses Back on the bar itself, that would leave the app."""
+        for _ in range(BACKS):
+            if self.h.labelled(self.h.nodes(self.package), self.h.CONTROL_MORE) is not None:
+                return
+            self.back()
+
+    def open_section(self, name):
+        h = self.h
+        self.home()
+        if name == "orders":
+            h._tap_tab(self.package, h.CONTROL_ORDERS_TAB, None, "Control orders")
+        else:
+            h._tap_tab(self.package, h.CONTROL_MORE, None, "Control more")
+            time.sleep(1)
+            h.tap(h._swipe_drawer_until(self.package, lambda tree: h.labelled(tree, self.sections[name]), name))
+        time.sleep(10)
+
+    def tap(self, step, row_y=None):
+        """Taps the step; a chip off the screen is reached by swiping the row at row_y. Returns the chip's height."""
+        for attempt in range(4):
+            node = find(self.h.nodes(self.package), step)
+            if node is not None:
+                self.h.tap(node)
+                time.sleep(2)
+                return _centre_y(node)
+            if row_y is None:
+                time.sleep(4)
+            else:
+                self.h.adb("shell", "input", "swipe", "900", str(row_y), "200", str(row_y), "400")
+                time.sleep(1)
+        raise RuntimeError(f"not found: {getattr(step, 'pattern', step)}")
+
+    def run(self, route):
+        self.open_section(route.section)
+        row_y = None
+        for step in route.steps:
+            self.tap(step)
+        self.shot(route.name)
+        for label in route.tabs:
+            row_y = self.tap(label, row_y)
+            self.shot(route.name + "-" + re.sub(r"\W+", "-", label.lower()).strip("-"))
+
+
+def run(host, package, output):
+    tour, failed, started = Tour(host, package, output), [], time.monotonic()
+    host.adb("shell", "cmd", "uimode", "night", "no")
+    for route in ROUTES:
+        if time.monotonic() - started > BUDGET_SECONDS:
+            failed.append(f"{route.name}: out of time")
+            continue
+        try:
+            tour.run(route)
+        except RuntimeError as error:
+            failed.append(f"{route.name}: {error}")
+            host.label_dump(package)
+    if failed:
+        print("Control nested screens not captured: " + "; ".join(failed))
