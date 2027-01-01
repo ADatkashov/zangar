@@ -39,6 +39,9 @@ public class PartnerOfferService {
         UUID partner = partners.require(subject, Permission.OFFERS_WRITE);
         OfferHours hours = OfferHours.checked(req.workStart(), req.workEnd(), req.slotMinutes());
         checkCity(req.city());
+        if (req.categoryId() == null) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "category_required", "A category is required");
+        }
         checkCategory(req.categoryId());
         UUID id = repo.createOffer(partner, req, hours, moderationRequired ? "pending" : "approved");
         return lifecycle.withAddons(repo.offerOf(partner, id).orElseThrow());

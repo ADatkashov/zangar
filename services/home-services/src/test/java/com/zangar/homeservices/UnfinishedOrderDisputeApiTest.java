@@ -45,7 +45,7 @@ class UnfinishedOrderDisputeApiTest extends IntegrationBase {
         String spec = send(post("/api/v1/control/partners/" + partner + "/specialists"), "ctl", "control",
                 "{\"name\":\"М " + pro + "\",\"memberSubject\":\"" + pro + "\"}", 201).get("id").asString();
         String offer = send(post("/api/v1/partner/services"), biz, "business", """
-                {"city":"almaty","title":"Электрик","summary":"Электрик на дом","priceFrom":8000,"masterName":"Ерлан",
+                {"city":"almaty","title":"Электрик","summary":"Электрик на дом","categoryId":"3f1c0001-0000-4000-8000-000000000001","priceFrom":8000,"masterName":"Ерлан",
                  "included":["Диагностика"],"workStart":"09:00","workEnd":"13:00","slotMinutes":60}""", 201).get("id").asString();
         String id = send(post("/api/v1/booking-requests").header("Idempotency-Key", "k-" + BookingApiTest.uid()), client, "consumer", """
                 {"serviceId":"%s","slot":"%s","street":"ул. Абая 10","apartment":"25","note":"x"}""".formatted(offer, BookingApiTest.slot(day, 10)), 201)

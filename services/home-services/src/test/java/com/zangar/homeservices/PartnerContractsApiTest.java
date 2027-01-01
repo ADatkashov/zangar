@@ -85,7 +85,7 @@ class PartnerContractsApiTest extends IntegrationBase {
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
         UUID offer = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/partner/services")
                         .with(BookingApiTest.as(biz, "business")).contentType("application/json")
-                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"priceFrom\":8000,"
+                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":8000,"
                                 + "\"masterName\":\"Ерлан\",\"included\":[\"Диагностика\"],\"workStart\":\"09:00\",\"workEnd\":\"13:00\",\"slotMinutes\":60}"))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
         mvc.perform(post("/api/v1/partner/specialists").with(BookingApiTest.as(biz, "business")).contentType("application/json")
@@ -296,7 +296,7 @@ class PartnerContractsApiTest extends IntegrationBase {
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
         UUID offer = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/partner/services")
                         .with(BookingApiTest.as(biz, "business")).contentType("application/json")
-                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"priceFrom\":8000,"
+                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":8000,"
                                 + "\"masterName\":\"Ерлан\",\"included\":[\"Диагностика\"],\"workStart\":\"09:00\",\"workEnd\":\"13:00\",\"slotMinutes\":60}"))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
         String slot = BookingApiTest.slot(44, 10);
@@ -354,7 +354,7 @@ class PartnerContractsApiTest extends IntegrationBase {
                 .andExpect(status().isCreated());
         UUID offer = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/partner/services")
                         .with(BookingApiTest.as(biz, "business")).contentType("application/json")
-                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"priceFrom\":8000,"
+                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":8000,"
                                 + "\"masterName\":\"Ерлан\",\"included\":[\"Диагностика\"],\"workStart\":\"09:00\",\"workEnd\":\"18:00\",\"slotMinutes\":60}"))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
         String created = mvc.perform(post("/api/v1/booking-requests")
@@ -398,7 +398,7 @@ class PartnerContractsApiTest extends IntegrationBase {
                 .andExpect(status().isCreated());
         UUID offer = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/partner/services")
                         .with(BookingApiTest.as(biz, "business")).contentType("application/json")
-                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"priceFrom\":8000,"
+                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":8000,"
                                 + "\"masterName\":\"Ерлан\",\"included\":[\"Диагностика\"],\"workStart\":\"09:00\",\"workEnd\":\"18:00\",\"slotMinutes\":60}"))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
         String day = BookingApiTest.slot(47, 10).substring(0, 10);
@@ -435,7 +435,7 @@ class PartnerContractsApiTest extends IntegrationBase {
                 .andExpect(status().isCreated());
         UUID offer = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/partner/services")
                         .with(BookingApiTest.as(biz, "business")).contentType("application/json")
-                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"priceFrom\":8000,"
+                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":8000,"
                                 + "\"masterName\":\"Ерлан\",\"included\":[\"Диагностика\"],\"workStart\":\"09:00\",\"workEnd\":\"18:00\",\"slotMinutes\":60}"))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
         UUID booking = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/booking-requests")
@@ -466,7 +466,7 @@ class PartnerContractsApiTest extends IntegrationBase {
                 .andExpect(status().isCreated());
         UUID offer = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/partner/services")
                         .with(BookingApiTest.as(biz, "business")).contentType("application/json")
-                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"priceFrom\":8000,"
+                        .content("{\"city\":\"jobflow-city\",\"title\":\"Электрик\",\"summary\":\"Электрик на дом\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":8000,"
                                 + "\"masterName\":\"Ерлан\",\"included\":[\"Диагностика\"],\"workStart\":\"09:00\",\"workEnd\":\"18:00\",\"slotMinutes\":60}"))
                         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asString());
         UUID booking = java.util.UUID.fromString(BookingApiTest.JSON.readTree(mvc.perform(post("/api/v1/booking-requests")

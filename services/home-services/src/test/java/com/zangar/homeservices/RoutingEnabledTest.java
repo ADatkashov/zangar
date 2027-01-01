@@ -166,7 +166,7 @@ class RoutingEnabledTest {
                 .content("{\"name\":\"Master\"}")).andExpect(status().isCreated());
         String body = mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business"))
                         .contentType("application/json").content("{\"city\":\"" + city + "\",\"title\":\"Tap\","
-                                + "\"summary\":\"Swap\",\"priceFrom\":6000,\"masterName\":\"Almat\",\"workStart\":\"09:00\","
+                                + "\"summary\":\"Swap\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":6000,\"masterName\":\"Almat\",\"workStart\":\"09:00\","
                                 + "\"workEnd\":\"13:00\",\"slotMinutes\":60}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return new Offer(BookingApiTest.JSON.readTree(body).get("id").asString(), "c-" + UUID.randomUUID());

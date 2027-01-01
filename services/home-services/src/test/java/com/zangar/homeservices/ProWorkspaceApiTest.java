@@ -40,7 +40,7 @@ class ProWorkspaceApiTest extends IntegrationBase {
                 .andExpect(status().isCreated()).andReturn()).get("id").asString());
         UUID offer = UUID.fromString(body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType("application/json")
                 .content("""
-                        {"city":"almaty","title":"Сантехник PW","summary":"Сантехник на дом","priceFrom":8000,"masterName":"Ерлан",
+                        {"city":"almaty","title":"Сантехник PW","summary":"Сантехник на дом","categoryId":"3f1c0001-0000-4000-8000-000000000001","priceFrom":8000,"masterName":"Ерлан",
                          "included":["Диагностика"],"workStart":"09:00","workEnd":"13:00","slotMinutes":60}"""))
                 .andExpect(status().isCreated()).andReturn()).get("id").asString());
         return new Team(biz, pro, client, partner, spec, offer);
