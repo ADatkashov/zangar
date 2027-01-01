@@ -19,7 +19,8 @@ DEV per ZANGAR-DB (deploy 53073254285, DEV Smoke 53074050697), and #1242 (033243
 53075407115, deploy 53075721514, DEV Smoke 53076046024, per ZANGAR-DB). #1249 estimate history (dbefcfc9, V134; migrate 53085209777, deploy
 53085342409, DEV Smoke 53085645195, per ZANGAR-DB) and #1266 (0c445944, refund audit QA-0012, DEV order fixtures)
 are merged. #1272 (9bc5428d, Home block order of Figma V3.1, V135) is merged, DEV rollout asked of ZANGAR-DB.
-DEV order fixtures passed (run 53087753759). In review: no Identity call inside a profile transaction (QA-0021). The dispute, company-price and time-off flows are
+DEV order fixtures passed (run 53087753759). #1280 (9d153528, QA-0021) is merged. V135 DB, Deploy and Smoke runs on DEV passed (53091117682,
+53091302280, 53091671683). In review: repeated Pro report makes no duplicate (QA-0022, Pro part). The dispute, company-price and time-off flows are
 not yet checked on DEV. State and open items: `docs/home-services/AGENT_STATE.md`.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
