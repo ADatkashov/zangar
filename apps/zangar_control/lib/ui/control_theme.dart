@@ -29,6 +29,8 @@ ThemeData controlTheme(ThemeData base) {
     canvasColor: v.bg,
     dividerColor: v.divider,
     extensions: [v, colors],
+    // V3.1 dark primary is a fill colour: as tab text it is below 4.5:1 on the dark background.
+    tabBarTheme: theme.tabBarTheme.copyWith(labelColor: v.onPrimarySoft, indicatorColor: v.onPrimarySoft, unselectedLabelColor: v.inkMuted),
     chipTheme: theme.chipTheme.copyWith(
       showCheckmark: false,
       color: WidgetStateColor.resolveWith((states) => states.contains(WidgetState.selected) ? v.primarySoft : v.surfaceAlt),
