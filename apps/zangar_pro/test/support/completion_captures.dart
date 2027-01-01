@@ -10,8 +10,6 @@ import 'package:zangar_pro/ui/photo_kind_screen.dart';
 import 'package:zangar_pro/ui/work_schedule_screen.dart';
 import 'package:zangar_pro/ui/photo_thumb.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
-import 'package:zangar_pro/ui/estimate_editor_screen.dart';
-import 'package:zangar_pro/ui/estimate_line_screen.dart';
 import 'package:zangar_pro/ui/availability_screen.dart';
 
 import 'pushed.dart';
@@ -70,244 +68,6 @@ class _FakeUploader implements PhotoUploader {
 }
 
 void registerCompletionCaptures() {
-  testWidgets('capture completion 53 54 55', skip: !shotsEnabled, (t) async {
-    final api = tripApi();
-    final job = api.jobs.firstWhere((j) => j.status == JobStatus.inProgress);
-    // Seed the server truth the report screens render: an approved estimate
-    // (works + materials, 6 100 ₸) and uploaded before/after photos.
-    api.estimates_.add(
-      const Estimate(
-        id: 'e1',
-        kind: EstimateKind.estimate,
-        title: 'Ремонт смесителя',
-        amountTenge: 6100,
-        status: EstimateStatus.approved,
-        lines: [
-          EstimateLine(
-            kind: EstimateLineKind.service,
-            title: 'Диагностика смесителя',
-            qty: 1,
-            unit: 'шт',
-            unitPriceTenge: 0,
-          ),
-          EstimateLine(
-            kind: EstimateLineKind.service,
-            title: 'Замена картриджа смесителя',
-            qty: 1,
-            unit: 'шт',
-            unitPriceTenge: 0,
-          ),
-          EstimateLine(
-            kind: EstimateLineKind.service,
-            title: 'Проверка герметичности и тест',
-            qty: 1,
-            unit: 'шт',
-            unitPriceTenge: 0,
-          ),
-          EstimateLine(
-            kind: EstimateLineKind.material,
-            title: 'Картридж для смесителя (35 мм)',
-            qty: 1,
-            unit: 'шт',
-            unitPriceTenge: 5500,
-          ),
-          EstimateLine(
-            kind: EstimateLineKind.material,
-            title: 'Уплотнительное кольцо',
-            qty: 2,
-            unit: 'шт',
-            unitPriceTenge: 300,
-          ),
-        ],
-      ),
-    );
-    for (var i = 1; i <= 3; i++) {
-      api.photos_.add(
-        JobPhoto(
-          id: 'before$i',
-          kind: PhotoKind.before,
-          status: PhotoStatus.uploaded,
-          sizeBytes: 1000,
-        ),
-      );
-      api.photos_.add(
-        JobPhoto(
-          id: 'after$i',
-          kind: PhotoKind.after,
-          status: PhotoStatus.uploaded,
-          sizeBytes: 1000,
-        ),
-      );
-    }
-
-    Future<void> toReport(WidgetTester t) async {
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('action-complete')));
-      await t.pumpAndSettle();
-    }
-
-    await captureScreen(
-      t,
-      'pro53',
-      JobScreen(job: job, api: api),
-      logical: const Size(400, 800),
-      settle: toReport,
-    );
-    await captureScreen(
-      t,
-      'pro54',
-      JobScreen(job: job, api: api),
-      logical: const Size(400, 800),
-      settle: (t) async {
-        await toReport(t);
-        await t.tap(find.byKey(const Key('final-continue')));
-        await t.pumpAndSettle();
-      },
-    );
-    await captureScreen(
-      t,
-      'pro55',
-      JobScreen(job: job, api: api),
-      logical: const Size(450, 800),
-      settle: (t) async {
-        await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('action-complete')));
-        await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('final-continue')));
-        await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('action-confirm')));
-        await t.pumpAndSettle();
-      },
-    );
-  });
-
-  testWidgets('capture completion variants 53 54 55', skip: !shotsEnabled, (
-    t,
-  ) async {
-    final api = tripApi();
-    final job = api.jobs.firstWhere((j) => j.status == JobStatus.inProgress);
-    api.estimates_.add(
-      const Estimate(
-        id: 'e1',
-        kind: EstimateKind.estimate,
-        title: 'Ремонт смесителя',
-        amountTenge: 6100,
-        status: EstimateStatus.approved,
-        lines: [
-          EstimateLine(
-            kind: EstimateLineKind.service,
-            title: 'Замена картриджа смесителя',
-            qty: 1,
-            unit: 'шт',
-            unitPriceTenge: 0,
-          ),
-          EstimateLine(
-            kind: EstimateLineKind.material,
-            title: 'Картридж для смесителя (35 мм)',
-            qty: 1,
-            unit: 'шт',
-            unitPriceTenge: 5500,
-          ),
-          EstimateLine(
-            kind: EstimateLineKind.material,
-            title: 'Уплотнительное кольцо',
-            qty: 2,
-            unit: 'шт',
-            unitPriceTenge: 300,
-          ),
-        ],
-      ),
-    );
-    api.photos_.add(
-      const JobPhoto(
-        id: 'before1',
-        kind: PhotoKind.before,
-        status: PhotoStatus.uploaded,
-        sizeBytes: 1000,
-      ),
-    );
-    api.photos_.add(
-      const JobPhoto(
-        id: 'after1',
-        kind: PhotoKind.after,
-        status: PhotoStatus.uploaded,
-        sizeBytes: 1000,
-      ),
-    );
-    Future<void> toReport(WidgetTester t) async {
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('action-complete')));
-      await t.pumpAndSettle();
-    }
-
-    Future<void> toConfirm(WidgetTester t) async {
-      await toReport(t);
-      await t.tap(find.byKey(const Key('final-continue')));
-      await t.pumpAndSettle();
-    }
-
-    await captureScreen(
-      t,
-      'pro53_tall',
-      JobScreen(job: job, api: api),
-      logical: const Size(400, 1100),
-      settle: toReport,
-    );
-    await captureScreen(
-      t,
-      'pro53_320',
-      JobScreen(job: job, api: api),
-      logical: const Size(320, 900),
-      settle: toReport,
-    );
-    await captureScreen(
-      t,
-      'pro53_dark',
-      JobScreen(job: job, api: api),
-      logical: const Size(400, 1100),
-      mode: ThemeMode.dark,
-      settle: toReport,
-    );
-    await captureScreen(
-      t,
-      'pro54_320',
-      JobScreen(job: job, api: api),
-      logical: const Size(320, 800),
-      settle: toConfirm,
-    );
-    await captureScreen(
-      t,
-      'pro54_dark',
-      JobScreen(job: job, api: api),
-      logical: const Size(400, 800),
-      mode: ThemeMode.dark,
-      settle: toConfirm,
-    );
-    final api2 = tripApi();
-    final job2 = api2.jobs.firstWhere((j) => j.status == JobStatus.inProgress);
-    Future<void> toDone(WidgetTester t) async {
-      await toConfirm(t);
-      await t.tap(find.byKey(const Key('action-confirm')));
-      await t.pumpAndSettle();
-    }
-
-    await captureScreen(
-      t,
-      'pro55_320',
-      JobScreen(job: job, api: api),
-      logical: const Size(320, 700),
-      settle: toDone,
-    );
-    await captureScreen(
-      t,
-      'pro55_dark',
-      JobScreen(job: job2, api: api2),
-      logical: const Size(450, 800),
-      mode: ThemeMode.dark,
-      settle: toDone,
-    );
-  });
-
   testWidgets('capture photo flow 46 49 50 51 52', skip: !shotsEnabled, (
     t,
   ) async {
@@ -484,15 +244,6 @@ void registerCompletionCaptures() {
       settle: (t) async {
         await t.pumpAndSettle();
         await tab(t, 'tab-schedule');
-        await t.tap(find.byKey(const Key('schedule-mode-week')));
-        await t.pumpAndSettle();
-        for (var i = 0; i < 8; i++) {
-          if (find.byKey(const Key('company-schedule')).evaluate().isNotEmpty) {
-            break;
-          }
-          await t.drag(find.byType(Scrollable).first, const Offset(0, -250));
-          await t.pumpAndSettle();
-        }
         await t.ensureVisible(find.byKey(const Key('open-work-schedule')));
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('open-work-schedule')));
@@ -517,105 +268,22 @@ void registerCompletionCaptures() {
     await captureScreen(
       t,
       'pro60',
-      AvailabilityScreen(api: api, initialAvailable: true, management: true),
+      AvailabilityScreen(api: api, initialAvailable: true),
       logical: const Size(369, 800),
     );
     await captureScreen(
       t,
       'pro60_320',
-      AvailabilityScreen(api: api, initialAvailable: true, management: true),
+      AvailabilityScreen(api: api, initialAvailable: true),
       logical: const Size(320, 800),
       textScale: 1.5,
     );
     await captureScreen(
       t,
       'pro60_dark',
-      AvailabilityScreen(api: api, initialAvailable: true, management: true),
+      AvailabilityScreen(api: api, initialAvailable: true),
       logical: const Size(369, 800),
       mode: ThemeMode.dark,
-    );
-  });
-
-  testWidgets('capture estimate preview 41', skip: !shotsEnabled, (t) async {
-    final job = Job(
-      id: 'r',
-      status: JobStatus.arrived,
-      serviceTitle: 'Ремонт смесителя на кухне',
-      slot: DateTime(2026, 1, 30, 14),
-      slotEnd: DateTime(2026, 1, 30, 17),
-      street: 'Алматы, ул. Сатпаева, 90',
-      apartment: 'кв. 45',
-      version: 1,
-      orderNumber: 'ZP-01458',
-      customerName: 'Айгерім Н.',
-    );
-    await captureScreen(
-      t,
-      'pro41',
-      Pushed(
-        EstimateEditorScreen(
-          api: tripApi(),
-          jobId: 'r',
-          initialTitle: 'Ремонт смесителя на кухне',
-          orderNumber: 'ZP-01458',
-          job: job,
-          onCall: () {},
-          onDirections: () async {},
-        ),
-      ),
-      settle: (t) async {
-        await t.pumpAndSettle();
-        Future<void> addLine(String kindKey, String title, String price) async {
-          await t.ensureVisible(find.byKey(const Key('est-add-line')));
-          await t.pumpAndSettle();
-          await t.tap(find.byKey(const Key('est-add-line')));
-          await t.pumpAndSettle();
-          await t.tap(find.byKey(Key(kindKey)));
-          await t.enterText(find.byKey(const Key('line-title')), title);
-          await t.enterText(find.byKey(const Key('line-price')), price);
-          await t.tap(find.byKey(const Key('line-save')));
-          await t.pumpAndSettle();
-        }
-
-        await addLine('line-kind-service', 'Замена смесителя', '12000');
-        await addLine('line-kind-material', 'Смеситель для кухни', '24900');
-        await t.tap(find.byKey(const Key('est-send')));
-        await t.pumpAndSettle();
-      },
-    );
-  });
-
-  testWidgets('capture estimate lines 39 40', skip: !shotsEnabled, (t) async {
-    await captureScreen(
-      t,
-      'pro39',
-      const EstimateLineScreen(),
-      statusInset: 24,
-      settle: (t) async {
-        await t.pumpAndSettle();
-        await t.enterText(
-          find.byKey(const Key('line-title')),
-          'Установка смесителя',
-        );
-        await t.enterText(find.byKey(const Key('line-price')), '25000');
-        await t.pumpAndSettle();
-      },
-    );
-    await captureScreen(
-      t,
-      'pro40',
-      const EstimateLineScreen(
-        initial: EstimateLine(
-          kind: EstimateLineKind.service,
-          title: 'Замена картриджа смесителя',
-          qty: 1,
-          unit: 'шт',
-          unitPriceTenge: 12000,
-        ),
-        orderTitle: 'Ремонт смесителя на кухне',
-        orderNumber: 'ZP-01458',
-      ),
-      statusInset: 24,
     );
   });
 }

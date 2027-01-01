@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'dashboard_summary.dart';
 import 'job_maps.dart';
+import 'job_status.dart';
 import 'location_sharing_card.dart';
 import 'pro_illustrations.dart';
 import 'pro_kit.dart';
@@ -196,7 +197,7 @@ class TodayView extends StatelessWidget {
           title: _sameDay(next.slot, CityTime.now())
               ? rowTitle(next)
               : '${formatDayLong(s.lang, next.slot)}, ${rowTitle(next)}',
-          subtitle: next.address,
+          subtitle: me.available ? next.address : '${statusLabel(s, next.status)} · ${next.address}',
           onTap: () => actions.open(next),
         ),
     ];

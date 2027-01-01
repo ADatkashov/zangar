@@ -13,7 +13,7 @@ PROPOSE = {"Предложить цену", "Создать новую смет�
 WAITING = "Ожидание согласования"
 ADD_LINE = {"Добавить позицию"}
 SAVE_LINE = {"Сохранить позицию"}
-SEND = {"Отправить клиенту на согласование"}
+SEND = {"Отправить клиенту"}
 REVIEW_ESTIMATE = {"Согласовать смету"}
 APPROVE = {"Подтвердить смету"}
 APPROVED = "Согласовано"
@@ -89,12 +89,10 @@ def pro_estimate(ui, package, number, shot):
     shot("2-line")
     _tap_scrolled(ui, package, SAVE_LINE, "save the line")
     _tap_scrolled(ui, package, SEND, "send the estimate")
-    shot("3-preview")
-    _tap_scrolled(ui, package, SEND, "send the estimate from its preview")
     ui["wait_for"](package, lambda tree: ui["containing"](tree, number), "the job after sending", 90)
     if _find(ui, package, {WAITING}, "the waiting estimate") is None:
         raise RuntimeError("Timed out waiting for the waiting estimate")
-    shot("4-waiting")
+    shot("3-waiting")
     print(f"DEV chain: estimate for order {number} sent in Pro", flush=True)
 
 

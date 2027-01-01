@@ -6,6 +6,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'job_screen.dart';
 import 'pro_chrome.dart';
+import 'review_art.dart';
 import 'review_card.dart';
 import 'review_details_screen.dart';
 import 'rating_screen.dart';
@@ -79,19 +80,25 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     return RealtimeRefresh(
       topics: _topics,
       onRefresh: _refresh,
       child: Scaffold(
-        appBar: AppBar(title: Text(s['reviewsTitle'])),
-        body: _body(s, t, z),
+        body: Column(
+          children: [
+            ZV31AppBar.back(
+              title: s['reviewsTitle'],
+              backLabel: MaterialLocalizations.of(context).backButtonTooltip,
+              onBack: () => Navigator.of(context).maybePop(),
+            ),
+            Expanded(child: _body(s)),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _body(Strings s, TextTheme t, ZangarColors z) {
+  Widget _body(Strings s) {
     if (_loading && _reviews == null) {
       return ListView(
         padding: const EdgeInsets.all(ZSpace.md),
@@ -113,30 +120,12 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     }
     final reviews = _reviews ?? const <ProReview>[];
     if (reviews.isEmpty) {
-      final z = ZangarColors.of(context);
-      final dark = Theme.of(context).brightness == Brightness.dark;
       return ProCenteredState(
         key: const Key('reviews-empty'),
-        titleSize: 22,
-        illustration: const ProReviewsStateIllustration(),
+        titleSize: 19,
+        illustration: const ReviewStarsArt(),
         title: s['reviewsEmptyTitle'],
         message: s['reviewsEmptyBody'],
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: ProPalette.tile(dark),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.info_outline, color: z.primary, size: 24),
-              const SizedBox(width: 12),
-              Expanded(child: Text(s['reviewsEmptyInfo'])),
-            ],
-          ),
-        ),
       );
     }
     final me = _me;
@@ -164,11 +153,10 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
-          if (me != null && me.ratingAvg != null)
-            ReviewSummaryCard(me: me, onOpenRating: () => _openRating(me)),
-          const SizedBox(height: ZSpace.md),
+          if (me != null) ReviewSummaryCard(me: me, onOpenRating: me.ratingAvg == null ? null : () => _openRating(me)),
+          const SizedBox(height: 8),
           if (showChips) ...[
             ReviewFilterChips(
               total: me.publishedReviews,
@@ -176,21 +164,20 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
               selected: _ratingFilter,
               onSelected: (value) => setState(() => _ratingFilter = value),
             ),
-            const SizedBox(height: ZSpace.md),
+            const SizedBox(height: 8),
           ],
           if (shown.isEmpty)
             Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.md),
+              padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
               child: Text(
                 s['reviewsEmptyTitle'],
-                style: t.bodyMedium?.copyWith(color: z.muted),
+                style: ZV31Text.body.copyWith(color: ZV31.of(context).inkMuted),
               ),
             ),
-          for (final r in shown)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: ReviewCard(review: r, onTap: () => _open(r)),
-            ),
+          for (final (i, r) in shown.indexed) ...[
+            if (i > 0) const SizedBox(height: 8),
+            ReviewCard(review: r, onTap: () => _open(r)),
+          ],
         ],
       ),
     );

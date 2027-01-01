@@ -59,7 +59,7 @@ public class PhoneOtpAuthenticator implements Authenticator {
         KeycloakSession session = ctx.getSession();
         boolean deliver = PhoneAccounts.shouldDeliver(session, ctx.getRealm(), cfg, phone);
         OtpService svc = service(session);
-        OtpService.SendResult r = svc.issue(phone, ctx.getConnection().getRemoteAddr(), cfg, deliver,
+        OtpService.SendResult r = svc.issue(phone, ClientIp.of(session), cfg, deliver,
                 SmsLanguages.resolve(session, ctx.getRealm(), phone, null));
         switch (r) {
             case SENT, COOLDOWN -> {

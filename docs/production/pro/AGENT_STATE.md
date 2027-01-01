@@ -105,8 +105,7 @@ Endpoints that exist and Pro still does not call: `/pro/jobs/{id}/work-report` (
 /pro/jobs/{id}/estimates/{estimateId}` (edit), `/pro/verifications`. Relayed by ZANGAR-ORCHESTRATOR: the owner chose that an order is
 completed only after the customer approved the final amount; Pro says so on a 409 `estimate_required` (backend not
 on DEV yet, timing to agree with Home Services).
-The V3.1 completion screens (`127:203187`) still allow completion without an approved amount: do not port them until
-ZANGAR-FIGMA sends new node ids.
+The completion screens were ported after ZANGAR-FIGMA's block F (blocked states `9035:83583`, `9035:83638`).
 
 ## Merged 2026-12-31
 
@@ -119,10 +118,25 @@ The Home Services app now runs on `zangarV31Theme(ZV31Family.work)` (Golos Text,
 `ProPalette` takes its values from the same tokens. The Beauty shell is unchanged. Theme and layout are different
 things:
 
-- **V3.1 theme and V3.1 layout** (compared with the Figma frames; captures `v31_*` in `test/support/shell_captures.dart`):
-  Today, new assignment, decline, accepted job, cancelled order, no longer assigned.
-- **V3.1 theme only, V2 layout**: everything else (orders, schedule, income, profile, sign-in, price, photos, chat,
-  route, call, reschedule, problem report, job screen while en route/arrived/in progress).
+- **V3.1 theme and V3.1 layout** (host captures only, `design_shots_test.dart`):
+  Today, new assignment, decline, accepted job, cancelled order, no longer assigned (`v31_job_*`); estimate, completion
+  review and its blocked states, payment (`price_*`, `127:203034`, `127:203187`, `127:203292`); schedule day, week,
+  month, history, company hours, availability (`schedule-*`, `127:203424`); income, reviews, review detail
+  (`127:203630`, `127:203922`, `127:203931`); sign-in, SMS code, profile screens, account and load states (`v31_*`,
+  `127:203711`, `127:203882`, `127:204331`).
+- **V3.1 theme only, V2 layout**: orders list and filters, notifications, job screen while en route/arrived/in progress,
+  photos, chat, route map, call, reschedule, problem report. Rating has no V3.1 frame.
+
+Deviations of the new ports:
+- Completion gate: the job has no `priceType`, so Pro treats an order with a server amount as completable; the server
+  decides (409 `estimate_required`).
+- Schedule: the tab no longer has the availability card (it is on Today), company hours card (Profile) or a free date
+  picker (use Month). History is a pushed screen. No vacation or day-off frames were found.
+- Income: refunded payments are listed and the total counts amount minus refunded. No payout history (no API).
+- Reviews keep the rating link and star filters; empty-state art is drawn from icons.
+- Sign-in and states: no 3D artwork or new logo; language and theme stay full screens. No work-schedule row on company
+  and no sign-in number on my data (not in the API).
+- The DEV walker and estimate chain scripts follow the new buttons; they have not run on an emulator yet.
 
 Not verified on DEV or a device. At 320 dp with text scale 2.0 some titles wrap tightly in the app bar.
 
@@ -137,4 +151,4 @@ Not verified on DEV or a device. At 320 dp with text scale 2.0 some titles wrap 
    The accept-to-completion flow is already covered by `test/ui_test.dart`; a device `integration_test` is still missing.
 4. Backend: personal hours in `/pro/schedule`, removal notification, call status limit.
 5. DEV verification of the Pro walker once new APKs exist.
-6. Port the remaining V3.1 screens: job details, orders, schedule, income, profile; Beauty screens last.
+6. Port the remaining V3.1 screens (the "V2 layout" list above); Beauty screens last.

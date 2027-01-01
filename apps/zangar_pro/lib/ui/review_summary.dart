@@ -3,162 +3,68 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
 import 'plural.dart';
-import 'pro_chrome.dart';
-import 'review_card.dart';
 import 'strings.dart';
-import 'v2.dart';
 
 /// «4,9»: the server average as the mocks print it.
-String averageText(double value) =>
-    value.toStringAsFixed(1).replaceAll('.', ',');
+String averageText(double value) => value.toStringAsFixed(1).replaceAll('.', ',');
 
-/// Ref 61 rating summary: server average with a star, the published review
-/// count and the «Мой рейтинг» link to ref 63. The link drops under the two
-/// figures when the row is too narrow for three cells.
+/// The V3.1 page header: the server average and the published and total counts. [onOpenRating] adds the way to the
+/// per-star breakdown, which the frame does not have.
 class ReviewSummaryCard extends StatelessWidget {
-  const ReviewSummaryCard({
-    super.key,
-    required this.me,
-    required this.onOpenRating,
-  });
+  const ReviewSummaryCard({super.key, required this.me, this.onOpenRating, this.averageKey});
 
   final ProMe me;
-  final VoidCallback onOpenRating;
+  final VoidCallback? onOpenRating;
+  final Key? averageKey;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final average = averageText(me.ratingAvg!);
-    final figures = IntrinsicHeight(
-      child: Row(
-        children: [
-          Expanded(
-            flex: 5,
-            child: Semantics(
-              label: s['a11yRating'].replaceAll('{n}', average),
-              excludeSemantics: true,
-              child: _cell(
-                context,
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(average, style: _figure()),
-                    const SizedBox(width: 4),
-                    const Icon(Icons.star, size: 24, color: reviewStarColor),
-                  ],
-                ),
-                s['ratingAvgLabel'],
-              ),
-            ),
-          ),
-          const VerticalDivider(width: 6, color: Colors.white24),
-          Expanded(
-            flex: 3,
-            child: _cell(
-              context,
-              Text('${me.publishedReviews}', style: _figure()),
-              s.plural('reviewsLower', me.publishedReviews),
-            ),
-          ),
-        ],
-      ),
-    );
-    // Design V2: the reviews page is headed by the violet rating hero.
-    return V2Hero(
+    final z = ZV31.of(context);
+    final rating = me.ratingAvg;
+    final average = rating == null ? null : averageText(rating);
+    return Column(
       key: const Key('rating-summary'),
-      colors: const [Color(0xFF291962), Color(0xFF5639B2), Color(0xFF7251D1)],
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final scale = MediaQuery.textScalerOf(context).scale(1);
-          if (box.maxWidth < 300 * scale) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                figures,
-                const SizedBox(height: ZSpace.sm),
-                _ratingLink(context),
-              ],
-            );
-          }
-          return Row(
-            children: [
-              Expanded(child: figures),
-              const SizedBox(width: 4),
-              _ratingLink(context),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  TextStyle _figure() => const TextStyle(
-    fontFamily: zV31FontFamily,
-    fontSize: 26,
-    fontWeight: FontWeight.w800,
-    color: Colors.white,
-    height: 1.1,
-  );
-
-  Widget _cell(BuildContext context, Widget value, String caption) {
-    return MergeSemantics(
-      child: Column(
-        children: [
-          FittedBox(fit: BoxFit.scaleDown, child: value),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (average != null)
+          Semantics(
+            label: s['a11yRating'].replaceAll('{n}', average),
+            excludeSemantics: true,
             child: Text(
-              caption,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                fontSize: 11.5,
-                color: Colors.white.withValues(alpha: .8),
-              ),
+              average,
+              key: averageKey,
+              style: ZV31Text.display.copyWith(color: z.ink),
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _ratingLink(BuildContext context) {
-    final s = Strings.of(context);
-    const color = Colors.white;
-    return Material(
-      color: Colors.white.withValues(alpha: .16),
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        key: const Key('my-rating'),
-        borderRadius: BorderRadius.circular(12),
-        onTap: onOpenRating,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 14, 4, 14),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.bar_chart, size: 18, color: color),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  s['ratingTitle'],
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: color,
-                  ),
-                ),
-              ),
-              Icon(Icons.chevron_right, size: 20, color: color),
-            ],
-          ),
+        const SizedBox(height: 8),
+        Text(
+          '${s.plural('publishedReviews', me.publishedReviews)} · '
+          '${s['reviewsTotal'].replaceAll('{n}', '${me.totalReviews}')}',
+          style: ZV31Text.caption.copyWith(color: z.inkMuted),
         ),
-      ),
+        if (onOpenRating != null)
+          TextButton(
+            key: const Key('my-rating'),
+            onPressed: onOpenRating,
+            style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(s['ratingTitle'], style: ZV31Text.label.copyWith(color: z.primary)),
+                ),
+                const SizedBox(width: 4),
+                ZV31Icon(ZV31Glyph.chevronRight, size: 16, color: z.primary),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
 
-/// Ref 61 rating chips: null = all, 5/4/3 = that star, 0 = 1-2 stars.
+/// Rating chips: null = all, 5/4/3 = that star, 0 = 1-2 stars.
 class ReviewFilterChips extends StatelessWidget {
   const ReviewFilterChips({
     super.key,
@@ -178,60 +84,42 @@ class ReviewFilterChips extends StatelessWidget {
     scrollDirection: Axis.horizontal,
     child: Row(
       children: [
-        for (final value in const <int?>[null, 5, 4, 3, 0]) ...[
-          _chip(context, value),
-          const SizedBox(width: 4),
-        ],
+        for (final value in const <int?>[null, 5, 4, 3, 0])
+          Padding(padding: const EdgeInsets.only(right: 8), child: _chip(context, value)),
       ],
     ),
   );
 
   Widget _chip(BuildContext context, int? value) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final z = ZV31.of(context);
     final active = selected == value;
     final count = value == null ? total : countFor(value);
     final stars = value == 0 ? '1–2' : '$value';
+    final color = active ? z.onPrimarySoft : z.ink;
     return ChoiceChip(
       key: Key('review-filter-${value ?? 'all'}'),
       selected: active,
       showCheckmark: false,
       onSelected: (_) => onSelected(value),
-      label: Text.rich(
-        TextSpan(
-          children: value == null
-              ? [TextSpan(text: '${s['ratingFilterAll']} ($count)')]
-              : [
-                  TextSpan(text: '$stars '),
-                  const TextSpan(
-                    text: '★',
-                    style: TextStyle(color: reviewStarColor),
-                  ),
-                  TextSpan(text: ' ($count)'),
+      label: value == null
+          ? Text('${s['ratingFilterAll']} ($count)')
+          : Semantics(
+              label: s['a11yRatingFilter'].replaceAll('{n}', stars).replaceAll('{count}', '$count'),
+              excludeSemantics: true,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('$stars '),
+                  ZV31Icon(ZV31Glyph.star, size: 12, color: color),
+                  Text(' ($count)'),
                 ],
-        ),
-        semanticsLabel: value == null
-            ? null
-            : s['a11yRatingFilter']
-                  .replaceAll('{n}', stars)
-                  .replaceAll('{count}', '$count'),
-      ),
-      visualDensity: VisualDensity.compact,
-      padding: EdgeInsets.zero,
-      labelPadding: const EdgeInsets.symmetric(horizontal: 5),
-      labelStyle: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        color: active && !dark ? z.primary : z.ink,
-      ),
-      selectedColor: ProPalette.tile(dark),
-      backgroundColor: z.card,
-      side: BorderSide(
-        color: active ? z.primary : z.outline.withValues(alpha: 0.5),
-        width: active ? 1.4 : 1,
-      ),
-      shape: const StadiumBorder(),
+              ),
+            ),
+      labelStyle: ZV31Text.label.copyWith(color: color),
+      backgroundColor: z.surface,
+      selectedColor: z.primarySoft,
+      side: BorderSide(color: active ? z.primary : z.controlBorder),
     );
   }
 }

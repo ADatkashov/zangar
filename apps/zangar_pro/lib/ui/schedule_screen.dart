@@ -4,21 +4,18 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
-import 'availability_card.dart';
-import 'live_value.dart';
 import 'job_screen.dart';
-import 'schedule_company_card.dart';
 import 'schedule_day_view.dart';
+import 'schedule_history_screen.dart';
 import 'schedule_month_view.dart';
-import 'schedule_orders_section.dart';
-import 'schedule_week_strip.dart';
+import 'schedule_week_view.dart';
 import 'schedule_widgets.dart';
 import 'work_schedule_screen.dart';
 import 'restricted_state.dart';
 import 'load_error_state.dart';
 import 'strings.dart';
 
-/// Schedule tab: own assigned jobs by week/month plus the availability switch.
+/// Schedule tab: own assigned jobs by day, week and month, and the way to their history.
 /// The corporate working schedule is read-only here (the company owns it in ZANGAR Business).
 class ScheduleScreen extends StatefulWidget {
   const ScheduleScreen({super.key, required this.api, this.initialMode = 'day'});
@@ -68,7 +65,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       try {
         company = await widget.api.companySchedule();
       } catch (_) {
-        company = silent ? _companyDays : null; // informational card only; the note below still explains ownership
+        company = silent ? _companyDays : null; // the hours line is simply absent
       }
       if (!mounted) return;
       setState(() {
@@ -95,71 +92,28 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     if (mounted) _load();
   }
 
-  Future<void> _pickDay() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selected,
-      firstDate: DateTime(_selected.year - 1, 1, 1),
-      lastDate: DateTime(_selected.year + 1, 12, 31),
-    );
-    if (picked != null && mounted) {
-      setState(() {
-        _selected = scheduleDay(picked);
-        _monthCursor = DateTime(_selected.year, _selected.month);
-      });
-    }
-  }
+  Future<void> _openWorkSchedule() => openWorkScheduleScreen(
+    context,
+    api: widget.api,
+    me: _me!,
+    days: _companyDays,
+    onMeChanged: (updated) {
+      if (mounted) setState(() => _me = updated);
+    },
+  );
 
-  Future<void> _openWorkSchedule() async {
-    final mode = await openWorkScheduleScreen(
-      context,
-      api: widget.api,
-      me: _me!,
-      days: _companyDays,
-      onMeChanged: (updated) {
-        if (mounted) setState(() => _me = updated);
-      },
+  Future<void> _openHistory() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => ScheduleHistoryScreen(api: widget.api)),
     );
-    if (mode != null && mounted) setState(() => _mode = mode);
-  }
-
-  Future<void> _openAvailabilitySheet() async {
-    final me = _me;
-    if (me == null) return;
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        top: false,
-        child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          ZSpace.md,
-          ZSpace.sm,
-          ZSpace.md,
-          ZSpace.lg,
-        ),
-        child: LiveValue<ProMe>(
-          initial: me,
-          topics: const {RealtimeTopics.availability},
-          load: widget.api.me,
-          builder: (_, current) => AvailabilityCard(
-            api: widget.api,
-            initialAvailable: current.available,
-            onChanged: (updated) {
-              if (mounted) setState(() => _me = updated);
-            },
-          ),
-        ),
-        ),
-      ),
-    );
+    if (mounted) _load(silent: true);
   }
 
   @override
   Widget build(BuildContext context) => RealtimeRefresh(
     topics: const {RealtimeTopics.order, RealtimeTopics.availability},
     onRefresh: _onSignal,
-    child: _content(context),
+    child: ScheduleTheme(child: Builder(builder: _content)),
   );
 
   Widget _content(BuildContext context) {
@@ -212,13 +166,12 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         onRetry: _load,
       );
     }
-    final dayJobs = jobsOnDay(_jobs, _selected);
     return Material(
       color: Colors.transparent,
       child: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.all(ZSpace.md),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
           children: [
             ScheduleModeSwitch(
               mode: _mode,
@@ -234,60 +187,41 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                 }
               }),
             ),
-            const SizedBox(height: ZSpace.sm),
-            if (_mode == 'day')
-              ScheduleDayTimeline(
-                selected: _selected,
-                jobs: dayJobs,
-                onSelect: (d) => setState(() => _selected = d),
-                onPickDay: _pickDay,
-                onOpenJob: _open,
-                onOpenAvailability: _openAvailabilitySheet,
-              )
-            else if (_mode == 'week')
-              ScheduleWeekStrip(
-                selected: _selected,
-                jobs: _jobs,
-                onSelect: (d) => setState(() => _selected = d),
-              )
-            else
-              MediaQuery.withClampedTextScaling(
-                maxScaleFactor: 1.15,
-                child: ScheduleMonthGrid(
-                  cursor: _monthCursor,
-                  selected: _selected,
-                  jobs: _jobs,
-                  companyDays: _companyDays,
-                  onSelect: (d) => setState(() => _selected = d),
-                  onCursor: (c) => setState(() => _monthCursor = c),
-                ),
-              ),
-            // Ref 57: the day view ends at "add available time"; company hours and the switch live on week/month.
-            if (_mode != 'day') ...[
-              const SizedBox(height: ZSpace.md),
-              ScheduleOrdersSection(
-                day: _selected,
-                jobs: dayJobs,
-                monthStyle: _mode == 'month',
-                onOpen: _open,
-              ),
-              const SizedBox(height: ZSpace.md),
-              ScheduleCompanyCard(days: _companyDays, onOpen: _openWorkSchedule),
-              const SizedBox(height: ZSpace.md),
-              AvailabilityCard(
-                api: widget.api,
-                initialAvailable: _me!.available,
-                onChanged: (updated) {
-                  if (mounted) setState(() => _me = updated);
-                },
-              ),
-            ],
+            const SizedBox(height: 8),
+            _view(),
           ],
         ),
       ),
     );
   }
-}
 
-/// One week-strip day cell: weekday short name over the day number. Sized by content so
-/// large text scales wrap the cell instead of clipping (ChoiceChip clipped at 320dp/200%).
+  Widget _view() => switch (_mode) {
+    'week' => ScheduleWeekView(
+      selected: _selected,
+      jobs: _jobs,
+      companyDays: _companyDays,
+      onSelect: (d) => setState(() => _selected = d),
+      onOpenDay: (d) => setState(() {
+        _selected = d;
+        _mode = 'day';
+      }),
+    ),
+    'month' => ScheduleMonthView(
+      cursor: _monthCursor,
+      selected: _selected,
+      jobs: _jobs,
+      onSelect: (d) => setState(() => _selected = d),
+      onCursor: (c) => setState(() => _monthCursor = c),
+      onOpenJob: _open,
+    ),
+    _ => ScheduleDayView(
+      selected: _selected,
+      jobs: jobsOnDay(_jobs, _selected),
+      companyDays: _companyDays,
+      onSelect: (d) => setState(() => _selected = d),
+      onOpenJob: _open,
+      onOpenCompanyHours: _openWorkSchedule,
+      onOpenHistory: _openHistory,
+    ),
+  };
+}

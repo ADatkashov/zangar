@@ -223,11 +223,12 @@ class DeviceCaptureTest(unittest.TestCase):
 
     def test_pro_confirm_labels_match_the_app_strings(self):
         strings = (Path(__file__).parent.parent / "apps/zangar_pro/lib/ui/localization/job_actions.dart").read_text(encoding="utf-8")
-        keys = ("accept", "departConfirmButton", "arriveConfirmButton", "startConfirmButton", "completeConfirmButton", "confirm")
+        keys = ("accept", "departConfirmButton", "arriveConfirmButton", "startConfirmButton", "confirm")
         labels = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in keys}
         self.assertEqual(labels, capture_script["PRO_CONFIRM_LABELS"])
-        report = re.search(r"'finalContinue': '([^']+)'", strings).group(1)
-        self.assertEqual({report}, capture_script["PRO_REPORT_CONTINUE"])
+        estimates = (Path(__file__).parent.parent / "apps/zangar_pro/lib/ui/localization/estimates.dart").read_text(encoding="utf-8")
+        finish = re.search(r"'finishAction': '([^']+)'", estimates).group(1)
+        self.assertEqual({finish}, capture_script["PRO_FINISH_SLIDE"])
 
     def test_pro_action_labels_match_the_job_action_bar(self):
         ui = Path(__file__).parent.parent / "apps/zangar_pro/lib/ui"
@@ -410,7 +411,7 @@ class ProSubScreenCaptureTest(unittest.TestCase):
     def test_reviews_capture_waits_for_loaded_content_and_returns(self):
         profile = '<node text="Мои данные"/><node text="Отзывы клиентов"/>' + self.TABS
         # The rating header is one semantics label; the empty list shows its title.
-        for body in ('<node content-desc="Оценка 4,8 из 5"/>', '<node content-desc="Пока нет отзывов"/>'):
+        for body in ('<node content-desc="Оценка 4,8 из 5"/>', '<node content-desc="Отзывов пока нет"/>'):
             with self.subTest(body=body):
                 reviews = '<node text="Отзывы клиентов"/>' + body
                 taps, shots, keys = self.run_capture("capture_pro_reviews", [profile, reviews, profile])
