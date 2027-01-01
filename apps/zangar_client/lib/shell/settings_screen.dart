@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import '../account/account_widgets.dart';
 import '../account/notification_settings_screen.dart';
@@ -58,6 +60,8 @@ class SettingsScreen extends StatelessWidget {
                 },
                 onTap: () => _push(context, const ThemeSettingsScreen()),
               ),
+              // 127:104349 draws no navigator row; it appears only after a navigator was remembered, so the choice can be undone.
+              const _NavigatorRow(),
               if (signedIn) AccountRow(key: const Key('settings-notifications'), icon: Icons.notifications_none_rounded, label: s['notifications'], onTap: () => _push(context, const NotificationSettingsScreen())),
               AccountRow(key: const Key('settings-confidentiality'), icon: Icons.verified_user_outlined, label: s['accPrivacy'], onTap: () => _push(context, const PrivacyScreen())),
               if (signedIn) AccountRow(key: const Key('settings-security'), icon: Icons.lock_outline_rounded, label: s['secTitle'], value: s['secRowSub'], onTap: () => _push(context, SecurityScreen(api: _securityApi(context)))),
@@ -89,4 +93,37 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The remembered external navigator, drawn like the neighbouring [AccountRow]s; nothing while none is remembered.
+class _NavigatorRow extends StatelessWidget {
+  const _NavigatorRow();
+
+  @override
+  Widget build(BuildContext context) {
+    final launcher = MapsScope.of(context);
+    return ListenableBuilder(
+      listenable: launcher,
+      builder: (context, _) => FutureBuilder<NavApp?>(
+        future: launcher.preferred(),
+        builder: (context, remembered) => remembered.data == null ? const SizedBox.shrink() : _tile(),
+      ),
+    );
+  }
+
+  Widget _tile() => AccountTheme(builder: (context) {
+        final z = ZV31.of(context);
+        return ListTileTheme.merge(
+          iconColor: z.ink,
+          // A two-line ListTile with small text shrinks to its content: the padding keeps the row's height.
+          minVerticalPadding: 12,
+          horizontalTitleGap: 12,
+          titleTextStyle: ZV31Text.subtitle.copyWith(color: z.ink),
+          subtitleTextStyle: ZV31Text.caption.copyWith(color: z.inkMuted),
+          child: NavigatorPreferenceTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            leading: AccountGlyph(icon: Icons.navigation_outlined, color: z.ink),
+          ),
+        );
+      });
 }

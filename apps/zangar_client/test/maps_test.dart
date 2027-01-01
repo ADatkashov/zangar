@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart' show ZV31IconButton;
+import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_client/booking/models.dart';
+import 'package:zangar_client/shell/navigator_store.dart';
 import 'package:zangar_client/shell/scope.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
@@ -83,6 +85,20 @@ void main() {
     await t.tap(find.byType(ZV31IconButton).last);
     await pause(t);
     await tapKey(t, 'menu-settings');
+    expect(find.byKey(const Key('navigator-preference')), findsNothing);
+  });
+
+  testWidgets('settings: a remembered navigator can still be forgotten', (t) async {
+    final store = InMemoryStore();
+    await store.write(NavigatorChoiceStore.key, 'dgis');
+    final maps = MapsLauncher(store: SecureNavigatorStore(store), links: _Links(), platform: TargetPlatform.android);
+    await signedIn(t, FakeBackend(services: [electrician]), openServices: false, maps: maps);
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await pause(t);
+    await tapKey(t, 'menu-settings');
+    await tapKey(t, 'navigator-preference');
+    await tapKey(t, 'navigator-choice-ask');
+    expect(await store.read(NavigatorChoiceStore.key), isNull);
     expect(find.byKey(const Key('navigator-preference')), findsNothing);
   });
 }
