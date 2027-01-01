@@ -1,5 +1,7 @@
 {
  "runs_used": [
+  "53175983345",
+  "53174239047",
   "53166436097",
   "53169185201",
   "53161037584",
@@ -16,7 +18,7 @@
   "PR-HS-001": {
    "status": "not_captured",
    "run": null,
-   "note": ""
+   "note": "Run 53175983345 chain-splash-2..4 show a blank white launch screen, not the dark branded splash of the frame; check on device."
   },
   "PR-HS-002": {
    "status": "not_captured",
@@ -175,8 +177,8 @@
   },
   "PR-HS-033": {
    "status": "differs",
-   "run": "53166436097",
-   "note": "Major: today summary strip (payments/in work/assigned/done) not visible on first screen; it was visible in run 53157335240. Minor: Z logomark missing; extra direction dropdown."
+   "run": "53175983345",
+   "note": "Major: today summary strip (payments/in work/assigned/done) not visible on first screen; it was visible in run 53157335240. Minor: Z logomark missing; extra direction dropdown. Still so in run 53175983345."
   },
   "PR-HS-034": {
    "status": "not_captured",
@@ -439,9 +441,9 @@
    "note": ""
   },
   "PR-HS-086": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53175983345",
+   "note": "Major: illustration is an icon in circles, frame has the 3D cloud/plug art. Minor: Z logomark missing, extra direction dropdown, subtitle wording."
   },
   "PR-HS-087": {
    "status": "not_captured",
@@ -449,9 +451,9 @@
    "note": ""
   },
   "PR-HS-088": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53175983345",
+   "note": "Skeleton (chain-splash-5) matches. Minor: Z logomark missing."
   },
   "PR-HS-089": {
    "status": "match",
@@ -461,9 +463,9 @@
  },
  "totals": {
   "screens": 89,
-  "match": 5,
-  "differs": 2,
-  "not_captured": 71,
+  "match": 6,
+  "differs": 3,
+  "not_captured": 69,
   "unmapped": 11
  }
 }

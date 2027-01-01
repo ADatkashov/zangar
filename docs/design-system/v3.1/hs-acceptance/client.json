@@ -3,7 +3,8 @@
   "53122696801",
   "53126938387",
   "53105420161",
-  "53104492976"
+  "53104492976",
+  "53175880616"
  ],
  "screens": {
   "CL-HS-001": {
@@ -124,7 +125,7 @@
   "CL-HS-024": {
    "status": "not_captured",
    "run": null,
-   "note": ""
+   "note": "Splash shots in runs 53175880616 / 53174239572 are white or the saved previous screen; not counted."
   },
   "CL-HS-025": {
    "status": "not_captured",
@@ -247,9 +248,9 @@
    "note": "Demo account has orders; empty state not captured."
   },
   "CL-HS-049": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53175880616",
+   "note": "Major: not a full screen (app header and bottom nav remain, header city empty); line wifi-off icon instead of the 3D cloud-and-plug illustration. Text and Повторить button match. Same in run 53174239572."
   },
   "CL-HS-050": {
    "status": "unmapped",
@@ -269,8 +270,8 @@
  },
  "totals": {
   "match": 7,
-  "differs": 6,
-  "not_captured": 34,
+  "differs": 7,
+  "not_captured": 33,
   "unmapped": 5,
   "total": 52
  }

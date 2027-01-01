@@ -2,13 +2,14 @@
  "runs_used": [
   "53160023031",
   "53167425138",
-  "53162937744"
+  "53162937744",
+  "53175928089"
  ],
  "screens": {
   "BZ-HS-001": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53175928089",
+   "note": "major: four-petal logo stacked over a large wordmark, frame has the Z mark inline; lighter gradient with wave shapes, frame is dark navy/violet with soft glows; tagline and dots sit much lower. splash-1..3 are blank white before it"
   },
   "BZ-HS-002": {
    "status": "not_captured",
@@ -354,8 +355,8 @@
  "totals": {
   "denominator": 69,
   "match": 8,
-  "differs": 7,
-  "not_captured": 42,
+  "differs": 8,
+  "not_captured": 41,
   "unmapped": 12
  }
 }
