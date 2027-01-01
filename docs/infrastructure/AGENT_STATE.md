@@ -88,3 +88,9 @@ PR: #1111, #1122, #1126, #1141, #1149. Тесты: `tests/test_infrastructure_de
 `tests/test_infrastructure_tls.py`,
 `tests/test_infrastructure_telemetry.py`,
 `infrastructure/terraform/cloud/modules/*/tests`.
+
+## platform-core на DEV (2027-01-01)
+
+С разрешения владельца: план 53172008686, apply 53172147776 (`zangar-dev-platform-core`, free), Platform Core DB `rotate`
+53172313706, deploy 53172605687; обычный план после этого без изменений (53172918206). Канал не включён.
+Вне Terraform остаётся `zangar-control-dev` (сборка из ветки `deploy/control-dev`).
