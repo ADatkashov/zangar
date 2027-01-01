@@ -2900,6 +2900,93 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /api/v1/control/clients/blocked:
+    get:
+      operationId: beautyControlBlockedClients
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientBlockPage'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+  /api/v1/control/clients/{subject}/block:
+    post:
+      operationId: beautyControlClientBlock
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientBlock'
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientBlockRequest'
+      parameters:
+      - name: subject
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/v1/control/clients/{subject}/unblock:
+    post:
+      operationId: beautyControlClientUnblock
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Unblocked
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientUnblockRequest'
+      parameters:
+      - name: subject
+        in: path
+        required: true
+        schema:
+          type: string
   /api/v1/control/admins:
     get:
       operationId: beautyControlAdmins
@@ -4646,6 +4733,53 @@ components:
         receivedTenge:
           type: integer
           format: int64
+    ClientBlock:
+      type: object
+      required:
+      - subject
+      - reason
+      - blockedAt
+      - blockedBy
+      properties:
+        subject:
+          type: string
+        reason:
+          type: string
+        blockedAt:
+          type: string
+          format: date-time
+        blockedBy:
+          type: string
+    ClientBlockPage:
+      type: object
+      required:
+      - total
+      - items
+      - hasNext
+      properties:
+        total:
+          type: integer
+          format: int64
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientBlock'
+        hasNext:
+          type: boolean
+    ClientBlockRequest:
+      type: object
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+    ClientUnblockRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
     ApiError:
       type: object
       required:
