@@ -75,8 +75,8 @@ Beauty, without the Client app while its entry is off on DEV (not yet run): `cha
 salon and the linked specialist come from `beauty-dev-demo.yml`; a start is accepted from 30 minutes before the slot.
 
 Run the steps one after another: each needs the state the previous one left. The data is synthetic; if the fixture
-business has no active offer, run `home-services-dev-device-fixtures.yml` first. Keycloak allows 5 SMS per phone per
-hour, so a full chain (two Client sign-ins) fits about twice an hour. Without `order_number`, step 3 drives the first
+business has no active offer, run `home-services-dev-device-fixtures.yml` first. Keycloak allows the synthetic DEV numbers
+50 SMS per phone per hour. Without `order_number`, step 3 drives the first
 open fixture job.
 
 First full pass: 2026-12-30, order Z-100111 (runs 52763672137, 52767793704, 52768523997, 52769746206). Run
