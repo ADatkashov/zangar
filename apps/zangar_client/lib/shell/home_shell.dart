@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart' show ZV31Glyph;
 
 import '../account/account_widgets.dart' show AccountTheme;
 import '../auth/auth_controller.dart';
@@ -42,6 +41,7 @@ class _HomeShellState extends State<HomeShell> {
     super.initState();
     HomeNavigation.goHome.addListener(_toHome);
     HomeNavigation.openCatalog.addListener(_toCategory);
+    HomeNavigation.openTab.addListener(_toTab);
     // Asked before the shell existed (splash or welcome screen).
     WidgetsBinding.instance.addPostFrameCallback((_) => _toCategory());
   }
@@ -76,12 +76,27 @@ class _HomeShellState extends State<HomeShell> {
     _verticals?.dispose();
     HomeNavigation.goHome.removeListener(_toHome);
     HomeNavigation.openCatalog.removeListener(_toCategory);
+    HomeNavigation.openTab.removeListener(_toTab);
     super.dispose();
   }
 
   /// "На главную" from the order-placed screen.
   void _toHome() {
     if (mounted) _go(0);
+  }
+
+  /// A tab tapped on the search screen: Services means the hub, as a tap on the open tab does here.
+  void _toTab() {
+    final tab = HomeNavigation.openTab.value;
+    if (!mounted || tab == null) return;
+    HomeNavigation.openTab.value = null;
+    if (tab == 1 && _catalogOpen) {
+      setState(() {
+        _catalogOpen = false;
+        _catalogFrom = null;
+      });
+    }
+    _go(tab);
   }
 
   void _toCategory() {
@@ -221,12 +236,7 @@ class _HomeShellState extends State<HomeShell> {
         bottomNavigationBar: ClientNavBar(
           index: _tab,
           onSelected: _onNav,
-          items: [
-            ClientNavItem(key: const Key('tab-home'), glyph: ZV31Glyph.home, label: s['tabHome']),
-            ClientNavItem(key: const Key('tab-catalog'), icon: Icons.grid_view_outlined, label: s['tabCatalog']),
-            ClientNavItem(key: const Key('tab-requests'), glyph: ZV31Glyph.list, label: s['tabRequests']),
-            ClientNavItem(key: const Key('tab-profile'), glyph: ZV31Glyph.user, label: s['tabProfile']),
-          ],
+          items: clientNavItems(s),
         ),
         ),
       ),

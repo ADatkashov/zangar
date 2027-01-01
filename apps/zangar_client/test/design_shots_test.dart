@@ -702,9 +702,6 @@ class _ShotSearchApi implements SearchApi {
   Future<CompanyPage> searchCompanies({String? city, required String query, required int page, int size = 20}) async => CompanyPage(city: city ?? 'almaty', total: 6, items: const [
         CatalogCompany(id: 'c1', name: 'FixCo', city: 'almaty', serviceCount: 4, rating: 4.7, reviewCount: 30),
       ], hasMore: false);
-
-  @override
-  Future<void> setFavorite(String serviceId, bool favorite) async {}
 }
 
 /// Minimal payments double for the P8 captures (same shape as payments_test's fake).

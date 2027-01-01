@@ -27,8 +27,6 @@ class _Backend extends FakeBackend implements SearchApi, HomeBrowseApi {
   Future<MasterPage> searchMasters({required String lang, String? city, required String query, required int page, int size = 20}) => search.searchMasters(lang: lang, query: query, page: page);
   @override
   Future<CompanyPage> searchCompanies({String? city, required String query, required int page, int size = 20}) => search.searchCompanies(query: query, page: page);
-  @override
-  Future<void> setFavorite(String serviceId, bool favorite) => search.setFavorite(serviceId, favorite);
 }
 
 HomeCard _card(String id, String title, int price) => HomeCard(id: id, title: title, priceFromTenge: price, favorite: false);

@@ -8,17 +8,17 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../account/account_widgets.dart' show AccountTheme;
 import '../home/master_screen.dart' show openMaster;
-import '../shell/city_picker_screen.dart' show openCityPicker;
-import '../shell/scope.dart' show ShellScope;
+import '../checkout/scope.dart' show HomeNavigation;
+import '../shell/v31_nav_bar.dart';
 import '../ui/strings.dart';
 import 'search_api.dart';
 import 'search_cards.dart';
 import 'search_controller.dart';
 import 'search_service_card.dart';
 
-/// Ref 31: full-screen search with Services / Masters / Companies tabs. Services carry the server-side
-/// sorts; the city chip reuses the existing city picker. A master card opens the master's profile; company
-/// cards are informational — there is no company profile in the contract, so no fake navigation is invented.
+/// Search (V3.1 127:103001): Services / Masters / Companies chips under the title, over the app's tab bar. Services
+/// carry the server-side sorts. A master card opens the master's profile; company cards are informational — there is
+/// no company profile in the contract, so no fake navigation is invented.
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key, required this.api, this.initialQuery = '', this.city, this.openFilters = false, this.initialTab = SearchTab.services});
   final SearchApi api;
@@ -90,13 +90,6 @@ class _SearchScreenState extends State<SearchScreen> {
     _debounce = Timer(const Duration(milliseconds: 300), () {
       if (mounted) _ctl!.setQuery(v);
     });
-  }
-
-  Future<void> _openCity() async {
-    final home = ShellScope.of(context).home;
-    final before = home.citySlug;
-    await openCityPicker(context);
-    if (mounted && home.citySlug != before) await _ctl!.changeCity(home.citySlug);
   }
 
   Future<void> _openSort() async {
@@ -244,14 +237,16 @@ class _SearchScreenState extends State<SearchScreen> {
         ServiceSort.rating => s['srSortRating'],
       };
 
-  String _tabLabel(Strings s, SearchTab t, CatalogSearchController ctl) {
-    final label = switch (t) {
-      SearchTab.services => s['srServices'],
-      SearchTab.masters => s['srMasters'],
-      SearchTab.companies => s['srCompanies'],
-    };
-    final total = ctl.totalOf(t);
-    return total == null ? label : '$label ($total)';
+  String _tabLabel(Strings s, SearchTab t) => switch (t) {
+        SearchTab.services => s['srServices'],
+        SearchTab.masters => s['srMasters'],
+        SearchTab.companies => s['srCompanies'],
+      };
+
+  /// A tab closes whatever is above the shell and switches it; system Back still returns to where search was opened.
+  void _toTab(int index) {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    HomeNavigation.openTab.value = index;
   }
 
   @override
@@ -259,32 +254,19 @@ class _SearchScreenState extends State<SearchScreen> {
         final s = Strings.of(context);
         final z = ZV31.of(context);
         final ctl = _ctl!;
-        final cityName = ShellScope.of(context).home.cityName;
         OutlineInputBorder border([Color? color]) => OutlineInputBorder(
               borderRadius: BorderRadius.circular(z.radiusControl),
               borderSide: color == null ? BorderSide.none : BorderSide(color: color, width: 2),
             );
         return Scaffold(
           key: const Key('search-screen'),
+          bottomNavigationBar: ClientNavBar(index: 1, onSelected: _toTab, items: clientNavItems(s)),
           body: SafeArea(
             bottom: false,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
-                child: Row(children: [
-                  ZV31IconButton(key: const Key('checkout-back'), glyph: ZV31Glyph.arrowLeft, label: s['detailsBack'], onPressed: () => Navigator.of(context).maybePop()),
-                  const SizedBox(width: 4),
-                  Expanded(child: Semantics(header: true, child: Text(s['srTitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.title.copyWith(color: z.ink)))),
-                  Flexible(
-                    child: TextButton.icon(
-                      key: const Key('search-city'),
-                      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-                      onPressed: _openCity,
-                      icon: ZV31Icon(ZV31Glyph.mapPin, size: 18, color: z.primary),
-                      label: Text(cityName ?? s['city'], maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.label.copyWith(color: z.ink)),
-                    ),
-                  ),
-                ]),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: Semantics(header: true, child: Text(s['srTitle'], style: ZV31Text.headline.copyWith(color: z.ink))),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
@@ -337,13 +319,13 @@ class _SearchScreenState extends State<SearchScreen> {
     final z = ZV31.of(context);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
       child: Row(spacing: 8, children: [
         for (final t in SearchTab.values)
           Semantics(
             button: true,
             selected: ctl.tab == t,
-            label: _tabLabel(s, t, ctl),
+            label: _tabLabel(s, t),
             excludeSemantics: true,
             onTap: () => ctl.selectTab(t),
             child: GestureDetector(
@@ -360,7 +342,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       color: ctl.tab == t ? z.primarySoft : null,
                       shape: StadiumBorder(side: BorderSide(color: ctl.tab == t ? z.primary : z.controlBorder)),
                     ),
-                    child: Text(_tabLabel(s, t, ctl), style: ZV31Text.label.copyWith(color: ctl.tab == t ? z.onPrimarySoft : z.ink)),
+                    child: Text(_tabLabel(s, t), style: ZV31Text.label.copyWith(color: ctl.tab == t ? z.onPrimarySoft : z.ink)),
                   ),
                 ),
               ),
@@ -387,7 +369,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final services = ctl.tab == SearchTab.services;
     // The active filters stay visible above the results, so an empty list explains itself.
     final controls = Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
-      if (items > 0) Text(_foundText(s, ctl, ctl.totalOf(ctl.tab) ?? items), key: const Key('search-found'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+      if (items > 0) Text('${s['srFound']} ${ctl.totalOf(ctl.tab) ?? items}', key: const Key('search-found'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
       if (services && ctl.activeFilterCount > 0)
         TextButton(onPressed: _openFilters, child: Text('${s['srFilters']} • ${ctl.activeFilterCount}', style: ZV31Text.label.copyWith(color: z.primary))),
       if (services)
@@ -424,7 +406,6 @@ class _SearchScreenState extends State<SearchScreen> {
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
           controls,
-          const SizedBox(height: 4),
           for (final w in _cards(context, ctl)) ...[w, const SizedBox(height: 10)],
           if (ctl.hasMore) OutlinedButton(key: const Key('search-more'), onPressed: ctl.loading ? null : ctl.loadMore, child: Text(s['catalogMore'])),
         ],
@@ -433,7 +414,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   List<Widget> _cards(BuildContext context, CatalogSearchController ctl) => switch (ctl.tab) {
-        SearchTab.services => [for (final item in ctl.services) SearchServiceCard(key: Key('search-service-${item.id}'), item: item, ctl: ctl, onOpen: _reportSearch)],
+        SearchTab.services => [for (final item in ctl.services) SearchServiceCard(key: Key('search-service-${item.id}'), item: item, onOpen: _reportSearch)],
         SearchTab.masters => [for (final m in ctl.masters) SearchMasterCard(key: Key('search-master-${m.id}'), master: m, onTap: () {
           _reportSearch();
           openMaster(context, m.id);
@@ -468,12 +449,4 @@ class _CenterState extends StatelessWidget {
       ),
     );
   }
-}
-
-/// «Найдено 12 услуг» for the services tab (plural forms live in the strings table); other tabs keep the generic label.
-String _foundText(Strings s, CatalogSearchController ctl, int n) {
-  if (ctl.tab != SearchTab.services) return '${s['srFound']} $n';
-  final mod10 = n % 10, mod100 = n % 100;
-  final key = mod10 == 1 && mod100 != 11 ? 'srFoundSvcOne' : (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) ? 'srFoundSvcFew' : 'srFoundSvcMany';
-  return s[key].replaceAll('{n}', '$n');
 }
