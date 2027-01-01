@@ -9,11 +9,11 @@
 | Updated | 2026-12-31 |
 
 ## Now
-Company estimate pull request. #1219 and #1225 (A1, V132) are merged, DEV deploy pending at ZANGAR-DB.
+Specialist time off pull request (V133). #1219 is on DEV; #1225 (A1, V132) and #1235 wait for ZANGAR-DB's deploy.
 
 ## Next
-1. Specialist time off (V133), built on a local branch.
-2. DEV proof with run ids for #1219, A1, company estimate and time off.
+1. DEV proof with run ids for A1, company estimate and time off.
+2. Contracts for Pro and Business time-off screens after the merge.
 3. QA-0021 rest: identity admin calls inside transactions; append-only estimate history (QA-0012).
 
 ## Dependencies on other agents
