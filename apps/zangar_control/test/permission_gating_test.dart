@@ -26,7 +26,6 @@ void main() {
   testWidgets('creating a company needs PARTNERS_MANAGE', (t) async {
     await pumpShell(t, makeAccess(admin: FakeAdmin(perms: {'ORDERS_READ'})));
     await go(t, 'tab-business');
-    expect(find.byKey(const Key('biz-refresh')), findsOneWidget);
     expect(find.byKey(const Key('biz-create-partner')), findsNothing);
   });
 

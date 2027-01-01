@@ -70,7 +70,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
   bool _filtersOpen = false;
   static const _size = 10;
   String _status = 'filterAll';
-  String _sort = 'cliThLast';
   final _search = TextEditingController();
 
   @override
@@ -127,12 +126,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
               'cliNew7' => 'recent',
               _ => 'all',
             },
-            sort: switch (_sort) {
-              'cliThOrders' => 'orders',
-              'cliThFirst' => 'first',
-              'cliThClient' => 'name',
-              _ => 'last',
-            },
+            sort: 'last',
           );
         } on ControlApiException catch (e) {
           if (!mounted || generation != _generation) return;
@@ -167,14 +161,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
       c.lastOrderAt != null &&
       !c.lastOrderAt!.isBefore(now.subtract(const Duration(days: 30)));
 
-  void _reset() => _change(() {
-    _query = '';
-    _search.clear();
-    _status = 'filterAll';
-    _sort = 'cliThLast';
-    _page = 0;
-  });
-
   @override
   Widget build(BuildContext context) => PeopleTheme(
     builder: (context) => LayoutBuilder(builder: (context, bounds) => _screen(context, bounds.maxWidth)),
@@ -205,21 +191,10 @@ class _ClientsScreenState extends State<ClientsScreen> {
                           .contains(query)))
                 c,
           ];
-    int recent(DateTime? a, DateTime? b) => a == null
-        ? (b == null ? 0 : 1)
-        : b == null
-        ? -1
-        : b.compareTo(a);
+    // Newest order first; clients without orders last.
     visible.sort((a, b) {
-      final order = switch (_sort) {
-        'cliThClient' => clientName(
-          a,
-          s,
-        ).toLowerCase().compareTo(clientName(b, s).toLowerCase()),
-        'cliThOrders' => b.orders.compareTo(a.orders),
-        'cliThFirst' => recent(a.firstOrderAt, b.firstOrderAt),
-        _ => recent(a.lastOrderAt, b.lastOrderAt),
-      };
+      final x = a.lastOrderAt, y = b.lastOrderAt;
+      final order = x == null || y == null ? (x == null ? (y == null ? 0 : 1) : -1) : y.compareTo(x);
       return order == 0 ? a.subject.compareTo(b.subject) : order;
     });
     final matched = _result?.matched ?? visible.length;
@@ -245,7 +220,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
         framed && width >= sidePanelFrom && widget.access?.clients != null && widget.access?.directory != null;
     final selected = panel ? rows.where((c) => c.subject == _selected).firstOrNull : null;
     final capped = !_remote && (all?.length ?? 0) >= ServerCaps.clients;
-    final filtered = _query.isNotEmpty || _status != 'filterAll' || _sort != 'cliThLast';
+    final filtered = _query.isNotEmpty || _status != 'filterAll';
 
     final search = KeyedSubtree(
       key: const Key('clients-search'),
@@ -271,32 +246,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
           _page = 0;
         }),
       ),
-      PFilterChip(
-        key: const Key('clients-sort'),
-        label: s['cliSort'],
-        value: _sort,
-        neutral: 'cliThLast',
-        options: {for (final k in ['cliThLast', 'cliThFirst', 'cliThOrders', 'cliThClient']) k: s[k]},
-        onSelected: (v) => _change(() {
-          _sort = v;
-          _page = 0;
-        }),
-      ),
-    ];
-    final actions = [
-      if (filtered)
-        IconButton(
-          key: const Key('clients-reset'),
-          tooltip: s['catReset'],
-          icon: const Icon(Icons.filter_alt_off_outlined),
-          onPressed: _reset,
-        ),
-      IconButton(
-        key: const Key('clients-refresh'),
-        tooltip: s['refresh'],
-        onPressed: _loading ? null : _load,
-        icon: const Icon(Icons.refresh),
-      ),
     ];
     final kpis = all == null
         ? null
@@ -304,7 +253,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
             total: capped ? '≥${all.length}' : '${_result?.total ?? all.length}',
             active: '${capped ? '≥' : ''}$activeCount',
             recent: '${capped ? '≥' : ''}$newCount',
-            blocked: widget.access?.clients?.blockedTotal,
           );
     final header = <Widget>[
       // The shell already names the section.
@@ -339,7 +287,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   SizedBox(width: 360, child: search),
                   const SizedBox(width: 12),
                   Expanded(child: Wrap(spacing: 8, children: chips)),
-                  ...actions,
                 ],
               )
             : Row(
@@ -353,7 +300,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
                     onPressed: () => setState(() => _filtersOpen = !_filtersOpen),
                     icon: const Icon(Icons.tune),
                   ),
-                  ...actions,
                 ],
               ),
       ),
@@ -478,7 +424,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
     }
     return RefreshIndicator(
       onRefresh: _load,
-      child: KeyedSubtree(key: ValueKey((_page, _query, _sort, _status)), child: list),
+      child: KeyedSubtree(key: ValueKey((_page, _query, _status)), child: list),
     );
   }
 }
