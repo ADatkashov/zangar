@@ -159,4 +159,14 @@ class PartnerInvitationsApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/control/partners/" + partner + "/member-audit").with(BookingApiTest.as(owner, "business")))
                 .andExpect(status().isForbidden());
     }
+
+    @Test void changingTheProfileAsksIdentityOutsideTheTransaction() throws Exception {
+        String me = "profile-" + UUID.randomUUID();
+        for (String[] change : new String[][]{{"/api/v1/me/profile", "{\"displayName\":\"A\"}"}, {"/api/v1/me/profile/city", "{\"city\":\"astana\"}"}}) {
+            ASKED_IN_TRANSACTION.remove(me);
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(change[0]).with(BookingApiTest.as(me, "consumer"))
+                    .contentType(MediaType.APPLICATION_JSON).content(change[1])).andExpect(status().isOk());
+            org.assertj.core.api.Assertions.assertThat(ASKED_IN_TRANSACTION.get(me)).isFalse();
+        }
+    }
 }
