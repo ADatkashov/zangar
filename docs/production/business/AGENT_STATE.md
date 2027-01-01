@@ -8,6 +8,10 @@ ZANGAR-ORCHESTRATOR.
 
 ## Current work
 
+Specialist days off (2027-01-01, local commit, server #1242): a section on the Home Services specialist profile lists,
+adds and removes whole days off (read `SCHEDULE_READ`, change `SCHEDULE_WRITE`). No V3.1 frame was compared for it: it
+is composed from the shared team pieces. Host tests and capture only; not checked on DEV or a device.
+
 Merged: #1107 (`5230c91`) - open orders survive the list cap; role limits for STAFF and VIEWER. #1121 (`2271fab`) - app
 defects: ticking countdown, Beauty loader, partial reviews, dark history rows, grouped amounts.
 

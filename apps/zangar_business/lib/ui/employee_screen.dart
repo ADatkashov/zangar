@@ -18,6 +18,7 @@ import 'specialist_presentation.dart';
 import 'specialist_schedule_screen.dart';
 import 'strings.dart';
 import 'team_v31.dart';
+import 'time_off_section.dart';
 import 'v31_work_theme.dart';
 
 export 'employee_orders_screen.dart' show EmployeeOrdersScreen;
@@ -232,6 +233,10 @@ class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<Employe
         if (_error != null) ...[
           const SizedBox(height: 12),
           Text(_error!, key: const Key('employee-error'), style: ZV31Text.bodyStrong.copyWith(color: z.dangerFg)),
+        ],
+        if (widget.api case final SpecialistTimeOffApi timeOff when PartnerAccessScope.of(context).canReadSchedule) ...[
+          const SizedBox(height: 20),
+          TimeOffSection(api: timeOff, specialistId: _specialist.id, canWrite: _canWrite),
         ],
       ],
     );

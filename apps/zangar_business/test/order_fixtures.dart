@@ -30,7 +30,32 @@ const erlan = Specialist(id: 'sp1', name: 'Ерлан', linked: true, active: tr
 const aida = Specialist(id: 'sp2', name: 'Аида', linked: false, active: true);
 
 /// Server stand-in applying the real partner transitions; tests can force a race.
-class FakeApi implements OrdersApi, DisputeOpeningApi {
+class FakeApi implements OrdersApi, DisputeOpeningApi, SpecialistTimeOffApi {
+  List<DaysOff> daysOff = [];
+  int daysOffLoads = 0;
+  Object? daysOffError, addDaysOffError, removeDaysOffError;
+
+  @override
+  Future<List<DaysOff>> daysOffOf(String specialistId) async {
+    daysOffLoads++;
+    if (daysOffError != null) throw daysOffError!;
+    return List.of(daysOff);
+  }
+
+  @override
+  Future<void> addDaysOff(String specialistId, DateTime startsOn, DateTime endsOn) async {
+    calls.add('addDaysOff:$specialistId:${startsOn.toIso8601String().substring(0, 10)}:${endsOn.toIso8601String().substring(0, 10)}');
+    if (addDaysOffError != null) throw addDaysOffError!;
+    daysOff.add(DaysOff(id: 'off${daysOff.length + 1}', startsOn: startsOn, endsOn: endsOn));
+  }
+
+  @override
+  Future<void> removeDaysOff(String specialistId, String id) async {
+    calls.add('removeDaysOff:$specialistId:$id');
+    if (removeDaysOffError != null) throw removeDaysOffError!;
+    daysOff.removeWhere((d) => d.id == id);
+  }
+
   Feed feedData = const Feed(unread: 0, items: []);
   bool feedRead = false;
   List<WorkDay> days = const [];

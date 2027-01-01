@@ -7,6 +7,7 @@ import '../config.dart';
 import 'models.dart';
 
 part 'orders_disputes.dart';
+part 'orders_time_off.dart';
 
 /// Sends an authenticated request (the real app passes `IdentitySession.send`: Bearer token, one refresh and retry on 401).
 typedef AuthorizedSend = Future<http.Response> Function(http.BaseRequest Function() build);
@@ -108,7 +109,7 @@ abstract class OrdersApi {
 }
 
 /// Real implementation of the partner part of the Home Services contract. The tenant is resolved by the server from the token.
-class HttpOrdersApi with _HttpDisputes implements OrdersApi {
+class HttpOrdersApi with _HttpDisputes, _HttpTimeOff implements OrdersApi, SpecialistTimeOffApi {
   Future<Map<String,dynamic>> report(String from,String to) async {
     final path = Uri(path: '/api/v1/partner/finance/report', queryParameters: {'from':from,'to':to});
     return await _json(() => _req('GET',path.toString())) as Map<String,dynamic>;
