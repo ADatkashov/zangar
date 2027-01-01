@@ -93,6 +93,13 @@ Future<void> captureScreen(
   } else {
     await t.pumpAndSettle();
   }
+  // Asset images decode outside the test's fake clock.
+  await t.runAsync(() async {
+    for (final image in find.byType(Image).evaluate()) {
+      await precacheImage((image.widget as Image).image, image);
+    }
+  });
+  await t.pump();
   await t.runAsync(() async {
     final boundary =
         key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

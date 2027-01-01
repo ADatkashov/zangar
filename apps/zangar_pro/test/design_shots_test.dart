@@ -6,6 +6,7 @@ import 'support/payment_captures.dart';
 import 'support/schedule_captures.dart';
 import 'support/price_captures.dart';
 import 'support/v31_profile_captures.dart';
+import 'support/today_captures.dart';
 
 void main() {
   registerShellCaptures();
@@ -16,4 +17,5 @@ void main() {
   registerScheduleCaptures();
   registerPriceCaptures();
   registerV31ProfileCaptures();
+  registerTodayCaptures();
 }

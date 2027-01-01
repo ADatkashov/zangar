@@ -14,7 +14,7 @@ def time_off(call, expect, partner, client, specialist_id, service_id, day):
     expect(s == 201, f"add time off {s} {off}")
     s, during = call("GET", slots_path, client)
     expect(s == 200 and not any(x["available"] for x in during), f"slots during time off must be closed {s} {during}")
-    s, err = call("POST", "/api/v1/booking-requests", client, {"serviceId": service_id, "slot": before[0]["start"], "street": "Abay Ave 1"},
+    s, err = call("POST", "/api/v1/booking-requests", client, {"serviceId": service_id, "slot": before[0]["start"], "street": "Abay Ave 1", "apartment": "12"},
                   "dev-" + secrets.token_hex(8))
     expect(s == 409, f"a booking on a day off must be refused {s} {err}")
     yesterday = day - dt.timedelta(days=30)
@@ -27,7 +27,7 @@ def time_off(call, expect, partner, client, specialist_id, service_id, day):
 
 
 def _order_in_progress(call, expect, tokens, specialist_id, service_id, slot):
-    s, order = call("POST", "/api/v1/booking-requests", tokens["client"], {"serviceId": service_id, "slot": slot, "street": "Abay Ave 1"},
+    s, order = call("POST", "/api/v1/booking-requests", tokens["client"], {"serviceId": service_id, "slot": slot, "street": "Abay Ave 1", "apartment": "12"},
                     "dev-" + secrets.token_hex(8))
     expect(s == 201, f"create {s} {order}")
     s, r = call("POST", f"/api/v1/partner/booking-requests/{order['id']}/confirm", tokens["business"])

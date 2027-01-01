@@ -80,3 +80,59 @@ class ProDomainSwitch extends StatelessWidget {
     );
   }
 }
+
+/// V3.1 domain chip of «Сегодня» (frame 127:204103): the current domain and a chevron; the other domain is picked from
+/// its menu. Nothing when the account has one domain.
+class ProDomainChip extends StatelessWidget {
+  const ProDomainChip({super.key, this.padding = EdgeInsets.zero});
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = WorkspaceScope.switchable(context);
+    if (controller == null) return const SizedBox.shrink();
+    return Padding(padding: padding, child: _menu(context, controller));
+  }
+
+  Widget _menu(BuildContext context, WorkspaceController controller) {
+    final s = BeautyStrings.of(context);
+    final current = controller.current.domain;
+    String name(WorkspaceDomain d) => s[d == WorkspaceDomain.beauty ? 'domainBeauty' : 'domainHome'];
+    return PopupMenuButton<WorkspaceDomain>(
+      key: const Key('domain-switch'),
+      tooltip: '',
+      position: PopupMenuPosition.under,
+      borderRadius: BorderRadius.circular(10),
+      onSelected: (domain) => unawaited(controller.select(domain)),
+      itemBuilder: (_) => [
+        for (final w in controller.workspaces)
+          CheckedPopupMenuItem<WorkspaceDomain>(
+            key: Key('domain-${w.domain.name}'),
+            value: w.domain,
+            checked: w.domain == current,
+            child: Text(name(w.domain)),
+          ),
+      ],
+      child: _pill(context, name(current)),
+    );
+  }
+
+  Widget _pill(BuildContext context, String label) {
+    final z = ZV31.of(context);
+    return Container(
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.fromLTRB(12, 7, 10, 7),
+      decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusChip)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(label, style: ZV31Text.label.copyWith(color: z.ink)),
+          ),
+          const SizedBox(width: 4),
+          ZV31Icon(ZV31Glyph.chevronDown, size: 16, color: z.ink),
+        ],
+      ),
+    );
+  }
+}

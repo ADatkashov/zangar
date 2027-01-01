@@ -9,7 +9,7 @@
 | Updated | 2027-01-01 |
 
 ## Now
-Direction names pull request (V136). #1289 is merged. #1280 is merged; V135 runs on DEV passed (DB 53091117682, deploy 53091302280, smoke 53091671683). #1249 (V134) is on DEV per ZANGAR-DB (deploy 53085342409, smoke 53085645195); #1266 is merged. #1219, #1225 (V132) and #1235 are on DEV per ZANGAR-DB (deploy 53073254285, smoke 53074050697), flows not yet checked there; #1242 (V133) too (deploy 53075721514, smoke 53076046024).
+V136 (#1310), #1280 and #1289 are on DEV per ZANGAR-DB (rehearsal 53112440280, migrate 53112758301, deploy 53112959928). DEV Smoke 53116899879 passed (4a31e11d, after the QA script fix #1318), with the `time_off` and `unfinished_dispute` steps. Not checked on DEV: estimate `previousRevisions`, the repeated Pro report, the Home block order on screen. #1280 is merged; V135 runs on DEV passed (DB 53091117682, deploy 53091302280, smoke 53091671683). #1249 (V134) is on DEV per ZANGAR-DB (deploy 53085342409, smoke 53085645195); #1266 is merged. #1219, #1225 (V132) and #1235 are on DEV per ZANGAR-DB (deploy 53073254285, smoke 53074050697); #1242 (V133) too (deploy 53075721514, smoke 53076046024).
 
 ## Next
 1. DEV proof of the dispute, company price and time-off flows (QA asked).

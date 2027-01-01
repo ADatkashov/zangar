@@ -119,7 +119,7 @@ void main() {
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
     addTearDown(t.platformDispatcher.clearLocalesTestValue);
     await t.pumpWidget(MaterialApp(
-      theme: zangarLightTheme(),
+      theme: proLightTheme(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: DashboardScreen(api: api, autoRefreshInterval: const Duration(seconds: 5)),
@@ -146,7 +146,7 @@ void main() {
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
     addTearDown(t.platformDispatcher.clearLocalesTestValue);
     await t.pumpWidget(MaterialApp(
-      theme: zangarLightTheme(),
+      theme: proLightTheme(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: JobsScreen(api: api, autoRefreshInterval: const Duration(seconds: 5)),
@@ -396,7 +396,7 @@ void main() {
       // instead of pumpAndSettle and assert the SDK widget is in the tree.
       await t.pumpWidget(
         MaterialApp(
-          theme: zangarLightTheme(),
+          theme: proLightTheme(),
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
           home: JobMapScreen(
@@ -505,7 +505,7 @@ void main() {
         await t.pumpWidget(
           MaterialApp(
             key: UniqueKey(),
-            theme: zangarLightTheme(),
+            theme: proLightTheme(),
             locale: Locale(lang),
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
             supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],

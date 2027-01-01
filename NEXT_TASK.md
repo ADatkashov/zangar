@@ -20,8 +20,9 @@ DEV per ZANGAR-DB (deploy 53073254285, DEV Smoke 53074050697), and #1242 (033243
 53085342409, DEV Smoke 53085645195, per ZANGAR-DB) and #1266 (0c445944, refund audit QA-0012, DEV order fixtures)
 are merged. #1272 (9bc5428d, Home block order of Figma V3.1, V135) is merged, DEV rollout asked of ZANGAR-DB.
 DEV order fixtures passed (run 53087753759). #1280 (9d153528, QA-0021) is merged. V135 DB, Deploy and Smoke runs on DEV passed (53091117682,
-53091302280, 53091671683). #1289 (435bb1e7, QA-0022 Pro part) is merged. In review: direction names of Figma V3.1 (V136). The dispute, company-price and time-off flows are
-not yet checked on DEV. State and open items: `docs/home-services/AGENT_STATE.md`.
+53091302280, 53091671683). #1289 (435bb1e7, QA-0022 Pro part) and #1310 (864e8a29, direction names, V136) are merged and on DEV (ZANGAR-DB: rehearsal 53112440280, migrate 53112758301, deploy 53112959928; DEV Smoke 53116899879 passed, with time off and the operator decision on a started order).
+Next free Home migration: V137. The same smoke covers dispute,
+company price and time off; estimate history and the repeated Pro report are not yet checked on DEV. State and open items: `docs/home-services/AGENT_STATE.md`.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
@@ -32,8 +33,8 @@ Home DEV: V121-V124, V130, V131 applied (migrate 53022019296 after rehearsal 530
 image, DB and deploy workflows and a Terraform plan input, all manual; nothing of it runs on DEV.
 Since then: Platform Core DB rehearsed on a Neon branch (53046670155); Beauty DEV at V41 (migrate 53044265954, deploy
 53045043213); Home redeployed with #1219 (53065274688, smoke 53066636369).
-Home DEV at V135 (migrate 53091117682, deploy 53091302280, smoke 53091671683, 2027-01-01). Longer restore points need
-the owner to remove old Neon branches. Next free Home migration number: V136.
+Home DEV at V136 (migrate 53112758301, deploy 53112959928, smoke 53117094825, 2027-01-01); Beauty DEV at V42. Longer restore points need
+the owner to remove old Neon branches. Next free Home migration number: V137.
 Owner: Terraform Apply for platform-core (shared free Render hours), switching the channel on, retention periods, readers
 of the central audit. Home migrations V132/V133 are ZANGAR-HOME-SERVICES'; the next free number is V134.
 The section below is the earlier state of the same day.
