@@ -51,15 +51,22 @@ class DisputesSupportSection extends StatelessWidget {
       onSelected: (_) => onSegment(value),
     );
     final showSupport = segment != 0 && canSupport;
-    // On a phone the queues draw their own chip row (Figma 127:245769, 127:251977), so the switch is one of its chips.
+    // On a phone the queues draw their own chip row (Figma 127:245769, 127:251977), so the switch sits in their sheet.
     final inRow =
         phoneQueue(context) &&
         (showSupport ? supportSlaOf(support) != null : (cases ?? deriveDisputeCases(disputes)) != null);
     final switcher = !inRow || !canSupport
         ? null
-        : showSupport
-        ? V31Pill(key: const Key('seg-disputes'), label: pq(context, 'toDisputes'), onTap: () => onSegment(0))
-        : V31Pill(key: const Key('seg-support'), label: pq(context, 'toSupport'), onTap: () => onSegment(1));
+        : Builder(
+            builder: (sheet) => V31Pill(
+              key: Key(showSupport ? 'seg-disputes' : 'seg-support'),
+              label: pq(context, showSupport ? 'toDisputes' : 'toSupport'),
+              onTap: () {
+                Navigator.of(sheet).pop(); // the switch sits in the queue's sheet
+                onSegment(showSupport ? 0 : 1);
+              },
+            ),
+          );
     return Column(
       children: [
         if (!inRow) SafeArea(
