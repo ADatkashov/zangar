@@ -96,6 +96,17 @@ class ZV31 extends ThemeExtension<ZV31> {
     ),
   ];
 
+  /// Figma `V3/elevation/card`: the client ink at 5 % (0, 2, blur 6) and 7 % (0, 10, blur 28, spread -8).
+  static final cardShadow = [
+    BoxShadow(color: clientLight.ink.withValues(alpha: 0.05), offset: const Offset(0, 2), blurRadius: 6),
+    BoxShadow(
+      color: clientLight.ink.withValues(alpha: 0.07),
+      offset: const Offset(0, 10),
+      blurRadius: 28,
+      spreadRadius: -8,
+    ),
+  ];
+
   static ZV31 of(BuildContext context) => Theme.of(context).extension<ZV31>()!;
 
   static const clientLight = ZV31(
