@@ -434,7 +434,7 @@ class _JobScreenState extends State<JobScreen> {
     final barScrolls = footScrolls(context);
     final inWork = _job.status == JobStatus.inProgress;
     return Scaffold(
-      appBar: proSubAppBar(context, _title(s), backKey: const Key('job-back'), centered: true),
+      appBar: proV31BackAppBar(context, _title(s), backKey: const Key('job-back')),
       body: ListView(
         padding: EdgeInsets.fromLTRB(inWork ? 20 : ZSpace.md, 0, inWork ? 20 : ZSpace.md, ZSpace.md),
         children: [
