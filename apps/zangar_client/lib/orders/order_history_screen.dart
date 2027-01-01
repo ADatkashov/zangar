@@ -297,9 +297,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       inset(OrderStatusCard(detail: d, disputeInfo: _disputeWatch.of(d.dispute))),
       if (hasOpenWorkDispute(d)) inset(DisputeThreadRow(onTap: () => _openDisputeThread(d))),
       inset(OrderFactsCard(order: o, decided: completedByDecision(d))),
-      // With the chat open, its card already names the master: the frame draws the master once.
-      if (d.master case final master? when ChatScope.maybeOf(context) == null || !d.actions.contact) inset(OrderMasterRow(master: master)),
-      OrderChatEntry(key: const ValueKey('order-chat-entry'), detail: d),
+      // The frame draws the master once: the chat row, or the plain row while there is no chat to offer.
+      OrderChatEntry(key: const ValueKey('order-chat-entry'), detail: d, fallback: d.master == null ? null : inset(OrderMasterRow(master: d.master!))),
       if (o.status == BookingStatus.enRoute) MasterLocationCard(orderId: o.id, revision: d),
       if (!terminal || d.completionConfirmedAt != null)
         OrderPromoSection(key: const ValueKey('order-promo'), api: orderPaymentsApi(api), orderId: o.id, revision: d, onChanged: () => ctl.load(silent: true)),
