@@ -492,6 +492,14 @@ class ProSubScreenCaptureTest(unittest.TestCase):
                 self.assertEqual(shots, ["reviews"])
                 self.assertEqual(keys, ["KEYCODE_BACK"])
 
+    def test_days_off_capture_opens_the_schedule_row_and_returns(self):
+        schedule = '<node text="Неделя"/><node content-desc="Выходные дни&#10;Отпуск, праздник, больничный"/>' + self.TABS
+        opened = '<node text="Выходные дни"/><node text="Добавить выходные"/>'
+        taps, shots, keys = self.run_capture("capture_pro_time_off", [schedule, opened, schedule])
+        self.assertEqual(taps, ["Выходные дни\nОтпуск, праздник, больничный"])
+        self.assertEqual(shots, ["time-off"])
+        self.assertEqual(keys, ["KEYCODE_BACK"])
+
 
 class BusinessFlowOrderTest(unittest.TestCase):
     def test_today_summary_runs_after_every_other_capture(self):
