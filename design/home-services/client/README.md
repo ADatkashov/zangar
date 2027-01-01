@@ -1,5 +1,8 @@
 # Client design references (owner's actual set, 2026-12-12)
 
+> History only. The images listed here were deleted by the owner's decision of 2026-12-31; the only design
+> reference is Figma V3.1 (see AGENTS.md).
+
 These 51 JPEGs replace the previous HS/FUT reference set at the owner's request.
 They are the owner's current Client designs (WhatsApp exports, filenames kept as-is
 for provenance). Implementation status per screen: `docs/client/CLIENT_IMPLEMENTATION_MATRIX.md`.
