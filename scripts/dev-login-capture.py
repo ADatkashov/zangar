@@ -805,6 +805,23 @@ def _capture_control_platform(package, shot, dark):
         time.sleep(2)
 
 
+# Chips of the Marketing overview that open a list with its own back bar on a phone.
+CONTROL_MARKETING_LISTS = (
+    ("marketing-promos", {"Promo codes", "Промокоды", "Промокодтар"}),
+    ("marketing-campaigns", {"Campaigns", "Кампании", "Науқандар"}),
+)
+
+
+def _capture_control_marketing(package, shot, dark):
+    """Opens each marketing list from the overview, captures it and goes back. Nothing is changed."""
+    for name, labels in CONTROL_MARKETING_LISTS:
+        tap(wait_for(package, lambda tree: labelled(tree, labels), name + " chip", 30))
+        time.sleep(10)
+        capture_png(shot(name, dark))
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+
+
 def capture_control_sections(package, output):
     """Control sweep (read only): every drawer section in light and dark themes; a section that fails is skipped and recorded."""
     def shot(name, dark):
@@ -823,6 +840,8 @@ def capture_control_sections(package, output):
                 capture_png(shot(name, dark))
                 if name == "settings":
                     _capture_control_platform(package, shot, dark)
+                if name == "marketing":
+                    _capture_control_marketing(package, shot, dark)
             except RuntimeError as error:
                 failed.append(f"{name}{'-dark' if dark else ''}: {error}")
                 adb("shell", "input", "keyevent", "KEYCODE_BACK")
