@@ -142,3 +142,150 @@ ButtonStyle v31DangerStyle(BuildContext context) {
     minimumSize: const Size(0, 48),
   );
 }
+
+ZV31Tone v31IntegrationTone(String status) => switch (status) {
+  'connected' => ZV31Tone.success,
+  'sandbox' => ZV31Tone.info,
+  'not_configured' => ZV31Tone.warning,
+  _ => ZV31Tone.neutral,
+};
+
+/// A titled card of the settings frames.
+class V31Card extends StatelessWidget {
+  const V31Card({super.key, this.title, required this.children, this.trailing});
+  final String? title;
+  final Widget? trailing;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => V31Pane(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (title != null)
+          Row(
+            spacing: 12,
+            children: [
+              Expanded(child: V31Heading(title!)),
+              ?trailing,
+            ],
+          ),
+        ...children,
+      ],
+    ),
+  );
+}
+
+/// `V3/Segmented` with a widget key on each segment's label (the shared component takes plain labels only).
+class V31Segments<T> extends StatelessWidget {
+  const V31Segments({super.key, required this.segments, required this.selected, required this.onSelected});
+  final List<(T, String, Key)> segments;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    final radius = BorderRadius.circular(z.radiusControl);
+    return Material(
+      color: z.surfaceAlt,
+      borderRadius: radius,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (value, label, key) in segments)
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: value == selected,
+                  inMutuallyExclusiveGroup: true,
+                  child: InkWell(
+                    onTap: () => onSelected(value),
+                    borderRadius: radius,
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.all(4),
+                      decoration: value == selected
+                          ? BoxDecoration(
+                              color: z.surface,
+                              borderRadius: radius,
+                              border: Border.all(color: z.controlBorder),
+                            )
+                          : null,
+                      child: Text(
+                        label,
+                        key: key,
+                        textAlign: TextAlign.center,
+                        style: ZV31Text.label.copyWith(color: value == selected ? z.ink : z.inkMuted),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The square icon tile in front of a row of the security and notification frames.
+class V31IconTile extends StatelessWidget {
+  const V31IconTile(this.glyph, {super.key});
+  final ZV31Glyph glyph;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return Container(
+      width: 40,
+      height: 40,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
+      child: ZV31Icon(glyph, size: 20, color: z.ink),
+    );
+  }
+}
+
+/// A row of those frames: optional tile, title over a muted line, an action or a value at the end.
+class V31ListRow extends StatelessWidget {
+  const V31ListRow({super.key, this.leading, required this.title, this.subtitle, this.trailing, this.onTap});
+  final Widget? leading;
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 66),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            spacing: 12,
+            children: [
+              ?leading,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(title, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                    if (subtitle != null) Text(subtitle!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                  ],
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

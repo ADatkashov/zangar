@@ -6,10 +6,12 @@ import '../../admin/access_scope.dart';
 import '../../settings/platform_settings_api.dart';
 import '../../shell/unsaved_guard.dart';
 import '../localization/platform_settings_loc.dart';
+import '../localization/settings_v31_loc.dart';
 import '../localization/wire_strings.dart';
 import '../wire_errors.dart';
 import 'maintenance_parts.dart';
 import 'settings_common.dart';
+import 'v31_parts.dart';
 
 /// Maintenance (slot 117): manual mode, one planned window, the read-only integrity check and the change journal.
 /// Writes are offered only with `ADMINS_MANAGE`; the server enforces the same permission.
@@ -183,10 +185,14 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => v31Scope(_view);
+
+  Widget _view(BuildContext context) {
     final p = PsStrings.of(context);
-    final t = Theme.of(context).textTheme;
-    final muted = t.bodySmall?.copyWith(color: ZangarColors.of(context).muted);
+    final own = SettingsV31Strings.of(context);
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    final heading = ZV31Text.subtitle.copyWith(color: z.ink);
     final state = _state;
     if (state == null) {
       return SettingsPage(
@@ -225,14 +231,14 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
       child: SettingsPage(
         title: p['maintenance'],
         children: [
-          ZCard(
+          V31Pane(
             key: const Key('mt-status'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ZStatusBadge(
-                  kind: on ? ZStatusKind.pending : ZStatusKind.success,
-                  label: p[on ? 'inForce' : 'working'],
+                ZV31StatusTag(
+                  p[on ? 'inForce' : 'working'],
+                  tone: on ? ZV31Tone.warning : ZV31Tone.success,
                 ),
                 const SizedBox(height: ZSpace.xs),
                 Text(
@@ -244,7 +250,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
           ),
           if (!manage)
             Text(p['noManage'], key: const Key('mt-no-manage'), style: muted),
-          ZCard(
+          V31Pane(
             key: const Key('mt-mode'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -252,7 +258,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                 SwitchListTile(
                   key: const Key('mt-switch'),
                   contentPadding: EdgeInsets.zero,
-                  title: Text(p['mode'], style: t.titleMedium),
+                  title: Text(p['mode'], style: heading),
                   subtitle: Text(p['modeHint'], style: muted),
                   value: _enabled,
                   onChanged: edit ? (v) => setState(() => _enabled = v) : null,
@@ -278,13 +284,16 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
               ],
             ),
           ),
-          ZCard(
+          V31Pane(
             key: const Key('mt-window'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(p['window'], style: t.titleMedium),
-                if (_window == null) Text(p['noWindow'], style: muted),
+                Text(p['window'], style: heading),
+                if (_window == null) ...[
+                  V31Line(own['windowRow'], own['notSet']),
+                  Text(p['noWindow'], style: muted),
+                ],
                 timeRow('starts', _from, (v) => _from = v),
                 timeRow('ends', _to, (v) => _to = v),
                 if (manage)
