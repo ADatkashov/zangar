@@ -36,6 +36,19 @@ void main() {
     expect(sent.last.url.path, '/api/v1/control/admins');
   });
 
+  test('client blocks: list, block with a reason, unblock without a body', () async {
+    final block = {'subject': 'c-1', 'reason': 'r', 'blockedAt': '2026-12-28T10:00:00Z', 'blockedBy': 'op'};
+    answer = {'total': 1, 'items': [block], 'hasNext': false};
+    expect((await api.blockedClients(page: 1)).items.single.subject, 'c-1');
+    expect(sent.last.url.toString(), 'https://beauty.test/api/v1/control/clients/blocked?page=1&size=20');
+    answer = block;
+    await api.blockClient('c-1', 'r');
+    expect((sent.last.method, sent.last.url.path), ('POST', '/api/v1/control/clients/c-1/block'));
+    expect(jsonDecode(sent.last.body), {'reason': 'r'});
+    await api.unblockClient('c-1');
+    expect((sent.last.method, sent.last.url.path, sent.last.body), ('POST', '/api/v1/control/clients/c-1/unblock', ''));
+  });
+
   test('registries send their filters and dates, and leave out unset ones', () async {
     answer = {'total': 0, 'items': <Object>[], 'hasNext': false};
     await api.appointments(salonId: 'p1', status: 'pending', from: DateTime(2026, 12, 1), to: DateTime(2026, 12, 9));
