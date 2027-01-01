@@ -128,6 +128,17 @@ def shot(number, name, title):
     print(f"Captured Android screen {number}: {name} (light and dark)", flush=True)
 
 
+def business_code_title(png):
+    """True when OCR reads the title of Business's code screen: uiautomator times out there, so the tree never
+    shows it. The code field is still empty at this point."""
+    try:
+        ocr = subprocess.run(["tesseract", "stdin", "stdout", "-l", "rus+eng", "--psm", "11"],
+                             input=png, capture_output=True, timeout=45, check=False)
+    except subprocess.TimeoutExpired:
+        return False
+    return not ocr.returncode and "Введите код" in ocr.stdout.decode(errors="replace")
+
+
 def login(package, phone, *, capture=False):
     button_labels = {"Продолжить", "Continue", "Получить код", "Get code"}
     field, _ = ui.wait_for(package, lambda tree: ui.form(tree, button_labels), "phone form")
@@ -142,11 +153,12 @@ def login(package, phone, *, capture=False):
         tap_text(package, ("Получить код", "Продолжить") if package == BUSINESS else "Получить код")
     # The persistent fixture operator is on the test-number allowlist: its code is the configured one (never printed).
     code = fixtures.render_var("ZANGAR_OTP_TEST_CODE") if phone == fixtures.CONTROL_PHONE else smoke.kc.sms_code(phone)
-    if capture:
-        wait_text(package, OTP_TITLE)
-        shot(3, "otp", OTP_TITLE)
-    field = ui.wait_for(package, ui.editable, "OTP input")
-    ui.tap(field)
+    if package == BUSINESS:
+        # The field is transparent and autofocused, so there is nothing to tap. No screenshot of this screen is kept.
+        ui.wait_for(package, lambda tree: text_node(tree, OTP_TITLE) is not None
+                    or business_code_title(ui.screenshot()), "OTP form")
+    else:
+        ui.tap(ui.wait_for(package, ui.editable, "OTP input"))
     ui.enter(code)
     ui.adb("shell", "input", "keyevent", "KEYCODE_ENTER")
     time.sleep(2)
