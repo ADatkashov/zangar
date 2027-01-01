@@ -36,6 +36,7 @@ enum ZV31Glyph {
   checkCircle('M8 12L11 15L16 9$_ring'),
   errorCircle('M12 7V13M12 16V17$_ring'),
   send('M7 12L4 20L21 12L4 4L7 12M21 12H7'),
+  check('M5 12L10 17L19 7'),
   close('M6 6L18 18M18 6L6 18'),
   filter('M4 7H14M18 7H20M4 17H6M10 17H20M14 4V10M6 14V20'),
   star('M12 3L14.7 8.8L21 9.6L16.4 13.9L17.6 20L12 17L6.4 20L7.6 13.9L3 9.6L9.3 8.8L12 3Z', filled: true),

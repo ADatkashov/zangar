@@ -217,7 +217,12 @@
    "category": "Selection controls",
    "figmaNodeId": "5:644",
    "variants": 12,
-   "dart": [],
+   "dart": [
+    {
+     "symbol": "ZV31ChoiceRow",
+     "file": "packages/zangar_design/lib/src/v31_choice.dart"
+    }
+   ],
    "apps": [
     "client",
     "business",
@@ -692,7 +697,12 @@
    "category": "Scheduling",
    "figmaNodeId": "7:354",
    "variants": 4,
-   "dart": [],
+   "dart": [
+    {
+     "symbol": "ZV31TimeSlot",
+     "file": "packages/zangar_design/lib/src/v31_choice.dart"
+    }
+   ],
    "apps": [
     "client",
     "business",
@@ -1920,6 +1930,10 @@
     {
      "symbol": "ScheduleDayChip",
      "file": "apps/zangar_pro/lib/ui/schedule_widgets.dart"
+    },
+    {
+     "symbol": "ZV31DayChip",
+     "file": "packages/zangar_design/lib/src/v31_choice.dart"
     }
    ],
    "apps": [
@@ -2394,6 +2408,44 @@
     {
      "symbol": "ZV31SummaryLine",
      "file": "packages/zangar_design/lib/src/v31_lines.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "pro",
+    "business",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "Input",
+   "category": "Forms",
+   "figmaNodeId": "127:99496",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31Input",
+     "file": "packages/zangar_design/lib/src/v31_input.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "pro",
+    "business",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "Toggle",
+   "category": "Forms",
+   "figmaNodeId": "127:99574",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31ToggleRow",
+     "file": "packages/zangar_design/lib/src/v31_input.dart"
     }
    ],
    "apps": [
