@@ -299,22 +299,17 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                 if (d.price.type == PriceType.fixed) Text(s['detailsFixedPrice'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
                 Text(price, key: const Key('details-price'), style: ZV31Text.title.copyWith(color: z.primary)),
               ],
-              if (d.description.isNotEmpty) ...[const SizedBox(height: 12), Text(d.description, style: muted)],
               if (d.included.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Semantics(header: true, child: Text(s['detailsIncluded'], style: ZV31Text.section.copyWith(color: z.ink))),
                 const SizedBox(height: 8),
                 for (final w in d.included) line(Icons.check_rounded, w.title),
               ],
-              note(
-                null,
-                Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
-                  Text(s['detailsPayNote'], style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-                  Text(s['detailsPayNoteBody'], style: muted),
-                ]),
-              ),
+              note(null, Text(s['detailsPayNote'], style: muted)),
               if (benefits.isNotEmpty) ...[const SizedBox(height: 12), for (final (icon, text) in benefits) line(icon, text)],
               if (m != null) ...[const SizedBox(height: 12), _master(context, s, m)],
+              // Not on 127:103270: the server's text stays, below the blocks the frame draws.
+              if (d.description.isNotEmpty) ...[const SizedBox(height: 12), Text(d.description, style: muted)],
             ]),
           ),
         ],
