@@ -1,5 +1,6 @@
 import '../admin/access_scope.dart';
 import '../admin/access.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show SynchronousFuture;
@@ -8,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/models.dart';
+import '../net/server_caps.dart';
 import '../reviews/reviews_api.dart';
 import '../reviews/review_insights_api.dart';
 import 'access_denied_screen.dart';
@@ -18,6 +20,8 @@ import 'review_card.dart';
 import 'review_pager.dart';
 import 'review_toolbar.dart';
 import 'localization/moderation_v31_loc.dart';
+import 'localization/phone_queue_loc.dart';
+import 'phone_queue.dart';
 import 'review_range_button.dart';
 import 'review_detail_view.dart';
 import 'review_summary_strip.dart';
@@ -28,6 +32,7 @@ import 'strings.dart';
 import '../realtime/live.dart';
 
 part 'reviews_queue_data.dart';
+part 'reviews_queue_phone.dart';
 
 /// Reviews moderation queue (slots 076-080): filter by publication state, read the
 /// review with its order context, publish or revoke public inclusion.
@@ -40,7 +45,13 @@ class ReviewsQueueView extends StatefulWidget {
     this.insights,
     this.specialistId,
     this.offerId,
+    this.onComplaints,
+    this.onAnalytics,
   });
+
+  /// The other views of the section; on a phone they are reached from the queue's own chip row.
+  final VoidCallback? onComplaints;
+  final VoidCallback? onAnalytics;
 
   /// With the insights client the queue also asks for an optional moderation reason and shows the reply thread.
   final ReviewInsightsApi? insights;
@@ -69,11 +80,31 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
     super.dispose();
   }
 
+  bool? _phone;
+
+  /// Reviews not published, for the count of the phone chip.
+  int? _pending;
+
+  /// A phone opens on the queue waiting for a decision (Figma 127:252123), wider screens on every review.
   @override
-  void initState() {
-    super.initState();
-    _loadSummary();
-    _load();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final phone = phoneQueue(context);
+    if (phone == _phone) return;
+    final first = _phone == null;
+    _phone = phone;
+    if (first) {
+      if (phone) _filter = false;
+      _loadSummary();
+      _load();
+    }
+    if (phone) _loadPending();
+  }
+
+  Future<void> _loadPending() async {
+    await silently(() => widget.api.list(published: false), (items) {
+      if (mounted) setState(() => _pending = items.length);
+    });
   }
 
   Future<void> _setPublished(ControlReview review, bool published) async {
@@ -100,10 +131,10 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
         _detail = null;
       });
       await _load();
+      if (mounted && _phone == true) await _loadPending();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
       }
     } finally {
       if (mounted) setState(() => _busyId = null);
@@ -111,23 +142,29 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
   }
 
   @override
-  Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.reviews, onRefresh: _refreshLive, child: _screen(context));
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: LiveTopics.reviews,
+    onRefresh: () async {
+      await _refreshLive();
+      if (_phone == true) await _loadPending();
+    },
+    child: _screen(context),
+  );
 
   Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final error = _error;
     if (!_loading && error is ControlApiException && error.forbidden) {
-      return AccessDeniedScreen(
-        key: const Key('forbidden'),
-        onHome: widget.onGoHome,
-        onSettings: widget.onGoSettings,
-      );
+      return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
     }
     final selected = _selected;
     if (selected != null) return _details(s, selected);
     return LayoutBuilder(
-      builder: (context, box) => v31Wide(context, box) && box.maxHeight >= 560 ? _wide(s) : _narrow(s),
+      builder: (context, box) => _phone == true
+          ? _phoneQueue(s)
+          : v31Wide(context, box) && box.maxHeight >= 560
+          ? _wide(s)
+          : _narrow(s),
     );
   }
 
@@ -143,32 +180,45 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
     _load();
   }
 
-  Widget _refreshButton(Strings s) => IconButton(
+  Widget _refreshButton(Strings s, {VoidCallback? after}) => IconButton(
     key: const Key('reviews-refresh'),
     onPressed: _loading || _busyId != null
         ? null
         : () {
             _loadSummary();
             _load();
+            if (_phone == true) _loadPending();
+            after?.call();
           },
     icon: const Icon(Icons.refresh),
     tooltip: s['refresh'],
   );
 
-  Widget _toolbar({bool wide = false, List<Widget> leading = const [], String? periodLabel}) => ReviewToolbar(
+  Widget _toolbar({
+    bool wide = false,
+    List<Widget> leading = const [],
+    String? periodLabel,
+    VoidCallback? after,
+    VoidCallback? afterSearch,
+  }) => ReviewToolbar(
     controller: _search,
-    onSearch: _applySearch,
+    onSearch: () {
+      _applySearch();
+      afterSearch?.call();
+    },
     range: _range,
     onRange: (r) {
       _range = r;
       _offset = 0;
       _load();
+      after?.call();
     },
     rating: _rating,
     onRating: (value) {
       _rating = value == 0 ? null : value;
       _offset = 0;
       _load();
+      after?.call();
     },
     wide: wide,
     leading: leading,
@@ -263,7 +313,12 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
       publishKey: Key('review-${review.published ? 'unpublish' : 'publish'}-${review.id}'),
       onToggle: (r) => _setPublished(r, !r.published),
       onNext: current + 1 < items.length ? () => setState(() => _pick = items[current + 1].id) : null,
-      queue: ReviewTable(items: items, selected: review.id, onSelect: (r) => setState(() => _pick = r.id), footer: _pager()),
+      queue: ReviewTable(
+        items: items,
+        selected: review.id,
+        onSelect: (r) => setState(() => _pick = r.id),
+        footer: _pager(),
+      ),
       sideFooter: _summaryBlock(true),
     );
   }
@@ -276,42 +331,13 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
       children: [
         Expanded(child: V31Pane(child: _content(s))),
         const SizedBox(width: ZSpace.md),
-        SizedBox(width: 300, child: V31Pane(child: SingleChildScrollView(child: _summaryBlock(true)))),
+        SizedBox(
+          width: 300,
+          child: V31Pane(child: SingleChildScrollView(child: _summaryBlock(true))),
+        ),
       ],
     ),
   );
-
-  Widget _summaryBlock(bool wide) {
-    final summary = _summary;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_summaryFailed)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              key: const Key('rv-summary-retry'),
-              onPressed: _loadSummary,
-              icon: const Icon(Icons.refresh),
-              label: Text(Strings.of(context)['retry']),
-            ),
-          ),
-        if (summary != null) ReviewSummaryStrip(summary: summary, wide: wide),
-      ],
-    );
-  }
-
-  Widget _dashboard(Strings s) {
-    // The hero scrolls within a bound so a short screen or large text keeps the list reachable.
-    final cap = MediaQuery.sizeOf(context).height * 0.36;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: cap),
-        child: SingleChildScrollView(child: _summaryBlock(false)),
-      ),
-    );
-  }
 
   void _applySearch() {
     _query = _search.text.trim();
@@ -325,10 +351,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
         padding: const EdgeInsets.all(ZSpace.md),
         children: [
           for (var i = 0; i < 4; i++)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 10),
-              child: ZSkeleton(height: 120),
-            ),
+            const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 120)),
         ],
       );
     }
@@ -344,9 +367,23 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
     }
     final items = _items ?? const <ControlReview>[];
     if (items.isEmpty) {
-      return ZEmptyState(
-        key: const Key('reviews-empty'),
-        title: s['reviewsEmpty'],
+      return ZEmptyState(key: const Key('reviews-empty'), title: s['reviewsEmpty']);
+    }
+    if (_phone == true) {
+      return ListView(
+        key: const Key('reviews-list'),
+        children: [
+          for (final r in items)
+            phoneReviewRow(
+              context,
+              r,
+              key: Key('review-${r.id}'),
+              state: _filter == false
+                  ? null
+                  : (r.published ? ModStrings.of(context)['published'] : ModStrings.of(context)['notPublished']),
+              onTap: () => _open(r),
+            ),
+        ],
       );
     }
     return ListView.separated(
@@ -384,9 +421,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
       child: FutureBuilder<ControlReviewDetail>(
         future: _detail ??= widget.api.review(id),
         builder: (context, snapshot) {
-          final loaded =
-              snapshot.connectionState == ConnectionState.done &&
-                  snapshot.hasData
+          final loaded = snapshot.connectionState == ConnectionState.done && snapshot.hasData
               ? snapshot.requireData
               : null;
           final error = snapshot.error;
@@ -394,10 +429,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
           if (snapshot.connectionState != ConnectionState.done) {
             body = const ZSkeleton(height: 160);
           } else if (error is ControlApiException && error.forbidden) {
-            body = AccessDeniedScreen(
-              onHome: widget.onGoHome,
-              onSettings: widget.onGoSettings,
-            );
+            body = AccessDeniedScreen(onHome: widget.onGoHome, onSettings: widget.onGoSettings);
           } else if (loaded == null) {
             body = ZErrorState(
               key: const Key('rv-detail-error'),
@@ -424,11 +456,8 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
                 detail: loaded,
                 busy: busy,
                 onBack: _back,
-                onPrevious: items.length > 1 && index > 0
-                    ? () => _open(items[index - 1])
-                    : null,
-                onNext:
-                    items.length > 1 && index >= 0 && index + 1 < items.length
+                onPrevious: items.length > 1 && index > 0 ? () => _open(items[index - 1]) : null,
+                onNext: items.length > 1 && index >= 0 && index + 1 < items.length
                     ? () => _open(items[index + 1])
                     : null,
               ),

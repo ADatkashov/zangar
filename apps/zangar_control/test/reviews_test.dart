@@ -90,7 +90,8 @@ ControlReview _review(String id, {required bool published}) => ControlReview(
 );
 
 Future<void> _pump(WidgetTester t, FakeReviews api) async {
-  t.view.physicalSize = const Size(800, 1600);
+  // 800 logical: the card list. The phone queue is covered by phone_queue_test.dart.
+  t.view.physicalSize = const Size(1600, 3200);
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
   t.platformDispatcher.localesTestValue = [const Locale('ru')];

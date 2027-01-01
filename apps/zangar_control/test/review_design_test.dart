@@ -53,6 +53,12 @@ Future<void> _pump(
   await t.pumpAndSettle();
 }
 
+/// On a phone the summary and the filters sit in the sheet behind the last chip (Figma 127:252123).
+Future<void> _openSheet(WidgetTester t) async {
+  await t.tap(find.byKey(const Key('queue-more')));
+  await t.pumpAndSettle();
+}
+
 void main() {
   for (final (lang, mode) in [
     ('ru', ThemeMode.light),
@@ -65,6 +71,7 @@ void main() {
         final api = FakeReviews()
           ..items = [_r('1', 5), _r('2', 5), _r('3', 3), _r('4', 1)];
         await _pump(t, api, const Size(360, 780), mode: mode, lang: lang);
+        await _openSheet(t);
         expect(find.byKey(const Key('rv-summary')), findsOneWidget);
         expect(find.byKey(const Key('rv-summary-bar')), findsOneWidget);
         expect(find.text('3.5 / 5'), findsOneWidget); // (5+5+3+1)/4
@@ -88,6 +95,8 @@ void main() {
     t,
   ) async {
     await _pump(t, FakeReviews(), const Size(360, 780));
+    expect(find.byKey(const Key('reviews-empty')), findsOneWidget);
+    await _openSheet(t);
     expect(find.byKey(const Key('rv-summary-bar')), findsNothing);
     expect(find.text('—'), findsOneWidget);
     expect(find.byKey(const Key('reviews-empty')), findsOneWidget);
@@ -109,6 +118,7 @@ void main() {
     (t) async {
       final api = FakeReviews()..items = [_r('1', 5), _r('2', 4)];
       await _pump(t, api, const Size(390, 800));
+      await _openSheet(t);
       expect(
         find.descendant(
           of: find.byKey(const Key('rv-rating')),
@@ -127,6 +137,9 @@ void main() {
         ),
         findsOneWidget,
       );
+      // Close the sheet.
+      await t.tapAt(const Offset(10, 10));
+      await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('review-2')));
       await t.pumpAndSettle();
       expect(find.text('Review details Z-12'), findsOneWidget);
