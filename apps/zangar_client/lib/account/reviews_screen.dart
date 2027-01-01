@@ -73,6 +73,7 @@ class _MyReviewsScreenState extends State<MyReviewsScreen> {
   }
 }
 
+/// One review (V3.1 127:104252): the service, its moderation badge, the rating, the text and the company's reply.
 class _ReviewCard extends StatelessWidget {
   const _ReviewCard({required this.review});
   final MyReview review;
@@ -80,38 +81,39 @@ class _ReviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
+    // Not on the frame: who, which order and when.
     final meta = [review.performerName, review.orderNumber, shortDate(review.createdAt)].whereType<String>().join(' · ');
     return AccountCard(children: [
-      Padding(
-        key: Key('review-${review.orderId}'),
-        padding: const EdgeInsets.all(16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(review.serviceTitle, style: zHomeText(size: 16, weight: FontWeight.w800, color: c.ink, height: 1.25)),
-          const SizedBox(height: 4),
-          Text(meta, style: zHomeText(size: 12.5, color: c.hint, height: 1.3)),
-          const SizedBox(height: 8),
-          Row(children: [
+      AccountTheme(builder: (context) {
+        final z = ZV31.of(context);
+        final (Color fg, Color bg) = review.published ? (z.successFg, z.successBg) : (z.inkMuted, z.surfaceAlt);
+        return Container(
+          width: double.infinity,
+          key: Key('review-${review.orderId}'),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
+            Text(review.serviceTitle, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+            Container(
+              key: Key('review-status-${review.orderId}'),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(z.radiusTag)),
+              child: Text(s[review.published ? 'accReviewPublished' : 'accReviewPending'], style: ZV31Text.microStrong.copyWith(color: fg)),
+            ),
             Semantics(
               label: '${review.rating}/5',
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                for (var i = 1; i <= 5; i++) Icon(i <= review.rating ? Icons.star_rounded : Icons.star_border_rounded, size: 20, color: const Color(0xFFF5A524)),
+              excludeSemantics: true,
+              child: Row(mainAxisSize: MainAxisSize.min, spacing: 4, children: [
+                ZV31Icon(ZV31Glyph.star, size: 16, color: z.accent),
+                // The rating is a whole number of stars; English writes the decimal with a point.
+                Text('${review.rating}${s.lang == 'en' ? '.' : ','}0', style: ZV31Text.captionStrong.copyWith(color: z.ink)),
               ]),
             ),
-            const Spacer(),
-            Text(s[review.published ? 'accReviewPublished' : 'accReviewPending'], style: zHomeText(size: 12, weight: FontWeight.w700, color: c.accent)),
+            if (review.comment != null && review.comment!.isNotEmpty) Text(review.comment!, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+            if (review.reply != null && review.reply!.isNotEmpty) Text('${s['accReviewReply']}: ${review.reply}', style: ZV31Text.caption.copyWith(color: z.ink)),
+            Text(meta, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
           ]),
-          if (review.comment != null && review.comment!.isNotEmpty) ...[const SizedBox(height: 8), Text(review.comment!, style: zHomeText(size: 14, color: c.ink, height: 1.4))],
-          if (review.reply != null && review.reply!.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(12)),
-              child: Text('${s['accReviewReply']}: ${review.reply}', style: zHomeText(size: 13, color: c.ink, height: 1.35)),
-            ),
-          ],
-        ]),
-      ),
+        );
+      }),
     ]);
   }
 }
