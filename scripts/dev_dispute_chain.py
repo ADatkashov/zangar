@@ -18,7 +18,6 @@ EXPLANATION = "DEV-UI-check"  # `input text` takes no spaces
 # Client: the row of an order in progress, or the dock button when a refused amount makes it the next step.
 OPEN_DISPUTE = {"Открыть спор", "Открыть новый спор"}
 SEND_DISPUTE = {"Отправить спор"}
-DISPUTE_OPENED = "Спор открыт"
 DISPUTE_CHAT = {"Переписка по спору", "Открыть переписку"}
 
 
@@ -97,17 +96,20 @@ def client_dispute(ui, package, number, shot):
     ui["_tap_tab"](package, {"Заказы"}, None, "Client orders")
     time.sleep(6)
     ui["tap_at"](chain.find_scrolling(ui, package, number, "the order in Client"), 0.5, 0.2)
-    _tap_scrolled(ui, package, OPEN_DISPUTE, "the dispute entry of the order")
-    field = ui["wait_for"](
-        package, lambda tree: next((n for n in tree if n.get("class") == "android.widget.EditText"), None), "the description", 60)
-    ui["tap"](field)
-    time.sleep(1)
-    ui["enter"](EXPLANATION)
-    time.sleep(1)
-    ui["hide_keyboard"]()
-    shot("1-form")
-    _tap_scrolled(ui, package, SEND_DISPUTE, "send the dispute")
-    ui["wait_for"](package, lambda tree: ui["containing"](tree, DISPUTE_OPENED), "the opened dispute", 90)
+    time.sleep(4)
+    # An earlier run may have opened it already: then only the thread is left to read.
+    if ui["labelled"](ui["nodes"](package), DISPUTE_CHAT) is None:
+        _tap_scrolled(ui, package, OPEN_DISPUTE, "the dispute entry of the order")
+        field = ui["wait_for"](
+            package, lambda tree: next((n for n in tree if n.get("class") == "android.widget.EditText"), None), "the description", 60)
+        ui["tap"](field)
+        time.sleep(1)
+        ui["enter"](EXPLANATION)
+        time.sleep(1)
+        ui["hide_keyboard"]()
+        shot("1-form")
+        _tap_scrolled(ui, package, SEND_DISPUTE, "send the dispute")
+        ui["wait_for"](package, lambda tree: ui["labelled"](tree, DISPUTE_CHAT), "the opened dispute", 90)
     shot("2-opened")
     _tap_scrolled(ui, package, DISPUTE_CHAT, "the dispute thread")
     ui["wait_for"](package, lambda tree: ui["containing"](tree, EXPLANATION), "the description in the thread", 90)

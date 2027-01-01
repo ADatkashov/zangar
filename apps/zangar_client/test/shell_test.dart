@@ -9,6 +9,7 @@ import 'package:zangar_client/shell/app_settings.dart';
 import 'package:zangar_client/shell/scope.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
+import 'navigation_test.dart' show systemBack;
 import 'booking_test.dart' show FakeBackend, electrician, openHomeServices, pause, signedIn;
 import 'orders_fakes.dart';
 import 'support/shell_steps.dart';
@@ -34,28 +35,18 @@ void main() {
       expect(find.byKey(const Key('service-el')), findsOneWidget);
     });
 
-    testWidgets('a category tile opens the catalog on that category, not on the category list', (t) async {
-      final b = FakeBackend(services: [electrician]);
-      await signedIn(t, b, openServices: false);
-      await tapOnHome(t, 'category-tile-k1');
-      await pause(t);
-      expect(find.byKey(const Key('catalog')), findsOneWidget);
-      expect(find.byKey(const Key('catalog-category-k1')), findsNothing);
-      expect(find.byKey(const Key('service-el')), findsOneWidget);
-      expect(find.byKey(const Key('catalog-results-title')), findsOneWidget);
-    });
-
-    testWidgets('"Все" on Home starts from the category list even after a category was opened before', (t) async {
+    testWidgets('a category tile opens that category page; Back returns to Home', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
       await tapOnHome(t, 'category-tile-k1');
       await pause(t);
+      expect(find.byKey(const Key('category-screen')), findsOneWidget);
       expect(find.byKey(const Key('service-el')), findsOneWidget);
-      await t.tap(find.byKey(const Key('catalog-back')));
-      await pause(t);
+      expect(find.byKey(const Key('catalog-search')), findsNothing); // search and chips belong to the full catalog
+      expect(await systemBack(t), isFalse);
+      expect(find.byKey(const Key('super-home')), findsOneWidget);
       await tapOnHome(t, 'all-categories');
       await pause(t);
-      expect(find.byKey(const Key('catalog-category-k1')), findsOneWidget);
-      expect(find.byKey(const Key('service-el')), findsNothing);
+      expect(find.byKey(const Key('catalog-category-k1')), findsOneWidget); // the full catalog starts on the list
     });
 
     testWidgets('the home search bar opens the catalog search, and a query lists matching services', (t) async {

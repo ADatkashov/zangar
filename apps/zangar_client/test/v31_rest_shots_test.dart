@@ -13,6 +13,7 @@ import 'beauty_test.dart' show reveal, start, tapKey;
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
 import 'support.dart' show Harness;
+import 'support/shell_steps.dart' show tapOnHome;
 import 'support/shot.dart';
 
 const _size = Size(390, 844);
@@ -116,6 +117,14 @@ void main() {
     final key = await prepare(t);
     await signedIn(t, _SlowHome(), openServices: false, size: _size, wrap: boundary(key));
     await shotOf(t, key, 'home-loading', settle: false);
+  });
+
+  testWidgets('category page', skip: !shotsEnabled, (t) async {
+    final key = await prepare(t);
+    await signedIn(t, FakeBackend(services: [electrician]), openServices: false, size: _size, wrap: boundary(key));
+    await tapOnHome(t, 'category-tile-k1');
+    await pause(t);
+    await shotOf(t, key, 'category-page');
   });
 
   testWidgets('order not found', skip: !shotsEnabled, (t) async {

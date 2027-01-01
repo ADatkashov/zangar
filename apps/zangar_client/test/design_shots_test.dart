@@ -306,7 +306,7 @@ void main() {
     await t.tap(find.byKey(const Key('open-notifications')));
     await pause(t);
     await shotOf(t, key, '18-notifications');
-    await t.tap(find.byKey(const Key('checkout-back')));
+    await t.binding.handlePopRoute();
     await pause(t);
     await t.tap(find.byKey(const Key('tab-requests')));
     await pause(t);

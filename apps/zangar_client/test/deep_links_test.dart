@@ -98,7 +98,7 @@ void main() {
     await settle();
     expect(links.opens('go-category'), 1);
     expect(HomeNavigation.openCatalog.value, isNull, reason: 'the shell took the category');
-    expect(find.byKey(const Key('catalog-back')), findsOneWidget);
+    expect(find.byKey(const Key('category-screen')), findsOneWidget);
     expect(links.calls.where((c) => c.contains('/me/marketing/')), isEmpty, reason: 'a guest sends no attribution');
 
     await follow('go-service');
