@@ -27,21 +27,23 @@ String intervalText(Strings s, DateTime start, DateTime? end) {
 String dateTimeText(Strings s, DateTime d) => '${formatDay(s.lang, DateTime(d.year, d.month, d.day))}, ${formatTime(d)}';
 
 /// The order status as a V3.1 tag: a tint and the word (colour never carries the meaning alone).
+ZV31StatusTag orderStatusTag(Strings s, BookingStatus status) {
+  final tone = switch (status) {
+    BookingStatus.completed => ZV31Tone.success,
+    BookingStatus.declined => ZV31Tone.danger,
+    BookingStatus.pending => ZV31Tone.warning,
+    BookingStatus.cancelled => ZV31Tone.neutral,
+    _ => ZV31Tone.info,
+  };
+  return ZV31StatusTag(statusText(s, status), tone: tone, showIcon: false);
+}
+
 class OrderStatusBadge extends StatelessWidget {
   const OrderStatusBadge({super.key, required this.status});
   final BookingStatus status;
 
   @override
-  Widget build(BuildContext context) {
-    final tone = switch (status) {
-      BookingStatus.completed => ZV31Tone.success,
-      BookingStatus.declined => ZV31Tone.danger,
-      BookingStatus.pending => ZV31Tone.warning,
-      BookingStatus.cancelled => ZV31Tone.neutral,
-      _ => ZV31Tone.info,
-    };
-    return ZV31StatusTag(statusText(Strings.of(context), status), tone: tone, showIcon: false);
-  }
+  Widget build(BuildContext context) => orderStatusTag(Strings.of(context), status);
 }
 
 /// The primary action of a screen; [compact] is the medium button that hugs its label.
@@ -129,58 +131,53 @@ class OrderCardView extends StatelessWidget {
     return cardSlotText(s, o.slot, now: CityTime.now());
   }
 
+  /// The muted lines under the title; null when the card has nothing to add.
+  String? _meta(Strings s) {
+    final o = order;
+    final master = o.masterName?.trim() ?? ''; // a blank name is no master
+    final review = o.review;
+    final reason = o.cancelReason ?? '';
+    final lines = [
+      if (o.tab == OrdersTab.active) [master, o.address].where((t) => t.isNotEmpty).join(' · '),
+      if (o.status == BookingStatus.pending && o.decisionDeadline != null) _decisionCountdownText(s, o.decisionDeadline!),
+      if (o.tab == OrdersTab.completed)
+        review == null ? master : '${s['orYourRating']}: ${s['orRatingOf'].replaceAll('{n}', '${review.rating}')} · ${review.published ? s['orReviewPublished'] : s['orReviewPending']}',
+      if (o.tab == OrdersTab.cancelled)
+        if (o.autoDeclined) s['orAutoDeclined'] else if (o.status == BookingStatus.cancelled) reason.isEmpty ? s['orNoReason'] : s['orReasonLine'].replaceAll('{r}', reason),
+    ].where((t) => t.isNotEmpty);
+    return lines.isEmpty ? null : lines.join('\n');
+  }
+
+  /// The shared card takes plain strings, so the key that says what the card shows wraps the card.
+  Key? get _contentKey {
+    final o = order;
+    if (o.tab == OrdersTab.completed && o.finalPrice != null) return const Key('order-final-price');
+    if (o.tab != OrdersTab.cancelled) return null;
+    if (o.autoDeclined) return const Key('order-auto-declined');
+    return o.status == BookingStatus.cancelled ? const Key('order-cancel-reason') : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZV31.of(context);
     final o = order;
     final done = o.tab == OrdersTab.completed;
-    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
-    final title = ZV31Text.subtitle.copyWith(color: z.ink);
-    final price = done && o.finalPrice != null ? formatPrice(o.finalPrice! - o.discountTenge) : priceLabel(s, o.priceType, o.priceFrom);
-    Widget line(String text, {Key? key, bool full = false}) => Padding(padding: const EdgeInsets.only(top: 8), child: Text(text, key: key, maxLines: full ? null : 2, overflow: full ? null : TextOverflow.ellipsis, style: muted));
-    final master = o.masterName?.trim() ?? ''; // a blank name is no master
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
       child: Semantics(
         container: true,
         label: '${s['orNumber'].replaceAll('{n}', o.orderNumber)}, ${statusText(s, o.status)}, ${o.serviceTitle}',
-        child: Material(
-          color: z.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(z.radiusCard), side: BorderSide(color: z.divider)),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
+        child: KeyedSubtree(
+          key: _contentKey,
+          child: ZV31OrderCard(
             key: Key('order-card-${o.id}'),
+            status: orderStatusTag(s, o.status),
+            time: _date(s),
+            title: o.serviceTitle,
+            price: done && o.finalPrice != null ? formatPrice(o.finalPrice! - o.discountTenge) : priceLabel(s, o.priceType, o.priceFrom),
+            meta: _meta(s),
+            actions: [if (done && o.review == null) ZV31Button(key: Key('order-rate-${o.id}'), label: s['orRate'], medium: true, onPressed: onRate)],
             onTap: onOpen,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
-                  OrderStatusBadge(status: o.status),
-                  Text(_date(s), style: ZV31Text.captionStrong.copyWith(color: z.ink)),
-                ]),
-                const SizedBox(height: 8),
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(child: Text(o.serviceTitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: title)),
-                  const SizedBox(width: 12),
-                  ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: Text(price, key: done && o.finalPrice != null ? const Key('order-final-price') : null, textAlign: TextAlign.end, style: title)),
-                ]),
-                if (o.tab == OrdersTab.active) line([master, o.address].where((t) => t.isNotEmpty).join(' · ')),
-                if (o.status == BookingStatus.pending && o.decisionDeadline != null) line(_decisionCountdownText(s, o.decisionDeadline!)),
-                if (done && o.review != null)
-                  line('${s['orYourRating']}: ${s['orRatingOf'].replaceAll('{n}', '${o.review!.rating}')} · ${o.review!.published ? s['orReviewPublished'] : s['orReviewPending']}'),
-                if (done && o.review == null) ...[
-                  if (master.isNotEmpty) line(master),
-                  const SizedBox(height: 10),
-                  ZV31Button(key: Key('order-rate-${o.id}'), label: s['orRate'], medium: true, onPressed: onRate),
-                ],
-                if (o.tab == OrdersTab.cancelled)
-                  if (o.autoDeclined)
-                    line(s['orAutoDeclined'], key: const Key('order-auto-declined'), full: true)
-                  else if (o.status == BookingStatus.cancelled)
-                    line(o.cancelReason == null || o.cancelReason!.isEmpty ? s['orNoReason'] : s['orReasonLine'].replaceAll('{r}', o.cancelReason!), key: const Key('order-cancel-reason'), full: true),
-              ]),
-            ),
           ),
         ),
       ),
