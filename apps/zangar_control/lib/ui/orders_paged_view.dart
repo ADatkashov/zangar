@@ -20,6 +20,7 @@ import 'orders_map_view.dart';
 import 'order_v31.dart';
 import 'orders_pager.dart';
 import 'orders_pager_v31.dart';
+import 'orders_problem_phone.dart';
 import 'orders_problem_views.dart';
 import 'orders_side_panel.dart';
 import 'orders_rows_views.dart';
@@ -59,6 +60,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
   bool _mapView = false;
   bool _filtersOpen = false;
   bool _opening = false;
+  bool _searchOpen = false;
   String? _selected;
   late final OrderActionsApi? _actions = orderActionsOf(widget.api);
   Timer? _debounce;
@@ -222,6 +224,20 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     );
   }
 
+  /// The problem queue of a phone has its own frame (127:251964).
+  bool _phoneQueue(BuildContext context) => widget.problemsOnly && MediaQuery.sizeOf(context).width < 600;
+
+  void _setPage(int page) {
+    _page = page;
+    _load();
+  }
+
+  void _setSize(int size) {
+    _size = size;
+    _page = 0;
+    _load();
+  }
+
   Widget _body(Strings s, WireStrings w) {
     final error = _error;
     if (error != null) {
@@ -262,6 +278,23 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
             ),
           );
         },
+      );
+    }
+    if (_phoneQueue(context)) {
+      // Built below the V3.1 theme, which the state's own context does not have.
+      return Builder(
+        builder: (context) => RefreshIndicator(
+          onRefresh: () => _load(reload: true),
+          child: ProblemPhoneList(
+            data: data,
+            page: _page,
+            size: _size,
+            onOpen: _open,
+            onPage: _setPage,
+            onSize: _setSize,
+            note: _updated(context),
+          ),
+        ),
       );
     }
     if (data.items.isEmpty) {
@@ -307,15 +340,8 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
               total: data.total,
               page: _page,
               size: _size,
-              onPage: (p) {
-                _page = p;
-                _load();
-              },
-              onSize: (n) {
-                _size = n;
-                _page = 0;
-                _load();
-              },
+              onPage: _setPage,
+              onSize: _setSize,
             ),
           ],
         );
@@ -384,13 +410,13 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     );
   }
 
-  Widget _searchField(WireStrings w) => Builder(
+  Widget _searchField(WireStrings w, {bool filtersButton = true}) => Builder(
     builder: (context) => OrderSearch31(
       controller: _search,
       hint: w['ordSearchHint'],
       maxLength: 120,
       onChanged: _onSearch,
-      suffix: MediaQuery.sizeOf(context).width < 880
+      suffix: filtersButton && MediaQuery.sizeOf(context).width < 880
           ? IconButton(
               key: const Key('orders-filters-toggle'),
               tooltip: Strings.of(context)['ordFilterStatus'],
@@ -400,6 +426,41 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
           : null,
     ),
   );
+
+  List<Widget> _phoneHead(BuildContext context, Strings s, WireStrings w) => [
+    if (!ShellTitle.above(context)) OrdersHeader(onRefresh: () => _load(reload: true), updatedAt: _updatedAt),
+    ProblemPhoneBar(
+      filters: _filters,
+      onChanged: (next) {
+        if (next.query.isEmpty) {
+          _debounce?.cancel();
+          _search.clear();
+        }
+        _apply(next);
+      },
+      total: _data?.total,
+      cities: _cities,
+      services: _services,
+      searchOpen: _searchOpen,
+      onSearch: () {
+        setState(() => _searchOpen = !_searchOpen);
+        // A closed field must not keep filtering the queue unseen.
+        if (!_searchOpen && _search.text.isNotEmpty) {
+          _debounce?.cancel();
+          _search.clear();
+          _apply(_filters.copyWith(query: ''));
+        }
+      },
+      mapView: _mapView,
+      onView: (map) => setState(() => _mapView = map),
+    ),
+    if (_searchOpen && !_mapView)
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: _searchField(w, filtersButton: false),
+      ),
+    if (_opening) const LinearProgressIndicator(minHeight: 2),
+  ];
 
   /// Header, search, tabs and (when opened) counters and filters. The map view has its own filter panel.
   List<Widget> _head(BuildContext context, Strings s, WireStrings w, double width) {
@@ -469,6 +530,15 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
       body: LayoutBuilder(
         builder: (context, bounds) {
           // Short or large-text screens: the head scrolls away with the list instead of squeezing it.
+          if (_phoneQueue(context)) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ..._phoneHead(context, s, w),
+                Expanded(child: _body(s, w)),
+              ],
+            );
+          }
           final scrollAll = !_mapView && (bounds.maxHeight < 800 || MediaQuery.textScalerOf(context).scale(16) > 22);
           if (scrollAll) {
             return NestedScrollView(
