@@ -224,6 +224,9 @@ Owner rule: blocks that a screen's V3.1 frame does not show are removed without 
 - Effects of the removals: the biometric lock can be turned off only by signing out; a remembered navigator cannot be
   changed in settings; no chat, reschedule or problem report before accepting a job; no calendar export.
 - Accepted deviation: 070 keeps the marketing consent row (consent withdrawal, `docs/marketing/MARKETING_SECURITY.md`).
+- Salon code (ZANGAR-ORCHESTRATOR, 2027-01-02): the settings row is removed (not in 127:203942). Screen 127:204295
+  stays; a specialist linked to a Home Services company has no entry to it. The only entry left is the
+  waiting-for-link screen. 127:204283 draws «Подключить салон по коду» in the Beauty profile (ZANGAR-BEAUTY's screen).
 - Open: 061/063 need a published DEV review (ZANGAR-QA); 074 needs a device with a screen lock; the job tour still
   runs out of time before some states.
 
