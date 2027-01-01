@@ -156,6 +156,14 @@ def ensure_dataset(call, tokens, specialist, new_slot):
                 "included": ["Выезд мастера", "Проверка после работы"],
                 "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60,
             }, statuses=(201,))[1]
+        elif "categoryId" in offer and offer["categoryId"] is None and not offer.get("archived"):
+            # Created before a category was required: without one the category catalogue hides it.
+            call("PUT", f"/partner/services/{offer['id']}", business, {
+                "title": offer["title"], "summary": offer["summary"], "priceFrom": offer["priceFrom"], "masterName": offer["master"]["name"],
+                "included": offer.get("included") or [], "workStart": offer["hours"]["start"], "workEnd": offer["hours"]["end"],
+                "slotMinutes": offer["slotMinutes"], "categoryId": "3f1c0001-0000-4000-8000-000000000004",
+                "serviceType": offer.get("serviceType"), "visitFee": offer.get("visitFee"),
+            })
         order = orders.get(offer["id"])
         # The assigned order is the one the Pro lifecycle E2E drives to completion: once finished, a new one is needed.
         if order is None or (index == 1 and order["status"] in FINISHED):
