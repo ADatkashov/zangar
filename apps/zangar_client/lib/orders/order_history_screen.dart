@@ -53,8 +53,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   String _lang = '';
   PaymentIntent? _payment;
   int _events = 0;
-  Dispute? _disputeInfo;
-  String _disputeSeen = '';
+  late final _disputeWatch = DisputeWatch(() => mounted ? setState(() {}) : null);
 
   @override
   void didChangeDependencies() {
@@ -229,21 +228,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final count = _ctl?.detail?.events.length ?? 0;
     if (_events != 0 && count != _events) unawaited(_loadPayment());
     _events = count;
-    final brief = _ctl?.detail?.dispute;
-    final seen = brief == null ? '' : '${brief.id}:${brief.status}';
-    if (seen != _disputeSeen) {
-      _disputeSeen = seen;
-      if (brief != null) unawaited(_loadDispute(brief.id));
-    }
-  }
-
-  Future<void> _loadDispute(String id) async {
-    try {
-      final d = await disputeById(BookingScope.of(context).api, widget.orderId, id);
-      if (mounted) setState(() => _disputeInfo = d);
-    } on Object {
-      if (mounted) _disputeSeen = ''; // asked again with the next re-read
-    }
+    unawaited(_disputeWatch.see(BookingScope.of(context).api, widget.orderId, _ctl?.detail?.dispute));
   }
 
   Future<void> _estimate(OrderDetailData d) async {
@@ -306,11 +291,10 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final api = OrdersScope.of(context).api;
     final o = d.card;
     final terminal = o.tab != OrdersTab.active;
-    final info = _disputeInfo?.id == d.dispute?.id ? _disputeInfo : null;
     Widget inset(Widget child) => Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 10), child: child);
     return [
       const SizedBox(height: 4),
-      inset(OrderStatusCard(detail: d, disputeInfo: info)),
+      inset(OrderStatusCard(detail: d, disputeInfo: _disputeWatch.of(d.dispute))),
       if (hasOpenWorkDispute(d)) inset(DisputeThreadRow(onTap: () => _openDisputeThread(d))),
       inset(OrderFactsCard(order: o, decided: completedByDecision(d))),
       if (d.master case final master?) inset(OrderMasterRow(master: master)),

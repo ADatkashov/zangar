@@ -66,9 +66,29 @@ bool disputeLeavesOrder(OrderDetailData d) =>
   return null;
 }
 
-/// One dispute of the order from the customer's list; null when the list does not have it.
-Future<Dispute?> disputeById(BookingApi api, String orderId, String disputeId) async =>
-    (await api.disputes(orderId)).where((d) => d.id == disputeId).firstOrNull;
+/// Reads the order's report from the customer's list whenever the order names another one or a new
+/// status; a failed read is asked again with the next re-read of the order.
+class DisputeWatch {
+  DisputeWatch(this._changed);
+  final VoidCallback _changed;
+  Dispute? _info;
+  String _seen = '';
+
+  Dispute? of(OrderDispute? brief) => _info?.id == brief?.id ? _info : null;
+
+  Future<void> see(BookingApi api, String orderId, OrderDispute? brief) async {
+    final seen = brief == null ? '' : '${brief.id}:${brief.status}';
+    if (seen == _seen) return;
+    _seen = seen;
+    if (brief == null) return;
+    try {
+      _info = (await api.disputes(orderId)).where((d) => d.id == brief.id).firstOrNull;
+      _changed();
+    } on Object {
+      _seen = '';
+    }
+  }
+}
 
 class DisputeTag extends StatelessWidget {
   const DisputeTag(this.label, {super.key});
