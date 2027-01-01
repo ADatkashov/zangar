@@ -50,7 +50,10 @@ def _company_estimate(call, expect, tokens, order, amount, answer):
     mine = [x for x in seen if x["id"] == est["id"]] if s == 200 else []
     expect(mine and mine[0]["amountTenge"] == amount, f"the client must see the revised estimate {s} {seen}")
     expect([x["amountTenge"] for x in mine[0]["previousRevisions"]] == [amount - 1000], f"the earlier version must be kept {mine[0]}")
-    s, r = call("POST", f"/api/v1/booking-requests/{order}/estimates/{est['id']}/{answer}", tokens["client"])
+    decide = f"/api/v1/booking-requests/{order}/estimates/{est['id']}/{answer}"
+    s, err = call("POST", decide, tokens["client"])
+    expect(s == 409 and err["code"] == "estimate_revised", f"a decision on a version the client has not seen {s} {err}")
+    s, r = call("POST", f"{decide}?revision={revised['revision']}", tokens["client"])
     expect(s == 200, f"{answer} company estimate {s} {r}")
 
 
