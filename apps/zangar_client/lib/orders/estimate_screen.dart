@@ -3,9 +3,9 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../booking/http_backend.dart' show BookingApiException;
+import '../booking/models.dart' show PriceItem;
 import '../booking/scope.dart';
 import '../checkout/checkout_widgets.dart' show CheckoutAppBar;
-import '../shell/support_screen.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'order_parts.dart';
@@ -27,6 +27,7 @@ class _EstimateScreenState extends State<EstimateScreen> {
 
   /// Price revision of each line of [_doc]; sent with a decision so a price changed since is refused.
   Map<String, int?> _revisions = const {};
+  Map<String, List<PriceItem>> _items = const {};
   bool _missing = false;
   bool _failed = false;
   bool _busy = false;
@@ -56,6 +57,7 @@ class _EstimateScreenState extends State<EstimateScreen> {
         setState(() {
           _doc = d;
           _revisions = {for (final p in prices) p.id: p.revision};
+          _items = {for (final p in prices) p.id: p.items};
           _missing = false;
           _failed = false;
         });
@@ -74,25 +76,8 @@ class _EstimateScreenState extends State<EstimateScreen> {
     }
   }
 
-  Future<void> _decide(EstimateLineData line, bool approve) async {
-    if (_busy) return;
-    final s = Strings.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final api = BookingScope.of(context).api;
-    setState(() => _busy = true);
-    try {
-      await api.decidePrice(widget.orderId, line.id, approve: approve, revision: _revisions[line.id]);
-      await _load();
-    } on Object catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(s[_failureKey(e)])));
-      if (_revised(e)) await _load();
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  /// Ref 12 «Подтвердить смету»: approves every line still waiting for the customer through the same per-line server endpoint.
-  Future<void> _confirmAll() async {
+  /// Decides every given line through the same per-line server endpoint.
+  Future<void> _decide(Iterable<EstimateLineData> lines, {required bool approve}) async {
     final d = _doc;
     if (_busy || d == null) return;
     final s = Strings.of(context);
@@ -100,11 +85,11 @@ class _EstimateScreenState extends State<EstimateScreen> {
     final api = BookingScope.of(context).api;
     setState(() => _busy = true);
     try {
-      for (final l in d.lines.where((l) => l.status == 'proposed')) {
-        await api.decidePrice(widget.orderId, l.id, approve: true, revision: _revisions[l.id]);
+      for (final l in lines) {
+        await api.decidePrice(widget.orderId, l.id, approve: approve, revision: _revisions[l.id]);
       }
     } on Object catch (e) {
-      // The rest is not confirmed: the reload below shows the new price for the customer to read first.
+      // The rest is not decided: the reload below shows the new price for the customer to read first.
       messenger.showSnackBar(SnackBar(content: Text(s[_failureKey(e)])));
     }
     try {
@@ -118,10 +103,8 @@ class _EstimateScreenState extends State<EstimateScreen> {
 
   static String _failureKey(Object e) => _revised(e) ? 'orPriceRevised' : 'orActionFailed';
 
-  void _discuss() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SupportScreen()));
-
   /// A refusal is confirmed first: the master then may not do that work.
-  Future<void> _askReject(EstimateLineData line) async {
+  Future<void> _askReject(List<EstimateLineData> lines) async {
     final s = Strings.of(context);
     final ok = await showDialog<bool>(
       context: context,
@@ -145,14 +128,15 @@ class _EstimateScreenState extends State<EstimateScreen> {
         );
       },
     );
-    if (ok == true && mounted) await _decide(line, false);
+    if (ok == true && mounted) await _decide(lines, approve: false);
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZV31.of(context);
-    final waiting = _doc?.lines.any((l) => l.status == 'proposed') ?? false;
+    final proposed = [...?_doc?.lines.where((l) => l.status == 'proposed')];
+    final waiting = proposed.isNotEmpty;
     return RealtimeRefresh(topics: const {RealtimeTopics.order}, bookingId: widget.orderId, onRefresh: () async {
       if (!_busy) await _load(silent: true);
     }, child: Scaffold(
@@ -187,13 +171,13 @@ class _EstimateScreenState extends State<EstimateScreen> {
                               ZV31ListRow(title: name, subtitle: d.issuedAt == null ? s['orDocMasterRole'] : '${s['orDocMasterRole']} · ${dateTimeText(s, d.issuedAt!)}', leading: OrderAvatar(name: name)),
                             const SizedBox(height: 8),
                           ],
-                          _EstimateCard(doc: d, busy: _busy, onReject: _askReject),
+                          _EstimateCard(doc: d, items: _items, busy: _busy, onReject: (l) => _askReject([l])),
                         ]),
         ),
         if (waiting && _doc != null)
           OrderDock(children: [
-            GradientPill(key: const Key('estimate-confirm'), label: s['orDocConfirmAll'], busy: _busy, onPressed: _busy ? null : _confirmAll),
-            TextButton(key: const Key('estimate-discuss'), onPressed: _busy ? null : _discuss, child: Text(s['orDocDiscuss'], textAlign: TextAlign.center)),
+            GradientPill(key: const Key('estimate-confirm'), label: s['orDocConfirmAll'], busy: _busy, onPressed: _busy ? null : () => _decide(proposed, approve: true)),
+            TextButton(key: const Key('estimate-reject'), onPressed: _busy ? null : () => _askReject(proposed), child: Text(s['orDocReject'], textAlign: TextAlign.center)),
           ]),
       ]),
     );
@@ -204,8 +188,9 @@ class _EstimateScreenState extends State<EstimateScreen> {
 
 /// The estimate itself: the lines, the total of the lines that still count (proposed + approved) and the note.
 class _EstimateCard extends StatelessWidget {
-  const _EstimateCard({required this.doc, required this.busy, required this.onReject});
+  const _EstimateCard({required this.doc, required this.items, required this.busy, required this.onReject});
   final EstimateDocumentData doc;
+  final Map<String, List<PriceItem>> items;
   final bool busy;
   final ValueChanged<EstimateLineData> onReject;
   @override
@@ -213,13 +198,15 @@ class _EstimateCard extends StatelessWidget {
     final s = Strings.of(context);
     final z = ZV31.of(context);
     final total = doc.lines.where((l) => l.status == 'proposed' || l.status == 'approved').fold<int>(0, (a, l) => a + l.amount);
-    final waiting = doc.lines.any((l) => l.status == 'proposed');
+    final undecided = doc.lines.where((l) => l.status == 'proposed').length;
+    final waiting = undecided > 0;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(children: [
-            for (final l in doc.lines) _LineRow(line: l, busy: busy, onReject: () => onReject(l)),
+            // A single open price is refused from the dock; a line link is only for refusing one of several.
+            for (final l in doc.lines) _LineRow(line: l, items: items[l.id] ?? const [], busy: busy, onReject: undecided > 1 && l.status == 'proposed' ? () => onReject(l) : null),
             const Divider(height: 16),
             Row(children: [
               Expanded(child: Text(s['orDocSum'], style: ZV31Text.subtitle.copyWith(color: z.ink))),
@@ -234,10 +221,11 @@ class _EstimateCard extends StatelessWidget {
 }
 
 class _LineRow extends StatelessWidget {
-  const _LineRow({required this.line, required this.busy, required this.onReject});
+  const _LineRow({required this.line, required this.items, required this.busy, required this.onReject});
   final EstimateLineData line;
+  final List<PriceItem> items;
   final bool busy;
-  final VoidCallback onReject;
+  final VoidCallback? onReject;
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -250,6 +238,9 @@ class _LineRow extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(line.extra ? '${s['orDocExtra']}: ${line.title}' : line.title, style: ZV31Text.body.copyWith(color: dim ? z.inkMuted : z.ink)),
+            // The positions behind the amount; one that only repeats the title adds nothing.
+            if (items.length > 1 || (items.length == 1 && items.single.title != line.title))
+              for (final i in items) Text('${i.title} — ${i.qty}${i.unit.isEmpty ? '' : ' ${i.unit}'} · ${formatPrice(i.totalTenge)}', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
             if (line.note != null && line.note!.isNotEmpty) Text(line.note!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
             if (line.status != 'approved') Text(status, style: ZV31Text.caption.copyWith(color: line.status == 'proposed' ? z.onPrimarySoft : z.inkMuted)),
           ]),
@@ -257,7 +248,7 @@ class _LineRow extends StatelessWidget {
         const SizedBox(width: 12),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(formatPrice(line.amount), style: ZV31Text.bodyStrong.copyWith(color: dim ? z.inkMuted : z.ink)),
-          if (line.status == 'proposed') TextButton(key: Key('estimate-reject-${line.id}'), onPressed: busy ? null : onReject, child: Text(s['orDocReject'])),
+          if (onReject != null) TextButton(key: Key('estimate-reject-${line.id}'), onPressed: busy ? null : onReject, child: Text(s['orDocReject'])),
         ]),
       ]),
     );

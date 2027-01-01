@@ -543,6 +543,10 @@ class HttpBackend with PaymentsDelegate, HomeDelegate implements ServiceCatalog,
         title: j['title'] as String,
         amountTenge: (j['amountTenge'] as num).toInt(),
         note: j['note'] as String?, revision: j['revision'] as int?,
+        items: [
+          for (final l in (j['lines'] as List<dynamic>? ?? const []).cast<Map<String, dynamic>>())
+            PriceItem(title: l['title'] as String, qty: (l['qty'] as num).toInt(), unit: (l['unit'] as String?) ?? '', totalTenge: (l['lineTotalTenge'] as num).toInt()),
+        ],
         status: switch (j['status']) {
           'approved' => PriceStatus.approved,
           'rejected' => PriceStatus.rejected,

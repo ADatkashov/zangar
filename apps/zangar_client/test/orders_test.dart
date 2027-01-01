@@ -494,6 +494,21 @@ void main() {
       expect(find.byKey(const Key('estimate-confirm')), findsOneWidget);
     });
 
+    testWidgets('the dock refuses every waiting price after a confirmation, and shows the positions behind an amount', (t) async {
+      final o = FakeOrder('e3', status: BookingStatus.arrived, master: 'Ерлан С.', estimateLines: const [EstimateLineData(id: 'l1', title: 'Замена смесителя', amount: 9000, status: 'proposed', note: null, extra: false)]);
+      final backend = FakeBackend(services: [electrician])
+        ..priceList = [const PriceProposal(id: 'l1', kind: PriceKind.estimate, title: 'Замена смесителя', amountTenge: 9000, status: PriceStatus.proposed, revision: 1, items: [PriceItem(title: 'Работа', qty: 1, unit: 'шт', totalTenge: 9000)])];
+      await openOrders(t, [o], backend: backend);
+      await openHistory(t, 'e3');
+      await tapKey(t, 'history-estimate');
+      expect(find.text('Работа — 1 шт · ${formatPrice(9000)}'), findsOneWidget);
+      expect(find.byKey(const Key('estimate-reject-l1')), findsNothing);
+      await tapKey(t, 'estimate-reject');
+      expect(backend.decisions, isEmpty);
+      await tapKey(t, 'estimate-reject-yes');
+      expect(backend.decisions, ['reject:l1@1']);
+    });
+
     testWidgets('a decision names the price revision on screen; a revised price is not approved and is read again', (t) async {
       final o = FakeOrder('e2', status: BookingStatus.arrived, master: 'Ерлан С.', estimateLines: const [EstimateLineData(id: 'l1', title: 'Диагностика', amount: 3000, status: 'proposed', note: null, extra: false)]);
       final backend = FakeBackend(services: [electrician])
