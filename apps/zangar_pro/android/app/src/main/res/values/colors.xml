@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Ground of the splash, Figma V3.1 frame 127:203712; lib/shell/splash.dart draws the same. -->
+    <color name="zangar_launch">#1B0462</color>
+</resources>

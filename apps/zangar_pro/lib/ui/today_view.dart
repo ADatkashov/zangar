@@ -229,7 +229,8 @@ class TodayView extends StatelessWidget {
           title: _sameDay(next.slot, CityTime.now())
               ? rowTitle(next)
               : '${formatDayLong(s.lang, next.slot)}, ${rowTitle(next)}',
-          subtitle: me.available ? next.address : '${statusLabel(s, next.status)} · ${next.address}',
+          // Under the job card the row is the address alone; in the «Дальше» list it names the status too.
+          subtitle: underJob && me.available ? next.address : '${statusLabel(s, next.status)} · ${next.address}',
           onTap: () => actions.open(next),
         ),
     ];
@@ -327,17 +328,22 @@ class TodayView extends StatelessWidget {
     if (fresh == null) return null;
     return Row(
       children: [
+        // 136:206 in frame 127:202559, so «Отклонить» stays on one line.
         Expanded(
+          flex: 2,
           child: OutlinedButton(
             key: const Key('today-decline'),
             onPressed: busy ? null : () => actions.decline(fresh),
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(56),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
             child: Text(s['todayDecline'], textAlign: TextAlign.center),
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          flex: 2,
+          flex: 3,
           child: FilledButton(
             key: const Key('today-accept'),
             onPressed: busy ? null : () => actions.step(fresh, JobAction.accept),

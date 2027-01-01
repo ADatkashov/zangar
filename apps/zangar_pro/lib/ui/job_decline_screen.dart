@@ -73,9 +73,9 @@ class _DeclineScreenState extends State<JobDeclineScreen> {
     final scrolls = footScrolls(context);
     final bar = DeclineActionBar(busy: _busy, canConfirm: _reason != null, onConfirm: _submit);
     return Scaffold(
-      appBar: proSubAppBar(context, s['declineScreenTitle']),
+      appBar: proV31BackAppBar(context, s['declineScreenTitle']),
       body: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(20, ZSpace.md, 20, ZSpace.md),
         children: [
           Text(
             number == null ? s['declineNoticePlain'] : s['declineNotice'].replaceAll('{n}', number),

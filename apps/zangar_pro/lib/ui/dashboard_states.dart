@@ -126,7 +126,7 @@ class DashboardDeactivatedState extends StatelessWidget {
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => SupportScreen(api: api)),
           ),
-          child: Text(s['contactSupport'], textAlign: TextAlign.center),
+          child: Text(s['openSupport'], textAlign: TextAlign.center),
         ),
         if (onSignOut case final signOut?) AccountSignOut(onSignOut: signOut),
       ],
