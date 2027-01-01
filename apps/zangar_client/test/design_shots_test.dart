@@ -54,6 +54,7 @@ import 'threads_test.dart' show FakeThreadsApi;
 
 import '../../../packages/zangar_app_lock/test/support/fakes.dart';
 import 'support/shell_steps.dart';
+import 'support/stars.dart';
 
 /// Opt-in design captures against the reference JPEGs in design/home-services/client (see support/shot.dart for the env vars).
 /// Fixtures are test data only; network photos cannot load headless (neutral placeholders).
@@ -480,7 +481,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('history-rate')));
     await pause(t);
-    await t.tap(find.byKey(const Key('star-5')));
+    await t.tap(star(5));
     await pause(t);
     await shotOf(t, key, '10-review');
     await t.tap(find.byKey(const Key('checkout-back')));

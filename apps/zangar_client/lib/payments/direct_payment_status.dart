@@ -75,21 +75,3 @@ class PaymentConfirmedCard extends StatelessWidget {
     );
   }
 }
-
-class PaymentRejectedCard extends StatelessWidget {
-  const PaymentRejectedCard({super.key, required this.reason});
-  final String reason;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    return PaymentCard(
-      key: const Key('pay-rejected'),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        PaymentText(s['dpRejectedTitle'], size: 31, weight: FontWeight.w800, color: ZV31.of(context).dangerFg),
-        const SizedBox(height: 8),
-        PaymentText(s['dpRejectedBody'].replaceFirst('{r}', reason), size: 28),
-      ]),
-    );
-  }
-}

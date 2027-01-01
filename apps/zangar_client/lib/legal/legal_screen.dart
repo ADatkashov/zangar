@@ -29,24 +29,15 @@ class LegalScreen extends StatelessWidget {
       title: s['${name}Title'],
       backLabel: s['detailsBack'],
       children: [
-        AccountTheme(builder: (context) {
-          final z = ZV31.of(context);
-          return Container(
+        AccountTheme(
+          builder: (context) => ZV31Banner(
             key: const Key('legal-draft'),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: z.warningBg, borderRadius: BorderRadius.circular(z.radiusControl)),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.warning_amber_rounded, size: 20, color: z.warningFg),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (dot > 0) Text(note.substring(0, dot), style: ZV31Text.captionStrong.copyWith(color: z.warningFg)),
-                  Text(dot > 0 ? note.substring(dot + 2) : note, style: ZV31Text.caption.copyWith(color: z.warningFg)),
-                ]),
-              ),
-            ]),
-          );
-        }),
+            tone: ZV31Tone.warning,
+            glyph: ZV31Glyph.alert,
+            title: dot > 0 ? note.substring(0, dot) : null,
+            text: dot > 0 ? note.substring(dot + 2) : note,
+          ),
+        ),
         const SizedBox(height: 12),
         AccountTheme(builder: (context) {
           final z = ZV31.of(context);

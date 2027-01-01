@@ -229,37 +229,6 @@ class HelpCard extends StatelessWidget {
   }
 }
 
-/// Five interactive stars. Empty until the user chooses; each star is a labelled radio-like button with a 48 dp target.
-class StarRating extends StatelessWidget {
-  const StarRating({super.key, required this.value, required this.onChanged});
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final z = ZV31.of(context);
-    return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-      for (var i = 1; i <= 5; i++)
-        Semantics(
-          button: true,
-          selected: i == value,
-          label: '${s['rvStarLabel'].replaceAll('{n}', '$i')}, ${s['rvStar$i']}',
-          excludeSemantics: true,
-          child: GestureDetector(
-            key: Key('star-$i'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => onChanged(i),
-            child: Padding(
-              padding: const EdgeInsets.all(6),
-              child: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded, size: 40, color: i <= value ? z.accent : z.inkMuted),
-            ),
-          ),
-        ),
-    ]);
-  }
-}
-
 /// One thing the client liked: a V3.1 pill that stays a real checkbox for assistive technology.
 class CheckChip extends StatelessWidget {
   const CheckChip({super.key, required this.chipKey, required this.label, required this.value, required this.onChanged});

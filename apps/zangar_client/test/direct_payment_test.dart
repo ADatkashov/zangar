@@ -6,6 +6,7 @@ import 'package:zangar_client/legal/delete_account_screen.dart';
 import 'package:zangar_client/orders/orders_widgets.dart' show GradientPill;
 import 'package:zangar_client/payments/order_payment_entry.dart';
 import 'package:zangar_client/payments/payment_config.dart';
+import 'package:zangar_client/payments/payment_detail_screen.dart';
 import 'package:zangar_client/payments/payment_history_screen.dart';
 import 'package:zangar_client/payments/payment_screen.dart';
 import 'package:zangar_client/payments/payments_api.dart';
@@ -239,6 +240,16 @@ void main() {
         expect(t.takeException(), isNull);
       });
     }
+  });
+
+  testWidgets('the payment detail states a rejection above the payment, also at 320 dp and 200% text', (t) async {
+    final s = DirectPaymentsServer();
+    s.payment = s.intent('created', extra: {'rejectionReason': 'Деньги не поступили'});
+    await _pump(t, PaymentDetailScreen(api: s.backend, intentId: 'i1'), size: const Size(320, 640), textScale: 2);
+    final banner = find.byKey(const Key('payment-rejected-reason'));
+    expect(find.descendant(of: banner, matching: find.text('Бизнес не подтвердил оплату')), findsOneWidget);
+    expect(find.descendant(of: banner, matching: find.textContaining('Деньги не поступили')), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 
   group('history and returns', () {

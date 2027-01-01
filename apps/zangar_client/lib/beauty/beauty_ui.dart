@@ -199,24 +199,22 @@ Widget beautySectionTitle(BuildContext context, String text) => Padding(
       child: Semantics(header: true, child: Text(text, style: ZV31Text.section.copyWith(color: ZV31.of(context).ink))),
     );
 
-/// A quiet tinted note (payment, a lost time).
+/// A quiet tinted note (payment).
 class BeautyNote extends StatelessWidget {
-  const BeautyNote({super.key, required this.text, this.icon = Icons.account_balance_wallet_outlined, this.warning = false});
+  const BeautyNote({super.key, required this.text, this.icon = Icons.account_balance_wallet_outlined});
   final String text;
   final IconData icon;
-  final bool warning;
 
   @override
   Widget build(BuildContext context) {
     final z = ZV31.of(context);
-    final fg = warning ? z.warningFg : z.ink;
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: warning ? z.warningBg : z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusControl)),
+      decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusControl)),
       child: Row(children: [
-        Icon(icon, size: 20, color: warning ? z.warningFg : z.primary),
+        Icon(icon, size: 20, color: z.primary),
         const SizedBox(width: 10),
-        Expanded(child: Text(text, style: ZV31Text.captionStrong.copyWith(color: fg))),
+        Expanded(child: Text(text, style: ZV31Text.captionStrong.copyWith(color: z.ink))),
       ]),
     );
   }

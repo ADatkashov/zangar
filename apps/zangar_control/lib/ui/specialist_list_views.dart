@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../partners/partners_api.dart';
 import 'strings.dart';
 import 'control_palette.dart';
+import 'dispute_v31.dart' show v31Scope;
 import 'v2_list.dart';
 
 const _violet = controlViolet;
@@ -27,16 +28,14 @@ class SpecialistAvatar extends StatelessWidget {
   final double radius;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CircleAvatar(
-      radius: radius,
-      backgroundColor: _violet.withValues(alpha: 0.14),
-      child: Text(
-        specialistInitials(name),
-        style: TextStyle(
-          fontSize: radius * 0.66,
-          fontWeight: FontWeight.w700,
-          color: _violet,
+  Widget build(BuildContext context) => v31Scope(
+    (context) => ExcludeSemantics(
+      child: CircleAvatar(
+        radius: radius,
+        backgroundColor: ZV31.of(context).primarySoft,
+        child: Text(
+          specialistInitials(name),
+          style: TextStyle(fontSize: radius * 0.66, fontWeight: FontWeight.w700, color: ZV31.of(context).onPrimarySoft),
         ),
       ),
     ),
@@ -207,8 +206,11 @@ class _KpiTile extends StatelessWidget {
 
 /// The list of Control Design V2: initials, name, direction with company and rating, one status at the right.
 class SpecialistCards extends StatelessWidget {
-  const SpecialistCards({super.key, required this.items, required this.onOpen});
+  const SpecialistCards({super.key, required this.items, required this.onOpen, required this.footer});
   final List<GlobalSpecialist> items;
+
+  /// The last line of the list.
+  final Widget footer;
   final void Function(GlobalSpecialist person) onOpen;
 
   @override
@@ -224,9 +226,10 @@ class SpecialistCards extends StatelessWidget {
     return ListView.separated(
       key: const Key('sp-list'),
       padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.md),
-      itemCount: items.length,
+      itemCount: items.length + 1,
       separatorBuilder: (_, _) => const SizedBox.shrink(), // the rows carry their own gap
       itemBuilder: (context, i) {
+        if (i == items.length) return footer;
         final g = items[i];
         final (kind, label) = status(g);
         return V2Row(

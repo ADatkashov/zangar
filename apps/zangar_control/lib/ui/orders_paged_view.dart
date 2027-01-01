@@ -437,7 +437,8 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
 
   Widget _screen(BuildContext context, Strings s, WireStrings w) {
     return Scaffold(
-      backgroundColor: ZV31.of(context).surface,
+      // The phone queue sits on the page colour with its rows on cards' colour, like the other queues.
+      backgroundColor: _phoneQueue(context) ? ZV31.of(context).bg : ZV31.of(context).surface,
       body: LayoutBuilder(
         builder: (context, bounds) {
           // Short or large-text screens: the head scrolls away with the list instead of squeezing it.

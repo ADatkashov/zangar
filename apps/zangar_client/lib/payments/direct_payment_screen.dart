@@ -320,7 +320,10 @@ class _DirectPaymentScreenState extends State<DirectPaymentScreen> {
     final chosen = created != null && created.method != null && created.method == _selected;
     final reason = created?.rejectionReason;
     return [
-      if (reason != null) ...[PaymentRejectedCard(reason: reason), const SizedBox(height: 12)],
+      if (reason != null) ...[
+        ZV31Banner(key: const Key('pay-rejected'), tone: ZV31Tone.danger, title: s['dpRejectedTitle'], text: s['dpRejectedBody'].replaceFirst('{r}', reason)),
+        const SizedBox(height: 12),
+      ],
       OrderHeading(s['dpChoose'], top: 0),
       if (methods.isEmpty)
         PaymentText(s['dpNoMethods'], key: const Key('pay-no-methods'), hint: true)

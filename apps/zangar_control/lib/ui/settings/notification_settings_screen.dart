@@ -20,6 +20,10 @@ class NotificationSettingsScreen extends StatefulWidget {
 
 class _NotificationSettingsScreenState
     extends State<NotificationSettingsScreen> {
+  /// A section heading kept apart from the facts above it.
+  Widget _headingBelow(String text, TextStyle style) =>
+      Padding(padding: const EdgeInsets.only(top: ZSpace.md), child: Text(text, style: style));
+
   static const _limit = 20;
   final _search = TextEditingController();
   Map<String, dynamic>? _data;
@@ -228,7 +232,7 @@ class _NotificationSettingsScreenState
           ],
         ),
         SettingsInset(child: Text('${p['lastAccepted']}: ${serverStamp(delivery['lastAcceptedAt'])}', style: muted)),
-        SettingsInset(child: Text('${p['templates']} · $total', style: heading)),
+        SettingsInset(child: _headingBelow('${p['templates']} · $total', heading)),
         for (final f in filters) SettingsInset(child: f),
         if (rows.isEmpty)
           SettingsInset(child: Text(p['empty'], key: const Key('nt-empty'), style: muted)),

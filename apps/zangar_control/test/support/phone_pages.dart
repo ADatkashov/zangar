@@ -39,6 +39,15 @@ const _settings = <String, Object>{
   'maintenance': {'enabled': false, 'inForce': false, 'message': null, 'window': null, 'updatedAt': '2026-12-25T15:54:00Z', 'journal': <Object>[]},
 };
 
+const _events = <String, Object>{
+  'total': 2,
+  'counts': {'critical': 0, 'warning': 1, 'confirmation': 1, 'info': 0},
+  'items': [
+    {'id': 'e1', 'kind': 'order', 'code': 'dispute_opened', 'severity': 'warning', 'refId': 'b1', 'at': '2026-12-30T14:27:00+05:00'},
+    {'id': 'e2', 'kind': 'order', 'code': 'completed', 'severity': 'confirmation', 'refId': 'b2', 'at': '2026-12-30T11:05:00+05:00'},
+  ],
+};
+
 OrderRowDto _row(int i, String title, String partner, String client, int price, String reason) => OrderRowDto(
   id: 'o$i',
   orderNumber: 'Z-1000${42 + i}',
@@ -81,6 +90,7 @@ class ProblemPage implements OrdersPageApi {
 
 Future<http.Response> _send(http.BaseRequest Function() build) async {
   final path = build().url.path;
+  if (path == '/api/v1/control/events') return http.Response.bytes(utf8.encode(jsonEncode(_events)), 200);
   final body = _settings[path.replaceFirst('/api/v1/control/settings/', '')];
   return body == null
       ? http.Response('{}', 404)
