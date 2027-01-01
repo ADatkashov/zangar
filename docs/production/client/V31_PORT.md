@@ -297,3 +297,15 @@ Deviations:
 - Closed direction: no illustration, the title names the direction (Home has no app bar to name it).
 - Order documents stay two rows with their own state and sum; the hub frames draw one row that leads to no frame.
 - Not captured on DEV; dark theme and KK/EN not compared.
+
+## Last four Home Services frames (2027-01-01, host captures, RU Light; `test/v31_rest_shots_test.dart`, `test/design_shots_test.dart`)
+
+- Category `670:657452`: a Home or hub tile (and a category link) now opens `shell/category_screen.dart`: back, the
+  category name, its services. Search and chips stay in the full catalog. The card also shows the description, rating
+  and favourite the server sends (2 rounds).
+- Offline `127:104674` (`shell/super_home.dart`): the title wraps by width, no forced line break. Home keeps its header
+  and tab bar; a glyph stands for the 3D art.
+- Home loading `127:104636`: matches; the city name appears only once the server has named it.
+- Notifications `127:104337` (`shell/notifications_screen.dart`, on the shared account widgets): no "Прочитать все",
+  opening the screen marks them read; unread dots are kept.
+- Not captured on DEV; dark theme and KK/EN not compared for these four.

@@ -12,6 +12,7 @@ import 'package:zangar_client/marketing/referral_screen.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 import 'package:zangar_client/ui/theme.dart';
 
+import 'navigation_test.dart' show systemBack;
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'checkout_fakes.dart';
 import 'checkout_steps.dart';
@@ -235,7 +236,7 @@ void main() {
       await tapKey(t, 'category-tile-k1');
       await pause(t);
       expect(named('category_viewed'), ['category_viewed {category: k1}']);
-      await t.tap(find.byKey(const Key('tab-home')));
+      expect(await systemBack(t), isFalse); // the category page returns to Home
       await pause(t);
       await t.tap(find.text('Открыть'));
       await pause(t);

@@ -57,10 +57,11 @@ class DisputeChainTest(unittest.TestCase):
         typed = []
         device = Device(
             [node("№ Z-100160")],
+            [node("Связаться с мастером")],
             [node("Открыть спор\nНе согласны с суммой или работой")],
             [field("description", 100)],
             [node("Отправить спор")],
-            [node("Спор открыт"), node("Переписка по спору")],
+            [node("Открыть переписку")],
             [node("DEV-UI-check")],
         )
         ui = device_ui(device, typed)
@@ -68,6 +69,19 @@ class DisputeChainTest(unittest.TestCase):
         dispute.client_dispute(ui, "app", "Z-100160", device.shots.append)
         self.assertEqual(device.shots, ["1-form", "2-opened", "3-thread"])
         self.assertEqual(typed, [dispute.EXPLANATION])
+
+    def test_a_dispute_opened_earlier_is_only_read(self):
+        typed = []
+        device = Device(
+            [node("№ Z-100160")],
+            [node("Открыть переписку")],
+            [node("DEV-UI-check")],
+        )
+        ui = device_ui(device, typed)
+        ui["containing"] = lambda tree, part: next((n for n in tree if part in n.get("content-desc", "")), None)
+        dispute.client_dispute(ui, "app", "Z-100160", device.shots.append)
+        self.assertEqual(device.shots, ["2-opened", "3-thread"])
+        self.assertEqual(typed, [])
 
     def test_complete_types_the_explanation_and_the_amount(self):
         typed, taps = self.run_step(dispute.control_dispute_complete, "Complete with an amount", True)

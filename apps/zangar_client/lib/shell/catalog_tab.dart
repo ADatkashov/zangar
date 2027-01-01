@@ -3,9 +3,7 @@ import '../marketing/growth_api.dart';
 import '../marketing/search_reporter.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../verticals/direction_closed.dart';
 import '../account/account_widgets.dart' show AccountTheme;
-import '../auth/auth_guard.dart';
 import '../catalog/catalog_controller.dart';
 import '../catalog/catalog_repository.dart';
 import '../checkout/scope.dart' show CheckoutScope;
@@ -15,9 +13,9 @@ import '../home/home_controller.dart';
 import '../search/search_api.dart';
 import '../search/search_screen.dart';
 import '../ui/strings.dart';
-import 'catalog_cards.dart';
 import 'catalog_filters.dart';
 import 'catalog_popular.dart';
+import 'catalog_results.dart';
 
 /// Where Home sends the user: a category tile selects that category, the search bar focuses the search field.
 /// Identity matters: a new request is applied once, even when it carries the same values as the previous one.
@@ -258,7 +256,17 @@ class _CatalogTabState extends State<CatalogTab> {
                   if (large) SliverList(delegate: SliverChildListDelegate(_narrowing(context))),
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                    sliver: _results(context),
+                    sliver: CatalogResults(
+                      catalog: _catalog,
+                      home: widget.home,
+                      onSelectCategory: _select,
+                      onOpenService: widget.onOpenService == null
+                          ? null
+                          : (id) {
+                              _reportSearch();
+                              widget.onOpenService!(id, _catalog.resolvedCity);
+                            },
+                    ),
                   ),
                   if (!_catalog.servicesMode && _catalog.error == null) ?catalogPopular(context, widget.home),
                 ],
@@ -306,100 +314,5 @@ class _CatalogTabState extends State<CatalogTab> {
         ? s['catalogFound']
         : s['catalogInCategory'].replaceFirst('{category}', name);
     return '$label (${_catalog.total})';
-  }
-
-  Widget _results(BuildContext context) {
-    final z = ZV31.of(context);
-    final s = Strings.of(context);
-    final services = _catalog.servicesMode;
-    final count = services ? _catalog.services.length : _catalog.items.length;
-    if (isDirectionClosed(_catalog.error)) return const SliverToBoxAdapter(child: DirectionClosedCard());
-    if (count == 0 && _catalog.loading) {
-      return SliverList.builder(
-        key: const Key('catalog-loading'),
-        itemCount: 5,
-        itemBuilder: (context, index) => Container(
-          height: 112,
-          margin: const EdgeInsets.only(bottom: 10),
-          decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusCard)),
-        ),
-      );
-    }
-    if (count == 0 && _catalog.error == null) {
-      return SliverToBoxAdapter(
-        child: Center(
-          child: Text(s['catalogEmpty'], key: const Key('catalog-empty')),
-        ),
-      );
-    }
-    final hasFooter =
-        _catalog.error != null || _catalog.loading || _catalog.hasMore;
-    return SliverList.builder(
-      itemCount: count + (hasFooter ? 1 : 0),
-      itemBuilder: (context, index) {
-        if (index == count) {
-          if (_catalog.error != null) {
-            return Column(
-              key: const Key('catalog-error'),
-              children: [
-                Text(s['catalogError'], textAlign: TextAlign.center),
-                TextButton(onPressed: _catalog.retry, child: Text(s['retry'])),
-              ],
-            );
-          }
-          if (_catalog.loading) return const Center(child: CircularProgressIndicator());
-          return Center(
-            child: TextButton(
-              onPressed: _catalog.loadMore,
-              child: Text(s['catalogMore']),
-            ),
-          );
-        }
-        if (services) {
-          final item = _catalog.services[index];
-          final override = widget.home?.favoriteOverride(item.id);
-          final shown = override ?? item.favorite;
-          if (override != null && override != item.favorite) {
-            // The tap was made elsewhere (details, Home): fold it into the loaded list so it outlives Home's reload.
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _catalog.markFavorite(item.id, override);
-            });
-          }
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: CatalogServiceCard(
-              key: Key('service-${item.id}'),
-              item: item,
-              favorite: shown,
-              onFavorite: widget.home == null
-                  ? null
-                  : () => AuthGuard.require(
-                        context,
-                        reasonKey: 'authGuardFavorite',
-                        action: () {
-                          widget.home!.toggleFavorite(item.id, current: shown);
-                          _catalog.markFavorite(item.id, !shown);
-                        },
-                      ),
-              onTap: widget.onOpenService == null
-                  ? null
-                  : () {
-                      _reportSearch();
-                      widget.onOpenService!(item.id, _catalog.resolvedCity);
-                    },
-            ),
-          );
-        }
-        final item = _catalog.items[index];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: CatalogCategoryCard(
-            key: Key('catalog-category-${item.id}'),
-            item: item,
-            onTap: () => _select(item.id),
-          ),
-        );
-      },
-    );
   }
 }
