@@ -6,19 +6,18 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../auth/auth_guard.dart';
 import '../service_details/share.dart';
-import '../marketing/growth_api.dart';
 import '../ui/strings.dart';
 import 'beauty_store.dart';
 import 'beauty_text.dart';
 import 'beauty_ui.dart';
 import 'booking_bar.dart';
 import 'booking_draft.dart';
-import 'confirm_screen.dart';
+import 'salon_about.dart';
 import 'salon_header.dart';
 import 'salon_tabs.dart';
-import 'slot_picker.dart';
+import 'time_screen.dart';
 
-/// A salon: gallery, facts, tabs and the booking choices with a sticky total.
+/// A salon: gallery, facts, tabs and the chosen services with a docked total.
 class SalonScreen extends StatefulWidget {
   const SalonScreen({super.key, required this.store, required this.salonId});
   final BeautyStore store;
@@ -37,9 +36,6 @@ class _SalonScreenState extends State<SalonScreen> {
   SalonTab _tab = SalonTab.services;
   BookingDraft _draft = const BookingDraft();
   String _lang = '';
-
-  /// Bumped to make the picker re-read the times after a taken slot.
-  int _slotsVersion = 0;
 
   /// Masters who can take every chosen service, as the server says; null until it has.
   Set<String>? _able;
@@ -133,59 +129,57 @@ class _SalonScreenState extends State<SalonScreen> {
     unawaited(shareFrom(origin, null, [salon.name, ?salon.address].join('\n'), salon.name));
   }
 
-  Future<void> _book() async {
-    reportMarketingEvent(signedInGrowthOf(context), 'booking_started',
-        dedupeKey: marketingEventKey('bs'), props: {'service': _draft.ids.first}, service: beautyDirection);
-    final result = await Navigator.of(context).push<String>(MaterialPageRoute<String>(
-      builder: (_) => ConfirmScreen(store: widget.store, salon: _detail!.salon, draft: _draft),
-    ));
-    if (!mounted || result == null) return;
-    // The chosen time was lost: show why and offer the current ones.
-    setState(() {
-      _draft = _draft.withSlot(null);
-      _slotsVersion++;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)[result])));
-  }
+  Future<void> _chooseTime() => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => TimeScreen(store: widget.store, detail: _detail!, draft: _draft, onDraft: (d) {
+          if (mounted) setState(() => _draft = d);
+        }),
+      ));
 
   @override
   Widget build(BuildContext context) {
+    final s = Strings.of(context);
     final detail = _detail;
     return BeautyPage(
-      safeTop: detail == null,
-      bottom: detail == null || _draft.services.isEmpty ? null : (context) => BookingBar(draft: _draft, onBook: _book),
-      builder: (context) {
-        if (detail == null) return _pending(context);
-        return ListenableBuilder(
-          listenable: widget.store,
-          builder: (context, _) => ListView(
-            key: const Key('salon-page'),
-            padding: EdgeInsets.zero,
-            children: [
-              SalonGallery(detail: detail, favorite: widget.store.isFavorite(detail.salon.id), onFavorite: _favorite, onShare: _share),
-              SalonSummary(detail: detail, onReviews: () => _select(SalonTab.reviews)),
-              SalonTabBar(current: _tab, onSelected: _select),
-              ..._content(context, detail),
-              SizedBox(height: context.hpx(48)),
-            ],
-          ),
-        );
-      },
+      bottom: (context) => detail == null || _draft.services.isEmpty
+          ? null
+          : BookingBar(
+              price: priceText(s, _draft.price, from: _draft.priceFrom),
+              meta: s['beTotal'].replaceAll('{n}', '${_draft.minutes}'),
+              action: BeautyButton(key: const Key('booking-time'), label: s['beChooseTime'], onPressed: _chooseTime),
+            ),
+      builder: (context) => Column(children: [
+        beautyAppBar(context, s['beSalon'], s['detailsBack']),
+        Expanded(
+          child: detail == null
+              ? _pending(context)
+              : ListenableBuilder(
+                  listenable: widget.store,
+                  builder: (context, _) => ListView(
+                    key: const Key('salon-page'),
+                    padding: EdgeInsets.zero,
+                    children: [
+                      SalonGallery(detail: detail),
+                      SalonSummary(detail: detail, onReviews: () => _select(SalonTab.reviews)),
+                      SalonTabBar(current: _tab, onSelected: _select),
+                      const SizedBox(height: 8),
+                      ..._content(context, detail),
+                      const SizedBox(height: 24),
+                    ],
+                  ),
+                ),
+        ),
+      ]),
     );
   }
 
   Widget _pending(BuildContext context) {
     final s = Strings.of(context);
     final error = _error;
-    return Column(children: [
-      ZCheckoutHeader(title: s['beTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
-      Expanded(
-        child: error == null
-            ? const Center(key: Key('salon-loading'), child: CircularProgressIndicator())
-            : ListView(children: [
-                BeautyMessage(key: const Key('salon-error'), icon: Icons.cloud_off_rounded, title: error.offline ? errorText(s, error) : s['beLoadFailed'], action: s['retry'], onAction: _load),
-              ]),
-      ),
+    return ListView(padding: const EdgeInsets.all(20), children: [
+      if (error == null)
+        ZV31Skeleton(key: const Key('salon-loading'), label: s['beSalon'])
+      else
+        BeautyMessage(key: const Key('salon-error'), icon: Icons.cloud_off_rounded, title: error.offline ? errorText(s, error) : s['beLoadFailed'], action: s['retry'], onAction: _load),
     ]);
   }
 
@@ -196,48 +190,33 @@ class _SalonScreenState extends State<SalonScreen> {
         final page = _reviews;
         return [SalonReviewList(page: page, failed: _reviewsFailed, onRetry: _loadReviews, onMore: page?.hasNext == true ? () => _loadReviews(page: _reviewPage + 1) : null)];
       case SalonTab.about:
-        return [SalonAbout(detail: detail)];
+        return [SalonAbout(detail: detail, favorite: widget.store.isFavorite(detail.salon.id), onFavorite: _favorite, onShare: _share)];
       case SalonTab.masters:
-        return detail.masters.isEmpty ? [BeautyMessage(icon: Icons.person_outline_rounded, title: s['beNoMasters'])] : _masters(context, detail);
+        return detail.masters.isEmpty
+            ? [BeautyMessage(icon: Icons.person_outline_rounded, title: s['beNoMasters'])]
+            : [
+                MasterList(
+                  masters: [for (final m in detail.masters) if (_able?.contains(m.id) ?? true) m],
+                  selected: _draft.master?.id,
+                  onSelected: (m) => setState(() => _draft = _draft.withMaster(m)),
+                ),
+              ];
       case SalonTab.services:
         return detail.services.isEmpty ? [BeautyMessage(icon: Icons.content_cut_rounded, title: s['beNoServices'])] : _services(context, detail);
     }
   }
 
-  List<Widget> _masters(BuildContext context, SalonDetail detail) => [
-        beautySectionTitle(context, Strings.of(context)['beChooseMaster']),
-        MasterStrip(masters: [for (final m in detail.masters) if (_able?.contains(m.id) ?? true) m], selected: _draft.master?.id, onSelected: (m) => setState(() => _draft = _draft.withMaster(m))),
-      ];
-
   List<Widget> _services(BuildContext context, SalonDetail detail) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final muted = ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted);
     return [
-      beautySectionTitle(context, s['beChooseServices']),
-      for (final o in detail.services) ServiceRow(offer: o, selected: _draft.has(o), onTap: () => _toggle(o)),
-      if (detail.masters.isNotEmpty) ..._masters(context, detail),
-      beautySectionTitle(context, s['beWhen']),
-      SlotPicker(
-        key: ValueKey(_slotsVersion),
-        load: (day) => widget.store.api.slots(widget.salonId, _draft.ids, day, specialistId: _draft.master?.id),
-        next: () => widget.store.api.nextSlot(widget.salonId, _draft.ids, specialistId: _draft.master?.id),
-        serviceIds: _draft.ids,
-        specialistId: _draft.master?.id,
-        selected: _draft.slot,
-        openWeekdays: detail.hours.isEmpty ? null : {for (final h in detail.hours) h.weekday},
-        onSelected: (slot) => setState(() => _draft = _draft.withSlot(slot)),
-      ),
-      if (_draft.priceFrom)
-        Padding(padding: EdgeInsets.fromLTRB(u(37), u(28), u(37), 0), child: Text(s['beFromNote'], key: const Key('salon-from-note'), style: zHomeText(size: u(26), color: c.hint, height: 1.3))),
-      Padding(
-        padding: EdgeInsets.fromLTRB(u(37), u(28), u(37), 0),
-        child: Row(children: [
-          Icon(Icons.verified_user_outlined, color: c.accent, size: u(36)),
-          SizedBox(width: u(12)),
-          Expanded(child: Text(s['bePayNote'], style: zHomeText(size: u(26), color: c.hint, height: 1.3))),
-        ]),
-      ),
+      for (final (i, o) in detail.services.indexed) ...[
+        if (i > 0) const Divider(indent: 20, endIndent: 20),
+        ServiceRow(offer: o, selected: _draft.has(o), onTap: () => _toggle(o)),
+      ],
+      if (detail.services.any((o) => o.priceFrom))
+        Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: Text(s['beFromNote'], key: const Key('salon-from-note'), style: muted)),
+      Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: BeautyNote(text: s['bePayNote'])),
     ];
   }
 }

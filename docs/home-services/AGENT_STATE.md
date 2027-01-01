@@ -9,11 +9,11 @@
 | Updated | 2026-12-31 |
 
 ## Now
-A1 pull request (V132): an operator decides a dispute on an order in progress.
+Company estimate pull request. #1219 and #1225 (A1, V132) are merged, DEV deploy pending at ZANGAR-DB.
 
 ## Next
-1. Company estimate, then specialist time off (V133); both built on local branches.
-2. DEV proof with run ids for #1219, A1 and the two above.
+1. Specialist time off (V133), built on a local branch.
+2. DEV proof with run ids for #1219, A1, company estimate and time off.
 3. QA-0021 rest: identity admin calls inside transactions; append-only estimate history (QA-0012).
 
 ## Dependencies on other agents

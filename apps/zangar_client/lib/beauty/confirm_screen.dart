@@ -106,29 +106,22 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => BeautyPage(bottom: _bar, builder: _body);
+  Widget build(BuildContext context) => BeautyPage(
+        bottom: _bar,
+        builder: (context) => Column(children: [
+          beautyAppBar(context, Strings.of(context)['beConfirmTitle'], Strings.of(context)['detailsBack']),
+          Expanded(child: _body(context)),
+        ]),
+      );
 
   Widget _bar(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
-    final u = context.hpx;
-    final draft = widget.draft;
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(u(37), u(14), u(37), u(14)),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            Expanded(child: Text(s['beAfterVisit'], style: zHomeText(size: u(28), color: c.hint))),
-            Text(priceText(s, _due, from: draft.priceFrom), style: zHomeText(size: u(40), weight: FontWeight.w800, color: c.price)),
-          ]),
-          SizedBox(height: u(14)),
-          BeautyButton(
-            key: const Key('booking-confirm'),
-            label: s['beConfirm'],
-            busy: _busy,
-            onPressed: () => AuthGuard.require(context, reasonKey: 'authGuardOrder', action: _confirm),
-          ),
-        ]),
+    return BeautyDock(
+      child: BeautyButton(
+        key: const Key('booking-confirm'),
+        label: s['beConfirm'],
+        busy: _busy,
+        onPressed: () => AuthGuard.require(context, reasonKey: 'authGuardOrder', action: _confirm),
       ),
     );
   }
@@ -138,45 +131,55 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
     return promo == null || promo.indicative ? widget.draft.price : promo.payable;
   }
 
-  Widget _block(BuildContext context, String label, List<Widget> children) {
-    final u = context.hpx;
+  /// A label with its value at the other side; large text puts the value under the label.
+  Widget _row(BuildContext context, String label, String value, {bool strong = false}) {
+    final z = ZV31.of(context);
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(37), 0, u(37), u(18)),
-      child: BeautyCard(
-        child: SizedBox(
-          width: double.infinity,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: zHomeText(size: u(24), weight: FontWeight.w700, color: ZHomeColors.of(context).hint)),
-            SizedBox(height: u(8)),
-            ...children,
-          ]),
-        ),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: MergeSemantics(
+        child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, children: [
+          Text(label, style: (strong ? ZV31Text.subtitle : ZV31Text.body).copyWith(color: strong ? z.ink : z.inkMuted)),
+          Text(value, textAlign: TextAlign.end, style: (strong ? ZV31Text.title : ZV31Text.bodyStrong).copyWith(color: z.ink)),
+        ]),
       ),
     );
   }
 
   Widget _body(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final draft = widget.draft;
-    final strong = zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.3);
-    final plain = zHomeText(size: u(28), color: c.ink, height: 1.4);
-    return ListView(key: const Key('booking-summary'), children: [
-      ZCheckoutHeader(title: s['beConfirmTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop(), centerTitle: true),
-      SizedBox(height: u(16)),
-      _block(context, s['beServicesLabel'], [
-        for (final o in draft.services)
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: Text('${o.title} · ${minutesText(s, o.minutes)}', style: plain)),
-            SizedBox(width: u(12)),
-            Text(priceText(s, o.price, from: o.priceFrom), style: plain),
-          ]),
-      ]),
-      _block(context, s['beWhenLabel'], [Text(visitTimeText(s, draft.slot!.start), style: strong), Text(minutesText(s, draft.minutes), style: plain)]),
-      _block(context, s['beWhere'], [Text(widget.salon.name, style: strong), if (widget.salon.address != null) Text(widget.salon.address!, style: plain)]),
-      _block(context, s['beMasterLabel'], [Text(draft.master?.name ?? s['beAnyMaster'], style: strong)]),
-      if (_promoEnabled)
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    final address = widget.salon.address;
+    return ListView(key: const Key('booking-summary'), padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
+      BeautyCard(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _row(context, s['beWhere'], widget.salon.name),
+          if (address != null) Text(address, textAlign: TextAlign.end, style: muted),
+          _row(context, s['beWhenLabel'], visitTimeText(s, draft.slot!.start)),
+          _row(context, s['beMasterLabel'], draft.master?.name ?? s['beAnyMaster']),
+          if (draft.services.length == 1)
+            _row(context, s['beServicesLabel'], draft.services.single.title)
+          else ...[
+            Padding(padding: const EdgeInsets.only(top: 4), child: Text(s['beServicesLabel'], style: ZV31Text.body.copyWith(color: z.inkMuted))),
+            for (final o in draft.services)
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: Text(o.title, style: ZV31Text.bodyStrong.copyWith(color: z.ink))),
+                const SizedBox(width: 12),
+                Text(priceText(s, o.price, from: o.priceFrom), style: ZV31Text.body.copyWith(color: z.ink)),
+              ]),
+          ],
+          _row(context, s['beDuration'], minutesText(s, draft.minutes)),
+          _row(context, s['beCost'], priceText(s, _due, from: draft.priceFrom), strong: true),
+        ]),
+      ),
+      const SizedBox(height: 8),
+      Text(s['beContactShared'], key: const Key('booking-contact-note'), style: muted),
+      if (draft.priceFrom) Padding(padding: const EdgeInsets.only(top: 8), child: Text(s['beFromNote'], key: const Key('booking-from-note'), style: muted)),
+      const SizedBox(height: 12),
+      BeautyNote(text: s['bePayNote']),
+      if (_promoEnabled) ...[
+        const SizedBox(height: 12),
         PromoBox(
           code: _promo?.code,
           discount: _promo?.discount ?? 0,
@@ -184,17 +187,11 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
           note: (_promo?.indicative ?? false) ? s['bePromoFromPrice'] : null,
           onApply: _quote,
           onRemove: () async => setState(() => _promo = null),
+          margin: EdgeInsets.zero,
         ),
-      if (draft.priceFrom)
-        Padding(padding: EdgeInsets.fromLTRB(u(37), 0, u(37), u(12)), child: Text(s['beFromNote'], key: const Key('booking-from-note'), style: zHomeText(size: u(26), color: c.hint, height: 1.3))),
-      Padding(padding: EdgeInsets.symmetric(horizontal: u(37)), child: Text(s['bePayNote'], style: zHomeText(size: u(26), color: c.hint))),
-      SizedBox(height: u(12)),
-      Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(37)),
-        child: Text(s['beContactShared'], key: const Key('booking-contact-note'), style: zHomeText(size: u(26), color: c.hint, height: 1.3)),
-      ),
+      ],
       if (_error != null)
-        Padding(padding: EdgeInsets.all(u(37)), child: Text(_error!, key: const Key('booking-error'), style: zHomeText(size: u(30), weight: FontWeight.w700, color: c.badge))),
+        Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, key: const Key('booking-error'), style: ZV31Text.bodyStrong.copyWith(color: z.dangerFg))),
     ]);
   }
 }

@@ -21,7 +21,7 @@ String reasonLabel(Strings s, DisputeReason r) => switch (r) {
 /// The reference order of the dispute reasons (ref 16): work not done first.
 const _disputeReasonOrder = [DisputeReason.noShow, DisputeReason.quality, DisputeReason.price, DisputeReason.damage, DisputeReason.other];
 
-/// Open a dispute on a completed order (ref 16, full page): service card, reason radio
+/// Open a dispute on an order in progress or completed (ref 16, full page): service card, reason radio
 /// list, description with counter, review info plate, pinned send. Photos attach to the
 /// thread after creation — the open-dispute contract carries no photoIds, so no fake
 /// attach tile is shown here.
@@ -41,7 +41,7 @@ class DisputeScreen extends StatefulWidget {
 }
 
 class _DisputeScreenState extends State<DisputeScreen> {
-  static const _maxDescription = 500; // reference counter; the server allows 1000.
+  static const _maxDescription = 1000;
 
   late DisputeReason _reason = widget.initialReason;
   final _description = TextEditingController();
@@ -75,7 +75,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
       setState(() {
         _sending = false;
         // The text stays on screen: nothing was recorded, the open dispute is continued from the order history.
-        _error = s[e.status == 409 && e.code == 'dispute_open' ? 'fbDisputeExists' : 'fbFailed'];
+        _error = s[switch ((e.status, e.code)) { (409, 'dispute_open') => 'fbDisputeExists', (409, 'invalid_state') => 'orActionState', _ => 'fbFailed' }];
       });
     } catch (_) {
       if (!mounted) return;
@@ -103,7 +103,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
                 child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
                   OrderHeading(s['disputeReasonTitle'], top: 0),
                   Wrap(spacing: 8, runSpacing: 8, children: [
-                    for (final r in _disputeReasonOrder)
+                    for (final r in widget.order?.status == BookingStatus.inProgress ? DisputeReason.values : _disputeReasonOrder)
                       OrderPill(key: Key('reason-${r.name}'), label: reasonLabel(s, r), selected: _reason == r, onTap: _sending ? null : () => setState(() => _reason = r)),
                   ]),
                   const SizedBox(height: 20),
@@ -135,7 +135,7 @@ class _DisputeScreenState extends State<DisputeScreen> {
                   ),
                   if (_error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error!, key: const Key('fb-error'), style: ZV31Text.caption.copyWith(color: z.dangerFg))),
                   const SizedBox(height: 12),
-                  Text(s['disputeReviewNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                  Text(s[widget.order?.status == BookingStatus.inProgress ? 'a1FormNote' : 'disputeReviewNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
                 ]),
               ),
               OrderDock(children: [GradientPill(key: const Key('fb-dispute-submit'), label: s['disputeSend'], busy: _sending, onPressed: _sending ? null : _send)]),

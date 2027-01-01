@@ -3023,6 +3023,17 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Estimate'}}}}}
         '403': {description: "not_a_partner"}
         '404': {description: "booking_not_found (also for another tenant)"}
+    post:
+      operationId: partnerProposeEstimate
+      summary: OWNER/MANAGER (or the assigned STAFF member) proposes a price or extra work for the company's own order (arrived or in_progress); VIEWER is refused
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProposeEstimate'}}}}
+      responses:
+        '201': {description: proposed, content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: booking_not_found (also another tenant)}
+        '409': {description: invalid_state | estimate_pending}
+        '422': {description: estimate_amount_mismatch | invalid_estimate}
   /api/v1/pro/jobs/{id}/estimates/{estimateId}:
     put:
       operationId: proReviseEstimate

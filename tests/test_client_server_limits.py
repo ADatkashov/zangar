@@ -211,6 +211,7 @@ APPS = {
     "apps/zangar_client/lib/shell/active_order_card.dart": [ui(1)],  # Home shows one active order
     "apps/zangar_client/lib/shell/address_book.dart": [J("addresses/application/AddressService.java", r"MAX_PER_USER = (\d+)")],
     "apps/zangar_client/lib/shell/address_form_screen.dart": [
+        F("addresses/application/AddressModels.java", "AddressInput.label"),
         F("addresses/application/AddressModels.java", "AddressInput.street"),
         F("addresses/application/AddressModels.java", "AddressInput.apartment"),
         F("addresses/application/AddressModels.java", "AddressInput.entrance"),
@@ -220,7 +221,7 @@ APPS = {
     "apps/zangar_client/lib/shell/restrictions.dart": [F("restrictions/application/RestrictionDtos.java", "NewAppeal.message")],
     "apps/zangar_client/lib/shell/support_center.dart": [support_message],
     "apps/zangar_client/lib/shell/user_profile.dart": [F("profile/api/client/ProfileController.java", "ProfileInput.displayName")],
-    "apps/zangar_client/lib/ui/feedback_section.dart": [at_most(support_message)],
+    "apps/zangar_client/lib/ui/feedback_section.dart": [F("disputes/application/DisputeViews.java", "OpenDispute.description")],
     "apps/zangar_control/lib/beauty/beauty_invite_dialog.dart": [
         beauty(BEAUTY_ADMINS, "InviteOperator.subject"), beauty(BEAUTY_ADMINS, "InviteOperator.displayName")],
     "apps/zangar_control/lib/beauty/beauty_kit.dart": [

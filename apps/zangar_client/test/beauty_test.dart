@@ -38,6 +38,23 @@ Future<void> openBeauty(WidgetTester t) async {
   await pause(t);
 }
 
+/// Picks (or drops) a category on the filters screen.
+Future<void> chooseCategory(WidgetTester t, String code) async {
+  await openFilters(t);
+  await tapKey(t, 'category-$code');
+  await tapKey(t, 'filters-apply');
+}
+
+Future<void> openFilters(WidgetTester t) async {
+  await t.tap(find.byTooltip('Фильтры'));
+  await pause(t);
+}
+
+/// From the chosen services to the screen with the days and times.
+Future<void> chooseTime(WidgetTester t) async {
+  await tapKey(t, 'booking-time');
+}
+
 Future<Harness> start(WidgetTester t, FakeBeauty beauty, {bool enabled = true, FakeOrdersApi? orders, Widget Function(Widget)? wrap, String lang = 'ru', Size size = const Size(400, 900), double textScale = 1}) => signedIn(
       t,
       BeautyEnabledBackend(beauty: enabled),
@@ -72,8 +89,8 @@ void main() {
     final growth = _GrowthBackend();
     await signedIn(t, growth, openServices: false, modules: [FakeBeauty().module()], orders: FakeOrdersApi([]));
     await openBeauty(t);
-    await tapKey(t, 'category-hair');
-    await tapKey(t, 'category-hair');
+    await chooseCategory(t, 'hair');
+    await chooseCategory(t, 'hair');
     await t.enterText(find.byKey(const Key('beauty-search')), 'aru');
     await t.pump(const Duration(milliseconds: 400));
     await pause(t);
@@ -81,7 +98,8 @@ void main() {
     await tapKey(t, 'salon-s1');
     await reveal(t, 'salon-page', 'service-o1');
     await tapKey(t, 'service-o1');
-    await reveal(t, 'salon-page', 'slot-16:00');
+    await chooseTime(t);
+    await reveal(t, 'time-page', 'slot-16:00');
     await tapKey(t, 'slot-16:00');
     await tapKey(t, 'booking-book');
     expect(growth.events.where((e) => e.startsWith('category_viewed')), ['category_viewed {category: c1}']);
@@ -104,8 +122,7 @@ void main() {
     await start(t, beauty);
     await openBeauty(t);
     expect(find.text('Salon Aru'), findsOneWidget);
-    expect(find.byKey(const Key('category-hair')), findsOneWidget);
-    await tapKey(t, 'category-hair');
+    await chooseCategory(t, 'hair');
     expect(beauty.requests.last.url.queryParameters['categoryId'], 'c1');
     await tapKey(t, 'chip-today');
     expect(beauty.requests.last.url.queryParameters['availableToday'], 'true');
@@ -148,9 +165,9 @@ void main() {
     await tapKey(t, 'service-o2');
     expect(find.byKey(const Key('booking-total')), findsOneWidget);
     expect(t.widget<Text>(find.byKey(const Key('booking-total'))).data, 'от ${formatPrice(10000)}');
-    await reveal(t, 'salon-page', 'master-m1');
+    await tapKey(t, 'booking-time');
     await tapKey(t, 'master-m1');
-    await reveal(t, 'salon-page', 'slot-16:00');
+    await reveal(t, 'time-page', 'slot-16:00');
     await tapKey(t, 'slot-16:00');
     final slotQuery = beauty.requests.lastWhere((r) => r.url.path.endsWith('/slots')).url;
     expect(slotQuery.queryParametersAll['serviceIds'], ['o1', 'o2']);
@@ -165,7 +182,7 @@ void main() {
     expect(find.byKey(const Key('appointment-created')), findsOneWidget);
   });
 
-  testWidgets('a taken slot returns to the salon with the reason and fresh times', (t) async {
+  testWidgets('a taken slot returns to the time screen with the reason and fresh times', (t) async {
     final beauty = FakeBeauty()..failures['POST /consumer/appointments'] = 'slot_taken';
     await start(t, beauty);
     await openBeauty(t);
@@ -173,13 +190,14 @@ void main() {
     await tapKey(t, 'salon-s1');
     await reveal(t, 'salon-page', 'service-o1');
     await tapKey(t, 'service-o1');
-    await reveal(t, 'salon-page', 'slot-16:00');
+    await chooseTime(t);
+    await reveal(t, 'time-page', 'slot-16:00');
     await tapKey(t, 'slot-16:00');
     final before = beauty.requests.where((r) => r.url.path.endsWith('/slots')).length;
     await tapKey(t, 'booking-book');
     await tapKey(t, 'booking-confirm');
     expect(find.text('Это время уже занято. Выберите другое'), findsOneWidget);
-    expect(find.byKey(const Key('salon-page')), findsOneWidget);
+    expect(find.byKey(const Key('time-page')), findsOneWidget);
     expect(beauty.requests.where((r) => r.url.path.endsWith('/slots')).length, greaterThan(before));
   });
 
@@ -202,7 +220,8 @@ void main() {
     await tapKey(t, 'salon-s1');
     await reveal(t, 'salon-page', 'service-o1');
     await tapKey(t, 'service-o1');
-    await reveal(t, 'salon-page', 'slot-16:00');
+    await chooseTime(t);
+    await reveal(t, 'time-page', 'slot-16:00');
     expect(beauty.requests.where((r) => r.url.path.contains('/consumer/')), isEmpty);
     await tapKey(t, 'slot-16:00');
     await tapKey(t, 'booking-book');
@@ -358,7 +377,8 @@ void main() {
       await tapKey(t, 'salon-s1');
       await reveal(t, 'salon-page', 'service-o1');
       await tapKey(t, 'service-o1');
-      await reveal(t, 'salon-page', 'slot-16:00');
+      await chooseTime(t);
+    await reveal(t, 'time-page', 'slot-16:00');
       await tapKey(t, 'slot-16:00');
       await tapKey(t, 'booking-book');
       await tapKey(t, 'booking-confirm');
@@ -374,7 +394,8 @@ void main() {
     await tapKey(t, 'salon-s1');
     await reveal(t, 'salon-page', 'service-o1');
     await tapKey(t, 'service-o1');
-    await reveal(t, 'salon-page', 'slot-16:00');
+    await chooseTime(t);
+    await reveal(t, 'time-page', 'slot-16:00');
     await tapKey(t, 'slot-16:00');
     await tapKey(t, 'booking-book');
 
@@ -430,9 +451,11 @@ void main() {
     await tapKey(t, 'salon-s1');
     await reveal(t, 'salon-page', 'service-o1');
     await tapKey(t, 'service-o1');
-    await reveal(t, 'salon-page', 'slots-next');
+    await chooseTime(t);
+    await reveal(t, 'time-page', 'slots-next');
     await tapKey(t, 'slots-next');
     expect(beauty.requests.lastWhere((r) => r.url.path.endsWith('/slots')).url.queryParameters['date'], '2026-12-07');
+    await t.state<NavigatorState>(find.byType(Navigator).first).maybePop();
     await t.state<NavigatorState>(find.byType(Navigator).first).maybePop();
     await t.state<NavigatorState>(find.byType(Navigator).first).maybePop();
     await t.pumpAndSettle();

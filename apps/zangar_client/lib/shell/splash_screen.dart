@@ -10,9 +10,6 @@ import '../ui/strings.dart';
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
-  /// Wordmark tracking: the reference lettering is wider than the bundled face, so it is opened up by spacing.
-  static const _tracking = 3.2;
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -30,22 +27,20 @@ class SplashScreen extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // The mark's artwork leaves air around it inside its box; trim it so the wordmark sits as close as the reference.
-                      const SizedBox(height: 135, child: OverflowBox(maxHeight: 148, child: ZangarGemMark(size: 148))),
-                      // Trailing tracking after the last glyph would shift the word left; balance it.
-                      Padding(
-                        padding: const EdgeInsets.only(left: _tracking),
-                        child: Text(
-                          'ZANGAR',
-                          textScaler: TextScaler.noScaling,
-                          style: zHomeText(size: 48, weight: FontWeight.w800, color: Colors.white, letterSpacing: _tracking, height: 1.1),
-                        ),
+                      // V3.1 127:102718: the mark beside the wordmark. It shrinks instead of breaking on narrow screens.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          const ZangarGemMark(size: 56),
+                          const SizedBox(width: 8),
+                          Text('ZANGAR', textScaler: TextScaler.noScaling, style: ZV31Text.headline.copyWith(color: Colors.white, fontSize: 36)),
+                        ]),
                       ),
                       const SizedBox(height: 20),
                       Text(
                         s['splashTagline'],
                         textAlign: TextAlign.center,
-                        style: zHomeText(size: 16, weight: FontWeight.w400, color: Colors.white.withValues(alpha: 0.82), height: 1.25),
+                        style: ZV31Text.subtitle.copyWith(color: Colors.white.withValues(alpha: 0.85)),
                       ),
                     ],
                   ),

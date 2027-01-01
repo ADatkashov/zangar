@@ -9,7 +9,7 @@ import 'beauty_ui.dart';
 
 /// The salon promo code of one visit: type it and apply, or see what it takes off and remove it.
 class PromoBox extends StatefulWidget {
-  const PromoBox({super.key, required this.code, required this.discount, required this.payable, required this.onApply, required this.onRemove, this.editable = true, this.note});
+  const PromoBox({super.key, required this.code, required this.discount, required this.payable, required this.onApply, required this.onRemove, this.editable = true, this.note, this.margin});
 
   /// Null while no code is applied.
   final String? code;
@@ -20,6 +20,9 @@ class PromoBox extends StatefulWidget {
   final Future<void> Function(String code) onApply;
   final Future<void> Function() onRemove;
   final bool editable;
+
+  /// Outer space; null keeps the side margins of the older blocks.
+  final EdgeInsetsGeometry? margin;
 
   /// A line under an accepted code, for example why it cannot be applied to this price.
   final String? note;
@@ -61,18 +64,17 @@ class _PromoBoxState extends State<PromoBox> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final code = widget.code;
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(37), 0, u(37), u(18)),
+      padding: widget.margin ?? EdgeInsets.fromLTRB(context.hpx(37), 0, context.hpx(37), context.hpx(18)),
       child: BeautyCard(
         key: const Key('promo-box'),
         child: SizedBox(
           width: double.infinity,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s['bePromo'], style: zHomeText(size: u(24), weight: FontWeight.w700, color: c.hint)),
-            SizedBox(height: u(8)),
+            Text(s['bePromo'], style: ZV31Text.captionStrong.copyWith(color: z.inkMuted)),
+            const SizedBox(height: 8),
             if (code == null)
               Row(children: [
                 Expanded(
@@ -85,7 +87,7 @@ class _PromoBoxState extends State<PromoBox> {
                     decoration: const InputDecoration(counterText: ''),
                   ),
                 ),
-                SizedBox(width: u(16)),
+                const SizedBox(width: 12),
                 TextButton(
                   key: const Key('promo-apply'),
                   onPressed: _busy
@@ -99,14 +101,14 @@ class _PromoBoxState extends State<PromoBox> {
               ])
             else ...[
               Text(s['bePromoDiscount'].replaceAll('{d}', formatPrice(widget.discount)).replaceAll('{c}', code),
-                  key: const Key('promo-applied'), style: zHomeText(size: u(30), weight: FontWeight.w700, color: c.ink)),
+                  key: const Key('promo-applied'), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
               Text(s['bePromoTotal'].replaceAll('{p}', formatPrice(widget.payable)),
-                  key: const Key('promo-payable'), style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.price)),
-              if (widget.note != null) Text(widget.note!, style: zHomeText(size: u(25), color: c.hint)),
+                  key: const Key('promo-payable'), style: ZV31Text.section.copyWith(color: z.primary)),
+              if (widget.note != null) Text(widget.note!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
               if (widget.editable)
                 TextButton(key: const Key('promo-remove'), onPressed: _busy ? null : () => _run(widget.onRemove), child: Text(s['bePromoRemove'])),
             ],
-            if (_error != null) Text(_error!, key: const Key('promo-error'), style: zHomeText(size: u(26), color: c.badge)),
+            if (_error != null) Text(_error!, key: const Key('promo-error'), style: ZV31Text.caption.copyWith(color: z.dangerFg)),
           ]),
         ),
       ),

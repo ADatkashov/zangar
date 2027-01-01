@@ -61,28 +61,41 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final visit = widget.item.visit;
     return BeautyPage(
-      bottom: (context) {
-        final u = context.hpx;
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(u(37), u(14), u(37), u(14)),
-            child: BeautyButton(key: const Key('reschedule-confirm'), label: s['beRescheduleConfirm'], busy: _busy, onPressed: _slot == null ? null : _move),
+      bottom: (context) => BeautyDock(
+        child: BeautyButton(key: const Key('reschedule-confirm'), label: s['beRescheduleConfirm'], busy: _busy, onPressed: _slot == null ? null : _move),
+      ),
+      builder: (context) {
+        final z = ZV31.of(context);
+        return Column(children: [
+          beautyAppBar(context, '${s['beRescheduleTitle']} №${visit.number}', s['detailsBack']),
+          Expanded(
+            child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: BeautyCard(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
+                    Text(visit.fullTitle, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                    Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
+                      Text(s['beNow'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
+                      Text(visitTimeText(s, visit.start), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                    ]),
+                  ]),
+                ),
+              ),
+              SlotPicker(
+                key: ValueKey(_version),
+                load: (day) => widget.store.api.rescheduleSlots(visit.id, day),
+                serviceIds: _serviceIds,
+                specialistId: visit.specialistId,
+                selected: _slot,
+                onSelected: (slot) => setState(() => _slot = slot),
+              ),
+            ]),
           ),
-        );
+        ]);
       },
-      builder: (context) => ListView(children: [
-        ZCheckoutHeader(title: s['beRescheduleTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
-        beautySectionTitle(context, widget.item.visit.fullTitle),
-        SlotPicker(
-          key: ValueKey(_version),
-          load: (day) => widget.store.api.rescheduleSlots(widget.item.visit.id, day),
-          serviceIds: _serviceIds,
-          specialistId: widget.item.visit.specialistId,
-          selected: _slot,
-          onSelected: (slot) => setState(() => _slot = slot),
-        ),
-      ]),
     );
   }
 }

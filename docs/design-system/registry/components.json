@@ -1942,7 +1942,7 @@
      "file": "apps/zangar_business/lib/beauty/calendar/period_views.dart"
     },
     {
-     "symbol": "ScheduleMonthGrid",
+     "symbol": "ScheduleMonthView",
      "file": "apps/zangar_pro/lib/ui/schedule_month_view.dart"
     }
    ],
@@ -2292,6 +2292,22 @@
     "business",
     "pro",
     "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "SlideAction",
+   "category": "Actions",
+   "figmaNodeId": "127:100387",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31SlideAction",
+     "file": "packages/zangar_design/lib/src/v31_slide_action.dart"
+    }
+   ],
+   "apps": [
+    "pro"
    ],
    "notes": "V3.1, design not accepted."
   }

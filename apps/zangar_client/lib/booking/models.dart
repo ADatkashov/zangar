@@ -191,14 +191,20 @@ enum DisputeReason { price, quality, noShow, damage, other }
 
 enum DisputeStatus { open, resolved, rejected, cancelled }
 
-/// A complaint about a completed order. The status and resolution are whatever Control decided; the app never sets them.
+/// A complaint about an order in progress or completed. The status and resolution are whatever Control decided; the app never sets them.
 class Dispute {
-  const Dispute({required this.id, required this.reason, required this.description, required this.status, this.resolution});
+  const Dispute({required this.id, required this.reason, required this.description, required this.status, this.resolution, this.openedBy});
   final String id;
   final DisputeReason reason;
   final String description;
   final DisputeStatus status;
   final String? resolution;
+
+  /// `consumer` or `business`; null when the server does not say.
+  final String? openedBy;
+
+  /// A company's report is not the customer's to withdraw (the server answers 409).
+  bool get byBusiness => openedBy == 'business';
 }
 
 /// An uploaded photo of the order. The bytes stay in private storage; they are read through a short-lived URL.

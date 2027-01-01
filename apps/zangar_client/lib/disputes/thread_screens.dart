@@ -45,6 +45,10 @@ class _DisputeThreadScreenState extends State<DisputeThreadScreen> {
   String? _resolution;
   String? _reason;
 
+  /// The withdraw button waits for the list: only there is it said who opened the report.
+  bool _mine = false;
+  bool _byBusiness = false;
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +68,8 @@ class _DisputeThreadScreenState extends State<DisputeThreadScreen> {
           _resolution = d.resolution;
           _status = d.status.name;
           _reason = d.reason.name;
+          _byBusiness = d.byBusiness;
+          _mine = !d.byBusiness;
         });
       }
     } on Object {
@@ -77,10 +83,10 @@ class _DisputeThreadScreenState extends State<DisputeThreadScreen> {
       ref: DisputeThreadRef(widget.bookingId, widget.dispute.id),
       titleKey: 'thDisputeTitle',
       canPost: _status == 'open',
-      showCancelDispute: _status == 'open',
+      showCancelDispute: _status == 'open' && _mine,
       onCancelled: () => setState(() => _status = 'cancelled'),
       addMessageAction: true,
-      bodyBuilder: (context, ctl) => DisputeTranscript(ctl: ctl, description: _description),
+      bodyBuilder: (context, ctl) => DisputeTranscript(ctl: ctl, description: _description, byBusiness: _byBusiness),
       header: DisputeHeader(
         serviceTitle: widget.serviceTitle,
         orderNumber: widget.orderNumber,
