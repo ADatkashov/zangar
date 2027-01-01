@@ -22,11 +22,12 @@ enum LoadState { idle, loading, ready, failed }
 enum PlaceState { none, resolving, found, notFound, failed }
 
 /// [closed]: the direction takes no new orders.
-enum SubmitState { idle, sending, failed, slotTaken, rejected, closed }
+enum SubmitState { idle, sending, failed, slotTaken, rejected, closed, blocked }
 
 /// How a refused order shows: the direction is closed, the order itself is wrong, or the send failed.
 SubmitState refusedSubmitState(BookingApiException e) {
   if (e.code == 'feature_disabled') return SubmitState.closed;
+  if (e.code == 'account_blocked') return SubmitState.blocked;
   return const [400, 404, 409, 422].contains(e.status) ? SubmitState.rejected : SubmitState.failed;
 }
 
