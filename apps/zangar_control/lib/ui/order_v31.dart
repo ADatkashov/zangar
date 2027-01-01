@@ -289,15 +289,13 @@ class OrderLine31 extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+          Flexible(flex: 2, child: Text(label, style: ZV31Text.body.copyWith(color: z.inkMuted))),
           const SizedBox(width: 16),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: ZV31Text.bodyStrong.copyWith(color: valueColor ?? z.ink),
-            ),
+          Flexible(
+            flex: 3,
+            child: Text(value, textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: valueColor ?? z.ink)),
           ),
           if (trailing != null) ...[const SizedBox(width: 8), trailing!],
         ],
@@ -414,3 +412,97 @@ ZV31Tone orderTone(String status) => switch (status) {
   'pending' => ZV31Tone.warning,
   _ => ZV31Tone.neutral,
 };
+
+/// Two columns on a wide screen, one under another otherwise. Both sides are always built.
+class OrderColumns31 extends StatelessWidget {
+  const OrderColumns31({super.key, required this.start, required this.end, this.endWidth, this.breakpoint = 900});
+
+  final List<Widget> start;
+  final List<Widget> end;
+
+  /// Fixed width of the right column; without it the columns share the row.
+  final double? endWidth;
+  final double breakpoint;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      Widget column(List<Widget> children) =>
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: children);
+      final wide = bounds.maxWidth >= breakpoint && MediaQuery.textScalerOf(context).scale(16) <= 20;
+      if (!wide || start.isEmpty || end.isEmpty) return column([...start, ...end]);
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 16,
+        children: [
+          Expanded(child: column(start)),
+          if (endWidth != null) SizedBox(width: endWidth, child: column(end)) else Expanded(child: column(end)),
+        ],
+      );
+    },
+  );
+}
+
+/// The scrolling body of an order card tab. Its content is one child, so nothing below the fold is left unbuilt.
+class OrderTabBody31 extends StatelessWidget {
+  const OrderTabBody31({super.key, this.listKey, required this.child});
+
+  final Key? listKey;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final side = MediaQuery.sizeOf(context).width >= 880 ? 24.0 : 16.0;
+    return ListView(key: listKey, padding: EdgeInsets.fromLTRB(side, 8, side, 24), children: [child]);
+  }
+}
+
+/// A square glyph tile with a title and a muted line (`V3/ListRow` inside a card).
+class OrderTileRow31 extends StatelessWidget {
+  const OrderTileRow31({super.key, required this.glyph, required this.title, this.subtitle, this.body, this.trailing});
+
+  /// A further line in the ink colour.
+  final String? body;
+
+  final ZV31Glyph glyph;
+  final String title;
+  final String? subtitle;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusControl)),
+            child: ZV31Icon(glyph, size: 20, color: z.ink),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                if (subtitle != null) Text(subtitle!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                if (body != null) Text(body!, style: ZV31Text.body.copyWith(color: z.ink)),
+              ],
+            ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 8), Text(trailing!, style: ZV31Text.bodyStrong.copyWith(color: z.ink))],
+        ],
+      ),
+    );
+  }
+}
+
+/// `29.12, 16:40`.
+String orderWhen31(DateTime d) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${two(d.day)}.${two(d.month)}, ${two(d.hour)}:${two(d.minute)}';
+}

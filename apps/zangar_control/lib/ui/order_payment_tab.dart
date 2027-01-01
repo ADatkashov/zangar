@@ -4,11 +4,11 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../finance/finance_api.dart';
 import '../orders/orders_api.dart';
-import '../orders/orders_page_api.dart';
 import '../realtime/live.dart';
+import 'localization/orders_v31_loc.dart';
+import 'ops/refund_dialog.dart';
 import 'order_direct_payment.dart';
-import 'order_info_card.dart';
-import 'order_parts.dart';
+import 'order_v31.dart';
 import 'strings.dart';
 
 /// Payment tab (slot 048): the order's latest intent settlement from the server —
@@ -18,12 +18,15 @@ class OrderPaymentTab extends StatefulWidget {
     super.key,
     required this.order,
     required this.api,
-    this.extras,
     this.finance,
     this.direct,
     this.onChanged,
     this.revision = 0,
+    this.refundAttempt,
   });
+
+  /// Kept by the order card, so a retry of an unanswered refund repeats the same request.
+  final RefundAttempt? refundAttempt;
 
   /// Grows when a live signal asks for the settlement again.
   final int revision;
@@ -32,8 +35,6 @@ class OrderPaymentTab extends StatefulWidget {
   final Future<FinancePaymentDetail?>? direct;
   final FinanceApi? finance;
   final VoidCallback? onChanged;
-
-  final OrderExtras? extras;
 
   final ControlOrder order;
   final ControlOrdersApi api;
@@ -69,82 +70,39 @@ class _OrderPaymentTabState extends State<OrderPaymentTab> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => OrderV31Theme(builder: _tab);
+
+  Widget _tab(BuildContext context) {
     final s = Strings.of(context);
-    final o = widget.order;
-    final intentId = o.paymentIntentId;
+    final intentId = widget.order.paymentIntentId;
     if (intentId == null) {
-      return ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
-        children: [
-          ZEmptyState(key: const Key('pay-none'), title: s['payNone']),
-        ],
-      );
+      return OrderTabBody31(child: ZV31State.empty(key: const Key('pay-none'), title: s['payNone']));
     }
     final direct = widget.direct;
     final finance = widget.finance;
-    if (direct == null || finance == null) return _settlementView(context, s, o, intentId);
+    if (direct == null || finance == null) return _settlementView(context, s, intentId);
     return FutureBuilder<FinancePaymentDetail?>(
       future: direct,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return ListView(
-            padding: const EdgeInsets.all(ZSpace.md),
-            children: const [ZSkeleton(key: Key('pay-loading'), height: 160)],
-          );
+          return const OrderTabBody31(child: ZSkeleton(key: Key('pay-loading'), height: 160));
         }
         final d = snapshot.data;
-        if (d == null) return _settlementView(context, s, o, intentId);
-        return ListView(
-          key: const Key('pay-body'),
-          padding: const EdgeInsets.all(ZSpace.md),
-          children: [
-            LayoutBuilder(
-              builder: (context, bounds) {
-                final info = OrderInfoCard(order: o, extras: widget.extras);
-                final cards = OrderDirectPaymentCards(detail: d, finance: finance, onChanged: widget.onChanged);
-                if (bounds.maxWidth < 900) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [info, const SizedBox(height: ZSpace.md), cards],
-                  );
-                }
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 7, child: info),
-                    const SizedBox(width: ZSpace.md),
-                    Expanded(flex: 5, child: cards),
-                  ],
-                );
-              },
-            ),
-          ],
+        if (d == null) return _settlementView(context, s, intentId);
+        return OrderTabBody31(
+          listKey: const Key('pay-body'),
+          child: OrderDirectPaymentCards(
+            detail: d,
+            finance: finance,
+            onChanged: widget.onChanged,
+            attempt: widget.refundAttempt,
+          ),
         );
       },
     );
   }
 
-  Widget _settlementView(BuildContext context, Strings s, ControlOrder o, String intentId) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    Widget fact(String label, String value) => Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(label, style: t.bodyMedium?.copyWith(color: z.muted)),
-          ),
-          Flexible(
-            child: Text(
-              value,
-              style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-              textAlign: TextAlign.end,
-            ),
-          ),
-        ],
-      ),
-    );
+  Widget _settlementView(BuildContext context, Strings s, String intentId) {
     String kindLabel(String kind) => switch (kind) {
       'partner_payable' => s['payKindPartner'],
       'platform_commission' => s['payKindCommission'],
@@ -155,135 +113,73 @@ class _OrderPaymentTabState extends State<OrderPaymentTab> {
       future: _settlement ??= widget.api.settlement(intentId),
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return ListView(
-            padding: const EdgeInsets.all(ZSpace.md),
-            children: const [ZSkeleton(key: Key('pay-loading'), height: 160)],
-          );
+          return const OrderTabBody31(child: ZSkeleton(key: Key('pay-loading'), height: 160));
         }
         final st = snapshot.data;
         if (snapshot.hasError || st == null) {
-          return ListView(
-            padding: const EdgeInsets.all(ZSpace.md),
-            children: [
-              ZStateView(
-                key: const Key('pay-failed'),
-                icon: Icons.cloud_off_outlined,
-                title: s['dirFailed'],
-                actionLabel: s['retry'],
-                onAction: () => setState(() { _settlement = null; }),
-              ),
-            ],
+          return OrderTabBody31(
+            child: ZV31State.error(
+              key: const Key('pay-failed'),
+              title: s['dirFailed'],
+              action: s['retry'],
+              onAction: () => setState(() {
+                _settlement = null;
+              }),
+            ),
           );
         }
-        final statusKind = switch (st.status) {
-          'succeeded' => ZStatusKind.success,
-          'failed' || 'cancelled' => ZStatusKind.declined,
-          'refunded' || 'partially_refunded' => ZStatusKind.pending,
-          _ => ZStatusKind.confirmed,
+        final tone = switch (st.status) {
+          'succeeded' => ZV31Tone.success,
+          'failed' || 'cancelled' => ZV31Tone.danger,
+          'refunded' || 'partially_refunded' => ZV31Tone.warning,
+          _ => ZV31Tone.info,
         };
-        final summary = ZCard(
-              key: const Key('pay-summary'),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  OrderSectionTitle(Icons.payments_outlined, s['odTabPayment']),
-                  const SizedBox(height: ZSpace.sm),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          s['payStatus'],
-                          style: t.bodyMedium?.copyWith(color: z.muted),
-                        ),
-                      ),
-                      Flexible(
-                        child: ZStatusBadge(
-                          kind: statusKind,
-                          label: paymentStatusLabel(s, st.status),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: ZSpace.xs),
-                  fact(s['payAmount'], _tenge(st.amountTenge)),
-                  fact(s['payCommission'], _tenge(st.commissionTenge)),
-                  fact(s['payRefunded'], _tenge(st.refundedTenge)),
-                  const Divider(height: 16),
-                  fact(s['payPartnerPayable'], _tenge(st.partnerPayableTenge)),
-                  fact(s['payPlatform'], _tenge(st.platformCommissionTenge)),
-                  fact(s['payProvider'], st.provider),
-                ],
-              ),
-            );
+        final summary = OrderCard31(
+          key: const Key('pay-summary'),
+          title: s['odTabPayment'],
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              children: [
+                Text(s['payStatus'], style: ZV31Text.body.copyWith(color: ZV31.of(context).inkMuted)),
+                ZV31StatusTag(paymentStatusLabel(s, st.status), tone: tone),
+              ],
+            ),
+            OrderLine31(s['payAmount'], _tenge(st.amountTenge)),
+            OrderLine31(s['payRefunded'], _tenge(st.refundedTenge)),
+            OrderLine31(s['payProvider'], st.provider),
+            Text(s['oaCancelNote'], style: ZV31Text.micro.copyWith(color: ZV31.of(context).inkMuted)),
+          ],
+        );
+        final commission = OrderCard31(
+          title: orderV31Text(context, 'commission'),
+          children: [
+            OrderLine31(s['payCommission'], _tenge(st.commissionTenge)),
+            OrderLine31(s['payPartnerPayable'], _tenge(st.partnerPayableTenge)),
+            OrderLine31(s['payPlatform'], _tenge(st.platformCommissionTenge)),
+          ],
+        );
         final Widget? entries = st.entries.isEmpty
             ? null
-            : ZCard(
+            : OrderCard31(
                 key: const Key('pay-entries'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    OrderSectionTitle(
-                      Icons.receipt_long_outlined,
-                      s['payEntries'],
+                title: orderV31Text(context, 'moves'),
+                children: [
+                  for (final e in st.entries)
+                    OrderTileRow31(
+                      key: Key('pay-entry-${e.kind}-${e.amountTenge}'),
+                      glyph: ZV31Glyph.list,
+                      title: kindLabel(e.kind),
+                      subtitle: e.createdAt == null ? null : formatWhen(s.lang, e.createdAt!),
+                      trailing: _tenge(e.amountTenge),
                     ),
-                    const SizedBox(height: ZSpace.sm),
-                    for (final e in st.entries)
-                      Padding(
-                        key: Key('pay-entry-${e.kind}-${e.amountTenge}'),
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                e.createdAt == null
-                                    ? kindLabel(e.kind)
-                                    : '${kindLabel(e.kind)} · ${formatWhen(s.lang, e.createdAt!)}',
-                                style: t.bodyMedium,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            Flexible(
-                              child: Text(
-                                _tenge(e.amountTenge),
-                                style: t.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                textAlign: TextAlign.end,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
+                ],
               );
-        final info = OrderInfoCard(order: o, extras: widget.extras);
-        const gap = SizedBox(height: ZSpace.md);
-        return ListView(
-          key: const Key('pay-body'),
-          padding: const EdgeInsets.all(ZSpace.md),
-          children: [
-            LayoutBuilder(
-              builder: (context, bounds) {
-                // Ref-101 composition: the order and its movements on the left, the money summary on the right.
-                if (bounds.maxWidth < 900) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [info, gap, summary, if (entries != null) ...[gap, entries]],
-                  );
-                }
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 7, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [info, if (entries != null) ...[gap, entries]])),
-                    const SizedBox(width: ZSpace.md),
-                    Expanded(flex: 4, child: summary),
-                  ],
-                );
-              },
-            ),
-          ],
+        return OrderTabBody31(
+          listKey: const Key('pay-body'),
+          child: OrderColumns31(start: [summary], end: [?entries, commission]),
         );
       },
     );
