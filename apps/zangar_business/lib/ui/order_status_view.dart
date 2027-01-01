@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
@@ -9,6 +10,7 @@ import 'closed_order_body.dart';
 import 'estimates_section.dart';
 import 'feedback_section.dart';
 import 'master_location_card.dart';
+import 'order_dispute.dart';
 import 'order_history_screen.dart';
 import 'order_inline_photos.dart';
 import 'order_map_preview.dart';
@@ -39,7 +41,10 @@ class OrderStatusView extends StatelessWidget {
     required this.onReschedule,
     required this.orderMapBuilder,
     required this.message,
+    this.conflict = false,
     required this.footer,
+    this.dispute,
+    this.onEstimatesChanged,
   });
 
   final Order order;
@@ -58,8 +63,16 @@ class OrderStatusView extends StatelessWidget {
   final OrderMapBuilder? orderMapBuilder;
   final String? message;
 
+  /// The order changed elsewhere and was read again (frame 190).
+  final bool conflict;
+
   /// The actions the role may take now.
   final Widget footer;
+
+  final Future<void> Function()? onEstimatesChanged;
+
+  /// The open dispute of an order in progress.
+  final OrderDispute? dispute;
 
   bool get _underWay => const {OrderStatus.accepted, OrderStatus.enRoute, OrderStatus.arrived, OrderStatus.inProgress}.contains(order.status);
 
@@ -76,7 +89,10 @@ class OrderStatusView extends StatelessWidget {
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              children: closed ? _closed(context, s) : _open(context, s, z),
+              children: [
+                if (conflict) Padding(padding: const EdgeInsets.only(bottom: 12), child: BizBanner(key: const Key('order-message'), glyph: ZV31Glyph.alert, title: s['conflictTitle'], body: s['conflictBody'])),
+                ...closed ? _closed(context, s) : _open(context, s, z),
+              ],
             ),
           ),
         ]),
@@ -166,6 +182,7 @@ class OrderStatusView extends StatelessWidget {
         const SizedBox(height: 8),
         DecisionDeadlineLabel(key: const Key('order-decision-deadline'), deadline: order.decisionDeadline!),
       ],
+      if (dispute != null) OrderDisputeBanner(dispute!),
       if (step != null) OrderProgress(done: step.$1, label: s[step.$2]),
       // Direct payment: a finished order's money comes right after the order itself.
       if (completed && payments != null && access.canHandlePayments) ...[
@@ -187,7 +204,7 @@ class OrderStatusView extends StatelessWidget {
         OrderRow(rowKey: const Key('order-reschedule-row'), leading: const OrderIconTile(Icons.calendar_today_outlined), title: s['rescheduleDateTime'], onTap: busy ? null : onReschedule),
       if (assigned) ...[
         OrderHeading(s['estimateAndReport']),
-        EstimatesSection(key: ValueKey('estimates-${order.id}-${order.status.name}'), orderId: order.id, api: api, order: order, showHeading: false),
+        EstimatesSection(key: ValueKey('estimates-${order.id}-${order.status.name}'), orderId: order.id, api: api, order: order, showHeading: false, onChanged: onEstimatesChanged),
         const SizedBox(height: 8),
         OrderInlinePhotos(key: ValueKey('photos-${order.id}'), api: api, order: order),
       ],

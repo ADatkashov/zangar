@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../realtime/live_reload.dart';
@@ -138,7 +139,7 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> with LiveRe
       );
     }
     if (_error != null && _orders == null) {
-      return ZErrorState(
+      return BizErrorState(
         key: const Key('employee-orders-error'),
         title: s['loadFailedTitle'],
         message: s['loadFailedBody'],
@@ -147,7 +148,7 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> with LiveRe
       );
     }
     if (shown.isEmpty) {
-      return ZEmptyState(
+      return BizEmptyState(
         key: const Key('employee-orders-empty'),
         title: s['employeeOrdersEmptyTitle'],
         message: s['employeeOrdersEmptyBody'],

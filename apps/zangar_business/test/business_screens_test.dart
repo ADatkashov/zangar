@@ -173,6 +173,9 @@ void main() {
     await t.tap(find.byKey(const Key('employee-toggle-confirm')));
     await t.pumpAndSettle();
     expect(api.calls, contains('updateSpecialist:sp1:Ерлан:false:true'));
+    // The profile with its days off is taller than the view; the state tag is at the top.
+    await t.drag(find.byType(ListView).first, const Offset(0, 1500));
+    await t.pumpAndSettle();
     expect(find.text('Не работает'), findsOneWidget);
     expect(find.text('Активировать сотрудника'), findsOneWidget);
 

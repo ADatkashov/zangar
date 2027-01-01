@@ -24,6 +24,9 @@ class FakeBeauty {
 
   /// Days from today of the first two visits; captures put them on today.
   int firstDay = 1;
+
+  /// Working days from Monday; a capture that needs Sunday open raises it to 7.
+  int weekdays = 6;
   String? contactSource;
   int unread = 2;
 
@@ -145,7 +148,7 @@ class FakeBeauty {
     }
     if (path.contains('/gallery/')) return null;
     if (path == '/partner/schedule') {
-      return [for (var d = 1; d <= 6; d++) {'weekday': d, 'startTime': '10:00:00', 'endTime': '20:00:00'}];
+      return [for (var d = 1; d <= weekdays; d++) {'weekday': d, 'startTime': '10:00:00', 'endTime': '20:00:00'}];
     }
     if (path == '/partner/appointments' && method == 'POST') return appointments.first;
     if (path == '/partner/appointments') return appointments;

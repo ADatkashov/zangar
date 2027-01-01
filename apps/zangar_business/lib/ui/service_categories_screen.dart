@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../services/services_api.dart';
 import 'price_format.dart';
 import 'service_form_screen.dart';
@@ -101,9 +102,9 @@ class _ServiceCategoriesScreenState extends State<ServiceCategoriesScreen> with 
   Widget _body(BuildContext context) {
     final s = Strings.of(context);
     if (_failed && _categories == null) {
-      return ZErrorState(key: const Key('categories-error'), title: s['svcCategoriesFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load);
+      return BizErrorState(key: const Key('categories-error'), title: s['svcCategoriesFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load);
     }
-    if (_categories == null) return const Center(child: CircularProgressIndicator());
+    if (_categories == null) return const BizLoading();
     final rows = _rows(s);
     final offers = [for (final o in _offers ?? const <OfferService>[]) if (!o.archived) o];
     return Column(
@@ -115,7 +116,7 @@ class _ServiceCategoriesScreenState extends State<ServiceCategoriesScreen> with 
         ),
         Expanded(
           child: rows.isEmpty
-              ? ZEmptyState(key: const Key('categories-empty'), title: s['svcCategoriesEmptyTitle'], message: s['svcCategoriesEmptyBody'], actionLabel: s['refresh'], onAction: _load)
+              ? BizEmptyState(key: const Key('categories-empty'), title: s['svcCategoriesEmptyTitle'], message: s['svcCategoriesEmptyBody'], actionLabel: s['refresh'], onAction: _load)
               : RefreshIndicator(
                   onRefresh: _load,
                   child: ListView.separated(
@@ -228,10 +229,10 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> with Li
   Widget _body(BuildContext context) {
     final s = Strings.of(context);
     if (_failed && _offers == null) {
-      return ZErrorState(key: const Key('category-services-error'), title: s['svcLoadFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load);
+      return BizErrorState(key: const Key('category-services-error'), title: s['svcLoadFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load);
     }
     final offers = _offers;
-    if (offers == null) return const Center(child: CircularProgressIndicator());
+    if (offers == null) return const BizLoading();
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -239,7 +240,7 @@ class _CategoryServicesScreenState extends State<CategoryServicesScreen> with Li
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
           if (offers.isEmpty)
-            ZEmptyState(key: const Key('category-services-empty'), title: s['svcCategoryEmptyTitle'], message: s['svcCategoryEmptyBody'])
+            BizEmptyState(key: const Key('category-services-empty'), title: s['svcCategoryEmptyTitle'], message: s['svcCategoryEmptyBody'])
           else
             for (final (i, offer) in offers.indexed) ...[
               if (i > 0) const Divider(height: 1),

@@ -18,6 +18,16 @@ String disputeStatusLabel(Strings s, DisputeStatus status) => switch (status) {
   DisputeStatus.cancelled => s['disputeCancelledShort'],
 };
 
+/// The short wording for a dispute the company opened: the customer's «the master did not come» would read wrong.
+String disputeChipLabel(Strings s, String reason) => s['disputeChip_$reason'];
+
+/// «Клиент» or «Компания»; null when the server does not say who opened it.
+String? disputeOpenerLabel(Strings s, String? openedBy) => switch (openedBy) {
+  'consumer' => s['disputeClientActor'],
+  'business' => s['disputeCompanyActor'],
+  _ => null,
+};
+
 ZStatusKind disputeStatusKind(DisputeStatus status) => switch (status) {
   DisputeStatus.open => ZStatusKind.pending,
   DisputeStatus.resolved => ZStatusKind.success,

@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'company_open_failed.dart';
 import 'onboarding_api.dart';
 import 'onboarding_frame.dart';
 import 'onboarding_text.dart';
@@ -314,22 +315,10 @@ class _OnboardingFlowState extends State<OnboardingFlow>
     if (_inCabinet) return widget.cabinet(context);
     final step = _step;
     if (step == null) {
-      return OnboardingFrame(
-        title: text('pending'),
-        children: [
-          if (_busy)
-            const Center(child: CircularProgressIndicator())
-          else ...[
-            Text(text(_error ?? 'offline')),
-            OnboardingButton(label: text('retry'), onPressed: _refresh),
-            OnboardingButton(
-              label: text('logout'),
-              onPressed: widget.onSignOut,
-              secondary: true,
-            ),
-          ],
-        ],
-      );
+      if (_busy) {
+        return OnboardingFrame(title: text('pending'), children: const [Center(child: CircularProgressIndicator())]);
+      }
+      return CompanyOpenFailed(error: _error ?? 'offline', onRetry: _refresh, onSignOut: widget.onSignOut);
     }
     final isForm = step.index < OnboardingStep.review.index;
     final options = OnboardingOptions(

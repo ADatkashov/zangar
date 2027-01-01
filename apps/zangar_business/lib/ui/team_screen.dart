@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_workspaces/zangar_workspaces.dart';
 
+import 'biz_states.dart';
 import '../access/partner_access.dart';
 import '../orders/members_api.dart';
 import '../orders/models.dart';
@@ -181,7 +182,8 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
             const SizedBox(height: 12),
             ..._controls(context, s, l),
             ..._body(s, l),
-            if (l != null) ...[
+            // With no one yet the empty state is the whole screen: its button adds the first one.
+            if (l != null && l.isNotEmpty) ...[
               ZV31ListRow(
                 key: const Key('team-stats-row'),
                 leading: const TeamIconTile(Icons.bar_chart_outlined),
@@ -271,7 +273,7 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
   List<Widget> _body(Strings s, List<Specialist>? l) {
     if (_failed && l == null) {
       return [
-        ZErrorState(
+        BizErrorState(
           key: const Key('team-error'),
           title: s['loadFailedTitle'],
           message: s['loadFailedBody'],
@@ -280,21 +282,14 @@ class _TeamScreenState extends State<TeamScreen> with LiveReload<TeamScreen> {
         ),
       ];
     }
-    if (l == null) {
-      return [
-        const Padding(
-          padding: EdgeInsets.all(ZSpace.xl),
-          child: Center(child: CircularProgressIndicator()),
-        ),
-      ];
-    }
+    if (l == null) return const [BizLoading(padding: EdgeInsets.zero)];
     if (l.isEmpty) {
       return [
-        ZEmptyState(
+        BizEmptyState(
           key: const Key('team-empty'),
           title: s['teamEmptyTitle'],
-          message: s['teamEmptyBody'],
-          actionLabel: PartnerAccessScope.of(context).canWriteSchedule ? s['addSpecialist'] : null,
+          message: s[PartnerAccessScope.of(context).canWriteSchedule ? 'teamEmptyAdd' : 'teamEmptyBody'],
+          actionLabel: PartnerAccessScope.of(context).canWriteSchedule ? s['teamAddEmployee'] : null,
           onAction: PartnerAccessScope.of(context).canWriteSchedule ? _edit : null,
         ),
       ];

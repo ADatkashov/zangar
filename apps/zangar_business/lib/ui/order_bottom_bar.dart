@@ -5,6 +5,7 @@ import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'order_action_row.dart';
+import 'order_dispute.dart';
 import 'order_work_blocks.dart';
 import 'strings.dart';
 
@@ -22,6 +23,8 @@ class OrderBottomBar extends StatelessWidget {
     required this.onCancel,
     required this.onReschedule,
     required this.onAssign,
+    required this.disputes,
+    required this.onDisputeChanged,
   });
 
   final Order order;
@@ -33,11 +36,13 @@ class OrderBottomBar extends StatelessWidget {
   final VoidCallback onCancel;
   final VoidCallback onReschedule;
   final VoidCallback onAssign;
+  final List<OrderDispute>? disputes;
+  final Future<void> Function() onDisputeChanged;
 
   @override
   Widget build(BuildContext context) {
     final access = PartnerAccessScope.of(context);
-    if (!OrderActionRow.barShownFor(order, access)) return const SizedBox.shrink();
+    if (!OrderActionRow.barShownFor(order, access) && !OrderDisputeButton.shownFor(order, api, disputes, access)) return const SizedBox.shrink();
     final s = Strings.of(context);
     return SafeArea(
       child: Padding(
@@ -48,6 +53,7 @@ class OrderBottomBar extends StatelessWidget {
           children: [
             if (access.canDecideOrders) ..._decisions(s),
             OrderCompleteButton(api: api, order: order, busy: busy, guard: guard),
+            OrderDisputeButton(order: order, api: api, disputes: disputes, busy: busy, onChanged: onDisputeChanged),
             if (access.canDecideOrders && order.canCancel && !order.canDecide) ...[
               const SizedBox(height: ZSpace.sm),
               OutlinedButton(key: const Key('action-cancel'), onPressed: busy ? null : onCancel, child: Text(s['cancelOrder'])),

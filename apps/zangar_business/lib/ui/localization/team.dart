@@ -35,8 +35,8 @@ const teamRu = <String, String>{
   'employed': 'Работает в компании',
   'employedHint': 'Нельзя отключить, пока у мастера есть текущие заказы.',
   'team': 'Команда',
-  'teamEmptyTitle': 'Мастеров пока нет',
-  'teamEmptyBody': 'Мастеров добавляет и привязывает администратор ZANGAR.',
+  'teamEmptyTitle': 'Сотрудников пока нет',
+  'teamEmptyBody': 'Мастеров добавляет владелец или менеджер компании.',
   'empToggleDeactivateBody': '{name} не сможет получать новые заказы и будет скрыт из каталога компании.',
   'empToggleActivateBody': '{name} снова сможет получать новые заказы при наличии рабочего времени и подключённого аккаунта ZANGAR Pro.',
   'empDeactBullet1': 'История всех заказов, отзывов и выплат сохранится.',
@@ -167,8 +167,8 @@ const teamKk = <String, String>{
   'employed': 'Компанияда жұмыс істейді',
   'employedHint': 'Шебердің ағымдағы тапсырыстары болса, өшіруге болмайды.',
   'team': 'Команда',
-  'teamEmptyTitle': 'Әзірге шебер жоқ',
-  'teamEmptyBody': 'Шеберлерді ZANGAR әкімшісі қосады және байланыстырады.',
+  'teamEmptyTitle': 'Әзірге қызметкер жоқ',
+  'teamEmptyBody': 'Шеберлерді компания иесі немесе менеджері қосады.',
   'empToggleDeactivateBody': '{name} жаңа тапсырыстарды ала алмайды және компания каталогынан жасырылады.',
   'empToggleActivateBody': '{name} жұмыс уақыты және қосылған ZANGAR Pro тіркелгісі болған жағдайда қайтадан жаңа тапсырыстар ала алады.',
   'empDeactBullet1':
@@ -301,8 +301,8 @@ const teamEn = <String, String>{
   'employedHint':
       'Cannot be switched off while the specialist has current orders.',
   'team': 'Team',
-  'teamEmptyTitle': 'No specialists yet',
-  'teamEmptyBody': 'A ZANGAR administrator adds and links specialists.',
+  'teamEmptyTitle': 'No employees yet',
+  'teamEmptyBody': 'The company owner or a manager adds specialists.',
   'empToggleDeactivateBody': '{name} will stop receiving new orders and will be hidden from the company catalog.',
   'empToggleActivateBody': '{name} will receive new orders again when working hours and a connected ZANGAR Pro account are available.',
   'empDeactBullet1':

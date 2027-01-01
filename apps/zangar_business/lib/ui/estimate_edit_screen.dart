@@ -30,13 +30,18 @@ class _Line {
   }
 }
 
-/// «Изменить смету» (BZ-V3-054): the company revises an open estimate. Only the validated lines are sent; the total is the sum of
-/// qty × unit price computed here and re-checked by the server, which also refuses once the customer has decided.
+/// «Изменить смету» (BZ-V3-054): the company revises an open estimate, or, without one, proposes a new price. Only the
+/// validated lines are sent; the total is the sum of qty × unit price computed here and re-checked by the server, which also
+/// refuses once the customer has decided, while another price waits for them, or outside the on-site states.
 class EstimateEditScreen extends StatefulWidget {
-  const EstimateEditScreen({super.key, required this.api, required this.order, required this.estimate});
+  const EstimateEditScreen({super.key, required this.api, required this.order, required OrderEstimate this.estimate}) : extra = false;
+
+  /// A new proposal; [extra] preselects «additional work».
+  const EstimateEditScreen.propose({super.key, required this.api, required this.order, this.extra = false}) : estimate = null;
   final WorkReportApi api;
   final Order order;
-  final OrderEstimate estimate;
+  final OrderEstimate? estimate;
+  final bool extra;
 
   @override
   State<EstimateEditScreen> createState() => _EstimateEditScreenState();
@@ -44,10 +49,16 @@ class EstimateEditScreen extends StatefulWidget {
 
 class _EstimateEditScreenState extends State<EstimateEditScreen> {
   late final List<_Line> _lines = [
-    for (final l in widget.estimate.lines) _Line(l.kind, title: l.title, qty: l.qty, unit: l.unit.isEmpty ? null : l.unit, price: l.unitPriceTenge),
-    if (widget.estimate.lines.isEmpty) _Line('service', title: widget.estimate.title, price: widget.estimate.amountTenge),
+    for (final l in widget.estimate?.lines ?? const <EstimateLine>[]) _Line(l.kind, title: l.title, qty: l.qty, unit: l.unit.isEmpty ? null : l.unit, price: l.unitPriceTenge),
+    if (widget.estimate == null) _Line('service'),
+    if (widget.estimate case final e? when e.lines.isEmpty) _Line('service', title: e.title, price: e.amountTenge),
   ];
-  late final _note = TextEditingController(text: widget.estimate.note ?? '');
+  late final _note = TextEditingController(text: widget.estimate?.note ?? '');
+  late final _title = TextEditingController(text: widget.order.serviceTitle);
+  late bool _extra = widget.extra;
+
+  /// A refusal that sending again cannot change.
+  bool _refused = false;
   late final int _initialLines = _lines.length;
   bool _busy = false;
   String? _error;
@@ -58,14 +69,17 @@ class _EstimateEditScreenState extends State<EstimateEditScreen> {
       l.dispose();
     }
     _note.dispose();
+    _title.dispose();
     super.dispose();
   }
 
   int get _total => _lines.fold(0, (a, l) => a + l.total);
 
   Future<void> _save() async {
-    if (_busy) return;
-    final valid = _lines.isNotEmpty && _lines.every((l) => l.valid) && _total >= 1 && _total <= 10000000;
+    if (_busy || _refused) return;
+    final estimate = widget.estimate;
+    final valid = _lines.isNotEmpty && _lines.every((l) => l.valid) && _total >= 1 && _total <= 10000000 &&
+        (estimate != null || _title.text.trim().isNotEmpty);
     if (!valid) {
       setState(() => _error = 'estimateEditInvalid');
       return;
@@ -74,22 +88,35 @@ class _EstimateEditScreenState extends State<EstimateEditScreen> {
       _busy = true;
       _error = null;
     });
-    final firstTitle = _lines.first.title.text.trim();
+    final lines = [
+      for (final l in _lines) EstimateDraftLine(kind: l.kind, title: l.title.text.trim(), qty: l.qtyValue, unit: l.unit, unitPriceTenge: l.priceValue),
+    ];
     try {
-      await widget.api.reviseEstimate(
-        widget.order.id,
-        widget.estimate.id,
-        title: widget.estimate.title.isNotEmpty ? widget.estimate.title : firstTitle,
-        amountTenge: _total,
-        note: _note.text,
-        lines: [for (final l in _lines) EstimateDraftLine(kind: l.kind, title: l.title.text.trim(), qty: l.qtyValue, unit: l.unit, unitPriceTenge: l.priceValue)],
-      );
+      if (estimate == null) {
+        await widget.api.proposeEstimate(widget.order.id, extra: _extra, title: _title.text.trim(), amountTenge: _total, note: _note.text, lines: lines);
+      } else {
+        await widget.api.reviseEstimate(
+          widget.order.id,
+          estimate.id,
+          title: estimate.title.isNotEmpty ? estimate.title : lines.first.title,
+          amountTenge: _total,
+          note: _note.text,
+          lines: lines,
+        );
+      }
       if (mounted) Navigator.of(context).pop(true);
     } on OrdersApiException catch (e) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = switch (e.status) { 403 => 'workNoRights', 404 || 409 => 'estimateEditStale', 422 => 'estimateEditInvalid', _ => 'actionFailed' };
+        _refused = estimate == null && const {403, 404, 409}.contains(e.status);
+        _error = switch ((e.status, e.code)) {
+          (403, _) => 'workNoRights',
+          (409, 'estimate_pending') => 'estimatePending',
+          (404 || 409, _) => estimate == null ? 'estimateProposeState' : 'estimateEditStale',
+          (422, _) => 'estimateEditInvalid',
+          _ => 'actionFailed',
+        };
       });
     } catch (_) {
       if (mounted) {
@@ -153,16 +180,16 @@ class _EstimateEditScreenState extends State<EstimateEditScreen> {
   /// BZ-V3-054: the lines by kind, the comment and the running total.
   @override
   Widget build(BuildContext context) => UnsavedChangesGuard(
-    controllers: [for (final l in _lines.take(_initialLines)) ...[l.title, l.qty, l.price], _note],
-    extraDirty: _lines.length != _initialLines,
+    controllers: [for (final l in _lines.take(_initialLines)) ...[l.title, l.qty, l.price], _note, _title],
+    extraDirty: _lines.length != _initialLines || _extra != widget.extra,
     child: OrderFlowScaffold(
       backKey: const Key('estimate-edit-cancel'),
       footer: [
         Builder(
           builder: (context) => FilledButton(
             key: const Key('estimate-edit-save'),
-            onPressed: _busy ? null : _save,
-            child: Text(_busy ? '…' : Strings.of(context)['estimateEditSave']),
+            onPressed: _busy || _refused ? null : _save,
+            child: Text(_busy ? '…' : Strings.of(context)[widget.estimate == null ? 'estimateProposeSend' : 'estimateEditSave']),
           ),
         ),
       ],
@@ -177,6 +204,16 @@ class _EstimateEditScreenState extends State<EstimateEditScreen> {
       key: const Key('estimate-edit-form'),
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       children: [
+        if (widget.estimate == null) ...[
+          Semantics(header: true, child: Text(s['estimateProposeAction'], style: ZV31Text.title.copyWith(color: z.ink))),
+          const SizedBox(height: 12),
+          ZV31Segmented<bool>(
+            segments: {false: s['estimateKind'], true: s['estimateExtra']},
+            selected: _extra,
+            onSelected: (v) => setState(() => _extra = v),
+          ),
+          _field(_title, s['estimateProposeTitle'], key: const Key('propose-title'), maxLength: 120),
+        ],
         ..._group(s, 'service', s['estimateWorks']),
         ..._group(s, 'material', s['estimateMaterials']),
         const SizedBox(height: 8),
@@ -194,7 +231,7 @@ class _EstimateEditScreenState extends State<EstimateEditScreen> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(s[_error!], key: const Key('estimate-edit-error'), style: ZV31Text.body.copyWith(color: z.dangerFg)),
           ),
-        Text(s['estimateEditNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+        Text(s[widget.estimate == null ? 'estimateProposeNote' : 'estimateEditNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
       ],
     );
   }

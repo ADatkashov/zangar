@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../access/partner_access.dart';
 import '../marketing/marketing_api.dart';
 import 'biz_chrome.dart';
@@ -70,7 +71,7 @@ class PromoList extends StatelessWidget {
               ),
               const SizedBox(height: ZSpace.md),
             ],
-            if (codes.isEmpty) ZEmptyState(key: const Key('mkt-empty'), title: s['mktNoCodes']),
+            if (codes.isEmpty) BizEmptyState(key: const Key('mkt-empty'), title: s['mktNoCodes']),
             for (final p in codes)
               Padding(
                 padding: const EdgeInsets.only(bottom: ZSpace.sm),

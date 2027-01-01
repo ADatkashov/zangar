@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../services/services_api.dart';
 import 'orders_scope.dart';
 import 'price_format.dart';
@@ -136,7 +137,7 @@ class _ServiceStatsScreenState extends State<ServiceStatsScreen> with LiveReload
         _periods(context),
         const SizedBox(height: 12),
         if (_failed)
-          ZErrorState(key: const Key('svc-stats-failed'), title: s['svcStatsLoadFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load)
+          BizErrorState(key: const Key('svc-stats-failed'), title: s['svcStatsLoadFailed'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load)
         else ...[
           Row(
             children: [

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
@@ -166,9 +167,9 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> wit
           ? null
           : FilledButton(key: const Key('spec-schedule-save'), onPressed: _busy ? null : _save, child: Text(s['saveSchedule'])),
       body: _failed
-          ? ZErrorState(key: const Key('spec-schedule-error'), title: s['loadFailedTitle'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load)
+          ? BizErrorState(key: const Key('spec-schedule-error'), title: s['loadFailedTitle'], message: s['loadFailedBody'], retryLabel: s['retry'], onRetry: _load)
           : rows == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const BizLoading()
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, ZSpace.xs, 20, ZSpace.xs),
               children: [

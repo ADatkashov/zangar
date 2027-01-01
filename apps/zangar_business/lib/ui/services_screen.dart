@@ -1,3 +1,4 @@
+import 'biz_states.dart';
 import '../access/partner_access.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -203,8 +204,8 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
   Widget _body(BuildContext context, Strings s) {
     final offers = _list;
     if (offers == null) {
-      if (!_failed) return const Center(child: CircularProgressIndicator());
-      return ZErrorState(
+      if (!_failed) return const BizLoading();
+      return BizErrorState(
         key: const Key('services-error'),
         title: s['svcLoadFailed'],
         message: s['loadFailedBody'],
@@ -267,7 +268,7 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
             ),
           if (_failed) Text(s['svcLoadFailed'], style: ZV31Text.body.copyWith(color: z.dangerFg)),
           if (offers.isEmpty)
-            ZEmptyState(
+            BizEmptyState(
               key: const Key('services-empty'),
               title: s['svcEmptyTitle'],
               message: s['svcEmptyBody'],

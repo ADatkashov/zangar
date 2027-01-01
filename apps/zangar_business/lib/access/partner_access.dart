@@ -42,11 +42,17 @@ class PartnerPermissions {
   /// Company profile (OWNER only).
   bool get canEditProfile => allows('PROFILE_WRITE');
 
+  /// Reading weekly hours and days off (every company role).
+  bool get canReadSchedule => allows('SCHEDULE_READ');
+
   /// Specialists, their invitations and company or personal weekly hours (OWNER and MANAGER).
   bool get canWriteSchedule => allows('SCHEDULE_WRITE');
 
   /// Messages and photos in a dispute (OWNER and MANAGER).
   bool get canReplyDisputes => allows('DISPUTES_WRITE');
+
+  /// Opening a dispute on an order in progress (the same server permission).
+  bool get canOpenDisputes => allows('DISPUTES_WRITE');
 
   bool get canReadAllBookings => allows('BOOKINGS_READ_ALL');
 }

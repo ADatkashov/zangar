@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
@@ -38,6 +39,7 @@ class DisputeDetailScreen extends StatefulWidget {
     this.resolution,
     required this.createdAt,
     this.resolvedAt,
+    this.openedBy,
     this.photoPicker,
     this.photoUploader,
   });
@@ -54,6 +56,7 @@ class DisputeDetailScreen extends StatefulWidget {
   final String? resolution;
   final DateTime createdAt;
   final DateTime? resolvedAt;
+  final String? openedBy;
   final ServicePhotoPicker? photoPicker;
   final ServicePhotoUploader? photoUploader;
 
@@ -106,6 +109,10 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
   @override
   Future<void> liveReload() async {
     await _load(silent: true);
+    await _loadDispute();
+  }
+
+  Future<void> _loadDispute() async {
     final dispute = (await widget.api.feedback(widget.bookingId)).disputes.where((d) => d.id == widget.disputeId).firstOrNull;
     if (!mounted || dispute == null) return;
     setState(() => _live = dispute);
@@ -115,6 +122,8 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
   void initState() {
     super.initState();
     _load();
+    // The partner-wide list does not say who opened a dispute; the order's own list does.
+    if (widget.openedBy == null) _loadDispute().ignore();
   }
 
   @override
@@ -345,7 +354,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
   Widget _thread(Strings s) {
     final messages = _messages;
     if (_failed && messages == null) {
-      return ZErrorState(
+      return BizErrorState(
         key: const Key('dispute-detail-error'),
         title: s['loadFailedTitle'],
         message: s['loadFailedBody'],
@@ -409,6 +418,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
             createdAt: widget.createdAt,
             resolution: _resolution,
             resolvedAt: _resolvedAt,
+            openedBy: _live?.openedBy ?? widget.openedBy,
           ),
           const SizedBox(height: 16),
           _thread(s),

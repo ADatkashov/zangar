@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../realtime/live_reload.dart';
@@ -132,7 +133,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
           const SizedBox(height: 16),
           if (incomplete) ...[ReviewsIncompleteNotice(onRetry: _load), const SizedBox(height: 12)],
           if (shown.isEmpty)
-            ZEmptyState(
+            BizEmptyState(
               key: const Key('employee-reviews-empty'),
               title: s['reviewsEmptyTitle'],
               message: s['reviewsEmptyBody'],

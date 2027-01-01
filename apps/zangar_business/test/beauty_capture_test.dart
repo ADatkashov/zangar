@@ -81,7 +81,8 @@ void main() {
     'calendar-week': (shell, ['beauty-tab-calendar', 'view-week']),
     'calendar-month': (shell, ['beauty-tab-calendar', 'view-month']),
     'block-time': (shell, ['beauty-tab-calendar', 'block-time']),
-    'free-window': ((f) => shell(f..firstDay = 0), ['beauty-tab-calendar', 'free-first']),
+    // Next week: late in the day or on a Sunday there is no free window left today.
+    'free-window': ((f) => shell(f..weekdays = 7), ['beauty-tab-calendar', 'calendar-next', 'free-first']),
     'filters': (shell, ['beauty-tab-bookings', 'calendar-filters']),
     'finance': (shell, ['beauty-tab-more', 'more-finance']),
     'analytics': (shell, ['beauty-tab-more', 'more-analytics']),
