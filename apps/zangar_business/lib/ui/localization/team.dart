@@ -126,8 +126,6 @@ const teamRu = <String, String>{
   'statsCompleted': 'Выполнено',
   'statsCompletedNote': 'выполненные',
   'statsLoadTitle': 'Нагрузка мастеров',
-  'statsCompletedFact': 'выполнено: {n}',
-  'statsRatingWord': 'рейтинг',
 };
 
 const teamKk = <String, String>{
@@ -258,8 +256,6 @@ const teamKk = <String, String>{
   'statsCompleted': 'Орындалды',
   'statsCompletedNote': 'орындалғандар',
   'statsLoadTitle': 'Шеберлердің жүктемесі',
-  'statsCompletedFact': 'орындалды: {n}',
-  'statsRatingWord': 'рейтинг',
 };
 
 const teamEn = <String, String>{
@@ -391,6 +387,4 @@ const teamEn = <String, String>{
   'statsCompleted': 'Completed',
   'statsCompletedNote': 'completed',
   'statsLoadTitle': 'Specialist load',
-  'statsCompletedFact': 'completed: {n}',
-  'statsRatingWord': 'rating',
 };

@@ -8,14 +8,14 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../realtime/live_reload.dart';
 import 'employee_screen.dart';
-import 'price_format.dart' show formatPrice;
+import 'price_format.dart' show formatPrice, orderCountText;
 import 'specialist_presentation.dart';
 import 'strings.dart';
 import 'team_v31.dart';
 
-/// Team statistics (BZ-V3-078): period, metric cards, completed orders by day, popular services and the specialists' load.
-/// Figures come from `GET /partner/team-stats`; popular services are counted from the company's order list and are
-/// left out when that list is at the server's cap, because it would be incomplete.
+/// Team statistics (BZ-V3-078): period, four figures, orders by day and the specialists' load. Revenue, completed,
+/// rating and the specialists come from `GET /partner/team-stats`; orders are counted from the company's order list and
+/// are left out when that list is at the server's cap, because the count would be incomplete.
 class TeamStatsScreen extends StatefulWidget {
   const TeamStatsScreen({super.key, required this.api, this.now});
   final OrdersApi api;
@@ -27,36 +27,50 @@ class TeamStatsScreen extends StatefulWidget {
   State<TeamStatsScreen> createState() => _TeamStatsScreenState();
 }
 
-enum _Period { today, week, month, custom }
+enum _Period { today, week, month }
+
+/// The company's orders of a period: null when the list is incomplete or did not load.
+class _Orders {
+  _Orders(this.daily, this.perPerson, this.busy);
+  final List<int> daily;
+  final Map<String, int> perPerson;
+
+  /// Specialists on an order right now, whatever its period.
+  final Set<String> busy;
+  int get total => daily.fold(0, (sum, n) => sum + n);
+}
 
 class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamStatsScreen> {
   _Period _period = _Period.week;
-  DateTimeRange? _custom;
   TeamStats? _stats;
+  _Orders? _orders;
   Map<String, Specialist> _people = const {};
   bool _failed = false;
   bool _loading = false;
-  List<(String, int)> _popular = const [];
 
   /// The partner order list returns at most this many rows.
   static const _orderCap = 200;
+  static const _onOrder = {OrderStatus.assigned, OrderStatus.accepted, OrderStatus.enRoute, OrderStatus.arrived, OrderStatus.inProgress};
 
-  /// Completed orders of the period by service; empty when the list cannot be complete or did not load.
-  Future<List<(String, int)>> _popularServices(DateTimeRange range) async {
+  Future<_Orders?> _countOrders(DateTimeRange range) async {
     try {
       final orders = await widget.api.list();
-      if (orders.length >= _orderCap) return const [];
-      final end = DateUtils.addDaysToDate(range.end, 1);
-      final counts = <String, int>{};
+      if (orders.length >= _orderCap) return null;
+      final daily = List.filled(DateUtils.dateOnly(range.end).difference(range.start).inDays + 1, 0);
+      final perPerson = <String, int>{};
+      final busy = <String>{};
       for (final o in orders) {
-        final at = o.slot;
-        if (o.status != OrderStatus.completed || at.isBefore(range.start) || !at.isBefore(end)) continue;
-        counts.update(o.serviceTitle, (n) => n + 1, ifAbsent: () => 1);
+        final id = o.specialistId;
+        if (id != null && _onOrder.contains(o.status)) busy.add(id);
+        if (o.status == OrderStatus.cancelled || o.status == OrderStatus.declined) continue;
+        final day = DateUtils.dateOnly(o.slot).difference(range.start).inDays;
+        if (day < 0 || day >= daily.length) continue;
+        daily[day]++;
+        if (id != null) perPerson.update(id, (n) => n + 1, ifAbsent: () => 1);
       }
-      final rows = [for (final e in counts.entries) (e.key, e.value)]..sort((a, b) => b.$2.compareTo(a.$2));
-      return rows.take(5).toList();
+      return _Orders(daily, perPerson, busy);
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
@@ -65,12 +79,10 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
     return DateTime(n.year, n.month, n.day);
   }
 
-  DateTimeRange get _range => switch (_period) {
-    _Period.today => DateTimeRange(start: _today, end: _today),
-    _Period.week => DateTimeRange(start: _today.subtract(const Duration(days: 6)), end: _today),
-    _Period.month => DateTimeRange(start: _today.subtract(const Duration(days: 29)), end: _today),
-    _Period.custom => _custom ?? DateTimeRange(start: _today, end: _today),
-  };
+  DateTimeRange get _range => DateTimeRange(
+    start: DateUtils.addDaysToDate(_today, switch (_period) { _Period.today => 0, _Period.week => -6, _Period.month => -29 }),
+    end: _today,
+  );
 
   @override
   Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.review, RealtimeTopics.availability, RealtimeTopics.membership};
@@ -93,10 +105,10 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
     try {
       final r = _range;
       final results = await Future.wait<Object>([widget.api.teamStats(r.start, r.end), widget.api.specialists()]);
-      final popular = await _popularServices(r);
+      final orders = await _countOrders(r);
       if (!mounted) return;
       setState(() {
-        _popular = popular;
+        _orders = orders;
         _stats = results[0] as TeamStats;
         _people = {for (final p in results[1] as List<Specialist>) p.id: p};
         _loading = false;
@@ -111,16 +123,6 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
   }
 
   Future<void> _pick(_Period p) async {
-    if (p == _Period.custom) {
-      final picked = await showDateRangePicker(
-        context: context,
-        firstDate: _today.subtract(const Duration(days: 365)),
-        lastDate: _today,
-        initialDateRange: _range,
-      );
-      if (picked == null) return;
-      _custom = picked;
-    }
     setState(() => _period = p);
     await _load();
   }
@@ -130,12 +132,6 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
     final s = Strings.of(context);
     return TeamPage(
       title: s['teamStatsTitle'],
-      trailing: IconButton(
-        key: const Key('refresh-team-stats'),
-        tooltip: s['refresh'],
-        onPressed: _loading ? null : _load,
-        icon: const Icon(Icons.refresh),
-      ),
       builder: _body,
     );
   }
@@ -158,7 +154,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
         children: [
           TeamSegments(
-            labels: [s['tsToday'], s['tsWeek'], s['tsMonth'], s['tsPeriod']],
+            labels: [s['tsToday'], s['tsWeek'], s['tsMonth']],
             keys: [for (final p in _Period.values) Key('ts-period-${p.name}')],
             selected: _period.index,
             onSelected: (i) => _pick(_Period.values[i]),
@@ -168,14 +164,8 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
             for (var i = 0; i < 3; i++) const Padding(padding: EdgeInsets.only(bottom: 12), child: ZSkeleton(height: 96))
           else ...[
             _figures(s, stats),
-            heading(s['tsChart']),
-            _chart(s, z, stats),
-            if (_popular.isNotEmpty) ...[
-              heading(s['v2Popular']),
-              for (final (title, count) in _popular) ZV31ListRow(title: title, subtitle: '${s['v2OrdersCount']}: $count'),
-            ],
+            if (_orders != null) ...[heading(s['tsChart']), _chart(s, z, _orders!.daily)],
             heading(s['statsLoadTitle']),
-            _summary(s, z, stats),
             ..._personRows(s, z, stats),
           ],
         ],
@@ -187,7 +177,12 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       TeamMetricRow([
-        TeamMetric(key: const Key('ts-completed'), label: s['statsCompleted'], value: '${st.completedOrders}'),
+        TeamMetric(
+          key: const Key('ts-orders'),
+          label: s['tsOrdersTitle'],
+          value: _orders == null ? '—' : '${_orders!.total}',
+          note: s['tsNote_${_period.name}'],
+        ),
         TeamMetric(
           key: const Key('ts-revenue'),
           label: s['tsRevenue'],
@@ -197,15 +192,14 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
       ]),
       const SizedBox(height: 12),
       TeamMetricRow([
+        TeamMetric(key: const Key('ts-completed'), label: s['statsCompleted'], value: '${st.completedOrders}'),
         TeamMetric(key: const Key('ts-rating'), label: s['tsRating'], value: st.ratingAvg == null ? '—' : ratingText(s.lang, st.ratingAvg!)),
-        TeamMetric(key: const Key('ts-active'), label: s['tsActive'], value: '${st.activeEmployees}'),
       ]),
     ],
   );
 
-  Widget _chart(Strings s, ZV31 z, TeamStats st) {
+  Widget _chart(Strings s, ZV31 z, List<int> values) {
     final start = _range.start;
-    final values = st.dailyCompleted;
     return Semantics(
       key: const Key('ts-chart'),
       container: true,
@@ -228,26 +222,27 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
     );
   }
 
-  /// Who is on an order, free or inactive right now.
-  Widget _summary(Strings s, ZV31 z, TeamStats st) => DefaultTextStyle.merge(
-    key: const Key('ts-load'),
-    style: ZV31Text.caption.copyWith(color: z.inkMuted),
-    child: TeamFacts([
-      Text('${s['tsBusy']}: ${st.busy}'),
-      Text('${s['tsFree']}: ${st.free}'),
-      Text('${s['tsInactive']}: ${st.inactive}'),
-    ]),
-  );
+  /// "14 заказов · свободен": orders of the period and what the specialist is doing now.
+  String _personLine(Strings s, String id) {
+    final orders = _orders;
+    if (orders == null) return '';
+    final state = !(_people[id]?.active ?? true) ? 'tsPersonInactive' : (orders.busy.contains(id) ? 'tsPersonBusy' : 'tsPersonFree');
+    return '${orderCountText(s.lang, orders.perPerson[id] ?? 0)} · ${s[state]}';
+  }
 
   List<Widget> _personRows(Strings s, ZV31 z, TeamStats st) {
-    final rows = [...st.employees]..sort((a, b) => b.completed.compareTo(a.completed));
+    int count(TeamEmployeeStats e) => _orders?.perPerson[e.id] ?? e.completed;
+    final rows = [...st.employees]..sort((a, b) {
+      final byOrders = count(b).compareTo(count(a));
+      return byOrders != 0 ? byOrders : b.completed.compareTo(a.completed);
+    });
     return [
       for (final e in rows)
         InkWell(
           key: Key('team-stat-${e.id}'),
           onTap: _people[e.id] == null ? null : () => _openPerson(_people[e.id]!),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            padding: const EdgeInsets.symmetric(vertical: 16),
             child: Row(
               children: [
                 TeamAvatar(name: _people[e.id]?.name ?? '?'),
@@ -259,10 +254,7 @@ class _TeamStatsScreenState extends State<TeamStatsScreen> with LiveReload<TeamS
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(_people[e.id]?.name ?? '—', style: ZV31Text.subtitle.copyWith(color: z.ink)),
-                        TeamFacts([
-                          Text(s['statsCompletedFact'].replaceAll('{n}', '${e.completed}')),
-                          if (e.rating != null) Wrap(spacing: 4, children: [Text(s['statsRatingWord']), Text(ratingText(s.lang, e.rating!))]),
-                        ]),
+                        if (_orders != null) Text(_personLine(s, e.id)),
                       ],
                     ),
                   ),
