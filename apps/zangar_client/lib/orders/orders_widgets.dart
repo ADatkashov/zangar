@@ -177,9 +177,8 @@ class OrderCardView extends StatelessWidget {
     final muted = zHomeText(size: 13, color: c.hint, height: 18 / 13);
     final title = zHomeText(size: 16, weight: FontWeight.w600, color: c.ink, height: 22 / 16);
     final price = done && o.finalPrice != null ? formatPrice(o.finalPrice! - o.discountTenge) : priceLabel(s, o.priceType, o.priceFrom);
-    // [full] is for a reason: it is read here, not behind the card, so it wraps instead of being cut.
     Widget line(String text, {Key? key, bool full = false}) => Padding(padding: const EdgeInsets.only(top: 8), child: Text(text, key: key, maxLines: full ? null : 2, overflow: full ? null : TextOverflow.ellipsis, style: muted));
-    final master = o.masterName?.trim() ?? '';
+    final master = o.masterName?.trim() ?? ''; // a blank name is no master
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
       child: Semantics(
