@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'tokens.g.dart';
+import 'v31_cards.dart';
 import 'v31_icons.dart';
 import 'v31_theme.dart';
 
@@ -27,17 +28,7 @@ class ZV31ChoiceRow extends StatelessWidget {
     final z = ZV31.of(context);
     final on = onTap != null;
     final accent = on ? z.primary : z.disabledInk;
-    final mark = Container(
-      width: 24,
-      height: 24,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: selected && !radio ? accent : z.surface,
-        border: Border.all(color: selected ? accent : z.controlBorder, width: selected && radio ? 7 : 2),
-        borderRadius: BorderRadius.circular(radio ? 12 : 7),
-      ),
-      child: selected && !radio ? ZV31Icon(ZV31Glyph.check, size: 18, color: z.onPrimary) : null,
-    );
+    final mark = _mark(z, selected: selected, radio: radio, accent: accent);
     return MergeSemantics(
       child: Semantics(
         checked: selected,
@@ -63,6 +54,108 @@ class ZV31ChoiceRow extends StatelessWidget {
                         Text(title, style: ZV31Text.subtitle.copyWith(color: on ? z.ink : z.disabledInk)),
                         if (subtitle != null) Text(subtitle!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
                       ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Widget _mark(ZV31 z, {required bool selected, required bool radio, required Color accent}) => Container(
+  width: 24,
+  height: 24,
+  alignment: Alignment.center,
+  decoration: BoxDecoration(
+    color: selected && !radio ? accent : z.surface,
+    border: Border.all(color: selected ? accent : z.controlBorder, width: selected && radio ? 7 : 2),
+    borderRadius: BorderRadius.circular(radio ? 12 : 7),
+  ),
+  child: selected && !radio ? ZV31Icon(ZV31Glyph.check, size: 18, color: z.onPrimary) : null,
+);
+
+/// `V3/MasterRow`: one specialist to choose. [meta] holds only real data (rating, load). [busyNote] replaces it and
+/// the row cannot be chosen.
+class ZV31MasterRow extends StatelessWidget {
+  const ZV31MasterRow({
+    super.key,
+    required this.name,
+    required this.initials,
+    this.photo,
+    this.meta,
+    this.busyNote,
+    this.selected = false,
+    required this.onTap,
+  });
+
+  final String name;
+  final String initials;
+  final ImageProvider? photo;
+  final String? meta;
+  final String? busyNote;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    final on = onTap != null && busyNote == null;
+    final note = busyNote ?? meta;
+    final border = BorderRadius.circular(z.radiusCard);
+    return MergeSemantics(
+      child: Semantics(
+        checked: selected,
+        enabled: on,
+        inMutuallyExclusiveGroup: true,
+        child: Material(
+          color: selected ? z.primarySoft : z.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: border,
+            side: selected ? BorderSide(color: z.primary, width: 1.5) : BorderSide(color: z.divider),
+          ),
+          child: InkWell(
+            onTap: on ? onTap : null,
+            borderRadius: border,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+              child: Row(
+                spacing: 12,
+                children: [
+                  ExcludeSemantics(
+                    child: ZV31Avatar(initials: initials, photo: photo),
+                  ),
+                  Expanded(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        Text(name, style: ZV31Text.subtitle.copyWith(color: selected ? z.onPrimarySoft : z.ink)),
+                        if (note != null)
+                          Text(
+                            note,
+                            style: ZV31Text.caption.copyWith(
+                              color: busyNote != null
+                                  ? z.warningFg
+                                  : selected
+                                  ? z.onPrimarySoft
+                                  : z.inkMuted,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  SizedBox.square(
+                    dimension: 48,
+                    child: Center(
+                      child: Opacity(
+                        opacity: on ? 1 : 0.35,
+                        child: _mark(z, selected: selected, radio: true, accent: z.primary),
+                      ),
                     ),
                   ),
                 ],

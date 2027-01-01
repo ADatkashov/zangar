@@ -102,6 +102,8 @@ class ZV31NavBar extends StatelessWidget {
   }
 }
 
+enum ZV31IconButtonStyle { plain, tonal, onImage }
+
 /// A 48 px icon-only action (`V3/IconButton`). [label] is its accessible name.
 class ZV31IconButton extends StatelessWidget {
   const ZV31IconButton({
@@ -110,6 +112,7 @@ class ZV31IconButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.badge = false,
+    this.style = ZV31IconButtonStyle.plain,
   });
 
   final ZV31Glyph glyph;
@@ -119,10 +122,18 @@ class ZV31IconButton extends StatelessWidget {
   /// Accent dot (unread). State it in [label] too: the dot is not announced.
   final bool badge;
 
+  /// Tonal sits on the page, onImage over a photo.
+  final ZV31IconButtonStyle style;
+
   @override
   Widget build(BuildContext context) {
     final z = ZV31.of(context);
     return IconButton(
+      style: switch (style) {
+        ZV31IconButtonStyle.plain => null,
+        ZV31IconButtonStyle.tonal => IconButton.styleFrom(backgroundColor: z.surfaceAlt),
+        ZV31IconButtonStyle.onImage => IconButton.styleFrom(backgroundColor: z.surface.withValues(alpha: 0.92)),
+      },
       tooltip: label,
       onPressed: onPressed,
       constraints: const BoxConstraints.tightFor(width: 48, height: 48),

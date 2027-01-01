@@ -2455,6 +2455,23 @@
     "control"
    ],
    "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "MasterRow",
+   "category": "Lists",
+   "figmaNodeId": "127:100271",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31MasterRow",
+     "file": "packages/zangar_design/lib/src/v31_choice.dart"
+    }
+   ],
+   "apps": [
+    "business",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
   }
  ]
 }
