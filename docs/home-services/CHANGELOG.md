@@ -1,5 +1,9 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2027-01-01, estimate history
+
+- A revised estimate keeps the earlier versions (price, title, note, lines) in `previousRevisions` (V134, one column, no new grant). Closes audit item H-09. Not on DEV yet.
+
 ## 2026-12-31, company estimates
 
 - A company (OWNER/MANAGER or the assigned STAFF member) proposes a price or extra work for its own order: `POST /partner/booking-requests/{id}/estimates`. Not on DEV yet.

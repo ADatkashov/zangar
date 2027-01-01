@@ -14,7 +14,7 @@ Company estimate pull request. #1219 and #1225 (A1, V132) are merged, DEV deploy
 ## Next
 1. Specialist time off (V133), built on a local branch.
 2. DEV proof with run ids for #1219, A1, company estimate and time off.
-3. QA-0021 rest: identity admin calls inside transactions; append-only estimate history (QA-0012).
+3. QA-0021 rest: identity admin calls inside transactions; estimate history (H-09, V134, in review); Control refund endpoint without audit row (QA-0012).
 
 ## Dependencies on other agents
 | Agent / PR | Needed |
