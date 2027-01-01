@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
+import '../account/account_widgets.dart' show AccountTheme;
 import '../booking/models.dart';
-import 'theme.dart';
 
 /// Master/service photo with an initials fallback. Photos come from the backend (`photoUrl`); none are bundled or hot-linked.
 class MasterAvatar extends StatelessWidget {
@@ -160,22 +161,16 @@ class StateMessage extends StatelessWidget {
   final VoidCallback? onAction;
   final IconData icon;
 
+  /// V3.1 state. A connection glyph makes it a failure with an outlined retry; anything else is an empty state.
   @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return ZCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, color: ZangarColors.of(context).muted),
-        const SizedBox(height: ZSpace.sm),
-        Text(title, style: t.titleMedium),
-        if (body != null) ...[const SizedBox(height: ZSpace.xs), Text(body!, style: t.bodyMedium?.copyWith(color: ZangarColors.of(context).muted))],
-        if (actionLabel != null) ...[
-          const SizedBox(height: ZSpace.md),
-          OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
-        ],
-      ]),
-    );
-  }
+  Widget build(BuildContext context) => AccountTheme(
+        builder: (_) => SizedBox(
+          width: double.infinity,
+          child: icon == Icons.wifi_off || icon == Icons.cloud_off_outlined || icon == Icons.link_off
+              ? ZV31State.offline(title: title, body: body, action: actionLabel, onAction: onAction)
+              : ZV31State.empty(title: title, body: body, action: actionLabel, onAction: onAction),
+        ),
+      );
 }
 
 class SummaryRow extends StatelessWidget {

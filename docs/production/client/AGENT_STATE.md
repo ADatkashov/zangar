@@ -102,3 +102,8 @@ has estimate approve/reject, the server contract is being agreed with ZANGAR-HOM
 1. Merge the Notifications and V3.1 theme pull request after CI.
 2. My orders on the V3.1 theme, the tab bar once it has keys and wrapped labels, the next frames, the open client items above.
 3. DEV verification with the existing login capture workflow.
+
+## 2027-01-01
+- #1214 merged (40a18a87): V3.1 theme, home, services, checkout, orders, profile, support, addresses, Beauty visit.
+- Next PR: remaining Beauty screens (catalog, filters, salon, time, confirm, reschedule, review, invite). DEV captures pending.
+- In progress: sign-in/address/city/system states; dispute on an unfinished order (A1).

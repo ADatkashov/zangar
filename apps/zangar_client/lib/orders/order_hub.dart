@@ -6,20 +6,24 @@ import '../booking/models.dart';
 import '../checkout/checkout_common.dart' show priceLabel;
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice, formatTime;
+import 'order_dispute.dart';
 import 'order_parts.dart';
 import 'orders_models.dart';
 import 'orders_widgets.dart';
 
 /// V3.1 «Order hub»: the status card. The headline follows what the server said about the order.
 class OrderStatusCard extends StatelessWidget {
-  const OrderStatusCard({super.key, required this.detail});
+  const OrderStatusCard({super.key, required this.detail, this.disputeInfo});
   final OrderDetailData detail;
+
+  /// The dispute as the disputes list tells it (who opened it, the decision); null while unknown.
+  final Dispute? disputeInfo;
 
   (String, String?) _headline(Strings s) {
     final o = detail.card;
     final dispute = detail.dispute;
-    if (dispute != null) {
-      return (
+    if (dispute != null && !disputeLeavesOrder(detail)) {
+      return disputeHeadline(s, detail, disputeInfo) ?? (
         s[switch (dispute.status) { 'resolved' => 'fbDisputeResolved', 'rejected' => 'fbDisputeRejected', 'cancelled' => 'fbDisputeCancelled', _ => 'orHDisputeOpen' }],
         null,
       );
@@ -49,18 +53,20 @@ class OrderStatusCard extends StatelessWidget {
     final z = ZV31.of(context);
     final o = detail.card;
     final (title, body) = _headline(s);
+    final fromDispute = detail.dispute != null && !disputeLeavesOrder(detail);
     final stages = o.stages;
     final reached = stages.lastIndexWhere((e) => e.done || e.current);
     final shown = stages.indexWhere((e) => e.current);
-    final label = detail.dispute?.status == 'open' || stages.isEmpty || reached < 0 ? null : s['hubStage_${stages[shown < 0 ? reached : shown].code}'];
+    final tag = disputeTag(detail);
+    final label = detail.dispute?.status == 'open' || hasRejectedWorkDispute(detail) || stages.isEmpty || reached < 0 ? null : s['hubStage_${stages[shown < 0 ? reached : shown].code}'];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Card(
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            OrderStatusBadge(status: o.status),
+            if (tag != null) DisputeTag(s[tag]) else OrderStatusBadge(status: o.status),
             const SizedBox(height: 8),
-            Semantics(header: true, child: Text(title, key: detail.dispute == null ? null : const Key('history-dispute-state'), style: ZV31Text.headline.copyWith(color: z.ink))),
+            Semantics(header: true, child: Text(title, key: fromDispute ? const Key('history-dispute-state') : null, style: ZV31Text.headline.copyWith(color: z.ink))),
             if (body != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(body, style: ZV31Text.body.copyWith(color: z.inkMuted))),
             if (detail.completionConfirmedAt != null)
               Padding(padding: const EdgeInsets.only(top: 8), child: Text(s['orHConfirmed'], key: const Key('history-confirmed'), style: ZV31Text.bodyStrong.copyWith(color: z.ink))),
@@ -88,8 +94,11 @@ class OrderStatusCard extends StatelessWidget {
 
 /// Service, time, address and price of the order.
 class OrderFactsCard extends StatelessWidget {
-  const OrderFactsCard({super.key, required this.order});
+  const OrderFactsCard({super.key, required this.order, this.decided = false});
   final OrderCardData order;
+
+  /// The amount was set by support's decision of a dispute.
+  final bool decided;
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +110,7 @@ class OrderFactsCard extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140), child: Text(label, style: total ? ZV31Text.subtitle.copyWith(color: z.ink) : ZV31Text.body.copyWith(color: z.inkMuted))),
+              ConstrainedBox(constraints: BoxConstraints(maxWidth: total ? 200 : 140), child: Text(label, style: total ? ZV31Text.subtitle.copyWith(color: z.ink) : ZV31Text.body.copyWith(color: z.inkMuted))),
               const SizedBox(width: 12),
               Expanded(child: Text(value, textAlign: TextAlign.end, style: (total ? ZV31Text.title : ZV31Text.bodyStrong).copyWith(color: z.ink))),
             ]),
@@ -115,7 +124,7 @@ class OrderFactsCard extends StatelessWidget {
           line(s['hubService'], o.serviceTitle),
           line(s['hubWhen'], dateTimeText(s, o.slot)),
           if (o.street.trim().isNotEmpty) line(s['hubAddress'], o.address),
-          line(fixed ? s['hubFinalPrice'] : s['hubPrice'], fixed ? formatPrice(o.finalPrice! - o.discountTenge) : priceLabel(s, o.priceType, o.priceFrom), total: true),
+          line(s[fixed ? (decided ? 'a1DecidedSum' : 'hubFinalPrice') : 'hubPrice'], fixed ? formatPrice(o.finalPrice! - o.discountTenge) : priceLabel(s, o.priceType, o.priceFrom), total: true),
         ]),
       ),
     );
