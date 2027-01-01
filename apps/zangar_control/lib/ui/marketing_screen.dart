@@ -14,7 +14,6 @@ import '../admin/access_scope.dart';
 import 'marketing/promo_card_screen.dart';
 import 'marketing/promo_form.dart';
 import 'marketing/promos_view.dart';
-import 'admins/admin_parts.dart' show TopTab;
 import 'localization/loc.dart';
 import 'marketing/marketing_dashboard_view.dart';
 import 'marketing/marketing_lists.dart';
@@ -22,6 +21,8 @@ import 'wired/derive.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
 import 'section_layout.dart';
+import 'dispute_v31.dart' show v31Scope;
+import 'v31_tabs.dart';
 import 'strings.dart';
 import 'control_palette.dart';
 
@@ -62,6 +63,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
   late final PromoEditApi? _promoEdit = widget.promoEdit ?? (_center == null ? null : derivePromoEdit(_center));
   int _promoRevision = 0;
   int _campaignRevision = 0;
+  int _viewRevision = 0;
   late final MarketingOps? _ops = MarketingOps.of(_center);
   int _opsRevision = 0;
   bool get _bannersTab => _center == null || _tab == 1;
@@ -84,38 +86,48 @@ class _MarketingScreenState extends State<MarketingScreen> {
   Widget _tabs() {
     final l = Loc.of(context);
     final keys = ['mcTabDashboard', 'mcTabBanners', 'mcTabPromos', 'mcTabCampaigns', 'mcTabMailings'];
-    return ScrollableTabs(children: [
-      for (final e in {...keys.asMap(), ...opsTabsFor(context, _ops)}.entries)
-        KeyedSubtree(key: Key('mkt-tab-${e.key}'), child: TopTab(label: l[e.value], selected: _tab == e.key, onTap: () => setState(() => _tab = e.key))),
-    ]);
+    return Padding(
+      padding: EdgeInsets.only(top: MediaQuery.sizeOf(context).width < v31PhoneWidth ? 4 : 16),
+      child: V31TabChips(items: [
+        for (final e in {...keys.asMap(), ...opsTabsFor(context, _ops)}.entries)
+          (key: Key('mkt-tab-${e.key}'), label: l[e.value], selected: _tab == e.key, onTap: () => setState(() => _tab = e.key)),
+      ]),
+    );
   }
+
+  /// Parts drawn to their V3.1 frames: no title line, the actions stand in the view's own top row.
+  bool get _ported => _center != null && (_tab == 0 || _tab == 2 || _tab == 3);
 
   /// A tab whose permission was withdrawn while open falls back to the dashboard.
   Widget _centerBody() => _tab >= firstOpsTab && opsTabsFor(context, _ops).containsKey(_tab)
       ? KeyedSubtree(key: ValueKey('ops-$_tab-$_opsRevision'), child: opsTabBody(_ops!, _tab))
       : switch (_tab >= firstOpsTab ? 0 : _tab) {
-          0 => MarketingDashboardView(
+          0 => v31Scope((_) => MarketingDashboardView(
             key: const Key('mkt-dashboard'),
+            revision: _viewRevision,
             api: _center!,
-          ),
-          2 => MarketingPromosView(
+            actions: _actions(Strings.of(context)),
+          )),
+          2 => v31Scope((_) => MarketingPromosView(
             key: const Key('mkt-promos'),
             api: _center!,
             onOpen: _promoEdit == null ? null : _openPromo,
-            revision: _promoRevision,
-          ),
-          3 => MarketingCampaignsView(
+            revision: _promoRevision + _viewRevision,
+            actions: _actions(Strings.of(context)),
+          )),
+          3 => v31Scope((_) => MarketingCampaignsView(
             key: const Key('mkt-campaigns'),
             api: _center!,
-            revision: _campaignRevision,
+            revision: _campaignRevision + _viewRevision,
+            actions: _actions(Strings.of(context)),
             onOpen: _ops != null && AccessScope.can(context, Perm.marketingRead)
                 ? _openCampaign
                 : null,
-          ),
-          _ => MarketingMailingsView(
+          )),
+          _ => v31Scope((_) => MarketingMailingsView(
             key: const Key('mkt-mailings'),
             api: _center!,
-          ),
+          )),
         };
 
   @override
@@ -169,14 +181,6 @@ class _MarketingScreenState extends State<MarketingScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final all = _items;
-    final canCreatePromo =
-        _tab == 2 &&
-        _promoEdit != null &&
-        AccessScope.can(context, Perm.marketingWrite);
-    final canCreateCampaign =
-        _tab == 3 &&
-        _ops != null &&
-        AccessScope.can(context, Perm.marketingWrite);
     final q = _query.trim().toLowerCase();
     final visible = [
       for (final b in all ?? const <ControlBanner>[])
@@ -187,57 +191,13 @@ class _MarketingScreenState extends State<MarketingScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _header(
-            s,
-            actions: [
-              if (!widget.bannersOnly)
-              IconButton(
-                key: const Key('mkt-refresh'),
-                tooltip: s['refresh'],
-                onPressed: _tab >= firstOpsTab
-                    ? () => setState(() => _opsRevision++)
-                    : (_loading ? null : _load),
-                icon: const Icon(Icons.refresh),
-              ),
-              const SizedBox(width: ZSpace.xs),
-              if (canCreatePromo)
-                IconButton.filled(
-                  key: const Key('mkt-create-promo'),
-                  tooltip: Loc.of(context)['prCreate'],
-                  onPressed: () => _openPromo(null),
-                  icon: const Icon(Icons.add),
-                )
-              else if (canCreateCampaign)
-                IconButton.filled(
-                  key: const Key('mkt-create-campaign'),
-                  tooltip: Loc.of(context)['mk.camp.create'],
-                  onPressed: () => _openCampaign(null),
-                  icon: const Icon(Icons.add),
-                )
-              else if (!_bannersTab ||
-                  !AccessScope.can(context, Perm.marketingWrite))
-                const SizedBox.shrink()
-              else if (MediaQuery.sizeOf(context).width < 700)
-                IconButton.filled(
-                  key: const Key('mkt-create'),
-                  tooltip: s['mktCreate'],
-                  onPressed: () => _edit(null),
-                  icon: const Icon(Icons.add),
-                )
-              else
-                IntrinsicWidth(
-                  child: FilledButton.icon(
-                    key: const Key('mkt-create'),
-                    onPressed: () => _edit(null),
-                    icon: const Icon(Icons.add),
-                    label: Text(s['mktCreate']),
-                  ),
-                ),
-            ],
-          ),
           if (_center != null) _tabs(),
+          if (!_ported) _header(s, actions: _actions(s)),
           if (_ops != null && AccessScope.can(context, Perm.marketingRead))
-            EmergencyStopBar(key: ValueKey('stop-$_opsRevision'), api: _ops.budget, onChanged: () => setState(() => _opsRevision++)),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: _ported && MediaQuery.sizeOf(context).width >= v31PhoneWidth ? 8 : 0),
+              child: EmergencyStopBar(key: ValueKey('stop-$_opsRevision'), api: _ops.budget, onChanged: () => setState(() => _opsRevision++)),
+            ),
           Expanded(
             child: !_bannersTab
                 ? _centerBody()
@@ -257,6 +217,38 @@ class _MarketingScreenState extends State<MarketingScreen> {
       ),
     );
   }
+
+  /// Refresh and the create button of the open part.
+  List<Widget> _actions(Strings s) {
+    final canWrite = AccessScope.can(context, Perm.marketingWrite);
+    return [
+      if (!widget.bannersOnly)
+        IconButton(
+          key: const Key('mkt-refresh'),
+          tooltip: s['refresh'],
+          onPressed: _tab >= firstOpsTab
+              ? () => setState(() => _opsRevision++)
+              : _tab != 1 && _center != null
+              ? () => setState(() => _viewRevision++)
+              : (_loading ? null : _load),
+          icon: const Icon(Icons.refresh),
+        ),
+      const SizedBox(width: ZSpace.xs),
+      if (_tab == 2 && _promoEdit != null && canWrite)
+        _create('mkt-create-promo', Loc.of(context)['mcCreatePromo'], () => _openPromo(null))
+      else if (_tab == 3 && _ops != null && canWrite)
+        _create('mkt-create-campaign', Loc.of(context)['mk.camp.create'], () => _openCampaign(null))
+      else if (_bannersTab && canWrite)
+        _create('mkt-create', s['mktCreate'], () => _edit(null)),
+    ];
+  }
+
+  Widget _create(String key, String label, VoidCallback onPressed) =>
+      MediaQuery.sizeOf(context).width < v31PhoneWidth
+      ? IconButton.filled(key: Key(key), tooltip: label, onPressed: onPressed, icon: const Icon(Icons.add))
+      : IntrinsicWidth(
+          child: FilledButton.icon(key: Key(key), onPressed: onPressed, icon: const Icon(Icons.add), label: Text(label)),
+        );
 
   Widget _header(Strings s, {required List<Widget> actions}) => widget.bannersOnly
       ? Padding(
