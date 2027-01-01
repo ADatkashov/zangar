@@ -2403,6 +2403,44 @@
     "control"
    ],
    "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "Input",
+   "category": "Forms",
+   "figmaNodeId": "127:99496",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31Input",
+     "file": "packages/zangar_design/lib/src/v31_input.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "pro",
+    "business",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "Toggle",
+   "category": "Forms",
+   "figmaNodeId": "127:99574",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31ToggleRow",
+     "file": "packages/zangar_design/lib/src/v31_input.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "pro",
+    "business",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
   }
  ]
 }
