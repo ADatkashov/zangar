@@ -12,20 +12,19 @@
   "53183562211",
   "53190240375",
   "53190666337",
-  "53198848860"
+  "53198848860",
+  "53216812276"
  ],
  "screens": {
   "CL-HS-001": {
-   "status": "differs",
-   "run": "53198848860",
-   "note": "Compared with 127:102912: titles and subtitles of the two tiles now match. Visible: tiles without photos, extra promo banner before Popular services (no mock, to be removed), active-order card above tiles (state not in this frame).",
-   "deviation": "data",
-   "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988): /api/v1/verticals has no picture, so direction cards are plain dark; hero banner recorded as kept."
+   "status": "match",
+   "run": "53216812276",
+   "note": "Compared with 127:102912 (two directions, Beauty on in DEV); active-order card as in 127:102836. Promo banner gone, photo tiles present. Minor: category set, popular card without photo (data). Only the first viewport judged."
   },
   "CL-HS-002": {
-   "status": "differs",
-   "run": "53198848860",
-   "note": "Fixed by #1424: category photos, label wrapping, city row removed. Significant: two flat direction tiles (incl. Красота) instead of the single «Дом и ремонт» photo card. Minor: search placeholder. «Мастера и компании» is below the fold, not seen."
+   "status": "match",
+   "run": "53216812276",
+   "note": "Compared with 127:103172 (hub, both directions, Beauty on in DEV; mapped 127:102943 draws one direction). Minor: «Климат (кондиционеры)» full label in smaller type, 8 categories (data). «Мастера и компании» mostly behind the tab bar."
   },
   "CL-HS-003": {
    "status": "differs",
@@ -73,8 +72,8 @@
   },
   "CL-HS-011": {
    "status": "match",
-   "run": "53198848860",
-   "note": "Standalone screen per #1400. Minor: dates in times, highlighted current step, document glyphs, step wording (data). No stage photos uploaded, so thumbnails not seen."
+   "run": "53216812276",
+   "note": "Standalone screen. Minor: dates in times, highlighted current step, document glyphs. No stage photos uploaded."
   },
   "CL-HS-012": {
    "status": "not_captured",
@@ -283,16 +282,14 @@
    "note": ""
   },
   "CL-HS-052": {
-   "status": "differs",
-   "run": "53198848860",
-   "note": "Only visible difference: cards add a description and a favourite heart. Layout, back and title match.",
-   "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md: category 670:657452 card also shows the description, rating and favourite the server sends."
+   "status": "match",
+   "run": "53216812276",
+   "note": "Extra description and heart removed. Category name and services are data."
   }
  },
  "totals": {
-  "match": 10,
-  "differs": 9,
+  "match": 13,
+  "differs": 6,
   "not_captured": 28,
   "unmapped": 5,
   "total": 52

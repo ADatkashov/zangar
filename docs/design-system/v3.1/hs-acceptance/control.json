@@ -2,7 +2,7 @@
  "runs_used": [
   "53108450894",
   "53168951366",
-  "53196033099"
+  "53216725255"
  ],
  "screens": {
   "CT-BE-002": {
@@ -52,7 +52,7 @@
   },
   "CT-HS-009": {
    "status": "differs",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "vs frame 12: 3 KPI cards and status filters absent (filter icon only); rows lack ID and first order. Near unaccepted phone list 9615:422191."
   },
   "CT-HS-010": {
@@ -82,7 +82,7 @@
   },
   "CT-HS-015": {
    "status": "differs",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "vs frame 14: rows omit city, specialist count and join date; side panel not shown."
   },
   "CT-HS-016": {
@@ -107,12 +107,12 @@
   },
   "CT-HS-020": {
    "status": "not_captured",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "only the global specialists list captured, not the company-scoped view."
   },
   "CT-HS-021": {
    "status": "not_captured",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "only the global specialists list captured, not the company-scoped view."
   },
   "CT-HS-022": {
@@ -137,8 +137,8 @@
   },
   "CT-HS-026": {
    "status": "differs",
-   "run": "53196033099",
-   "note": "vs frame 15: different section tabs (underline, Connection requests/Specialist services); 4 KPI cards, Company/Verification filters and link badge absent."
+   "run": "53216725255",
+   "note": "4 KPIs, Company/Check filters and badges now present; vs frame 15: tab set differs (Connection requests, Specialist services; no Companies), rows lack trade and city."
   },
   "CT-HS-027": {
    "status": "not_captured",
@@ -196,9 +196,9 @@
    "note": "vs 11m: extra refresh and list/map toolbar; large total/page/rows-per-page footer; more status chips; rows add badge and date."
   },
   "CT-HS-038": {
-   "status": "match",
-   "run": "53196033099",
-   "note": "vs phone frame 119m (127:251964). Minor: extra filter icon button; dispute rows have no age badge."
+   "status": "differs",
+   "run": "53216725255",
+   "note": "vs 119m: extra filter icon button (no mock, to be removed)."
   },
   "CT-HS-039": {
    "status": "not_captured",
@@ -271,9 +271,9 @@
    "note": "no capture of this screen or state"
   },
   "CT-HS-053": {
-   "status": "not_captured",
-   "run": "53196033099",
-   "note": "phone Services list consistent with frame 16 (minor: extra add and refresh, \"Cities\" for \"Geography\"); 1440 table and side panel not captured."
+   "status": "differs",
+   "run": "53216725255",
+   "note": "vs frame 16: extra add and refresh buttons and description line (no mock); \"Cities\" for \"Geography\". 1440 table and panel not captured."
   },
   "CT-HS-054": {
    "status": "not_captured",
@@ -297,7 +297,7 @@
   },
   "CT-HS-058": {
    "status": "not_captured",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "gaps.json: covered by 127:246659; featured star visible in the list, side panel with the switch not captured."
   },
   "CT-HS-059": {
@@ -312,8 +312,8 @@
   },
   "CT-HS-061": {
    "status": "differs",
-   "run": "53196033099",
-   "note": "vs frame 21: extra search and two filters (modes, methods), extra KPI \"Awaiting confirmation\"; payment rows below the fold."
+   "run": "53216725255",
+   "note": "filters, KPIs and rows now present; vs 127:286180 (390) and frame 21: extra description line, CSV as header icon, large title instead of back header, card rows."
   },
   "CT-HS-062": {
    "status": "not_captured",
@@ -341,9 +341,9 @@
    "note": "no capture of this screen or state"
   },
   "CT-HS-067": {
-   "status": "match",
-   "run": "53196033099",
-   "note": "vs phone frame 03m (127:245769). Minor: extra filter icon button; one row without price."
+   "status": "differs",
+   "run": "53216725255",
+   "note": "vs 03m: extra filter icon button (no mock, to be removed)."
   },
   "CT-HS-068": {
    "status": "differs",
@@ -387,13 +387,13 @@
   },
   "CT-HS-076": {
    "status": "not_captured",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "gaps.json: covered by reviews Published filter; chip visible, filtered list not opened."
   },
   "CT-HS-077": {
-   "status": "match",
-   "run": "53196033099",
-   "note": "vs phone frame 123m (127:252009). Minor: third chip \"Published\" not \"Hidden\"; extra filter icon and pager; no author in rows."
+   "status": "differs",
+   "run": "53216725255",
+   "note": "vs 123m: extra filter icon and pager; third chip \"Published\" instead of \"Hidden\"."
   },
   "CT-HS-078": {
    "status": "not_captured",
@@ -412,17 +412,17 @@
   },
   "CT-HS-081": {
    "status": "differs",
-   "run": "53196033099",
-   "note": "vs frame 74: extra emergency-stop card; KPIs are plain rows, not cards; sources card not visible; fewer tabs."
+   "run": "53216725255",
+   "note": "vs frame 74: period picker, daily trend chart and sources card absent; KPIs are plain rows. Matches unaccepted phone frame 9615:422269."
   },
   "CT-HS-082": {
    "status": "differs",
-   "run": "53196033099",
-   "note": "vs frame 75: no budget/spend/views/orders/approval; extra \"Create campaign\". Matches unaccepted phone frame 9630:427459."
+   "run": "53216725255",
+   "note": "vs frame 75: no budget/spend/views/orders/approval; extra \"Create campaign\" and filter icon. APK predates #1466, so that change is not visible."
   },
   "CT-HS-083": {
    "status": "not_captured",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "home screen captured on Blocks tab only."
   },
   "CT-HS-084": {
@@ -431,9 +431,9 @@
    "note": "no capture of this screen or state"
   },
   "CT-HS-085": {
-   "status": "not_captured",
-   "run": "53196033099",
-   "note": "only the \"part is switched off\" flag state captured; promo list not visible."
+   "status": "differs",
+   "run": "53216725255",
+   "note": "vs frame 20: no code/name search, no period or uses in rows, only Promo codes/Campaigns tabs. Near unaccepted phone frame 9630:426787 plus a filter icon."
   },
   "CT-HS-086": {
    "status": "not_captured",
@@ -447,12 +447,12 @@
   },
   "CT-HS-088": {
    "status": "differs",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "vs frame 22: no 7/30/90 period chips and no CSV report button; category and top-company blocks not visible."
   },
   "CT-HS-089": {
    "status": "differs",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "gaps.json: covered by 127:247142; order counts and trend present, no 7/30/90 chips or CSV; categories below the fold."
   },
   "CT-HS-090": {
@@ -492,7 +492,7 @@
   },
   "CT-HS-097": {
    "status": "differs",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "vs frame 18: tabs Cities/Zones/Coverage instead of Services/Categories/Geography; extra KPIs and search; no \"Add city\"."
   },
   "CT-HS-098": {
@@ -517,7 +517,7 @@
   },
   "CT-HS-102": {
    "status": "differs",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "vs frame 23: tabs Operators/Audit/Active sessions; System, Flags, Security, Roles tabs absent."
   },
   "CT-HS-103": {
@@ -552,7 +552,7 @@
   },
   "CT-HS-109": {
    "status": "differs",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "vs frame 25: a settings menu hub; integrations table, templates and maintenance panel are not on the screen."
   },
   "CT-HS-110": {
@@ -567,7 +567,7 @@
   },
   "CT-HS-112": {
    "status": "differs",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "vs frame 25: separate channels page with push delivery stats and chip filters; no templates table as drawn."
   },
   "CT-HS-113": {
@@ -582,7 +582,7 @@
   },
   "CT-HS-115": {
    "status": "differs",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "vs frame 25: separate page; status is plain text, not badges; templates and maintenance panel absent."
   },
   "CT-HS-116": {
@@ -592,15 +592,15 @@
   },
   "CT-HS-117": {
    "status": "differs",
-   "run": "53196033099",
+   "run": "53216725255",
    "note": "vs frame 25: no maintenance toggle, user message field or \"Schedule window\" button."
   }
  },
  "totals": {
   "total": 118,
-  "match": 7,
-  "differs": 18,
-  "not_captured": 84,
+  "match": 4,
+  "differs": 23,
+  "not_captured": 82,
   "unmapped": 9
  }
 }
