@@ -367,7 +367,8 @@
   "PR-HS-070": {
    "status": "differs",
    "run": "53203200526",
-   "note": "Major: extra \"Акции и новости\" row not in frame. Minor: notifications row wording and no value."
+   "note": "Major: extra \"Акции и новости\" row not in frame. Minor: notifications row wording and no value. Kept by ZANGAR-PRO: the \"Акции и новости\" row opens marketing-consent withdrawal (docs/marketing/MARKETING_SECURITY.md); AGENTS.md lets documented rules override the picture.",
+   "deviation": "recorded"
   },
   "PR-HS-071": {
    "status": "match",
