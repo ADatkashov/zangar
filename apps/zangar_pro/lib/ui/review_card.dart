@@ -44,7 +44,8 @@ class ReviewCard extends StatelessWidget {
   final ProReview review;
   final VoidCallback onTap;
 
-  /// One part of the second line with the separator that follows it, so a line never starts with a dot.
+  /// One part of the second line. The separator is glued to the part, so no line starts with a dot and none is left
+  /// hanging beside a wrapped comment.
   Widget _part(BuildContext context, String part, {required bool last}) {
     final style = ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted);
     // The state stays on one line at any text scale: it shrinks instead of wrapping.
@@ -55,14 +56,7 @@ class ReviewCard extends StatelessWidget {
       );
     }
     if (last) return Text(part, style: style);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Flexible(child: Text(part, style: style)),
-        ExcludeSemantics(child: Text(' ·', style: style)),
-      ],
-    );
+    return Text('$part\u00a0·', semanticsLabel: part, style: style);
   }
 
   @override

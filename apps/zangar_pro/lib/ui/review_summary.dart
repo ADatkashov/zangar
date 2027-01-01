@@ -44,19 +44,20 @@ class ReviewSummaryCard extends StatelessWidget {
           style: ZV31Text.caption.copyWith(color: z.inkMuted),
         ),
         if (onOpenRating != null)
-          TextButton(
-            key: const Key('my-rating'),
-            onPressed: onOpenRating,
-            style: TextButton.styleFrom(padding: EdgeInsets.zero, alignment: Alignment.centerLeft),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(s['ratingTitle'], style: ZV31Text.label.copyWith(color: z.primary)),
-                ),
-                const SizedBox(width: 4),
-                ZV31Icon(ZV31Glyph.chevronRight, size: 16, color: z.primary),
-              ],
+          Align(
+            child: TextButton(
+              key: const Key('my-rating'),
+              onPressed: onOpenRating,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(s['ratingTitle'], style: ZV31Text.label.copyWith(color: z.primary)),
+                  ),
+                  const SizedBox(width: 4),
+                  ZV31Icon(ZV31Glyph.chevronRight, size: 16, color: z.primary),
+                ],
+              ),
             ),
           ),
       ],
