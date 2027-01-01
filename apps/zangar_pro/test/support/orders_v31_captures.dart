@@ -94,7 +94,7 @@ void registerOrdersV31Captures() {
         await captureScreen(
           t,
           'v31-notifications-$name${mode == ThemeMode.dark ? '-dark' : ''}',
-          ProNotificationsScreen(key: UniqueKey(), load: () async => feed, markRead: () async {}),
+          ProNotificationsScreen(key: UniqueKey(), api: FakeApi(_jobs()), load: () async => feed, markRead: () async {}),
           logical: _frame,
           mode: mode,
           statusInset: 44,
