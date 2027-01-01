@@ -6,6 +6,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import '../beauty/domain_switch.dart';
 import '../jobs/jobs_api.dart';
 import '../ui/dashboard_screen.dart';
+import '../ui/pro_v31.dart';
 import '../ui/income_screen.dart';
 import '../ui/jobs_screen.dart';
 
@@ -15,7 +16,6 @@ import '../ui/restricted_state.dart';
 import '../ui/schedule_screen.dart';
 import '../ui/strings.dart';
 import '../ui/schedule_format.dart' show formatWeekdayName;
-import '../ui/v2.dart';
 import 'app_settings.dart';
 import 'profile_screen.dart';
 
@@ -178,24 +178,27 @@ class _ProShellState extends State<ProShell> {
           appBar: _accountPage
               ? null
               : AppBar(
-                  toolbarHeight: 66,
-                  titleSpacing: 16,
+                  // The V3.1 «today header»: a 56 px title row with the date, 20 px from the edge.
+                  toolbarHeight: _tab == 0 ? 56 : 66,
+                  titleSpacing: _tab == 0 ? 20 : 16,
                   title: _tab == 0 ? const _HomeBrand() : Text(s[_titles[_tab]], maxLines: 1, overflow: TextOverflow.ellipsis),
                   actions: [
-                    V2IconButton(
-                      key: const Key('open-notifications'),
-                      icon: Icons.notifications_none_outlined,
-                      label: s['notificationsTitle'],
-                      dot: _unread > 0,
-                      onPressed: _openNotifications,
+                    ProV31(
+                      child: ZV31IconButton(
+                        key: const Key('open-notifications'),
+                        glyph: ZV31Glyph.bell,
+                        label: s['notificationsTitle'],
+                        badge: _unread > 0,
+                        onPressed: _openNotifications,
+                      ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 8),
                   ],
                 ),
-          // Empty unless the account also has the Beauty domain.
+          // Empty unless the account also has the Beauty domain. «Сегодня» has its own chip instead (V3.1).
           body: Column(
             children: [
-              if (!_accountPage) const ProDomainSwitch(),
+              if (!_accountPage && _tab != 0) const ProDomainSwitch(),
               Expanded(child: body),
             ],
           ),
@@ -253,7 +256,17 @@ class _HomeBrand extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('ZANGAR', style: TextStyle(color: z.ink, fontWeight: FontWeight.w800, fontSize: 20)),
+                  Text(
+                    'ZANGAR',
+                    style: TextStyle(
+                      fontFamily: zV31FontFamily,
+                      color: z.ink,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 20,
+                      height: 1.2,
+                      letterSpacing: .4,
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
@@ -268,7 +281,7 @@ class _HomeBrand extends StatelessWidget {
             '${formatWeekdayName(s.lang, now.weekday)}, ${formatDayLong(s.lang, now)}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w500, color: z.muted),
+            style: ZV31Text.micro.copyWith(fontWeight: FontWeight.w500, height: 1.25, color: z.muted),
           ),
         ],
       ),

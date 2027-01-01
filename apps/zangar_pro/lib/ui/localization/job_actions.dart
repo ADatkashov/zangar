@@ -30,7 +30,7 @@ const jobActionsRu = <String, String>{
   'send': 'Отправить клиенту',
   'withdraw': 'Отозвать',
   'assignedCount': 'Назначено',
-  'doneTodayCount': 'Завершено',
+  'doneTodayCount': 'Выполнено',
   'confirmAcceptTitle': 'Принять заказ?',
   'confirmDepartTitle': 'Подтвердить выезд?',
   'confirmArriveTitle': 'Подтвердить прибытие?',

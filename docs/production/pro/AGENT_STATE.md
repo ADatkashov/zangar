@@ -47,8 +47,15 @@ Overlap: PR #1094 (marketing) also edits `app.dart` and the Beauty strings (one 
 |---|---|---|
 | Today: stages `127:202325`–`127:202450`, new assignment `127:202559`, unavailable `127:203593`, empty `127:204344` | ported | `today_test.dart`, local captures `pro10`, `pro13`, `pro14` of `design_shots_test.dart` |
 
-Deviations of Today: no Golos Text and work colour mode (not in `zangar_design` yet); no Z mark (logo not approved);
-bell keeps its tinted button; no «Срочно» tag (the job has no urgency) and no «Этапы и комментарий» row (unused
+Design review of the DEV empty state (2026-12-31 frames `127:204344`, dark `127:206649`, Beauty chip `127:204093`):
+the art of node `127:204373` is exported to `apps/zangar_pro/assets/today_empty.png` on its two circles; the bell is the
+bare `ZV31IconButton` with the accent dot; the date uses Golos Text; «Выполнено»; with two domains a chip left of
+«На линии» replaces the full-width control on «Сегодня» (other tabs keep it). Two compare rounds with captures
+`v31_today_empty*` (host only, not DEV or a device).
+
+Deviations of Today: no Z mark (the logo is not approved by the owner); the opened domain menu has no V3.1 frame
+(Material popup menu); the chip moves above the availability control below 360 px or at large text; bottom bar is the
+V2 one until the design-system change; no «Срочно» tag (the job has no urgency) and no «Этапы и комментарий» row (unused
 endpoints); no client photo thumbnails on a new assignment; the master greeting is gone, as in the mockup. Not checked
 on a device or DEV.
 

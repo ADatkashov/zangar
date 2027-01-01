@@ -5,6 +5,7 @@ import 'package:zangar_chat/zangar_chat.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
+import '../beauty/domain_switch.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'availability_card.dart';
@@ -18,6 +19,7 @@ import 'job_maps.dart';
 import 'job_screen.dart';
 import 'load_error_state.dart';
 import 'location_sharing_scope.dart';
+import 'pro_v31.dart';
 import 'restricted_state.dart';
 import 'strings.dart';
 import 'today_view.dart';
@@ -57,8 +59,7 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen>
-    with WidgetsBindingObserver {
+class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingObserver {
   ProMe? _me;
   List<Job> _jobs = const [];
   int? _incomeToday;
@@ -118,8 +119,7 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        widget.autoRefreshInterval != null) {
+    if (state == AppLifecycleState.resumed && widget.autoRefreshInterval != null) {
       _silentLoad();
     }
   }
@@ -136,8 +136,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Future<void> _load({bool silent = false}) async {
-    final wasWaiting =
-        _error is JobsApiException && (_error as JobsApiException).notLinked;
+    final wasWaiting = _error is JobsApiException && (_error as JobsApiException).notLinked;
     if (!silent) {
       setState(() {
         _loading = true;
@@ -258,7 +257,9 @@ class _DashboardScreenState extends State<DashboardScreen>
     final s = Strings.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final result = await Navigator.of(context).push<Object>(
-      MaterialPageRoute<Object>(builder: (_) => JobDeclineScreen(api: widget.api, job: job)),
+      MaterialPageRoute<Object>(
+        builder: (_) => JobDeclineScreen(api: widget.api, job: job),
+      ),
     );
     if (!mounted || result == null) return;
     messenger.showSnackBar(SnackBar(content: Text(s[result is JobsApiException ? 'actionFailed' : 'handedBack'])));
@@ -274,9 +275,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) await showJobCallDialog(context, session);
   }
 
-  void _chat(ChatServices chat, Job job) => Navigator.of(context).push(
-    ChatScreen.route(services: chat, bookingId: job.id, loadHeader: jobChatHeaderLoader(widget.api, job.id)),
-  );
+  void _chat(ChatServices chat, Job job) => Navigator.of(context)
+      .push(ChatScreen.route(services: chat, bookingId: job.id, loadHeader: jobChatHeaderLoader(widget.api, job.id)));
 
   Future<void> _setAvailable() async {
     final s = Strings.of(context);
@@ -303,12 +303,12 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   Widget _content(BuildContext context) {
     if (_loading && _me == null && _error == null) {
-      return const DashboardLoadingSkeleton();
+      return _withDomain(const DashboardLoadingSkeleton());
     }
     final e = _error;
     if (e != null && _me == null) {
       if (e is JobsApiException && e.offline) {
-        return DashboardOfflineState(onRetry: _load);
+        return _withDomain(DashboardOfflineState(onRetry: _load));
       }
       if (e is JobsApiException && e.deactivated) {
         return DashboardDeactivatedState(api: widget.api, onSignOut: widget.onSignOut);
@@ -324,13 +324,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       if (e is JobsApiException && e.restricted) {
         return RestrictedState(api: widget.api, onRetry: _load, onSignOut: widget.onSignOut);
       }
-      return DashboardErrorState(error: e, onRetry: _load);
+      return _withDomain(DashboardErrorState(error: e, onRetry: _load));
     }
     if (_justLinked && _me != null) {
-      return DashboardLinkedSuccess(
-        me: _me!,
-        onContinue: _continueFromLinked,
-      );
+      return DashboardLinkedSuccess(me: _me!, onContinue: _continueFromLinked);
     }
     final me = _me!;
     final now = CityTime.now();
@@ -365,6 +362,17 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
     );
   }
+
+  /// States without the availability row still offer the other domain. Account states have it in the shell's footer.
+  Widget _withDomain(Widget child) => Column(
+    children: [
+      const Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: ProV31(child: ProDomainChip(padding: EdgeInsets.fromLTRB(20, 4, 20, 4))),
+      ),
+      Expanded(child: child),
+    ],
+  );
 
   Future<void> _openAvailability(ProMe me) async {
     final updated = await openAvailability(context, api: widget.api, available: me.available);

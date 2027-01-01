@@ -25,6 +25,8 @@ const _screens = <String, List<String>>{
 
 Future<void> _settle(WidgetTester t, List<String> taps) async {
   await t.pumpAndSettle();
+  await t.tap(find.byKey(const Key('domain-switch')));
+  await t.pumpAndSettle();
   await t.tap(find.byKey(const Key('domain-beauty')));
   await t.pumpAndSettle();
   for (final key in taps) {
