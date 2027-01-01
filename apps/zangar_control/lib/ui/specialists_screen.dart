@@ -16,7 +16,7 @@ import 'specialist_services_view.dart';
 import 'strings.dart';
 
 /// Specialists section (slots 026, 028-029, 033-034): global list across all
-/// partner tenants with search/link filters; a row opens the specialist dialog
+/// partner tenants; a row opens the specialist
 /// with the existing verification, restriction and Pro-account linking actions.
 /// Not faked: the onboarding-applications queue (slot 027 — specialists are
 /// created by partners, there is no application entity/endpoint), specialist
@@ -34,15 +34,7 @@ class SpecialistsScreen extends StatefulWidget {
 }
 
 class _SpecialistsScreenState extends State<SpecialistsScreen> {
-  String _query = '';
-  final _search = TextEditingController();
   int _tab = 0; // 0 specialists, 1 connection requests (027), 2 specialist services (032)
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,11 +45,9 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
             ? BusinessSpecialists(
                 partners: widget.api,
                 orders: widget.orders,
-                query: _query,
-                linkFilter: true,
                 rowKey: 'specialist',
                 topics: LiveTopics.specialists,
-                header: _listHeader,
+                header: _top,
                 error: _errorBody,
               )
             : Column(
@@ -112,41 +102,6 @@ class _SpecialistsScreenState extends State<SpecialistsScreen> {
                 ),
             ],
           ),
-      ],
-    );
-  }
-
-  Widget _listHeader(BuildContext context, VoidCallback reload) {
-    final s = Strings.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _top(context),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('sp-search'),
-                  controller: _search,
-                  onChanged: (v) => setState(() => _query = v),
-                  decoration: InputDecoration(
-                    hintText: s['spSearchHint'],
-                    prefixIcon: const Icon(Icons.search),
-                    isDense: true,
-                  ),
-                ),
-              ),
-              IconButton(
-                key: const Key('sp-refresh'),
-                tooltip: s['refresh'],
-                onPressed: reload,
-                icon: const Icon(Icons.refresh),
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }

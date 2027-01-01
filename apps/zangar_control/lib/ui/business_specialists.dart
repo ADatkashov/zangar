@@ -27,8 +27,6 @@ class BusinessSpecialists extends StatefulWidget {
     super.key,
     required this.partners,
     this.orders,
-    this.query = '',
-    this.linkFilter = false,
     this.rowKey = 'biz-specialist',
     this.topics = LiveTopics.business,
     this.header,
@@ -37,16 +35,11 @@ class BusinessSpecialists extends StatefulWidget {
   final PartnersApi partners;
   final ControlOrdersApi? orders;
 
-  /// Text the list is narrowed by (name, company, phone, specialty).
-  final String query;
-
-  /// Adds the "linked account" filter, which the frame does not draw.
-  final bool linkFilter;
   final String rowKey;
   final Set<String> topics;
 
-  /// Section controls above the list; [reload] fetches it again. Hidden while a full-screen view is open.
-  final Widget Function(BuildContext context, VoidCallback reload)? header;
+  /// Section controls above the list. Hidden while a full-screen view is open.
+  final WidgetBuilder? header;
 
   /// Replaces the generic load failure.
   final Widget Function(Object error, VoidCallback retry)? error;
@@ -60,7 +53,6 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
   Object? _error;
   String _company = '';
   String _check = '';
-  String _link = '';
   String? _selected;
   GlobalSpecialist? _historyFor;
   GlobalSpecialist? _ratingFor;
@@ -144,20 +136,12 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          header(context, _load),
+          header(context),
           Expanded(child: body),
         ],
       );
     }
     return LayoutBuilder(builder: (context, bounds) => _content(context, all, bounds.maxWidth));
-  }
-
-  bool _found(GlobalSpecialist g) {
-    final q = widget.query.trim().toLowerCase();
-    return q.isEmpty ||
-        '${g.name} ${g.partnerName} ${g.phone ?? ''} ${g.specialtyRu ?? ''} ${g.specialtyKk ?? ''} ${g.specialtyEn ?? ''}'
-            .toLowerCase()
-            .contains(q);
   }
 
   Widget _content(BuildContext context, List<GlobalSpecialist> all, double width) {
@@ -171,9 +155,7 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
             (_check.isEmpty ||
                 (_check == 'verified' && x.verified) ||
                 (_check == 'unverified' && !x.verified) ||
-                (_check == 'restricted' && x.restricted)) &&
-            (_link.isEmpty || x.linked == (_link == 'linked')) &&
-            _found(x))
+                (_check == 'restricted' && x.restricted)))
           x,
     ];
     final panel = width >= sidePanelFrom;
@@ -183,7 +165,7 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
       key: const Key('biz-specialists'),
       padding: EdgeInsets.fromLTRB(side, 0, selected == null ? side : 0, side),
       children: [
-        if (widget.header != null) widget.header!(context, _load),
+        if (widget.header != null) widget.header!(context),
         Wrap(
           alignment: WrapAlignment.end,
           spacing: 8,
@@ -209,15 +191,6 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
               },
               onSelected: (v) => setState(() => _check = v),
             ),
-            if (widget.linkFilter)
-              PFilterChip(
-                key: const Key('sp-filter-link'),
-                label: p['colLink'],
-                value: _link,
-                neutral: '',
-                options: {'': p['all'], 'linked': s['spLinkedYes'], 'unlinked': s['spLinkedNo']},
-                onSelected: (v) => setState(() => _link = v),
-              ),
           ],
         ),
         const SizedBox(height: 4),

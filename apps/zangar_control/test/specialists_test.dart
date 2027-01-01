@@ -98,7 +98,7 @@ void main() {
     expect(find.byKey(const Key('specialist-sp2')), findsOneWidget);
   });
 
-  testWidgets('global list: KPI, search, linked filter, dialog verify/link actions', (t) async {
+  testWidgets('global list: KPI, dialog verify/link actions', (t) async {
     final api = FakePartners();
     final orders = FakeOrders()..extra.add(FakeOrders.orderWithPoint);
     await _pump(t, api, orders);
@@ -106,25 +106,6 @@ void main() {
     expect(find.byKey(const Key('specialist-sp1')), findsOneWidget);
     expect(find.byKey(const Key('specialist-sp2')), findsOneWidget);
 
-    Future<void> link(String option) async {
-      await t.tap(find.byKey(const Key('sp-filter-link')));
-      await t.pumpAndSettle();
-      await t.tap(find.text(option).last);
-      await t.pumpAndSettle();
-    }
-
-    await link('Привязан');
-    expect(find.byKey(const Key('specialist-sp1')), findsOneWidget);
-    expect(find.byKey(const Key('specialist-sp2')), findsNothing);
-    await link('Все');
-
-    await t.enterText(find.byKey(const Key('sp-search')), 'айдос');
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('specialist-sp1')), findsOneWidget);
-    expect(find.byKey(const Key('specialist-sp2')), findsNothing);
-
-    await t.enterText(find.byKey(const Key('sp-search')), '');
-    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('specialist-sp2')));
     await t.pumpAndSettle();
     expect(find.text('Специалист'), findsOneWidget);
