@@ -35,7 +35,8 @@ Home Services, Beauty и Feature Flags на DEV (Render Free + Neon Free). Пр�
 2. Запустить workflow ещё раз. Прошёл со второго раза: был холодный старт дольше 240 с, посмотреть логи запуска.
 3. Не отвечает readiness: события и логи сервиса в Render (сбой деплоя, OOM при лимите 512 МБ), затем Neon (compute,
    лимиты). Liveness отвечает, а readiness нет: проблема в БД.
-4. Недавний деплой: откатить штатным workflow (`home-services-deploy.yml` mode `rollback`).
+4. Недавний деплой: откатить тот же сервис в режиме `rollback` (`home-services-deploy.yml`, `beauty-deploy.yml`,
+   `feature-flags-deploy.yml`).
 5. `identity` не отвечает: `platform/identity/docs/runbooks.md#identitydown--identityrestarts`.
 6. Сертификат: `docs/engineering/observability/RUNBOOKS.md#certificateexpiring`.
 
