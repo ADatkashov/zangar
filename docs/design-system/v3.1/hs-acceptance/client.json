@@ -4,13 +4,17 @@
   "53126938387",
   "53105420161",
   "53104492976",
-  "53175880616"
+  "53175880616",
+  "53172905411",
+  "53176315927"
  ],
  "screens": {
   "CL-HS-001": {
    "status": "differs",
    "run": "53105420161",
-   "note": "Major: no \"Дом и ремонт\" photo hero; two dark tiles (Услуги для дома / Красота) instead; extra purple promo banner pushes Popular services below the fold. Minor: category set/photos. Lower sections (run 53104492976) are below the 844px frame, not judged."
+   "note": "Compared with 127:102912 (PF-001, Beauty on in DEV): two tiles match the layout. Visible: tiles without photos, server titles/subtitles differ, extra promo banner (recorded) before Popular services, active-order card above tiles (state not in this frame).",
+   "deviation": "data",
+   "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988): /api/v1/verticals has no picture, so direction cards are plain dark; hero banner recorded as kept."
   },
   "CL-HS-002": {
    "status": "not_captured",
@@ -40,7 +44,9 @@
   "CL-HS-007": {
    "status": "differs",
    "run": "53122696801",
-   "note": "Significant, and the only one: extra direction chips row (Все / Дом и ремонт / Красота) between search and list. Cards, tabs, search, nav match."
+   "note": "Significant, and the only one: extra direction chips row (Все / Дом и ремонт / Красота) between search and list. Cards, tabs, search, nav match.",
+   "deviation": "recorded",
+   "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988), Deviations table: \"Orders | direction filter | chips above the cards once another direction has visits\"."
   },
   "CL-HS-008": {
    "status": "match",
@@ -83,14 +89,14 @@
    "note": "Run 53122696801 shows only the change/cancel bottom sheet, not the cancel form."
   },
   "CL-HS-016": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53172905411",
+   "note": "Minor: 12/1000 counter, longer helper text, taller description field. Run is red (script label); the form capture itself is valid."
   },
   "CL-HS-017": {
    "status": "match",
-   "run": "53126938387",
-   "note": "Minor: extra camera button in composer; placeholder text; larger title. Only own message present; incoming support/master bubbles not seen."
+   "run": "53176315927",
+   "note": "Composer now matches (single image button). Minor: larger title. Only own message present; incoming support/master bubbles not seen."
   },
   "CL-HS-018": {
    "status": "not_captured",
@@ -115,7 +121,9 @@
   "CL-HS-022": {
    "status": "differs",
    "run": "53105420161",
-   "note": "Major: second tab is \"Салоны · 0\" instead of \"Мастера\". Only the empty state captured; list rows with \"Убрать\" not seen. Same in run 53126938387."
+   "note": "Major: second tab is \"Салоны · 0\" instead of \"Мастера\". Only the empty state captured; list rows with \"Убрать\" not seen. Same in run 53126938387.",
+   "deviation": "data",
+   "evidence": "FavoriteController has GET /me/favorites (services only); masters have only PUT/DELETE /me/catalog/masters/{id}/favorite, no favourite-masters list."
   },
   "CL-HS-023": {
    "status": "unmapped",
@@ -195,7 +203,9 @@
   "CL-HS-038": {
    "status": "differs",
    "run": "53126938387",
-   "note": "Significant, and the only one: extra \"Биометрический вход\" card. Minor: device rows show app and IP; longer list."
+   "note": "Significant, and the only one: extra \"Биометрический вход\" card. Minor: device rows show app and IP; longer list.",
+   "deviation": "feature",
+   "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988): \"The biometric lock and diagnostics rows stay on Security\"; apps/zangar_client/lib/security/security_screen.dart:222, packages/zangar_app_lock."
   },
   "CL-HS-039": {
    "status": "not_captured",
@@ -205,7 +215,9 @@
   "CL-HS-040": {
    "status": "differs",
    "run": "53126938387",
-   "note": "Same frame and capture as CL-HS-038: extra biometric card; device rows otherwise match."
+   "note": "Same frame and capture as CL-HS-038: extra biometric card; device rows otherwise match.",
+   "deviation": "feature",
+   "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988): \"The biometric lock and diagnostics rows stay on Security\"; apps/zangar_client/lib/security/security_screen.dart:222, packages/zangar_app_lock."
   },
   "CL-HS-041": {
    "status": "not_captured",
@@ -269,9 +281,9 @@
   }
  },
  "totals": {
-  "match": 7,
+  "match": 8,
   "differs": 7,
-  "not_captured": 33,
+  "not_captured": 32,
   "unmapped": 5,
   "total": 52
  }
