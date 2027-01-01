@@ -16,6 +16,7 @@ import 'onboarding_step.dart';
 import '../realtime/live_reload.dart';
 import '../ui/v31_work_theme.dart';
 import 'support_message.dart';
+import 'sign_out_confirm.dart';
 
 export 'onboarding_step.dart';
 
@@ -383,7 +384,7 @@ class _OnboardingFlowState extends State<OnboardingFlow>
       swallowBack: _busy && !first,
       // The first step has no previous one: its arrow signs out, back to the sign-in screen.
       leadingLabel: first ? text('logout') : null,
-      onLeading: first && !_busy ? widget.onSignOut : null,
+      onLeading: first && !_busy ? () => confirmSignOut(context, widget.onSignOut) : null,
       footer: RegistrationFooter(
         error: _error == null ? null : text(_error!),
         consent: [

@@ -110,6 +110,25 @@ void main() {
     }
   }
 
+  testWidgets('the first step asks before signing out', (tester) async {
+    var signedOut = 0;
+    await tester.pumpWidget(
+      app(OnboardingFlow(api: apiFor(() => applicationFor(OnboardingStep.representative)), onSignOut: () async => signedOut++, cabinet: (_) => const SizedBox())),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(OnboardingFlow));
+    final arrow = find.byTooltip(onboardingText(context, 'logout'));
+    await tester.tap(arrow);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sign-out-keep')));
+    await tester.pumpAndSettle();
+    expect(signedOut, 0);
+    await tester.tap(arrow);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sign-out-confirm')));
+    await tester.pumpAndSettle();
+    expect(signedOut, 1);
+  });
   testWidgets(
     'status refresh opens activation confirmation, then existing cabinet',
     (tester) async {

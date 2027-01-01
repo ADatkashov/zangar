@@ -84,6 +84,9 @@ const _translations = <String, List<String>>{
   ],
   "refresh": ["Обновить", "Жаңарту", "Refresh"],
   "logout": ["Выйти", "Шығу", "Sign out"],
+  "logoutTitle": ["Выйти из аккаунта?", "Аккаунттан шығасыз ба?", "Sign out?"],
+  "logoutBody": ["Несохранённые данные на этом шаге пропадут.", "Бұл қадамдағы сақталмаған деректер жоғалады.", "Unsaved data on this step will be lost."],
+  "logoutKeep": ["Остаться", "Қалу", "Stay"],
   "reason": ["Причина", "Себебі", "Reason"],
   "corrections": [
     "Что нужно исправить",
