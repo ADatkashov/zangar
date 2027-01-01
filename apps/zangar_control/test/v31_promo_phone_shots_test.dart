@@ -117,7 +117,7 @@ void main() {
 
   testWidgets('capture campaign screens', skip: !shotsEnabled, (t) async {
     await shot(t, 'campaigns', shell(OpsServer().center()), taps: ['mkt-tab-3']);
-    await shot(t, 'campaigns-empty', shell((OpsServer()..empty = true).center()), taps: ['mkt-tab-3']);
+    await shot(t, 'campaigns-empty', shell(_Center(none: true)), taps: ['mkt-tab-3']);
     await shot(t, 'campaigns-error', shell((OpsServer()..fail['GET /campaigns/page'] = (500, 'internal')).center()), taps: ['mkt-tab-3']);
     Widget detail(Map<String, Object?> c) => CampaignDetailScreen(ops: MarketingOps.of((OpsServer()..campaign = c).center())!, row: _row);
     await shot(t, 'campaign-draft', detail(_campaign()));
