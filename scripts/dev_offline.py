@@ -6,6 +6,7 @@ The shots show whatever the app draws; judging them against the frames is the re
 import time
 
 NETWORK = ("wifi", "data")
+SPLASH_FRAMES = 6
 
 
 def _network(ui, state):
@@ -17,9 +18,14 @@ def splash_and_offline(ui, package, number, shot):
     try:
         _network(ui, "disable")
         time.sleep(3)
-        ui["restart"](package)
-        # capture_png directly: `shot` waits two seconds first and the splash is gone by then.
-        ui["capture_png"](ui["splash_output"])
+        ui["adb"]("shell", "am", "force-stop", package)
+        # A cleared task has no saved snapshot: without this Android first shows the last screen (run 53174239047).
+        ui["adb"]("shell", "am", "start", "-n", f"{package}/.MainActivity", "--activity-clear-task")
+        # capture_png directly: `shot` waits two seconds first and the splash is gone by then. Several frames,
+        # because the emulator's start time varies.
+        first = ui["splash_output"]
+        for frame in range(1, SPLASH_FRAMES + 1):
+            ui["capture_png"](first.with_name(f"{first.stem}-{frame}{first.suffix}"))
         time.sleep(15)
         shot("offline")
     finally:
