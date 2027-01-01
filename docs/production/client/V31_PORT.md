@@ -303,8 +303,9 @@ Deviations:
 - Category `670:657452`: a Home or hub tile (and a category link) now opens `shell/category_screen.dart`: back, the
   category name, its services. Search and chips stay in the full catalog. The card also shows the description, rating
   and favourite the server sends (2 rounds).
-- Offline `127:104674` (`shell/super_home.dart`): the title wraps by width, no forced line break. Home keeps its header
-  and tab bar; a glyph stands for the 3D art.
+- Offline `127:104674` (`shell/offline_screen.dart`): with nothing to show (no earlier data, no cached categories) it
+  covers the whole screen, header and tab bar included, with the frame's own art (`assets/offline/art.png`, exported
+  from the node). Data already shown keeps the inline block. Dark theme uses the raised surface for the disc.
 - Home loading `127:104636`: matches; the city name appears only once the server has named it.
 - Notifications `127:104337` (`shell/notifications_screen.dart`, on the shared account widgets): no "Прочитать все",
   opening the screen marks them read; unread dots are kept.
