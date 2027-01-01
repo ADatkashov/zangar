@@ -6,8 +6,9 @@ import '../admin/access_scope.dart';
 import '../catalog/catalog_api.dart';
 import '../catalog/service_editor_api.dart';
 import '../partners/partners_api.dart';
-import 'catalog/catalog_categories.dart';
 import 'catalog/catalog_cities.dart';
+import 'catalog/catalog_v31.dart';
+import 'people_v31.dart';
 import 'catalog_category_form.dart';
 import 'catalog_service_cards.dart';
 import 'catalog_service_facts.dart';
@@ -16,10 +17,10 @@ import 'export_csv.dart' if (dart.library.js_interop) 'export_csv_web.dart';
 import 'localization/loc.dart';
 import 'service_editor/service_editor_route.dart';
 import 'wired/derive.dart';
+import '../shell/unsaved_guard.dart';
 import 'section_layout.dart';
 import 'strings.dart';
 import 'v2_list.dart';
-import 'control_palette.dart';
 
 /// Catalog section (slots 049-053, 058) per ref-106: services table with
 /// search/category/status filters, featured flag and publish switch, plus the
@@ -54,6 +55,18 @@ class _CatalogScreenState extends State<CatalogScreen> {
   String _status = 'all'; // all | active | hidden
   final _search = TextEditingController();
   final _busy = <String>{};
+  String _city = ''; // '' = all
+  String _company = ''; // '' = all
+  String? _selectedService;
+
+  /// The category shown in the desktop panel: its id, '' for a new one, null for the first of the list.
+  String? _editing;
+  bool _categoryDirty = false;
+  static final _drafts = Expando<PanelDraft>();
+
+  /// A context below the V3.1 theme, for the builders of this state.
+  BuildContext? _themed;
+  ZV31 get _z => ZV31.of(_themed!);
   late final ServiceEditorApi? _editor = widget.editor ?? deriveServiceEditor(widget.catalog);
 
   Future<void> _openEditor(String? serviceId) async {
@@ -64,6 +77,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
   @override
   void initState() {
     super.initState();
+    final draft = _drafts[widget.catalog];
+    if (draft != null) {
+      _editing = draft.id;
+      _categoryDirty = true;
+    }
     _load();
   }
 
@@ -155,6 +173,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
     if (_status == 'active' && !c.active) return false;
     if (_status == 'hidden' && c.active) return false;
     if (_categoryId.isNotEmpty && c.categoryId != _categoryId) return false;
+    if (_city.isNotEmpty && c.city != _city) return false;
+    if (_company.isNotEmpty && c.partnerName != _company) return false;
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return true;
     final hay = '${c.title} ${c.partnerName} ${c.city} ${_cityName(c.city, s.lang)} ${_categoryTitle(c.categoryId, s.lang) ?? ''}'.toLowerCase();
@@ -180,103 +200,172 @@ class _CatalogScreenState extends State<CatalogScreen> {
       _query = '';
       _categoryId = '';
       _status = 'all';
+      _city = '';
+      _company = '';
     });
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PeopleTheme(builder: _page);
+
+  Widget _page(BuildContext context) {
     final s = Strings.of(context);
     AccessScope.maybeOf(context); // rebuild when the operator's permissions arrive
     return Scaffold(
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SectionHeader(
-            title: s['catTitle'],
-            subtitle: s['catSubtitle'],
-            actions: [
-              if (!isCompactWidth(context) && (_services?.isNotEmpty ?? false))
-                Padding(
-                  padding: const EdgeInsets.only(right: ZSpace.sm),
-                  child: OutlinedButton.icon(
-                    key: const Key('cat-export'),
-                    style: ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(0, 48))),
-                    onPressed: _export,
-                    icon: const Icon(Icons.download_outlined),
-                    label: Text(Loc.of(context)['gapExportCsv']),
-                  ),
-                ),
-              IconButton(
-                key: const Key('cat-refresh'),
-                tooltip: s['refresh'],
-                onPressed: _loading ? null : _load,
-                icon: const Icon(Icons.refresh),
+      body: LayoutBuilder(
+        builder: (context, bounds) {
+          _themed = context;
+          final framed = isFramed(context, bounds.maxWidth);
+          final body = _segment == 1
+              ? _categoriesTab(s, framed)
+              : _segment == 2
+              ? _citiesTab(s)
+              : _servicesTab(s, framed);
+          if (framed) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _frameHeader(s),
+                  const SizedBox(height: 12),
+                  Expanded(child: body),
+                ],
               ),
-              if (_editor != null && ControlAccess.canEditCatalog(widget.access) && !isCompactWidth(context))
-                FilledButton.icon(
-                  key: const Key('cat-add-service'),
-                  style: ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(0, 48))),
-                  onPressed: () => _openEditor(null),
-                  icon: const Icon(Icons.add),
-                  label: Text(Loc.of(context)['seAdd']),
-                )
-              else if (_editor != null && ControlAccess.canEditCatalog(widget.access))
-                IconButton.filled(
-                  key: const Key('cat-add-service'),
-                  tooltip: Loc.of(context)['seAdd'],
-                  onPressed: () => _openEditor(null),
-                  icon: const Icon(Icons.add),
-                ),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionHeader(title: s['catTitle'], subtitle: s['catSubtitle'], actions: _actions(s)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+                child: _tabs(s),
+              ),
+              Expanded(child: body),
             ],
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _tab('cat-seg-services', s['dirServices'], _segment == 0, () => setState(() => _segment = 0)),
-                _tab('cat-seg-categories', s['dirCategories'], _segment == 1, () => setState(() => _segment = 1)),
-                _tab('cat-seg-cities', s['catCitiesTab'], _segment == 2, () => setState(() => _segment = 2)),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: _segment == 1
-                ? _categoriesTab(s)
-                : _segment == 2
-                ? _citiesTab(s)
-                : _servicesTab(s),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
 
-  Widget _tab(String key, String label, bool selected, VoidCallback onTap) {
-    final t = Theme.of(context).textTheme;
-    const violet = controlViolet;
-    return InkWell(
-      key: Key(key),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 10),
-        decoration: BoxDecoration(
-          border: Border(
-            bottom: BorderSide(color: selected ? violet : Colors.transparent, width: 2),
+  Widget _tabs(Strings s) => Wrap(
+    spacing: 8,
+    children: [
+      for (final (i, key, label) in [
+        (0, 'cat-seg-services', s['dirServices']),
+        (1, 'cat-seg-categories', s['dirCategories']),
+        (2, 'cat-seg-cities', s['catCitiesTab']),
+      ])
+        V31Chip(key: Key(key), label: label, selected: _segment == i, onTap: () => setState(() => _segment = i)),
+    ],
+  );
+
+  List<Widget> _actions(Strings s) {
+    final compact = isCompactWidth(context);
+    final canAdd = _editor != null && ControlAccess.canEditCatalog(widget.access);
+    return [
+      if (!compact && (_services?.isNotEmpty ?? false))
+        Padding(
+          padding: const EdgeInsets.only(right: ZSpace.sm),
+          child: OutlinedButton.icon(
+            key: const Key('cat-export'),
+            style: outlineButton(_themed!),
+            onPressed: _export,
+            icon: const Icon(Icons.download_outlined),
+            label: Text(Loc.of(context)['gapExportCsv']),
           ),
         ),
-        child: Text(
-          label,
-          style: t.titleSmall?.copyWith(
-            color: selected ? violet : ZangarColors.of(context).muted,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          ),
-        ),
+      IconButton(
+        key: const Key('cat-refresh'),
+        tooltip: s['refresh'],
+        onPressed: _loading ? null : _load,
+        icon: const Icon(Icons.refresh),
       ),
+      if (canAdd && !compact)
+        FilledButton.icon(
+          key: const Key('cat-add-service'),
+          style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(0, 48))),
+          onPressed: () => _openEditor(null),
+          icon: const Icon(Icons.add),
+          label: Text(Loc.of(context)['seAdd']),
+        )
+      else if (canAdd)
+        IconButton.filled(
+          key: const Key('cat-add-service'),
+          tooltip: Loc.of(context)['seAdd'],
+          onPressed: () => _openEditor(null),
+          icon: const Icon(Icons.add),
+        ),
+    ];
+  }
+
+  /// Desktop: the section chips on the left, filters and actions on the right.
+  Widget _frameHeader(Strings s) {
+    final services = _services ?? const <CatalogService>[];
+    final cities = {for (final c in services) c.city: _cityName(c.city, s.lang)};
+    final companies = {for (final c in services) c.partnerName: c.partnerName};
+    final right = <Widget>[
+      if (_segment == 0) ...[
+        PFilterChip(
+          key: const Key('cat-filter-city'),
+          label: catText(context, 'city'),
+          value: cities.containsKey(_city) ? _city : '',
+          neutral: '',
+          options: {'': catText(context, 'allCities'), ...cities},
+          onSelected: (v) => setState(() => _city = v),
+        ),
+        PFilterChip(
+          key: const Key('cat-filter-company'),
+          label: catText(context, 'company'),
+          value: companies.containsKey(_company) ? _company : '',
+          neutral: '',
+          options: {'': catText(context, 'allCompanies'), ...companies},
+          onSelected: (v) => setState(() => _company = v),
+        ),
+        PFilterChip(
+          key: const Key('cat-filter-category'),
+          label: catText(context, 'category'),
+          value: _categoryId,
+          neutral: '',
+          options: {'': s['catAllCategories'], for (final c in _categories) c.id: c.title(s.lang)},
+          onSelected: (v) => setState(() => _categoryId = v),
+        ),
+        PFilterChip(
+          key: const Key('cat-filter-status'),
+          label: catText(context, 'status'),
+          value: _status,
+          neutral: 'all',
+          options: {'all': s['catAllStatuses'], 'active': s['catStPublished'], 'hidden': s['catStHidden']},
+          onSelected: (v) => setState(() => _status = v),
+        ),
+        if (_hasFilters)
+          IconButton(key: const Key('cat-reset'), tooltip: s['catReset'], onPressed: _resetFilters, icon: const Icon(Icons.filter_alt_off_outlined)),
+        Row(mainAxisSize: MainAxisSize.min, children: _actions(s)),
+      ],
+      if (_segment == 1 && ControlAccess.canEditCatalog(widget.access))
+        FilledButton.icon(
+          key: const Key('category-add'),
+          style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(0, 48))),
+          onPressed: () => _selectCategory(''),
+          icon: const Icon(Icons.add),
+          label: Text(catText(context, 'newCategory')),
+        ),
+    ];
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _tabs(s),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Wrap(alignment: WrapAlignment.end, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: right),
+        ),
+      ],
     );
   }
+
+  bool get _hasFilters => _query.isNotEmpty || _categoryId.isNotEmpty || _status != 'all' || _city.isNotEmpty || _company.isNotEmpty;
 
   Widget _chip(String key, String label, bool selected, VoidCallback onTap) {
     return Padding(
@@ -285,35 +374,64 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
-  Widget _servicesTab(Strings s) {
+  Widget _servicesTab(Strings s, bool framed) {
     final all = _services;
     if (_loading && all == null) {
       return ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
-        children: [
-          for (var i = 0; i < 3; i++)
-            const Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(height: 64)),
-        ],
+        padding: EdgeInsets.all(framed ? 0 : ZSpace.md),
+        children: [ZV31Skeleton(label: s['catTitle'], hero: false)],
       );
     }
     if (_error != null && all == null) {
-      return ZStateView(
-        key: const Key('cat-failed'),
-        icon: Icons.cloud_off_outlined,
-        title: s['dirFailed'],
-        actionLabel: s['retry'],
-        onAction: _load,
+      return SingleChildScrollView(
+        child: ZV31State.error(key: const Key('cat-failed'), title: s['dirFailed'], action: s['retry'], onAction: _load),
       );
     }
     final items = [for (final c in all ?? const <CatalogService>[]) if (_matches(s, c)) c];
-    final hasFilters = _query.isNotEmpty || _categoryId.isNotEmpty || _status != 'all';
+    final empty = SingleChildScrollView(
+      child: ZV31State.empty(key: const Key('cat-services-empty'), title: s['dirServicesEmpty']),
+    );
+    final shown = Text(
+      '${s['ordersShown']}: ${items.length}',
+      key: const Key('cat-services-shown'),
+      style: ZV31Text.caption.copyWith(color: _z.inkMuted),
+    );
+    if (framed) {
+      final selected = items.where((c) => c.id == _selectedService).firstOrNull ?? items.firstOrNull;
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _searchField(s),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: items.isEmpty
+                      ? empty
+                      : RefreshIndicator(
+                          onRefresh: _load,
+                          child: ListView(
+                            key: const Key('cat-services-list'),
+                            children: [_servicesTable(s, items, selected), const SizedBox(height: 8), shown],
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          ),
+          if (selected != null) ...[const SizedBox(width: 16), _servicePanel(s, selected)],
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ..._toolbar(s, hasFilters),
+        ..._toolbar(s, _hasFilters),
         Expanded(
           child: items.isEmpty
-              ? ZEmptyState(key: const Key('cat-services-empty'), title: s['dirServicesEmpty'])
+              ? empty
               : RefreshIndicator(
                   onRefresh: _load,
                   child: CatalogServiceCards(
@@ -330,10 +448,87 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 ),
         ),
         if (items.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-            child: Text('${s['ordersShown']}: ${items.length}', key: const Key('cat-services-shown'), style: Theme.of(context).textTheme.bodySmall),
+          Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm), child: shown),
+      ],
+    );
+  }
+
+  Widget _searchField(Strings s) => PSearch(
+    key: const Key('cat-search'),
+    controller: _search,
+    hint: s['catSearchHint'],
+    onChanged: (v) => setState(() => _query = v),
+  );
+
+  Widget _servicesTable(Strings s, List<CatalogService> items, CatalogService? selected) {
+    return V31Table(
+      columns: [
+        V31Column(catText(context, 'service'), flex: 1),
+        V31Column(catText(context, 'company'), width: 148),
+        V31Column(catText(context, 'city'), width: 100),
+        V31Column(catText(context, 'priceFrom'), width: 108, end: true),
+        V31Column(catText(context, 'status'), width: 140),
+      ],
+      rows: [
+        for (final c in items)
+          V31Row(
+            key: Key('service-${c.id}'),
+            selected: c.id == selected?.id,
+            onTap: () => setState(() => _selectedService = c.id),
+            cells: [
+              V31Cell(
+                c.title,
+                strong: true,
+                sub: [?_categoryTitle(c.categoryId, s.lang), if (c.featured) catText(context, 'featured')].join(' · '),
+                subKey: Key('service-category-${c.id}'),
+              ),
+              V31Cell(c.partnerName),
+              V31Cell(_cityName(c.city, s.lang)),
+              V31Cell('${_money(c.priceFrom)} ₸'),
+              PTag(tone: c.active ? PTone.success : PTone.neutral, label: catText(context, c.active ? 'active' : 'off')),
+            ],
           ),
+      ],
+    );
+  }
+
+  /// The frame shows the service photo; the list contract carries none, so the panel has no picture.
+  Widget _servicePanel(Strings s, CatalogService c) {
+    final z = _z;
+    final editable = ControlAccess.canEditCatalog(widget.access);
+    final busy = _busy.contains(c.id);
+    return V31Panel(
+      key: const Key('cat-service-panel'),
+      footer: OutlinedButton.icon(
+        key: const Key('cat-open-editor'),
+        style: outlineButton(_themed!),
+        onPressed: () => _showService(c),
+        icon: Icon(_editor != null ? Icons.edit_outlined : Icons.info_outline, size: 20),
+        label: Text(catText(context, _editor != null ? 'openEditor' : 'about')),
+      ),
+      children: [
+        Text(c.title, style: ZV31Text.title.copyWith(color: z.ink)),
+        const SizedBox(height: 4),
+        Text('${c.partnerName} · ${_cityName(c.city, s.lang)}', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+        const SizedBox(height: 4),
+        PLine(catText(context, 'category'), _categoryTitle(c.categoryId, s.lang) ?? '—'),
+        PLine(catText(context, 'priceFrom'), '${_money(c.priceFrom)} ₸'),
+        if (editable) ...[
+          V31Toggle(
+            label: catText(context, 'inCatalog'),
+            value: c.active,
+            switchKey: Key('service-switch-${c.id}'),
+            onChanged: busy ? null : (_) => _toggleActive(c),
+          ),
+          V31Toggle(
+            label: catText(context, 'featuredSwitch'),
+            value: c.featured,
+            switchKey: Key('service-featured-${c.id}'),
+            onChanged: busy ? null : (_) => _toggleFeatured(c),
+          ),
+          Text(catText(context, 'liveNote'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+        ] else
+          PLine(catText(context, 'status'), catText(context, c.active ? 'active' : 'off')),
       ],
     );
   }
@@ -400,7 +595,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
       icon: Icon(
         c.featured ? Icons.star : Icons.star_border,
         size: 20,
-        color: c.featured ? controlAmber : ZangarColors.of(context).muted,
+        color: c.featured ? _z.warningFg : _z.inkMuted,
       ),
     );
   }
@@ -422,82 +617,163 @@ class _CatalogScreenState extends State<CatalogScreen> {
           );
         }
         if (snapshot.hasError) {
-          return ZStateView(
-            key: const Key('cat-cities-failed'),
-            icon: Icons.cloud_off_outlined,
-            title: s['dirFailed'],
-            actionLabel: s['retry'],
-            onAction: () => setState(() { _citiesFuture = null; }),
+          return SingleChildScrollView(
+            child: ZV31State.error(
+              key: const Key('cat-cities-failed'),
+              title: s['dirFailed'],
+              action: s['retry'],
+              onAction: () => setState(() { _citiesFuture = null; }),
+            ),
           );
         }
         final cities = snapshot.data ?? const <CityRow>[];
         if (cities.isEmpty) {
-          return ZEmptyState(key: const Key('cat-cities-empty'), title: s['catCitiesEmpty']);
+          return SingleChildScrollView(child: ZV31State.empty(key: const Key('cat-cities-empty'), title: s['catCitiesEmpty']));
         }
         return CatalogCitiesView(cities: cities, categories: _categories, services: _services ?? const []);
       },
     );
   }
 
-  static bool _wide(BuildContext context, BoxConstraints bounds) =>
-      bounds.maxWidth >= 820 && MediaQuery.textScalerOf(context).scale(16) <= 20;
+  Future<void> _selectCategory(String id) async {
+    if (id == _editing) return;
+    if (_categoryDirty && await confirmDiscard(context) != true) return;
+    if (!mounted) return;
+    _drafts[widget.catalog] = null;
+    setState(() {
+      _categoryDirty = false;
+      _editing = id;
+    });
+  }
 
-  Widget _categoriesTab(Strings s) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        final wide = _wide(context, bounds);
-        final add = FilledButton.icon(
-          key: const Key('category-add'),
-          onPressed: () => _editCategory(null),
-          icon: const Icon(Icons.add),
-          label: Text(s['categoryAdd']),
-        );
-        return ListView(
-          key: const Key('categories-list'),
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.md),
-          children: [
-            if (ControlAccess.canEditCatalog(widget.access)) Align(alignment: Alignment.centerRight, child: add),
-            const SizedBox(height: ZSpace.sm),
-            if (_loading && _categories.isEmpty)
-              for (var i = 0; i < 3; i++)
-                const Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(height: 64))
-            else if (_categories.isEmpty)
-              ZEmptyState(key: const Key('cat-categories-empty'), title: s['dirCategoriesEmpty'])
-            else if (wide)
-              CatalogCategoriesTable(categories: _categories, services: _services ?? const [], onEdit: ControlAccess.canEditCatalog(widget.access) ? _editCategory : null)
-            else
-              for (final c in _categories)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: ZCard(
-                    key: Key('category-${c.id}'),
-                    onTap: ControlAccess.canEditCatalog(widget.access) ? () => _editCategory(c) : null,
+  Widget _categoriesTab(Strings s, bool framed) {
+    final editable = ControlAccess.canEditCatalog(widget.access);
+    final states = _loading && _categories.isEmpty
+        ? ZV31Skeleton(label: s['dirCategories'], hero: false)
+        : _categories.isEmpty
+        ? ZV31State.empty(key: const Key('cat-categories-empty'), title: s['dirCategoriesEmpty'])
+        : null;
+    if (framed) {
+      final selected = _editing == ''
+          ? null
+          : _categories.where((c) => c.id == _editing).firstOrNull ?? _categories.firstOrNull;
+      final panel = editable && (selected != null || _editing == '');
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ListView(
+              key: const Key('categories-list'),
+              children: [states ?? _categoriesTable(s, selected, editable)],
+            ),
+          ),
+          if (panel) ...[const SizedBox(width: 16), _categoryPanel(selected)],
+        ],
+      );
+    }
+    return ListView(
+      key: const Key('categories-list'),
+      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.md),
+      children: [
+        if (editable)
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              key: const Key('category-add'),
+              onPressed: () => _editCategory(null),
+              icon: const Icon(Icons.add),
+              label: Text(s['categoryAdd']),
+            ),
+          ),
+        const SizedBox(height: ZSpace.sm),
+        if (states != null)
+          states
+        else
+          for (final c in _categories)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: PCard(
+                padding: EdgeInsets.zero,
+                clip: true,
+                child: InkWell(
+                  key: Key('category-${c.id}'),
+                  onTap: editable ? () => _editCategory(c) : null,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
                     child: Row(
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(c.title(s.lang), style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-                              Text(
-                                '${c.titleRu} · ${c.titleKk} · ${c.titleEn}',
-                                style: t.bodySmall?.copyWith(color: z.muted),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (!c.active) ZStatusBadge(kind: ZStatusKind.declined, label: s['categoryHidden']),
+                        Expanded(child: V31Cell(c.title(s.lang), strong: true, sub: '${c.titleRu} · ${c.titleKk} · ${c.titleEn}')),
+                        const SizedBox(width: 8),
+                        PTag(tone: c.active ? PTone.success : PTone.neutral, label: catText(context, c.active ? 'active' : 'off')),
                       ],
                     ),
                   ),
                 ),
+              ),
+            ),
+      ],
+    );
+  }
+
+  Widget _categoriesTable(Strings s, Category? selected, bool editable) => V31Table(
+    columns: [
+      V31Column(catText(context, 'order'), width: 90),
+      V31Column(catText(context, 'nameRu'), flex: 11),
+      V31Column(catText(context, 'nameKk'), flex: 9),
+      V31Column(catText(context, 'nameEn'), flex: 8),
+      V31Column(catText(context, 'status'), width: 140),
+    ],
+    rows: [
+      for (final c in _categories)
+        V31Row(
+          key: Key('category-${c.id}'),
+          selected: editable && c.id == selected?.id,
+          onTap: editable ? () => _selectCategory(c.id) : null,
+          cells: [
+            V31Cell('${c.sortOrder}'),
+            V31Cell(c.titleRu),
+            V31Cell(c.titleKk),
+            V31Cell(c.titleEn),
+            PTag(tone: c.active ? PTone.success : PTone.neutral, label: catText(context, c.active ? 'active' : 'off')),
           ],
-        );
-      },
+        ),
+    ],
+  );
+
+  Widget _categoryPanel(Category? category) {
+    final id = category?.id ?? '';
+    final draft = _drafts[widget.catalog];
+    return SizedBox(
+      width: kCatalogPanelWidth,
+      child: PCard(
+        child: CategoryForm(
+          key: ValueKey('category-form-$id'),
+          api: widget.catalog,
+          category: category,
+          panel: true,
+          services: category == null ? null : (_services ?? const []).where((v) => v.categoryId == category.id).length,
+          draft: draft?.id == id ? draft!.values : null,
+          onDraft: (values) {
+            _categoryDirty = values != null;
+            _drafts[widget.catalog] = values == null ? null : PanelDraft(id, values);
+            // Keep the edited row fixed: without an explicit choice it is the first of the list.
+            if (values != null) _editing = id;
+          },
+          onSaved: (saved) async {
+            _categoryDirty = false;
+            _drafts[widget.catalog] = null;
+            try {
+              final categories = await widget.catalog.categories();
+              if (mounted) {
+                setState(() {
+                  _categories = categories;
+                  _editing = saved.id;
+                });
+              }
+            } catch (_) {}
+          },
+        ),
+      ),
     );
   }
 
