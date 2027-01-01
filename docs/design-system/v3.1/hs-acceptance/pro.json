@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53189315635",
   "53178627261",
   "53175983345",
   "53174239047",
@@ -93,7 +94,7 @@
   },
   "PR-HS-016": {
    "status": "match",
-   "run": "53178627261",
+   "run": "53189315635",
    "note": "Orders/all. Minor: extra Home/Beauty direction switch (dual-direction DEV master), not in frame."
   },
   "PR-HS-017": {
@@ -178,8 +179,8 @@
   },
   "PR-HS-033": {
    "status": "differs",
-   "run": "53178627261",
-   "note": "Major: today summary strip (payments/in work/assigned/done) not visible on first screen; it was visible in run 53157335240. Minor: Z logomark missing; extra direction dropdown. Still so in run 53175983345. Same in run 53178627261."
+   "run": "53189315635",
+   "note": "Major: today summary strip (payments/in work/assigned/done) not visible on first screen; it was visible in run 53157335240. Minor: Z logomark missing; extra direction dropdown. Still so in run 53175983345. Same in run 53178627261. Same in run 53189315635."
   },
   "PR-HS-034": {
    "status": "not_captured",
@@ -298,7 +299,7 @@
   },
   "PR-HS-057": {
    "status": "match",
-   "run": "53178627261",
+   "run": "53189315635",
    "note": "Schedule/day. Minor: working-hours caption \"Рабочее время\" absent; extra direction switch."
   },
   "PR-HS-058": {
@@ -318,7 +319,7 @@
   },
   "PR-HS-061": {
    "status": "differs",
-   "run": "53178627261",
+   "run": "53189315635",
    "note": "Major: large rating headline absent; DEV has 0 published reviews, so possibly data only. Rows match."
   },
   "PR-HS-062": {
@@ -343,7 +344,7 @@
   },
   "PR-HS-066": {
    "status": "match",
-   "run": "53178627261",
+   "run": "53189315635",
    "note": "Profile. Minor: extra direction switch; verification/orders chips instead of verified/rating (data); no experience subtitle."
   },
   "PR-HS-067": {
