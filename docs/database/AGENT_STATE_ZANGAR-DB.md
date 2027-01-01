@@ -23,5 +23,6 @@
 | Home DEV at V135 (#1272) | rehearsal 53090913400, migrate 53091117682, deploy 53091302280, smoke 53091671683; restore point: PITR 2027-01-01T04:54:23Z, LSN `0/52250B0` (6 h) |
 | Beauty DEV at V42 (#1299, rolled out by ZANGAR-BEAUTY) | rehearsal 53106260982, migrate 53106553671, deploy 53106730409, smoke 53107124373 |
 | Home DEV at V136 (#1310) | rehearsal 53112440280, migrate 53112758301, deploy 53112959928, smoke 53117094825; restore point: PITR 2027-01-01T08:24:23Z, LSN `0/533B8F8` (6 h) |
-| platform-core on DEV | live since 2027-01-01 (ZANGAR-CLOUD: Terraform Apply 53172147776, DB 53172313706, deploy 53172605687); no channel switched on, no service uses `platform_db` |
+| platform-core on DEV | live since 2027-01-01 (ZANGAR-CLOUD: Terraform Apply 53172147776, DB 53172313706, deploy 53172605687); no service reads `platform_db` |
+| Global channel on DEV | on since 2027-01-01 (#1391, run 53177781996; identity and trust); Home backfill reconciled with no differences; account deletion end to end passed (run 53196557202). Companies and cities off; PROD untouched |
 
