@@ -28,6 +28,7 @@ export 'src/tokens.dart';
 export 'src/v2_tokens.dart';
 export 'src/v31_cards.dart';
 export 'src/v31_chat.dart';
+export 'src/v31_chips.dart';
 export 'src/v31_components.dart';
 export 'src/v31_icons.dart';
 export 'src/v31_slide_action.dart';
