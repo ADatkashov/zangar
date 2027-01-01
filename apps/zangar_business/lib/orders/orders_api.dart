@@ -108,8 +108,11 @@ abstract class OrdersApi {
   Future<CallSession> requestCall(String orderId);
 }
 
+/// The parts of the contract kept in their own files.
+abstract class _HttpParts with _HttpDisputes, _HttpTimeOff {}
+
 /// Real implementation of the partner part of the Home Services contract. The tenant is resolved by the server from the token.
-class HttpOrdersApi with _HttpDisputes, _HttpTimeOff implements OrdersApi, SpecialistTimeOffApi {
+class HttpOrdersApi extends _HttpParts implements OrdersApi {
   Future<Map<String,dynamic>> report(String from,String to) async {
     final path = Uri(path: '/api/v1/partner/finance/report', queryParameters: {'from':from,'to':to});
     return await _json(() => _req('GET',path.toString())) as Map<String,dynamic>;
