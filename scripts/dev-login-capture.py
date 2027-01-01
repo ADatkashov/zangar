@@ -1761,7 +1761,7 @@ def toggle_variants(package, output, name, ready):
 
 
 def free_slot(tree):
-    """First bookable time chip of the open time sheet ("14:00"; a busy one carries the "Занято" mark in its label)."""
+    """First bookable time chip of the chosen day ("14:00"; a busy one carries the "Занято" mark in its label)."""
     for node in tree:
         label = node.get("text", "") or node.get("content-desc", "")
         if node.get("clickable") == "true" and re.fullmatch(r"\d{2}:\d{2}", label.strip()):
@@ -1770,7 +1770,7 @@ def free_slot(tree):
 
 
 def day_chips(tree):
-    """Day chips of the time sheet: weekday and number in one node."""
+    """Day chips of the booking form: weekday and number in one node."""
     chips = []
     for node in tree:
         label = node.get("content-desc", "") or node.get("text", "")
@@ -2048,19 +2048,17 @@ def _checkout_flow(package, output):
     # time: tomorrow's first free slot (today may have none left), then the description and urgency
     # A checkout draft from an earlier run is restored by the app (date, time, description and urgency already filled): keep it,
     # re-entering would append to the description and toggle urgency off.
-    first = wait_for(package, lambda tree: first_found(containing(tree, "Выберите дату"), containing(tree, "E2E_checkout_check")), "date and time field or the restored draft")
-    if "Выберите дату" in (first.get("text", "") + first.get("content-desc", "")):
-        tap(first)
-        sheet = lambda tree: labelled(tree, {"Выберите время"}) is not None
-        wait_for(package, sheet, "time sheet", 30)
+    wait_for(package, lambda tree: labelled(tree, {"Выберите дату"}), "date and time section")
+    if containing(nodes(package), "E2E_checkout_check") is None:
+        # Since V3.1 the day strip and the slots are on the form; «Выберите дату» only opens the system calendar.
         chips = wait_for(package, lambda tree: day_chips(tree) if len(day_chips(tree)) > 1 else None, "day chips", 30)
         tap(chips[1])
         tap(wait_for(package, free_slot, "free time slot", 60))
-        wait_for(package, lambda tree: containing(tree, " – ") if labelled(tree, {"Выберите время"}) is None else None, "chosen time", 30)
+        wait_for(package, lambda tree: True if tree and labelled(tree, {"Выберите время"}) is None else None, "chosen time", 30)
         tap(wait_for(package, editable, "description field"))
         enter("E2E_checkout_check")
         hide_keyboard()
-        urgent = wait_for(package, lambda tree: containing(tree, "Срочный заказ"), "urgent switch", 30)
+        urgent = _swipe_until_found(package, lambda tree: containing(tree, "Срочный заказ"), "urgent switch")
         tap(urgent)
         time.sleep(2)
     capture_png(output.with_name(output.stem + "-1-details-filled" + output.suffix))
