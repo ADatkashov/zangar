@@ -178,7 +178,7 @@ public class NativeAuthResourceProviderFactory implements RealmResourceProviderF
 
             var connection = session.getContext().getConnection();
             var request = session.getContext().getHttpRequest();
-            EventBuilder event = new EventBuilder(realm, session, connection).event(EventType.LOGIN).client(client).detail("zangar_native", "otp");
+            EventBuilder event = ClientIp.stamp(new EventBuilder(realm, session, connection), session).event(EventType.LOGIN).client(client).detail("zangar_native", "otp");
             String pending = AuthenticationManager.nextRequiredAction(session, as, request, event);
             if (pending != null) {
                 LOG.infof("native sign-in: no code (%s pending), the app must use the browser", pending);
@@ -226,7 +226,7 @@ public class NativeAuthResourceProviderFactory implements RealmResourceProviderF
         }
 
         private EventBuilder events(Gate g) {
-            return new EventBuilder(g.realm(), session, session.getContext().getConnection()).client(g.client());
+            return ClientIp.stamp(new EventBuilder(g.realm(), session, session.getContext().getConnection()), session).client(g.client());
         }
 
         private static Response ok(Map<String, Object> body) {

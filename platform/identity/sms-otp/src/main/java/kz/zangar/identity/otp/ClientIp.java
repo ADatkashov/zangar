@@ -2,6 +2,7 @@ package kz.zangar.identity.otp;
 
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import org.keycloak.events.EventBuilder;
 import org.keycloak.models.KeycloakSession;
 
 /**
@@ -14,6 +15,11 @@ final class ClientIp {
     private static final Pattern ADDRESS = Pattern.compile("[0-9A-Fa-f:.]{2,45}");
 
     private ClientIp() {}
+
+    /** Events keep the same address: Keycloak itself would record the entry a client can write. */
+    static EventBuilder stamp(EventBuilder event, KeycloakSession session) {
+        return event.ipAddress(of(session));
+    }
 
     static String of(KeycloakSession session) {
         String value = HEADER == null ? null : session.getContext().getRequestHeaders().getHeaderString(HEADER);
