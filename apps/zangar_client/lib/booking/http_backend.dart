@@ -535,6 +535,7 @@ class HttpBackend with PaymentsDelegate, HomeDelegate implements ServiceCatalog,
           _ => DisputeStatus.open,
         },
         resolution: j['resolution'] as String?,
+        openedBy: j['openedBy'] as String?,
       );
 
   static PriceProposal _price(Map<String, dynamic> j) => PriceProposal(
