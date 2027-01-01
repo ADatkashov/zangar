@@ -5,12 +5,12 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'dispute_details_screen.dart';
-import 'dispute_list_card.dart';
 import 'live_value.dart';
 import 'load_error_state.dart';
+import 'pro_comms_page.dart';
 import 'strings.dart';
 
-/// Disputes on the specialist's own jobs (refs 64–65). The specialist reads the thread and can
+/// V3.1 «Мои споры» (`127:204048`): disputes on the specialist's own jobs. The specialist reads the thread and can
 /// post materials/messages; the decision itself stays with ZANGAR support (Control).
 class DisputesScreen extends StatefulWidget {
   const DisputesScreen({super.key, required this.api});
@@ -64,38 +64,34 @@ class _DisputesScreenState extends State<DisputesScreen> {
     }
   }
 
-  (ZStatusKind, String) _badge(Strings s, String status) => switch (status) {
-    'resolved' => (ZStatusKind.success, s['disputeResolved']),
-    'rejected' => (ZStatusKind.declined, s['disputeRejected']),
-    'cancelled' => (ZStatusKind.neutral, s['disputeCancelled']),
-    _ => (ZStatusKind.pending, s['disputeOpen']),
+  (ZV31Tone, String) _badge(Strings s, String status) => switch (status) {
+    'resolved' => (ZV31Tone.success, s['disputeResolved']),
+    'rejected' => (ZV31Tone.danger, s['disputeRejected']),
+    'cancelled' => (ZV31Tone.neutral, s['disputeCancelled']),
+    _ => (ZV31Tone.warning, s['disputeOpen']),
   };
+
+  String _title(Strings s, ProDispute d) =>
+      d.orderNumber == null ? d.serviceTitle : '№${d.orderNumber} · ${d.serviceTitle}';
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     return RealtimeRefresh(
       topics: _topics,
       onRefresh: _refresh,
-      child: Scaffold(
-        appBar: AppBar(title: Text(s['disputesTitle'])),
-        body: _body(s, t, z),
-      ),
+      child: ProCommsPage(title: s['disputesTitle'], body: Builder(builder: (context) => _body(context, s))),
     );
   }
 
-  Widget _body(Strings s, TextTheme t, ZangarColors z) {
+  Widget _body(BuildContext context, Strings s) {
     if (_loading && _disputes == null) {
       return ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
-        children: [
-          for (var i = 0; i < 3; i++)
-            const Padding(
-              padding: EdgeInsets.only(bottom: ZSpace.md),
-              child: ZSkeleton(height: 96),
-            ),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        children: const [
+          ZSkeleton(height: 72),
+          SizedBox(height: 8),
+          ZSkeleton(height: 72),
         ],
       );
     }
@@ -108,35 +104,30 @@ class _DisputesScreenState extends State<DisputesScreen> {
     }
     final disputes = _disputes ?? const <ProDispute>[];
     if (disputes.isEmpty) {
-      return ZEmptyState(
-        key: const Key('disputes-empty'),
-        title: s['noDisputesTitle'],
-        message: s['noDisputesBody'],
+      // No V3.1 frame for an empty list: the shared empty state.
+      return ListView(
+        children: [
+          ZV31State.empty(
+            key: const Key('disputes-empty'),
+            glyph: ZV31Glyph.alert,
+            title: s['noDisputesTitle'],
+            body: s['noDisputesBody'],
+          ),
+        ],
       );
     }
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: ZSpace.md),
-            child: Text(
-              s['disputesSubtitle'],
-              textAlign: TextAlign.center,
-              style: t.bodyLarge,
-            ),
-          ),
           for (final d in disputes)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: DisputeListCard(
-                key: Key('dispute-${d.id}'),
-                dispute: d,
-                badgeKind: _badge(s, d.status).$1,
-                badgeLabel: _badge(s, d.status).$2,
-                onTap: () => _open(d),
-              ),
+            ZV31ListRow(
+              key: Key('dispute-${d.id}'),
+              icon: ZV31Glyph.alert,
+              title: _title(s, d),
+              subtitle: '${_badge(s, d.status).$2} · ${disputeReasonText(s, d.reason)}',
+              onTap: () => _open(d),
             ),
         ],
       ),
@@ -153,12 +144,7 @@ class _DisputesScreenState extends State<DisputesScreen> {
           load: () async => (await widget.api.disputes()).where((x) => x.id == d.id).firstOrNull,
           builder: (_, current) {
             final badge = _badge(s, current.status);
-            return DisputeDetailsScreen(
-              api: widget.api,
-              dispute: current,
-              badgeKind: badge.$1,
-              badgeLabel: badge.$2,
-            );
+            return DisputeDetailsScreen(api: widget.api, dispute: current, tone: badge.$1, statusLabel: badge.$2);
           },
         ),
       ),

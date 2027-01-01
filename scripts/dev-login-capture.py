@@ -431,8 +431,9 @@ def pro_first_job(tree):
     return first_found(*open_jobs, *jobs)
 
 
-# Titles of the map screen (ru): a new job shows the customer's address map, a started one the plain map.
-PRO_MAP_TITLES = {"Адрес на карте", "Адрес клиента на карте"}
+# What only the map screen shows (ru): its navigator button, or the note that the address has no point. Its header
+# «Маршрут» is too common a word to tell the screen by.
+PRO_MAP_TITLES = {"Открыть в навигаторе", "У адреса нет точки на карте"}
 
 
 

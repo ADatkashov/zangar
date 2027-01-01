@@ -15,11 +15,9 @@ const scheduleRu = <String, String>{
   'periodAll': 'Весь период',
   'plannedTime': 'Запланированное время',
   'dateAndTime': 'Дата и время',
-  'rescheduleSubtitle': 'Изменение даты и времени заказа',
   'rescheduleNewDate': 'Новая дата',
   'rescheduleNewTime': 'Время начала',
   'rescheduleTitle': 'Запрос переноса',
-  'rescheduleNewWhen': 'Новая дата и время',
   'rescheduleReason': 'Причина переноса (необязательно)',
   'currentWhen': 'Текущее время',
   'scheduleDay': 'День',
@@ -46,6 +44,7 @@ const scheduleRu = <String, String>{
   'scheduleNothingFound': 'Ничего не найдено',
   'availabilityEffect': 'Влияет на новые назначения в рамках графика компании.',
   'availabilityKeepsAccepted': 'Уже принятые заказы остаются за вами.',
+  'rescheduleCompanyNote': 'Это запрос: время изменит компания.',
 };
 
 const scheduleKk = <String, String>{
@@ -66,11 +65,9 @@ const scheduleKk = <String, String>{
   'periodAll': 'Барлық кезең',
   'plannedTime': 'Жоспарланған уақыт',
   'dateAndTime': 'Күні мен уақыты',
-  'rescheduleSubtitle': 'Тапсырыс күні мен уақытын өзгерту',
   'rescheduleNewDate': 'Жаңа күн',
   'rescheduleNewTime': 'Басталу уақыты',
   'rescheduleTitle': 'Ауыстыру сұранысы',
-  'rescheduleNewWhen': 'Жаңа күн мен уақыт',
   'rescheduleReason': 'Ауыстыру себебі (міндетті емес)',
   'currentWhen': 'Ағымдағы уақыт',
   'scheduleDay': 'Күн',
@@ -98,6 +95,7 @@ const scheduleKk = <String, String>{
   'scheduleNothingFound': 'Ештеңе табылмады',
   'availabilityEffect': 'Компания кестесі шегіндегі жаңа тағайындауларға әсер етеді.',
   'availabilityKeepsAccepted': 'Қабылданған тапсырыстар сізде қалады.',
+  'rescheduleCompanyNote': 'Бұл сұраныс: уақытты компания өзгертеді.',
 };
 
 const scheduleEn = <String, String>{
@@ -117,11 +115,9 @@ const scheduleEn = <String, String>{
   'periodAll': 'All period',
   'plannedTime': 'Scheduled time',
   'dateAndTime': 'Date and time',
-  'rescheduleSubtitle': 'Change the date and time of the job',
   'rescheduleNewDate': 'New date',
   'rescheduleNewTime': 'Start time',
   'rescheduleTitle': 'Reschedule request',
-  'rescheduleNewWhen': 'New date and time',
   'rescheduleReason': 'Reason (optional)',
   'currentWhen': 'Current time',
   'scheduleDay': 'Day',
@@ -149,4 +145,5 @@ const scheduleEn = <String, String>{
   'scheduleNothingFound': 'Nothing found',
   'availabilityEffect': 'Applies to new assignments within the company schedule.',
   'availabilityKeepsAccepted': 'Jobs you have already accepted stay with you.',
+  'rescheduleCompanyNote': 'This is a request: the company changes the time.',
 };

@@ -264,7 +264,7 @@ class DeviceCaptureTest(unittest.TestCase):
 
     def test_pro_map_titles_match_the_app_strings(self):
         strings = (Path(__file__).parent.parent / "apps/zangar_pro/lib/ui/localization/customer.dart").read_text(encoding="utf-8")
-        titles = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in ("mapTitle", "mapAddressTitle")}
+        titles = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in ("buildRoute", "mapNoPoint")}
         self.assertEqual(titles, capture_script["PRO_MAP_TITLES"])
 
     def test_pro_confirm_labels_match_the_app_strings(self):

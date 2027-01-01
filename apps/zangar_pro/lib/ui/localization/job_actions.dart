@@ -80,7 +80,7 @@ const jobActionsRu = <String, String>{
   'sendRequest': 'Отправить запрос',
   'sendShort': 'Отправить',
   'cancelAction': 'Отмена',
-  'reason_technical': 'Техническая сложность (непредвиденные работы)',
+  'reason_technical': 'Техническая сложность',
   'requestSent':
       'Запрос отправлен. Компания рассмотрит его и ответит в поддержке.',
   'rejectedHint': 'Клиент отклонил смету. Измените состав или цены и отправьте новую смету.',
@@ -178,7 +178,7 @@ const jobActionsKk = <String, String>{
   'sendRequest': 'Сұранысты жіберу',
   'sendShort': 'Жіберу',
   'cancelAction': 'Бас тарту',
-  'reason_technical': 'Техникалық күрделілік (болжанбаған жұмыстар)',
+  'reason_technical': 'Техникалық күрделілік',
   'requestSent':
       'Сұраныс жіберілді. Компания оны қарап, қолдау арқылы жауап береді.',
   'rejectedHint': 'Клиент сметаны қабылдамады. Құрамды немесе бағаларды өзгертіп, жаңа смета жіберіңіз.',
@@ -273,7 +273,7 @@ const jobActionsEn = <String, String>{
   'sendRequest': 'Send request',
   'sendShort': 'Send',
   'cancelAction': 'Cancel',
-  'reason_technical': 'Technical complexity (unforeseen work)',
+  'reason_technical': 'Technical difficulty',
   'requestSent':
       'Request sent. The company will review it and reply in support.',
   'rejectedHint': 'The customer rejected the estimate. Adjust items or prices and send a new estimate.',
