@@ -86,7 +86,7 @@ tables:
       placement: global
       shard_key: none
       partition_key: none
-      dependencies: [task, agent, principal]
+      dependencies: [agent, principal, task]
       migration: stay
     review:
       domain: ai_tower
@@ -97,7 +97,7 @@ tables:
       placement: global
       shard_key: none
       partition_key: none
-      dependencies: [task, run]
+      dependencies: [run, task]
       migration: stay
     approval:
       domain: ai_tower
@@ -2717,7 +2717,7 @@ tables:
       shard_key: city_id
       shard_key_source: specialist_service.partner_id -> partner.city
       partition_key: none
-      dependencies: [partner, specialist, service_offer]
+      dependencies: [partner, service_offer, specialist]
       migration: add-city-key
       note: created with city_id in V26
     specialist_time_off:
@@ -2769,6 +2769,54 @@ tables:
       dependencies: []
       migration: move-to-platform
   platform-core:
+    global_inbox:
+      domain: platform
+      module: com.zangar.platformcore.channel
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel hub (ADR-025)'
+    global_source_version:
+      domain: platform
+      module: com.zangar.platformcore.channel
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel hub (ADR-025)'
+    global_stream:
+      domain: platform
+      module: com.zangar.platformcore.channel
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
+      note: 'global data channel hub (ADR-025)'
+    global_state:
+      domain: platform
+      module: com.zangar.platformcore.channel
+      current_schema: core
+      target_database: platform_db
+      target_schema: core
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: [global_stream]
+      migration: stay
+      note: 'global data channel hub (ADR-025)'
     reference_item:
       domain: platform
       module: com.zangar.platformcore.reference

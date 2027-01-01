@@ -235,7 +235,7 @@ void main() {
       api.gate!.complete();
       await t.pumpAndSettle();
       expect(find.byKey(const Key('security-loading')), findsNothing);
-      expect(find.text('Сейчас'), findsOneWidget);
+      expect(find.text('Android · сейчас'), findsOneWidget);
     });
 
     testWidgets('empty: no sessions and no passkeys are said so, nothing invented', (t) async {
@@ -291,7 +291,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('SocketException'), findsNothing);
       expect(find.byType(SnackBar), findsOneWidget);
-      expect(find.text('5.6.7.8'), findsOneWidget);
+      expect(find.text('ZANGAR · 5.6.7.8'), findsOneWidget);
     });
   });
 

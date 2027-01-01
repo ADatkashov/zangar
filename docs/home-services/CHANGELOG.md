@@ -1,5 +1,21 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2027-01-01, no Identity call inside a profile transaction
+
+- Changing the name or city no longer holds a database connection while Identity is asked for the phone (QA-0021). The response is unchanged. Not on DEV yet.
+
+## 2027-01-01, Home block order
+
+- The common client Home layout follows Figma V3.1: popular, repeat, offers, masters, seasonal (V135). Layouts saved by an operator and city layouts are not changed. Not on DEV yet.
+
+## 2027-01-01, Control refund audit
+
+- `POST /control/payments/{intentId}/refund` now writes the `finance.refund` Control audit row (QA-0012). The `Idempotency-Key` stays optional there: requiring it would break the contract.
+
+## 2027-01-01, estimate history
+
+- A revised estimate keeps the earlier versions (price, title, note, lines) in `previousRevisions` (V134, one column, no new grant). Closes audit item H-09. Not on DEV yet.
+
 ## 2026-12-31, specialist days off
 
 - `GET/POST/DELETE /pro/time-off` and `/partner/specialists/{id}/time-off` (V133 `specialist_time_off`, whole days, no reason stored). No order is assigned and no time is offered inside a period; already assigned orders stay. New grant: the DEV run must apply grants. Not on DEV yet.

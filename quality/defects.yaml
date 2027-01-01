@@ -170,10 +170,10 @@ defects:
   commit: 1cf3d8f5
   steps: POST /api/v1/control/payments/{intentId}/refund (the older endpoint). Found by reading the code.
   expected: A Control audit row and a mandatory Idempotency-Key, as on the finance endpoint
-  actual: No Control audit row; the key is optional. Intent not confirmed.
-  test: ''
+  actual: 'No Control audit row (fixed); the key is optional (kept: requiring it would break the contract).'
+  test: PaymentsApiTest (audit rows of the provider refund)
   owner: home-services
-  status: NEW
+  status: FIXED
 - id: QA-0013
   severity: P2
   application: client
@@ -289,10 +289,10 @@ defects:
   commit: 1ae12bd
   steps: 'Confirm photo uploads while object storage is slow.'
   expected: 'No pooled connection is held during a storage call'
-  actual: 'confirmUpload (HEAD and ranged GET) runs inside @Transactional in checkout, review, support, job, avatar, dispute and catalog services; some identity admin calls too. Found by code reading, not reproduced. Photo confirmations fixed; identity admin calls inside transactions not yet reviewed'
-  test: SealedUploadApiTest (the fake storage refuses content access inside a transaction)
+  actual: 'confirmUpload (HEAD and ranged GET) runs inside @Transactional in checkout, review, support, job, avatar, dispute and catalog services; some identity admin calls too. Found by code reading, not reproduced. Photo confirmations fixed. Identity calls reviewed: rename and city change now build the view after the transaction. Two background jobs keep the disableUser call inside on purpose (AccountDeletionService.execute holds the request lock so a cancel waits; ErasureWorker marks the erasure finished atomically): one connection each, no request path'
+  test: SealedUploadApiTest (the fake storage refuses content access inside a transaction); PartnerInvitationsApiTest.changingTheProfileAsksIdentityOutsideTheTransaction
   owner: 'backend'
-  status: IN_PROGRESS
+  status: FIXED
 - id: QA-0022
   severity: P2
   application: pro

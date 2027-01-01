@@ -1,8 +1,10 @@
 """Security checks against the deployed Home Services on DEV: who may call the security APIs, the policy second-operator
-rule, a client block with its appeal, and the data export. Same environment as dev_smoke.py.
+rule, the incident lifecycle, refused risk-rule changes, a client block with its appeal, the data export, a specialist's
+verification with a document, and (HS_CHECK_FRAUD_RULE=1) a fraud rule that opens a case. Same environment as dev_smoke.py.
 
 Signs in two synthetic clients (deleted at the end) and the DEV Control test operator. Leaves on DEV the records that
-cannot be removed by design: one rejected policy draft, one lifted restriction with its appeal, and their audit rows.
+cannot be removed by design: one rejected policy draft, one closed P3 incident, one lifted restriction with its appeal,
+one synthetic company with a specialist and their closed verification requests, and their audit rows.
 Prints statuses and counts only, never tokens, phone numbers or response bodies; ends with DEV_HS_SECURITY_RESULT."""
 import json
 import os
@@ -12,6 +14,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(__file__))
 import dev_curated  # noqa: E402
+import dev_security_flows as flows  # noqa: E402
 import dev_smoke  # noqa: E402  (sets up the Identity helpers from the same environment)
 
 call, kc, ds = dev_smoke.call, dev_smoke.kc, dev_smoke.ds
@@ -89,6 +92,56 @@ def policies(control):
               not any(v["inForce"] for v in detail["versions"] if v["version"] == version))
 
 
+def incidents(a, control):
+    base = f"{CONTROL}/security/incidents"
+    draft = {"title": "[DEV check] Synthetic incident", "category": "OTHER", "severity": "P3",
+             "reason": "automated DEV security check"}
+    status("client cannot open an incident", {403}, "POST", base, a, draft)
+    s, detail = status("operator opens an incident", {201}, "POST", base, control, draft)
+    if s != 201:
+        return
+    one = f"{base}/{detail['incident']['id']}"
+    version = detail["incident"]["version"]
+
+    def move(name, want, to, at):
+        return status(name, want, "POST", f"{one}/status", control,
+                      {"status": to, "reason": "automated DEV check", "version": at})
+
+    move("incident cannot skip to closed", {409}, "CLOSED", version)
+    status("unknown assignee refused", {422}, "PUT", f"{one}/assignment", control,
+           {"assignee": "nobody", "reason": "automated DEV check", "version": version})
+    for to in ("TRIAGED", "CONTAINED", "RESOLVED", "CLOSED"):
+        s, detail = move(f"incident moves to {to}", {200}, to, version)
+        if s != 200:
+            return
+        stale, version = version, detail["incident"]["version"]
+        if to == "TRIAGED":
+            move("stale incident version refused", {409}, "CONTAINED", stale)
+    move("closed incident cannot reopen", {409}, "OPEN", version)
+    check("timeline records every change", len(detail["timeline"]) >= 5)
+
+
+def risk_rules(a, control):
+    base = f"{CONTROL}/security/rules"
+    s, rules = status("operator reads risk rules", {200}, "GET", base, control)
+    if s != 200 or not rules:
+        return
+    check("no rule is enforcing on DEV", not any(r["mode"] == "ENFORCE" for r in rules))
+    rule = next((r for r in rules if not r["enforceable"]), None)
+    if rule is None:
+        check("a non-enforceable rule exists", False)
+        return
+    path = f"{base}/{rule['key']}"
+    body = {"mode": rule["mode"], "threshold": rule["threshold"], "windowMinutes": rule["windowMinutes"],
+            "reason": "automated DEV security check", "version": rule["version"]}
+    status("client cannot change a rule", {403}, "PUT", path, a, body)
+    status("non-enforceable rule cannot enforce", {400}, "PUT", path, control, {**body, "mode": "ENFORCE"})
+    status("threshold of one refused", {400}, "PUT", path, control, {**body, "threshold": 1})
+    status("stale rule version refused", {409}, "PUT", path, control, {**body, "version": rule["version"] - 1})
+    s, history = status("rule history", {200}, "GET", f"{path}/history", control)
+    check("refused changes made no new version", s == 200 and history[0]["version"] == rule["version"])
+
+
 def block_and_appeal(a, b, b_subject, control, phones):
     status("client saves a profile", {200}, "PUT", "/api/v1/me/profile", b, {"displayName": "DEV check"})  # only then a client to Control
     block = f"{CONTROL}/clients/{b_subject}/block"
@@ -154,8 +207,13 @@ def main():
         access(a, business, u)
         operator_reads(control)
         policies(control)
+        incidents(a, control)
+        risk_rules(a, control)
         block_and_appeal(a, b, b_subject, control, [phone_a, phone_b])
         data_export(a, b_subject)
+        flows.verification(check, status, a, business, control, created)
+        if os.environ.get("HS_CHECK_FRAUD_RULE") == "1":
+            flows.fraud_rule(check, status, a, kc.verify(a)["sub"], control)
     finally:
         for user in created:
             try:

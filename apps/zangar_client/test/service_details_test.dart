@@ -130,8 +130,8 @@ void main() {
     await t.tap(find.byKey(const Key('details-back')));
     await pause(t);
     await t.scrollUntilVisible(find.text('Популярные услуги'), 200, scrollable: find.byType(Scrollable).first);
-    final card = find.descendant(of: find.byKey(const Key('popular-faucet')), matching: find.byIcon(Icons.favorite_rounded));
-    expect(card, findsOneWidget, reason: 'the Home card shows the same favourite');
+    final home = ShellScope.of(t.element(find.byKey(const Key('super-home')))).home;
+    expect(home.data!.favoriteOf('faucet'), isTrue, reason: 'Home holds the same favourite');
 
     b.detailsOverride = _details(favorite: true); // the server now stores the mark
     await t.ensureVisible(find.text('Установка смесителя'));

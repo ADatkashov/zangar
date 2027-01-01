@@ -55,19 +55,9 @@ class DisputeTranscript extends StatelessWidget {
                 ? ThreadMessageBubble(message: first, ctl: ctl, inset: false)
                 : Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 300),
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(color: z.primarySoft, borderRadius: BorderRadius.circular(z.radiusControl)),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                            Text(text, style: ZV31Text.body.copyWith(color: z.onPrimarySoft)),
-                            Text(s[byBusiness ? 'thBusiness' : 'thYou'], key: const Key('dispute-description-author'), style: ZV31Text.caption.copyWith(color: z.onPrimarySoft)),
-                          ]),
-                        ),
-                      ),
+                    child: KeyedSubtree(
+                      key: const Key('dispute-description-author'),
+                      child: ZV31ChatBubble(text: text, meta: s[byBusiness ? 'thBusiness' : 'thYou'], own: true, style: ZV31BubbleStyle.soft),
                     ),
                   ),
           ),

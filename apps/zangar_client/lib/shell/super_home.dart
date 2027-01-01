@@ -8,25 +8,21 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
-import '../checkout/scope.dart' show CheckoutScope;
-import '../orders/orders_widgets.dart' show GradientPill;
+import '../home/direction_cards.dart';
 import '../home/home_blocks.dart';
+import '../home/home_categories.dart';
+import '../home/home_header.dart';
 import '../home/home_cards.dart';
-import '../home/v31_widgets.dart' show V31SectionHeader;
 import '../home/home_controller.dart';
 import '../home/home_models.dart';
-import '../search/search_api.dart';
-import '../search/search_screen.dart';
+import '../ui/action_state.dart';
 import '../ui/strings.dart';
 import '../verticals/vertical_module.dart';
 import '../verticals/direction_closed.dart';
-import '../verticals/pay_banner.dart';
-import '../verticals/vertical_cards.dart';
 import '../verticals/verticals_controller.dart';
 import 'active_order_card.dart';
 import 'city_picker_screen.dart';
 import 'notifications_screen.dart';
-import 'quick_category_chips.dart';
 import 'scope.dart';
 
 /// ZANGAR Client home (the approved Home design). Everything shown comes from `GET /api/v1/me/home`; favourites are saved on the server.
@@ -102,12 +98,6 @@ class _SuperHomeState extends State<SuperHome> {
 
   void _openService(String id) => openHomeService(context, id);
 
-  void _openFilters() {
-    final api = CheckoutScope.of(context).api;
-    final search = api is SearchApi ? api as SearchApi : const NotConnectedSearchApi();
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SearchScreen(api: search, city: _home!.citySlug, openFilters: true)));
-  }
-
   void _banner(HomeBanner b) {
     final growth = signedInGrowthOf(context);
     reportMarketingEvent(growth, 'banner_clicked', dedupeKey: marketingEventKey('bc'), props: {'banner': b.id, 'slot': 'home'});
@@ -135,6 +125,7 @@ class _SuperHomeState extends State<SuperHome> {
     final z = ZV31.of(context);
     final home = _home!;
     final data = home.data;
+    final bare = data == null && home.snapshot == null && !isDirectionClosed(home.error);
     if (widget.active && data != null) _reportViewed();
     return RealtimeRefresh(topics: const {RealtimeTopics.order, RealtimeTopics.payment, RealtimeTopics.review, RealtimeTopics.notification}, onRefresh: home.refreshSilently, child: LayoutBuilder(builder: (context, box) {
       // The shared direction cards and banner still size themselves by the Home scale.
@@ -154,20 +145,21 @@ class _SuperHomeState extends State<SuperHome> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                   children: [
-                    _HomeHeader(
+                    HomeHeader(
                       cityName: home.cityName,
                       unread: (data?.unread ?? 0) + VerticalScope.of(context).unread,
                       onBell: _openNotifications,
                       onCity: () => openCityPicker(context),
                     ),
                     const SizedBox(height: 8),
-                    _HomeSearch(onTap: () => widget.onOpenCatalog(focusSearch: true), onFilters: _openFilters),
-                    const SizedBox(height: 12),
-                    ActiveOrderCard(refresh: data),
-                    VerticalCards(controller: widget.verticals, onOpen: widget.onOpenVertical),
-                    const SizedBox(height: 16),
+                    if (!bare) ...[
+                      HomeSearch(onTap: () => widget.onOpenCatalog(focusSearch: true)),
+                      const SizedBox(height: 12),
+                      ActiveOrderCard(refresh: data),
+                      HomeDirections(controller: widget.verticals, onOpen: widget.onOpenVertical),
+                      const SizedBox(height: 12),
+                    ],
                     ..._body(context, s, home, data),
-                    PayAfterWorkBanner(onChoose: () => widget.onOpenVertical('home_services')),
                   ],
                 ),
               ),
@@ -195,7 +187,7 @@ class _SuperHomeState extends State<SuperHome> {
           ],
         ];
       }
-      return [_Skeleton(u: u), const SizedBox(height: 16)];
+      return const [_Skeleton(), SizedBox(height: 16)];
     }
     return [
       if (isDirectionClosed(home.error))
@@ -208,11 +200,14 @@ class _SuperHomeState extends State<SuperHome> {
             TextButton(onPressed: home.refresh, child: Text(s['retry'])),
           ]),
         ),
-      // Control decides which blocks show and in what order.
+      // Control decides which blocks show and in what order; only the category circles are held right under the
+      // directions, where the frame draws them.
+      for (final section in data.sections)
+        if (section.key == 'categories') ..._categories(data, section),
       for (final section in data.sections)
         ...switch (section.key) {
           'banners' => _banners(data.banners.take(section.limit).toList(), u),
-          'categories' => _categories(s, data.categories.take(section.limit).toList()),
+          'categories' => const <Widget>[],
           _ => homeBlock(context, section, data),
         },
     ];
@@ -247,111 +242,20 @@ class _SuperHomeState extends State<SuperHome> {
     ];
   }
 
-  /// V3.1 "quick choice": the server's categories as round tiles with "All" last.
-  List<Widget> _categories(Strings s, List<HomeCategory> categories) {
+  /// V3.1 "quick choice": the server's categories as round pictures with "All" last.
+  List<Widget> _categories(HomeData data, HomeSection section) {
+    final categories = data.categories.take(section.limit).toList();
     if (categories.isEmpty) return const [];
     return [
-      V31SectionHeader(title: s['homeCategories']),
-      const SizedBox(height: 4),
-      QuickCategoryChips(categories: categories, onOpen: (id) => widget.onOpenCatalog(category: id), allLabel: s['homeAll'], onAll: () => widget.onOpenCatalog()),
-      const SizedBox(height: 16),
+      HomeCategories(
+        categories: categories,
+        city: data.city.slug,
+        refresh: data,
+        onOpen: (id) => widget.onOpenCatalog(category: id),
+        onAll: () => widget.onOpenCatalog(),
+      ),
+      const SizedBox(height: 12),
     ];
-  }
-}
-
-/// V3.1 Home header: the logo, the city and the bell with its unread dot. The theme is chosen in Settings.
-class _HomeHeader extends StatelessWidget {
-  const _HomeHeader({required this.cityName, required this.unread, required this.onBell, required this.onCity});
-  final String? cityName;
-  final int unread;
-  final VoidCallback onBell;
-  final VoidCallback onCity;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final z = ZV31.of(context);
-    final city = InkWell(
-      key: const Key('home-city'),
-      onTap: onCity,
-      borderRadius: BorderRadius.circular(z.radiusChip),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          ZV31Icon(ZV31Glyph.mapPin, size: 18, color: z.primary),
-          const SizedBox(width: 4),
-          Flexible(child: Text(cityName ?? '', maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.label.copyWith(color: z.ink))),
-          const SizedBox(width: 2),
-          ZV31Icon(ZV31Glyph.chevronDown, size: 16, color: z.inkMuted),
-        ]),
-      ),
-    );
-    return Row(children: [
-      const ZangarLogo(height: 22),
-      const SizedBox(width: 8),
-      Expanded(child: Align(alignment: AlignmentDirectional.centerEnd, child: city)),
-      Semantics(
-        button: true,
-        label: s['notifications'],
-        child: InkResponse(
-          key: const Key('open-notifications'),
-          onTap: onBell,
-          radius: 24,
-          child: SizedBox.square(
-            dimension: 48,
-            child: Stack(alignment: Alignment.center, children: [
-              ZV31Icon(ZV31Glyph.bell, size: 24, color: z.ink),
-              if (unread > 0)
-                Positioned(
-                  key: const Key('unread-dot'),
-                  top: 10,
-                  right: 10,
-                  child: Container(width: 10, height: 10, decoration: BoxDecoration(color: z.accent, shape: BoxShape.circle, border: Border.all(color: z.bg, width: 2))),
-                ),
-            ]),
-          ),
-        ),
-      ),
-    ]);
-  }
-}
-
-/// V3.1 search field of Home: tapping it opens the catalog search; the sliders open the search filters.
-class _HomeSearch extends StatelessWidget {
-  const _HomeSearch({required this.onTap, required this.onFilters});
-  final VoidCallback onTap;
-  final VoidCallback onFilters;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final z = ZV31.of(context);
-    return Material(
-      color: z.surfaceAlt,
-      borderRadius: BorderRadius.circular(z.radiusControl),
-      child: InkWell(
-        key: const Key('home-search'),
-        borderRadius: BorderRadius.circular(z.radiusControl),
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Padding(
-            padding: const EdgeInsets.only(left: 18, right: 4),
-            child: Row(children: [
-              ZV31Icon(ZV31Glyph.search, size: 22, color: z.ink),
-              const SizedBox(width: 14),
-              Expanded(child: Text(s['homeSearchHint'], maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.body.copyWith(color: z.inkMuted))),
-              IconButton(
-                key: const Key('home-filters'),
-                tooltip: s['homeFilters'],
-                onPressed: onFilters,
-                icon: ZV31Icon(ZV31Glyph.filter, size: 22, color: z.primary),
-              ),
-            ]),
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -363,60 +267,30 @@ class _ErrorBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
-    final u = context.hpx;
     if (isDirectionClosed(failure)) return const DirectionClosedCard();
     final notConnected = failure is ContractUnavailable;
-    // Ref 49: a transport failure (no HTTP status, not the unprovisioned seam) is shown as the offline state.
-    if (!notConnected && failure is! BookingApiException) {
-      return Padding(
-        key: const Key('home-error'),
-        padding: EdgeInsets.symmetric(horizontal: u(40), vertical: u(60)),
-        child: Column(children: [
-          Container(width: u(320), height: u(320), decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle), child: Icon(Icons.wifi_off_rounded, size: u(160), color: c.accent)),
-          SizedBox(height: u(48)),
-          Text(s['offlineTitle'], textAlign: TextAlign.center, style: zHomeText(size: u(48), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-          SizedBox(height: u(16)),
-          Text(s['offlineBody'], textAlign: TextAlign.center, style: zHomeText(size: u(32), color: c.ink.withValues(alpha: 0.75), height: 1.35)),
-          SizedBox(height: u(48)),
-          SizedBox(width: double.infinity, child: GradientPill(key: const Key('home-retry'), label: s['retry'], icon: Icons.refresh_rounded, onPressed: onRetry)),
-        ]),
-      );
-    }
-    return Container(
+    // A transport failure (no HTTP status, not the unprovisioned seam) is the offline state (V3.1 127:104674),
+    // anything else the load error (127:104643).
+    final offline = !notConnected && failure is! BookingApiException;
+    return ActionState(
       key: const Key('home-error'),
-      padding: EdgeInsets.all(u(40)),
-      decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(30))),
-      child: Column(children: [
-        Icon(Icons.cloud_off_rounded, size: u(80), color: c.accent),
-        SizedBox(height: u(18)),
-        Text(notConnected ? s['homeNotConnected'] : s['homeLoadFailed'], textAlign: TextAlign.center, style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink)),
-        SizedBox(height: u(10)),
-        Text(s['homeLoadFailedBody'], textAlign: TextAlign.center, style: zHomeText(size: u(28), color: c.hint)),
-        SizedBox(height: u(26)),
-        FilledButton(key: const Key('home-retry'), onPressed: onRetry, child: Text(s['retry'])),
-      ]),
+      glyph: offline ? ZV31Glyph.wifiOff : ZV31Glyph.alert,
+      title: s[offline ? 'offlineTitle' : (notConnected ? 'homeNotConnected' : 'homeLoadFailed')],
+      body: s[offline ? 'offlineBody' : 'homeLoadFailedBody'],
+      action: s['retry'],
+      actionKey: const Key('home-retry'),
+      onAction: onRetry,
     );
   }
 }
 
+/// V3.1 127:104636: still blocks under the header while the home screen loads.
 class _Skeleton extends StatelessWidget {
-  const _Skeleton({required this.u});
-  final double Function(double) u;
+  const _Skeleton();
 
   @override
   Widget build(BuildContext context) {
-    final c = ZHomeColors.of(context);
-    Widget block(double h, double r) => Container(height: u(h), decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(r))));
-    return Column(key: const Key('home-loading'), children: [
-      block(342, 40),
-      SizedBox(height: u(60)),
-      for (var r = 0; r < 2; r++) ...[
-        Row(children: [for (var i = 0; i < 4; i++) ...[if (i > 0) SizedBox(width: u(17)), Expanded(child: block(160, 30))]]),
-        SizedBox(height: u(19)),
-      ],
-      SizedBox(height: u(30)),
-      Row(children: [Expanded(child: block(295, 36)), SizedBox(width: u(18)), Expanded(child: block(295, 36))]),
-    ]);
+    final label = Strings.of(context)['rvSending'];
+    return Column(key: const Key('home-loading'), spacing: 12, children: [ZV31Skeleton(label: label), ZV31Skeleton(label: label, rows: 2)]);
   }
 }

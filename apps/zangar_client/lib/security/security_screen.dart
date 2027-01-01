@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:zangar_observability/zangar_observability.dart' show DiagnosticsSetting;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
@@ -6,7 +7,7 @@ import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 
 import '../account/account_api.dart' show formatPhone;
 import '../account/account_widgets.dart';
-import '../orders/orders_widgets.dart' show dateTimeText;
+import '../orders/card_date.dart' show cardDay;
 import '../shell/scope.dart';
 import '../ui/strings.dart';
 import 'security_api.dart';
@@ -179,18 +180,25 @@ class _SecurityScreenState extends State<SecurityScreen> {
         Text(s['secNoSessions'], key: const Key('security-no-sessions'), style: ZV31Text.body.copyWith(color: z.inkMuted))
       else
         AccountCard(children: [
-          for (final session in ctl.sessions) _SessionRow(key: Key('security-session-${session.id}'), session: session, acting: ctl.acting, onTerminate: () => _terminate(session)),
+          for (final session in _ordered(ctl.sessions)) _SessionRow(key: Key('security-session-${session.id}'), session: session, acting: ctl.acting, onTerminate: () => _terminate(session)),
         ]),
       const SizedBox(height: 10),
       Text(s['secDevicesNote'], key: const Key('security-devices-note'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
     ];
   }
 
-  /// The phone sign-in, shown only when the server lists it. Nothing changes the number, so the row opens nothing.
+  /// This phone first, then the most recently active.
+  List<SecuritySession> _ordered(List<SecuritySession> sessions) => [...sessions]..sort((a, b) {
+        if (a.current != b.current) return a.current ? -1 : 1;
+        return (b.lastAccessAt ?? b.startedAt ?? DateTime(0)).compareTo(a.lastAccessAt ?? a.startedAt ?? DateTime(0));
+      });
+
+  /// The phone sign-in, shown when the account has a verified number (a phone OTP account has no credential of its
+  /// own to list) or the server lists the backing credential. Nothing changes the number, so the row opens nothing.
   List<Widget> _phoneRow(BuildContext context) {
-    if (!_ctl!.credentials.any((c) => c.isPassword)) return const [];
-    final s = Strings.of(context);
     final phone = context.dependOnInheritedWidgetOfExactType<ShellScope>()?.profile.phone;
+    if (phone == null && !_ctl!.credentials.any((c) => c.isPassword)) return const [];
+    final s = Strings.of(context);
     return [_Row(icon: Icons.phone_outlined, title: s['secPhoneOtp'], subtitle: phone == null ? s['secPhoneOtpSub'] : formatPhone(phone))];
   }
 
@@ -329,22 +337,28 @@ class _SessionRow extends StatelessWidget {
     final z = ZV31.of(context);
     final current = session.current;
     final detail = ZV31Text.caption.copyWith(color: z.inkMuted);
-    final apps = appNames(session.clients).join(', ');
-    // The server knows no device name: this phone is the current session, others go by their address or app.
-    final ip = session.ipAddress ?? '';
+    // The server knows no device name, system or browser: only this phone knows what it is itself.
+    final platform = defaultTargetPlatform == TargetPlatform.iOS ? 'iOS' : 'Android';
+    final seen = session.lastAccessAt;
+    final started = session.startedAt;
+    final origin = [...appNames(session.clients), ?session.ipAddress].where((t) => t.isNotEmpty).join(' · ');
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       child: Row(children: [
-        AccountGlyph(icon: current ? Icons.phone_outlined : Icons.grid_view_rounded, color: z.ink),
+        AccountGlyph(icon: current ? Icons.phone_outlined : Icons.grid_view_outlined, color: z.ink),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(current ? s['secThisPhone'] : ip.isNotEmpty ? ip : apps.isNotEmpty ? apps : s['secOtherDevice'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
-            if (current) Text(s['secCurrent'], key: const Key('security-current-badge'), style: detail),
-            if (current && ip.isNotEmpty) Text(ip, style: detail),
-            if (apps.isNotEmpty) Text(s['secClients'].replaceAll('{c}', apps), style: detail),
-            if (session.lastAccessAt != null) Text(s['secLastAccess'].replaceAll('{d}', dateTimeText(s, session.lastAccessAt!)), style: detail),
-            if (session.startedAt != null) Text(s['secStarted'].replaceAll('{d}', dateTimeText(s, session.startedAt!)), style: detail),
+            Text(current ? s['secThisPhone'] : s['secOtherDevice'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
+            if (current)
+              Text('$platform · ${s['secCurrent'].toLowerCase()}', key: const Key('security-current-badge'), style: detail)
+            else ...[
+              if (seen != null)
+                Text(s['secLastAccess'].replaceAll('{d}', cardDay(s.lang, seen)), style: detail)
+              else if (started != null)
+                Text(s['secStarted'].replaceAll('{d}', cardDay(s.lang, started)), style: detail),
+              if (origin.isNotEmpty) Text(origin, style: detail),
+            ],
           ]),
         ),
         if (!current)

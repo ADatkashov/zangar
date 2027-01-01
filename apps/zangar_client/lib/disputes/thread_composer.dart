@@ -26,89 +26,31 @@ class ThreadComposer extends StatelessWidget {
     final ctl = controller;
     final s = Strings.of(context);
     final z = ZV31.of(context);
-    final error =
-        validationError ?? (ctl.notice == null ? null : s[ctl.notice!]);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      decoration: BoxDecoration(
-        color: z.surface,
-        border: Border(top: BorderSide(color: z.divider)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (ctl.photos.isNotEmpty) ...[
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final p in ctl.photos) _DraftThumb(photo: p, ctl: ctl),
-                  ],
-                ),
-                const SizedBox(height: 8),
-              ],
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  IconButton(
-                    key: const Key('thread-photo-camera'),
-                    tooltip: s['thPhotoFromCamera'],
-                    onPressed: ctl.sending
-                        ? null
-                        : () => ctl.addPhoto(PhotoSource.camera),
-                    icon: Icon(
-                      Icons.photo_camera_outlined,
-                      color: z.ink,
-                    ),
-                  ),
-                  IconButton(
-                    key: const Key('thread-photo-gallery'),
-                    tooltip: s['thPhotoFromGallery'],
-                    onPressed: ctl.sending
-                        ? null
-                        : () => ctl.addPhoto(PhotoSource.gallery),
-                    icon: Icon(
-                      Icons.photo_library_outlined,
-                      color: z.ink,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: TextField(
-                      key: const Key('thread-input'),
-                      controller: text,
-                      maxLength: maxThreadBody,
-                      minLines: 1,
-                      maxLines: 4,
-                      textCapitalization: TextCapitalization.sentences,
-                      style: ZV31Text.body.copyWith(color: z.ink),
-                      decoration: InputDecoration(hintText: s['thWriteHint'], hintStyle: ZV31Text.body.copyWith(color: z.inkMuted), errorText: error, counterText: ''),
-                      onChanged: (_) => onChanged(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    key: const Key('thread-send'),
-                    tooltip: s['thSend'],
-                    style: IconButton.styleFrom(backgroundColor: z.primary, foregroundColor: z.onPrimary, minimumSize: const Size(48, 48)),
-                    onPressed: ctl.sending ? null : onSend,
-                    icon: ctl.sending
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 3))
-                        : const Icon(Icons.arrow_forward_rounded),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+    Widget source(String key, String label, IconData icon, PhotoSource from) => IconButton(
+          key: Key(key),
+          tooltip: s[label],
+          onPressed: ctl.sending ? null : () => ctl.addPhoto(from),
+          icon: Icon(icon, color: z.ink),
+        );
+    return ZV31Composer(
+      soft: true,
+      controller: text,
+      hint: s['thWriteHint'],
+      sendLabel: s['thSend'],
+      inputKey: const Key('thread-input'),
+      sendKey: const Key('thread-send'),
+      maxLength: maxThreadBody,
+      errorText: validationError ?? (ctl.notice == null ? null : s[ctl.notice!]),
+      sending: ctl.sending,
+      onChanged: (_) => onChanged(),
+      onSend: onSend,
+      leading: [
+        source('thread-photo-camera', 'thPhotoFromCamera', Icons.photo_camera_outlined, PhotoSource.camera),
+        source('thread-photo-gallery', 'thPhotoFromGallery', Icons.photo_library_outlined, PhotoSource.gallery),
+      ],
+      above: ctl.photos.isEmpty
+          ? null
+          : Wrap(spacing: 8, runSpacing: 8, children: [for (final p in ctl.photos) _DraftThumb(photo: p, ctl: ctl)]),
     );
   }
 }

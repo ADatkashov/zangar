@@ -8,8 +8,8 @@ import 'control_section.dart';
 /// Groups of the V3.1 sidebar (Figma `V3/Control/Sidebar`, 127:101959), in its order. A null title is the
 /// ungrouped head. Sections the frame has no row for stay reachable beside their neighbours.
 const _groups = <(String?, List<ControlSection>)>[
-  (null, [ControlSection.overview]),
-  ('navQueues', [ControlSection.disputesSupport, ControlSection.moderation, ControlSection.reviews]),
+  (null, [ControlSection.overview, ControlSection.indicators]),
+  ('navQueues', [ControlSection.problems, ControlSection.disputesSupport, ControlSection.moderation, ControlSection.reviews]),
   ('navRecords', [ControlSection.orders, ControlSection.clients, ControlSection.business, ControlSection.specialists]),
   (
     'navStorefront',
@@ -41,7 +41,15 @@ class ControlSidebar extends StatelessWidget {
     required this.collapsed,
     this.onToggleCollapse,
     this.popOnSelect = false,
+    this.width = 256,
+    this.header,
   });
+
+  /// Width when open; the phone drawer of `CT-V3-menu` is wider than the desktop bar.
+  final double width;
+
+  /// Shown under the wordmark (the direction switch on a phone).
+  final Widget? header;
 
   final List<ControlSection> destinations;
   final ControlSection selected;
@@ -64,7 +72,7 @@ class ControlSidebar extends StatelessWidget {
     final colors = ZV31.of(context);
     return Container(
       key: const Key('control-sidebar'),
-      width: collapsed ? 76 : 256,
+      width: collapsed ? 76 : width,
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border(right: BorderSide(color: colors.divider)),
@@ -91,6 +99,7 @@ class ControlSidebar extends StatelessWidget {
                       ),
                     ),
             ),
+            if (header != null) Padding(padding: const EdgeInsets.fromLTRB(12, 4, 12, 4), child: header),
             Expanded(
               // Every row is built, so keyboard and screen-reader users reach the ones below the fold.
               child: SingleChildScrollView(
@@ -180,7 +189,7 @@ class ControlSidebar extends StatelessWidget {
               onSelect(d);
             },
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 36),
+              constraints: BoxConstraints(minHeight: popOnSelect ? 48 : 36),
               child: Padding(
                 padding: EdgeInsets.fromLTRB(collapsed ? 16 : 12, 7, collapsed ? 16 : 8, 7),
                 child: Row(

@@ -37,7 +37,7 @@ class _PaymentCardScreenState extends State<PaymentCardScreen> {
   Object? _error;
 
   /// A refund whose answer never arrived: reopening the dialog must reuse its key and payload.
-  final _pending = RefundAttempt();
+  late final _pending = RefundAttempt.forIntent(widget.intentId);
 
   @override
   void initState() {

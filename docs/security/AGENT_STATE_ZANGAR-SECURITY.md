@@ -15,7 +15,13 @@ Verify the state below against `main`, open PRs and CI before relying on it.
 ## DEV verification
 
 `services/home-services/ops/dev_security.py` (workflow "Home Services DEV Smoke", input `security_checks`), run
-53047813727: 76 of 76 passed. What it covers and what it does not is in `IMPLEMENTATION_STATUS.md`.
+53075417835 (main `f931495f`): 95 of 95 passed, incidents and risk rules included. The per-IP SMS limit (#1233) was
+checked separately on 2027-01-01. What it covers and what it does not is in `IMPLEMENTATION_STATUS.md`.
+
+## DEV test sends
+
+DEV identity has one SMS budget per clock hour for everyone (150 for +77 numbers, 200 in total). Rate-limit probes
+spend it: on 2027-01-01 mine broke DEV sign-in for all agents until 02:00 UTC. Keep probes well below it.
 
 ## Coordination
 
@@ -25,9 +31,9 @@ anti-fraud rules and their API stay with ZANGAR-SECURITY, and contract changes a
 
 ## Next
 
-DEV verification of verification with documents, anti-fraud rules and incidents; restriction and anti-fraud API
-contract with ZANGAR-CONTROL; SMS abuse limits behind the real proxy chain; OTP brute-force and enumeration hardening;
-feature-flag list restricted to active operators; account restrictions for Beauty.
+DEV verification of verification with documents and of anti-fraud rules in action; restriction and anti-fraud API
+contract with ZANGAR-CONTROL; the client address in Keycloak events outside the phone steps; OTP brute-force and enumeration hardening;
+account restrictions for Beauty. The feature-flag list restriction is ZANGAR-CONTROL's.
 
 ## Not started
 

@@ -140,16 +140,29 @@ class _CancelDialogState extends State<_CancelDialog> {
     super.dispose();
   }
 
+  /// V3.1 127:105008. The frame has no reason field; the optional one stays, as the salon reads it.
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return AlertDialog(
-      title: Text(s['beCancelTitle']),
-      content: TextField(key: const Key('cancel-reason'), controller: _reason, maxLength: 300, decoration: InputDecoration(labelText: s['beCancelReason'])),
-      actions: [
-        TextButton(key: const Key('cancel-keep'), onPressed: () => Navigator.of(context).pop(), child: Text(s['beKeep'])),
-        TextButton(key: const Key('cancel-yes'), onPressed: () => Navigator.of(context).pop(_reason.text.trim()), child: Text(s['beCancelYes'])),
-      ],
+    final z = ZV31.of(context);
+    const size = Size(48, 48);
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
+          Semantics(header: true, child: Text(s['beCancelTitle'], style: ZV31Text.title.copyWith(color: z.ink))),
+          Text(s['beCancelBody'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
+          TextField(key: const Key('cancel-reason'), controller: _reason, maxLength: 300, decoration: InputDecoration(labelText: s['beCancelReason'])),
+          FilledButton(
+            key: const Key('cancel-yes'),
+            onPressed: () => Navigator.of(context).pop(_reason.text.trim()),
+            style: FilledButton.styleFrom(minimumSize: size, backgroundColor: z.dangerBg, foregroundColor: z.dangerFg),
+            child: Text(s['beCancelYes'], textAlign: TextAlign.center),
+          ),
+          TextButton(key: const Key('cancel-keep'), onPressed: () => Navigator.of(context).pop(), child: Text(s['beKeep'], textAlign: TextAlign.center)),
+        ]),
+      ),
     );
   }
 }

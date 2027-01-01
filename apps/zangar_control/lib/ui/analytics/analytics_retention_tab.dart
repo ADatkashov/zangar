@@ -3,23 +3,24 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../../analytics/analytics_reports_api.dart';
 import '../section_layout.dart';
+import '../finance_v31.dart';
 import '../strings.dart';
 import 'analytics_charts.dart';
 
 /// Period presets shared by the retention and report tabs (real server filter, never a fake range).
 const anaPeriodDays = [7, 30, 90];
 
-Widget anaPeriodChips(BuildContext context, Strings s, int days, ValueChanged<int> onChanged) => Wrap(
-  spacing: ZSpace.xs,
-  children: [
-    for (final d in anaPeriodDays)
-      ChoiceChip(
-        key: Key('ana-period-$d'),
-        label: Text(s['anaPeriod$d']),
-        selected: days == d,
-        onSelected: (_) => onChanged(d),
-      ),
-  ],
+Widget anaPeriodChips(BuildContext context, Strings s, int days, ValueChanged<int> onChanged) => V31Surface(
+  child: Wrap(
+    spacing: 8,
+    children: [
+      for (final d in anaPeriodDays)
+        KeyedSubtree(
+          key: Key('ana-period-$d'),
+          child: V31Chip(label: s['anaPeriod$d'], selected: days == d, onTap: () => onChanged(d)),
+        ),
+    ],
+  ),
 );
 
 /// Share in basis points as a percent; null stays an honest dash.

@@ -327,6 +327,8 @@ APPS = {
     "apps/zangar_control/lib/ui/order_communications_tab.dart": [
         F("orders/api/control/ControlOrderActionsController.java", "NoteBody.body")],
     "apps/zangar_control/lib/ui/orders_paged_view.dart": [query],
+    "apps/zangar_control/lib/ui/orders_problem_views.dart": [
+        F("orders/api/control/ControlOrderActionsController.java", "NoteBody.body")],
     "apps/zangar_control/lib/ui/moderation_return_dialog.dart": [F(ONBOARDING, "Decision.reason")],
     "apps/zangar_control/lib/ui/moderation_specialist_record.dart": [
         F("specialists/application/ControlSpecialistDtos.java", "DecisionInput.reason")],

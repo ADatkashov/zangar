@@ -13,7 +13,7 @@ class NoticeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AccountRow(
         key: Key('notification-${notice.id}'),
-        icon: Icons.content_cut_rounded,
+        icon: notice.icon,
         label: notice.title,
         value: '${notice.body} · ${formatTime(notice.at)}',
         dot: unread,

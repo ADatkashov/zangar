@@ -43,7 +43,8 @@ ApplicationsApi _applications() => ApplicationsApi(
 );
 
 Widget _app() {
-  final access = makeAccess();
+  // The finance section needs its own right, which the shared super admin fixture does not carry.
+  final access = makeAccess(admin: FakeAdmin(perms: {...allAdminPerms, 'FINANCE_READ'}));
   final settings = AppSettings();
   access.load();
   return ControlBackends(

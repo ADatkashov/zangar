@@ -1,5 +1,7 @@
 const orderListRu = <String, String>{
   'orTitle': 'Мои заказы',
+  'orGuestTitle': 'Войдите в аккаунт',
+  'orGuestBody': 'Чтобы просматривать свои заказы. Каталог и цены доступны без входа.',
   'orSearchHint': 'Номер заказа или услуга',
   'orSearchClose': 'Закрыть поиск',
   'orTabActive': 'Активные',
@@ -17,7 +19,7 @@ const orderListRu = <String, String>{
   'orSt_in_progress': 'Выполняется',
   'orSt_completed': 'Выполнен',
   'orSt_cancelled': 'Отменён',
-  'orSt_declined': 'Не принят исполнителем',
+  'orSt_declined': 'Не принят',
   'orRate': 'Оценить мастера',
   'orYourRating': 'Ваша оценка',
   'orReviewPending': 'Отзыв на проверке',
@@ -45,6 +47,8 @@ const orderListRu = <String, String>{
 
 const orderListKk = <String, String>{
   'orTitle': 'Менің тапсырыстарым',
+  'orGuestTitle': 'Аккаунтқа кіріңіз',
+  'orGuestBody': 'Тапсырыстарыңызды көру үшін. Каталог пен бағалар кірусіз қолжетімді.',
   'orSearchHint': 'Тапсырыс нөмірі немесе қызмет',
   'orSearchClose': 'Іздеуді жабу',
   'orTabActive': 'Белсенді',
@@ -62,7 +66,7 @@ const orderListKk = <String, String>{
   'orSt_in_progress': 'Орындалуда',
   'orSt_completed': 'Орындалды',
   'orSt_cancelled': 'Бас тартылды',
-  'orSt_declined': 'Орындаушы қабылдамады',
+  'orSt_declined': 'Қабылданбады',
   'orRate': 'Шеберді бағалау',
   'orYourRating': 'Сіздің бағаңыз',
   'orReviewPending': 'Пікір тексеруде',
@@ -90,6 +94,8 @@ const orderListKk = <String, String>{
 
 const orderListEn = <String, String>{
   'orTitle': 'My orders',
+  'orGuestTitle': 'Sign in to your account',
+  'orGuestBody': 'To see your orders. The catalog and prices are open without signing in.',
   'orSearchHint': 'Order number or service',
   'orSearchClose': 'Close search',
   'orTabActive': 'Active',
@@ -107,7 +113,7 @@ const orderListEn = <String, String>{
   'orSt_in_progress': 'In progress',
   'orSt_completed': 'Completed',
   'orSt_cancelled': 'Cancelled',
-  'orSt_declined': 'Not accepted by the provider',
+  'orSt_declined': 'Not accepted',
   'orRate': 'Rate the master',
   'orYourRating': 'Your rating',
   'orReviewPending': 'Review is being checked',

@@ -266,7 +266,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 builder: (context, _) {
                   final d = ctl.detail;
                   return Column(children: [
-                    ZCheckoutHeader(title: d == null ? s['orHTitle'] : s['orNumber'].replaceAll('{n}', d.card.orderNumber), backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
+                    ZCheckoutHeader(title: d == null ? s[ctl.loading ? 'orHTitle' : 'order'] : s['orNumber'].replaceAll('{n}', d.card.orderNumber), backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
                     Expanded(
                       child: d == null
                           ? HistoryPlaceholder(ctl: ctl)
@@ -297,7 +297,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       inset(OrderStatusCard(detail: d, disputeInfo: _disputeWatch.of(d.dispute))),
       if (hasOpenWorkDispute(d)) inset(DisputeThreadRow(onTap: () => _openDisputeThread(d))),
       inset(OrderFactsCard(order: o, decided: completedByDecision(d))),
-      if (d.master case final master?) inset(OrderMasterRow(master: master)),
+      // With the chat open, its card already names the master: the frame draws the master once.
+      if (d.master case final master? when ChatScope.maybeOf(context) == null || !d.actions.contact) inset(OrderMasterRow(master: master)),
       OrderChatEntry(key: const ValueKey('order-chat-entry'), detail: d),
       if (o.status == BookingStatus.enRoute) MasterLocationCard(orderId: o.id, revision: d),
       if (!terminal || d.completionConfirmedAt != null)

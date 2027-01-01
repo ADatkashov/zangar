@@ -146,24 +146,25 @@ void main() {
     expect(phone.server.urls('/api/v1/me/catalog/categories').last.queryParameters['city'], 'astana');
   });
 
-  testWidgets('changing the city inside search re-queries every tab with the new city', (t) async {
+  testWidgets('search opened after a city change queries every tab with that city', (t) async {
     final phone = _Phone();
     await phone.start(t);
     await nativeSignIn(t);
     await pause(t);
+    await _tap(t, find.byKey(const Key('tab-home')));
+    await _tap(t, find.text('Алматы'));
+    await _pickAstana(t);
     await _openCatalog(t);
     await t.enterText(find.byKey(const Key('catalog-search')), 'кран');
     await pause(t);
+    phone.server.requests.clear();
     await t.testTextInput.receiveAction(TextInputAction.search);
     await pause(t);
     await _tap(t, find.byKey(const Key('search-tab-masters')));
-    await _tap(t, find.byKey(const Key('search-city')));
-    await _pickAstana(t);
-    phone.server.requests.clear();
-    await _tap(t, find.byKey(const Key('search-tab-services')));
     await _tap(t, find.byKey(const Key('search-tab-companies')));
-    expect(phone.server.urls('/api/v1/me/catalog/services').map((u) => u.queryParameters['city']), ['astana']);
-    expect(phone.server.urls('/api/v1/me/catalog/companies').map((u) => u.queryParameters['city']), ['astana']);
+    for (final resource in ['services', 'masters', 'companies']) {
+      expect(phone.server.urls('/api/v1/me/catalog/$resource').last.queryParameters['city'], 'astana');
+    }
   });
 
   test('the plain service list asks for the profile city, and the default only without a profile', () async {

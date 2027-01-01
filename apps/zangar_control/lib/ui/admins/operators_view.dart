@@ -8,10 +8,10 @@ import '../../admin/admin_api.dart';
 import '../../admin/admin_errors.dart';
 import '../localization/admin_strings.dart';
 import '../paged_view.dart';
-import '../strings.dart' show formatWhen;
 import '../table/csv_export_button.dart';
-import '../table/table_kit.dart';
-import 'admin_parts.dart';
+import '../localization/settings_v31_loc.dart';
+import '../settings/v31_parts.dart';
+import 'admin_parts.dart' show initialsOf;
 import 'operator_dialogs.dart';
 
 /// Operators list (102) with role/status/search filters, role change and (de)activation (104/105 actions).
@@ -36,6 +36,10 @@ class _OperatorsViewState extends State<OperatorsView> {
   int _local = 0;
   List<String> _bootstrap = const [];
 
+  /// The rows of the page on screen, for the side panel.
+  List<Operator> _rows = const [];
+  String? _selected;
+
   AdminApi get _api => widget.access.admin!;
   bool get _manage => widget.access.can(Perm.adminsManage);
 
@@ -54,15 +58,21 @@ class _OperatorsViewState extends State<OperatorsView> {
   }
 
   Future<({int total, List<Operator> items})> _fetch(int offset, int limit) async {
-    final page = await _api.list(
-      role: _role,
-      active: _status == null ? null : _status == 'active',
-      q: _q,
-      limit: limit,
-      offset: offset,
-    );
-    _bootstrap = page.bootstrapSubjects;
-    return (total: page.total, items: page.items);
+    try {
+      final page = await _api.list(
+        role: _role,
+        active: _status == null ? null : _status == 'active',
+        q: _q,
+        limit: limit,
+        offset: offset,
+      );
+      _bootstrap = page.bootstrapSubjects;
+      if (mounted) setState(() => _rows = page.items);
+      return (total: page.total, items: page.items);
+    } on Object {
+      if (mounted) setState(() => _rows = const []);
+      rethrow;
+    }
   }
 
   void _toast(String text) => ScaffoldMessenger.maybeOf(context)
@@ -109,92 +119,119 @@ class _OperatorsViewState extends State<OperatorsView> {
   bool _canAct(Operator op) =>
       _manage && op.subject != widget.access.me?.subject && !_bootstrap.contains(op.subject);
 
+  Operator? get _current => _rows.where((op) => op.subject == _selected).firstOrNull ?? _rows.firstOrNull;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => v31Scope(_view);
+
+  Widget _view(BuildContext context) {
     final s = AdminStrings.of(context);
-    return PagedView<Operator>(
-      key: ValueKey('ops|$_q|$_role|$_status'),
-      version: widget.version + _local,
-      fetch: _fetch,
-      emptyText: _q.isNotEmpty || _role != null || _status != null ? s['adEmptyFiltered'] : s['adEmpty'],
-      header: _filters(s),
-      card: true,
-      sizes: const [10, 20, 50],
-      itemBuilder: (context, op) => _card(context, s, op),
-      bodyBuilder: (context, items) => LayoutBuilder(
-        builder: (context, box) => box.maxWidth >= 720
-            ? _table(context, s, items)
+    return LayoutBuilder(
+      builder: (context, box) {
+        final split = v31Split(context, box.maxWidth);
+        final current = _current;
+        final list = PagedView<Operator>(
+          key: ValueKey('ops|$_q|$_role|$_status'),
+          version: widget.version + _local,
+          fetch: _fetch,
+          emptyText: _q.isNotEmpty || _role != null || _status != null ? s['adEmptyFiltered'] : s['adEmpty'],
+          header: _filters(s),
+          sizes: const [10, 20, 50],
+          itemBuilder: (context, op) => _card(context, s, op),
+          bodyBuilder: (context, items) => LayoutBuilder(
+            builder: (context, inner) => inner.maxWidth >= 600
+                ? _table(context, s, items, split)
+                : Column(
+                    children: [
+                      for (final op in items)
+                        Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: _card(context, s, op)),
+                    ],
+                  ),
+          ),
+        );
+        if (!split) return list;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Padding(padding: const EdgeInsets.only(left: 8), child: list),
+            ),
+            SizedBox(
+              width: v31SideWidth,
+              child: current == null
+                  ? null
+                  : Padding(padding: const EdgeInsets.fromLTRB(0, 16, 0, 24), child: _panel(context, s, current)),
+            ),
+            const SizedBox(width: 24),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _filters(AdminStrings s) {
+    final search = TextField(
+      key: const Key('admin-search'),
+      controller: _search,
+      onChanged: _onQuery,
+      maxLength: 128,
+      decoration: InputDecoration(
+        hintText: s['adSearch'],
+        prefixIcon: const Icon(Icons.search),
+        counterText: '',
+        filled: true,
+        border: const OutlineInputBorder(borderSide: BorderSide.none),
+        enabledBorder: const OutlineInputBorder(borderSide: BorderSide.none),
+      ),
+    );
+    final tools = [
+      KeyedSubtree(
+        key: const Key('admin-filter-role'),
+        child: V31Menu(
+          prefix: 'admin-role',
+          label: _role == null ? s['adRole'] : s.role(_role!),
+          options: [(null, s['adAll']), for (final r in operatorRoles) (r, s.role(r))],
+          selected: _role,
+          onSelected: (v) => setState(() => _role = v),
+        ),
+      ),
+      KeyedSubtree(
+        key: const Key('admin-filter-status'),
+        child: V31Menu(
+          prefix: 'admin-status',
+          label: _status == null ? s['adStatus'] : s[_status == 'active' ? 'adActive' : 'adInactive'],
+          options: [(null, s['adAll']), ('active', s['adActive']), ('inactive', s['adInactive'])],
+          selected: _status,
+          onSelected: (v) => setState(() => _status = v),
+        ),
+      ),
+      CsvExportButton(
+        key: const Key('admin-export'),
+        filename: 'zangar-control-administrators.csv',
+        fetch: () => _api.exportCsv(role: _role, active: _status == null ? null : _status == 'active', q: _q),
+      ),
+    ];
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: LayoutBuilder(
+        builder: (context, box) => box.maxWidth >= 640
+            ? Row(spacing: 12, children: [Expanded(child: search), ...tools])
             : Column(
-                children: [
-                  for (final op in items)
-                    Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: _card(context, s, op)),
-                ],
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 8,
+                children: [search, Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: tools)],
               ),
       ),
     );
   }
 
-  Widget _filters(AdminStrings s) => Padding(
-    padding: const EdgeInsets.only(bottom: ZSpace.md),
-    child: Wrap(
-      spacing: ZSpace.sm,
-      runSpacing: ZSpace.sm,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        SizedBox(
-          width: 340,
-          child: TextField(
-            key: const Key('admin-search'),
-            controller: _search,
-            onChanged: _onQuery,
-            maxLength: 128,
-            decoration: InputDecoration(
-              hintText: s['adSearch'],
-              prefixIcon: const Icon(Icons.search),
-              isDense: true,
-              counterText: '',
-            ),
-          ),
-        ),
-        FilterMenu(
-          key: const Key('admin-filter-role'),
-          prefix: 'admin-role',
-          label: s['adRole'],
-          options: [(null, s['adAll']), for (final r in operatorRoles) (r, s.role(r))],
-          selected: _role,
-          onSelected: (v) => setState(() => _role = v),
-        ),
-        FilterMenu(
-          key: const Key('admin-filter-status'),
-          prefix: 'admin-status',
-          label: s['adStatus'],
-          options: [(null, s['adAll']), ('active', s['adActive']), ('inactive', s['adInactive'])],
-          selected: _status,
-          onSelected: (v) => setState(() => _status = v),
-        ),
-        CsvExportButton(
-          key: const Key('admin-export'),
-          filename: 'zangar-control-administrators.csv',
-          fetch: () => _api.exportCsv(role: _role, active: _status == null ? null : _status == 'active', q: _q),
-        ),
-      ],
-    ),
+  Widget _badge(AdminStrings s, Operator op) => ZV31StatusTag(
+    s[op.active ? 'adActive' : 'adInactive'],
+    tone: op.active ? ZV31Tone.success : ZV31Tone.neutral,
   );
 
-  Widget _badge(AdminStrings s, Operator op) =>
-      ZStatusBadge(kind: op.active ? ZStatusKind.success : ZStatusKind.neutral, label: s[op.active ? 'adActive' : 'adInactive']);
-
   Widget _menu(AdminStrings s, Operator op) {
-    if (!_canAct(op)) {
-      final note = op.subject == widget.access.me?.subject
-          ? s['adYou']
-          : _bootstrap.contains(op.subject)
-          ? s['adBootstrap']
-          : null;
-      return note == null
-          ? const SizedBox.shrink()
-          : Text(note, style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.end);
-    }
+    if (!_canAct(op)) return const SizedBox.shrink();
     return PopupMenuButton<String>(
       key: Key('op-menu-${op.subject}'),
       tooltip: s['adActions'],
@@ -210,46 +247,57 @@ class _OperatorsViewState extends State<OperatorsView> {
     );
   }
 
-  Widget _identity(Operator op, TextTheme t) => Row(
-    children: [
-      InitialsAvatar(name: op.displayName),
-      const SizedBox(width: ZSpace.sm),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  /// Why an operator has no actions: the caller's own row, or a deployment-configured one.
+  String? _note(AdminStrings s, Operator op) => op.subject == widget.access.me?.subject
+      ? s['adYou']
+      : _bootstrap.contains(op.subject)
+      ? s['adBootstrap']
+      : null;
+
+  Widget _identity(BuildContext context, AdminStrings s, Operator op) {
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    final note = _note(s, op);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          op.displayName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: ZV31Text.bodyStrong.copyWith(color: z.ink),
+        ),
+        Wrap(
+          spacing: 4,
           children: [
-            Text(op.displayName, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.titleSmall),
-            Text(
-              shortId(op.subject),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted),
-            ),
+            Text('sub ${v31Id(op.subject)}', style: muted),
+            if (note != null) ...[Text('·', style: muted), Text(note, style: muted)],
           ],
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 
   Widget _card(BuildContext context, AdminStrings s, Operator op) {
-    final t = Theme.of(context).textTheme;
-    return ZCard(
+    final z = ZV31.of(context);
+    return V31Pane(
       key: Key('op-${op.subject}'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [Expanded(child: _identity(op, t)), _menu(s, op)]),
+          Row(children: [Expanded(child: _identity(context, s, op)), _menu(s, op)]),
           const SizedBox(height: ZSpace.sm),
           Wrap(
             spacing: ZSpace.sm,
             runSpacing: ZSpace.xs,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              RolePill(role: op.role),
+              Text(s.role(op.role), style: ZV31Text.body.copyWith(color: z.ink)),
               _badge(s, op),
               Text(
-                '${s['adThAdded']}: ${formatWhen(s.lang, op.createdAt.toLocal())}',
-                style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted),
+                '${s['adThAdded']}: ${v31Day(s.lang, op.createdAt.toLocal())}',
+                style: ZV31Text.caption.copyWith(color: z.inkMuted),
               ),
             ],
           ),
@@ -258,43 +306,95 @@ class _OperatorsViewState extends State<OperatorsView> {
     );
   }
 
-  Widget _table(BuildContext context, AdminStrings s, List<Operator> items) {
-    final t = Theme.of(context).textTheme;
-    return ZTable(
+  Widget _table(BuildContext context, AdminStrings s, List<Operator> items, bool split) {
+    final current = split ? _current?.subject : null;
+    return V31Table(
       key: const Key('operators-table'),
-      bordered: false,
-      columns: [
-        ZColumn(s['adThAdmin'], 34),
-        ZColumn(s['adThRole'], 24),
-        ZColumn(s['adThStatus'], 16),
-        ZColumn(s['adThAdded'], 18),
-        ZColumn(s['adThActions'], 14),
-      ],
+      columns: [(s['adThAdmin'], 32), (s['adThRole'], 34), (s['adThStatus'], 20), (s['adThAdded'], 16)],
+      trailingWidth: 48,
       rows: [
         for (final op in items)
-          ZRow(
+          (
             key: Key('op-${op.subject}'),
+            selected: op.subject == current,
+            onTap: split ? () => setState(() => _selected = op.subject) : null,
             cells: [
-              _identity(op, t),
-              RolePill(role: op.role),
-              _badge(s, op),
-              Text(formatWhen(s.lang, op.createdAt.toLocal()), style: t.bodyMedium),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_canAct(op))
-                    IconButton(
-                      key: Key('op-edit-${op.subject}'),
-                      tooltip: s['adChangeRole'],
-                      onPressed: () => _changeRole(op),
-                      icon: const Icon(Icons.edit_outlined, size: 20),
-                    ),
-                  Flexible(child: _menu(s, op)),
-                ],
-              ),
+              _identity(context, s, op),
+              Text(s.role(op.role)),
+              Align(alignment: Alignment.centerLeft, child: _badge(s, op)),
+              Text(v31Day(s.lang, op.createdAt.toLocal()).split(' ').take(2).join(' ')),
+              _menu(s, op),
             ],
           ),
       ],
+    );
+  }
+
+  Widget _panel(BuildContext context, AdminStrings s, Operator op) {
+    final z = ZV31.of(context);
+    final own = SettingsV31Strings.of(context);
+    final inviter = _rows.where((o) => o.subject == op.invitedBy).firstOrNull?.displayName ?? v31Id(op.invitedBy);
+    return V31Pane(
+      key: const Key('operator-panel'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    spacing: 12,
+                    children: [
+                      ExcludeSemantics(child: ZV31Avatar(initials: initialsOf(op.displayName), size: 56)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(op.displayName, style: ZV31Text.title.copyWith(color: z.ink)),
+                            Text(
+                              '${s.role(op.role)} · ${s[op.active ? 'adActive' : 'adInactive'].toLowerCase()}',
+                              style: ZV31Text.caption.copyWith(color: z.inkMuted),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  V31Heading(own['account']),
+                  V31Line(own['subject'], v31Id(op.subject)),
+                  V31Line(own['role'], s.role(op.role)),
+                  V31Line(own['invitedBy'], inviter),
+                  V31Line(own['added'], v31Day(s.lang, op.createdAt.toLocal())),
+                  V31Line(own['changed'], v31Day(s.lang, op.updatedAt.toLocal())),
+                  const SizedBox(height: 8),
+                  Text(own['rolesNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                ],
+              ),
+            ),
+          ),
+          if (_canAct(op)) ...[
+            const SizedBox(height: 12),
+            OutlinedButton(
+              key: const Key('op-panel-role'),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+              onPressed: () => _changeRole(op),
+              child: Text(s['adChangeRole'], textAlign: TextAlign.center),
+            ),
+            const SizedBox(height: 8),
+            FilledButton(
+              key: const Key('op-panel-toggle'),
+              style: op.active
+                  ? v31DangerStyle(context)
+                  : FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+              onPressed: () => _toggle(op),
+              child: Text(s[op.active ? 'adDeactivate' : 'adActivate'], textAlign: TextAlign.center),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

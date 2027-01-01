@@ -2,6 +2,7 @@ package com.zangar.homeservices.payments.application.control;
 
 import com.zangar.homeservices.payments.application.DirectPaymentViews;
 import com.zangar.homeservices.payments.application.DirectReturns;
+import com.zangar.homeservices.payments.application.IntentView;
 import com.zangar.homeservices.payments.application.PaymentRefundService;
 import com.zangar.homeservices.payments.application.control.ControlFinanceDtos.PaymentDetail;
 import com.zangar.homeservices.payments.domain.FinanceQuery;
@@ -50,6 +51,16 @@ public class ControlPaymentActions {
         }
         if (!replay) payments.audit(actor, direct ? "finance.return_request" : "finance.refund", id);
         return queries.payment(id);
+    }
+
+    /** The older provider-refund endpoint: the key stays optional there, the Control audit row does not. */
+    @Transactional
+    public IntentView providerRefund(Jwt actor, UUID id, Integer amountTenge, UUID key) {
+        payments.lock(id);
+        boolean replay = key != null && payments.refundKeyUsed(id, key, false);
+        IntentView result = refunds.refund(id, amountTenge, key, actor.getSubject());
+        if (!replay) payments.audit(actor, "finance.refund", id);
+        return result;
     }
 
     public DirectPaymentViews.Page paymentReturns(String state, int limit, int offset) {

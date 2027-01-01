@@ -5,7 +5,7 @@ import '../admin/access.dart';
 /// Sidebar order of Control Design V2; sections the reference does not show keep their place beside related ones.
 /// The section stack also uses these indices to preserve nested navigation.
 enum ControlSection {
-  overview('tab-overview', 'tabOverview', Icons.home_outlined, Icons.home),
+  overview('tab-overview', 'tabToday', Icons.home_outlined, Icons.home),
   orders('tab-orders', 'tabOrders', Icons.receipt_long_outlined, Icons.receipt_long),
   moderation('tab-moderation', 'tabModeration', Icons.visibility_outlined, Icons.visibility),
   business('tab-business', 'tabBusiness', Icons.business_outlined, Icons.business),
@@ -32,7 +32,13 @@ enum ControlSection {
   audit('tab-audit', 'tabAudit', Icons.receipt_outlined, Icons.receipt),
   notifications('tab-notifications', 'tabNotifications', Icons.notifications_none, Icons.notifications),
   settings('tab-settings', 'tabSettings', Icons.settings_outlined, Icons.settings),
-  security('tab-security', 'tabSecurity', Icons.verified_user_outlined, Icons.verified_user);
+  security('tab-security', 'tabSecurity', Icons.verified_user_outlined, Icons.verified_user),
+  /// The problem orders queue (`CT-V3` «Проблемные»): the order list held to the server's problem flag.
+  problems('tab-problems', 'tabProblems', Icons.warning_amber_outlined, Icons.warning_amber),
+  /// Phone only: the indicators that sit under Today on a wide screen.
+  indicators('tab-indicators', 'tabIndicators', Icons.insights_outlined, Icons.insights),
+  /// Phone only: the bottom tab «Поиск».
+  search('tab-search', 'tabSearch', Icons.search, Icons.search);
 
   const ControlSection(this.key, this.labelKey, this.icon, this.selectedIcon);
 
@@ -41,13 +47,19 @@ enum ControlSection {
   final IconData icon;
   final IconData selectedIcon;
 
-  static const primaryMobile = [overview, orders, moderation, clients];
+  /// Bottom tabs of `V3/NavBar/Control`, before «Ещё». The second one opens the first queue the operator may read
+  /// ([queues]), so it stays when problem orders are not available.
+  static const primaryMobile = [overview, problems, orders, search];
+
+  /// Sections that count as «Очереди», in the order the tab picks its destination.
+  static const queues = [problems, disputesSupport, moderation, reviews];
 
   /// Whether the operator may read what the section shows (ADR-016); any one of the listed permissions opens it.
   /// Empty: the section is open to every operator, or decides for itself (audit, administrators, restrictions, trust).
   List<String> get readPermissions => switch (this) {
     overview || orders || moderation || business || specialists || catalog || homeScreen || analytics ||
-    geography || reviews || notifications => const [Perm.ordersRead],
+    geography || reviews || notifications || problems || indicators => const [Perm.ordersRead],
+    search => const [Perm.ordersRead, Perm.clientsRead],
     disputesSupport => const [Perm.ordersRead, Perm.disputesResolve],
     clients => const [Perm.clientsRead],
     finance => const [Perm.financeRead],
@@ -72,7 +84,8 @@ enum ControlSection {
     ControlSection.audit => hasAudit,
     ControlSection.notifications => hasNotifications,
     ControlSection.security => hasSecurity,
-    ControlSection.orders => hasOrders,
+    ControlSection.orders || ControlSection.problems => hasOrders,
+    ControlSection.search => hasOrders || hasCatalog,
     ControlSection.clients ||
     ControlSection.catalog ||
     ControlSection.homeScreen => hasCatalog,

@@ -73,19 +73,17 @@ Future<_Browse> _open(WidgetTester t, {List<HomeSection>? sections}) async {
   return b;
 }
 
-Future<void> _reach(WidgetTester t, Finder f) async {
-  await t.scrollUntilVisible(f, 150, scrollable: find.byType(Scrollable).first);
-  await t.ensureVisible(f);
-  await t.pump();
-}
-
 void main() {
   testWidgets('the blocks show real content in the reference order; empty ones are absent', (t) async {
     await _open(t);
-    for (final title in ['Популярные услуги', 'Мастера рядом', 'Сезонные услуги', 'Специальные предложения', 'Рекомендуемые услуги', 'Повторить заказ']) {
-      await _reach(t, find.text(title));
+    final order = ['Популярные услуги', 'Повторить заказ', 'Специальные предложения', 'Мастера рядом', 'Сезонные услуги', 'Рекомендуемые услуги'];
+    var above = double.negativeInfinity;
+    for (final title in order) {
+      final y = t.getTopLeft(find.text(title)).dy;
+      expect(y, greaterThan(above), reason: title);
+      above = y;
     }
-    expect(find.text('Заказ от 12 янв 2025'), findsOneWidget);
+    expect(find.text('Заказ от 12 января 2025'), findsOneWidget);
     expect(find.text('Недавно просмотренные'), findsNothing);
     expect(find.text('Новые услуги'), findsNothing);
   });
@@ -94,15 +92,14 @@ void main() {
     await _open(t, sections: const [HomeSection('seasonal', title: 'Зима'), HomeSection('popular')]);
     expect(t.getTopLeft(find.text('Зима')).dy, lessThan(t.getTopLeft(find.text('Популярные услуги')).dy));
     expect(find.text('Мастера рядом'), findsNothing);
-    expect(find.text('Категории услуг'), findsNothing);
+    expect(find.byKey(const Key('all-categories')), findsNothing);
   });
 
   testWidgets('a special offer shows its percent and the card keeps the old price struck through', (t) async {
     await _open(t, sections: const [HomeSection('offers'), HomeSection('recommended')]);
     expect(find.text('Скидка 10%'), findsOneWidget);
-    expect(find.text('−10%'), findsOneWidget);
-    expect(find.text('на услугу «Установка смесителя»'), findsOneWidget);
-    // The offer card and the recommended card both show the old price.
+    expect(find.descendant(of: find.byKey(const Key('offer-o')), matching: find.text('Установка смесителя')), findsOneWidget);
+    // The offer card and the recommended row both show the old price.
     expect(find.textContaining(formatPrice(6000), findRichText: true), findsNWidgets(2));
   });
 
@@ -116,9 +113,15 @@ void main() {
     expect(b.pages, [0, 1]);
   });
 
-  testWidgets('a master card opens the profile; the heart saves and rolls back on failure', (t) async {
+  testWidgets('a master row opens the profile; its heart saves and rolls back on failure', (t) async {
     final b = await _open(t, sections: const [HomeSection('masters')]);
-    final heart = find.descendant(of: find.byKey(const Key('master-m1')), matching: find.byKey(const Key('favorite-toggle')));
+    expect(find.byKey(const Key('favorite-toggle')), findsNothing);
+    await t.tap(find.text('Ерлан С.'));
+    await pause(t);
+    expect(find.byKey(const Key('master-screen')), findsOneWidget);
+    expect(find.text('Услуги мастера'), findsOneWidget);
+    expect(find.text('Проверенный мастер'), findsOneWidget);
+    final heart = find.byKey(const Key('master-favorite'));
     await t.tap(heart);
     await pause(t);
     expect(b.marked, {'m1'});
@@ -126,11 +129,6 @@ void main() {
     await t.tap(heart);
     await pause(t);
     expect(find.descendant(of: heart, matching: find.byIcon(Icons.favorite_rounded)), findsOneWidget);
-    await t.tap(find.text('Ерлан С.'));
-    await pause(t);
-    expect(find.byKey(const Key('master-screen')), findsOneWidget);
-    expect(find.text('Услуги мастера'), findsOneWidget);
-    expect(find.text('Проверенный мастер'), findsOneWidget);
   });
 
   testWidgets('opening a service is remembered for "recently viewed"', (t) async {
@@ -141,12 +139,17 @@ void main() {
     expect(b.viewed, ['faucet']);
   });
 
-  testWidgets('the filter button opens search with the filters', (t) async {
-    await _open(t);
-    await t.tap(find.byKey(const Key('home-filters')));
+  testWidgets('"All" of the masters opens the master search', (t) async {
+    await _open(t, sections: const [HomeSection('masters')]);
+    await t.tap(find.byKey(const Key('all-masters')));
     await pause(t);
     expect(find.byKey(const Key('search-screen')), findsOneWidget);
-    expect(find.byKey(const Key('filter-apply')), findsOneWidget);
+  });
+
+  testWidgets('Home leaves out the "new services" block the frames do not draw', (t) async {
+    await _open(t, sections: const [HomeSection('new'), HomeSection('popular')]);
+    expect(find.text('Новые услуги'), findsNothing);
+    expect(find.text('Популярные услуги'), findsOneWidget);
   });
 
   test('the server answer is read as it is sent', () {

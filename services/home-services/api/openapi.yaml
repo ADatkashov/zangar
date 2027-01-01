@@ -9170,6 +9170,18 @@ components:
         revision: {type: integer, minimum: 1, description: 'Starts at 1; incremented by every revision of the open estimate'}
         revisedAt: {type: [string, 'null'], format: date-time}
         lines: {type: array, items: {$ref: '#/components/schemas/EstimateLine'}, description: Priced positions; empty for a legacy single-amount proposal}
+        previousRevisions: {type: array, items: {$ref: '#/components/schemas/EstimateRevision'}, description: 'Earlier versions of a revised estimate, oldest first; empty if never revised'}
+    EstimateRevision:
+      type: object
+      description: A version of an estimate replaced by a later revision.
+      required: [revision, title, amountTenge, lines, replacedAt]
+      properties:
+        revision: {type: integer, minimum: 1}
+        title: {type: string, maxLength: 120}
+        amountTenge: {type: integer, minimum: 1, maximum: 10000000}
+        note: {type: [string, 'null'], maxLength: 500}
+        lines: {type: array, items: {$ref: '#/components/schemas/EstimateLine'}}
+        replacedAt: {type: string, format: date-time}
     EstimateLine:
       type: object
       description: One priced position of an estimate (integer tenge; lineTotalTenge = qty * unitPriceTenge).
