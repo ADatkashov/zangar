@@ -177,6 +177,13 @@ void main() {
       expect(find.byKey(const Key('invite-done')), findsOneWidget);
     });
 
+    testWidgets('the Beauty profile offers a salon code, as its frame does', (t) async {
+      await _boot(t, FakeBeauty().workspace());
+      await _tap(t, 'beauty-tab-profile');
+      await _tap(t, 'beauty-profile-invite');
+      expect(find.byKey(const Key('invite-code')), findsOneWidget);
+    });
+
     testWidgets('a wrong invitation code is told on the field', (t) async {
       final fake = FakeBeauty()..refusals['POST /api/v1/pro/invite/accept'] = (404, 'invite_invalid');
       await _boot(t, fake.workspace(homeServices: Membership.member, beauty: Membership.notMember), meError: _unlinked);

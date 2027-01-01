@@ -1,5 +1,6 @@
 const beautyProEn = <String, String>{
   'promoDiscount': 'Salon discount {d} · code {c}',
+  'inviteConnect': 'Connect a salon by code',
   'inviteTitle': 'I have a salon code',
   'inviteHint': 'Enter the one-time code the salon gave you. Your phone number must match the one you sign in with.',
   'inviteCode': 'Invitation code',
