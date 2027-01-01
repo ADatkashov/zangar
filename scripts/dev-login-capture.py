@@ -1421,7 +1421,7 @@ def capture_client_new_screens(package, output):
             time.sleep(2)
             continue
         seen_orders.add(target[0])
-        tap(target[1])
+        tap_at(target[1], 0.5, 0.2)  # near the top: the middle of a completed card can be its «Оценить мастера» button
         time.sleep(2)
         try:
             wait_for(package, lambda tree: labelled(tree, {"История заказа"}) is not None, "order history", 120)
