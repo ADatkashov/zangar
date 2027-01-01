@@ -1,5 +1,7 @@
 const orderListRu = <String, String>{
   'orTitle': 'Мои заказы',
+  'orGuestTitle': 'Войдите в аккаунт',
+  'orGuestBody': 'Чтобы просматривать свои заказы. Каталог и цены доступны без входа.',
   'orSearchHint': 'Номер заказа или услуга',
   'orSearchClose': 'Закрыть поиск',
   'orTabActive': 'Активные',
@@ -45,6 +47,8 @@ const orderListRu = <String, String>{
 
 const orderListKk = <String, String>{
   'orTitle': 'Менің тапсырыстарым',
+  'orGuestTitle': 'Аккаунтқа кіріңіз',
+  'orGuestBody': 'Тапсырыстарыңызды көру үшін. Каталог пен бағалар кірусіз қолжетімді.',
   'orSearchHint': 'Тапсырыс нөмірі немесе қызмет',
   'orSearchClose': 'Іздеуді жабу',
   'orTabActive': 'Белсенді',
@@ -90,6 +94,8 @@ const orderListKk = <String, String>{
 
 const orderListEn = <String, String>{
   'orTitle': 'My orders',
+  'orGuestTitle': 'Sign in to your account',
+  'orGuestBody': 'To see your orders. The catalog and prices are open without signing in.',
   'orSearchHint': 'Order number or service',
   'orSearchClose': 'Close search',
   'orTabActive': 'Active',

@@ -108,3 +108,13 @@ rejected). The app offers the dispute from the order status, because the server'
 completed orders. Deviations: the hub keeps its existing layout and estimate dock; no proposed amount on the facts
 card (not in the order detail); no "order again" on a cancelled order. Not done: dispute entry on the estimate screen,
 own text for `dispute_resolved` and `dispute_rejected` notifications, a live DEV run.
+
+## Remaining screens (2027-01-01, host captures, RU Light; `test/v31_rest_shots_test.dart`; 2 rounds)
+
+Beauty cancel `127:105008`, payment `127:104955` and disputed `127:104976`, notifications `171:306382`, guest orders
+`127:104162`, home loading, error and offline `127:104636`, `127:104643`, `127:104674`, order not found `127:104733`,
+guest home `127:102864` (unchanged). Own review inside a visit has no frame (gap).
+
+Deviations: the cancel dialog keeps the reason field; "confirm completion" stays; notices show service and time; glyphs
+instead of 3D art; guest home differs from its frame. Still on the older tokens: parts of `orders/`, `ui/components`,
+`ui/ref_widgets`, the support photo picker, splash and vertical cards. Chat waits for the shared components.
