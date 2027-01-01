@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53195660336",
   "53189315635",
   "53178627261",
   "53175983345",
@@ -88,34 +89,34 @@
    "note": ""
   },
   "PR-HS-015": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53195660336",
+   "note": "Notifications list and mark-read button match."
   },
   "PR-HS-016": {
    "status": "match",
-   "run": "53189315635",
+   "run": "53195660336",
    "note": "Orders/all. Minor: extra Home/Beauty direction switch (dual-direction DEV master), not in frame."
   },
   "PR-HS-017": {
    "status": "not_captured",
    "run": null,
-   "note": ""
+   "note": "Frame is the empty new-orders state; run 53195660336 shows the list with one new order (header, search and chips consistent)."
   },
   "PR-HS-018": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53195660336",
+   "note": "Orders/active. Minor: extra Home/Beauty direction switch."
   },
   "PR-HS-019": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53195660336",
+   "note": "Orders/history. Minor: extra Home/Beauty direction switch."
   },
   "PR-HS-020": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53195660336",
+   "note": "Filter sheet. Minor: other options preselected (all period, by status)."
   },
   "PR-HS-021": {
    "status": "not_captured",
@@ -179,8 +180,8 @@
   },
   "PR-HS-033": {
    "status": "differs",
-   "run": "53189315635",
-   "note": "Major: today summary strip (payments/in work/assigned/done) not visible on first screen; it was visible in run 53157335240. Minor: Z logomark missing; extra direction dropdown. Still so in run 53175983345. Same in run 53178627261. Same in run 53189315635."
+   "run": "53195660336",
+   "note": "Major: today summary strip (payments/in work/assigned/done) not visible on first screen; it was visible in run 53157335240. Minor: Z logomark missing; extra direction dropdown. Still so in run 53175983345. Same in run 53178627261. Same in run 53189315635. Same in run 53195660336."
   },
   "PR-HS-034": {
    "status": "not_captured",
@@ -293,24 +294,24 @@
    "note": "No V3.1 node in screen-node-map.json. Run 53169185201 captures an \"order completed / payment\" screen; registry has node 42:7536."
   },
   "PR-HS-056": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53195660336",
+   "note": "Schedule/month. Minor: extra Home/Beauty direction switch."
   },
   "PR-HS-057": {
    "status": "match",
-   "run": "53189315635",
+   "run": "53195660336",
    "note": "Schedule/day. Minor: working-hours caption \"Рабочее время\" absent; extra direction switch."
   },
   "PR-HS-058": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53195660336",
+   "note": "Schedule/week. Minor: extra week-range navigation row; \"Нет заказов\" where frame shows \"Выходной\" (data). Minor: extra Home/Beauty direction switch."
   },
   "PR-HS-059": {
    "status": "not_captured",
    "run": null,
-   "note": "Only the \"company sets the schedule\" note on the day view is visible."
+   "note": "Run 53195660336 shows only the \"no separate days set\" text; framed weekly-hours list and read-only note not visible."
   },
   "PR-HS-060": {
    "status": "not_captured",
@@ -319,7 +320,7 @@
   },
   "PR-HS-061": {
    "status": "differs",
-   "run": "53189315635",
+   "run": "53195660336",
    "note": "Major: large rating headline absent; DEV has 0 published reviews, so possibly data only. Rows match."
   },
   "PR-HS-062": {
@@ -344,63 +345,63 @@
   },
   "PR-HS-066": {
    "status": "match",
-   "run": "53189315635",
+   "run": "53195660336",
    "note": "Profile. Minor: extra direction switch; verification/orders chips instead of verified/rating (data); no experience subtitle."
   },
   "PR-HS-067": {
    "status": "unmapped",
    "run": null,
-   "note": "No V3.1 node in screen-node-map.json."
+   "note": "No V3.1 node in screen-node-map.json. Run 53195660336 captures a read-only \"Мои данные\" screen (gaps.json points to 127:203899)."
   },
   "PR-HS-068": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53195660336",
+   "note": "Company. Minor: icon differences only."
   },
   "PR-HS-069": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53195660336",
+   "note": "Major: specialization and experience rows absent; only completed-orders row (possibly data only: company has not filled them)."
   },
   "PR-HS-070": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53195660336",
+   "note": "Major: two extra rows (promotions, navigator); navigator and version rows use different text/chevron styles. Minor: notifications row wording and no value; logout without icon."
   },
   "PR-HS-071": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53195660336",
+   "note": "Language sheet."
   },
   "PR-HS-072": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53195660336",
+   "note": "Theme sheet."
   },
   "PR-HS-073": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53195660336",
+   "note": "Major: extra bordered biometric-login card not in frame. Minor: row icons."
   },
   "PR-HS-074": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53195660336",
+   "note": "Major: bottom \"Добавить Passkey\" button absent, replaced by text (emulator has no screen lock, so possibly device only); delete action added."
   },
   "PR-HS-075": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53195660336",
+   "note": "Active devices. Minor: device icon, note wording."
   },
   "PR-HS-076": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53195660336",
+   "note": "Major: FAQ section and info box added; frame has only three rows and the create button."
   },
   "PR-HS-077": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53195660336",
+   "note": "New support request. Minor: category and order are dropdowns with chevrons; empty message field."
   },
   "PR-HS-078": {
    "status": "not_captured",
@@ -465,9 +466,9 @@
  },
  "totals": {
   "screens": 89,
-  "match": 6,
-  "differs": 3,
-  "not_captured": 71,
+  "match": 17,
+  "differs": 8,
+  "not_captured": 55,
   "unmapped": 9
  }
 }
