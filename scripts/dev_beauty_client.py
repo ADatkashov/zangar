@@ -72,6 +72,9 @@ def beauty(t, book=False):
         t.expect(TIMES, "beauty-times")
         if book:
             book_it(t)
+        if book:
+            t.tab("Главная")  # the new visit sits deeper than the read-only walk
+            return
         for _ in range(3):
             t.back()
         time.sleep(1)
