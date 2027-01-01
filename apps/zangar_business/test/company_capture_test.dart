@@ -105,7 +105,7 @@ void main() {
         'bz-131$suffix',
         pushed(CompanyEditScreen(
           api: api,
-          initial: const CompanyProfile(tradeName: 'Мастер Дом', description: 'Сантехника и электрика', phone: '+7 700 123 45 67', whatsapp: '+7 700 123 45 67', address: 'ул. Абая, 24', citySlug: 'almaty'),
+          initial: const CompanyProfile(tradeName: 'Мастер Дом', sector: 'Ремонт дома', description: 'Сантехника и электрика', phone: '+7 700 123 45 67', whatsapp: '+7 700 123 45 67', address: 'ул. Абая, 24', citySlug: 'almaty'),
         )),
         logical: _frame,
         mode: mode,
