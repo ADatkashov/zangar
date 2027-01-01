@@ -214,6 +214,7 @@ const _modes = [('', _desk, ThemeMode.light), ('-phone', _phone, ThemeMode.light
 void main() {
   const screens = <String, List<String>>{
     'admins': ['tab-admins'],
+    'admin-invite': ['tab-admins', 'admin-invite'],
     'audit': ['tab-admins', 'admin-tab-audit', 'audit-4'],
     'settings': ['tab-settings'],
     'security': ['tab-security'],

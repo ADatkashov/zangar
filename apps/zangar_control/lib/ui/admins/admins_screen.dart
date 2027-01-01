@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../../admin/access.dart';
-import '../form_page.dart';
 import '../localization/admin_strings.dart';
 import '../localization/settings_v31_loc.dart';
 import '../section_layout.dart';
@@ -36,7 +35,7 @@ class _AdminsScreenState extends State<AdminsScreen> {
 
   Future<void> _invite() async {
     final s = AdminStrings.of(context);
-    final done = await pushFormPage(context, InviteForm(api: widget.access.admin!));
+    final done = await showInviteForm(context, widget.access.admin!);
     if (done != true || !mounted) return;
     setState(() => _version++);
     ScaffoldMessenger.maybeOf(context)
