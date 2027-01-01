@@ -29,8 +29,6 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
   MarketingDashboard? _data;
   Object? _error;
   bool _loading = true;
-  String _metric = 'clicks';
-
   /// Days of a chosen period; null is the server's default of 30.
   int? _days;
 
@@ -102,7 +100,7 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
     ],
   );
 
-  Widget _tile(({String key, String label, String value, String? delta}) k) {
+  Widget _tile(({String key, String label, String value}) k) {
     final z = ZV31.of(context);
     return Container(
       key: Key(k.key),
@@ -118,20 +116,19 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
           Text(k.label, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
           const SizedBox(height: 4),
           Text(k.value, style: ZV31Text.title.copyWith(color: z.ink, fontSize: 30, letterSpacing: -0.75)),
-          if (k.delta != null) Text(k.delta!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
         ],
       ),
     );
   }
 
-  Widget _kpis(List<({String key, String label, String value, String? delta})> items, double width) {
+  Widget _kpis(List<({String key, String label, String value})> items, double width) {
     if (width < v31PhoneWidth) {
       return Column(
         children: [
           for (final k in items)
             KeyedSubtree(
               key: Key(k.key),
-              child: ZV31ListRow(title: k.label, subtitle: k.delta, trailing: k.value, showChevron: false),
+              child: ZV31ListRow(title: k.label, trailing: k.value, showChevron: false),
             ),
           const SizedBox(height: 16),
         ],
@@ -165,8 +162,8 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
     );
   }
 
-  Widget _toolbar(Loc l, bool phone) => Padding(
-    padding: EdgeInsets.only(bottom: phone ? 4 : 12),
+  Widget _toolbar(Loc l) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
     child: Row(
       children: [
         Expanded(
@@ -207,41 +204,22 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
     final x = d!;
     final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     final body = ZV31Text.body.copyWith(color: z.ink);
-    final conv = x.conversionBps == null || x.previousConversionBps == null
-        ? null
-        : '${((x.conversionBps! - x.previousConversionBps!) / 100).toStringAsFixed(1)} ${l['mcPoints']}';
-    final series = [for (final p in x.series) switch (_metric) { 'impressions' => p.impressions, 'clicks' => p.clicks, _ => p.orders }];
+    final series = [for (final p in x.series) p.clicks];
     final totalSources = x.sources.values.fold<int>(0, (a, b) => a + b);
-    final metrics = [('impressions', l['mcImpressions']), ('clicks', l['mcClicks']), ('orders', l['mcOrders'])];
     final kpis = [
-      (key: 'mc-kpi-impressions', label: l['mcImpressions'], value: spaced(x.impressions.value), delta: deltaPercent(x.impressions.value, x.impressions.previous)),
-      (key: 'mc-kpi-clicks', label: l['mcClicks'], value: spaced(x.clicks.value), delta: deltaPercent(x.clicks.value, x.clicks.previous)),
-      (key: 'mc-kpi-orders', label: l['mcOrders'], value: spaced(x.marketingOrders.value), delta: deltaPercent(x.marketingOrders.value, x.marketingOrders.previous)),
-      (key: 'mc-kpi-promo', label: l['mcPromoUses'], value: spaced(x.promoUses.value), delta: deltaPercent(x.promoUses.value, x.promoUses.previous)),
-      (key: 'mc-kpi-conv', label: l['mcConversion'], value: x.conversionBps == null ? '—' : bps(x.conversionBps!), delta: conv),
+      (key: 'mc-kpi-impressions', label: l['mcImpressions'], value: spaced(x.impressions.value)),
+      (key: 'mc-kpi-clicks', label: l['mcClicks'], value: spaced(x.clicks.value)),
+      (key: 'mc-kpi-orders', label: l['mcOrders'], value: spaced(x.marketingOrders.value)),
+      (key: 'mc-kpi-promo', label: l['mcPromoUses'], value: spaced(x.promoUses.value)),
+      (key: 'mc-kpi-conv', label: l['mcConversion'], value: x.conversionBps == null ? '—' : bps(x.conversionBps!)),
     ];
     final chart = _card(const Key('mc-chart'), [
-      Text(l['mcChartOf'].replaceAll('{metric}', metrics.firstWhere((m) => m.$1 == _metric).$2.toLowerCase()), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-      const SizedBox(height: 4),
-      Wrap(spacing: 8, children: [
-        for (final (k, label) in metrics)
-          ZV31Chip(key: Key('mc-metric-$k'), label: label, selected: _metric == k, onTap: () => setState(() => _metric = k)),
-      ]),
+      Text(l['mcChartOf'].replaceAll('{metric}', l['mcClicks'].toLowerCase()), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
       const SizedBox(height: 12),
       if (series.every((v) => v == 0))
         SizedBox(height: 80, child: Center(child: Text(l['mcSeriesEmpty'], key: const Key('mc-series-empty'), style: muted)))
       else
         DashboardChart(days: [for (final p in x.series) p.day], values: series),
-    ]);
-    final activities = _card(const Key('mc-activities'), [
-      _section(const Key('mc-activities-list'), l['mcActivities'], [
-      if (x.activities.isEmpty) Text(l['mcActivitiesEmpty'], key: const Key('mc-activities-empty'), style: muted),
-      for (final a in x.activities)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Text('${dateTime(a.at)} · ${codeLabel(l, 'mcType', a.type)} · ${a.title} · ${codeLabel(l, 'mcSt', a.result)}', style: muted),
-        ),
-      ]),
     ]);
     final sources = _section(const Key('mc-sources'), l['mcSources'], [
       if (totalSources == 0) Text(l['mcSourcesEmpty'], key: const Key('mc-sources-empty'), style: muted),
@@ -251,7 +229,7 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
           child: Row(children: [
             Expanded(child: Text(codeLabel(l, 'mcSrc', e.key), style: body.copyWith(color: z.inkMuted))),
             const SizedBox(width: 8),
-            Text('${spaced(e.value)}${totalSources == 0 ? '' : ' · ${(e.value * 100 / totalSources).toStringAsFixed(1)}%'}', key: Key('mc-src-${e.key}'), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+            Text(spaced(e.value), key: Key('mc-src-${e.key}'), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
           ]),
         ),
     ]);
@@ -264,12 +242,7 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: body.copyWith(color: z.inkMuted)),
-                  Text('${l['mcThImpressions']}: ${spaced(b.impressions)} · ${l['mcThClicks']}: ${spaced(b.clicks)}', style: muted),
-                ]),
-              ),
+              Expanded(child: Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: body.copyWith(color: z.inkMuted))),
               const SizedBox(width: 8),
               Text(b.ctrBps == null ? '—' : bps(b.ctrBps!), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
             ],
@@ -278,14 +251,7 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
     ]);
     final unavailable = x.unavailable.isEmpty
         ? null
-        : Padding(
-            key: const Key('mc-unavailable'),
-            padding: EdgeInsets.zero,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('${l['mcUnavailable']}: ${l['mcUnavailableNote']}', style: muted),
-              for (final u in x.unavailable) Text('${u.metric}: ${u.reason}', style: muted),
-            ]),
-          );
+        : Text('${l['mcUnavailable']}: ${l['mcUnavailableNote']}', key: const Key('mc-unavailable'), style: muted);
     final facts = _card(null, [sources, banners, ?unavailable]);
     return RefreshIndicator(
       onRefresh: _load,
@@ -293,18 +259,21 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
         key: const Key('mc-dash-scroll'),
         padding: EdgeInsets.fromLTRB(pad, 8, pad, 8),
         children: [
-          _toolbar(l, phone),
-          _kpis(kpis, width),
-          if (width >= 900)
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(child: Column(children: [chart, activities])),
-                const SizedBox(width: 16),
-                SizedBox(width: 420, child: facts),
-              ],
-            )
-          else ...[chart, facts, activities],
+          // The phone frame (9615:422269) draws the figures only.
+          if (phone) _kpis(kpis, width) else ...[
+            _toolbar(l),
+            _kpis(kpis, width),
+            if (width >= 900)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: chart),
+                  const SizedBox(width: 16),
+                  SizedBox(width: 420, child: facts),
+                ],
+              )
+            else ...[chart, facts],
+          ],
         ],
       ),
     );

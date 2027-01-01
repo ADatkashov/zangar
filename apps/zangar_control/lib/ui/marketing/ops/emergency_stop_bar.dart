@@ -13,14 +13,17 @@ import 'ops_load.dart';
 /// Marketing emergency stop, on top of every Marketing tab. Engaging pauses active paid campaigns and blocks launches
 /// and marketing push; releasing resumes nothing by itself.
 class EmergencyStopBar extends StatelessWidget {
-  const EmergencyStopBar({super.key, required this.api, required this.onChanged, this.onlyWhenEngaged = false});
+  const EmergencyStopBar({super.key, required this.api, required this.onChanged, this.onlyWhenEngaged = false, this.offNote});
   final BudgetApi api;
 
   /// Called after the switch changed, so the tabs below reload.
   final VoidCallback onChanged;
 
-  /// Left out while the stop is off: for the phone pages whose frames do not draw it.
+  /// Left out while the stop is off: for the pages whose frames do not draw it.
   final bool onlyWhenEngaged;
+
+  /// Line shown instead while the stop is off (phone overview, 9615:422269).
+  final String? offNote;
 
   Future<void> _switch(BuildContext context, bool engage, VoidCallback reload) async {
     final l = Loc.of(context);
@@ -51,7 +54,14 @@ class EmergencyStopBar extends StatelessWidget {
     compact: true,
     load: api.stopState,
     builder: (context, s, reload) {
-      if (onlyWhenEngaged && !s.engaged) return const SizedBox.shrink();
+      if (onlyWhenEngaged && !s.engaged) {
+        final note = offNote;
+        if (note == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
+          child: Text(note, key: const Key('stop-off-note'), style: Theme.of(context).textTheme.bodySmall),
+        );
+      }
       final l = Loc.of(context);
       final scheme = Theme.of(context).colorScheme;
       final t = Theme.of(context).textTheme;

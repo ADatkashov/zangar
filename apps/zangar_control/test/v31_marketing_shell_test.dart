@@ -113,15 +113,17 @@ void main() {
     expect(_title(t), 'Маркетинг');
     expect(_key('header-bell'), findsOneWidget);
     expect(_key('shell-back'), findsNothing);
-    expect(_key('stop-engage'), findsOneWidget);
+    expect(_key('stop-engage'), findsNothing);
+    expect(find.text('Последние 30 дней · экстренная остановка снята'), findsOneWidget);
     double left(int i) => t.getTopLeft(_key('mkt-tab-$i')).dx;
-    expect([left(0), left(2), left(3), left(1), left(4), left(5)], orderedEquals([left(0), left(2), left(3), left(1), left(4), left(5)]..sort()));
+    expect([left(0), left(2), left(3), left(4), left(5)], orderedEquals([left(0), left(2), left(3), left(4), left(5)]..sort()));
     for (var i = 0; i <= 17; i++) {
-      if (i != 8) expect(_key('mkt-tab-$i'), findsOneWidget, reason: 'part $i');
+      // Banners are a tab of the Home screen section for an operator who can open it.
+      if (i != 8 && i != 1) expect(_key('mkt-tab-$i'), findsOneWidget, reason: 'part $i');
     }
-    await _tap(t, 'mkt-tab-1');
+    await _tap(t, 'mkt-tab-5');
     expect(_title(t), 'Маркетинг');
-    expect(_key('mkt-scroll'), findsOneWidget);
+    expect(_key('stop-engage'), findsOneWidget);
   });
 
   for (final (part, title) in [(2, 'Промокоды'), (3, 'Кампании')]) {
@@ -186,7 +188,9 @@ void main() {
     await _tap(t, 'mkt-tab-2');
     expect(_key('shell-back'), findsNothing);
     expect(_key('mkt-tab-0'), findsOneWidget);
-    expect(_key('mkt-tab-1'), findsOneWidget);
+    expect(_key('mkt-tab-1'), findsNothing);
+    expect(_key('stop-engage'), findsNothing);
+    await _tap(t, 'mkt-tab-5');
     expect(_key('stop-engage'), findsOneWidget);
   });
 
