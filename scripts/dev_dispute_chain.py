@@ -6,7 +6,7 @@ The emulator runs in English.
 import time
 
 import dev_cross_app as chain
-from dev_estimate_chain import _find, _tap_scrolled, _type_into
+from dev_estimate_chain import _find, _tap_scrolled
 
 DISPUTES = {"Disputes & support", "Споры и поддержка", "Даулар және қолдау"}
 COMPLETE = {"Complete with an amount", "Завершить с суммой"}
@@ -14,6 +14,9 @@ CANCEL = {"Cancel the order", "Отменить заказ"}
 SUBMIT = {"Issue the decision", "Вынести решение"}
 CONFIRM = {"Confirm", "Подтвердить"}
 AMOUNT = "20000"
+# The labels above the two fields of the decision; the screen has a message composer above the form too.
+EXPLANATION_LABEL = "Explanation for the client and the company"
+AMOUNT_LABEL = "Whole order amount"
 EXPLANATION = "DEV-UI-check"  # `input text` takes no spaces
 
 
@@ -27,13 +30,35 @@ def _open_dispute(ui, package, number):
     time.sleep(6)
 
 
+def _type_under(ui, package, label, text, description):
+    """Types into the first field at or below [label], scrolling until both are built."""
+    def top(node):
+        return ui["_bounds_point"](node.get("bounds", ""), 0.5, 0)[1]
+
+    for _ in range(6):
+        tree = ui["nodes"](package)
+        heading = ui["containing"](tree, label)
+        if heading is not None:
+            below = [node for node in tree if node.get("class") == "android.widget.EditText" and top(node) >= top(heading)]
+            if below:
+                ui["tap"](min(below, key=top))
+                time.sleep(1)
+                ui["enter"](text)
+                time.sleep(1)
+                ui["hide_keyboard"]()
+                return
+        ui["adb"]("shell", "input", "swipe", "540", "1700", "540", "1200", "400")
+        time.sleep(2)
+    raise RuntimeError(f"Timed out waiting for {description}")
+
+
 def _decide(ui, package, number, shot, action, amount):
     _open_dispute(ui, package, number)
     shot("1-dispute")
     _tap_scrolled(ui, package, action, "the order action")
-    _type_into(ui, package, 0, EXPLANATION, "the explanation")
+    _type_under(ui, package, EXPLANATION_LABEL, EXPLANATION, "the explanation")
     if amount is not None:
-        _type_into(ui, package, -1, amount, "the order amount")
+        _type_under(ui, package, AMOUNT_LABEL, amount, "the order amount")
     shot("2-decision")
     _tap_scrolled(ui, package, SUBMIT, "issue the decision")
     confirm = ui["wait_for"](package, lambda tree: ui["labelled"](tree, CONFIRM), "the confirmation", 60)

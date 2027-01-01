@@ -1,9 +1,13 @@
 import unittest
 from unittest.mock import patch
+from xml.etree import ElementTree
 
 import dev_dispute_chain as dispute
 from test_dev_cross_app import Device, labelled, node
-from test_dev_estimate_chain import field
+
+
+def field(label, y):
+    return ElementTree.Element("node", {"class": "android.widget.EditText", "content-desc": label, "bounds": f"[0,{y}][100,{y + 50}]"})
 
 
 def device_ui(device, typed):
@@ -13,9 +17,18 @@ def device_ui(device, typed):
         hide_keyboard=lambda: None,
         CONTROL_MORE={"More"},
         _swipe_drawer_until=lambda package, match, description: node("Disputes & support"),
-        _bounds_point=lambda *args: (0, 0),
+        _bounds_point=lambda bounds, fx, fy: (0, int(bounds.split(",")[1].split("]")[0]) if bounds else 0),
     )
     return ui
+
+
+def form():
+    # The composer above the form must not receive the decision's text.
+    return [
+        field("composer", 100),
+        node(dispute.EXPLANATION_LABEL, 200), field("explanation", 260),
+        node(dispute.AMOUNT_LABEL, 340), field("amount", 400),
+    ]
 
 
 def screens(action, typed_fields):
@@ -24,7 +37,7 @@ def screens(action, typed_fields):
         [node("№Z-100140 · price")],
         [node("№Z-100140")],
         [node(action)],
-        *[[field("explanation"), field("amount")]] * typed_fields,
+        *[form()] * typed_fields,
         [node("Issue the decision")],
         [node("Confirm")],
         [node("DEV-UI-check")],
@@ -47,6 +60,7 @@ class DisputeChainTest(unittest.TestCase):
     def test_complete_types_the_explanation_and_the_amount(self):
         typed, taps = self.run_step(dispute.control_dispute_complete, "Complete with an amount", 2)
         self.assertEqual(typed, [dispute.EXPLANATION, dispute.AMOUNT])
+        self.assertEqual([t for t in taps if t in ("composer", "explanation", "amount")], ["explanation", "amount"])
         self.assertEqual(taps[-2:], ["Issue the decision", "Confirm"])
 
     def test_cancel_types_no_amount(self):
