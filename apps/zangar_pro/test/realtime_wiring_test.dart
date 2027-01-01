@@ -189,11 +189,15 @@ void main() {
     final app = await _boot(t, api);
     await t.tap(find.byKey(const Key('tab-profile')));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('profile-support')), 200, scrollable: find.byType(Scrollable).last);
-    await t.ensureVisible(find.byKey(const Key('profile-support')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('profile-support')));
-    await t.pumpAndSettle();
+    for (final key in ['profile-help', 'help-write-support']) {
+      if (key == 'profile-help') {
+        await t.scrollUntilVisible(find.byKey(Key(key)), 200, scrollable: find.byType(Scrollable).last);
+        await t.ensureVisible(find.byKey(Key(key)));
+        await t.pumpAndSettle();
+      }
+      await t.tap(find.byKey(Key(key)));
+      await t.pumpAndSettle();
+    }
     await t.tap(find.byKey(const Key('support-s1')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('thread-input')), 'мой черновик');

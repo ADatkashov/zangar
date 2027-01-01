@@ -55,8 +55,7 @@ bare `ZV31IconButton` with the accent dot; the date uses Golos Text; «Выпо�
 
 Deviations of Today: no Z mark (the logo is not approved by the owner); the opened domain menu has no V3.1 frame
 (Material popup menu); the chip moves above the availability control below 360 px or at large text; the bottom bar is the shared `ZV31NavBar.work`;
-no «Срочно» tag (the job has no urgency) and no «Этапы и комментарий» row (unused
-endpoints); no client photo thumbnails on a new assignment; the master greeting is gone, as in the mockup. Not checked
+no «Срочно» tag (the job has no urgency); no client photo thumbnails on a new assignment; the master greeting is gone, as in the mockup. Not checked
 on a device or DEV.
 
 Job details of an accepted job (`127:202813`): ported; captures `v31_job_accepted*`, `maps_test.dart`, `ui_test.dart`.
@@ -74,8 +73,7 @@ second state is a plain icon (no approved asset).
 
 Job on the way (`167:291232`) and on site (`167:291467`), completed report (`127:203412`), before/after photos
 (`127:203188`–`127:203272`), photo viewer (`127:202830`): ported; captures in `design/verification/pro/v31-jobstates/`.
-Gaps: in progress has no details frame (layout unchanged); stages and comment (`127:203280`) not built, the app has
-no such screen; no «Возникла проблема» on a completed job (the API refuses it). Deviations: payment and estimates sit
+Gaps: no «Возникла проблема» on a completed job (the API refuses it). Deviations: payment and estimates sit
 behind «Смета и оплата»; chat stays the shared `zangar_chat` entry.
 
 Client and call (`127:202880`), route (`127:202836`), reschedule (`127:202982`), problem report (`127:202993`),
@@ -105,7 +103,6 @@ on devices; move Pro to `bundledFonts: true` in its own change after the fallbac
 ## Open findings (from the audit, not fixed yet)
 
 Pro app:
-- Work stages and master comment endpoints exist and are not used.
 - Deactivated or restricted Beauty specialist on a new install: the workspace probe answers "unknown", so the Home
   Services "not linked" screen shows with a retry banner. A remembered Beauty workspace now says why and offers sign-out.
 
@@ -118,7 +115,6 @@ Home Services backend:
 
 Missing contracts (need an owner or another agent):
 - Specialist time off and vacations in Home Services; Beauty time off cannot be requested by the specialist (Business).
-- Personal weekly hours are not in `/pro/schedule` although assignment is gated by them.
 - Payout history and earnings summary (Control, Business own the rules).
 - Structured reschedule decision, photo delete: `BLOCKERS.md`.
 - Beauty chat, photos, estimates, payments, location: no API (ZANGAR-BEAUTY).
@@ -131,7 +127,7 @@ photo delete, weekly hours in `/pro/schedule`, removal notification (HS only; Be
 session on closed jobs, `account_restricted` on payment endpoints, one basis for Today and Income. Payout history is
 skipped for now; the structured reschedule decision comes later, with Business.
 
-Endpoints that exist and Pro still does not call: `/pro/jobs/{id}/work-report` (stages, master comment), `PUT
+Endpoints that exist and Pro still does not call: `PUT
 /pro/jobs/{id}/estimates/{estimateId}` (edit), `/pro/verifications`. Relayed by ZANGAR-ORCHESTRATOR: the owner chose that an order is
 completed only after the customer approved the final amount; Pro says so on a 409 `estimate_required` (backend not
 on DEV yet, timing to agree with Home Services).
@@ -154,7 +150,7 @@ things:
   month, history, company hours, availability (`schedule-*`, `127:203424`); income, reviews, review detail
   (`127:203630`, `127:203922`, `127:203931`); sign-in, SMS code, profile screens, account and load states (`v31_*`,
   `127:203711`, `127:203882`, `127:204331`).
-- **V3.1 theme only, V2 layout**: job screen in progress, the chat screen (`zangar_chat`). Rating has no V3.1 frame.
+- **V3.1 theme only, V2 layout**: the chat screen (`zangar_chat`). Rating has no V3.1 frame.
 
 Deviations of the new ports:
 - Completion gate: the job has no `priceType`, so Pro treats an order with a server amount as completable; the server
@@ -167,6 +163,27 @@ Deviations of the new ports:
   and no sign-in number on my data (not in the API).
 - The DEV walker and estimate chain scripts follow the new buttons; they have not run on an emulator yet.
 
+## Job in work, stages and profile leftovers (2027-01-01)
+
+- Job details in work (`9625:87162`; dark and KK/EN variants, not yet owner-accepted): one client card, stage bar,
+  route, price / photos / stages rows, client photos, note, problem link, slide «Работа выполнена» with the tap
+  alternative. Completion keeps the gate: review with an approved amount, blocked screen otherwise.
+- «Этапы и комментарий» (`127:203280`) over `/pro/jobs/{id}/work-report`, `stages`, `master-comment`; its row is on
+  the job in work, Today and the completed report (there only when something was written).
+- Profile (`127:203883`): «Отзывы и рейтинг», nothing under Help. Notifications, language, theme, about, sign-out and
+  the salon code are under «Настройки», disputes and support under «Помощь и поддержка», work hours on Schedule.
+- Review rows (`127:203922`) carry no order number (the review's own screen does). The score and service stay: the
+  frame has them.
+- Schedule day: the working-time line uses the company's days and the specialist's `ownDays`. With neither set the
+  API gives no hours, so there is no line (data gap, probably the DEV case; not checked).
+- Evidence: `design/verification/pro/v31-inwork/` (host captures, two compare rounds, not DEV or a device);
+  `job_in_work_test.dart`, `work_report_api_test.dart`, `own_hours_test.dart`.
+- Deviations: Material icons in the rows; the card has no short problem line (no field; the client note is shown
+  below); the materials line stays; estimates open on a price screen and the stage name is asked in a dialog (no
+  frames); a saved comment cannot be cleared (server `NotBlank`); the profile keeps the completed-orders tag, reviews
+  keep the rating link and filters.
+- The DEV capture script slides completion and follows the new profile paths; not run on an emulator.
+
 Not verified on DEV or a device. At 320 dp with text scale 2.0 some titles wrap tightly in the app bar.
 
 ## Next actions
@@ -178,6 +195,6 @@ Not verified on DEV or a device. At 320 dp with text scale 2.0 some titles wrap 
 3. PR #1132 merged 2026-12-31 (`c029bb0`). Next PR: a later push opens its job while the feed is open, Beauty visit
    buttons wait for the new state, location "last sent" shows city time. Local run 439 passed, 64 skipped.
    The accept-to-completion flow is already covered by `test/ui_test.dart`; a device `integration_test` is still missing.
-4. Backend: personal hours in `/pro/schedule`, removal notification, call status limit.
+4. Backend: removal notification, call status limit.
 5. DEV verification of the Pro walker once new APKs exist.
-6. Port the chat screen (with the `zangar_chat` owner) and the work stages screen; Beauty screens last.
+6. Port the chat screen (with the `zangar_chat` owner); Beauty screens last.

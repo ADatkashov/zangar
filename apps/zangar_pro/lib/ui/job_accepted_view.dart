@@ -9,9 +9,11 @@ import 'job_chat.dart';
 import 'job_maps.dart';
 import 'strings.dart';
 import 'today_job_card.dart';
+import 'today_widgets.dart';
 
-/// V3.1 «details» before the work starts (accepted, on the way, on site): the job card, the route (and rescheduling
-/// while the server still takes it), what the customer sent, and the problem link.
+/// V3.1 «details» of a job from acceptance to the end of the work: the job card, the route (and rescheduling while the
+/// server still takes it), what the customer sent, and the problem link. In work (9625:87162) the card also carries the
+/// chat, with the stage bar under it and the work rows under the route.
 class JobAcceptedView extends StatelessWidget {
   const JobAcceptedView({
     super.key,
@@ -25,6 +27,7 @@ class JobAcceptedView extends StatelessWidget {
     required this.onProblem,
     this.sharing,
     this.workPhotos,
+    this.workRows = const [],
   });
   final JobsApi api;
   final Job job;
@@ -41,6 +44,9 @@ class JobAcceptedView extends StatelessWidget {
   /// On site: the row that opens the specialist's photos.
   final Widget? workPhotos;
 
+  /// In work: the price, photos and stages rows.
+  final List<Widget> workRows;
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -52,21 +58,25 @@ class JobAcceptedView extends StatelessWidget {
       foregroundColor: z.onPrimaryContainer,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     );
+    final working = job.status == JobStatus.inProgress;
+    Widget card(BuildContext context, VoidCallback? onChat, int unread) => TodayJobCard(
+      job: job,
+      details: true,
+      onOpen: onClient,
+      onCall: busy ? null : onCall,
+      onChat: onChat,
+      unread: unread,
+      onMap: hasDestination(job) ? () => openJobMap(context, job, MapAction.show) : null,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KeyedSubtree(
           key: const Key('job-customer-card'),
-          child: TodayJobCard(
-            job: job,
-            details: true,
-            onOpen: onClient,
-            onCall: busy ? null : onCall,
-            onChat: null,
-            onMap: hasDestination(job) ? () => openJobMap(context, job, MapAction.show) : null,
-          ),
+          child: working ? JobChatAction(api: api, job: job, builder: card) : card(context, null, 0),
         ),
         const SizedBox(height: 12),
+        if (working) ...[TodayStageBar(status: job.status), const SizedBox(height: 12)],
         _QuickActions(
           children: [
             if (hasDestination(job))
@@ -90,8 +100,9 @@ class JobAcceptedView extends StatelessWidget {
         ),
         ?sharing,
         if (workPhotos != null) ...[const SizedBox(height: 4), workPhotos!],
+        if (workRows.isNotEmpty) ...[const SizedBox(height: 4), ...workRows],
         ClientPhotosCard(key: ValueKey('client-photos-${job.id}'), api: api, jobId: job.id),
-        JobChatEntry(key: const ValueKey('job-chat-entry'), api: api, job: job),
+        if (!working) JobChatEntry(key: const ValueKey('job-chat-entry'), api: api, job: job),
         if (job.materialsNeeded) ...[
           const SizedBox(height: 12),
           // The contract carries only a flag, not a list.

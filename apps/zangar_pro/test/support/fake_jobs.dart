@@ -39,7 +39,51 @@ Job job(
 );
 
 /// Server stand-in: holds jobs and applies the REAL transition table of the contract; tests can break it to simulate a race.
-class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi {
+class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi, JobStagesApi, OwnHoursApi {
+  /// The work report, as the server holds it; the writes below change it.
+  WorkReport report = const WorkReport();
+  Object? reportError;
+  Object? reportWriteError;
+
+  /// `Idempotency-Key` of every stage request, refused ones included.
+  final stageKeys = <String>[];
+
+  @override
+  Future<WorkReport> workReport(String jobId) async {
+    if (reportError != null) throw reportError!;
+    return report;
+  }
+
+  void _stageWrite(String call) {
+    calls.add(call);
+    if (reportWriteError != null) throw reportWriteError!;
+  }
+
+  @override
+  Future<WorkStage> addStage(String jobId, String title, {required String key}) async {
+    stageKeys.add(key);
+    _stageWrite('stage-add:$jobId:$title');
+    final stage = WorkStage(id: 's${report.stages.length + 1}', position: report.stages.length + 1, title: title, status: StageStatus.pending);
+    report = WorkReport(stages: [...report.stages, stage], comment: report.comment);
+    return stage;
+  }
+
+  @override
+  Future<WorkStage> advanceStage(String jobId, String stageId, StageStatus to) async {
+    _stageWrite('stage:$jobId:$stageId:${to.wire}');
+    final old = report.stages.firstWhere((s) => s.id == stageId);
+    final stage = WorkStage(id: old.id, position: old.position, title: old.title, status: to);
+    report = WorkReport(stages: [for (final s in report.stages) s.id == stageId ? stage : s], comment: report.comment);
+    return stage;
+  }
+
+  @override
+  Future<String> saveMasterComment(String jobId, String comment) async {
+    _stageWrite('comment:$jobId:$comment');
+    report = WorkReport(stages: report.stages, comment: comment);
+    return comment;
+  }
+
   List<String> problemPhotoIds = [];
   Object? problemPhotosError;
   Object? problemUrlError;
@@ -279,6 +323,11 @@ class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi {
 
   @override
   Future<List<ProScheduleDay>> companySchedule() async => List.of(scheduleData);
+
+  final ownScheduleData = <ProScheduleDay>[];
+
+  @override
+  Future<List<ProScheduleDay>> ownSchedule() async => List.of(ownScheduleData);
 
   @override
   Future<List<ProReview>> reviews() async => List.of(reviewsData);

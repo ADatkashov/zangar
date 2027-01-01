@@ -167,10 +167,11 @@ void main() {
       final beauty = fake.workspace(homeServices: Membership.member, beauty: Membership.notMember);
       await _boot(t, beauty);
       await _tap(t, 'tab-profile');
+      await _tap(t, 'profile-app-settings');
       await t.scrollUntilVisible(
         find.byKey(const Key('profile-beauty-invite')),
         200,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find.byType(Scrollable).last,
       );
       await _tap(t, 'profile-beauty-invite');
       await t.enterText(find.byKey(const Key('invite-code')), 'ABCD-1234');
@@ -184,10 +185,11 @@ void main() {
       final fake = FakeBeauty()..refusals['POST /api/v1/pro/invite/accept'] = (404, 'invite_invalid');
       await _boot(t, fake.workspace(homeServices: Membership.member, beauty: Membership.notMember));
       await _tap(t, 'tab-profile');
+      await _tap(t, 'profile-app-settings');
       await t.scrollUntilVisible(
         find.byKey(const Key('profile-beauty-invite')),
         200,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find.byType(Scrollable).last,
       );
       await _tap(t, 'profile-beauty-invite');
       await t.enterText(find.byKey(const Key('invite-code')), 'WRONG');

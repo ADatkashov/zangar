@@ -411,7 +411,8 @@ PRO_JOB_TITLES = {
     "Активный заказ", "Active order", "Белсенді тапсырыс",
 }
 PRO_NUMBER_TITLE = re.compile(r"(?:Заказ|Order|Тапсырыс) №\S+")
-PRO_ACTION_LABELS = {"Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Завершить работы"}
+PRO_COMPLETE_LABEL = {"Работа выполнена"}  # slid like the other steps, then the review opens
+PRO_ACTION_LABELS = {"Принять заказ", "Выезжаю", "Я на месте", "Начать работу"} | PRO_COMPLETE_LABEL
 PRO_ACCEPT_LABEL = {"Принять заказ"}  # sent at once; older builds ask to confirm
 # A slide control ignores a plain tap; this button under it marks the screen as having one.
 PRO_SLIDE_ALTERNATIVE = {"Нажать вместо свайпа"}
@@ -548,7 +549,10 @@ def capture_pro_lifecycle(package, output, number=None):
             raise RuntimeError("Pro E2E blocked: an open estimate awaits the customer on this fixture job")
         action = wait_for(package, lambda t: pro_primary_action(t), f"Pro E2E step {step} action", 90)
         sliding = labelled(nodes(package), PRO_SLIDE_ALTERNATIVE) is not None
-        if sliding or labelled([action], PRO_ACCEPT_LABEL) is not None:
+        reviewing = labelled([action], PRO_COMPLETE_LABEL) is not None
+        if sliding and reviewing:
+            pro_slide(package, action)
+        elif sliding or labelled([action], PRO_ACCEPT_LABEL) is not None:
             if sliding:
                 pro_slide(package, action)
             else:
@@ -560,7 +564,8 @@ def capture_pro_lifecycle(package, output, number=None):
             time.sleep(4)
             capture_png(screen(f"e2e-step-{step}"))
             continue
-        tap(action)
+        else:
+            tap(action)
         time.sleep(2)
         try:
             confirm = wait_for(package, lambda t: labelled(t, PRO_CONFIRM_LABELS | PRO_FINISH_SLIDE), f"Pro E2E step {step} confirmation", 60)
@@ -591,12 +596,11 @@ def capture_pro_lifecycle(package, output, number=None):
     capture_png(screen("e2e-orders"))
 
 
-# Markers of the optional read-only Pro sub-screens (apps/zangar_pro strings: jobDetails*, reviewsTitle,
-# ratingAvgLabel, reviewsEmptyTitle). The reviews title equals the profile row label, so the loaded
-# reviews screen is recognised by its own content instead.
+# Markers of the optional read-only Pro sub-screens (apps/zangar_pro strings: jobDetails*, reviewsRow,
+# ratingAvgLabel, reviewsEmptyTitle). The loaded reviews screen is recognised by its own content.
 PRO_HOME_TAB = {"Сегодня", "Today", "Бүгін"}
 PRO_PROFILE_TOP = {"Мои данные", "My data", "Менің деректерім"}
-PRO_REVIEWS_ROW = {"Отзывы", "Пікірлер", "Reviews"}  # the profile row (V3.1)
+PRO_REVIEWS_ROW = {"Отзывы и рейтинг", "Пікірлер мен рейтинг", "Reviews and rating"}  # the profile row (V3.1)
 PRO_REVIEWS_EMPTY = {"Отзывов пока нет", "No reviews yet", "Әзірге пікір жоқ"}
 # With reviews the rating header is one accessibility label (the app's a11yRating); its captions are excluded.
 PRO_RATING_LABEL = re.compile(r"Оценка [\d.,]+ из 5|Баға: 5-тен [\d.,]+|Rating [\d.,]+ out of 5")
@@ -757,6 +761,9 @@ def _capture_pro_extras(package, screen):
 NOTIFICATION_SETTINGS_ROW = {"Настройки уведомлений", "Notification settings", "Хабарландыру баптаулары"}
 NOTIFICATION_SETTINGS_READY = {"Push-уведомления", "Push notifications", "Push-хабарландырулар"}
 PROFILE_TAB = {"Профиль", "Profile"}
+# Pro reaches its push settings through «Настройки» → «Уведомления».
+PRO_SETTINGS_ROW = {"Настройки", "Settings", "Баптаулар"}
+PRO_NOTIFICATIONS_ROW = {"Уведомления", "Notifications", "Хабарламалар"}
 
 
 CONTROL_EVENTS = {"Event center", "Центр событий", "Оқиғалар орталығы"}
@@ -947,8 +954,12 @@ def capture_notification_settings(role, package, output):
             # The bell opens the inbox. Device settings are behind the profile gear.
             tap(wait_for(package, lambda tree: labelled(tree, {"Настройки", "Settings", "Баптаулар"}), "profile gear"))
             tap(wait_for(package, lambda tree: labelled(tree, {"Уведомления", "Notifications", "Хабарландырулар"}), "notification preferences"))
+        if role == "pro":
+            tap(_swipe_until_found(package, lambda tree: labelled(tree, PRO_SETTINGS_ROW), "Pro settings row"))
     time.sleep(2)
     labels = NOTIFICATION_SETTINGS_READY | {"Push-хабарламалар"} if role == "client" else NOTIFICATION_SETTINGS_ROW
+    if role == "pro":
+        labels = PRO_NOTIFICATIONS_ROW
     row = _swipe_until_found(package, lambda tree: labelled(tree, labels), "notification settings row", attempts=10)
     tap(row)
     # The Client row and the switch have the same label. Only the final page shows the hint.

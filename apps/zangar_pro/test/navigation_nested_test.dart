@@ -9,6 +9,7 @@ import 'package:zangar_pro/shell/pro_shell.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
 
 import 'photos_test.dart' show FakePicker, FakeUploader, png;
+import 'support/job_steps.dart';
 import 'support/fake_jobs.dart' show FakeApi, job;
 
 /// Nested-screen Back suite (NAVIGATION_MAP open items): Schedule scroll restore, the job-call dialog,
@@ -128,15 +129,15 @@ void main() {
     final api = FakeApi([job(JobStatus.inProgress, id: 'p1', customerName: 'Айнур')]);
     final e = await _openJob(t, api, api.jobs.first);
     final depth = e.nav.depth;
-    await e.tap('job-call');
+    await e.tap('today-call');
     expect(e.has('job-call-dialog'), true);
     expect(e.nav.depth, depth + 1, reason: 'the dialog is one route');
     expect(find.textContaining('Айнур'), findsWidgets);
     await e.back();
     expect(e.has('job-call-dialog'), false);
     expect(e.nav.depth, depth, reason: 'the job screen stays');
-    expect(e.has('job-call'), true);
-    await e.tap('job-call'); // reopening does not stack a second dialog
+    expect(e.has('today-call'), true);
+    await e.tap('today-call'); // reopening does not stack a second dialog
     expect(find.byKey(const Key('job-call-dialog')), findsOneWidget);
     await t.tap(find.text('Закрыть'));
     await t.pumpAndSettle();
@@ -174,6 +175,7 @@ void main() {
   testWidgets('estimate preview: Back returns to the editor with the typed data, nothing is sent', (t) async {
     final api = FakeApi([job(JobStatus.inProgress, id: 'p1')]);
     final e = await _openJob(t, api, api.jobs.first);
+    await e.tap('job-price');
     await e.tap('propose-price');
     final editorDepth = e.nav.depth;
     await t.enterText(find.byKey(const Key('est-title')), 'Замена розетки');
@@ -200,7 +202,7 @@ void main() {
     final api = FakeApi([job(JobStatus.inProgress, id: 'p1')])..paymentData = const OrderPayment(amountTenge: 9000);
     final e = await _openJob(t, api, api.jobs.first);
     final jobDepth = e.nav.depth;
-    await e.tap('action-complete');
+    await openCompletion(t);
     expect(e.nav.depth, jobDepth + 1, reason: 'the review is one route');
     await e.tap('slide-alternative');
     expect(e.has('slide-confirm-dialog'), true);

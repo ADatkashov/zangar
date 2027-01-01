@@ -14,6 +14,7 @@ import 'dashboard_states.dart';
 import 'dashboard_summary.dart';
 import 'job_call_dialog.dart';
 import 'job_chat.dart';
+import 'job_work_rows.dart';
 import 'job_decline_screen.dart';
 import 'job_maps.dart';
 import 'job_screen.dart';
@@ -359,6 +360,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         route: (job) => openJobMap(context, job),
         becomeAvailable: _setAvailable,
         openOrders: widget.openJobs,
+        stages: (job, reread) => StagesRow(key: ValueKey('today-stages-${job.id}'), api: widget.api, job: job, reread: reread),
       ),
     );
   }

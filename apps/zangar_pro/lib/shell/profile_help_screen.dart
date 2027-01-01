@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
+import '../ui/disputes_screen.dart';
 import '../ui/pro_v31.dart';
 import '../ui/strings.dart';
 import '../ui/support_screen.dart';
 import 'profile_green_scaffold.dart';
+import 'profile_widgets.dart';
 
 /// Help page (ref 76): FAQ and the way to write to support.
 class ProfileHelpScreen extends StatelessWidget {
@@ -50,6 +52,12 @@ class ProfileHelpScreen extends StatelessWidget {
               title: Text(s['faq${n}Q'], style: ZV31Text.body.copyWith(color: z.ink)),
               children: [ListTile(title: Text(s['faq${n}A']))],
             ),
+          ProfileMenuRow(
+            key: const Key('help-disputes'),
+            icon: Icons.gavel_outlined,
+            label: s['disputesTitle'],
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DisputesScreen(api: api))),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, ZSpace.md, 20, 0),
             child: ProNotice(s['supportBody'], key: const Key('support-body')),

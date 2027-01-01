@@ -15,6 +15,7 @@ class JobEstimatesSection extends StatelessWidget {
     required this.onWithdraw,
     required this.onOpen,
     required this.onPropose,
+    this.titled = true,
   });
   final List<Estimate> estimates;
   final bool priceStage;
@@ -22,6 +23,9 @@ class JobEstimatesSection extends StatelessWidget {
   final ValueChanged<Estimate> onWithdraw;
   final ValueChanged<Estimate> onOpen;
   final VoidCallback onPropose;
+
+  /// False on the price screen, whose app bar already carries the title.
+  final bool titled;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +38,7 @@ class JobEstimatesSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: ZSpace.md),
-        Text(s['priceTitle'], style: t.titleMedium),
+        if (titled) Text(s['priceTitle'], style: t.titleMedium),
         const SizedBox(height: ZSpace.sm),
         if (estimates.isEmpty) Text(s['noEstimates'], style: t.bodyMedium?.copyWith(color: z.muted)),
         for (final e in estimates)
