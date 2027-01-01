@@ -1,9 +1,10 @@
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/onboarding/onboarding_api.dart';
-import 'package:zangar_business/services/services_api.dart';
+import 'package:zangar_business/payments/payments_api.dart';
 import 'package:zangar_business/shell/app_settings.dart';
 import 'package:zangar_business/shell/company_edit_screen.dart';
 import 'package:zangar_business/shell/company_profile.dart';
@@ -12,10 +13,34 @@ import 'package:zangar_business/shell/splash.dart';
 import 'package:zangar_business/ui/home_shell.dart';
 import 'package:zangar_business/ui/overview_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_workspaces/zangar_workspaces.dart';
 
+import 'support/payments_server.dart';
 import 'support/shot.dart';
 import 'capture_fixtures.dart';
+import 'order_fixtures.dart' show FakeApi;
 import 'service_fixtures.dart' show FakeServices;
+
+class _Member implements MembershipProbe {
+  @override
+  Future<MembershipResult> check() async => const MembershipResult(Membership.member);
+}
+
+class _Memory implements WorkspaceStore {
+  @override
+  Future<String?> read(String key) async => null;
+  @override
+  Future<void> write(String key, String value) async {}
+  @override
+  Future<void> delete(String key) async {}
+}
+
+class _PayingApi extends FakeApi implements PaymentsProvider {
+  _PayingApi(super.orders, this.server);
+  final PaymentsServer server;
+  @override
+  PaymentsApi get payments => server.api;
+}
 
 void registerWorkspaceCaptures() {
   testWidgets('capture splash', skip: !shotsEnabled, (t) async {
@@ -50,6 +75,26 @@ void registerWorkspaceCaptures() {
       );
     });
   }
+
+  testWidgets('capture order search', skip: !shotsEnabled, (t) async {
+    final domains = WorkspaceController(store: _Memory(), modules: [
+      for (final d in WorkspaceDomain.values) WorkspaceModule(domain: d, probe: _Member(), builder: (_) => const SizedBox()),
+    ]);
+    await domains.load();
+    await captureScreen(
+      t,
+      'order_search',
+      WorkspaceScope(controller: domains, child: HomeShell(api: captureOrdersApi(), services: captureServicesApi(), onSignOut: () {})),
+      logical: const Size(390, 844),
+      settle: (t) async {
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('tab-queue')));
+        await t.pumpAndSettle();
+        await t.enterText(find.byKey(const Key('orders-search')), 'Сатпаева');
+        await t.pumpAndSettle();
+      },
+    );
+  });
 
   testWidgets('capture notifications', skip: !shotsEnabled, (t) async {
     final a = captureOrdersApi();
@@ -103,6 +148,7 @@ void registerWorkspaceCaptures() {
       t,
       'notifications',
       HomeShell(api: a, services: captureServicesApi(), onSignOut: () {}),
+      logical: const Size(390, 844),
       settle: (t) async {
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('tab-notifications')));
@@ -139,42 +185,48 @@ void registerWorkspaceCaptures() {
 
   testWidgets('capture home', skip: !shotsEnabled, (t) async {
     final now = CityTime.now();
-    Order order(String id, OrderStatus status, String number, String title, int hour, int minute) => Order(
+    Order order(String id, OrderStatus status, String title, int hour, {String? master, int? left, String street = 'ул. Жандосова, 58', String? customer}) => Order(
       id: id,
       status: status,
       serviceId: 'svc',
       serviceTitle: title,
-      slot: DateTime(now.year, now.month, now.day, hour, minute),
-      street: '-',
+      slot: DateTime(now.year, now.month, now.day, hour),
+      street: street,
       apartment: '-',
       version: 1,
-      orderNumber: number,
+      specialistId: master == null ? null : 'sp1',
+      specialistName: master,
+      decisionDeadline: left == null ? null : now.add(Duration(minutes: left)),
+      priceType: 'fixed',
+      priceFrom: 8000,
+      currency: 'KZT',
+      customerName: customer,
     );
-    final api = captureOrdersApi()
-      ..financeData = const PartnerFinance(currency: 'KZT', todayRevenueTenge: 156000, totalPayableTenge: 0, succeededPayments: 3, refundedTenge: 0);
-    api.orders
-      ..clear()
-      ..addAll([
-        order('h1', OrderStatus.inProgress, 'HS-45821', 'Замена розетки', 14, 20),
-        order('h2', OrderStatus.pending, 'HS-45820', 'Установка розетки', 13, 5),
-        order('h3', OrderStatus.completed, 'HS-45819', 'Замена автомата', 11, 30),
-      ]);
-    await captureScreen(
-      t,
-      'home',
-      OverviewScreen(
-        api: api,
-        services: FakeServices(const [
-          OfferService(id: 'svc', title: 'Замена розетки', summary: '', priceFrom: 8000, masterName: 'Ерлан', included: [], workStart: '09:00', workEnd: '18:00', slotMinutes: 60, active: true, categoryId: 'c1'),
-        ]),
-        openQueue: () {},
-        openServices: () {},
-        openTeam: () {},
-        openProfile: () {},
-        openNotifications: () {},
-        companyLoader: (_) async => const CompanyProfile(tradeName: 'Мастер Сервис Алматы', status: 'ACTIVE'),
-      ),
-    );
+    final api = _PayingApi([
+      order('h1', OrderStatus.pending, 'Замена смесителя', 14, left: 6, street: 'ул. Абая, 24', customer: 'Алия Н.'),
+      order('h2', OrderStatus.pending, 'Розетка', 16, left: 24),
+      order('h3', OrderStatus.completed, 'Монтаж люстры', 9, master: 'Ерлан С.'),
+      order('h4', OrderStatus.inProgress, 'Ремонт проводки', 11, master: 'Данияр К.'),
+      order('h5', OrderStatus.confirmed, 'Чистка кондиционера', 17),
+    ], PaymentsServer(amount: 9500))
+      ..financeData = const PartnerFinance(currency: 'KZT', todayRevenueTenge: 23000, totalPayableTenge: 0, succeededPayments: 3, refundedTenge: 0)
+      ..feedData = const Feed(unread: 1, items: []);
+    final domains = WorkspaceController(store: _Memory(), modules: [
+      for (final d in WorkspaceDomain.values) WorkspaceModule(domain: d, probe: _Member(), builder: (_) => const SizedBox()),
+    ]);
+    await domains.load();
+    Widget home() => WorkspaceScope(controller: domains, child: OverviewScreen(
+      api: api,
+      services: FakeServices(const []),
+      openQueue: () {},
+      openServices: () {},
+      openTeam: () {},
+      openProfile: () {},
+      openNotifications: () {},
+      companyLoader: (_) async => const CompanyProfile(tradeName: 'Мастер Сервис Алматы', status: 'ACTIVE', city: 'Алматы'),
+    ));
+    await captureScreen(t, 'home', home(), logical: const Size(390, 844));
+    await captureScreen(t, 'home_dark', home(), logical: const Size(390, 844), mode: ThemeMode.dark);
   });
 
   testWidgets('capture company hub', skip: !shotsEnabled, (t) async {

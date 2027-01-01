@@ -1,15 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 
-enum CalendarView { agenda, masters, month }
+enum CalendarView { day, week, month }
 
 /// The status chips of the bookings list.
 enum BookingGroup {
   all({}),
   fresh({'pending'}),
   active({'confirmed', 'assigned', 'accepted', 'in_progress'}),
-  done({'completed', 'no_show'}),
-  cancelled({'cancelled', 'declined'});
+  closed({'completed', 'no_show', 'cancelled', 'declined'});
 
   const BookingGroup(this.statuses);
   final Set<String> statuses;

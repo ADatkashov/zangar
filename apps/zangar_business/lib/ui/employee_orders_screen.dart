@@ -3,26 +3,18 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import 'biz_colors.dart';
-import 'order_screen.dart';
-import 'biz_chrome.dart';
-import 'employee_order_card.dart';
-import 'strings.dart';
-import 'specialist_presentation.dart';
-import 'employee_card.dart';
 import '../realtime/live_reload.dart';
+import 'employee_order_card.dart';
+import 'order_screen.dart';
+import 'strings.dart';
+import 'team_v31.dart';
 
 enum _OrdersTab { all, active, completed, cancelled }
 
-/// The orders of one specialist (ref 54): violet header, identity card with the real
-/// order count and published rating, tab chips with counts, and order cards carrying the
-/// partner-contract price when present. Orders are read from the partner list and
-/// filtered by `specialistId`; the rating comes from the same stats endpoint as the profile.
+/// The orders of one specialist (BZ-V3-080): tab chips with counts and the orders with their
+/// partner-contract price when present. Read from the partner list and filtered by `specialistId`.
 class EmployeeOrdersScreen extends StatefulWidget {
-  const EmployeeOrdersScreen({super.key, required this.api, required this.specialist, this.embedded = false});
-
-  /// Inside the profile «Заказы» tab: no header or identity card, the host scrolls.
-  final bool embedded;
+  const EmployeeOrdersScreen({super.key, required this.api, required this.specialist});
 
   final OrdersApi api;
   final Specialist specialist;
@@ -33,13 +25,12 @@ class EmployeeOrdersScreen extends StatefulWidget {
 
 class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> with LiveReload<EmployeeOrdersScreen> {
   List<Order>? _orders;
-  SpecialistStats? _stats;
   Object? _error;
   bool _loading = true;
   _OrdersTab _tab = _OrdersTab.all;
 
   @override
-  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.review};
+  Set<String> get liveTopics => const {RealtimeTopics.order};
 
   @override
   Future<void> liveReload() => _load();
@@ -57,19 +48,12 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> with LiveRe
     });
     try {
       final all = await widget.api.list();
-      SpecialistStats? stats;
-      try {
-        stats = await widget.api.specialistStats(widget.specialist.id);
-      } catch (_) {
-        // best-effort: the identity card shows an em dash for the rating
-      }
       if (!mounted) return;
       setState(() {
         _orders = [
           for (final order in all)
             if (order.specialistId == widget.specialist.id) order,
         ];
-        _stats = stats;
         _loading = false;
       });
     } catch (e) {
@@ -101,120 +85,20 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> with LiveRe
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    if (widget.embedded) return _body(s);
-    return Scaffold(
-      appBar: BizAppBar(
-        title: Text(s['employeeOrders']),
-        actions: [
-          IconButton(
-            key: const Key('employee-orders-refresh'),
-            tooltip: s['refresh'],
-            onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
+    return TeamPage(
+      title: s['employeeOrdersOf'].replaceAll('{name}', widget.specialist.name),
+      trailing: IconButton(
+        key: const Key('employee-orders-refresh'),
+        tooltip: s['refresh'],
+        onPressed: _loading ? null : _load,
+        icon: const Icon(Icons.refresh),
       ),
-      body: _body(s),
+      builder: _body,
     );
   }
 
-  /// Identity card (ref 54): initials avatar (no photo API), name, specialty, activity
-  /// pill, then the real total order count and published rating from the server stats.
-  Widget _identityCard(Strings s) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final rating = _stats?.ratingAvg == null
-        ? '—'
-        : ratingText(s.lang, _stats!.ratingAvg!);
-    Widget statColumn(IconData icon, Color iconColor, String value, String label, Key key) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 20, color: iconColor),
-        const SizedBox(height: ZSpace.xs),
-        Text(
-          value,
-          key: key,
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-        ),
-        Text(
-          label,
-          maxLines: 1,
-          softWrap: false,
-          overflow: TextOverflow.ellipsis,
-          style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
-        ),
-      ],
-    );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, 0),
-      child: EmployeeCard(
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 30,
-              backgroundColor: Theme.of(context).brightness == Brightness.dark
-                  ? BizColors.brandSurfaceDark
-                  : BizColors.brandSurface,
-              child: Text(
-                specialistInitials(widget.specialist.name),
-                style: theme.textTheme.titleLarge?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w800),
-              ),
-            ),
-            const SizedBox(width: ZSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.specialist.name,
-                    key: const Key('employee-orders-name'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  if (widget.specialist.specialtyFor(s.lang) != null)
-                    Text(
-                      widget.specialist.specialtyFor(s.lang)!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
-                    ),
-                  const SizedBox(height: ZSpace.xs),
-                  StatusMarker(
-                    kind: widget.specialist.active ? ZStatusKind.success : ZStatusKind.declined,
-                    label: widget.specialist.active ? s['employeeActive'] : s['inactive'],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: ZSpace.sm),
-            statColumn(
-              Icons.calendar_month_outlined,
-              BizColors.brand,
-              _orders == null ? '—' : '${_orders!.length}',
-              s['employeeOrdersCountLabel'],
-              const Key('employee-orders-count'),
-            ),
-            const SizedBox(width: ZSpace.sm),
-            Container(width: 1, height: 44, color: Theme.of(context).dividerColor),
-            const SizedBox(width: ZSpace.sm),
-            statColumn(
-              Icons.star_outline,
-              const Color(0xFFF59E0B),
-              rating,
-              s['employeeRatingLabel'],
-              const Key('employee-orders-rating'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _body(Strings s) {
+  Widget _body(BuildContext context) {
+    final s = Strings.of(context);
     final all = _orders ?? const <Order>[];
     final shown = [
       for (final order in all)
@@ -222,33 +106,24 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> with LiveRe
     ]..sort((a, b) => b.slot.compareTo(a.slot));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: widget.embedded ? MainAxisSize.min : MainAxisSize.max,
       children: [
-        if (!widget.embedded) _identityCard(s),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.fromLTRB(widget.embedded ? 0 : ZSpace.md, ZSpace.md, widget.embedded ? 0 : ZSpace.md, 0),
-          child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
               for (final tab in _OrdersTab.values)
-                Padding(
-                  padding: const EdgeInsets.only(right: ZSpace.xs),
-                  child: ChoiceChip(
-                    key: Key('employee-orders-tab-${tab.name}'),
-                    labelPadding: EdgeInsets.zero,
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    shape: const StadiumBorder(),
-                    label: Text('${_tabLabel(s, tab)} (${all.where((order) => _in(tab, order)).length})', style: TextStyle(fontSize: 13, color: _tab == tab ? Colors.white : null, fontWeight: _tab == tab ? FontWeight.w700 : null)),
-                    selectedColor: ZangarColors.of(context).primary,
-                    showCheckmark: false,
-                    selected: _tab == tab,
-                    onSelected: (_) => setState(() => _tab = tab),
-                  ),
+                TeamChip(
+                  key: Key('employee-orders-tab-${tab.name}'),
+                  label: '${_tabLabel(s, tab)} (${all.where((order) => _in(tab, order)).length})',
+                  selected: _tab == tab,
+                  onTap: () => setState(() => _tab = tab),
                 ),
             ],
-          )),
+          ),
         ),
-        if (widget.embedded) _listBody(s, shown) else Expanded(child: _listBody(s, shown)),
+        Expanded(child: _listBody(s, shown)),
       ],
     );
   }
@@ -256,15 +131,9 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> with LiveRe
   Widget _listBody(Strings s, List<Order> shown) {
     if (_loading && _orders == null) {
       return ListView(
-        shrinkWrap: widget.embedded,
-        physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.all(20),
         children: [
-          for (var i = 0; i < 3; i++)
-            const Padding(
-              padding: EdgeInsets.only(bottom: ZSpace.md),
-              child: ZSkeleton(height: 96),
-            ),
+          for (var i = 0; i < 3; i++) const Padding(padding: EdgeInsets.only(bottom: 12), child: ZSkeleton(height: 72)),
         ],
       );
     }
@@ -286,19 +155,19 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> with LiveRe
         onAction: _load,
       );
     }
-    final list = ListView.separated(
-      shrinkWrap: widget.embedded,
-      physics: widget.embedded ? const NeverScrollableScrollPhysics() : null,
-      padding: EdgeInsets.symmetric(vertical: ZSpace.md, horizontal: widget.embedded ? 0 : ZSpace.md),
-      itemCount: shown.length,
-      separatorBuilder: (_, _) => const SizedBox(height: ZSpace.sm),
-      itemBuilder: (_, i) => EmployeeOrderCard(
-        key: Key('employee-order-${shown[i].id}'),
-        order: shown[i],
-        onTap: () => _open(shown[i]),
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        itemCount: shown.length,
+        separatorBuilder: (_, _) => const Divider(height: 1),
+        itemBuilder: (_, i) => EmployeeOrderCard(
+          key: Key('employee-order-${shown[i].id}'),
+          order: shown[i],
+          onTap: () => _open(shown[i]),
+        ),
       ),
     );
-    return widget.embedded ? list : RefreshIndicator(onRefresh: _load, child: list);
   }
 
   String _tabLabel(Strings s, _OrdersTab tab) => switch (tab) {

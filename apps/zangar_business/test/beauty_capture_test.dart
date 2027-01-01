@@ -7,6 +7,7 @@ import 'package:zangar_business/beauty/hours_screen.dart';
 import 'package:zangar_business/beauty/reviews_screen.dart';
 import 'package:zangar_business/beauty/salon_screen.dart';
 import 'package:zangar_business/beauty/services_screen.dart';
+import 'package:zangar_business/beauty/new_specialist_screen.dart';
 import 'package:zangar_business/beauty/specialist_screen.dart';
 import 'package:zangar_business/beauty/time_off_screen.dart';
 import 'package:zangar_business/beauty/specialist_schedule_screen.dart';
@@ -42,18 +43,31 @@ void main() {
   Future<void> Function(WidgetTester) taps(List<String> keys) => (t) async {
         await t.pumpAndSettle();
         for (final k in keys) {
-          await t.ensureVisible(find.byKey(Key(k)));
+          final target = k == 'free-first'
+              ? find.byWidgetPredicate((w) => '${w.key}'.startsWith("[<'free-m")).first
+              : find.byKey(Key(k));
+          await t.ensureVisible(target);
           await t.pumpAndSettle();
-          await t.tap(find.byKey(Key(k)));
+          await t.tap(target);
           await t.pumpAndSettle();
         }
       };
 
   final shots = <String, (Widget Function(FakeBeauty), List<String>)>{
     'home': (shell, []),
+    'home-today': ((f) => shell(f..firstDay = 0), []),
     'bookings': (shell, ['beauty-tab-bookings']),
     'booking-new': ((f) => BookingScreen(api: f.api, id: '1'), []),
     'booking-payment': ((f) => BookingScreen(api: f.api, id: '4'), []),
+    for (final (name, status, amounts) in [
+      ('open', 'in_progress', FakeBeauty.amounts()),
+      ('wait', 'in_progress', FakeBeauty.amounts(proposed: 12000, status: 'proposed')),
+      ('accepted', 'in_progress', FakeBeauty.amounts(proposed: 12000, status: 'accepted', agreed: 12000)),
+      ('declined', 'in_progress', FakeBeauty.amounts(proposed: 14000, status: 'declined', agreed: 12000)),
+      ('done', 'completed', FakeBeauty.amounts(proposed: 12000, status: 'proposed')),
+    ])
+      'final-price-$name': ((f) => BookingScreen(api: (f..appointmentStatus = status..finalPrice = amounts).api, id: '1'), []),
+    'final-price-input': ((f) => BookingScreen(api: (f..appointmentStatus = 'in_progress'..finalPrice = FakeBeauty.amounts()).api, id: '1'), ['final-price-edit']),
     'assign-sheet': ((f) => BookingScreen(api: f.api, id: '1'), ['act-master']),
     'cancel-dialog': ((f) => BookingScreen(api: (f..appointmentStatus = 'confirmed').api, id: '1'), ['act-cancel']),
     'reschedule': ((f) => BookingScreen(api: (f..appointmentStatus = 'confirmed').api, id: '1'), ['act-reschedule', 'slot-16:00']),
@@ -63,19 +77,25 @@ void main() {
     'specialist': ((f) => SpecialistScreen(api: f.api, id: 'm2'), []),
     'time-off': ((f) => TimeOffScreen(api: f.api, specialist: _master), []),
     'calendar': (shell, ['beauty-tab-calendar', _tomorrow]),
-    'calendar-masters': (shell, ['beauty-tab-calendar', _tomorrow, 'calendar-view', 'view-masters']),
-    'calendar-month': (shell, ['beauty-tab-calendar', 'calendar-view', 'view-month']),
+    'calendar-today': ((f) => shell(f..firstDay = 0), ['beauty-tab-calendar']),
+    'calendar-week': (shell, ['beauty-tab-calendar', 'view-week']),
+    'calendar-month': (shell, ['beauty-tab-calendar', 'view-month']),
     'block-time': (shell, ['beauty-tab-calendar', 'block-time']),
+    'free-window': ((f) => shell(f..firstDay = 0), ['beauty-tab-calendar', 'free-first']),
     'filters': (shell, ['beauty-tab-bookings', 'calendar-filters']),
     'finance': (shell, ['beauty-tab-more', 'more-finance']),
     'analytics': (shell, ['beauty-tab-more', 'more-analytics']),
     'notifications': (shell, ['beauty-tab-more', 'more-notifications']),
+    'hub': (shell, ['beauty-tab-more']),
     'gallery': ((f) => ServicesScreen(api: f.api), ['service-s1', 'service-photos']),
     'more': (shell, ['beauty-tab-more']),
     'walk-in': ((f) => WalkInScreen(api: f.api), ['visit-service-s1', 'slot-16:00']),
     'master-schedule': ((f) => SpecialistScheduleScreen(api: f.api, specialist: _master), ['own-day-2', 'add-break-2']),
     'salon': ((f) => SalonScreen(api: f.api), []),
     'hours': ((f) => HoursScreen(api: f.api), []),
+    'new-specialist': ((f) => NewSpecialistScreen(api: f.api), []),
+    'invite': ((f) => SpecialistScreen(api: f.api, id: 'm3'), ['make-invite']),
+    'absence-sheet': ((f) => TimeOffScreen(api: f.api, specialist: _master), ['add-time-off']),
     'reviews': ((f) => ReviewsScreen(api: f.api), []),
   };
 
@@ -83,7 +103,7 @@ void main() {
     for (final MapEntry(key: name, value: (screen, keys)) in shots.entries) {
       testWidgets('capture $name ${mode.name}', (t) async {
         await beautySelected();
-        await captureScreen(t, '$name--${mode.name}', keys.firstOrNull?.startsWith('beauty-tab') == true || name == 'home' ? screen(_fake()) : _pushed(screen(_fake())), logical: _phone, mode: mode, settle: taps(keys));
+        await captureScreen(t, '$name--${mode.name}', keys.firstOrNull?.startsWith('beauty-tab') == true || name.startsWith('home') ? screen(_fake()) : _pushed(screen(_fake())), logical: _phone, mode: mode, settle: taps(keys));
       }, skip: !shotsEnabled);
     }
   }

@@ -54,6 +54,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('incoming-accept')));
     await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('accept-without')));
+    await t.pumpAndSettle();
     expect(api.calls.where((c) => c.startsWith('confirm:')), ['confirm:o1']);
     // Accepting returns to the list, where the order now waits for a specialist.
     expect(find.text('Без мастера'), findsOneWidget);
@@ -118,16 +120,9 @@ void main() {
     expect(find.byKey(const Key('action-assign')), findsNothing); // cannot assign before confirming
     await t.tap(find.byKey(const Key('action-confirm')));
     await t.pumpAndSettle();
+    // BZ-V3-040: one sheet takes the request and picks the master.
     expect(find.byKey(const Key('confirm-sheet-title')), findsOneWidget);
-    await t.tap(find.byKey(const Key('confirm-confirm')));
-    await t.pumpAndSettle();
-    // Ref 20: a successful confirm lands on the accepted screen first.
-    expect(find.byKey(const Key('accepted-title')), findsOneWidget);
-    expect(find.text('Заказ принят'), findsOneWidget);
-    expect(find.byKey(const Key('accepted-to-order')), findsOneWidget);
-    await t.tap(find.byKey(const Key('accepted-assign')));
-    await t.pumpAndSettle();
-    // The picker covers the order screen, so status assertions run after it closes.
+    expect(find.byKey(const Key('accept-without')), findsOneWidget);
     expect(find.text('Аккаунт не привязан'), findsOneWidget); // unlinked specialist is visibly marked
     await t.tap(find.byKey(const Key('pick-sp1')));
     await t.pumpAndSettle();
@@ -187,7 +182,7 @@ void main() {
     expect(api.calls, [
       'events:o1',
     ]); // only the history + stepper timeline loads; decline is not sent before confirmation
-    expect(find.text('Отказ от заказа'), findsOneWidget);
+    expect(find.text('Укажите причину отказа'), findsOneWidget);
     expect(
       t.widget<FilledButton>(find.byKey(const Key('decline-confirm'))).onPressed,
       isNotNull,
@@ -208,7 +203,7 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, contains('decline:o1:other:Все заняты'));
     expect(find.text('Отклонён'), findsOneWidget);
-    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back') || (w is ZV31IconButton && w.glyph == ZV31Glyph.arrowLeft)));
     await t.pumpAndSettle();
     await openCard(t, 'o2');
     await t.pumpAndSettle();
@@ -274,11 +269,12 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-confirm')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('confirm-confirm')));
+    await t.tap(find.byKey(const Key('accept-without')));
     await t.pump();
-    await t.tap(find.byKey(const Key('action-confirm')), warnIfMissed: false);
+    expect(find.byKey(const Key('accept-without')), findsNothing); // sending: no second press
+    await t.tap(find.byKey(const Key('pick-confirm')), warnIfMissed: false);
     await t.pump();
-    expect(api.calls, ['events:o1', 'confirm:o1']);
+    expect(api.calls.where((c) => c.startsWith('confirm:') || c.startsWith('assign:')), ['confirm:o1']);
     api.gate!.complete();
     await t.pumpAndSettle();
   });
@@ -292,7 +288,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('action-confirm')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('confirm-confirm')));
+    await t.tap(find.byKey(const Key('accept-without')));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('order-message')), 200);
     await t.pumpAndSettle();

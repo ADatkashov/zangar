@@ -4,31 +4,26 @@ import 'package:zangar_design/zangar_design.dart';
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import '../services/services_api.dart';
-import 'biz_colors.dart';
-import 'employee_action_list.dart';
-import 'employee_activity_screen.dart';
-import 'employee_reviews_screen.dart';
-import 'pro_link_screen.dart';
-import 'specialist_schedule_screen.dart';
-import 'biz_chrome.dart';
-import 'strings.dart';
-import 'specialist_form.dart' show SpecialistFormScreen;
-import 'employee_orders_screen.dart';
-import 'employee_toggle_sheet.dart';
-import 'employee_schedule_card.dart';
-import 'employee_stats_card.dart';
-import 'employee_profile_card.dart';
-import 'employee_pro_card.dart';
-import 'employee_tabs.dart';
 import '../realtime/live_reload.dart';
+import '../services/services_api.dart';
+import 'deactivation_blocked_screen.dart';
+import 'employee_activity_screen.dart';
+import 'employee_orders_screen.dart';
+import 'employee_reviews_screen.dart';
+import 'employee_toggle_sheet.dart';
+import 'invite_status_screen.dart';
+import 'pro_link_screen.dart';
+import 'specialist_form.dart' show SpecialistFormScreen;
+import 'specialist_presentation.dart';
+import 'specialist_schedule_screen.dart';
+import 'strings.dart';
+import 'team_v31.dart';
+import 'v31_work_theme.dart';
 
 export 'employee_orders_screen.dart' show EmployeeOrdersScreen;
 
-/// One specialist: the real server state, partner-editable profile fields (phone,
-/// specialization, experience), server-computed statistics, the ZANGAR Pro link, the
-/// specialist's orders and the employment actions. A personal schedule from the
-/// reference still has no partner contract (B10).
+/// One specialist (BZ-V3-072): the real server state, server-computed statistics, the rows to the
+/// specialist's schedule, calendar, orders, reviews and Pro link, and the employment actions.
 class EmployeeScreen extends StatefulWidget {
   const EmployeeScreen({super.key, required this.api, this.services, required this.specialist});
   final ServicesApi? services;
@@ -47,7 +42,6 @@ class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<Employe
   SpecialistStats? _stats;
   bool _statsFailed = false;
   List<WorkDay>? _schedule;
-  EmployeeTab _tab = EmployeeTab.info;
 
   @override
   Set<String> get liveTopics => const {RealtimeTopics.availability, RealtimeTopics.membership, RealtimeTopics.order, RealtimeTopics.review};
@@ -112,28 +106,12 @@ class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<Employe
     }
   }
 
-  /// B13: re-sends an outstanding invitation (fresh 7-day window), then shows the server row again.
-  Future<void> _resendInvite() async {
-    if (_busy) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final updated = await widget.api.resendInvite(_specialist.id);
-      if (!mounted) return;
-      setState(() {
-        _specialist = updated;
-        _busy = false;
-      });
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = Strings.of(context)['actionFailed'];
-        });
-      }
-    }
+  Future<void> _push(Widget screen) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  /// B13: the invitation screen may resend it, so the server row is read again afterwards.
+  Future<void> _openInvite() async {
+    await _push(InviteStatusScreen(api: widget.api, specialist: _specialist));
+    if (mounted) await _reload();
   }
 
   Future<void> _toggle() async {
@@ -146,7 +124,8 @@ class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<Employe
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
-      builder: (_) => EmployeeToggleSheet(specialist: _specialist, deactivate: deactivate),
+      backgroundColor: Colors.transparent,
+      builder: (_) => V31WorkTheme(child: EmployeeToggleSheet(specialist: _specialist, deactivate: deactivate)),
     );
     if (confirmed != true || !mounted) return;
     setState(() {
@@ -172,6 +151,7 @@ class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<Employe
         _busy = false;
         _error = e.hasLiveJobs ? s['hasLiveJobs'] : s['actionFailed'];
       });
+      if (e.hasLiveJobs) await _push(DeactivationBlockedScreen(api: widget.api, specialist: _specialist));
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -181,243 +161,164 @@ class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<Employe
     }
   }
 
-  /// Ref 66: the full Pro-linking screen; on return the specialist record
-  /// is re-read so a linking done elsewhere shows immediately.
+  /// The linking screen; the record is re-read afterwards so a link made elsewhere shows at once.
   Future<void> _openProLink() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ProLinkScreen(api: widget.api, specialist: _specialist),
-      ),
-    );
-    try {
-      final all = await widget.api.specialists();
-      if (!mounted) return;
-      for (final person in all) {
-        if (person.id == _specialist.id) setState(() => _specialist = person);
-      }
-    } catch (_) {
-      // keep the last known record
-    }
+    await _push(ProLinkScreen(api: widget.api, specialist: _specialist));
+    if (mounted) await _reload();
   }
 
-  Future<void> _openOrders() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => EmployeeOrdersScreen(api: widget.api, specialist: _specialist),
-      ),
-    );
-  }
+  Future<void> _openOrders() => _push(EmployeeOrdersScreen(api: widget.api, specialist: _specialist));
 
-  Future<void> _openReviews() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => EmployeeReviewsScreen(api: widget.api, specialist: _specialist),
-      ),
-    );
-  }
+  Future<void> _openReviews() => _push(EmployeeReviewsScreen(api: widget.api, specialist: _specialist));
 
-  Future<void> _openActivity() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => EmployeeActivityScreen(api: widget.api, specialist: _specialist),
-      ),
-    );
-  }
+  Future<void> _openActivity() => _push(EmployeeActivityScreen(api: widget.api, specialist: _specialist));
 
   Future<void> _openSchedule() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SpecialistScheduleScreen(api: widget.api, specialist: _specialist),
-      ),
-    );
+    await _push(SpecialistScheduleScreen(api: widget.api, specialist: _specialist));
+    if (mounted) await _loadStats();
   }
-
-  Widget _navRows(Strings s) {
-    final theme = Theme.of(context);
-    final z = ZangarColors.of(context);
-    Widget row(IconData icon, String title, String? sub, VoidCallback? onTap, Key key, {Key? subKey}) => InkWell(
-      key: key,
-      borderRadius: BorderRadius.circular(20),
-      onTap: _busy ? null : onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 14),
-        child: Row(
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(color: BizColors.brandTrack, borderRadius: BorderRadius.circular(14)),
-              child: Icon(icon, color: BizColors.brand),
-            ),
-            const SizedBox(width: ZSpace.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                  if (sub != null && sub.isNotEmpty)
-                    Text(sub, key: subKey, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: BizColors.brand),
-          ],
-        ),
-      ),
-    );
-    // Ref 49: each navigation row is its own card.
-    Widget card(Widget child) => DecoratedBox(
-      decoration: BoxDecoration(
-        color: z.card,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [BoxShadow(color: BizColors.shadow, blurRadius: 16, offset: Offset(0, 4))],
-      ),
-      child: child,
-    );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: ZSpace.md),
-      child: Column(
-        children: [
-          card(
-            row(
-              Icons.work_outline,
-              s['teamMainInfo'],
-              _specialist.experienceYears == null ? null : '${s['specialistExperience']}: ${_specialist.experienceYears}',
-              _canWrite ? _edit : null,
-              const Key('employee-row-info'),
-              subKey: const Key('employee-experience'),
-            ),
-          ),
-          const SizedBox(height: ZSpace.md),
-          // No subtitle: the identity card already shows the specialty (ref 49),
-          // and the contract has no separate specialization description to repeat it.
-          card(row(Icons.handyman_outlined, s['teamSpecializations'], null, _canWrite ? _edit : null, const Key('employee-row-spec'))),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    return Scaffold(
-      body: Column(
-        children: [
-          _header(s),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(ZSpace.md),
-              children: [
-                EmployeeProfileCard(specialist: _specialist, stats: _stats, showContacts: _tab == EmployeeTab.info),
-                const SizedBox(height: ZSpace.md),
-                EmployeeTabBar(selected: _tab, onSelected: (tab) => setState(() => _tab = tab)),
-                const SizedBox(height: ZSpace.md),
-                ...switch (_tab) {
-                  EmployeeTab.info => _infoTab(s),
-                  EmployeeTab.schedule => _scheduleTab(s),
-                  EmployeeTab.orders => [EmployeeOrdersScreen(api: widget.api, specialist: _specialist, embedded: true)],
-                  EmployeeTab.actions => _actionsTab(s),
-                },
-                if (_error != null) ...[
-                  const SizedBox(height: ZSpace.md),
-                  Text(
-                    _error!,
-                    key: const Key('employee-error'),
-                    style: theme.textTheme.bodyMedium?.copyWith(color: colors.danger, fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  List<Widget> _infoTab(Strings s) => [
-    _navRows(s),
-    // The counters open the full order list of this employee (ref 54).
-    GestureDetector(
-      key: const Key('employee-stats-open'),
-      behavior: HitTestBehavior.opaque,
-      onTap: _busy ? null : _openOrders,
-      child: EmployeeStatsCard(stats: _stats, failed: _statsFailed, onRetry: _loadStats),
-    ),
-    const SizedBox(height: ZSpace.md),
-    EmployeeProCard(specialist: _specialist, onTap: _busy || !_canWrite ? null : _openProLink),
-    if (_specialist.inviteStatus != null && _canWrite) ..._invite(s),
-  ];
 
   bool get _canWrite => PartnerAccessScope.of(context).canWriteSchedule;
 
-  List<Widget> _invite(Strings s) => [
-    const SizedBox(height: ZSpace.sm),
-    Text(
-      _specialist.inviteStatus == 'pending' ? s['invitePending'] : s['inviteExpired'],
-      key: const Key('employee-invite-status'),
-      style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-    ),
-    const SizedBox(height: ZSpace.sm),
-    OutlinedButton.icon(
-      key: const Key('employee-invite-resend'),
-      onPressed: _busy ? null : _resendInvite,
-      icon: const Icon(Icons.mail_outline),
-      label: Text(s['resendInvite']),
-    ),
-  ];
+  @override
+  Widget build(BuildContext context) => TeamPage(
+    title: Strings.of(context)['employeeProfile'],
+    builder: _content,
+    bottom: _canWrite ? _actions : null,
+  );
 
-  List<Widget> _scheduleTab(Strings s) => [
-    EmployeeScheduleCard(days: _schedule, onOpen: _busy ? null : _openSchedule),
-    EmployeeActionList(
-      enabled: !_busy,
-      actions: [
-        (key: const Key('employee-activity'), icon: Icons.calendar_month_outlined, label: s['employeeActivityTitle'], onTap: _openActivity),
-      ],
-    ),
-  ];
-
-  /// Ref 56: edit, schedule, reviews, then the separate red employment action.
-  List<Widget> _actionsTab(Strings s) {
-    final danger = ZangarColors.of(context).danger;
-    return [
-      EmployeeActionList(
-        enabled: !_busy,
-        actions: [
-          if (_canWrite) (key: const Key('employee-edit'), icon: Icons.edit_outlined, label: s['employeeEditProfile'], onTap: _edit),
-          (key: const Key('employee-schedule'), icon: Icons.calendar_today_outlined, label: s['employeeSetSchedule'], onTap: _openSchedule),
-          (key: const Key('employee-reviews'), icon: Icons.star_outline, label: s['employeeReviewsTitle'], onTap: _openReviews),
-        ],
-      ),
-      const SizedBox(height: ZSpace.md),
-      if (_canWrite) OutlinedButton.icon(
-        key: const Key('employee-toggle'),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: _specialist.active ? danger : null,
-          side: _specialist.active ? BorderSide(color: danger) : null,
-          minimumSize: const Size.fromHeight(56),
+  Widget _content(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    final specialty = _specialist.specialtyFor(s.lang);
+    final years = _specialist.experienceYears;
+    final phone = _specialist.phone;
+    final onShift = _specialist.active && _specialist.available;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+      children: [
+        TeamPersonHeader(
+          name: _specialist.name,
+          nameKey: const Key('employee-name'),
+          lines: [
+            TeamFacts([
+              if (specialty != null) Text(specialty, key: const Key('employee-specialty')),
+              if (years != null) Text(s['employeeExperienceFact'].replaceAll('{n}', '$years'), key: const Key('employee-experience')),
+            ]),
+            if (phone != null) Text(phone, key: const Key('employee-phone')),
+          ],
         ),
-        onPressed: _busy ? null : _toggle,
-        icon: Icon(_specialist.active ? Icons.block : Icons.play_circle_outline),
-        label: Text(_specialist.active ? s['employeeDeactivate'] : s['employeeActivate']),
-      ),
-    ];
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            TeamTag(
+              !_specialist.active ? s['inactive'] : (_specialist.available ? s['employeeActive'] : s['offShift']),
+              key: const Key('employee-activity-pill'),
+              tone: onShift ? TeamTone.success : TeamTone.neutral,
+            ),
+            TeamTag(
+              _specialist.linked ? s['proConnected'] : s['notLinked'],
+              key: const Key('employee-link-pill'),
+              tone: _specialist.linked ? TeamTone.info : TeamTone.warning,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _figures(s, z),
+        const SizedBox(height: 12),
+        ..._rows(s),
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Text(_error!, key: const Key('employee-error'), style: ZV31Text.bodyStrong.copyWith(color: z.dangerFg)),
+        ],
+      ],
+    );
   }
 
-  /// Violet reference header (ref 49): shared brand lockup, back + centered title, overflow edit menu.
-  Widget _header(Strings s) => BizHeader(
-    title: s['employeeProfile'],
-    onBack: () => Navigator.of(context).maybePop(),
-    trailing: [
-      if (_canWrite) PopupMenuButton<String>(
-        key: const Key('employee-menu'),
-        tooltip: s['employeeEditProfile'],
-        icon: const Icon(Icons.more_horiz),
-        enabled: !_busy,
-        onSelected: (_) => _edit(),
-        itemBuilder: (context) => [PopupMenuItem(value: 'edit', child: Text(s['employeeEditProfile']))],
+  /// Server statistics; the cards open the specialist's orders.
+  Widget _figures(Strings s, ZV31 z) {
+    if (_statsFailed) {
+      return Row(
+        key: const Key('employee-stats'),
+        children: [
+          Expanded(
+            child: Text(s['employeeStatsFailed'], key: const Key('employee-stats-failed'), style: ZV31Text.body.copyWith(color: z.dangerFg)),
+          ),
+          TextButton(key: const Key('employee-stats-retry'), onPressed: _loadStats, child: Text(s['retry'])),
+        ],
+      );
+    }
+    final stats = _stats;
+    if (stats == null) return const ZSkeleton(key: Key('employee-stats-loading'), height: 96);
+    return GestureDetector(
+      key: const Key('employee-stats-open'),
+      behavior: HitTestBehavior.opaque,
+      onTap: _busy ? null : _openOrders,
+      child: TeamMetricRow([
+        TeamMetric(
+          key: const Key('employee-stats'),
+          label: s['employeeTabOrders'],
+          value: '${stats.completedOrders}',
+          valueKey: const Key('employee-stat-completed'),
+          note: s['employeeCompletedNote'],
+        ),
+        TeamMetric(
+          label: s['employeeRatingTitle'],
+          value: stats.ratingAvg == null ? '—' : ratingText(s.lang, stats.ratingAvg!),
+          valueKey: const Key('employee-stat-rating'),
+          note: reviewCountText(s.lang, stats.publishedReviews),
+        ),
+      ]),
+    );
+  }
+
+  List<Widget> _rows(Strings s) {
+    Widget row(Key key, IconData icon, String title, VoidCallback? onTap, {String? subtitle}) => KeyedSubtree(
+      key: key,
+      child: ZV31ListRow(leading: TeamIconTile(icon), title: title, subtitle: subtitle, onTap: _busy ? null : onTap),
+    );
+    final invite = switch (_specialist.inviteStatus) {
+      'pending' => s['invitePending'],
+      'expired' => s['inviteExpired'],
+      _ => null,
+    };
+    final rows = [
+      row(
+        const Key('employee-schedule'),
+        Icons.calendar_today_outlined,
+        s['workScheduleTitle'],
+        _openSchedule,
+        subtitle: specialistScheduleLabel(s, _schedule),
       ),
-    ],
-  );
+      row(const Key('employee-activity'), Icons.grid_view_outlined, s['employeeActivityTitle'], _openActivity),
+      row(const Key('employee-row-orders'), Icons.receipt_long_outlined, s['employeeOrders'], _openOrders),
+      row(const Key('employee-reviews'), Icons.star_outline, s['employeeReviewsShort'], _openReviews),
+      row(const Key('employee-pro-card'), Icons.call_outlined, s['proLinkTitle'], _canWrite ? _openProLink : null),
+      if (invite != null && _canWrite)
+        row(const Key('employee-invite-row'), Icons.mail_outline, s['inviteTitle'], _openInvite, subtitle: invite),
+    ];
+    return [for (final (i, child) in rows.indexed) ...[if (i > 0) const Divider(height: 1), child]];
+  }
+
+  Widget _actions(BuildContext context) {
+    final s = Strings.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton(
+          key: const Key('employee-edit'),
+          onPressed: _busy ? null : _edit,
+          child: Text(s['employeeEditProfile'], textAlign: TextAlign.center),
+        ),
+        const SizedBox(height: 4),
+        TextButton(
+          key: const Key('employee-toggle'),
+          onPressed: _busy ? null : _toggle,
+          child: Text(_specialist.active ? s['empDeactivateBtn'] : s['employeeActivate'], textAlign: TextAlign.center),
+        ),
+      ],
+    );
+  }
 }

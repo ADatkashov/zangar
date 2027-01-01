@@ -81,21 +81,24 @@ class _ServiceFormState extends State<ServiceForm> {
     Widget field(String key, String label, TextEditingController c,
             {int? max, bool number = false, int min = 0, int most = 0, bool required = false}) =>
         Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: TextFormField(
-            key: Key('field-$key'),
-            controller: c,
-            maxLength: max,
-            keyboardType: number ? TextInputType.number : null,
-            decoration: InputDecoration(labelText: label, counterText: ''),
-            validator: (value) {
-              final text = (value ?? '').trim();
-              if (number) {
-                final value = int.tryParse(text);
-                return value == null || value < min || value > most ? '${s['range']} $min–$most' : null;
-              }
-              return required && text.isEmpty ? s['required'] : null;
-            },
+          padding: const EdgeInsets.only(bottom: 12),
+          child: SalonLabeled(
+            label,
+            TextFormField(
+              key: Key('field-$key'),
+              controller: c,
+              maxLength: max,
+              keyboardType: number ? TextInputType.number : null,
+              decoration: const InputDecoration(counterText: ''),
+              validator: (value) {
+                final text = (value ?? '').trim();
+                if (number) {
+                  final value = int.tryParse(text);
+                  return value == null || value < min || value > most ? '${s['range']} $min–$most' : null;
+                }
+                return required && text.isEmpty ? s['required'] : null;
+              },
+            ),
           ),
         );
     return Form(
@@ -103,42 +106,38 @@ class _ServiceFormState extends State<ServiceForm> {
       child: Column(children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, ZSpace.sm),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               field('titleRu', s['titleRu'], d.titleRu, max: 120, required: true),
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: DropdownButtonFormField<String?>(
-                  initialValue: d.categoryId,
-                  decoration: InputDecoration(labelText: s['category']),
-                  items: [
-                    DropdownMenuItem(value: null, child: Text(s['noCategory'])),
-                    for (final c in d.categories) DropdownMenuItem(value: c.id, child: Text(c.title)),
-                  ],
-                  onChanged: (v) => d.categoryId = v,
+                padding: const EdgeInsets.only(bottom: 12),
+                child: SalonLabeled(
+                  s['category'],
+                  DropdownButtonFormField<String?>(
+                    initialValue: d.categoryId,
+                    items: [
+                      DropdownMenuItem(value: null, child: Text(s['noCategory'])),
+                      for (final c in d.categories) DropdownMenuItem(value: c.id, child: Text(c.title)),
+                    ],
+                    onChanged: (v) => d.categoryId = v,
+                  ),
                 ),
               ),
               field('description', s['description'], d.description, max: 500),
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: SegmentedButton<bool>(
-                  showSelectedIcon: false,
-                  style: SegmentedButton.styleFrom(
-                      textStyle: Theme.of(context).textTheme.labelMedium, padding: const EdgeInsets.symmetric(horizontal: 4)),
-                  segments: [
-                    ButtonSegment(value: false, label: Text(s['fixedPrice'])),
-                    ButtonSegment(value: true, label: Text(s['fromPrice'])),
-                  ],
-                  selected: {d.priceFrom},
-                  onSelectionChanged: (v) => setState(() => d.priceFrom = v.first),
+                padding: const EdgeInsets.only(bottom: 12),
+                child: ZV31Segmented<bool>(
+                  segments: {false: s['fixedPrice'], true: s['fromPrice']},
+                  selected: d.priceFrom,
+                  onSelected: (v) => setState(() => d.priceFrom = v),
                 ),
               ),
+              field('price', s['priceTenge'], d.price, number: true, most: _maxPrice),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: field('price', s['priceTenge'], d.price, number: true, most: _maxPrice)),
-                const SizedBox(width: ZSpace.sm),
                 Expanded(child: field('duration', s['duration'], d.minutes, number: true, min: 5, most: _maxMinutes)),
+                const SizedBox(width: 12),
+                Expanded(child: field('buffer', s['bufferAfter'], d.buffer, number: true, most: _maxBuffer)),
               ]),
-              field('buffer', s['bufferAfter'], d.buffer, number: true, most: _maxBuffer),
               if (d.translationsUnknown) ...[BizNote(s['translationsLost'], warning: true), const SizedBox(height: 10)],
               ExpansionTile(
                 key: const Key('translations'),
@@ -155,9 +154,8 @@ class _ServiceFormState extends State<ServiceForm> {
                 ],
               ),
               ?widget.photos,
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(s['visible']),
+              SalonSwitchRow(
+                title: s['visible'],
                 value: d.active,
                 onChanged: (v) => setState(() => d.active = v),
               ),
@@ -166,8 +164,9 @@ class _ServiceFormState extends State<ServiceForm> {
         ),
         SafeArea(
           top: false,
+          minimum: const EdgeInsets.only(bottom: 12),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
             child: SizedBox(
               width: double.infinity,
               child: FilledButton(key: const Key('save-service'), onPressed: _busy ? null : _submit, child: Text(s['save'])),

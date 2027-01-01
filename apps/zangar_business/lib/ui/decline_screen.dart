@@ -3,21 +3,15 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart' show DeclineChoice;
-import 'biz_chrome.dart';
-import 'biz_colors.dart';
-import 'order_brief_card.dart';
-import 'order_presentation.dart' show kindOf, orderAddress, priceText, statusLabel;
-import 'order_map_actions.dart';
+import 'order_v31.dart';
 import 'strings.dart';
 import 'unsaved_changes_guard.dart';
 
 /// The decline-reason taxonomy (B3, ref 23): the same codes the server accepts.
 const declineReasons = ['no_specialists', 'overloaded', 'out_of_scope', 'out_of_area', 'other'];
 
-/// Full-screen decline flow (ref 23): the order card, reason cards with
-/// right-side radios, a comment that is required for «Другая причина»
-/// (200 chars), the customer-notification note and pinned actions.
-/// Returns null when cancelled.
+/// Full-screen decline flow (BZ-V3-051): reason cards, a comment that is required for «Другая причина»
+/// (200 chars) and the customer-notification note. Returns null when cancelled.
 Future<DeclineChoice?> showDeclineScreen(BuildContext context, Order order) {
   return Navigator.of(context).push<DeclineChoice>(
     MaterialPageRoute<DeclineChoice>(builder: (_) => DeclineOrderScreen(order: order)),
@@ -53,73 +47,32 @@ class _DeclineOrderScreenState extends State<DeclineOrderScreen> {
     Navigator.pop(context, (reason: _reason, comment: comment.isEmpty ? null : comment));
   }
 
-  Widget _orderCard(Strings s) {
-    final order = widget.order;
-    return OrderBriefCard(
-      key: const Key('decline-order-card'),
-      // The mock leads with the category; the partner order view carries only the service title.
-      title: order.serviceTitle,
-      titleKey: const Key('decline-service-title'),
-      price: priceText(s, order),
-      priceKey: const Key('decline-price'),
-      // Ref 23 pill reads «Новый» for a pending order; the long queue label would wrap the title.
-      status: order.status == OrderStatus.pending
-          ? OrderPill(s['declineNewPill'], key: const Key('decline-status'))
-          : ZStatusBadge(kind: kindOf(order.status), label: statusLabel(s, order.status)),
-      footer: OrderMapActions(order: order),
-      facts: [
-        OrderBriefFact(Icons.calendar_month_outlined, formatSlotRange(s, order.slot, order.slotMinutes), valueKey: const Key('decline-slot')),
-        OrderBriefFact(Icons.location_on_outlined, orderAddress(s, order), valueKey: const Key('decline-address')),
-      ],
-    );
-  }
-
-  Widget _radio(bool selected) {
-    return Container(
-      width: 26,
-      height: 26,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: selected ? BizColors.brand : BizColors.radioIdle, width: 2),
-      ),
-      child: selected
-          ? Center(
-              child: Container(
-                width: 13,
-                height: 13,
-                decoration: const BoxDecoration(shape: BoxShape.circle, color: BizColors.brand),
-              ),
-            )
-          : null,
-    );
-  }
-
-  Widget _reasonCard(Strings s, String code) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
+  Widget _reasonCard(Strings s, ZV31 z, String code) {
     final selected = _reason == code;
     return Semantics(
       selected: selected,
-      label: s['declineReason_$code'],
-      child: Material(
-        color: selected ? (dark ? BizColors.brandSurfaceDark : BizColors.brandSelected) : colors.card,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: selected ? BizColors.brand : colors.outline.withValues(alpha: 0.6), width: selected ? 1.6 : 1),
-        ),
-        child: InkWell(
-          key: Key('decline-reason-$code'),
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => setState(() => _reason = code),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: 10),
-            child: Row(
-              children: [
-                Expanded(child: Text(s['declineReason_$code'], style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600))),
-                const SizedBox(width: ZSpace.sm),
-                _radio(selected),
-              ],
+      inMutuallyExclusiveGroup: true,
+      child: MergeSemantics(
+        child: Material(
+          color: selected ? z.primarySoft : z.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(z.radiusControl),
+            side: BorderSide(color: selected ? z.primary : z.divider),
+          ),
+          child: InkWell(
+            key: Key('decline-reason-$code'),
+            borderRadius: BorderRadius.circular(z.radiusControl),
+            onTap: () => setState(() => _reason = code),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 76),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                child: Row(children: [
+                  Icon(selected ? Icons.radio_button_checked : Icons.radio_button_off, color: selected ? z.primary : z.inkMuted),
+                  const SizedBox(width: 24),
+                  Expanded(child: Text(s['declineReason_$code'], style: ZV31Text.body.copyWith(color: z.ink))),
+                ]),
+              ),
             ),
           ),
         ),
@@ -127,103 +80,54 @@ class _DeclineOrderScreenState extends State<DeclineOrderScreen> {
     );
   }
 
+  /// BZ-V3-051: the reasons the server accepts, a comment and the one destructive button.
   @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final order = widget.order;
-    return UnsavedChangesGuard(
-      controllers: [_comment],
-      extraDirty: _reason != 'no_specialists',
-      child: Scaffold(
-      appBar: BizAppBar(
-        title: Text(s['declineScreenTitle']),
-        subtitle: order.orderNumber.isEmpty ? null : '${s['orderWord']} №${order.orderNumber}',
-      ),
-      body: ListView(
-        key: const Key('decline-screen'),
-        padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.lg),
-        children: [
-          _orderCard(s),
-          const SizedBox(height: ZSpace.md),
-          Text(s['declineReasonTitle'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: ZSpace.md),
-          for (final code in declineReasons) ...[
-            _reasonCard(s, code),
-            const SizedBox(height: ZSpace.sm),
-          ],
-          TextField(
-            key: const Key('decline-comment'),
-            controller: _comment,
-            maxLength: 200,
-            minLines: 2,
-            maxLines: 5,
-            onChanged: (_) {
-              if (_commentError && _comment.text.trim().isNotEmpty) setState(() => _commentError = false);
-            },
-            decoration: InputDecoration(
-              hintText: s['declineCommentHintOther'],
-              filled: true,
-              fillColor: colors.card,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: _commentError ? colors.danger : colors.outline),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide(color: _commentError ? colors.danger : BizColors.brand),
-              ),
-              errorText: _commentError ? s['declineCommentRequired'] : null,
-            ),
-          ),
-          const SizedBox(height: ZSpace.sm),
-          Container(
-            key: const Key('decline-info-note'),
-            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
-            decoration: BoxDecoration(color: dark ? BizColors.infoSurfaceDark : BizColors.infoSurface, borderRadius: BorderRadius.circular(16)),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.info_outline, color: BizColors.info, size: 22),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(child: Text(s['declineInfoNote'], style: theme.textTheme.bodyMedium)),
-              ],
-            ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.md),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              FilledButton(
-                key: const Key('decline-confirm'),
-                onPressed: _submit,
-                style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
-                child: Text(s['declineSubmit']),
-              ),
-              const SizedBox(height: ZSpace.sm),
-              OutlinedButton(
-                key: const Key('decline-cancel'),
-                onPressed: () => Navigator.pop(context),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-                  foregroundColor: BizColors.brand,
-                  side: const BorderSide(color: BizColors.brand),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                child: Text(s['cancel']),
-              ),
-            ],
+  Widget build(BuildContext context) => UnsavedChangesGuard(
+    controllers: [_comment],
+    extraDirty: _reason != 'no_specialists',
+    child: OrderFlowScaffold(
+      backKey: const Key('decline-cancel'),
+      footer: [
+        Builder(
+          builder: (context) => FilledButton(
+            key: const Key('decline-confirm'),
+            onPressed: _submit,
+            style: orderDangerStyle(ZV31.of(context)),
+            child: Text(Strings.of(context)['declineSubmit'], textAlign: TextAlign.center),
           ),
         ),
-      ),
-    ));
+      ],
+      body: Builder(builder: _body),
+    ),
+  );
+
+  Widget _body(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    return ListView(
+      key: const Key('decline-screen'),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+      children: [
+        Semantics(header: true, child: Text(s['declineReasonTitle'], style: ZV31Text.title.copyWith(color: z.ink))),
+        const SizedBox(height: 12),
+        for (final code in declineReasons) ...[
+          _reasonCard(s, z, code),
+          const SizedBox(height: 12),
+        ],
+        TextField(
+          key: const Key('decline-comment'),
+          controller: _comment,
+          maxLength: 200,
+          minLines: 1,
+          maxLines: 4,
+          onChanged: (_) {
+            if (_commentError && _comment.text.trim().isNotEmpty) setState(() => _commentError = false);
+          },
+          decoration: InputDecoration(hintText: s['declineCommentHintOther'], errorText: _commentError ? s['declineCommentRequired'] : null),
+        ),
+        const SizedBox(height: 8),
+        Text(s['declineInfoNote'], key: const Key('decline-info-note'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+      ],
+    );
   }
 }

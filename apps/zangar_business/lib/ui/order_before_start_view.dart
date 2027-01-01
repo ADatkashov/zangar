@@ -1,16 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import 'estimates_section.dart';
+import 'order_actions_sheet.dart';
 import 'order_history_screen.dart';
 import 'order_inline_photos.dart';
-import 'order_work_blocks.dart';
 import 'work_report_controller.dart';
 import 'order_presentation.dart';
+import 'order_rows.dart';
+import 'order_v31.dart';
+import 'order_work_screen.dart';
 import 'order_problem_photos.dart';
 import 'strings.dart';
 
@@ -59,8 +61,6 @@ class OrderBeforeStartView extends StatelessWidget {
     final s = Strings.of(context);
     final z = ZV31.of(context);
     final access = PartnerAccessScope.of(context);
-    final price = priceText(s, order);
-    final note = order.note?.trim() ?? '';
     final canAssign = access.canDecideOrders && order.canAssign && !busy;
     return Scaffold(
       body: SafeArea(
@@ -69,43 +69,32 @@ class OrderBeforeStartView extends StatelessWidget {
           ZV31AppBar.back(title: s['incomingHeader'], backLabel: s['back'], onBack: () => Navigator.of(context).maybePop()),
           Expanded(
             child: ListView(padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8), children: [
-              Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 4, children: [
-                ZStatusBadge(
+              OrderHeadline(
+                order: order,
+                when: formatSlotRange(s, order.slot, order.slotMinutes),
+                badge: ZStatusBadge(
                   key: const Key('order-status'),
                   kind: _assigned ? kindOf(order.status) : ZStatusKind.pending,
                   label: !_assigned ? s['withoutMaster'] : (order.status == OrderStatus.assigned ? s['pillAssigned'] : statusLabel(s, order.status)),
                 ),
-                if (order.orderNumber.isNotEmpty) Text('№${order.orderNumber}', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-              ]),
+              ),
+              if (_assigned) OrderProgress(done: 2, label: s['masterAssignedStep']),
               const SizedBox(height: 8),
-              Text(order.serviceTitle, style: ZV31Text.title.copyWith(color: z.ink)),
-              const SizedBox(height: 4),
-              Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, children: [
-                Text(formatSlotRange(s, order.slot, order.slotMinutes), style: ZV31Text.body.copyWith(color: z.inkMuted)),
-                if (price != null) Text(price, key: const Key('order-price'), style: ZV31Text.title.copyWith(color: z.ink)),
-              ]),
-              if (order.urgent || order.materialsNeeded) ...[
-                const SizedBox(height: 8),
-                Wrap(spacing: 8, runSpacing: 4, children: [
-                  if (order.urgent) ZStatusBadge(kind: ZStatusKind.danger, label: s['urgentOrder']),
-                  if (order.materialsNeeded) ZStatusBadge(kind: ZStatusKind.neutral, label: s['materialsNeeded']),
-                ]),
+              if (order.customerName != null) ...[
+                OrderCustomerRow(order: order, busy: busy, onCall: onCall, callMessage: callMessage),
+                Divider(height: 1, color: z.divider),
               ],
-              if (_assigned) ..._progress(s, z),
-              const SizedBox(height: 8),
-              if (order.customerName != null) ...[_customerRow(context, s, z, access), Divider(height: 1, color: z.divider)],
-              _row(z, key: const Key('order-address'), leading: _tile(z, Icons.location_on_outlined), title: order.street.trim().isEmpty ? s['address'] : orderAddress(s, order), subtitle: s['openOnMapHint'], onTap: _mapAction(context, s, MapAction.show), action: _routeButton(context, s, z)),
-              if (!_assigned) ..._comment(s, z, note),
+              OrderAddressRow(order: order),
+              if (!_assigned) OrderNote(order.note),
               const SizedBox(height: 16),
               Semantics(header: true, child: Text(s['specialist'], style: ZV31Text.subtitle.copyWith(color: z.ink))),
               const SizedBox(height: 4),
               if (_assigned)
                 KeyedSubtree(
                   key: const Key('order-specialist'),
-                  child: _row(
-                    z,
-                    key: const Key('order-specialist-open'),
-                    leading: _avatar(z),
+                  child: OrderRow(
+                    rowKey: const Key('order-specialist-open'),
+                    leading: OrderAvatar(order.specialistName ?? ''),
                     title: order.specialistName ?? s['specialist'],
                     subtitle: assignedAt == null ? null : s['assignedAt'].replaceAll('{t}', _clock(assignedAt!)),
                     onTap: onSpecialist,
@@ -115,29 +104,26 @@ class OrderBeforeStartView extends StatelessWidget {
                   ),
                 )
               else
-                _row(
-                  z,
-                  key: const Key('order-no-specialist'),
-                  leading: _tile(z, Icons.person_outline),
+                OrderRow(
+                  rowKey: const Key('order-no-specialist'),
+                  leading: const OrderIconTile(Icons.person_outline),
                   title: s['notAssigned'],
                   subtitle: s['customerWaitsAt'].replaceAll('{t}', _clock(order.slot)),
                   onTap: canAssign ? onAssign : null,
                 ),
-              if (_assigned) ..._comment(s, z, note),
+              if (_assigned) OrderNote(order.note),
               OrderProblemPhotos(key: ValueKey('problem-${order.id}'), api: api, order: order),
-              OrderWorkBlock.stages(work, false),
+              OrderWorkRow(controller: work, writable: false),
               if (_assigned) ...[
                 const SizedBox(height: 16),
                 OrderInlinePhotos(key: ValueKey('photos-${order.id}'), api: api, order: order),
-                OrderWorkBlock.comment(work, false),
                 const SizedBox(height: 16),
                 EstimatesSection(key: ValueKey('estimates-${order.id}-${order.status.name}'), orderId: order.id, api: api, order: order),
               ],
               const SizedBox(height: 8),
-              _row(
-                z,
-                key: const Key('history-open'),
-                leading: _tile(z, Icons.history),
+              OrderRow(
+                rowKey: const Key('history-open'),
+                leading: const OrderIconTile(Icons.history),
                 title: s['historyTitle'],
                 onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderHistoryScreen(api: api, order: order))),
               ),
@@ -151,106 +137,6 @@ class OrderBeforeStartView extends StatelessWidget {
       ),
       bottomNavigationBar: access.canDecideOrders ? _actions(context, s) : null,
     );
-  }
-
-  /// Two of five steps are done once a master is assigned: accepted, assigned, on the way, on site, done.
-  List<Widget> _progress(Strings s, ZV31 z) => [
-    const SizedBox(height: 16),
-    ExcludeSemantics(
-      child: Row(children: [
-        for (var i = 0; i < 5; i++) ...[
-          if (i > 0) const SizedBox(width: 4),
-          Expanded(child: Container(height: 6, decoration: BoxDecoration(color: i < 2 ? z.primary : z.surfaceAlt, borderRadius: BorderRadius.circular(3)))),
-        ],
-      ]),
-    ),
-    const SizedBox(height: 8),
-    Text(s['masterAssignedStep'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-  ];
-
-  List<Widget> _comment(Strings s, ZV31 z, String note) => [
-    if (note.isNotEmpty) ...[
-      const SizedBox(height: 8),
-      Container(
-        key: const Key('order-note'),
-        width: double.infinity,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(s['customerComment'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-          const SizedBox(height: 4),
-          Text(note, style: ZV31Text.body.copyWith(color: z.ink)),
-        ]),
-      ),
-    ],
-  ];
-
-  Widget _customerRow(BuildContext context, Strings s, ZV31 z, PartnerPermissions access) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Semantics(
-      // The identifier is a test hook for the DEV capture.
-      identifier: access.canWriteJob ? 'order-call-customer' : null,
-      child: _row(
-        z,
-        key: Key(access.canWriteJob ? 'order-call-customer' : 'order-customer-row'),
-        leading: _tile(z, Icons.call_outlined),
-        title: order.customerName!,
-        titleKey: const Key('order-customer'),
-        subtitle: access.canWriteJob ? s['customerCallHint'] : s['customer'],
-        onTap: access.canWriteJob && !busy ? onCall : null,
-      ),
-    ),
-    if (callMessage != null) Text(callMessage!, key: const Key('order-call-message'), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-  ]);
-
-  Widget _tile(ZV31 z, IconData icon) => Container(
-    width: 40,
-    height: 40,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
-    child: Icon(icon, size: 20, color: z.ink),
-  );
-
-  Widget _avatar(ZV31 z) {
-    final initials = (order.specialistName ?? '').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
-    return CircleAvatar(radius: 20, backgroundColor: z.primarySoft, child: Text(initials, style: ZV31Text.bodyStrong.copyWith(color: z.onPrimarySoft)));
-  }
-
-  /// A row with its own [action] button next to it; the button stays a separate control for screen readers.
-  Widget _row(ZV31 z, {required Key key, required Widget leading, required String title, Key? titleKey, String? subtitle, VoidCallback? onTap, Widget? action}) {
-    final row = MergeSemantics(
-      child: InkWell(
-      key: key,
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(children: [
-          leading,
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, key: titleKey, style: ZV31Text.subtitle.copyWith(color: z.ink)),
-              if (subtitle != null) Text(subtitle, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-            ]),
-          ),
-          if (onTap != null) ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
-        ]),
-      ),
-    ),
-    );
-    return action == null ? row : Row(children: [Expanded(child: row), action]);
-  }
-
-  Widget? _routeButton(BuildContext context, Strings s, ZV31 z) {
-    if (MapDestination.tryParse(order.latitude, order.longitude) == null) return null;
-    return IconButton(key: const Key('map-route'), tooltip: s['buildRoute'], onPressed: _mapAction(context, s, MapAction.route), icon: Icon(Icons.directions_outlined, color: z.primary));
-  }
-
-  /// Null when there is neither a point nor an address: the row then offers nothing.
-  VoidCallback? _mapAction(BuildContext context, Strings s, MapAction action) {
-    final point = MapDestination.tryParse(order.latitude, order.longitude);
-    final address = order.street.trim().isEmpty ? null : orderAddress(s, order);
-    if (point == null && address == null) return null;
-    return () => openInMaps(context, action: action, destination: point, address: address);
   }
 
   Widget _actions(BuildContext context, Strings s) {
@@ -271,7 +157,7 @@ class OrderBeforeStartView extends StatelessWidget {
             Expanded(
               child: _assigned
                   ? OutlinedButton(key: const Key('action-assign'), style: secondary, onPressed: busy || !order.canAssign ? null : onAssign, child: label(s['changeMaster']))
-                  : OutlinedButton(key: const Key('order-menu'), style: secondary, onPressed: busy ? null : () => _more(context, s), child: label(s['more'])),
+                  : OutlinedButton(key: const Key('order-menu'), style: secondary, onPressed: busy ? null : () => showOrderActions(context, api: api, order: order, onReschedule: onReschedule, onAssign: onAssign, onCancel: onCancel), child: label(s['more'])),
             ),
           ]),
           if (_assigned && order.canCancel)
@@ -279,18 +165,5 @@ class OrderBeforeStartView extends StatelessWidget {
         ]),
       ),
     );
-  }
-
-  Future<void> _more(BuildContext context, Strings s) async {
-    final cancel = await showModalBottomSheet<bool>(
-      context: context,
-      builder: (sheet) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: TextButton(key: const Key('action-cancel'), onPressed: order.canCancel ? () => Navigator.pop(sheet, true) : null, child: Text(s['cancelOrder'])),
-        ),
-      ),
-    );
-    if (cancel == true) onCancel();
   }
 }

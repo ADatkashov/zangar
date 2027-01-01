@@ -58,13 +58,14 @@ void main() {
     await tab(t, 'tab-team');
     expect(find.byKey(const Key('sign-out')), findsNothing);
     await tab(t, 'tab-profile');
-    await t.scrollUntilVisible(find.byKey(const Key('open-support')), 100, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
+    expect(find.byKey(const Key('sign-out')), findsNothing);
+    await t.tap(find.byKey(const Key('open-app-settings')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('open-support')), 100, scrollable: find.descendant(of: find.byKey(const Key('app-settings')), matching: find.byType(Scrollable)).first);
     await t.tap(find.byKey(const Key('open-support')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('support-body')), findsOneWidget);
     await t.tap(find.text('Закрыть'));
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('sign-out')), 100, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('sign-out')));
     expect(out, 1);
@@ -73,19 +74,17 @@ void main() {
   testWidgets('profile: theme and language apply immediately', (t) async {
     await shell(t);
     await tab(t, 'tab-profile');
+    await t.tap(find.byKey(const Key('open-app-settings')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('theme-dark')));
     await t.pumpAndSettle();
-    expect(Theme.of(t.element(find.byKey(const Key('profile')))).brightness, Brightness.dark);
-    await t.scrollUntilVisible(find.byKey(const Key('set-lang-en')), 200, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
-    await t.pumpAndSettle();
+    expect(Theme.of(t.element(find.byKey(const Key('app-settings')))).brightness, Brightness.dark);
     await t.tap(find.byKey(const Key('set-lang-en')));
     await t.pumpAndSettle();
-    expect(find.text('Company account'), findsOneWidget);
-    await t.scrollUntilVisible(find.byKey(const Key('set-lang-kk')), 200, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
-    await t.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
     await t.tap(find.byKey(const Key('set-lang-kk')));
     await t.pumpAndSettle();
-    expect(find.text('Компания аккаунты'), findsOneWidget);
+    expect(find.text('Баптаулар'), findsOneWidget);
   });
 
   testWidgets('320 dp, 200 % text, dark: all tabs lay out without overflow', (t) async {

@@ -7,21 +7,20 @@ import 'package:zangar_design/zangar_design.dart';
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import 'biz_chrome.dart';
 import 'biz_colors.dart';
 import 'dispute_composer.dart';
-import 'dispute_facts.dart';
 import 'dispute_message.dart';
 import 'dispute_photos.dart';
-import 'dispute_status.dart';
-import 'dispute_tabs.dart';
+import 'dispute_summary.dart';
 import 'service_photos.dart';
 import 'strings.dart';
+import 'v31_company_kit.dart';
+import 'v31_work_theme.dart';
 import '../realtime/live_reload.dart';
 
-/// One dispute in full (ref 32): header card + status banner, then
-/// Детали / Переписка / Файлы / Решение tabs. The business participates in
-/// the thread (W6 partner API); deciding stays with Control, so a decided
+/// One dispute on one page (BZ-V3-119/120): status, facts, decision and the
+/// thread with its photos. The business participates in the thread (W6 partner
+/// API); deciding stays with Control, so a decided
 /// dispute freezes the composer. No DSP number or customer name is shown —
 /// the partner contract carries neither.
 class DisputeDetailScreen extends StatefulWidget {
@@ -78,7 +77,6 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
   static const _maxPhotos = 5;
   static const _maxPhotoBytes = 10 * 1024 * 1024;
 
-  DisputeTab _tab = DisputeTab.details;
   OrderDispute? _live;
   DisputeStatus get _status => _live?.status ?? widget.status;
   String? get _resolution => _live?.resolution ?? widget.resolution;
@@ -142,8 +140,6 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
       });
     }
   }
-
-  List<ThreadPhoto> get _allPhotos => [for (final m in _messages ?? const <ThreadMessage>[]) ...m.photos];
 
   final Map<String, Future<String>> _thumbFutures = {};
 
@@ -293,7 +289,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
     );
   }
 
-  Widget _photoThumb(ThreadPhoto photo, {double size = 84, Key? key}) =>
+  Widget _photoThumb(ThreadPhoto photo, {double size = 110, Key? key}) =>
       DisputeThumbnail(key: key, url: _thumbUrl(photo.id), onOpen: () => _openPhoto(photo), size: size);
 
   Widget _draftThumb(_Draft draft) {
@@ -346,9 +342,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
     );
   }
 
-  Widget _threadTab(Strings s) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
+  Widget _thread(Strings s) {
     final messages = _messages;
     if (_failed && messages == null) {
       return ZErrorState(
@@ -359,125 +353,66 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
         onRetry: () => _load(),
       );
     }
+    if (messages == null) return const ZSkeleton(height: 96);
+    if (messages.isEmpty) return V31Note(s['disputeNoMessages']);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: messages == null
-              ? const Center(child: CircularProgressIndicator())
-              : messages.isEmpty
-              ? Center(
-                  child: Text(s['disputeNoFiles'], style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.all(ZSpace.md),
-                  itemCount: messages.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: ZSpace.sm),
-                  itemBuilder: (context, i) => DisputeMessage(message: messages[i], thumbnail: _photoThumb),
-                ),
+        for (final (i, message) in messages.indexed) ...[
+          if (i > 0) const SizedBox(height: 12),
+          DisputeMessage(message: message, thumbnail: _photoThumb),
+        ],
+      ],
+    );
+  }
+
+  Widget? _composerArea(BuildContext context) {
+    final z = ZV31.of(context);
+    if (_frozen || !PartnerAccessScope.of(context).canReplyDisputes) return null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_notice != null) Text(_notice!, key: const Key('dispute-composer-notice'), style: ZV31Text.captionStrong.copyWith(color: z.dangerFg)),
+        DisputeComposer(
+          controller: _composer,
+          focus: _composerFocus,
+          draftCount: _drafts.length,
+          draftBuilder: (_, i) => _draftThumb(_drafts[i]),
+          sending: _sending,
+          onAttach: _addPhoto,
+          onSend: _send,
         ),
-        if (_notice != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.xs),
-            child: Text(
-              _notice!,
-              key: const Key('dispute-composer-notice'),
-              style: theme.textTheme.bodySmall?.copyWith(color: colors.danger, fontWeight: FontWeight.w600),
-            ),
-          ),
-        if (_frozen)
-          Container(
-            key: const Key('dispute-closed-banner'),
-            width: double.infinity,
-            margin: const EdgeInsets.all(ZSpace.md),
-            padding: const EdgeInsets.all(ZSpace.md),
-            decoration: BoxDecoration(color: colors.skeleton.withValues(alpha: 0.5), borderRadius: BorderRadius.circular(14)),
-            child: Text(
-              s['disputeThreadClosed'],
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
-            ),
-          )
-        else if (PartnerAccessScope.of(context).canReplyDisputes)
-          DisputeComposer(
-            controller: _composer,
-            focus: _composerFocus,
-            draftCount: _drafts.length,
-            draftBuilder: (_, i) => _draftThumb(_drafts[i]),
-            sending: _sending,
-            onAttach: _addPhoto,
-            onSend: _send,
-          ),
       ],
     );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => V31WorkTheme(child: Builder(builder: _screen));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
-    final title = widget.orderNumber.isNotEmpty ? '${s['disputeSingular']} №${widget.orderNumber}' : s['disputesTitle'];
-    return Scaffold(
-      appBar: BizAppBar(
-        title: Text(title),
-        subtitle: widget.orderNumber.isNotEmpty ? '${s['orderWord']} №${widget.orderNumber}' : null,
-        actions: [
-          IconButton(
-            key: const Key('dispute-menu'),
-            tooltip: s['refresh'],
-            onPressed: () => _load(silent: true),
-            icon: const Icon(Icons.more_horiz),
-          ),
-        ],
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final composer = _composerArea(context);
+    return V31Page(
+      title: widget.orderNumber.isNotEmpty ? '${s['disputeSingular']} №${widget.orderNumber}' : s['disputesTitle'],
+      backLabel: s['back'],
+      body: DisputeLayout(
+        onRefresh: () => _load(silent: true),
+        composer: composer,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                DisputeHeader(
-                  orderNumber: widget.orderNumber,
-                  serviceTitle: widget.serviceTitle,
-                  priceLabel: widget.priceLabel,
-                  status: _status,
-                  resolution: _resolution,
-                ),
-                const SizedBox(height: ZSpace.sm),
-                DisputeTabs(
-                  current: _tab,
-                  messageCount: _messages?.length,
-                  photoCount: _messages == null ? null : _allPhotos.length,
-                  onSelect: (tab) => setState(() => _tab = tab),
-                ),
-              ],
-            ),
+          DisputeSummary(
+            status: _status,
+            serviceTitle: widget.serviceTitle,
+            priceLabel: widget.priceLabel,
+            reason: widget.reason,
+            description: widget.description,
+            createdAt: widget.createdAt,
+            resolution: _resolution,
+            resolvedAt: _resolvedAt,
           ),
-          Expanded(
-            child: switch (_tab) {
-              DisputeTab.details => DisputeFacts(
-                messages: _messages,
-                reason: widget.reason,
-                description: widget.description,
-                createdAt: widget.createdAt,
-                evidence: _allPhotos,
-                thumbnail: _photoThumb,
-                onFiles: () => setState(() => _tab = DisputeTab.files),
-                onComment: _frozen || !PartnerAccessScope.of(context).canReplyDisputes
-                    ? null
-                    : () {
-                        setState(() => _tab = DisputeTab.thread);
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted && _tab == DisputeTab.thread) _composerFocus.requestFocus();
-                        });
-                      },
-              ),
-              DisputeTab.thread => _threadTab(s),
-              DisputeTab.files => DisputeFiles(photos: _messages == null ? null : _allPhotos, thumbnail: _photoThumb),
-              DisputeTab.resolution => DisputeResolution(status: _status, resolution: _resolution, resolvedAt: _resolvedAt),
-            },
-          ),
+          const SizedBox(height: 16),
+          _thread(s),
+          if (_frozen) ...[const SizedBox(height: 12), KeyedSubtree(key: const Key('dispute-closed-banner'), child: DisputeClosed(status: _status))],
         ],
       ),
     );

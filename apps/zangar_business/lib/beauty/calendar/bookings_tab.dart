@@ -8,7 +8,7 @@ import '../booking_row.dart';
 import 'calendar_model.dart';
 import 'filters_sheet.dart';
 
-/// All bookings the server returns: search, status chips and the master/service filter.
+/// All bookings the server returns: search, group chips and the status, specialist and service filter.
 class BookingsTab extends StatefulWidget {
   const BookingsTab({super.key, required this.api, this.actions = const []});
   final BeautyApi api;
@@ -37,39 +37,82 @@ class _BookingsTabState extends State<BookingsTab> {
     if (chosen != null && mounted) setState(() => _filter = chosen);
   }
 
+  Widget _search(BuildContext context, BeautyStrings s) {
+    final z = ZV31.of(context);
+    OutlineInputBorder border([Color? color]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(z.radiusControl),
+          borderSide: color == null ? BorderSide.none : BorderSide(color: color, width: 2),
+        );
+    return TextField(
+      key: const Key('history-search'),
+      textInputAction: TextInputAction.search,
+      onChanged: (v) => setState(() => _query = v),
+      decoration: InputDecoration(
+        hintText: s['searchHint'],
+        fillColor: z.surfaceAlt,
+        border: border(),
+        enabledBorder: border(),
+        focusedBorder: border(z.primary),
+        prefixIcon: Center(widthFactor: 1, child: ZV31Icon(ZV31Glyph.search, size: 22, color: z.ink)),
+        prefixIconConstraints: const BoxConstraints(minWidth: 50, minHeight: 56),
+        suffixIcon: IconButton(
+          key: const Key('calendar-filters'),
+          tooltip: s['filters'],
+          onPressed: _filters,
+          icon: Badge(
+            isLabelVisible: !_filter.isEmpty,
+            smallSize: 8,
+            backgroundColor: z.accent,
+            child: ZV31Icon(ZV31Glyph.filter, size: 22, color: z.primary),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Rows under their day, in the order of [found].
+  List<Widget> _byDay(BuildContext context, BeautyStrings s, List<Appointment> found, Future<void> Function() reload) {
+    final z = ZV31.of(context);
+    final material = MaterialLocalizations.of(context);
+    final groups = <(DateTime, List<Appointment>)>[];
+    for (final v in found) {
+      final date = DateUtils.dateOnly(v.start);
+      if (groups.isEmpty || groups.last.$1 != date) groups.add((date, []));
+      groups.last.$2.add(v);
+    }
+    return [
+      for (final (date, visits) in groups) ...[
+        Text(
+          DateUtils.isSameDay(date, CityTime.now())
+              ? '${s['today']}, ${material.formatShortMonthDay(date)}'
+              : capitalized(material.formatMediumDate(date)),
+          style: ZV31Text.captionStrong.copyWith(color: z.inkMuted),
+        ),
+        SalonDivided([for (final v in visits) BookingRow(api: widget.api, visit: v, reload: reload)]),
+      ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
     return BeautyPage(
       title: s['navRecords'],
-      actions: [
-        SoftIconButton(
-          key: const Key('calendar-filters'),
-          icon: Icons.tune,
-          tooltip: s['filters'],
-          badge: Badge(isLabelVisible: !_filter.isEmpty, child: const Icon(Icons.tune)),
-          onPressed: _filters,
-        ),
-        ...widget.actions,
-      ],
+      actions: widget.actions,
       body: BeautyLoad<AppointmentList>(
         load: widget.api.appointmentList,
         builder: (context, all, reload) {
           final found = searchBookings(all.items, _query, _group, _filter);
           return BeautyList(children: [
-            TextField(
-              key: const Key('history-search'),
-              decoration: InputDecoration(hintText: s['searchHint'], prefixIcon: const Icon(Icons.search)),
-              onChanged: (v) => setState(() => _query = v),
-            ),
-            BizPills(
-              labels: [s['fAll'], s['fNew'], s['fActive'], s['fDone'], s['fCancelled']],
-              selected: _group.index,
+            _search(context, s),
+            SalonChips(
+              labels: [s['fAll'], s['fWaiting'], s['fActive'], s['fClosed']],
+              selected: {_group.index},
               onSelected: (i) => setState(() => _group = BookingGroup.values[i]),
             ),
             if (all.truncated) BizNote(s['truncated'], warning: true),
             if (found.isEmpty) SizedBox(height: 280, child: ZEmptyState(title: s['nothingFound'])),
-            for (final v in found) BookingRow(api: widget.api, visit: v, reload: reload),
+            ..._byDay(context, s, found, reload),
           ]);
         },
       ),

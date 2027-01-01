@@ -17,18 +17,18 @@ class QueueFilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    final fg = selected ? z.primary : z.ink;
+    final z = ZV31.of(context);
+    final fg = selected ? z.onPrimarySoft : z.ink;
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.3,
       child: Semantics(
         button: true,
         selected: selected,
         child: Material(
-          color: selected ? z.primaryContainer : z.card,
+          color: selected ? z.primarySoft : z.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: selected ? z.primary : z.outline),
+            side: BorderSide(color: selected ? z.primary : z.controlBorder),
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
@@ -40,10 +40,10 @@ class QueueFilterPill extends StatelessWidget {
                   text: label,
                   children: [
                     if (count != null)
-                      TextSpan(text: ' $count', style: TextStyle(color: selected ? fg : z.muted)),
+                      TextSpan(text: ' $count', style: TextStyle(color: selected ? fg : z.inkMuted)),
                   ],
                 ),
-                style: TextStyle(color: fg, fontWeight: FontWeight.w600, fontSize: 13),
+                style: ZV31Text.label.copyWith(color: fg),
               ),
             ),
           ),

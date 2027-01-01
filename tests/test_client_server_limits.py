@@ -141,6 +141,13 @@ def observation(component):
 APPS = {
     "apps/zangar_business/lib/beauty/booking_payment.dart": [
         beauty("payment/api/business/BusinessPaymentController.java", "RejectWrite.reason")],
+    "apps/zangar_business/lib/beauty/final_price.dart": [
+        beauty("payment/api/business/BusinessPaymentController.java", "FinalPriceWrite.amountTenge")],
+    "apps/zangar_business/lib/beauty/new_specialist_screen.dart": [
+        beauty("partner/application/SpecialistWrite.java", "SpecialistWrite.name")],
+    # One row is asked for because only the total of the page is shown.
+    "apps/zangar_business/lib/shell/hub_figures.dart": [ui(1), ui(1)],
+    "apps/zangar_business/lib/ui/overview_screen.dart": [ui(1)],
     "apps/zangar_business/lib/beauty/salon_form.dart": [
         beauty(BEAUTY_PARTNER, "PartnerProfileWrite.name"), beauty(BEAUTY_PARTNER, "PartnerProfileWrite.addressText")],
     "apps/zangar_business/lib/beauty/service_form.dart": [

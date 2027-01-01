@@ -3,19 +3,13 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import 'biz_chrome.dart';
-import 'biz_colors.dart';
-import 'specialist_presentation.dart';
-import 'strings.dart';
 import '../realtime/live_reload.dart';
+import 'strings.dart';
+import 'team_v31.dart';
 
-/// Ref 66: the specialist's ZANGAR Pro linking in full — identity header
-/// with the connection pill, account rows from the real specialist record
-/// (phone, linked state), the numbered "how linking works" note and a
-/// refresh that re-reads the specialists list. The company name behind the
-/// binding is not in the partner contract, so the row says «Эта компания»
-/// instead of inventing a trade name; the portrait is initials (no photo
-/// field exists).
+/// BZ-V3-076: the specialist's ZANGAR Pro linking: the state and phone from the real specialist
+/// record, how linking works and a refresh that re-reads the specialists list. The company name
+/// behind the binding is not in the partner contract, so the row says «this company».
 class ProLinkScreen extends StatefulWidget {
   const ProLinkScreen({super.key, required this.api, required this.specialist});
   final OrdersApi api;
@@ -55,218 +49,60 @@ class _ProLinkScreenState extends State<ProLinkScreen> with LiveReload<ProLinkSc
     }
   }
 
-  Widget _row(Strings s, IconData icon, String label, Widget value) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
-      child: Row(
-        children: [
-          Icon(icon, color: BizColors.brand, size: 22),
-          const SizedBox(width: ZSpace.sm),
-          Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-          Flexible(child: value),
-        ],
-      ),
-    );
-  }
+  Widget _fact(ZV31 z, String label, String value, Key key) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: 12,
+      children: [
+        Text(label, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+        Text(value, key: key, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final dark = theme.brightness == Brightness.dark;
     final linked = _specialist.linked;
-    final steps = [
-      for (final line in s['linkHowBody'].split('\n'))
-        line.replaceFirst(RegExp(r'^\d+\.\s*'), ''),
-    ];
-    return Scaffold(
-      appBar: BizAppBar(title: Text(s['proLinkTitle'])),
-      body: ListView(
+    return TeamPage(
+      title: s['proScreenTitle'],
+      bottom: (context) => OutlinedButton(
+        key: const Key('pro-link-refresh'),
+        onPressed: _busy ? null : _refresh,
+        child: Text(s['proLinkRefresh'], textAlign: TextAlign.center),
+      ),
+      builder: (context) {
+        final z = ZV31.of(context);
+        final steps = [
+          (Icons.verified_user_outlined, s['proStep1'], s['proStep1Hint']),
+          (Icons.call_outlined, s['proStep2'], s['proStep2Hint']),
+          (Icons.check, s['proStep3'], null),
+        ];
+        return ListView(
           key: const Key('pro-link-screen'),
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, ZSpace.lg),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
           children: [
-            ZCard(
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 34,
-                    backgroundColor: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
-                    child: Text(
-                      specialistInitials(_specialist.name),
-                      style: theme.textTheme.titleLarge?.copyWith(color: BizColors.brand, fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                  const SizedBox(width: ZSpace.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _specialist.name,
-                          key: const Key('pro-link-name'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                        if (_specialist.specialtyFor(s.lang) != null)
-                          Text(_specialist.specialtyFor(s.lang)!, style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted)),
-                        const SizedBox(height: ZSpace.xs),
-                        Container(
-                          key: const Key('pro-link-pill'),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: linked ? BizColors.successSurface : colors.skeleton,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                linked ? Icons.link : Icons.info_outline,
-                                size: 14,
-                                color: linked ? BizColors.success : colors.muted,
-                              ),
-                              const SizedBox(width: 5),
-                              Flexible(
-                                child: Text(
-                                  linked ? s['proConnected'] : s['notLinked'],
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: linked ? BizColors.success : colors.muted,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TeamTag(
+                linked ? s['proActive'] : s['notLinked'],
+                key: const Key('pro-link-pill'),
+                labelKey: const Key('pro-link-status'),
+                tone: linked ? TeamTone.success : TeamTone.warning,
               ),
             ),
-            const SizedBox(height: ZSpace.md),
-            ZCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(s['linkStatusTitle'], style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                  const SizedBox(height: ZSpace.xs),
-                  _row(
-                    s,
-                    Icons.call_outlined,
-                    s['proPhoneLabel'],
-                    Text(
-                      _specialist.phone ?? '—',
-                      key: const Key('pro-link-phone'),
-                      textAlign: TextAlign.end,
-                      style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
-                  _row(
-                    s,
-                    Icons.smartphone_outlined,
-                    s['proStatusLabel'],
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 9,
-                          height: 9,
-                          decoration: BoxDecoration(
-                            color: linked ? BizColors.successBright : colors.muted,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          linked ? s['proActive'] : s['notLinked'],
-                          key: const Key('pro-link-status'),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: linked ? BizColors.success : colors.muted,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Divider(height: 1, color: colors.outline.withValues(alpha: 0.5)),
-                  _row(
-                    s,
-                    Icons.link,
-                    s['proBindLabel'],
-                    Text(
-                      linked ? s['proBindHere'] : '—',
-                      key: const Key('pro-link-bind'),
-                      textAlign: TextAlign.end,
-                      style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: ZSpace.md),
-            Container(
-              padding: const EdgeInsets.all(ZSpace.md),
-              decoration: BoxDecoration(
-                color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.info_outline, color: BizColors.brand, size: 22),
-                      const SizedBox(width: ZSpace.sm),
-                      Expanded(
-                        child: Text(s['linkHowTitle'], style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: ZSpace.sm),
-                  for (var i = 0; i < steps.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: ZSpace.sm),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            width: 26,
-                            height: 26,
-                            decoration: const BoxDecoration(color: BizColors.brand, shape: BoxShape.circle),
-                            child: Center(
-                              child: Text(
-                                '${i + 1}',
-                                style: theme.textTheme.bodySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: ZSpace.sm),
-                          Expanded(child: Text(steps[i], style: theme.textTheme.bodyMedium)),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: ZSpace.lg),
-            FilledButton.icon(
-              key: const Key('pro-link-refresh'),
-              onPressed: _busy ? null : _refresh,
-              style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: ZSpace.md)),
-              icon: _busy
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.refresh),
-              label: Text(s['proLinkRefresh']),
-            ),
+            const SizedBox(height: 12),
+            _fact(z, s['proEmployeePhone'], _specialist.phone ?? '—', const Key('pro-link-phone')),
+            _fact(z, s['proBindLabel'], linked ? s['proBindHere'] : '—', const Key('pro-link-bind')),
+            const SizedBox(height: 16),
+            Semantics(header: true, child: Text(s['proStepsTitle'], style: ZV31Text.section.copyWith(color: z.ink))),
+            const SizedBox(height: 8),
+            for (final (icon, title, hint) in steps)
+              ZV31ListRow(leading: TeamIconTile(icon), title: title, subtitle: hint),
           ],
-        ),
+        );
+      },
     );
   }
 }

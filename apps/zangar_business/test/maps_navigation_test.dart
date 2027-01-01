@@ -133,7 +133,7 @@ void main() {
     final links = _Links();
     await _pumpOrder(t, _order(OrderStatus.arrived, latitude: null, longitude: null), links);
     expect(find.byKey(const Key('map-route')), findsNothing);
-    await _tap(t, find.byKey(const Key('map-show')));
+    await _tap(t, find.byKey(const Key('order-address'))); // no point, no map: the address row offers the copy
     expect(find.byKey(const Key('maps-copy-address')), findsOneWidget);
     expect(find.byKey(const Key('maps-app-dgis')), findsNothing);
     expect(links.opened, isEmpty);
@@ -163,7 +163,9 @@ void main() {
       ),
     ));
     await t.pumpAndSettle();
-    final scroll = find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first;
+    await t.tap(find.byKey(const Key('open-app-settings')));
+    await t.pumpAndSettle();
+    final scroll = find.descendant(of: find.byKey(const Key('app-settings')), matching: find.byType(Scrollable)).first;
     await t.scrollUntilVisible(find.byKey(const Key('navigator-preference')), 100, scrollable: scroll);
     expect(find.byKey(const Key('map-show')), findsNothing);
     expect(find.text('Always ask'), findsOneWidget);

@@ -35,7 +35,8 @@ class BeautyPage extends StatelessWidget {
             if (bottom != null)
               SafeArea(
                 top: false,
-                child: Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm), child: bottom),
+                minimum: const EdgeInsets.only(bottom: 12),
+                child: Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: bottom),
               ),
           ],
         ),
@@ -136,33 +137,28 @@ Future<bool> beautyRun(BuildContext context, Future<Object?> Function() action) 
   }
 }
 
-Future<bool> beautyConfirm(BuildContext context, {required String title, required String body, required String action, String? keep}) async {
+/// A question with the action on top and the way out under it.
+Future<bool> beautyConfirm(BuildContext context,
+    {required String title, required String body, required String action, String? keep, bool danger = true}) async {
   final s = BeautyStrings.of(context);
-  final scheme = Theme.of(context).colorScheme;
+  final z = ZV31.of(context);
   return await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 32),
           title: Text(title),
           content: Text(body),
           actions: [
-            Row(children: [
-              Expanded(
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4)),
-                  onPressed: () => Navigator.pop(context, false),
-                  child: Text(keep ?? s['cancel'], textAlign: TextAlign.center, maxLines: 2),
-                ),
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, spacing: 8, children: [
+              FilledButton(
+                key: const Key('beauty-dialog-ok'),
+                style: danger ? FilledButton.styleFrom(backgroundColor: z.dangerBg, foregroundColor: z.dangerFg) : null,
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(action, textAlign: TextAlign.center),
               ),
-              const SizedBox(width: ZSpace.sm),
-              Expanded(
-                child: FilledButton(
-                  key: const Key('beauty-dialog-ok'),
-                  style: FilledButton.styleFrom(
-                      backgroundColor: scheme.error, foregroundColor: scheme.onError, padding: const EdgeInsets.symmetric(horizontal: 4)),
-                  onPressed: () => Navigator.pop(context, true),
-                  child: Text(action),
-                ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(keep ?? s['cancel'], textAlign: TextAlign.center),
               ),
             ]),
           ],
@@ -190,7 +186,7 @@ class BeautyList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
         itemCount: children.length,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) => children[i],

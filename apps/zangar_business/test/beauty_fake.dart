@@ -21,11 +21,20 @@ class FakeBeauty {
 
   /// The server sends the client's name and masked phone (only some deployments do).
   bool withClient = false;
+
+  /// Days from today of the first two visits; captures put them on today.
+  int firstDay = 1;
   String? contactSource;
   int unread = 2;
 
   /// A salon promo code already applied to every visit.
   int discount = 0;
+
+  /// The final-amount fields of the first visit; null stands for a server that does not send them.
+  Map<String, Object?>? finalPrice;
+
+  static Map<String, Object?> amounts({int? proposed, String? status, int? agreed}) =>
+      {'finalPriceTenge': proposed, 'finalPriceStatus': status, 'agreedPriceTenge': agreed};
 
   late final api = BeautyApi(baseUrl: 'http://beauty', send: send);
 
@@ -64,10 +73,11 @@ class FakeBeauty {
       ? []
       : [
           {
-            ...visit('1', appointmentStatus, 1, 11, 'Стрижка и укладка', 'Айгерим С.', 9000),
+            ...visit('1', appointmentStatus, firstDay, 11, 'Стрижка и укладка', 'Айгерим С.', 9000),
+            ...?finalPrice,
             if (withClient) ...{'clientName': 'Алия Т.', 'clientPhoneMasked': '+7 7** *** 12 34', 'clientContactSource': contactSource},
           },
-          visit('2', 'confirmed', 1, 14, 'Маникюр с покрытием', 'Дана К.', 7000),
+          visit('2', 'confirmed', firstDay, 14, 'Маникюр с покрытием', 'Дана К.', 7000),
           visit('3', 'pending', 2, 10, 'Окрашивание волос', null, 18000),
           visit('4', 'completed', -1, 15, 'Уход за лицом', 'Айгерим С.', 12000, payment: paymentStatus, method: 'transfer'),
         ];
@@ -141,6 +151,11 @@ class FakeBeauty {
     if (path == '/partner/appointments') return appointments;
     if (path.endsWith('/payment') || path.endsWith('/payment/confirm') || path.endsWith('/payment/reject')) {
       return {'status': method == 'GET' ? paymentStatus : (path.endsWith('confirm') ? 'succeeded' : 'disputed'), 'method': 'transfer', 'amountTenge': 12000};
+    }
+    if (path.endsWith('/final-price')) {
+      final amount = (bodies['POST $path'] as Map)['amountTenge'] as int;
+      finalPrice = amounts(proposed: amount, status: 'proposed', agreed: finalPrice?['agreedPriceTenge'] as int?);
+      return {'status': 'created', 'method': null, 'amountTenge': 9000, 'finalPriceTenge': amount, 'finalPriceStatus': 'proposed'};
     }
     if (path.endsWith('/review')) {
       return {'rating': 5, 'comment': 'Очень понравилось', 'serviceTitle': 'Уход за лицом', 'published': true, 'createdAt': at(0, 9)};

@@ -14,6 +14,7 @@ class CompanyProfile {
     this.whatsapp,
     this.status = '',
     this.citySlug,
+    this.registration,
   });
 
   final String? tradeName;
@@ -32,6 +33,30 @@ class CompanyProfile {
 
   /// The stored city slug behind [city], for prefilling the edit form's city picker.
   final String? citySlug;
+
+  /// Registration number of the approved application and the key of its label; read-only, never sent back.
+  final ({String labelKey, String number})? registration;
+
+  static ({String labelKey, String number})? _registrationOf(Object? company) {
+    if (company is! Map) return null;
+    final number = _text(company['registrationNumber']);
+    if (number == null) return null;
+    return (labelKey: company['legalForm'] == 'SOLE_TRADER' ? 'companyIin' : 'companyBin', number: number);
+  }
+
+  CompanyProfile _withRegistration(Object? company) => CompanyProfile(
+    tradeName: tradeName,
+    legalName: legalName,
+    city: city,
+    sector: sector,
+    description: description,
+    address: address,
+    phone: phone,
+    whatsapp: whatsapp,
+    status: status,
+    citySlug: citySlug,
+    registration: _registrationOf(company),
+  );
 
   static String? _text(Object? value) {
     final text = value?.toString().trim();
@@ -63,6 +88,7 @@ class CompanyProfile {
       whatsapp: _text(profile?['whatsapp']),
       status: _text(data['status']) ?? '',
       citySlug: citySlug,
+      registration: _registrationOf(company),
     );
   }
 
@@ -140,12 +166,17 @@ Future<CompanyProfile> loadCompanyProfile(
   try {
     final partner = await api.partnerProfile();
     if (partner['profile'] is! Map) {
-      return CompanyProfile.fromPartnerProfile(
+      final profile = CompanyProfile.fromPartnerProfile(
         partner,
         lang: lang,
         resolveCity: resolveCity,
         resolveSector: resolveSector,
       );
+      try {
+        return profile._withRegistration((await api.load())['company']);
+      } catch (_) {
+        return profile; // not the representative's account: no registration row
+      }
     }
   } catch (_) {
     // older server without the partner profile endpoint: the application view below is the source

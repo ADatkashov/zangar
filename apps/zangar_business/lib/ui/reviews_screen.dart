@@ -1,5 +1,3 @@
-import 'biz_chrome.dart';
-import 'biz_hero.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -8,8 +6,11 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../orders/review_complaints_api.dart';
 import 'order_screen.dart';
+import 'price_format.dart';
 import 'review_complaint_sheet.dart';
 import 'strings.dart';
+import 'v31_company_kit.dart';
+import 'v31_work_theme.dart';
 import '../realtime/live_reload.dart';
 import 'reviews_incomplete_notice.dart';
 
@@ -114,28 +115,17 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => V31WorkTheme(child: Builder(builder: _screen));
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
-    return Scaffold(
-      appBar: BizAppBar(
-        title: Text(s['reviewsTitle']),
-        actions: [
-          IconButton(
-            key: const Key('refresh-reviews'),
-            tooltip: s['refresh'],
-            onPressed: _loading ? null : _refresh,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
-      body: _body(s),
-    );
+    return V31Page(title: s['hubReviews'], backLabel: s['back'], body: _body(context, s));
   }
 
-  Widget _body(Strings s) {
+  Widget _body(BuildContext context, Strings s) {
     if (_loading && _rows == null) {
       return ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.all(v31Gutter),
         children: [
           for (var i = 0; i < 3; i++)
             const Padding(
@@ -160,74 +150,57 @@ class _ReviewsScreenState extends State<ReviewsScreen> with LiveReload<ReviewsSc
         onAction: _load,
       );
     }
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
     final total = rows.fold<int>(0, (sum, row) => sum + row.review.rating);
-    final average = (total / rows.length * 10).round() / 10;
+    final average = (total / rows.length).toStringAsFixed(1);
     return RefreshIndicator(
       onRefresh: _refresh,
-      child: ListView.separated(
-        padding: const EdgeInsets.all(ZSpace.md),
-        itemCount: rows.length + (incomplete ? 2 : 1),
-        separatorBuilder: (_, _) => const SizedBox(height: ZSpace.md),
-        itemBuilder: (context, i) {
-          if (i == 0) {
-            return BizHero(key: const Key('reviews-average'), gradient: moneyHeroGradient, children: [
-              Text(s['reviewsAverage'], style: TextStyle(color: Colors.white.withValues(alpha: .75))),
-              Text('$average / 5 · ${rows.length}',
-                  key: const Key('reviews-average-value'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-              Row(children: [
-                for (var star = 1; star <= 5; star++)
-                  Icon(star <= average.round() ? Icons.star : Icons.star_border, size: 20, color: Colors.white),
-              ]),
-            ]);
-          }
-          if (incomplete && i == 1) {
-            return ReviewsIncompleteNotice(onRetry: _load);
-          }
-          final row = rows[i - (incomplete ? 2 : 1)];
-          final review = row.review;
-          return ZCard(
-            key: Key('review-card-${row.order.id}'),
-            onTap: () => _open(row.order),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (row.order.orderNumber.isNotEmpty)
-                  Text(
-                    '№ ${row.order.orderNumber}',
-                    style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
-                  ),
-                Text(row.order.serviceTitle, style: theme.textTheme.titleMedium),
-                const SizedBox(height: ZSpace.xs),
-                Row(
-                  children: [
-                    for (var star = 1; star <= 5; star++)
-                      Icon(star <= review.rating ? Icons.star : Icons.star_border, size: 20, color: colors.primary),
-                    const SizedBox(width: ZSpace.sm),
-                    Text('${review.rating} / 5'),
-                  ],
-                ),
-                if (review.comment.isNotEmpty) ...[
-                  const SizedBox(height: ZSpace.xs),
-                  Text(review.comment),
-                ],
-                const SizedBox(height: ZSpace.xs),
-                Text(
-                  formatWhen(s.lang, review.createdAt),
-                  style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
-                ),
-                if (_complaintsApi != null && review.id.isNotEmpty && PartnerAccessScope.of(context).canComplainAboutReviews)
-                  ReviewComplaintAction(
-                    reviewId: review.id,
-                    answer: _complaints[review.id],
-                    onComplain: () => _complain(review),
-                  ),
-              ],
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(v31Gutter, 8, v31Gutter, 24),
+        children: [
+          V31Stat(
+            key: const Key('reviews-average'),
+            label: s['reviewsAverage'],
+            value: s.lang == 'en' ? average : average.replaceAll('.', ','),
+            valueKey: const Key('reviews-average-value'),
+            hint: '${rows.length} ${pluralWord(s, 'reviewsCountWord', rows.length)}',
+          ),
+          const SizedBox(height: 8),
+          if (incomplete) ReviewsIncompleteNotice(onRetry: _load),
+          for (final (i, row) in rows.indexed) ...[if (i > 0) const Divider(), _row(context, s, row)],
+          const SizedBox(height: 16),
+          Center(
+            child: TextButton.icon(
+              key: const Key('refresh-reviews'),
+              onPressed: _loading ? null : _refresh,
+              icon: const Icon(Icons.refresh),
+              label: Text(s['refresh']),
             ),
-          );
-        },
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _row(BuildContext context, Strings s, _ReviewRow row) {
+    final review = row.review;
+    final said = [?row.order.customerName, if (review.comment.isNotEmpty) review.comment].join(' · ');
+    return Column(
+      key: Key('review-card-${row.order.id}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ZV31ListRow(
+          title: '${s['reviewsRating'].replaceAll('{n}', '${review.rating}')} · ${row.order.serviceTitle}',
+          subtitle: said.isEmpty ? null : said,
+          onTap: () => _open(row.order),
+        ),
+        if (_complaintsApi != null && review.id.isNotEmpty && PartnerAccessScope.of(context).canComplainAboutReviews)
+          ReviewComplaintAction(
+            reviewId: review.id,
+            answer: _complaints[review.id],
+            onComplain: () => _complain(review),
+          ),
+      ],
     );
   }
 }

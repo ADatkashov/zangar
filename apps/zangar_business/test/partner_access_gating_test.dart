@@ -81,11 +81,10 @@ void main() {
 
     testWidgets('status screen: VIEWER gets a read-only switch and no actions; MANAGER keeps them', (t) async {
       await _pump(t, PartnerPermissions('VIEWER', _viewer.toSet()), ServiceStatusScreen(key: UniqueKey(), api: FakeServices([offer()]), offer: offer()));
-      expect(t.widget<Switch>(find.byKey(const Key('svc-status-switch'))).onChanged, isNull);
       expect(find.byKey(const Key('svc-status-toggle')), findsNothing);
       expect(find.byKey(const Key('svc-status-archive')), findsNothing);
       await _pump(t, PartnerPermissions('MANAGER', _manager.toSet()), ServiceStatusScreen(key: UniqueKey(), api: FakeServices([offer()]), offer: offer()));
-      expect(t.widget<Switch>(find.byKey(const Key('svc-status-switch'))).onChanged, isNotNull);
+      expect(find.byKey(const Key('svc-status-toggle')), findsOneWidget);
     });
 
     testWidgets('details: VIEWER sees no edit, toggle or restore; MANAGER does', (t) async {

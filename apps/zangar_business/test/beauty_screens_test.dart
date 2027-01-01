@@ -148,6 +148,7 @@ void main() {
   testWidgets('a completed visit confirms the received amount or rejects with a reason', (t) async {
     final f = FakeBeauty();
     await _pump(t, BookingScreen(api: f.api, id: '4'));
+    await t.scrollUntilVisible(find.textContaining('Очень понравилось'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Очень понравилось'), findsOneWidget);
     await _tap(t, find.byKey(const Key('payment-reject')));
     await t.enterText(find.byKey(const Key('prompt-field')), 'Деньги не пришли');
@@ -186,6 +187,8 @@ void main() {
     await _pump(t, SpecialistScreen(api: f.api, id: 'm3'));
     await _tap(t, find.byKey(const Key('make-invite')));
     expect(find.text('ZB-4821-KM'), findsOneWidget);
+    Navigator.of(t.element(find.byKey(const Key('invite-code')))).pop();
+    await t.pumpAndSettle();
     await _tap(t, find.byKey(const Key('available')));
     expect(f.bodies['PUT /partner/specialists/m3/availability'], {'available': true});
     f.refusals['POST /partner/specialists/m3/time-off'] = (409, 'has_active_bookings');
@@ -281,7 +284,7 @@ void main() {
     testWidgets('an owner of both can switch to Beauty from the profile', (t) async {
       await signedIn(t, beauty: workspace(Membership.member, Membership.member));
       expect(find.byType(BeautyShell), findsNothing, reason: 'Home Services is the default');
-      await _tap(t, find.byType(NavigationDestination).last);
+      await _tap(t, find.byKey(const Key('tab-profile')));
       await t.scrollUntilVisible(find.byKey(const Key('switch-workspace')), 300, scrollable: find.byType(Scrollable).last);
       await _tap(t, find.byKey(const Key('switch-workspace')));
       await _tap(t, find.byKey(const Key('workspace-beauty')));

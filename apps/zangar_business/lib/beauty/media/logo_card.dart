@@ -36,29 +36,22 @@ class _LogoCardState extends State<LogoCard> {
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    return BizCard(
-      padding: const EdgeInsets.all(12),
-      child: Row(children: [
-        Container(
-          width: 64,
-          height: 64,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(ZSpace.radius)),
-          child: BizAvatar(imageUrl: _url, icon: Icons.storefront_outlined),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s['logo'], style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-            TextButton(
-              key: const Key('replace-logo'),
-              onPressed: _busy ? null : _replace,
-              child: Text(s[_url == null ? 'upload' : 'replace']),
-            ),
-          ]),
-        ),
-      ]),
-    );
+    final z = ZV31.of(context);
+    return Row(children: [
+      Container(
+        width: 56,
+        height: 56,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
+        child: BizAvatar(imageUrl: _url, icon: Icons.storefront_outlined),
+      ),
+      const SizedBox(width: 12),
+      Expanded(child: Text(s['logo'], style: ZV31Text.subtitle.copyWith(color: z.ink))),
+      TextButton(
+        key: const Key('replace-logo'),
+        onPressed: _busy ? null : _replace,
+        child: Text(s[_url == null ? 'upload' : 'replace']),
+      ),
+    ]);
   }
 }

@@ -27,7 +27,9 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('review-card-done1')), findsOneWidget);
     expect(find.byKey(const Key('review-card-done2')), findsOneWidget);
-    expect(find.text('4.0 / 5 · 2'), findsOneWidget);
+    // BZ-V3-121: the average and the count are two lines of one card.
+    expect(find.text('4,0'), findsOneWidget);
+    expect(find.text('2 отзыва'), findsOneWidget);
     expect(find.text('Отлично'), findsOneWidget);
     expect(api.calls, contains('feedback:done1'));
     expect(api.calls, isNot(contains('feedback:new')));
@@ -73,7 +75,7 @@ void main() {
     expect(find.byKey(const Key('order-price')), findsOneWidget);
     expect(find.byKey(const Key('order-cancelled-by')), findsOneWidget);
     expect(find.text('Отменён клиентом'), findsWidgets);
-    expect(find.text('Хронология заказа'), findsOneWidget); // ref 30: inline on a cancelled order
+    expect(find.text('Ход заказа'), findsOneWidget); // BZ-V3-058: inline on a cancelled order
     expect(find.byKey(const Key('history-timeline-0')), findsOneWidget);
     expect(find.textContaining('Клиент'), findsWidgets);
     expect(api.calls, contains('events:cx'));
@@ -106,7 +108,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-decision-deadline')), findsOneWidget);
     await t.tap(
-      find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')),
+      find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back') || (w is ZV31IconButton && w.glyph == ZV31Glyph.arrowLeft)),
     ); // detail -> back to the decision, which still waits
     await t.pumpAndSettle();
     expect(find.byKey(const Key('incoming-accept')), findsOneWidget);
@@ -131,9 +133,9 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, contains('requestCall:call1'));
     expect(find.byKey(const Key('call-session-dialog')), findsOneWidget);
-    expect(find.textContaining('mock'), findsWidgets);
-    expect(find.textContaining('тестовый режим'), findsWidgets);
-    await t.tap(find.text('Закрыть'));
+    expect(find.text('Звонок в тестовом режиме'), findsOneWidget);
+    expect(find.textContaining('Звонок не соединится'), findsOneWidget);
+    await t.tap(find.text('Понятно'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('call-session-dialog')), findsNothing);
   });

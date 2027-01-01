@@ -76,7 +76,8 @@ void main() {
     await t.enterText(find.byKey(const Key('svc-summary')), 'Замена');
     await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
     await tapKey('wiz-next');
-    await tapKey('wiz-back');
+    await t.tap(find.byTooltip('Назад')); // V3.1: the app bar arrow steps back
+    await t.pumpAndSettle();
     expect(t.widget<TextField>(find.byKey(const Key('svc-title'))).controller!.text, 'Розетка');
     await tapKey('wiz-next');
     await t.enterText(find.byKey(const Key('svc-price')), '3000');

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
@@ -25,13 +26,11 @@ class SalonScreen extends StatelessWidget {
         builder: (context, salon, _) => SalonForm(
           salon: salon,
           logo: LogoCard(api: api, media: media, salon: salon),
-          hours: BizRows(children: [
-            BizRow(
-              icon: Icons.schedule,
-              title: s['hours'],
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HoursScreen(api: api))),
-            ),
-          ]),
+          hours: ZV31ListRow(
+            icon: ZV31Glyph.clock,
+            title: s['hours'],
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => HoursScreen(api: api))),
+          ),
           save: (name, address) async {
             final ok = await beautyRun(context,
                 () => api.saveSalon(name: name, address: address, latitude: salon.latitude, longitude: salon.longitude));

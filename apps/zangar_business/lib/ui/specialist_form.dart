@@ -4,19 +4,14 @@ import 'package:zangar_design/zangar_design.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../services/services_api.dart';
-import 'biz_chrome.dart';
-import 'biz_colors.dart';
-import 'invite_banner.dart';
-import 'specialist_schedule_screen.dart';
 import 'specialist_fields.dart';
-import 'specialist_identity_card.dart';
-import 'specialist_schedule_row.dart';
 import 'strings.dart';
+import 'team_v31.dart';
 import 'unsaved_changes_guard.dart';
 
-/// Add (existing == null), invite by phone (invite == true, B13) or edit one specialist.
-class SpecialistForm extends StatefulWidget {
-  const SpecialistForm({super.key, required this.api, this.services, this.existing, this.invite = false});
+/// Add (existing == null), invite by phone (invite == true, B13) or edit one specialist (BZ-V3-071/073).
+class SpecialistFormScreen extends StatefulWidget {
+  const SpecialistFormScreen({super.key, required this.api, this.services, this.existing, this.invite = false});
   final OrdersApi api;
 
   /// Source of the specialization drop-down; free text only without it.
@@ -25,10 +20,10 @@ class SpecialistForm extends StatefulWidget {
   final bool invite;
 
   @override
-  State<SpecialistForm> createState() => _SpecialistFormState();
+  State<SpecialistFormScreen> createState() => _SpecialistFormState();
 }
 
-class _SpecialistFormState extends State<SpecialistForm> {
+class _SpecialistFormState extends State<SpecialistFormScreen> {
   late final TextEditingController _name = TextEditingController(text: widget.existing?.name ?? '');
   late final TextEditingController _phone = TextEditingController(text: widget.existing?.phone ?? (widget.existing == null ? specialistPhonePrefix : ''));
   // Locked only once the number is the Pro account link; a mistyped one can still be fixed before that.
@@ -43,12 +38,10 @@ class _SpecialistFormState extends State<SpecialistForm> {
   bool _prefilled = false;
   String? _error;
   late bool _inviteMode = widget.invite;
-  List<WorkDay>? _schedule;
 
   @override
   void initState() {
     super.initState();
-    if (widget.existing != null) _loadSchedule();
     _loadCategories();
   }
 
@@ -58,15 +51,6 @@ class _SpecialistFormState extends State<SpecialistForm> {
       if (mounted) setState(() => _categories = categories);
     } catch (_) {
       // the field stays free text
-    }
-  }
-
-  Future<void> _loadSchedule() async {
-    try {
-      final days = await widget.api.specialistSchedule(widget.existing!.id);
-      if (mounted) setState(() => _schedule = days.isEmpty ? null : days);
-    } catch (_) {
-      // summary stays hidden; the editor itself reports load failures
     }
   }
 
@@ -177,277 +161,108 @@ class _SpecialistFormState extends State<SpecialistForm> {
     }
   }
 
-  Future<void> _openSchedule() async {
-    final existing = widget.existing;
-    if (existing == null) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => SpecialistScheduleScreen(api: widget.api, specialist: existing),
-      ),
-    );
-    await _loadSchedule();
-  }
-
-  Widget _nameField(Strings s) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      SpecialistFieldLabel(s['specialistFullName'], required: true),
-      TextField(
+  List<Widget> _fields(Strings s) {
+    final name = TeamField(
+      label: s['specialistFullName'],
+      child: TextField(
         key: const Key('specialist-name'),
         controller: _name,
         maxLength: 120,
         textCapitalization: TextCapitalization.words,
-        decoration: InputDecoration(hintText: s['specialistNameHint'], counterText: ''),
+        decoration: InputDecoration(hintText: s['specialistNameHint'], hintMaxLines: 2, counterText: ''),
       ),
-    ],
-  );
-
-  Widget _phoneField(Strings s) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      SpecialistFieldLabel(s['companyPhone'], required: _inviteMode),
-      SpecialistPhoneField(controller: _phone, locked: _phoneLocked),
-    ],
-  );
-
-  Widget _specialtyFields(Strings s) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      SpecialistFieldLabel(s['specialistSpecialty']),
-      SpecialtyField(controller: _specialty, categories: _categories),
-      const SizedBox(height: ZSpace.sm),
-      SpecialistFieldLabel(s['specialistExperience']),
-      TextField(
-        key: const Key('specialist-experience'),
-        controller: _experience,
-        keyboardType: TextInputType.number,
-        decoration: const InputDecoration(counterText: ''),
+    );
+    final phone = TeamField(label: s['companyPhone'], child: SpecialistPhoneField(controller: _phone, locked: _phoneLocked));
+    return [
+      // An invitation goes to the phone, so it leads there.
+      if (_inviteScreen) ...[phone, name] else ...[name, phone],
+      TeamField(label: s['specialistSpecialty'], child: SpecialtyField(controller: _specialty, categories: _categories)),
+      TeamField(
+        label: s['specialistExperience'],
+        child: TextField(
+          key: const Key('specialist-experience'),
+          controller: _experience,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(counterText: ''),
+        ),
       ),
-    ],
-  );
-
-  /// Invite (ref 68) leads with the phone in one card; add (ref 48) splits the
-  /// specialization into its own card; edit (ref 50) keeps one titled card.
-  List<Widget> _fieldCards(Strings s) {
-    const gap = SizedBox(height: ZSpace.sm);
-    final title = Text(s['teamMainInfo'], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800));
-    Widget card(List<Widget> children) => ZCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children));
-    if (widget.existing == null && widget.invite) {
-      return [card([_phoneField(s), gap, _nameField(s), gap, _specialtyFields(s)])];
-    }
-    final main = [title, gap, _nameField(s), gap, _phoneField(s)];
-    if (widget.existing == null) {
-      return [card(main), const SizedBox(height: ZSpace.md), card([_specialtyFields(s)])];
-    }
-    return [card([...main, gap, _specialtyFields(s)])];
+    ];
   }
 
-  /// Refs 48/50/68 card layout: identity header (edit) or invite banner, the fields,
-  /// Pro-connection toggle (add) or schedule + link status + switches (edit). Role/employment-type tiles from the mocks
-  /// have no backend semantics and are not reproduced.
+  bool get _inviteScreen => widget.existing == null && widget.invite;
+
+  Widget _toggle(Key key, String title, String? hint, bool value, ValueChanged<bool>? onChanged) => SwitchListTile(
+    key: key,
+    contentPadding: EdgeInsets.zero,
+    title: Text(title),
+    subtitle: hint == null ? null : Text(hint),
+    value: value,
+    onChanged: onChanged,
+  );
+
+  /// Adding also offers the invitation by phone: the add contract takes no shift or employment
+  /// flags, so those switches exist on edit only.
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    final theme = Theme.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final editing = widget.existing != null;
-    final existing = widget.existing;
-    Widget medallion(IconData icon) => Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: dark ? BizColors.brandSurfaceDark : BizColors.brandSurface,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Icon(icon, color: BizColors.brand, size: 22),
+    return TeamPage(
+      title: widget.existing != null ? s['employeeFormEditTitle'] : (widget.invite ? s['inviteSpecialist'] : s['employeeFormAddTitle']),
+      builder: _form,
+      bottom: _submitButton,
     );
-    return UnsavedChangesGuard(controllers: [_name, _phone, _specialty, _experience], child: Padding(
-      padding: EdgeInsets.fromLTRB(ZSpace.md, ZSpace.md, ZSpace.md, MediaQuery.viewInsetsOf(context).bottom + ZSpace.md),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (editing) ...[SpecialistIdentityCard(specialist: existing!), const SizedBox(height: ZSpace.md)],
-            if (!editing && widget.invite) ...[const InviteIntroBanner(), const SizedBox(height: ZSpace.md)],
-            ..._fieldCards(s),
-            const SizedBox(height: ZSpace.md),
-            if (!editing && !widget.invite)
-              ZCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            s['proConnectionTitle'],
-                            style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                        IconButton(
-                          key: const Key('specialist-pro-info'),
-                          tooltip: s['proConnectionTitle'],
-                          onPressed: () => showDialog<void>(
-                            context: context,
-                            builder: (dialogContext) => AlertDialog(
-                              title: Text(s['proConnectionTitle']),
-                              content: Text(s['linkHowBody']),
-                              actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(s['close']))],
-                            ),
-                          ),
-                          icon: Icon(Icons.info_outline, color: z.muted, size: 20),
-                        ),
-                        Switch(
-                          key: const Key('specialist-invite-toggle'),
-                          value: _inviteMode,
-                          activeThumbColor: Colors.white,
-                          activeTrackColor: BizColors.brand,
-                          onChanged: _busy ? null : (v) => setState(() => _inviteMode = v),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      _inviteMode ? s['proConnectionOnHint'] : s['linkHint'],
-                      style: theme.textTheme.bodySmall?.copyWith(color: z.muted),
-                    ),
-                  ],
-                ),
-              ),
-            if (editing) ...[
-              SpecialistScheduleRow(days: _schedule, onTap: _openSchedule),
-              const SizedBox(height: ZSpace.md),
-              ZCard(
-                child: Row(
-                  children: [
-                    medallion(Icons.phone_android_outlined),
-                    const SizedBox(width: ZSpace.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(s['proConnectionTitle'], style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                          Text(s['proLinkManaged'], style: theme.textTheme.bodySmall?.copyWith(color: z.muted)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: ZSpace.sm),
-                    Flexible(child: Container(
-                      key: const Key('specialist-form-link-pill'),
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: existing!.linked ? BizColors.successSurface : z.skeleton,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            existing.linked ? Icons.check_circle : Icons.info_outline,
-                            size: 14,
-                            color: existing.linked ? BizColors.success : z.muted,
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              existing.linked ? s['linked'] : s['notLinked'],
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: existing.linked ? BizColors.success : z.muted,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    )),
-                  ],
-                ),
-              ),
-              const SizedBox(height: ZSpace.md),
-              ZCard(
-                child: Column(
-                  children: [
-                    SwitchListTile(
-                      key: const Key('specialist-available'),
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(s['onShift']),
-                      subtitle: Text(s['onShiftHint']),
-                      value: _available,
-                      onChanged: _active ? (v) => setState(() => _available = v) : null,
-                    ),
-                    SwitchListTile(
-                      key: const Key('specialist-active'),
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(s['employed']),
-                      subtitle: Text(s['employedHint']),
-                      value: _active,
-                      onChanged: (v) => setState(() => _active = v),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            if (_error != null) _errorText(z),
-            if (!editing && _inviteMode) ...[const SizedBox(height: ZSpace.md), const InviteSmsNote()],
-            const SizedBox(height: ZSpace.md),
-            FilledButton.icon(
-              key: const Key('specialist-save'),
-              icon: !editing && _inviteMode ? const Icon(Icons.send_outlined) : null,
-              onPressed: _busy ? null : _save,
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              ),
-              label: Text(
-                editing
-                    ? s['svcSaveChanges']
-                    : _inviteMode
-                    ? s['inviteSubmit']
-                    : s['addEmployeeSubmit'],
-              ),
+  }
+
+  Widget _form(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    final editing = widget.existing != null;
+    final caption = ZV31Text.caption.copyWith(color: z.inkMuted);
+    return UnsavedChangesGuard(
+      controllers: [_name, _phone, _specialty, _experience],
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+        children: [
+          ..._fields(s),
+          if (editing) ...[
+            _toggle(const Key('specialist-active'), s['employedShort'], null, _active, (v) => setState(() => _active = v)),
+            _toggle(
+              const Key('specialist-available'),
+              s['onShift'],
+              null,
+              _available,
+              _active ? (v) => setState(() => _available = v) : null,
             ),
           ],
-        ),
+          if (!editing && !widget.invite) ...[
+            _toggle(
+              const Key('specialist-invite-toggle'),
+              s['proConnectionTitle'],
+              _inviteMode ? s['proConnectionOnHint'] : null,
+              _inviteMode,
+              _busy ? null : (v) => setState(() => _inviteMode = v),
+            ),
+            if (!_inviteMode) Text(s['linkHint'], style: caption),
+          ],
+          if (_inviteMode) ...[const SizedBox(height: 8), Text(s['inviteSmsNote'], key: const Key('invite-sms-note'), style: caption)],
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, key: const Key('specialist-error'), style: ZV31Text.bodyStrong.copyWith(color: z.dangerFg)),
+          ],
+        ],
       ),
-    ));
+    );
   }
 
-  Widget _errorText(ZangarColors z) => Padding(
-    padding: const EdgeInsets.only(top: ZSpace.sm),
-    child: Text(
-      _error!,
-      key: const Key('specialist-error'),
-      style: TextStyle(color: z.danger, fontWeight: FontWeight.w600),
-    ),
-  );
-}
-
-
-/// Full-screen wrapper for [SpecialistForm] (refs 48/50): violet header over
-/// the card layout, replacing the old bottom sheet at every entry point.
-class SpecialistFormScreen extends StatelessWidget {
-  const SpecialistFormScreen({super.key, required this.api, this.services, this.existing, this.invite = false});
-  final OrdersApi api;
-  final ServicesApi? services;
-  final Specialist? existing;
-  final bool invite;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _submitButton(BuildContext context) {
     final s = Strings.of(context);
-    final editing = existing != null;
-    return Scaffold(
-      appBar: BizAppBar(
-        title: Text(
-          editing
-              ? s['employeeFormEditTitle']
-              : invite
-              ? s['inviteSpecialist']
-              : s['employeeFormAddTitle'],
-        ),
+    final editing = widget.existing != null;
+    return FilledButton(
+      key: const Key('specialist-save'),
+      onPressed: _busy ? null : _save,
+      child: Text(
+        editing ? s['svcSaveChanges'] : (_inviteMode ? s['inviteSubmit'] : s['addEmployeeSubmit']),
+        textAlign: TextAlign.center,
       ),
-      body: SpecialistForm(api: api, services: services, existing: existing, invite: invite),
     );
   }
 }

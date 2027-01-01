@@ -11,12 +11,13 @@ import dev_cross_app as chain
 WORKSPACE = {"Beauty", "Красота", "Сұлулық"}
 SPECIALIST = "[DEV demo] Ерлан"
 SERVICE_MARK = "[DEV demo]"
-CALENDAR = {"Calendar", "Календарь", "Күнтізбе"}
+CALENDAR = {"Calendar", "Календарь", "Күнтізбе", "Schedule", "График", "Кесте"}
 BOOKINGS = {"Bookings", "Записи", "Жазбалар"}
 ADD_VISIT = {"Add a visit", "Добавить запись", "Жазба қосу"}
 ANY_SPECIALIST = {"Any available", "Любой свободный", "Кез келген бос"}
-SAVE = {"Save", "Сохранить", "Сақтау"}
-COMPLETED = {"Completed", "Завершённые"}
+SAVE = {"Save the visit", "Сохранить запись", "Жазбаны сақтау", "Save", "Сохранить", "Сақтау"}
+# Completed visits are under the "closed" filter; "Completed" is also the status on a row, so it is not a fallback.
+CLOSED = {"Closed", "Закрытые", "Жабылған"}
 # Pro runs in Russian, as the sign-in step leaves it.
 ACCEPT = {"Принять запись"}
 START = {"Начать услугу"}
@@ -100,9 +101,9 @@ def specialist_performs(ui, package, number, shot):
 
 
 def salon_result(ui, package, number, shot):
-    """The salon lists the visit among completed ones."""
+    """The salon lists the visit among closed ones."""
     _open_tab(ui, package, BOOKINGS, "Beauty bookings")
-    chain._press(ui, package, COMPLETED, "completed bookings filter")
+    chain._press(ui, package, CLOSED, "closed bookings filter")
     time.sleep(4)
     chain.find_scrolling(ui, package, number, "the visit among completed ones")
     shot("completed")

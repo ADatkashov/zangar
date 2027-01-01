@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 
 import '../onboarding/onboarding_api.dart';
 import '../access/partner_access.dart';
@@ -10,7 +11,6 @@ import '../shell/app_settings.dart';
 import '../shell/company_edit_screen.dart';
 import '../shell/company_profile.dart';
 import '../shell/profile_screen.dart';
-import 'biz_chrome.dart';
 import 'calendar_screen.dart';
 import 'disputes_screen.dart';
 import 'marketing_screen.dart';
@@ -21,6 +21,7 @@ import 'reviews_screen.dart';
 import 'services_screen.dart';
 import 'strings.dart';
 import 'team_screen.dart';
+import 'v31_work_theme.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.api, required this.services, required this.onSignOut, this.settings, this.onboarding, this.autoRefreshInterval});
@@ -89,19 +90,17 @@ class _HomeShellState extends State<HomeShell> {
             scheduleLoader: widget.api.schedule,
           ),
       },
-      bottomNavigationBar: BizNavFrame(
-        child: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: _select,
-        destinations: [
-          NavigationDestination(key: const Key('tab-overview'), icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded), label: s['v2Today']),
-          NavigationDestination(key: const Key('tab-queue'), icon: const Icon(Icons.assignment_outlined), selectedIcon: const Icon(Icons.assignment), label: s['queue']),
-          NavigationDestination(key: const Key('tab-calendar'), icon: const Icon(Icons.calendar_today_outlined), selectedIcon: const Icon(Icons.calendar_today), label: s['calendar']),
-          NavigationDestination(key: const Key('tab-team'), icon: const Icon(Icons.groups_outlined), selectedIcon: const Icon(Icons.groups), label: s['team']),
-          NavigationDestination(key: const Key('tab-profile'), icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: s['tabProfile']),
+      bottomNavigationBar: V31WorkTheme(child: ZV31NavBar.work(
+        index: _tab,
+        onSelected: _select,
+        items: [
+          ZV31NavItem(ZV31Glyph.inbox, s['v2Today'], key: const Key('tab-overview')),
+          ZV31NavItem(ZV31Glyph.list, s['queue'], key: const Key('tab-queue')),
+          ZV31NavItem(ZV31Glyph.calendar, s['navSchedule'], key: const Key('tab-calendar')),
+          ZV31NavItem(ZV31Glyph.team, s['team'], key: const Key('tab-team')),
+          ZV31NavItem(ZV31Glyph.store, s['navBusiness'], key: const Key('tab-profile')),
         ],
-      ),
-      ),
+      )),
       ),
     );
   }

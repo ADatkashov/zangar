@@ -57,6 +57,9 @@ const beautyStringsMore = <String, List<String>>{
   'n_decline': ['Мастер отклонил запись', 'Шебер жазбадан бас тартты', 'The specialist declined'],
   'n_start': ['Услуга начата', 'Қызмет басталды', 'Service started'],
   'n_complete': ['Услуга завершена', 'Қызмет аяқталды', 'Service completed'],
+  'n_price_accept': ['Клиент подтвердил сумму', 'Клиент соманы растады', 'The client accepted the amount'],
+  'n_price_decline': ['Клиент не согласен с суммой', 'Клиент сомамен келіспеді', 'The client declined the amount'],
+  'n_price_propose': ['Сумма отправлена клиенту', 'Сома клиентке жіберілді', 'Amount sent to the client'],
   'n_other': ['Изменение записи', 'Жазба өзгерді', 'Booking updated'],
   'pushTitle': ['Push-уведомления салона', 'Салонның push-хабарламалары', 'Salon push notifications'],
   'pushEnable': ['Включить на этом телефоне', 'Осы телефонда қосу', 'Turn on on this phone'],
@@ -85,26 +88,20 @@ const beautyStringsMore = <String, List<String>>{
 };
 /// Texts of the V2 layout.
 const beautyStringsV2 = <String, List<String>>{
+  'waitingShort': ['Ждёт', 'Күтуде', 'Waiting'],
+  'paidShort': ['Оплачено', 'Төленді', 'Paid'],
+  'laterToday': ['Дальше сегодня', 'Бүгін әрі қарай', 'Later today'],
+  'newBooking': ['Новая', 'Жаңа', 'New'],
+  'allMasters': ['Все мастера', 'Барлық шебер', 'All specialists'],
+  'freeWindow': ['Свободное окно', 'Бос уақыт аралығы', 'Free window'],
+  'noRecords': ['Нет записей', 'Жазба жоқ', 'No bookings'],
+  'waitsShort': ['ждут подтверждения', 'растауды күтуде', 'awaiting confirmation'],
+  'showAllMasters': ['Показать всех', 'Барлығын көрсету', 'Show all'],
   'navToday': ['Сегодня', 'Бүгін', 'Today'],
   'navRecords': ['Записи', 'Жазбалар', 'Bookings'],
-  'navCalendar': ['Календарь', 'Күнтізбе', 'Calendar'],
-  'navProfile': ['Профиль', 'Профиль', 'Profile'],
-  'yourBusiness': ['Ваш бизнес', 'Сіздің бизнесіңіз', 'Your business'],
-  'activeNow': ['активных', 'белсенді', 'active'],
-  'revenue': ['Выручка', 'Түсім', 'Revenue'],
-  'confirmedNote': ['Подтверждено сегодня', 'Бүгін расталды', 'Confirmed today'],
-  'activeLabel': ['Активные', 'Белсенді', 'Active'],
-  'activeNote': ['В процессе', 'Орындалуда', 'In progress'],
-  'newLabel': ['Новые', 'Жаңа', 'New'],
-  'newNote': ['Требуют внимания', 'Назар аудару қажет', 'Need attention'],
-  'doneLabel': ['Завершены', 'Аяқталды', 'Completed'],
-  'doneNote': ['За сегодня', 'Бүгін', 'Today'],
-  'attention': ['Требуют внимания', 'Назар аудару қажет', 'Need attention'],
-  'seeAll': ['Все', 'Барлығы', 'All'],
+  'navCalendar': ['График', 'Кесте', 'Schedule'],
+  'navProfile': ['Бизнес', 'Бизнес', 'Business'],
   'quickActions': ['Быстрые действия', 'Жылдам әрекеттер', 'Quick actions'],
-  'fNew': ['Новые', 'Жаңа', 'New'],
-  'fDone': ['Завершённые', 'Аяқталған', 'Completed'],
-  'fCancelled': ['Отменённые', 'Бас тартылған', 'Cancelled'],
   'agenda': ['Список', 'Тізім', 'Agenda'],
   'byMaster': ['По мастерам', 'Шеберлер бойынша', 'By specialist'],
   'dayBookings': ['Записи на', 'Жазбалар:', 'Bookings for'],
@@ -140,6 +137,39 @@ const beautyStringsV2 = <String, List<String>>{
 
 /// Visits entered by the salon, specialist hours and server reports.
 const beautyStringsBackend = <String, List<String>>{
+  'worksSum': ['Сумма работ', 'Жұмыс сомасы', 'Work value'],
+  'byVisitDate': ['по дате визита', 'келу күні бойынша', 'by visit date'],
+  'toCheckCount': ['оплаты', 'төлем', 'payments'],
+  'paidForMonth': ['Оплачено за месяц', 'Осы айда төленген', 'Paid this month'],
+  'reviewsTotal': ['Отзывов', 'Пікірлер', 'Reviews'],
+  'blockedNote': [
+    'Заблокированные услуги клиентам не показываются.',
+    'Бұғатталған қызметтер клиенттерге көрсетілмейді.',
+    'Blocked services are not shown to clients.'
+  ],
+  'newMaster': ['Новый мастер', 'Жаңа шебер', 'New specialist'],
+  'masterNameHint': ['Например, Айгерим', 'Мысалы, Айгерім', 'For example, Aigerim'],
+  'invitation': ['Приглашение', 'Шақыру', 'Invitation'],
+  'codeOnce': [
+    'Код приходит с сервера и показывается только сейчас.',
+    'Код серверден келеді және тек қазір көрсетіледі.',
+    'The server sends the code and it is shown only now.'
+  ],
+  'masterScheduleTitle': ['График мастера', 'Шебер кестесі', 'Specialist schedule'],
+  'breakWord': ['перерыв', 'үзіліс', 'break'],
+  'ofFive': ['из 5', '/ 5', 'of 5'],
+  'changeMaster': ['Сменить мастера', 'Шеберді ауыстыру', 'Change specialist'],
+  'keepDecline': ['Не отклонять', 'Қабылдамау керек емес', 'Do not decline'],
+  'keepCancel': ['Не отменять', 'Болдырмау керек емес', 'Do not cancel it'],
+  'noShowMark': ['Отметить', 'Белгілеу', 'Mark'],
+  'visitsOnDay': ['в этот день', 'осы күні', 'that day'],
+  'newVisit': ['Новая запись', 'Жаңа жазба', 'New visit'],
+  'saveVisit': ['Сохранить запись', 'Жазбаны сақтау', 'Save the visit'],
+  'visitNote': [
+    'Запись будет отмечена как внесённая салоном, не подтверждённая клиентом.',
+    'Жазба салон енгізген, клиент растамаған деп белгіленеді.',
+    'The visit is marked as entered by the salon, not verified by the client.'
+  ],
   'addVisit': ['Добавить запись', 'Жазба қосу', 'Add a visit'],
   'clientName': ['Имя клиента', 'Клиенттің аты', 'Client name'],
   'clientPhone': ['Телефон (необязательно)', 'Телефон (міндетті емес)', 'Phone (optional)'],
@@ -212,4 +242,61 @@ const beautyStringsPromo = <String, List<String>>{
   'e_promo_code_exists': ['Такой код у салона уже есть.', 'Салонда мұндай код бар.', 'The salon already has this code.'],
   'e_invalid_promo': ['Проверьте код, размер скидки и ограничения.', 'Кодты, жеңілдік мөлшерін және шектеулерді тексеріңіз.', 'Check the code, discount and limits.'],
   'e_invalid_period': ['Проверьте даты действия.', 'Жарамдылық күндерін тексеріңіз.', 'Check the dates.'],
+};
+
+/// The final amount of a "from" price; `{amount}` is replaced with money.
+const beautyStringsFinalPrice = <String, List<String>>{
+  'finalPrice': ['Итоговая сумма', 'Қорытынды сома', 'Final amount'],
+  'fpField': ['Итоговая сумма, ₸', 'Қорытынды сома, ₸', 'Final amount, ₸'],
+  'fpSet': ['Указать итоговую сумму', 'Қорытынды соманы көрсету', 'Set the final amount'],
+  'fpChange': ['Изменить сумму', 'Соманы өзгерту', 'Change the amount'],
+  'fpSend': ['Отправить клиенту', 'Клиентке жіберу', 'Send to the client'],
+  'fpSent': ['Предложенная сумма', 'Ұсынылған сома', 'Proposed amount'],
+  'fpAgreed': ['Согласованная сумма', 'Келісілген сома', 'Agreed amount'],
+  'fpMinimum': [
+    'Не меньше {amount} — цены «от» из записи',
+    '{amount} сомасынан кем емес — жазбадағы «бастап» бағасы',
+    'At least {amount}, the "from" price of the booking'
+  ],
+  'fpConsent': [
+    'Увеличение действует только с согласия клиента: получите его до начала этих работ. Без согласия действует {amount}.',
+    'Қымбаттау тек клиент келісімімен күшіне енеді: келісімді сол жұмысты бастамай тұрып алыңыз. Келісімсіз {amount} қолданылады.',
+    'An increase needs the client\'s consent before that work starts. Without it {amount} applies.'
+  ],
+  'fp_waiting': ['Ждём ответа клиента', 'Клиенттің жауабы күтілуде', 'Waiting for the client'],
+  'fp_accepted': ['Клиент подтвердил', 'Клиент растады', 'The client accepted'],
+  'fp_declined': ['Клиент не согласен', 'Клиент келіспеді', 'The client declined'],
+  'fp_lapsed': ['Клиент не ответил', 'Клиент жауап бермеді', 'The client did not answer'],
+  'fpNote_none': [
+    'Если стоимость выше цены «от», отправьте сумму клиенту до начала дополнительных работ. Без согласия действует {amount}.',
+    'Құны «бастап» бағасынан жоғары болса, қосымша жұмысты бастамай тұрып соманы клиентке жіберіңіз. Келісімсіз {amount} қолданылады.',
+    'If the visit costs more than the "from" price, send the amount before the extra work starts. Without consent {amount} applies.'
+  ],
+  'fpNote_waiting': [
+    'Пока клиент не согласился, действует {amount}. Завершить визит можно без ответа.',
+    'Клиент келіскенше {amount} қолданылады. Қабылдауды жауапсыз да аяқтауға болады.',
+    'Until the client agrees {amount} applies. You can complete the visit without an answer.'
+  ],
+  'fpNote_accepted': [
+    'Клиент согласен: действует {amount}.',
+    'Клиент келісті: {amount} қолданылады.',
+    'The client agreed: {amount} applies.'
+  ],
+  'fpNote_declined': [
+    'Действует {amount}. Не выполняйте работы сверх этой суммы без согласия клиента.',
+    '{amount} қолданылады. Клиент келісімінсіз бұл сомадан артық жұмыс істемеңіз.',
+    '{amount} applies. Do no work beyond it without the client\'s consent.'
+  ],
+  'fpNote_lapsed': [
+    'Визит завершён без ответа клиента: действует {amount}.',
+    'Қабылдау клиент жауабынсыз аяқталды: {amount} қолданылады.',
+    'The visit was completed without an answer: {amount} applies.'
+  ],
+  'fpNoteClosed': ['Действует {amount}.', '{amount} қолданылады.', '{amount} applies.'],
+  'e_final_price_too_low': [
+    'Сумма не может быть меньше цены из записи.',
+    'Сома жазбадағы бағадан кем болмауы керек.',
+    'The amount cannot be lower than the booked price.'
+  ],
+  'e_price_fixed': ['У этой записи фиксированная цена.', 'Бұл жазбаның бағасы тұрақты.', 'The price of this booking is fixed.'],
 };

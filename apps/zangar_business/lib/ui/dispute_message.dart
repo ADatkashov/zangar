@@ -5,6 +5,7 @@ import '../orders/models.dart';
 import 'dispute_photos.dart';
 import 'strings.dart';
 
+/// One message of the thread: the company's own on the soft primary, everyone else's on the neutral surface.
 class DisputeMessage extends StatelessWidget {
   const DisputeMessage({super.key, required this.message, required this.thumbnail});
 
@@ -22,34 +23,36 @@ class DisputeMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final z = ZV31.of(context);
     final m = message;
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    return ZCard(
+    return Column(
       key: Key('dispute-message-${m.id}'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: m.authorRole == 'business' ? z.primarySoft : z.surfaceAlt,
+            borderRadius: BorderRadius.circular(z.radiusControl),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(_actorLabel(s, m.authorRole), style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-              ),
-              Text(formatDayTime(s, m.createdAt), style: theme.textTheme.bodySmall?.copyWith(color: colors.muted)),
+              Text('${_actorLabel(s, m.authorRole)} · ${formatDayTime(s, m.createdAt)}', style: ZV31Text.captionStrong.copyWith(color: z.inkMuted)),
+              const SizedBox(height: 4),
+              Text(m.body, style: ZV31Text.body.copyWith(color: z.ink)),
             ],
           ),
-          const SizedBox(height: ZSpace.xs),
-          Text(m.body),
-          if (m.photos.isNotEmpty) ...[
-            const SizedBox(height: ZSpace.sm),
-            Wrap(
-              spacing: ZSpace.sm,
-              runSpacing: ZSpace.sm,
-              children: [for (final p in m.photos) thumbnail(p, key: Key('dispute-photo-${p.id}'))],
-            ),
-          ],
+        ),
+        if (m.photos.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [for (final p in m.photos) thumbnail(p, key: Key('dispute-photo-${p.id}'), size: 110)],
+          ),
         ],
-      ),
+      ],
     );
   }
 }

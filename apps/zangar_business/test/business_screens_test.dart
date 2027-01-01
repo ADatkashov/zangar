@@ -143,28 +143,19 @@ void main() {
 
     expect(find.byKey(const Key('employee-name')), findsOneWidget);
     expect(find.text('Ерлан'), findsOneWidget);
-    expect(find.text('Аккаунт привязан'), findsOneWidget);
+    expect(find.text('Подключён к ZANGAR Pro'), findsOneWidget);
 
-    // The «Заказы» tab lists this employee's orders inline.
-    await t.tap(find.byKey(const Key('employee-tab-orders')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('employee-order-active')), findsOneWidget);
-    expect(find.byKey(const Key('employee-order-other')), findsNothing);
-    await t.tap(find.byKey(const Key('employee-tab-info')));
-    await t.pumpAndSettle();
     await t.ensureVisible(find.byKey(const Key('employee-stats-open')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-stats-open')));
     await t.pumpAndSettle();
-    for (final label in ['Все (2)', 'Активные (1)', 'Завершённые (1)', 'Отменённые (0)']) {
+    for (final label in ['Все (2)', 'Активные (1)', 'Выполненные (1)', 'Отменённые (0)']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(find.byKey(const Key('employee-order-active')), findsOneWidget);
     expect(find.byKey(const Key('employee-order-other')), findsNothing);
-    // ref-54 identity card + priced card: real count (2 own orders), published rating, grouped price
-    expect(find.text('Активен'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
-    expect(find.text('4,9'), findsOneWidget);
+    // BZ-V3-080: the title names the specialist; the card carries the grouped server price
+    expect(find.text('Заказы: Ерлан'), findsOneWidget);
     expect(find.byKey(const Key('employee-order-price-active')), findsOneWidget);
     final priceData = (t.widget(find.byKey(const Key('employee-order-price-active'))) as Text).data!;
     expect(priceData.replaceAll(' ', ' '), '35 000 ₸'); // formatPrice groups with a non-breaking space
@@ -176,21 +167,13 @@ void main() {
 
     await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('employee-tab-actions')));
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 100);
-    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-toggle')));
     await t.pumpAndSettle();
     expect(find.text('Деактивировать сотрудника?'), findsOneWidget);
     await t.tap(find.byKey(const Key('employee-toggle-confirm')));
     await t.pumpAndSettle();
     expect(api.calls, contains('updateSpecialist:sp1:Ерлан:false:true'));
-    await t.drag(find.byType(ListView), const Offset(0, 3000));
-    await t.pumpAndSettle();
     expect(find.text('Не работает'), findsOneWidget);
-    await t.scrollUntilVisible(find.text('Активировать сотрудника'), 100);
-    await t.pumpAndSettle();
     expect(find.text('Активировать сотрудника'), findsOneWidget);
 
     ScaffoldMessenger.of(t.element(find.byKey(const Key('employee-toggle')))).hideCurrentSnackBar();
@@ -226,7 +209,7 @@ void main() {
     await pumpScreen(t, EmployeeReviewsScreen(api: api, specialist: erlan));
     expect(find.byKey(const Key('employee-reviews-average')), findsOneWidget);
     expect(find.text('4,0'), findsWidgets); // breakdown + identity pill
-    expect(find.text('Все отзывы (4)'), findsOneWidget);
+    expect(find.text('Все (4)'), findsOneWidget);
     expect(find.text('4 отзыва'), findsOneWidget);
     expect((t.widget(find.byKey(const Key('employee-reviews-pct-5'))) as Text).data, '50%');
     expect((t.widget(find.byKey(const Key('employee-reviews-pct-4'))) as Text).data, '25%');
@@ -277,15 +260,13 @@ void main() {
   testWidgets('employee: a live-jobs refusal is explained and the profile keeps the server state', (t) async {
     final api = FakeApi([], team: [erlan])..updateError = const OrdersApiException(409, 'has_live_jobs');
     await pumpScreen(t, EmployeeScreen(api: api, specialist: erlan));
-    await t.tap(find.byKey(const Key('employee-tab-actions')));
-    await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('employee-toggle')), 100);
-    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-toggle')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-toggle-confirm')));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('employee-error')), 100);
+    // BZ-V3-075: the refusal opens the list of live orders, and the profile keeps the explanation
+    expect(find.byKey(const Key('deactivation-blocked')), findsOneWidget);
+    await t.tap(find.byKey(const Key('biz-back')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('employee-error')), findsOneWidget);
     expect(find.textContaining('текущие заказы'), findsOneWidget);
@@ -312,7 +293,7 @@ void main() {
     await t.tap(find.byKey(const Key('category-c1')));
     await t.pumpAndSettle();
 
-    expect(t.widget<Text>(find.byKey(const Key('category-title'))).data, 'Электрика');
+    expect(find.descendant(of: find.byKey(const Key('category-title')), matching: find.text('Электрика')), findsOneWidget); // BZ-V3-104: the bar title
     expect(find.byKey(const Key('category-service-o1')), findsOneWidget);
     expect(find.byKey(const Key('category-service-o2')), findsOneWidget);
 

@@ -1,62 +1,80 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
 
+import 'service_v31.dart';
+import 'service_wizard_layout.dart';
 import 'strings.dart';
 
-import 'service_field.dart';
-import 'service_wizard_layout.dart';
-
+/// Step 3 (BZ-V3-094, 106): price, visit duration, working hours and the city. The frame's «Фиксированная»
+/// switch is left out: the app has no client for the price type, so every price is «от».
 class ServicePriceStep extends StatelessWidget {
-  const ServicePriceStep({super.key, required this.price, required this.invalid});
+  const ServicePriceStep({
+    super.key,
+    required this.price,
+    required this.start,
+    required this.end,
+    required this.slot,
+    required this.onSlot,
+    required this.invalid,
+    required this.city,
+    required this.visit,
+  });
   final TextEditingController price;
+  final TextEditingController start;
+  final TextEditingController end;
+  final int slot;
+  final ValueChanged<int> onSlot;
   final Set<String> invalid;
+  final Widget city;
+  final Widget visit;
+
+  static const slotChoices = [15, 30, 45, 60, 90, 120, 180];
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
+    Widget time(String key, String label, TextEditingController controller, String field) => ServiceField(
+      label: label,
+      child: TextField(
+        key: Key(key),
+        controller: controller,
+        keyboardType: TextInputType.datetime,
+        decoration: InputDecoration(errorText: invalid.contains(field) ? s['svcTimeInvalid'] : null, errorMaxLines: 2),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        wizardHeading(context, s['wizCostTitle']),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: z.primaryContainer,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: z.primary, width: 1.5),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(ZSpace.sm + 2),
-            child: Row(
-              children: [
-                Icon(Icons.radio_button_checked, color: z.primary),
-                const SizedBox(width: ZSpace.sm),
-                Expanded(
-                  child: Text(
-                    s['wizFixedPrice'],
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: ZSpace.md),
-        LabeledField(
-          label: s['svcPriceLabel'],
-          isRequired: true,
+        wizardHeading(context, s['wizPriceTitle']),
+        ServiceField(
+          label: s['svcPriceTenge'],
           child: TextField(
             key: const Key('svc-price'),
             controller: price,
             keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              hintText: s['wizFixedPriceHint'],
-              suffixText: '₸',
-              errorText: invalid.contains('price') ? s['svcPriceInvalid'] : null,
-            ),
+            decoration: InputDecoration(errorText: invalid.contains('price') ? s['svcPriceInvalid'] : null),
           ),
         ),
-        const SizedBox(height: ZSpace.md),
         wizardInfo(context, s['wizPriceInfo']),
+        ServiceField(
+          label: s['svcDurationMin'],
+          child: DropdownButtonFormField<int>(
+            key: const Key('svc-slot'),
+            initialValue: slot,
+            isExpanded: true,
+            items: [for (final m in slotChoices) DropdownMenuItem(value: m, child: Text('$m'))],
+            onChanged: (v) => onSlot(v ?? slot),
+          ),
+        ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: time('svc-start', s['svcHoursFrom'], start, 'start')),
+            const SizedBox(width: 12),
+            Expanded(child: time('svc-end', s['svcHoursTo'], end, 'end')),
+          ],
+        ),
+        city,
+        visit,
       ],
     );
   }
