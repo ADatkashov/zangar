@@ -33,6 +33,7 @@ export 'src/v31_chips.dart';
 export 'src/v31_choice.dart';
 export 'src/v31_components.dart';
 export 'src/v31_desktop.dart';
+export 'src/v31_feedback.dart';
 export 'src/v31_icons.dart';
 export 'src/v31_input.dart';
 export 'src/v31_lines.dart';

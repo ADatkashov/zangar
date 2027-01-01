@@ -723,6 +723,7 @@ def capture_control_screens(package, output):
     try:
         adb("shell", "cmd", "uimode", "night", "no")
         time.sleep(8)
+        capture_png(shot("today"))  # the sign-in landing: the phone shell's home
         _tap_tab(package, CONTROL_MORE, None, "Control more")
         time.sleep(1)
         tap(_swipe_drawer_until(package, lambda tree: labelled(tree, CONTROL_INDICATORS), "indicators"))

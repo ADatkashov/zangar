@@ -40,7 +40,7 @@ Theme(
   `ZV31ListGroup`, `ZV31Icon` (the `V3/Icon/*` set), `ZV31StatusTag`, `ZV31Search`, `ZV31Segmented`, `ZV31Avatar`,
   `ZV31Rating`, `ZV31RatingInput`, `ZV31ServiceCard`, `ZV31OrderCard`, `ZV31PriceBar`, `ZV31ChatBubble`,
   `ZV31Composer`, `ZV31SlideAction`, `ZV31Menu`, `ZV31SidePanel`, `ZV31TableCell`, `ZV31State`, `ZV31Skeleton`,
-  `ZV31StageBar`, `ZV31Dialog`, `ZV31SheetHeader`, `showZV31Sheet`. Not yet: the Home app bar (the logo is not
+  `ZV31StageBar`, `ZV31Banner`, `ZV31TimelineItem`, `ZV31Kpi`, `ZV31Dialog`, `ZV31SheetHeader`, `showZV31Sheet`. Not yet: the Home app bar (the logo is not
   approved).
 - Requested and open: order hub pieces, accept-and-assign sheet, schedule columns, form step header, comment box,
   photo attach.
