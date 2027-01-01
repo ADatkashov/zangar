@@ -1,15 +1,18 @@
 """DEV-only synthetic orders for the Client "Мои заказы" check (screens 8-10). Idempotent: an order is identified by the marker in its note.
 
 Creates, for the fixed DEV client phone only, one order per state through the existing public APIs (no SQL, no DELETE):
-  awaiting_master, master_assigned, en_route, working = in progress (before photos + approved estimate), completed_no_review (after photos + estimate),
+  awaiting_master, master_assigned, accepted, en_route, working = in progress (before photos + approved estimate), estimate_rejected (in progress, the
+  client declined the estimate), completed_no_review (after photos + estimate),
   completed_reviewed (review with criteria and a review photo), cancelled (with a reason), and payment_ready - a completed,
   completion-confirmed order with an approved estimate and no payment yet, which is the only state where the Client can pay
   (the amount is the approved estimate total, so it must be > 0).
+Also keeps what the Pro screens show: the fixture specialist's specialty and experience, and one support request of the master.
 Needs the existing DEV test-phone login (the code is read from the Render environment by dev_device_fixtures and never printed)."""
 import datetime as dt
 import json
 import os
 import secrets
+import uuid
 from pathlib import Path
 
 import dev_device_fixtures as df
@@ -25,9 +28,10 @@ ORDERS = [  # key, offer index in df.OFFERS, day offset
     # Urgent with a stored customer point: sorts first in the partner queue and exercises the
     # Business order map (kunde_maps_sdk) and the partner latitude/longitude fields.
     ("with_point", 0, 1),
+    ("accepted", 1, 7), ("estimate_rejected", 2, 7),
 ]
 MARK = "[orders-demo:{}]"
-OPEN_KEYS = {"awaiting_master", "master_assigned", "en_route", "working", "with_point"}
+OPEN_KEYS = {"awaiting_master", "master_assigned", "en_route", "working", "with_point", "accepted", "estimate_rejected"}
 CLOSED = {"completed", "cancelled", "declined"}
 
 
@@ -40,6 +44,25 @@ def reusable(rows):
             if MARK.format(key) in (row.get("note") or "") and not (key in OPEN_KEYS and row.get("status") in CLOSED):
                 found[key] = row
     return found
+
+
+def keep_pro_profile(call, business, pro, specialist_id):
+    """What the Pro profile and support screens show (PR-HS-069, PR-HS-079)."""
+    call("PUT", f"/partner/specialists/{specialist_id}/profile", business,
+         {"specialtyRu": "Сантехник", "specialtyKk": "Сантехник", "specialtyEn": "Plumber", "experienceYears": 5}, statuses=(204,))
+    if not call("GET", "/pro/support-requests", pro):
+        call("PUT", f"/pro/support-requests/{uuid.uuid4()}", pro,
+             {"category": "app", "message": "Тестовое обращение: не открывается расписание."}, statuses=(200, 201))
+
+
+def keep_rejected_estimate(call, job, pro, client, title, amount):
+    """An estimate the client declined (PR-HS-045)."""
+    estimates = call("GET", f"/booking-requests/{job}/estimates", client)
+    if any(e.get("status") == "rejected" for e in estimates):
+        return
+    proposed = next((e for e in estimates if e.get("status") == "proposed"), None)
+    est = proposed or call("POST", f"/pro/jobs/{job}/estimates", pro, {"kind": "estimate", "title": title, "amountTenge": amount}, statuses=(200, 201))
+    call("POST", f"/booking-requests/{job}/estimates/{est['id']}/reject", client)
 
 
 def main():
@@ -66,6 +89,7 @@ def main():
     offers = {row["title"]: row for row in call("GET", "/partner/services", business)}
     spec = [row["id"] for row in call("GET", "/partner/specialists", business) if row["name"] == df.SPECIALIST_NAME]
     assert len(spec) == 1, "run home-services-dev-device-fixtures first"
+    keep_pro_profile(call, business, pro, spec[0])
     mine = reusable(call("GET", "/booking-requests", client))
 
     def slot(service_id, days, n=1):
@@ -131,7 +155,9 @@ def main():
             while status in df.NEXT_JOB_ACTION and order_of.index(status) < order_of.index(target):
                 status = call("POST", f"/pro/jobs/{job}/{df.NEXT_JOB_ACTION[status]}", pro)["status"]
 
-        advance({"master_assigned": "assigned", "en_route": "en_route"}.get(key, "in_progress"))
+        advance({"master_assigned": "assigned", "accepted": "accepted", "en_route": "en_route"}.get(key, "in_progress"))
+        if key == "estimate_rejected":
+            keep_rejected_estimate(call, job, pro, client, title, df.OFFERS[index][2])
         if key in ("working", "completed_no_review", "completed_reviewed", "payment_ready") and status in ("arrived", "in_progress"):
             # The API takes the master's photos and estimates only after arrival and before completion.
             if photo_count(job, "before") == 0:
