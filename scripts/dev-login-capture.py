@@ -310,6 +310,25 @@ def signed_in(tree, role):
     )
 
 
+def sign_in_shape(tree, role):
+    """What the screen is made of when sign-in never lands: yes/no facts and a count only, never text that could hold the code."""
+    return {
+        "nodes": len(tree),
+        "home": labelled(tree, HOME_LABELS[role]) is not None,
+        "profile": labelled(tree, PROFILE | (CONTROL_MORE if role == "control" else set())) is not None,
+        "sign_in_button": labelled(tree, GET_CODE | SIGN_IN) is not None,
+        "text_field": any("EditText" in node.get("class", "") for node in tree),
+    }
+
+
+def wait_for_signed_in(package, role):
+    try:
+        wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
+    except RuntimeError:
+        print(f"Sign-in did not land: {sign_in_shape(nodes(package), role)}", flush=True)
+        raise
+
+
 def favorite_control(tree, checked=None):
     control = next(
         (
@@ -2247,7 +2266,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         else:
             adb("shell", "input", "tap", str(submit_x), str(submit_y))
         print("SMS challenge submitted", flush=True)
-        wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
+        wait_for_signed_in(package, role)
         if role in ("client", "pro"):
             # The pre-OTP OCR expects English. Switch only after the signed-in screen is visible.
             adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
