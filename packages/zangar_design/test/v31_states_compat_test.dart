@@ -19,6 +19,20 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('error and offline states are the V3.1 states with an outlined retry', (tester) async {
+    var retried = 0;
+    for (final state in [
+      ZErrorState(title: 'Error', retryLabel: 'Retry', onRetry: () => retried++),
+      ZOfflineState(title: 'Offline', retryLabel: 'Retry', onRetry: () => retried++),
+    ]) {
+      await pump(tester, state);
+      expect(find.byType(ZV31State), findsOneWidget);
+      expect(find.byType(OutlinedButton), findsOneWidget);
+      await tester.tap(find.text('Retry'));
+    }
+    expect(retried, 2);
+  });
+
   testWidgets('an icon the V3.1 set lacks, and the old theme, keep the old view', (tester) async {
     await pump(tester, const ZStateView(icon: Icons.rule, title: 'x'));
     expect(find.byType(ZV31State), findsNothing);

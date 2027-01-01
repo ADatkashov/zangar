@@ -7,7 +7,7 @@ import 'v31_states.dart';
 import 'v31_theme.dart';
 
 /// Full-area message used for empty, error and offline states. Texts are passed in by the app (localised there).
-/// Under `zangarV31Theme` an empty state with a known icon is drawn as `V3/State/Empty` ([ZV31State]).
+/// Under `zangarV31Theme` it is drawn as `V3/State` ([ZV31State]) when the V3.1 set has its icon.
 class ZStateView extends StatelessWidget {
   const ZStateView({super.key, required this.icon, required this.title, this.message, this.actionLabel, this.onAction});
   final IconData icon;
@@ -16,8 +16,16 @@ class ZStateView extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
-  /// Empty states only: error and offline keep the old view until the apps' tests stop relying on its filled button.
   ZV31State? _v31() {
+    final shown = onAction == null ? null : actionLabel;
+    // Error, offline and no access carry the quieter, outlined retry button.
+    ZV31State retry(ZV31Glyph glyph) =>
+        ZV31State.offline(title: title, body: message, action: shown, onAction: onAction, glyph: glyph);
+    if (icon == Icons.error_outline) {
+      return ZV31State.error(title: title, body: message, action: shown, onAction: onAction);
+    }
+    if (icon == Icons.wifi_off || icon == Icons.cloud_off_outlined) return retry(ZV31Glyph.wifiOff);
+    if (icon == Icons.lock_outline) return retry(ZV31Glyph.lock);
     final glyph = <IconData, ZV31Glyph>{
       Icons.inbox_outlined: ZV31Glyph.inbox,
       Icons.description_outlined: ZV31Glyph.clipboard,
@@ -27,13 +35,7 @@ class ZStateView extends StatelessWidget {
       Icons.hourglass_empty: ZV31Glyph.clock,
     }[icon];
     if (glyph == null) return null;
-    return ZV31State.empty(
-      title: title,
-      body: message,
-      action: onAction == null ? null : actionLabel,
-      onAction: onAction,
-      glyph: glyph,
-    );
+    return ZV31State.empty(title: title, body: message, action: shown, onAction: onAction, glyph: glyph);
   }
 
   /// Scrollable and centred: never overflows in a small container or at 200% text scale.
