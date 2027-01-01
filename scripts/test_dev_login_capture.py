@@ -171,6 +171,9 @@ class DeviceCaptureTest(unittest.TestCase):
         for app, key, constant in (
             ("zangar_business", "v2Today", "BUSINESS_HOME_TAB"),
             ("zangar_pro", "reviewsEmptyTitle", "PRO_REVIEWS_EMPTY"),
+            ("zangar_pro", "reviewsRow", "PRO_REVIEWS_ROW"),
+            ("zangar_pro", "settings", "PRO_SETTINGS_ROW"),
+            ("zangar_pro", "notificationsTitle", "PRO_NOTIFICATIONS_ROW"),
             ("zangar_pro", "scheduleWeek", "PRO_SCHEDULE_READY"),
             ("zangar_business", "companyTitle", "BUSINESS_COMPANY_ROW"),
             ("zangar_business", "companySaveChanges", "BUSINESS_COMPANY_SAVE"),
@@ -479,13 +482,13 @@ class ProSubScreenCaptureTest(unittest.TestCase):
         self.assertEqual(keys, ["KEYCODE_BACK"])
 
     def test_reviews_capture_waits_for_loaded_content_and_returns(self):
-        profile = '<node text="Мои данные"/><node text="Отзывы"/>' + self.TABS
+        profile = '<node text="Мои данные"/><node text="Отзывы и рейтинг"/>' + self.TABS
         # The rating header is one semantics label; the empty list shows its title.
         for body in ('<node content-desc="Оценка 4,8 из 5"/>', '<node content-desc="Отзывов пока нет"/>'):
             with self.subTest(body=body):
                 reviews = '<node text="Отзывы"/>' + body
                 taps, shots, keys = self.run_capture("capture_pro_reviews", [profile, reviews, profile])
-                self.assertEqual(taps, ["Отзывы"])
+                self.assertEqual(taps, ["Отзывы и рейтинг"])
                 self.assertEqual(shots, ["reviews"])
                 self.assertEqual(keys, ["KEYCODE_BACK"])
 

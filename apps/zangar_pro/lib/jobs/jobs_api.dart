@@ -7,17 +7,19 @@ import 'jobs_contract.dart';
 import 'jobs_transport.dart';
 import 'models.dart';
 import 'time_off.dart';
+import 'own_hours.dart';
 import 'work_report.dart';
 
 export 'jobs_contract.dart';
 export 'jobs_transport.dart' show AuthorizedSend;
+export 'own_hours.dart';
 export 'work_report.dart';
 
 part 'payment_api.dart';
 part 'problem_photo_api.dart';
 
 /// Real implementation of the Pro part of the Home Services contract. No data is invented on the client.
-class HttpJobsApi implements JobsApi, JobStagesApi {
+class HttpJobsApi implements JobsApi, JobStagesApi, OwnHoursApi {
   HttpJobsApi({
     required this.baseUrl,
     required this.send,
@@ -343,10 +345,14 @@ class HttpJobsApi implements JobsApi, JobStagesApi {
   );
 
   @override
-  Future<List<ProScheduleDay>> companySchedule() async {
+  Future<List<ProScheduleDay>> companySchedule() => _scheduleDays('days');
+
+  @override
+  Future<List<ProScheduleDay>> ownSchedule() => _scheduleDays('ownDays');
+
+  Future<List<ProScheduleDay>> _scheduleDays(String field) async {
     final body = await _transport.request('GET', 'schedule');
-    final days =
-        (body as Map<String, dynamic>)['days'] as List<dynamic>? ?? const [];
+    final days = (body as Map<String, dynamic>)[field] as List<dynamic>? ?? const [];
     return [
       for (final d in days)
         ProScheduleDay(

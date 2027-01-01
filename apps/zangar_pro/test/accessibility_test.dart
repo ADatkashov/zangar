@@ -307,8 +307,9 @@ void main() {
         'Rating 4 out of 5',
         'Tap repair',
         'Neat work',
-        'Z-10458',
       ]);
+      // Frame 127:203922: the row carries no order number; the review's own screen reads it.
+      expect(card, isNot(contains('Z-10458')));
       _expectOrder(_spoken(t), [
         'Reviews',
         'Rating 4,0 out of 5',

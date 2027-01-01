@@ -579,11 +579,15 @@ final _extraScreens = <_Screen>[
     'profile-spec',
     'profile-security',
     'profile-company',
-    'profile-language',
-    'profile-theme',
     'profile-help',
   ])
     _Screen(k, () => shell(_richApi()), _profileSub(k)),
+  for (final k in const ['settings-language', 'settings-theme'])
+    _Screen(
+      'profile-${k.substring(9)}',
+      () => shell(_richApi()),
+      _seq([_profileSub('profile-app-settings'), _open(k)]),
+    ),
   _Screen('otp-code', _signInCode, _toCode),
 ];
 

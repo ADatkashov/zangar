@@ -3,6 +3,8 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
 
+import '../beauty/invite.dart';
+import '../beauty/strings.dart' show BeautyStrings;
 import '../config.dart';
 import '../ui/notifications_screen.dart';
 import '../ui/strings.dart';
@@ -22,11 +24,15 @@ class ProfileAppSettingsScreen extends StatelessWidget {
     required this.settings,
     required this.api,
     required this.onSignOut,
+    this.invite,
   });
 
   final AppSettings settings;
   final JobsApi api;
   final VoidCallback onSignOut;
+
+  /// Joining a salon by its code; null when there is nothing to offer.
+  final BeautyInviteScope? invite;
 
   void _openNotifications(BuildContext context, Strings s) {
     final Widget screen = PushSettingsScreen.available()
@@ -105,6 +111,14 @@ class ProfileAppSettingsScreen extends StatelessWidget {
                 leading: SizedBox(width: 40, child: Icon(Icons.navigation_outlined, size: 20)),
               ),
             ),
+            // Not in the frame: joining a salon by its code, offered only while the server offers it.
+            if (invite case final invite? when !invite.isSpecialist())
+              ProfileMenuRow(
+                key: const Key('profile-beauty-invite'),
+                icon: Icons.content_cut,
+                label: BeautyStrings.of(context)['inviteTitle'],
+                onTap: () => invite.open(context),
+              ),
             ProfileMenuRow(
               key: const Key('settings-about'),
               icon: Icons.info_outline,

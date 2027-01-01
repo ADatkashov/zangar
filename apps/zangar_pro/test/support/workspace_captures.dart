@@ -489,9 +489,9 @@ void registerWorkspaceCaptures() {
     await profileTap('pro70_dark', 'profile-app-settings', mode: ThemeMode.dark);
     await profileTap('pro73_dark', 'profile-security', mode: ThemeMode.dark);
     await profileTap('pro76help_dark', 'profile-help', mode: ThemeMode.dark);
-    await profileTap('pro80', 'sign-out', narrow: true);
-    await profileTap('pro71', 'profile-language', narrow: true);
-    await profileTap('pro72', 'profile-theme', narrow: true);
+    await profileTap('pro80', 'profile-app-settings', narrow: true, secondKey: 'settings-sign-out');
+    await profileTap('pro71', 'profile-app-settings', narrow: true, secondKey: 'settings-language');
+    await profileTap('pro72', 'profile-app-settings', narrow: true, secondKey: 'settings-theme');
     await captureScreen(t, 'pro74', PasskeyScope(passkeys: CapturePasskeys(), child: const ProfilePasskeyScreen()), statusInset: 34);
     await profileTap(
       'pro75',

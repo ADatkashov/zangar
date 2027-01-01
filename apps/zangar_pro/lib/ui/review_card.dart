@@ -35,8 +35,9 @@ class ReviewScore extends StatelessWidget {
   }
 }
 
-/// One row of the reviews list (Figma V3.1 `127:203922`): score and service, then the comment, the date, the order
-/// number and, while not published, its state. The Pro contract hides the client's identity.
+/// One row of the reviews list (Figma V3.1 `127:203922`): score and service, then the comment, the date and, while
+/// not published, its state. The order number is on the review's own screen. The Pro contract hides the client's
+/// identity.
 class ReviewCard extends StatelessWidget {
   const ReviewCard({super.key, required this.review, required this.onTap});
 
@@ -73,7 +74,6 @@ class ReviewCard extends StatelessWidget {
     final meta = [
       comment.isEmpty ? s['reviewNoComment'] : '«$comment»',
       reviewDate(s.lang, r.createdAt),
-      if (r.orderNumber != null) '№${r.orderNumber}',
       if (!r.published) s['notPublished'],
     ];
     return MergeSemantics(

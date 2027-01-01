@@ -39,7 +39,7 @@ Job job(
 );
 
 /// Server stand-in: holds jobs and applies the REAL transition table of the contract; tests can break it to simulate a race.
-class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi, JobStagesApi {
+class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi, JobStagesApi, OwnHoursApi {
   /// The work report, as the server holds it; the writes below change it.
   WorkReport report = const WorkReport();
   Object? reportError;
@@ -323,6 +323,11 @@ class FakeApi implements JobsApi, JobPaymentApi, JobProblemPhotoApi, JobStagesAp
 
   @override
   Future<List<ProScheduleDay>> companySchedule() async => List.of(scheduleData);
+
+  final ownScheduleData = <ProScheduleDay>[];
+
+  @override
+  Future<List<ProScheduleDay>> ownSchedule() async => List.of(ownScheduleData);
 
   @override
   Future<List<ProReview>> reviews() async => List.of(reviewsData);

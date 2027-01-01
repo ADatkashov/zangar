@@ -7,7 +7,7 @@ import 'schedule_format.dart';
 import 'schedule_widgets.dart';
 import 'strings.dart';
 
-/// V3.1 day view: the days of the week, the company hours of the chosen day, its orders, who owns
+/// V3.1 day view: the days of the week, the working hours of the chosen day, its orders, who owns
 /// the schedule and the way to the history.
 class ScheduleDayView extends StatelessWidget {
   const ScheduleDayView({
@@ -27,7 +27,7 @@ class ScheduleDayView extends StatelessWidget {
   /// Jobs of [selected], sorted by start time.
   final List<Job> jobs;
 
-  /// Null when the company schedule could not be read.
+  /// The working days ([workingDays]); null when the schedule could not be read.
   final List<ProScheduleDay>? companyDays;
   final ValueChanged<DateTime> onSelect;
   final ValueChanged<Job> onOpenJob;

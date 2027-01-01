@@ -594,12 +594,11 @@ def capture_pro_lifecycle(package, output, number=None):
     capture_png(screen("e2e-orders"))
 
 
-# Markers of the optional read-only Pro sub-screens (apps/zangar_pro strings: jobDetails*, reviewsTitle,
-# ratingAvgLabel, reviewsEmptyTitle). The reviews title equals the profile row label, so the loaded
-# reviews screen is recognised by its own content instead.
+# Markers of the optional read-only Pro sub-screens (apps/zangar_pro strings: jobDetails*, reviewsRow,
+# ratingAvgLabel, reviewsEmptyTitle). The loaded reviews screen is recognised by its own content.
 PRO_HOME_TAB = {"Сегодня", "Today", "Бүгін"}
 PRO_PROFILE_TOP = {"Мои данные", "My data", "Менің деректерім"}
-PRO_REVIEWS_ROW = {"Отзывы", "Пікірлер", "Reviews"}  # the profile row (V3.1)
+PRO_REVIEWS_ROW = {"Отзывы и рейтинг", "Пікірлер мен рейтинг", "Reviews and rating"}  # the profile row (V3.1)
 PRO_REVIEWS_EMPTY = {"Отзывов пока нет", "No reviews yet", "Әзірге пікір жоқ"}
 # With reviews the rating header is one accessibility label (the app's a11yRating); its captions are excluded.
 PRO_RATING_LABEL = re.compile(r"Оценка [\d.,]+ из 5|Баға: 5-тен [\d.,]+|Rating [\d.,]+ out of 5")
@@ -735,6 +734,9 @@ def _capture_pro_extras(package, screen):
 NOTIFICATION_SETTINGS_ROW = {"Настройки уведомлений", "Notification settings", "Хабарландыру баптаулары"}
 NOTIFICATION_SETTINGS_READY = {"Push-уведомления", "Push notifications", "Push-хабарландырулар"}
 PROFILE_TAB = {"Профиль", "Profile"}
+# Pro reaches its push settings through «Настройки» → «Уведомления».
+PRO_SETTINGS_ROW = {"Настройки", "Settings", "Баптаулар"}
+PRO_NOTIFICATIONS_ROW = {"Уведомления", "Notifications", "Хабарламалар"}
 
 
 CONTROL_EVENTS = {"Event center", "Центр событий", "Оқиғалар орталығы"}
@@ -925,8 +927,12 @@ def capture_notification_settings(role, package, output):
             # The bell opens the inbox. Device settings are behind the profile gear.
             tap(wait_for(package, lambda tree: labelled(tree, {"Настройки", "Settings", "Баптаулар"}), "profile gear"))
             tap(wait_for(package, lambda tree: labelled(tree, {"Уведомления", "Notifications", "Хабарландырулар"}), "notification preferences"))
+        if role == "pro":
+            tap(_swipe_until_found(package, lambda tree: labelled(tree, PRO_SETTINGS_ROW), "Pro settings row"))
     time.sleep(2)
     labels = NOTIFICATION_SETTINGS_READY | {"Push-хабарламалар"} if role == "client" else NOTIFICATION_SETTINGS_ROW
+    if role == "pro":
+        labels = PRO_NOTIFICATIONS_ROW
     row = _swipe_until_found(package, lambda tree: labelled(tree, labels), "notification settings row", attempts=10)
     tap(row)
     # The Client row and the switch have the same label. Only the final page shows the hint.
