@@ -8,6 +8,7 @@ import '../ui/strings.dart';
 import 'beauty_cities.dart';
 import 'beauty_kit.dart';
 import 'beauty_labels.dart';
+import 'beauty_pager.dart';
 import 'beauty_salon_form.dart';
 import 'beauty_salon_panel.dart';
 import 'beauty_salon_screen.dart';
@@ -166,7 +167,12 @@ class _BeautySalonsScreenState extends State<BeautySalonsScreen> {
     final selected = data.items.where((x) => x.id == _selected).firstOrNull ?? data.items.firstOrNull;
     final list = ListView(
       padding: const EdgeInsets.only(bottom: 24),
-      children: [_table(context, data.items, split ? selected?.id : null, split), _pager(context, data)],
+      children: [_table(context, data.items, split ? selected?.id : null, split),
+        BeautyPager(data: data, page: _page, pageSize: _pageSize, onPage: (v) => setState(() {
+              _page = v;
+              _selected = null;
+            })),
+      ],
     );
     if (!split || selected == null) return list;
     return Row(
@@ -237,44 +243,6 @@ class _BeautySalonsScreenState extends State<BeautySalonsScreen> {
               ),
             );
           }(),
-      ],
-    );
-  }
-
-  Widget _pager(BuildContext context, BeautyPageOf<ControlSalon> data) {
-    final s = Strings.of(context);
-    final from = _page * _pageSize + 1;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            '$from–${from + data.items.length - 1} ${s['beautyOf']} ${data.total}',
-            key: const Key('beauty-range'),
-            style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted),
-          ),
-        ),
-        IconButton(
-          key: const Key('beauty-prev'),
-          tooltip: s['beautyPrev'],
-          icon: const Icon(Icons.chevron_left),
-          onPressed: _page == 0
-              ? null
-              : () => setState(() {
-                    _page--;
-                    _selected = null;
-                  }),
-        ),
-        IconButton(
-          key: const Key('beauty-next'),
-          tooltip: s['beautyNext'],
-          icon: const Icon(Icons.chevron_right),
-          onPressed: data.hasNext
-              ? () => setState(() {
-                    _page++;
-                    _selected = null;
-                  })
-              : null,
-        ),
       ],
     );
   }
