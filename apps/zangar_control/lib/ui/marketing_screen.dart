@@ -96,7 +96,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
   }
 
   /// Parts drawn to their V3.1 frames: no title line, the actions stand in the view's own top row.
-  bool get _ported => _center != null && (_tab == 0 || _tab == 2);
+  bool get _ported => _center != null && (_tab == 0 || _tab == 2 || _tab == 3);
 
   /// A tab whose permission was withdrawn while open falls back to the dashboard.
   Widget _centerBody() => _tab >= firstOpsTab && opsTabsFor(context, _ops).containsKey(_tab)
@@ -117,7 +117,8 @@ class _MarketingScreenState extends State<MarketingScreen> {
           3 => v31Scope((_) => MarketingCampaignsView(
             key: const Key('mkt-campaigns'),
             api: _center!,
-            revision: _campaignRevision,
+            revision: _campaignRevision + _viewRevision,
+            actions: _actions(Strings.of(context)),
             onOpen: _ops != null && AccessScope.can(context, Perm.marketingRead)
                 ? _openCampaign
                 : null,
@@ -192,7 +193,10 @@ class _MarketingScreenState extends State<MarketingScreen> {
           if (_center != null) _tabs(),
           if (!_ported) _header(s, actions: _actions(s)),
           if (_ops != null && AccessScope.can(context, Perm.marketingRead))
-            EmergencyStopBar(key: ValueKey('stop-$_opsRevision'), api: _ops.budget, onChanged: () => setState(() => _opsRevision++)),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: _ported && MediaQuery.sizeOf(context).width >= v31PhoneWidth ? 8 : 0),
+              child: EmergencyStopBar(key: ValueKey('stop-$_opsRevision'), api: _ops.budget, onChanged: () => setState(() => _opsRevision++)),
+            ),
           Expanded(
             child: !_bannersTab
                 ? _centerBody()

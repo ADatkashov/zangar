@@ -11,6 +11,7 @@ import 'marketing_test.dart' show FakeBanners;
 import 'onboarding_test.dart' show FakePartners;
 import 'promo_screens_test.dart' show FakePromos;
 import 'support/home_fakes.dart';
+import 'support/ops_server.dart';
 import 'support/shot.dart';
 import 'support_test.dart' show FakeSupport;
 import 'ui_test.dart' show FakeApi;
@@ -89,4 +90,20 @@ void main() {
       }
     });
   }
+
+  testWidgets('capture campaigns with the operations layer', skip: !shotsEnabled, (t) async {
+    for (final (suffix, size) in [('wide-light', const Size(1184, 836)), ('phone-light', phone)]) {
+      await t.pumpWidget(const SizedBox());
+      await captureScreen(
+        t,
+        'campaigns-ops-$suffix',
+        Scaffold(body: ShellTitle(child: MarketingScreen(key: UniqueKey(), api: FakeBanners(), center: OpsServer().center()))),
+        logical: size,
+        settle: (t) async {
+          await t.pumpAndSettle();
+          await tapKey(t, 'mkt-tab-3');
+        },
+      );
+    }
+  });
 }
