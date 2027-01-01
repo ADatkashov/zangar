@@ -102,7 +102,7 @@ public class NativeAuthResourceProviderFactory implements RealmResourceProviderF
 
             EventBuilder base = events(g);
             boolean deliver = PhoneAccounts.shouldDeliver(session, g.realm(), g.cfg(), phone);
-            OtpService.SendResult r = PhoneOtpAuthenticator.service(session).issue(phone, session.getContext().getConnection().getRemoteAddr(), g.cfg(), deliver,
+            OtpService.SendResult r = PhoneOtpAuthenticator.service(session).issue(phone, ClientIp.of(session), g.cfg(), deliver,
                     SmsLanguages.resolve(session, g.realm(), phone, in.get("ui_locales")));
             switch (r) {
                 case SENT, COOLDOWN -> {
