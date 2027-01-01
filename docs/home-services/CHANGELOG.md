@@ -1,5 +1,9 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2027-01-01, Control refund audit
+
+- `POST /control/payments/{intentId}/refund` now writes the `finance.refund` Control audit row (QA-0012). The `Idempotency-Key` stays optional there: requiring it would break the contract.
+
 ## 2027-01-01, estimate history
 
 - A revised estimate keeps the earlier versions (price, title, note, lines) in `previousRevisions` (V134, one column, no new grant). Closes audit item H-09. Not on DEV yet.

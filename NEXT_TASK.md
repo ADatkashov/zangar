@@ -16,7 +16,8 @@ Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not
 Merged: #1205 (8a158ec0; on DEV per ZANGAR-DB: migrate 53041329384, deploy 53042708647, DEV Smoke 53043341879),
 #1219, #1225 (bdf40d0d, owner decision A1, V132; migrate 53069942329) and #1235 (2878c71f, company estimate), all on
 DEV per ZANGAR-DB (deploy 53073254285, DEV Smoke 53074050697), and #1242 (033243ae, specialist time off, V133; migrate
-53075407115, deploy 53075721514, DEV Smoke 53076046024, per ZANGAR-DB). In review: #1249 estimate history (V134). The dispute, company-price and time-off flows are
+53075407115, deploy 53075721514, DEV Smoke 53076046024, per ZANGAR-DB). #1249 estimate history (dbefcfc9, V134) is merged, not on DEV yet. In review:
+refund audit (QA-0012) and DEV order fixtures. The dispute, company-price and time-off flows are
 not yet checked on DEV. State and open items: `docs/home-services/AGENT_STATE.md`.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
@@ -1372,5 +1373,6 @@ failed, 1 skipped) and Control tests pass locally; not DEV verified. Merge after
 - Merged: #1182 (V131), #1199 (metrics client), #1222. Realm with `zangar-metrics` applied on DEV (run 53044983163).
 - Home Services DEV security checks: 95/95 passed (run 53075417835, `f931495f`, #1236 incident and risk-rule checks).
 - #1233 (per-IP SMS limit counted the client-written address) merged and verified on DEV on 2027-01-01.
+- #1254 (phone sign-in events record the edge address) merged, deployed on Identity DEV and verified on 2027-01-01.
 - Open: services on DEV need an image with #1199 before metrics can be scraped (Prometheus side: ZANGAR-SRE).
 - Next: see `docs/security/AGENT_STATE_ZANGAR-SECURITY.md`.
