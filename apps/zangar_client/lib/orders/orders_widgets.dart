@@ -160,11 +160,10 @@ class OrderCardView extends StatelessWidget {
   final VoidCallback onRate;
 
   String _date(Strings s) {
-    String day(DateTime d) => cardDay(s.lang, d);
     final o = order;
-    if (o.tab == OrdersTab.completed && o.completedAt != null) return s['orFinishedOn'].replaceAll('{d}', day(o.completedAt!));
+    if (o.tab == OrdersTab.completed && o.completedAt != null) return s['orFinishedOn'].replaceAll('{d}', cardDay(s.lang, o.completedAt!));
     if (o.tab == OrdersTab.cancelled && o.cancelledAt != null) {
-      return s[o.status == BookingStatus.declined ? 'orDeclinedOn' : 'orCancelledOn'].replaceAll('{d}', day(o.cancelledAt!));
+      return s[o.status == BookingStatus.declined ? 'orDeclinedOn' : 'orCancelledOn'].replaceAll('{d}', cardDay(s.lang, o.cancelledAt!));
     }
     return cardSlotText(s, o.slot, now: CityTime.now());
   }
