@@ -8,11 +8,11 @@ import '../verticals/direction_closed.dart';
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
 import '../booking/scope.dart';
+import '../checkout/checkout_widgets.dart' show CheckoutAppBar;
 import '../account/account_widgets.dart' show AccountGlyph;
 import '../shell/support_screen.dart';
 import '../disputes/thread_screens.dart';
 import '../ui/feedback_section.dart' show DisputeScreen;
-import '../ui/ref_colors.dart';
 import 'work_result_screen.dart';
 import '../ui/strings.dart';
 import '../payments/order_payment_entry.dart';
@@ -195,7 +195,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final dispute = d.dispute;
     if (dispute == null) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => DisputeThreadScreen(bookingId: d.card.id, dispute: dispute, orderNumber: d.card.orderNumber, serviceTitle: d.card.serviceTitle, imageUrl: d.card.imageUrl),
+      builder: (_) => DisputeThreadScreen(bookingId: d.card.id, dispute: dispute),
     ));
     if (mounted) unawaited(_ctl!.load(silent: true));
   }
@@ -254,35 +254,24 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     return RealtimeRefresh(topics: const {RealtimeTopics.order, RealtimeTopics.payment, RealtimeTopics.review}, bookingId: widget.orderId, onRefresh: _live, child: Scaffold(
       key: const Key('order-history'),
       backgroundColor: ZV31.of(context).bg,
-      body: LayoutBuilder(builder: (context, box) {
-        return ZHomeScale(
-          unit: ZHomeScale.unitFor(box.maxWidth),
-          child: Builder(builder: (context) {
-            final u = context.hpx;
-            return SafeArea(
-              bottom: false,
-              child: ListenableBuilder(
-                listenable: ctl,
-                builder: (context, _) {
-                  final d = ctl.detail;
-                  return Column(children: [
-                    ZCheckoutHeader(title: d == null ? s[ctl.loading ? 'orHTitle' : 'order'] : s['orNumber'].replaceAll('{n}', d.card.orderNumber), backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
-                    Expanded(
-                      child: d == null
-                          ? HistoryPlaceholder(ctl: ctl)
-                          : RefreshIndicator(
-                              onRefresh: () => ctl.load(silent: true),
-                              child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: EdgeInsets.only(bottom: u(40)), children: _content(context, d, ctl)),
-                            ),
+      body: ListenableBuilder(
+        listenable: ctl,
+        builder: (context, _) {
+          final d = ctl.detail;
+          return Column(children: [
+            CheckoutAppBar(title: d == null ? s[ctl.loading ? 'orHTitle' : 'order'] : s['orNumber'].replaceAll('{n}', d.card.orderNumber)),
+            Expanded(
+              child: d == null
+                  ? HistoryPlaceholder(ctl: ctl)
+                  : RefreshIndicator(
+                      onRefresh: () => ctl.load(silent: true),
+                      child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.only(bottom: 20), children: _content(context, d, ctl)),
                     ),
-                    if (d != null) _bottomBar(context, d, ctl),
-                  ]);
-                },
-              ),
-            );
-          }),
-        );
-      }),
+            ),
+            if (d != null) _bottomBar(context, d, ctl),
+          ]);
+        },
+      ),
     ));
   }
 
@@ -297,9 +286,8 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       inset(OrderStatusCard(detail: d, disputeInfo: _disputeWatch.of(d.dispute))),
       if (hasOpenWorkDispute(d)) inset(DisputeThreadRow(onTap: () => _openDisputeThread(d))),
       inset(OrderFactsCard(order: o, decided: completedByDecision(d))),
-      // With the chat open, its card already names the master: the frame draws the master once.
-      if (d.master case final master? when ChatScope.maybeOf(context) == null || !d.actions.contact) inset(OrderMasterRow(master: master)),
-      OrderChatEntry(key: const ValueKey('order-chat-entry'), detail: d),
+      // The frame draws the master once: the chat row, or the plain row while there is no chat to offer.
+      OrderChatEntry(key: const ValueKey('order-chat-entry'), detail: d, fallback: d.master == null ? null : inset(OrderMasterRow(master: d.master!))),
       if (o.status == BookingStatus.enRoute) MasterLocationCard(orderId: o.id, revision: d),
       if (!terminal || d.completionConfirmedAt != null)
         OrderPromoSection(key: const ValueKey('order-promo'), api: orderPaymentsApi(api), orderId: o.id, revision: d, onChanged: () => ctl.load(silent: true)),
@@ -385,25 +373,18 @@ class _Timeline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
     final rows = [for (final e in events) if (_known.contains(e.code)) e];
     return Padding(
-      padding: EdgeInsets.fromLTRB(u(40), u(20), u(40), 0),
-      child: Container(
-        key: const Key('history-timeline'),
-        padding: EdgeInsets.symmetric(vertical: u(14)),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(36)), border: Border.all(color: c.cardBorder)),
-        child: Column(children: [
-          for (var i = 0; i < rows.length; i++)
-            _Row(
-              event: rows[i],
-              highlighted: current && i == rows.length - 1,
-              last: i == rows.length - 1,
-              detail: _detail(s, rows[i]),
-            ),
-        ]),
-      ),
+      key: const Key('history-timeline'),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Column(children: [
+        for (var i = 0; i < rows.length; i++)
+          _Row(
+            event: rows[i],
+            highlighted: current && i == rows.length - 1,
+            detail: _detail(s, rows[i]),
+          ),
+      ]),
     );
   }
 
@@ -429,59 +410,44 @@ class _Timeline extends StatelessWidget {
   }
 }
 
+/// One event of `127:103985`: a round mark, what happened and when; the current step is tinted.
 class _Row extends StatelessWidget {
-  const _Row({required this.event, required this.highlighted, required this.last, required this.detail});
+  const _Row({required this.event, required this.highlighted, required this.detail});
   final OrderEvent event;
   final bool highlighted;
-  final bool last;
   final String? detail;
+
+  static const _bad = {'cancel', 'decline', 'auto_decline', 'dispute_opened', 'estimate_rejected', 'payment_rejected', 'payment_return_rejected'};
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final bad = event.code == 'cancel' || event.code == 'decline' || event.code == 'auto_decline' || event.code == 'dispute_opened' || event.code == 'estimate_rejected' || event.code == 'payment_rejected' || event.code == 'payment_return_rejected';
-    final ring = highlighted && !bad;
+    final z = ZV31.of(context);
+    final bad = _bad.contains(event.code);
     return Semantics(
       container: true,
       label: '${s['orEv_${event.code}']}, ${dateTimeText(s, event.at)}${detail == null ? '' : ', $detail'}${highlighted ? ', ${s['orHNow']}' : ''}',
       excludeSemantics: true,
       child: Container(
         key: highlighted ? const Key('timeline-current') : null,
-        margin: EdgeInsets.symmetric(horizontal: u(14)),
-        padding: EdgeInsets.symmetric(horizontal: u(18), vertical: u(16)),
-        decoration: BoxDecoration(color: highlighted ? c.accentSoft : null, borderRadius: BorderRadius.circular(u(28))),
-        child: IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(
-              width: u(50),
-              child: Column(children: [
-                if (ring)
-                  Container(
-                    width: u(44),
-                    height: u(44),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: c.accent, width: u(5)), color: c.card),
-                    child: Container(width: u(18), height: u(18), decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle)),
-                  )
-                else
-                  Container(width: u(44), height: u(44), decoration: BoxDecoration(shape: BoxShape.circle, gradient: bad ? null : const LinearGradient(colors: ordersGradient), color: bad ? refDangerSoft : null), child: Icon(bad ? Icons.close_rounded : Icons.check_rounded, color: Colors.white, size: u(30))),
-                if (!last) Expanded(child: Container(width: u(4), color: c.dotIdle)),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        decoration: BoxDecoration(color: highlighted ? z.primarySoft : null, borderRadius: BorderRadius.circular(z.radiusControl)),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+          CircleAvatar(
+            radius: 12,
+            backgroundColor: bad ? z.dangerBg : z.primary,
+            child: ZV31Icon(bad ? ZV31Glyph.close : ZV31Glyph.check, size: 14, color: bad ? z.dangerFg : z.onPrimary),
+          ),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, children: [
+                Text(s['orEv_${event.code}'], style: ZV31Text.body.copyWith(color: z.ink)),
+                Text(dateTimeText(s, event.at), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
               ]),
-            ),
-            SizedBox(width: u(20)),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: last ? 0 : u(14)),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(s['orEv_${event.code}'], style: zHomeText(size: u(32), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-                  Text(dateTimeText(s, event.at), style: zHomeText(size: u(24), color: c.hint)),
-                  if (detail != null) Text(detail!, style: zHomeText(size: u(26), color: c.hint, height: 1.3)),
-                ]),
-              ),
-            ),
-          ]),
-        ),
+              if (detail != null) Text(detail!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            ]),
+          ),
+        ]),
       ),
     );
   }

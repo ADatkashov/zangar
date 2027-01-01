@@ -302,10 +302,10 @@ defects:
   commit: 1ae12bd
   steps: 'Report a job problem or ask to reschedule in Pro, or create a service in Business, lose the answer and repeat. Or open notification settings on a stalled network.'
   expected: 'One record; the screen reaches its error state'
-  actual: 'No idempotency key on these writes, and PushApi has no timeout. Found by code reading, not reproduced'
-  test: ''
+  actual: 'No idempotency key on these writes, and PushApi has no timeout. Found by code reading, not reproduced. Pro report and reschedule request now return the unanswered request on a repeat; Business service creation and the PushApi timeout are still open'
+  test: ProWorkspaceApiTest (repeated problem report)
   owner: 'backend'
-  status: TRIAGED
+  status: IN_PROGRESS
 - id: QA-0023
   severity: P2
   application: client

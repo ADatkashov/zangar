@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../account/account_widgets.dart' show AccountTheme;
 import '../auth/auth_guard.dart';
-import '../service_details/strings_details.dart' show ratingLabel, reviewCountLabel;
+import '../checkout/checkout_widgets.dart' show CheckoutAppBar;
 import '../shell/scope.dart';
 import '../ui/strings.dart';
 import 'home_cards.dart';
 import 'home_models.dart';
+import 'master_profile_card.dart';
 import 'v31_widgets.dart' show V31Heart;
 
 Future<void> openMaster(BuildContext context, String masterId) =>
@@ -64,83 +66,57 @@ class _MasterScreenState extends State<MasterScreen> {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['homeFavoriteFailed'])));
       });
 
-  void _favorite(String id, bool current) {
-    toggleHomeFavorite(context, id, current: current);
-    final d = _data!;
-    setState(() => _data = HomeMasterProfile(
-          master: d.master,
-          experienceYears: d.experienceYears,
-          partnerName: d.partnerName,
-          services: [for (final c in d.services) c.id == id ? c.withFavorite(!current) : c],
-        ));
-  }
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AccountTheme(builder: _screen);
+
+  Widget _screen(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     return Scaffold(
       key: const Key('master-screen'),
-      backgroundColor: c.page,
-      body: LayoutBuilder(
-        builder: (context, box) => ZHomeScale(
-          unit: ZHomeScale.unitFor(box.maxWidth),
-          child: Builder(builder: (context) {
-            final u = context.hpx;
-            return SafeArea(
-              bottom: false,
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(u(32), u(8), u(32), u(60)),
-                children: [
-                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    IconButton(tooltip: s['detailsBack'], onPressed: () => Navigator.of(context).maybePop(), icon: Icon(Icons.arrow_back_rounded, color: c.accent, size: u(52))),
-                    if (_data != null)
-                      V31Heart(key: const Key('master-favorite'), disc: false, favorite: _liked ?? _data!.master.favorite, label: s['homeFavorite'], onTap: _favoriteMaster),
-                  ]),
-                  ..._body(context, s, c, u),
-                ],
-              ),
-            );
-          }),
-        ),
-      ),
+      backgroundColor: z.bg,
+      body: Column(children: [
+        Stack(alignment: Alignment.bottomRight, children: [
+          CheckoutAppBar(title: s['masterTitle']),
+          // Not on the frame: the master can be saved from here.
+          if (_data != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8, bottom: 4),
+              child: V31Heart(key: const Key('master-favorite'), disc: false, favorite: _liked ?? _data!.master.favorite, label: s['homeFavorite'], onTap: _favoriteMaster),
+            ),
+        ]),
+        Expanded(child: _body(context, s, z)),
+      ]),
     );
   }
 
-  List<Widget> _body(BuildContext context, Strings s, ZHomeColors c, double Function(double) u) {
+  Widget _body(BuildContext context, Strings s, ZV31 z) {
     final d = _data;
     if (d == null) {
-      if (_error == null) return [Padding(padding: EdgeInsets.all(u(80)), child: const Center(child: CircularProgressIndicator()))];
-      return [
-        SizedBox(height: u(60)),
-        Text(s['masterFailed'], textAlign: TextAlign.center, style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink)),
-        SizedBox(height: u(20)),
-        Center(child: FilledButton(key: const Key('master-retry'), onPressed: _load, child: Text(s['retry']))),
-      ];
-    }
-    final m = d.master.master;
-    final photo = homePhoto(m.photoUrl, logicalWidth: 120);
-    final muted = zHomeText(size: u(28), color: c.hint, height: 1.4);
-    return [
-      Center(
-        child: ClipOval(
-          child: SizedBox(width: u(220), height: u(220), child: photo ?? ColoredBox(color: c.tile, child: Icon(Icons.person_rounded, size: u(130), color: c.accent))),
+      if (_error == null) return const Center(child: CircularProgressIndicator());
+      return Center(
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            ZV31State.error(title: s['masterFailed']),
+            ZV31Button(key: const Key('master-retry'), label: s['retry'], medium: true, expand: false, onPressed: _load),
+          ]),
         ),
-      ),
-      SizedBox(height: u(20)),
-      Text(m.name, textAlign: TextAlign.center, style: zHomeText(size: u(44), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-      if (m.specialty != null) Text(m.specialty!, textAlign: TextAlign.center, style: muted),
-      if (m.rating != null) Text('★ ${ratingLabel(s.lang, m.rating!)} · ${reviewCountLabel(s.lang, m.reviewCount)}', textAlign: TextAlign.center, style: zHomeText(size: u(30), weight: FontWeight.w700, color: c.ink)),
-      if (m.verified) Text(s['masterVerified'], textAlign: TextAlign.center, style: zHomeText(size: u(28), weight: FontWeight.w700, color: c.accent)),
-      if (d.experienceYears != null) Text(s['masterExperience'].replaceFirst('{years}', '${d.experienceYears}'), textAlign: TextAlign.center, style: muted),
-      if (d.partnerName != null) Text(d.partnerName!, textAlign: TextAlign.center, style: muted),
-      SizedBox(height: u(40)),
-      ZSectionHeader(title: s['masterServices']),
-      SizedBox(height: u(20)),
+      );
+    }
+    return ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
+      MasterProfileCard(data: d),
+      const SizedBox(height: 16),
+      ZV31SectionHeader(title: s['masterServices']),
+      const SizedBox(height: 8),
       if (d.services.isEmpty)
-        Text(s['masterNoServices'], style: muted)
+        Text(s['masterNoServices'], style: ZV31Text.body.copyWith(color: z.inkMuted))
       else
-        ZCardGrid(children: [for (final card in d.services) HomeServiceCard(key: Key('master-service-${card.id}'), card: card, onFavorite: () => _favorite(card.id, card.favorite))]),
-    ];
+        LayoutBuilder(builder: (context, box) {
+          final width = (box.maxWidth - 14) / 2;
+          return Wrap(spacing: 14, runSpacing: 14, children: [
+            for (final card in d.services) SizedBox(width: width, child: HomeServiceCard(key: Key('master-service-${card.id}'), card: card, carousel: true)),
+          ]);
+        }),
+    ]);
   }
 }

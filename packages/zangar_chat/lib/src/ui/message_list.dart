@@ -6,13 +6,19 @@ import '../state/chat_controller.dart';
 import '../strings.dart';
 import 'message_bubble.dart';
 import 'notices.dart';
+import 'soft_look.dart';
+import 'soft_widgets.dart';
+import 'top_aligned.dart';
 
 /// The thread, newest at the bottom. Older pages load when the top is reached; new messages scroll into view only
 /// for someone who is already at the bottom.
 class MessageList extends StatefulWidget {
-  const MessageList({super.key, required this.controller});
+  const MessageList({super.key, required this.controller, this.lead});
 
   final ChatController controller;
+
+  /// Scrolls with the thread, above its first message.
+  final Widget? lead;
 
   @override
   State<MessageList> createState() => _MessageListState();
@@ -88,12 +94,11 @@ class _MessageListState extends State<MessageList> {
     final at = m.createdAt;
     final newDay = i == 0 || !DateUtils.isSameDay(all[i - 1].createdAt, at);
     final own = ctl.isOwn(m);
-    final bubble = MessageBubble(
-      key: ValueKey(m.key),
-      message: m,
-      status: own ? ctl.statusOf(m) : null,
-      onRetry: own && m.failed && ctl.canPost ? () => ctl.retry(m.key) : null,
-    );
+    final status = own ? ctl.statusOf(m) : null;
+    final onRetry = own && m.failed && ctl.canPost ? () => ctl.retry(m.key) : null;
+    final bubble = ChatSoftLook.of(context)
+        ? SoftMessageBubble(key: ValueKey(m.key), message: m, status: status, onRetry: onRetry)
+        : MessageBubble(key: ValueKey(m.key), message: m, status: status, onRetry: onRetry);
     return newDay ? Column(children: [DaySeparator(day: at, today: today), bubble]) : bubble;
   }
 
@@ -117,21 +122,23 @@ class _MessageListState extends State<MessageList> {
     final older = split < 0 ? all.length : split;
     final today = CityTime.now();
     final top = _top();
+    // The soft look starts a short thread at the top, as its frames draw it.
+    final thread = (ChatSoftLook.of(context) ? TopAlignedScrollView.new : CustomScrollView.new)(
+      key: const Key('chat-messages'),
+      controller: _scroll,
+      reverse: true,
+      center: _center,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverList.builder(itemCount: all.length - older, itemBuilder: (_, i) => _row(all, older + i, today)),
+        SliverList.builder(key: _center, itemCount: older, itemBuilder: (_, i) => _row(all, older - 1 - i, today)),
+        SliverToBoxAdapter(child: Column(children: [?widget.lead, top ?? const SizedBox(height: 4)])),
+      ],
+    );
     return Stack(
       children: [
-        CustomScrollView(
-          key: const Key('chat-messages'),
-          controller: _scroll,
-          reverse: true,
-          center: _center,
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverList.builder(itemCount: all.length - older, itemBuilder: (_, i) => _row(all, older + i, today)),
-            SliverList.builder(key: _center, itemCount: older, itemBuilder: (_, i) => _row(all, older - 1 - i, today)),
-            SliverToBoxAdapter(child: top ?? const SizedBox(height: 4)),
-          ],
-        ),
+        thread,
         if (!_atBottom)
           Positioned(
             right: 12,

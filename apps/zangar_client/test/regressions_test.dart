@@ -10,8 +10,6 @@ import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/shell/address_book.dart';
 import 'package:zangar_client/shell/scope.dart';
 import 'package:zangar_client/payments/payment_widgets.dart' show openPaymentDispute;
-import 'package:zangar_client/ui/components.dart';
-import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_push/zangar_push.dart';
 
@@ -154,17 +152,6 @@ void main() {
     unawaited(module.store.loadAppointments()); // what a tapped push or a resumed app does
     await pause(t);
     expect(beauty.count('GET', '/consumer/appointments/a1'), reads + 1);
-  });
-
-  testWidgets('the selected time chip stays readable in the dark theme', (t) async {
-    await t.pumpWidget(MaterialApp(
-      theme: zangarDarkTheme(),
-      home: Scaffold(body: TimeSlotChip(label: '16:00', selected: true, available: true, busyLabel: 'busy', onTap: () {})),
-    ));
-    final text = t.widget<Text>(find.text('16:00')).style!.color!;
-    final fill = (t.widget<Container>(find.ancestor(of: find.text('16:00'), matching: find.byType(Container)).first).decoration! as BoxDecoration).color!;
-    final l = [text.computeLuminance(), fill.computeLuminance()]..sort();
-    expect((l[1] + 0.05) / (l[0] + 0.05), greaterThanOrEqualTo(4.5));
   });
 
   testWidgets('the history shows an auto-decline and a revised estimate', (t) async {

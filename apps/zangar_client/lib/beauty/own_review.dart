@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import 'beauty_store.dart';
 import 'beauty_ui.dart';
@@ -50,7 +49,7 @@ class _OwnReviewState extends State<OwnReview> {
                 Semantics(
                   label: s['beStars'].replaceAll('{n}', '${review.rating}'),
                   child: Row(children: [
-                    for (var i = 1; i <= 5; i++) Icon(i <= review.rating ? Icons.star_rounded : Icons.star_border_rounded, color: refStar, size: 20),
+                    for (var i = 1; i <= 5; i++) Icon(i <= review.rating ? Icons.star_rounded : Icons.star_border_rounded, color: z.accent, size: 20),
                   ]),
                 ),
                 if (review.comment case final comment? when comment.isNotEmpty) Text(comment, style: ZV31Text.body.copyWith(color: z.ink)),

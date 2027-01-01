@@ -15,15 +15,15 @@ class ProfileAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final initials = (name ?? '').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2).map((p) => String.fromCharCode(p.runes.first).toUpperCase()).join();
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final fallback = Container(
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: BoxDecoration(shape: BoxShape.circle, color: c.accentSoft),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: z.primarySoft),
       child: initials.isEmpty
-          ? Icon(Icons.person_outline_rounded, size: size * 0.5, color: c.accent)
-          : Text(initials, style: zHomeText(size: size * 0.325, weight: FontWeight.w600, color: c.accent)),
+          ? Icon(Icons.person_outline_rounded, size: size * 0.5, color: z.onPrimarySoft)
+          : Text(initials, style: ZV31Text.title.copyWith(fontSize: size * 0.325, color: z.onPrimarySoft)),
     );
     final src = url;
     if (src == null) return fallback;

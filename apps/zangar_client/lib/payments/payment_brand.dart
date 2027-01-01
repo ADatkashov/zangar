@@ -10,8 +10,7 @@ class PaymentBrandTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final b = brand.toLowerCase();
     final (Color bg, IconData icon, Color fg) = b.contains('kaspi')
         ? (const Color(0xFFF0433A), Icons.smartphone_rounded, Colors.white)
@@ -21,16 +20,16 @@ class PaymentBrandTile extends StatelessWidget {
                 ? (const Color(0xFF141414), Icons.phone_iphone_rounded, Colors.white)
                 : b.contains('google')
                     ? (Colors.white, Icons.phone_android_rounded, const Color(0xFF5F6368))
-                    : (c.accent, Icons.credit_card_rounded, Colors.white);
+                    : (z.primary, Icons.credit_card_rounded, z.onPrimary);
     return Container(
-      width: u(84),
-      height: u(84),
+      width: 40,
+      height: 40,
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(u(24)),
-        border: b.contains('google') ? Border.all(color: c.cardBorder, width: 1.2) : null,
+        borderRadius: BorderRadius.circular(z.radiusThumb),
+        border: b.contains('google') ? Border.all(color: z.controlBorder) : null,
       ),
-      child: Icon(icon, size: u(46), color: fg),
+      child: Icon(icon, size: 20, color: fg),
     );
   }
 }

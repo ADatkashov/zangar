@@ -58,21 +58,19 @@ class _OrderDestinationState extends State<OrderDestination> with AutomaticKeepA
   Widget build(BuildContext context) {
     super.build(context);
     if (!_settled) return const SizedBox.shrink();
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       OrderSectionTitle(Strings.of(context)['orHAddress']),
       Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(40)),
-        child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Card(
           key: const Key('history-destination'),
-          padding: EdgeInsets.all(u(28)),
-          decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(u(36)), border: Border.all(color: c.cardBorder)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(widget.address, style: zHomeText(size: u(30), color: c.ink, height: 1.3)),
-            SizedBox(height: u(20)),
-            MapActionButtons(latitude: _point?.latitude, longitude: _point?.longitude, address: widget.address),
-          ]),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
+              Text(widget.address, style: ZV31Text.body.copyWith(color: ZV31.of(context).ink)),
+              MapActionButtons(latitude: _point?.latitude, longitude: _point?.longitude, address: widget.address),
+            ]),
+          ),
         ),
       ),
     ]);

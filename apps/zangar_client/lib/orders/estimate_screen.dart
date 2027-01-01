@@ -4,6 +4,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/scope.dart';
+import '../checkout/checkout_widgets.dart' show CheckoutAppBar;
 import '../shell/support_screen.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
@@ -157,47 +158,42 @@ class _EstimateScreenState extends State<EstimateScreen> {
     }, child: Scaffold(
       key: const Key('estimate-screen'),
       backgroundColor: z.bg,
-      body: LayoutBuilder(builder: (context, box) {
-        return ZHomeScale(
-          unit: ZHomeScale.unitFor(box.maxWidth),
-          child: Builder(builder: (context) {
-            final d = _doc;
-            return SafeArea(
-              bottom: false,
-              child: Column(children: [
-                ZCheckoutHeader(title: waiting ? s['orDocApprovalTitle'] : s['orDocEstimateTitle'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
-                Expanded(
-                  child: _missing
-                      ? Center(child: SingleChildScrollView(padding: const EdgeInsets.all(32), child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(Icons.description_outlined, size: 48, color: z.inkMuted),
-                          const SizedBox(height: 12),
-                          Text(s['orDocMissing'], key: const Key('estimate-missing'), textAlign: TextAlign.center, style: ZV31Text.title.copyWith(color: z.ink)),
-                          const SizedBox(height: 6),
-                          Text(s['orDocMissingSub'], textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
-                        ])))
-                      : _failed
-                          ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(s['orHLoadFailed']), TextButton(onPressed: _load, child: Text(s['retry']))]))
-                          : d == null
-                              ? const Center(child: CircularProgressIndicator())
-                              : ListView(key: const Key('estimate-list'), padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
-                                  Text(s['orDocFromMaster'], style: ZV31Text.headline.copyWith(color: z.ink)),
-                                  const SizedBox(height: 4),
-                                  Text('${s['orNumber'].replaceAll('{n}', d.orderNumber)} · ${d.serviceTitle}', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-                                  if (d.masterName case final name?)
-                                    ZV31ListRow(title: name, subtitle: d.issuedAt == null ? s['orDocMasterRole'] : '${s['orDocMasterRole']} · ${dateTimeText(s, d.issuedAt!)}', leading: OrderAvatar(name: name)),
-                                  const SizedBox(height: 8),
-                                  _EstimateCard(doc: d, busy: _busy, onReject: _askReject),
-                                ]),
-                ),
-                if (waiting && _doc != null)
-                  OrderDock(children: [
-                    GradientPill(key: const Key('estimate-confirm'), label: s['orDocConfirmAll'], busy: _busy, onPressed: _busy ? null : _confirmAll),
-                    TextButton(key: const Key('estimate-discuss'), onPressed: _busy ? null : _discuss, child: Text(s['orDocDiscuss'], textAlign: TextAlign.center)),
-                  ]),
-              ]),
-            );
-          }),
-        );
+      body: Builder(builder: (context) {
+        final d = _doc;
+        return SafeArea(
+      bottom: false,
+      child: Column(children: [
+        CheckoutAppBar(title: waiting ? s['orDocApprovalTitle'] : s['orDocEstimateTitle']),
+        Expanded(
+          child: _missing
+              ? Center(child: SingleChildScrollView(padding: const EdgeInsets.all(32), child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.description_outlined, size: 48, color: z.inkMuted),
+                  const SizedBox(height: 12),
+                  Text(s['orDocMissing'], key: const Key('estimate-missing'), textAlign: TextAlign.center, style: ZV31Text.title.copyWith(color: z.ink)),
+                  const SizedBox(height: 6),
+                  Text(s['orDocMissingSub'], textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+                ])))
+              : _failed
+                  ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Text(s['orHLoadFailed']), TextButton(onPressed: _load, child: Text(s['retry']))]))
+                  : d == null
+                      ? const Center(child: CircularProgressIndicator())
+                      : ListView(key: const Key('estimate-list'), padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
+                          Text(s['orDocFromMaster'], style: ZV31Text.headline.copyWith(color: z.ink)),
+                          const SizedBox(height: 4),
+                          Text('${s['orNumber'].replaceAll('{n}', d.orderNumber)} · ${d.serviceTitle}', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                          if (d.masterName case final name?)
+                            ZV31ListRow(title: name, subtitle: d.issuedAt == null ? s['orDocMasterRole'] : '${s['orDocMasterRole']} · ${dateTimeText(s, d.issuedAt!)}', leading: OrderAvatar(name: name)),
+                          const SizedBox(height: 8),
+                          _EstimateCard(doc: d, busy: _busy, onReject: _askReject),
+                        ]),
+        ),
+        if (waiting && _doc != null)
+          OrderDock(children: [
+            GradientPill(key: const Key('estimate-confirm'), label: s['orDocConfirmAll'], busy: _busy, onPressed: _busy ? null : _confirmAll),
+            TextButton(key: const Key('estimate-discuss'), onPressed: _busy ? null : _discuss, child: Text(s['orDocDiscuss'], textAlign: TextAlign.center)),
+          ]),
+      ]),
+    );
       }),
     ));
   }

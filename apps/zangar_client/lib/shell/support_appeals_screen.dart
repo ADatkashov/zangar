@@ -69,7 +69,7 @@ class _SupportAppealsScreenState extends State<SupportAppealsScreen> {
                 onSelectionChanged: (v) => setState(() => _closed = v.single),
               ),
               const SizedBox(height: 10),
-              if (center.loadFailed) Text(s['supportListFailed'], key: const Key('support-list-failed'), style: const TextStyle(color: accountDanger)),
+              if (center.loadFailed) Text(s['supportListFailed'], key: const Key('support-list-failed'), style: ZV31Text.body.copyWith(color: ZV31.of(context).dangerFg)),
               if (shown.isEmpty && !center.loading)
                 Padding(padding: const EdgeInsets.only(top: 40), child: Text(s['supportAppealsEmpty'], textAlign: TextAlign.center))
               else

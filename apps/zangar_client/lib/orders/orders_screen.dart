@@ -168,8 +168,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   }
 
   Widget _body(BuildContext context, OrdersController c, Strings s) {
-    final u = context.hpx;
-    final colors = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final searching = c.query.isNotEmpty;
     // As on V3.1 only the title stays: the switch and the search scroll away with the cards.
     Widget scroller(List<Widget> children) => RefreshIndicator(
@@ -228,17 +227,17 @@ class _OrdersScreenState extends State<OrdersScreen> {
         TextButton.icon(key: const Key('orders-partial-retry'), onPressed: _refreshAll, icon: const Icon(Icons.refresh_rounded), label: Text(s['orLoadFailed'])),
       ...mergeOrders(c.tab, [for (final o in home) VerticalOrder(at: o.slot, card: OrderCardView(order: o, onOpen: () => _open(o), onRate: () => _rate(o)))], extra),
       if (!homeWanted) const SizedBox.shrink()
-      else if (c.loadingMore) Padding(padding: EdgeInsets.all(u(30)), child: const Center(child: CircularProgressIndicator())),
+      else if (c.loadingMore) const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator())),
       if (c.moreFailed)
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: u(40), vertical: u(10)),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
           child: Column(children: [
-            Text(s['orMoreFailed'], style: zHomeText(size: u(26), color: colors.hint)),
+            Text(s['orMoreFailed'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
             TextButton(key: const Key('orders-more-retry'), onPressed: c.loadMore, child: Text(s['retry'])),
           ]),
         )
       else if (c.hasMore && !c.loadingMore)
-        Padding(padding: EdgeInsets.symmetric(vertical: u(10)), child: Center(child: TextButton(key: const Key('orders-more'), onPressed: c.loadMore, child: Text(s['orLoadMore'])))),
+        Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Center(child: TextButton(key: const Key('orders-more'), onPressed: c.loadMore, child: Text(s['orLoadMore'])))),
       ...verticalMore(registry, _filter, s['orLoadMore']),
       HelpCard(onTap: _help),
     ]);
@@ -250,18 +249,16 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
-        child: Semantics(header: true, child: Text(Strings.of(context)['orTitle'], key: const Key('orders-title'), style: zHomeText(size: 30, weight: FontWeight.w700, color: c.ink, height: 36 / 30))),
+        child: Semantics(header: true, child: Text(Strings.of(context)['orTitle'], key: const Key('orders-title'), style: ZV31Text.headline.copyWith(color: z.ink))),
       ),
     );
   }
 }
-
-final _searchBorder = OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none);
 
 class _Search extends StatelessWidget {
   const _Search({required this.controller, required this.onChanged, required this.onClear});
@@ -272,7 +269,8 @@ class _Search extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
+    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(z.radiusControl), borderSide: BorderSide.none);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
       child: ValueListenableBuilder(
@@ -282,17 +280,17 @@ class _Search extends StatelessWidget {
           controller: controller,
           onChanged: onChanged,
           textInputAction: TextInputAction.search,
-          style: zHomeText(size: 15, color: c.ink),
+          style: ZV31Text.body.copyWith(color: z.ink),
           decoration: InputDecoration(
             hintText: s['orSearchHint'],
-            hintStyle: zHomeText(size: 15, color: c.hint),
-            prefixIcon: Icon(Icons.search_rounded, color: c.ink, size: 22),
-            suffixIcon: value.text.isEmpty ? null : IconButton(key: const Key('orders-search-close'), tooltip: s['orSearchClose'], onPressed: onClear, icon: Icon(Icons.close_rounded, color: c.ink, size: 22)),
+            hintStyle: ZV31Text.body.copyWith(color: z.inkMuted),
+            prefixIcon: Icon(Icons.search_rounded, color: z.ink, size: 22),
+            suffixIcon: value.text.isEmpty ? null : IconButton(key: const Key('orders-search-close'), tooltip: s['orSearchClose'], onPressed: onClear, icon: Icon(Icons.close_rounded, color: z.ink, size: 22)),
             filled: true,
-            fillColor: c.tile,
+            fillColor: z.surfaceAlt,
             contentPadding: const EdgeInsets.symmetric(vertical: 17),
-            border: _searchBorder,
-            enabledBorder: _searchBorder,
+            border: border,
+            enabledBorder: border,
           ),
         ),
       ),

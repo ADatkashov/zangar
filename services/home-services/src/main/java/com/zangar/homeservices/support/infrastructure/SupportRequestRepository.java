@@ -63,6 +63,12 @@ public class SupportRequestRepository {
         return jdbc.sql("SELECT count(*) FROM support_request WHERE owner_subject = :o AND status = 'open'").param("o", owner).query(Long.class).single();
     }
 
+    /** An unanswered request of this owner about the same order with the same words. */
+    public Optional<UUID> openSame(String owner, UUID bookingId, String message) {
+        return jdbc.sql("SELECT id FROM support_request WHERE owner_subject = :o AND booking_id = :b AND message = :m AND status = 'open' ORDER BY created_at LIMIT 1")
+                .param("o", owner).param("b", bookingId).param("m", message).query(UUID.class).optional();
+    }
+
     public void insert(UUID id, String owner, String category, UUID bookingId, String message) {
         jdbc.sql("INSERT INTO support_request(id, owner_subject, category, booking_id, message) VALUES (:id, :o, :c, :b, :m)")
                 .param("id", id).param("o", owner).param("c", category).param("b", bookingId).param("m", message).update();

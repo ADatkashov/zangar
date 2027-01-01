@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_chat/zangar_chat.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 /// The V3.1 client theme of the whole app. The older `ZangarColors` extension is filled from the same V3.1
@@ -33,5 +34,5 @@ ThemeData _build(Brightness brightness) {
     success: ZStatusColors(fg: z.successFg, bg: z.successBg),
     neutral: ZStatusColors(fg: z.inkMuted, bg: z.surfaceAlt),
   );
-  return theme.copyWith(extensions: [z, colors]);
+  return theme.copyWith(extensions: [z, colors, const ChatSoftLook()]);
 }

@@ -3,17 +3,6 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/client_theme.dart';
 
-/// Metrics of the 2026-12-24 profile and settings references (852 px wide canvas) as logical pixels.
-double accountPx(BuildContext context, double referencePx) => referencePx * MediaQuery.sizeOf(context).width.clamp(320, 480) / 852;
-
-const accountDanger = Color(0xFFE5202E);
-
-/// The references' cards are a shade off white, letting the lavender page show through.
-Color accountCardColor(BuildContext context) {
-  final c = ZHomeColors.of(context);
-  return Theme.of(context).brightness == Brightness.dark ? c.card : Color.alphaBlend(c.card.withValues(alpha: 0.6), const Color(0xFFF5F1FF));
-}
-
 /// Puts a ported screen or block under the shared V3.1 theme (colours, Golos Text, shapes).
 class AccountTheme extends StatelessWidget {
   const AccountTheme({super.key, required this.builder});
