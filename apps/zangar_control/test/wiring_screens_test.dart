@@ -203,7 +203,7 @@ void main() {
       await pump(t, OrdersScreen(api: FakeOrders(), pageApi: page));
       expect(find.byKey(const Key('orders-failed')), findsOneWidget);
       page.fail = false;
-      await t.tap(find.byKey(const Key('load-error')).evaluate().isEmpty ? find.byType(FilledButton).first : find.byType(FilledButton).first);
+      await t.tap(find.descendant(of: find.byKey(const Key('orders-failed')), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('order-o1')), findsOneWidget);
     });
