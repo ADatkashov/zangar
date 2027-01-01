@@ -5,6 +5,8 @@ Owner-approved in the ZANGAR-CLOUD chat. #1391 merged (de077235); Identity Realm
 `zangar-svc-home`, `zangar-svc-beauty`); Global Channel DEV `on` 53177781996 (trust and identity). All three services
 ready at 18:12 UTC. Home backfilled existing records by itself: at 18:12 `core.identity_record` held 49 profiles (names,
 city), 2 addresses and 1 operator record from `home`. The owner had been told only new records would be copied.
+ZANGAR-DB reports 8 accounts in `zangar-dev` with numbers outside the test patterns (not checked by ZANGAR-CLOUD);
+whether the channel stays on is with the owner.
 Not verified: account deletion end to end (ZANGAR-DB, ZANGAR-BEAUTY). Off: Global Channel DEV `off` (owner).
 
 ## ZANGAR-CLOUD: platform-core is on DEV (2027-01-01)
