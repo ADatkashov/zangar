@@ -571,7 +571,7 @@ def capture_pro_lifecycle(package, output, number=None):
 # reviews screen is recognised by its own content instead.
 PRO_HOME_TAB = {"Сегодня", "Today", "Бүгін"}
 PRO_PROFILE_TOP = {"Мои данные", "My data", "Менің деректерім"}
-PRO_REVIEWS_ROW = {"Отзывы клиентов", "Customer reviews", "Клиенттер пікірлері"}
+PRO_REVIEWS_ROW = {"Отзывы", "Пікірлер", "Reviews"}  # the profile row (V3.1)
 PRO_REVIEWS_EMPTY = {"Отзывов пока нет", "No reviews yet", "Әзірге пікір жоқ"}
 # With reviews the rating header is one accessibility label (the app's a11yRating); its captions are excluded.
 PRO_RATING_LABEL = re.compile(r"Оценка [\d.,]+ из 5|Баға: 5-тен [\d.,]+|Rating [\d.,]+ out of 5")
