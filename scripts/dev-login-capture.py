@@ -1247,6 +1247,14 @@ def _business_flow(package, output):
     print("Business screens captured (orders, order detail with history, company edit, disputes, services, service photos)", flush=True)
 
 
+def open_client_catalog(package):
+    """From the Services tab to the loaded catalog. Since V3.1 the tab is a hub whose search card opens the catalog."""
+    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}), "loaded Services catalog", 160)
+    if editable(nodes(package)) is None:
+        tap(wait_for(package, lambda tree: containing(tree, "Найти услугу или мастера"), "Services search card", 60))
+    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+
+
 def verify_client_favorites(package):
     """Verify DEV writes by reloading the Services catalog in a fresh app process."""
     # Every fresh launch re-raises the Android 13+ notification prompt and declining it after a force-stop did not
@@ -1268,7 +1276,7 @@ def verify_client_favorites(package):
         except RuntimeError:
             capture_png(Path("dev-login-diagnostics") / "client-favorites-services-tab.png")  # the OTP is long gone here
             raise
-        wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+        open_client_catalog(package)
         tap(wait_for(package, lambda tree: tightest(tree, "Сантехника"), "plumbing category", 60))
         return wait_for(package, favorite_control, "Client catalog favorite control", 160)[0]
 
@@ -1323,7 +1331,7 @@ def capture_client_new_screens(package, output):
     # --- Search (ref 31): catalog search submit opens the full-screen search carrying the query. ---
     tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 90))
     try:
-        wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+        open_client_catalog(package)
     except RuntimeError:
         capture_png(Path("dev-login-diagnostics") / "client-new-screens-services-catalog.png")  # the OTP is long gone here
         raise
@@ -1475,7 +1483,7 @@ def category_services_shown(package, name):
 def capture_client_catalog(package, output):
     """The universal catalog: chips -> concrete services per category, search results, details and back with the state kept."""
     tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab"))
-    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+    open_client_catalog(package)
     swipe_chips(nodes(package), "right")  # remembers the chip row height while "Все" is visible
     time.sleep(4)
     capture_png(output.with_name(output.stem + "-all" + output.suffix))
@@ -1580,7 +1588,7 @@ def capture_client_details(package, output):
     """Open the seeded faucet service from Home, check the real details screen and capture it in light and dark."""
     # Home no longer lists services (Batch B redesign): open them from the Services tab, plumbing category.
     tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 90))
-    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
+    open_client_catalog(package)
     time.sleep(3)
     tap(wait_for(package, lambda tree: tightest(tree, "Сантехника"), "plumbing category", 60))
     time.sleep(3)
