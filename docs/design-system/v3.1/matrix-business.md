@@ -37,7 +37,7 @@ Part of [matrix.md](matrix.md), which explains the columns. Figma file `7kPoFF8g
 | Figma screen | Scenario | Flutter | API | Role (server) | Flag / build switch | Tests |
 |---|---|---|---|---|---|---|
 | 060 81:18784; 061 81:18930; 063 81:19183; 064 81:19376; 065 81:19517; 068 82:57915 | Lanes, week, month, preview, assign from "no master" | ui/schedule_screen.dart<br>ui/calendar_screen.dart<br>ui/calendar_week.dart | GET /partner/booking-requests<br>GET /partner/specialists<br>POST /partner/booking-requests/{id}/assign | business<br>Note: Views computed on device | none | calendar_capture_test.dart |
-| 066 81:19664; 067 81:19749 | Company hours, master hours | ui/specialist_schedule_screen.dart<br>ui/schedule_screen.dart | GET /partner/schedule<br>PUT /partner/schedule<br>GET /partner/specialists/{id}/schedule<br>PUT /partner/specialists/{id}/schedule | business<br>Note: Write: SCHEDULE_WRITE | home_services.enabled | employee_week_grid_test.dart, team_operations_test.dart |
+| 066 81:19664; 067 81:19749 | Company hours, master hours | ui/specialist_schedule_screen.dart<br>ui/schedule_screen.dart | GET /partner/schedule<br>PUT /partner/schedule<br>GET /partner/specialists/{id}/schedule<br>PUT /partner/specialists/{id}/schedule | business<br>Note: Write: SCHEDULE_WRITE | home_services.enabled | team_operations_test.dart |
 
 ## Team
 

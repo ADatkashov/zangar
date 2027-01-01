@@ -213,6 +213,20 @@ own `SlideAction`); bottom bar labels break at 200% Kazakh text; price, payment 
 (no frame). Native launch screens and white cold-start frames need a device check. Changed screens were not looked at
 in dark, KK, EN or large text beyond the automated tests.
 
+## DEV evidence and V3.1 rule (2027-01-01)
+
+Owner rule: blocks that a screen's V3.1 frame does not show are removed without asking.
+
+- DEV captures: 53195660336, 53203200526 (45 light screens). ZANGAR-FIGMA on 53203200526: 34 Pro screens match
+  (ledger `docs/design-system/v3.1/hs-acceptance/pro.json`). Dark, KK and EN were not looked at.
+- Merged after the captures: #1434 and #1439 (070, 073, 076, 033, 086), #1454 (021, 024). 021 and 024 are not
+  recaptured. This replaces the «kept on purpose» entries below for reschedule/problem on an assigned job and the FAQ.
+- Effects of the removals: the biometric lock can be turned off only by signing out; a remembered navigator cannot be
+  changed in settings; no chat, reschedule or problem report before accepting a job; no calendar export.
+- Accepted deviation: 070 keeps the marketing consent row (consent withdrawal, `docs/marketing/MARKETING_SECURITY.md`).
+- Open: 061/063 need a published DEV review (ZANGAR-QA); 074 needs a device with a screen lock; the job tour still
+  runs out of time before some states.
+
 ## Next actions
 
 1. PR #1106 merged 2026-12-31 (`de512f2`).

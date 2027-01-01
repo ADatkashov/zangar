@@ -12,8 +12,8 @@ import 'today_job_card.dart';
 import 'today_widgets.dart';
 
 /// V3.1 «details» of a job from acceptance to the end of the work: the job card, the route (and rescheduling while the
-/// server still takes it), what the customer sent, and the problem link. In work (9625:87162) the card also carries the
-/// chat, with the stage bar under it and the work rows under the route.
+/// server still takes it), what the customer sent, and the problem link. The card carries the chat and the call; in
+/// work (9625:87162) the stage bar is under it and the work rows under the route.
 class JobAcceptedView extends StatelessWidget {
   const JobAcceptedView({
     super.key,
@@ -73,7 +73,7 @@ class JobAcceptedView extends StatelessWidget {
       children: [
         KeyedSubtree(
           key: const Key('job-customer-card'),
-          child: working ? JobChatAction(api: api, job: job, builder: card) : card(context, null, 0),
+          child: JobChatAction(api: api, job: job, builder: card),
         ),
         const SizedBox(height: 12),
         if (working) ...[TodayStageBar(status: job.status), const SizedBox(height: 12)],
@@ -102,7 +102,6 @@ class JobAcceptedView extends StatelessWidget {
         if (workPhotos != null) ...[const SizedBox(height: 4), workPhotos!],
         if (workRows.isNotEmpty) ...[const SizedBox(height: 4), ...workRows],
         ClientPhotosCard(key: ValueKey('client-photos-${job.id}'), api: api, jobId: job.id),
-        if (!working) JobChatEntry(key: const ValueKey('job-chat-entry'), api: api, job: job),
         if (job.materialsNeeded) ...[
           const SizedBox(height: 12),
           // The contract carries only a flag, not a list.

@@ -6,7 +6,7 @@ Creates, for the fixed DEV client phone only, one order per state through the ex
   completed_reviewed (review with criteria and a review photo), cancelled (with a reason), and payment_ready - a completed,
   completion-confirmed order with an approved estimate and no payment yet, which is the only state where the Client can pay
   (the amount is the approved estimate total, so it must be > 0).
-Also keeps what the Pro screens show: the fixture specialist's specialty and experience, and one support request of the master.
+Also keeps what the Pro screens show: the fixture specialist's specialty and experience, and one support request of the master; publishes the fixture review.
 Needs the existing DEV test-phone login (the code is read from the Render environment by dev_device_fixtures and never printed)."""
 import datetime as dt
 import json
@@ -65,6 +65,13 @@ def keep_rejected_estimate(call, job, pro, client, title, amount):
     call("POST", f"/booking-requests/{job}/estimates/{est['id']}/reject", client)
 
 
+def publish_review(call, job, client, operator):
+    """A new review waits for moderation; the Pro "Reviews" screens show published ones only (PR-HS-061/063)."""
+    review = call("GET", f"/booking-requests/{job}/review", client)
+    if not review["published"]:
+        call("PUT", f"/control/reviews/{review['id']}/publication", operator(), {"published": True, "reason": "DEV demo data"}, statuses=(204,))
+
+
 def main():
     assert sm.kc.REALM == "zangar-dev" and sm.HS == "https://zangar-dev-home-services.onrender.com"
     sm.ds._install_header_and_tolerant_admin()
@@ -121,6 +128,9 @@ def main():
 
     def photo_count(job, kind):
         return len([p for p in call("GET", f"/booking-requests/{job}/photos", client) if p.get("kind") == kind])
+
+    def operator():
+        return tok("zangar-control", df.OPERATOR, df.CONTROL_PHONE)
 
     out = {}
     for n, (key, index, days) in enumerate(ORDERS):
@@ -182,6 +192,7 @@ def main():
                 pid = upload("/me/review-photos", client, {"contentType": "image/jpeg", "sizeBytes": len(jpeg)}, jpeg, lambda p: f"/me/review-photos/{p}/confirm")
                 call("POST", f"/booking-requests/{job}/review", client, {"rating": 5, "comment": "Тестовый отзыв: всё сделано аккуратно.",
                      "punctual": True, "quality": True, "tidy": False, "photoIds": [pid]}, statuses=(200, 201))
+            publish_review(call, job, client, operator)
     tabs = {t: call("GET", f"/me/orders?tab={t}&limit=50", client) for t in ("active", "completed", "cancelled")}
     assert tabs["active"]["counts"]["active"] >= 4 and tabs["completed"]["counts"]["completed"] >= 2 and tabs["cancelled"]["counts"]["cancelled"] >= 1, "orders tabs mismatch"
     detail = call("GET", f"/me/orders/{out['completed_reviewed']['id']}", client)

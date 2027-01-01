@@ -116,12 +116,6 @@ const commonRu = <String, String>{
   'offlineStateBody': 'Проверьте соединение и попробуйте ещё раз.',
   'activityWeek': 'Неделя',
   'activityMonthMode': 'Месяц',
-  'activityLegendBusy': 'Назначенный заказ',
-  'activityLegendFree': 'Свободное время',
-  'activityScheduleShort': 'График',
-  'activityFree': 'Свободно',
-  'activityFreeLabel': 'свободно',
-  'activityLoad': 'загрузка',
   'activityOrder1': 'заказ',
   'activityOrder2': 'заказа',
   'activityOrder5': 'заказов',
@@ -131,8 +125,6 @@ const commonRu = <String, String>{
   'statsCompletedShort': 'выполненных заказа',
   'statsRatingShort': 'средний рейтинг',
   'saveSchedule': 'Сохранить график',
-  'activityViewGrid': 'Сетка недели',
-  'activityViewDay': 'День по часам',
 };
 
 const commonKk = <String, String>{
@@ -251,12 +243,6 @@ const commonKk = <String, String>{
   'offlineStateBody': 'Байланысты тексеріп, тағы бір рет көріңіз.',
   'activityWeek': 'Апта',
   'activityMonthMode': 'Ай',
-  'activityLegendBusy': 'Тағайындалған тапсырыс',
-  'activityLegendFree': 'Бос уақыт',
-  'activityScheduleShort': 'Кесте',
-  'activityFree': 'Бос',
-  'activityFreeLabel': 'бос',
-  'activityLoad': 'жүктеме',
   'activityOrder1': 'тапсырыс',
   'activityOrder2': 'тапсырыс',
   'activityOrder5': 'тапсырыс',
@@ -266,8 +252,6 @@ const commonKk = <String, String>{
   'statsCompletedShort': 'орындалған тапсырыс',
   'statsRatingShort': 'орташа рейтинг',
   'saveSchedule': 'Кестені сақтау',
-  'activityViewGrid': 'Апта торы',
-  'activityViewDay': 'Күн сағат бойынша',
 };
 
 const commonEn = <String, String>{
@@ -385,12 +369,6 @@ const commonEn = <String, String>{
   'offlineStateBody': 'Check your connection and try once more.',
   'activityWeek': 'Week',
   'activityMonthMode': 'Month',
-  'activityLegendBusy': 'Assigned order',
-  'activityLegendFree': 'Free time',
-  'activityScheduleShort': 'Schedule',
-  'activityFree': 'Free',
-  'activityFreeLabel': 'free',
-  'activityLoad': 'load',
   'activityOrder1': 'order',
   'activityOrder2': 'orders',
   'activityOrder5': 'orders',
@@ -400,6 +378,4 @@ const commonEn = <String, String>{
   'statsCompletedShort': 'completed orders',
   'statsRatingShort': 'average rating',
   'saveSchedule': 'Save schedule',
-  'activityViewGrid': 'Week grid',
-  'activityViewDay': 'Day timeline',
 };

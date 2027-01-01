@@ -1,5 +1,12 @@
 # Next task
 
+## ZANGAR-BUSINESS: busy calendar follows BZ-V3-081 (2027-01-01, local commit, not yet in a PR)
+Specialist busy calendar (`employee_activity_screen.dart`, node `127:142668`): the week view is the switch, a
+scrolling day strip and the day's bookings. Removed: «⋯» menu and week grid, week navigator, day heading, free-gap
+rows, three stat cards, schedule footer, muted non-working days. Cancelled and declined requests are not shown.
+Host captures `design/verification/business/bz_v31_081_{before,after}.png`; no DEV capture yet. Month mode has no
+V3.1 frame and is unchanged.
+
 ## ZANGAR-CLOUD: global data channel is ON on DEV (2027-01-01)
 Owner-approved in the ZANGAR-CLOUD chat. #1391 merged (de077235); Identity Realm Apply 53177646939 (clients
 `zangar-svc-home`, `zangar-svc-beauty`); Global Channel DEV `on` 53177781996 (trust and identity). All three services

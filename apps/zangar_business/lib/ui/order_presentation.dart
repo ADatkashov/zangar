@@ -14,7 +14,7 @@ ZStatusKind kindOf(OrderStatus s) => switch (s) {
   OrderStatus.accepted ||
   OrderStatus.enRoute ||
   OrderStatus.arrived => ZStatusKind.confirmed,
-  OrderStatus.inProgress => ZStatusKind.pending,
+  OrderStatus.inProgress => ZStatusKind.confirmed,
   OrderStatus.completed => ZStatusKind.success,
   OrderStatus.declined => ZStatusKind.declined,
   OrderStatus.cancelled => ZStatusKind.danger,
