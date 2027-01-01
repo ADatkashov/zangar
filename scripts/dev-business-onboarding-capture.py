@@ -332,7 +332,13 @@ def registration(phone):
     if redesigned:
         type_field(BUSINESS, "Описание", description)
     tap_text(BUSINESS, "Продолжить")
-    wait_text(BUSINESS, TITLES["review"])
+    try:
+        wait_text(BUSINESS, TITLES["review"])
+    except RuntimeError:
+        # Signed in and on the company form, so no code field can be in the picture: it shows which value was refused.
+        OUT.mkdir(parents=True, exist_ok=True)
+        ui.capture_png(OUT / "failure-review.png")
+        raise
     shot(7, "review", TITLES["review"])
     tap_text(BUSINESS, SUBMIT)
     wait_text(BUSINESS, TITLES["pending"])
