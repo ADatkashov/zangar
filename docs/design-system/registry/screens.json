@@ -16983,6 +16983,46 @@
    ]
   },
   {
+   "id": "PR-HS-089",
+   "app": "pro",
+   "direction": "home-services",
+   "title": "Выходные дни",
+   "references": [],
+   "figma": {
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "9613:84520",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=9613-84520"
+   },
+   "flutter": [
+    "apps/zangar_pro/lib/ui/time_off_screen.dart",
+    "apps/zangar_pro/lib/ui/time_off_add_screen.dart",
+    "apps/zangar_pro/lib/ui/time_off_widgets.dart"
+   ],
+   "apis": [
+    "DELETE /api/v1/pro/time-off/{timeOffId}",
+    "GET /api/v1/pro/time-off",
+    "POST /api/v1/pro/time-off"
+   ],
+   "lightDark": "both",
+   "localization": [
+    "ru",
+    "kk",
+    "en"
+   ],
+   "tests": [
+    "apps/zangar_pro/test/time_off_test.dart"
+   ],
+   "lastChecked": "2027-01-01",
+   "dsVersion": "1.0.0",
+   "status": "BACKEND_INTEGRATED",
+   "blockers": [
+    "Compared with host captures only; not checked on a device or DEV."
+   ],
+   "evidence": [
+    "design/verification/pro/v31-timeoff"
+   ]
+  },
+  {
    "id": "PR-BE-027",
    "app": "pro",
    "direction": "platform",
