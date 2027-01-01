@@ -75,7 +75,7 @@ class _ProfileTabState extends State<ProfileTab> {
         if (c.phase != SignInPhase.signedIn) return GuestProfileScreen(controller: c);
         final profile = ShellScope.of(context).profile;
         return AccountTheme(
-          builder: (context) => ColoredBox(
+          builder: (context) => Material(
             color: ZV31.of(context).bg,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               ZV31AppBar.root(title: s['profile']),

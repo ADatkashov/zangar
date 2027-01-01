@@ -140,7 +140,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
         _refreshVerticals();
         await _c?.sync();
       }
-    }, child: ColoredBox(
+    }, child: Material(
       color: ZV31.of(context).bg,
       child: LayoutBuilder(builder: (context, box) {
         return ZHomeScale(

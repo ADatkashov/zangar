@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/text_fit.dart';
+
 import '../ui/strings.dart';
 
 /// One tab of [ClientNavBar].
@@ -66,7 +68,8 @@ class ClientNavBar extends StatelessWidget {
                               : ZV31Icon(item.glyph!, size: 24, color: i == index ? z.onPrimarySoft : z.inkMuted),
                         ),
                         const SizedBox(height: 4),
-                        Text(item.label, textAlign: TextAlign.center, style: ZV31Text.microStrong.copyWith(color: i == index ? z.ink : z.inkMuted)),
+                        // A label wider than its quarter shrinks rather than breaking in the middle ("Тапсырыстар").
+                        UnbrokenText(item.label, style: ZV31Text.microStrong.copyWith(color: i == index ? z.ink : z.inkMuted)),
                       ]),
                     ),
                   ),

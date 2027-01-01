@@ -15,7 +15,7 @@ class GuestOrders extends StatelessWidget {
     final s = Strings.of(context);
     return AccountTheme(builder: (context) {
       final z = ZV31.of(context);
-      return ColoredBox(
+      return Material(
         color: z.bg,
         child: ListView(key: const Key('guest-orders'), padding: EdgeInsets.zero, children: [
           Padding(

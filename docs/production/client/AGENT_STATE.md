@@ -90,3 +90,13 @@ A screen for a new area needs an owner reference or an accepted V3.1 block.
 ### Fixed in batch 4
 - A profile that failed to load is asked again by the edit screen, which fills its untouched fields.
 - Back from a dispute or appeal thread with a typed reply or attached photos asks before discarding.
+
+### Dark theme, KK, EN, 320 dp and 200% text pass
+Checked with `test/support/shot.dart` captures and `test/large_text_rows_test.dart`.
+- Fixed: trailing actions and values squeezed titles to a few letters (favourites, repeat order, security devices,
+  work stages, order facts); segmented controls and navigation labels broke words; the code error was cut; an open
+  dialog kept the old colours when the system theme changed.
+- Open, `packages/zangar_design`: `ZV31ListRow.trailing` does not wrap; `ZCategoryTile` labels break on 320 dp.
+- Open, client: very large headlines can break a long word at 200% ("тапсырыстарым"); the welcome slides get a
+  small scroll area at 200%.
+- Open, server data: service, category, banner and direction names arrive in Russian for KK and EN.

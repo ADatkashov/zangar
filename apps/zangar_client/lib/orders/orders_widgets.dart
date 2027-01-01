@@ -5,6 +5,7 @@ import '../account/account_widgets.dart' show AccountGlyph;
 import '../booking/models.dart';
 import '../checkout/checkout_common.dart' show priceLabel;
 import '../ui/strings.dart';
+import '../ui/text_fit.dart';
 import '../ui/strings_booking.dart' show formatDay, formatPrice, formatTime;
 import 'card_date.dart';
 import 'order_parts.dart';
@@ -74,32 +75,47 @@ class OrdersTabs extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: DecoratedBox(
         decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusControl)),
-        child: IntrinsicHeight(
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            for (final t in OrdersTab.values)
-              Expanded(
-                child: Semantics(
-                  button: true,
-                  selected: t == current,
-                  label: t == OrdersTab.active && counts.active > 0 ? '${labels[t]}, ${counts.active}' : labels[t],
-                  excludeSemantics: true,
+        child: LayoutBuilder(builder: (context, box) {
+          final scaler = MediaQuery.textScalerOf(context);
+          // A third of the width less padding and border.
+          final third = box.maxWidth / 3 - 10;
+          Widget label(OrdersTab t) {
+            final style = ZV31Text.label.copyWith(color: t == current ? z.ink : z.inkMuted);
+            if (wordsFit(context, [labels[t]!], ZV31Text.label, third)) {
+              return Text(labels[t]!, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: style);
+            }
+            // A single long word shrinks rather than breaking in the middle.
+            return FittedBox(fit: BoxFit.scaleDown, child: Text(labels[t]!, maxLines: 1, style: style));
+          }
+
+          Widget tab(OrdersTab t) => Semantics(
+                button: true,
+                selected: t == current,
+                label: t == OrdersTab.active && counts.active > 0 ? '${labels[t]}, ${counts.active}' : labels[t],
+                excludeSemantics: true,
+                onTap: () => onSelected(t),
+                child: GestureDetector(
+                  key: Key('orders-tab-${t.name}'),
+                  behavior: HitTestBehavior.opaque,
                   onTap: () => onSelected(t),
-                  child: GestureDetector(
-                    key: Key('orders-tab-${t.name}'),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => onSelected(t),
-                    child: Container(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      padding: const EdgeInsets.all(4),
-                      alignment: Alignment.center,
-                      decoration: t == current ? BoxDecoration(color: z.surface, borderRadius: BorderRadius.circular(z.radiusControl), border: Border.all(color: z.controlBorder)) : null,
-                      child: Text(labels[t]!, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: ZV31Text.label.copyWith(color: t == current ? z.ink : z.inkMuted)),
-                    ),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.all(4),
+                    alignment: Alignment.center,
+                    decoration: t == current ? BoxDecoration(color: z.surface, borderRadius: BorderRadius.circular(z.radiusControl), border: Border.all(color: z.controlBorder)) : null,
+                    child: label(t),
                   ),
                 ),
-              ),
-          ]),
-        ),
+              );
+          // Large text: one above another once a word is wider than a third. At the normal size the frame's row
+          // stays and only that word shrinks.
+          if (scaler.scale(1) > 1 && !wordsFit(context, labels.values, ZV31Text.label, third)) {
+            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final t in OrdersTab.values) tab(t)]);
+          }
+          return IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (final t in OrdersTab.values) Expanded(child: tab(t))]),
+          );
+        }),
       ),
     );
   }

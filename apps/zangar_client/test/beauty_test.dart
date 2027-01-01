@@ -237,6 +237,13 @@ void main() {
     await tapKey(t, 'tab-requests');
     expect(find.byKey(const Key('beauty-order-a1')), findsOneWidget);
     expect(find.bySemanticsLabel('Активные, 1'), findsOneWidget);
+    // The chip's fill and border are ink on the nearest Material: an opaque box in between would hide them.
+    var covered = false;
+    t.element(find.byKey(const Key('orders-filter-all'))).visitAncestorElements((e) {
+      covered = covered || e.widget is ColoredBox;
+      return e.widget is! Material;
+    });
+    expect(covered, isFalse);
     await tapKey(t, 'orders-filter-home_services');
     expect(find.byKey(const Key('beauty-order-a1')), findsNothing);
     expect(find.byKey(const Key('orders-empty')), findsOneWidget);
