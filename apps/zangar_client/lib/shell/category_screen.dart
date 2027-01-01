@@ -4,7 +4,6 @@ import 'package:zangar_design/zangar_design.dart';
 import '../account/account_widgets.dart';
 import '../catalog/catalog_controller.dart';
 import '../catalog/catalog_repository.dart';
-import '../home/home_controller.dart';
 import '../marketing/growth_api.dart';
 import '../ui/strings.dart';
 import 'catalog_results.dart';
@@ -12,12 +11,11 @@ import 'catalog_results.dart';
 /// One category's services (V3.1 `670:657452`): opened from a Home or hub tile, Back returns there.
 /// Search and the other categories stay in the full catalog.
 class CategoryScreen extends StatefulWidget {
-  const CategoryScreen({super.key, required this.category, required this.repository, required this.city, required this.home, required this.onOpenService});
+  const CategoryScreen({super.key, required this.category, required this.repository, required this.city, required this.onOpenService});
 
   final String category;
   final CatalogRepository? repository;
   final String? city;
-  final HomeController? home;
   final void Function(String id, String? city) onOpenService;
 
   @override
@@ -81,7 +79,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
                           padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                           sliver: CatalogResults(
                             catalog: _catalog,
-                            home: widget.home,
+                            home: null,
+                            plain: true,
                             onSelectCategory: _catalog.select,
                             onOpenService: (id) => widget.onOpenService(id, _catalog.resolvedCity),
                           ),

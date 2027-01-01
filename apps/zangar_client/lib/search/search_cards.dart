@@ -27,22 +27,22 @@ class SearchMasterCard extends StatelessWidget {
         final s = Strings.of(context);
         final z = ZV31.of(context);
         final initials = master.name.split(' ').take(2).map((p) => p.isEmpty ? '' : p.substring(0, 1)).join();
+        // 127:103034: one line with the reviews and the experience; no specialty, company or badge.
+        final meta = [
+          if (master.rating != null) '★ ${searchRating(s, master.rating, master.reviewCount)}' else if (master.reviewCount == 0) s['homeNoReviews'],
+          if (master.experienceYears != null) s['srExperience'].replaceAll('{n}', '${master.experienceYears}'),
+        ].join(' · ');
         return Semantics(
           container: true,
           button: true,
           onTap: onTap,
-          label: [master.name, if (master.specialty != null) master.specialty!, if (master.partnerName != null) master.partnerName!].join(', '),
+          label: [master.name, if (meta.isNotEmpty) meta].join(', '),
           excludeSemantics: true,
           child: V31ItemCard(
             thumb: V31Thumb(size: 56, round: true, image: searchImage(master.photoUrl, master.photoCacheKey), fallback: Text(initials, style: ZV31Text.subtitle.copyWith(color: z.onPrimarySoft))),
             title: master.name,
-            meta: master.specialty,
-            extra: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
-              if (master.partnerName != null) Text(master.partnerName!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-              if (master.rating != null) V31Rating(value: searchRating(s, master.rating, master.reviewCount)),
-              if (master.experienceYears != null) Text(s['srExperience'].replaceAll('{n}', '${master.experienceYears}'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-            ]),
-            trailing: master.verified ? Icon(Icons.verified_rounded, color: z.primary, size: 24, semanticLabel: s['rvVerified']) : null,
+            meta: meta.isEmpty ? null : meta,
+            trailing: ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
             onTap: onTap,
           ),
         );

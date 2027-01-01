@@ -45,9 +45,15 @@ class SupportFaqScreen extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 6),
-              SizedBox(
+              Container(
                 width: double.infinity,
-                child: FilledButton(key: const Key('faq-write-support'), onPressed: () => _write(context), child: Text(s['supportWrite'])),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(color: z.primarySoft, borderRadius: BorderRadius.circular(z.radiusCard)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(s['faqNoAnswer'], textAlign: TextAlign.center, style: ZV31Text.section.copyWith(color: z.onPrimarySoft)),
+                  const SizedBox(height: 12),
+                  FilledButton(key: const Key('faq-write-support'), onPressed: () => _write(context), child: Text(s['supportWrite'])),
+                ]),
               ),
             ]);
           },

@@ -15,10 +15,6 @@ class _Growth implements GrowthApi {
   }
 
   @override
-  Future<MyReferral> myReferral() async => throw UnimplementedError();
-  @override
-  Future<void> attachReferral(String code) async {}
-  @override
   Future<void> attributionTouch(String source, String medium) async {}
 }
 

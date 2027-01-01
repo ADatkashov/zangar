@@ -11,7 +11,10 @@ import 'catalog_cards.dart';
 /// The catalog list as a sliver: skeletons, services (or the categories), and the paging footer.
 /// The owner rebuilds it when [catalog] changes.
 class CatalogResults extends StatelessWidget {
-  const CatalogResults({super.key, required this.catalog, required this.home, required this.onSelectCategory, required this.onOpenService});
+  const CatalogResults({super.key, required this.catalog, required this.home, required this.onSelectCategory, required this.onOpenService, this.plain = false});
+
+  /// Service cards without description, rating and heart (the category page).
+  final bool plain;
 
   final CatalogController catalog;
 
@@ -83,6 +86,7 @@ class CatalogResults extends StatelessWidget {
             child: CatalogServiceCard(
               key: Key('service-${item.id}'),
               item: item,
+              plain: plain,
               favorite: shown,
               onFavorite: home == null
                   ? null

@@ -83,7 +83,6 @@ class _MasterLocationCardState extends State<MasterLocationCard> with AutomaticK
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 6, children: [
-            Text(s['orLocationTitle'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
             if (at != null) Text(s['orLocationUpdated'].replaceAll('{time}', formatTime(at)), key: const Key('history-master-location-time'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
             MapActionButtons(latitude: l.latitude, longitude: l.longitude, showRoute: false),
           ]),

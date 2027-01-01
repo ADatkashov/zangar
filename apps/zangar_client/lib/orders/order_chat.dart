@@ -39,7 +39,6 @@ class OrderChatEntry extends StatelessWidget {
       header: orderChatHeader(Strings.of(context), detail),
       loadHeader: orderChatHeaderLoader(detail.card.id),
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-      subtitle: detail.master?.specialty,
       fallback: fallback,
     );
   }

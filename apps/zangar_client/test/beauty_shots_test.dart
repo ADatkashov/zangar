@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'beauty_fakes.dart';
-import 'beauty_test.dart' show chooseTime, openBeauty, openFilters, reveal, start, tapKey;
+import 'beauty_test.dart' show chooseTime, openBeauty, openFilters, reveal, start, tapKey, openInvite;
 import 'support/shell_steps.dart';
 import 'support/shot.dart';
 
@@ -98,8 +98,7 @@ void main() {
       await tapKey(t, 'favorites-tab-beauty');
       await shotOf(t, key, 'favorites-$suffix');
       await tapKey(t, 'checkout-back');
-      await reveal(t, 'profile-list', 'menu-invite');
-      await tapKey(t, 'menu-invite');
+      await openInvite(t);
       await shotOf(t, key, 'invite-$suffix');
       await tapKey(t, 'checkout-back');
       await tapKey(t, 'tab-home');

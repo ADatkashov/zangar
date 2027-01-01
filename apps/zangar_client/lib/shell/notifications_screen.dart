@@ -15,8 +15,8 @@ import 'notification_center.dart';
 import 'scope.dart';
 
 /// Status changes of the customer's own orders (from the server), grouped by day (V3.1 `127:104337`).
-/// Opening the screen marks them as read on the server (badge clears); the unread dots keep
-/// the at-open snapshot for this visit, so the frame's "read all" action has nothing to do here.
+/// Opening the screen marks them as read on the server (badge clears), so the frame's "read all" action has nothing to
+/// do here.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -25,9 +25,6 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  Set<int> _unreadAtOpen = const {};
-  Set<String> _unreadNotices = const {};
-
   @override
   void initState() {
     super.initState();
@@ -38,8 +35,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final lang = Strings.of(context).lang;
       await Future.wait([center.load(), registry.refresh(lang, signedIn: true)]);
       if (!mounted) return;
-      setState(() => _unreadAtOpen = {for (final n in center.items) if (!n.read) n.id});
-      _unreadNotices = {for (final m in registry.modules) for (final n in m.notices(Strings(lang))) if (!n.read) n.id};
       await center.markAllRead();
       for (final m in registry.modules) {
         await m.markNoticesRead();
@@ -104,7 +99,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
     final entries = <(DateTime, Widget Function())>[
       for (final n in center.items) (n.at, () => _row(n)),
-      for (final n in notices) (n.at, () => _noticeRow(n)),
+      for (final n in notices) (n.at, () => NoticeRow(notice: n)),
     ];
     // Server order (newest first) holds until another direction has something to interleave.
     if (notices.isNotEmpty) entries.sort((a, b) => b.$1.compareTo(a.$1));
@@ -154,8 +149,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return (title, [if (number.isNotEmpty) '${s['order']} №$number', formatTime(n.at)].join(' · '));
   }
 
-  Widget _noticeRow(VerticalNotice n) => NoticeRow(notice: n, unread: _unreadNotices.contains(n.id) || !n.read);
-
   Widget _row(AppNotification n) {
     final (title, line) = _text(n, Strings.of(context));
     return AccountRow(
@@ -163,7 +156,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       icon: _icon(n),
       label: title,
       value: line,
-      dot: _unreadAtOpen.contains(n.id) || !n.read, // also what arrived while open
       onTap: () => _open(n),
     );
   }

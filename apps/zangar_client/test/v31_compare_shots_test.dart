@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/orders/orders_models.dart';
-import 'package:zangar_client/orders/work_report.dart';
 import 'package:zangar_client/payments/payment_detail_screen.dart';
 import 'package:zangar_client/payments/payment_screen.dart';
 import 'package:zangar_client/ui/client_theme.dart';
@@ -130,8 +129,7 @@ void main() {
       FakeOrder('e1', number: 'Z-100044', status: BookingStatus.inProgress, master: 'Ерлан Садыков', title: 'Замена смесителя', events: ['create', 'confirm', 'estimate_proposed'])..estimateLines = _lines,
       FakeOrder('d1', number: 'Z-100045', status: BookingStatus.inProgress, master: 'Ерлан Садыков', title: 'Замена смесителя')
         ..estimateLines = [for (final l in _lines) EstimateLineData(id: l.id, title: l.title, amount: l.amount, status: 'approved', note: null, extra: l.extra)],
-    ])
-      ..report = const WorkReport(stages: [WorkStage(title: 'Диагностика', status: 'done'), WorkStage(title: 'Замена смесителя', status: 'in_progress'), WorkStage(title: 'Проверка', status: 'pending')], comment: 'Заменил подводку, проверил соединения.');
+    ]);
     await signedIn(t, FakeBackend(services: [electrician]), openServices: false, size: _size, orders: orders, wrap: (app) => RepaintBoundary(key: key, child: app));
     await t.tap(find.byKey(const Key('tab-requests')));
     await pause(t);

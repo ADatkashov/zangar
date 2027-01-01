@@ -4,10 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
-import '../shell/support_screen.dart';
 import '../ui/strings.dart';
 import '../verticals/vertical_module.dart';
-import '../verticals/verticals_api.dart' show Vertical;
 import 'order_history_screen.dart';
 import 'orders_controller.dart';
 import 'orders_models.dart';
@@ -35,8 +33,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Timer? _debounce;
   OrdersController? _c;
 
-  /// Direction shown in the list; null is every direction.
-  String? _filter;
   String _lang = '';
 
   @override
@@ -120,6 +116,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
+  /// The search is drawn on "active" only (127:104109), so another tab must not stay filtered by it.
+  void _selectTab(OrdersTab t) {
+    _c!.selectTab(t);
+    if (t != OrdersTab.active && (_search.text.isNotEmpty || _c!.query.isNotEmpty)) _clearSearch();
+  }
+
   Future<void> _open(OrderCardData o) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderHistoryScreen(orderId: o.id)));
     if (mounted) unawaited(_c?.refresh());
@@ -129,8 +131,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReviewScreen(orderId: o.id)));
     if (mounted) unawaited(_c?.refresh());
   }
-
-  void _help() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SupportScreen()));
 
   @override
   Widget build(BuildContext context) {
@@ -171,30 +171,28 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final z = ZV31.of(context);
     final searching = c.query.isNotEmpty;
     // As on V3.1 only the title stays: the switch and the search scroll away with the cards.
-    Widget scroller(List<Widget> children) => RefreshIndicator(
+    Widget scroller(List<Widget> children, {bool search = true}) => RefreshIndicator(
           onRefresh: _refreshAll,
           child: ListView(controller: _scroll, physics: const AlwaysScrollableScrollPhysics(), keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag, children: [
-            OrdersTabs(current: c.tab, counts: _counts(c, VerticalScope.of(context)), onSelected: c.selectTab),
-            _Search(controller: _search, onChanged: _onSearch, onClear: _clearSearch),
-            if (!VerticalScope.of(context).isEmpty) OrdersFilter(registry: VerticalScope.of(context), selected: _filter, onSelected: (f) => setState(() => _filter = f)),
+            OrdersTabs(current: c.tab, counts: _counts(c, VerticalScope.of(context)), onSelected: _selectTab),
+            if (search && c.tab == OrdersTab.active) _Search(controller: _search, onChanged: _onSearch, onClear: _clearSearch) else const SizedBox(height: 10),
             ...children,
           ]),
         );
 
     final registry = VerticalScope.of(context);
     // Server search covers home services only, so other directions step aside while a search is typed.
-    final extra = searching ? const <VerticalOrder>[] : verticalOrders(context, registry, c.tab, _filter);
-    final home = _filter == null || _filter == Vertical.homeServices ? c.items : const <OrderCardData>[];
-    final homeWanted = _filter == null || _filter == Vertical.homeServices;
+    final extra = searching ? const <VerticalOrder>[] : verticalOrders(context, registry, c.tab, null);
+    final home = c.items;
 
-    if (extra.isEmpty && (homeWanted ? c.phase == ListPhase.loading && c.items.isEmpty || c.phase == ListPhase.idle : verticalLoading(registry, _filter))) {
+    if (extra.isEmpty && (c.phase == ListPhase.loading && c.items.isEmpty || c.phase == ListPhase.idle)) {
       return scroller([
         Semantics(label: s['rvSending'], child: const Column(key: Key('orders-skeleton'), children: [OrderSkeleton(), OrderSkeleton()])),
       ]);
     }
-    final homeFailed = homeWanted && c.phase == ListPhase.failed && c.items.isEmpty;
-    final otherFailed = verticalFailed(registry, _filter);
-    if (extra.isEmpty && (homeFailed || otherFailed && !homeWanted)) {
+    final homeFailed = c.phase == ListPhase.failed && c.items.isEmpty;
+    final otherFailed = verticalFailed(registry, null);
+    if (extra.isEmpty && homeFailed) {
       return scroller([
         const SizedBox(height: 40),
         _Message(key: const Key('orders-error'), icon: Icons.cloud_off_rounded, title: s['orLoadFailed'], body: s['orLoadFailedSub'], action: s['retry'], onAction: _refreshAll),
@@ -218,16 +216,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
           action: !searching && c.tab == OrdersTab.active && widget.onChoose != null ? s['orChoose'] : null,
           onAction: widget.onChoose,
         ),
-        ...verticalMore(registry, _filter, s['orLoadMore']),
-        HelpCard(onTap: _help),
-      ]);
+        ...verticalMore(registry, null, s['orLoadMore']),
+      ], search: searching);
     }
     return scroller([
       if (homeFailed || otherFailed)
         TextButton.icon(key: const Key('orders-partial-retry'), onPressed: _refreshAll, icon: const Icon(Icons.refresh_rounded), label: Text(s['orLoadFailed'])),
       ...mergeOrders(c.tab, [for (final o in home) VerticalOrder(at: o.slot, card: OrderCardView(order: o, onOpen: () => _open(o), onRate: () => _rate(o)))], extra),
-      if (!homeWanted) const SizedBox.shrink()
-      else if (c.loadingMore) const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator())),
+      if (c.loadingMore) const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator())),
       if (c.moreFailed)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
@@ -238,8 +234,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
         )
       else if (c.hasMore && !c.loadingMore)
         Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Center(child: TextButton(key: const Key('orders-more'), onPressed: c.loadMore, child: Text(s['orLoadMore'])))),
-      ...verticalMore(registry, _filter, s['orLoadMore']),
-      HelpCard(onTap: _help),
+      ...verticalMore(registry, null, s['orLoadMore']),
     ]);
   }
 }

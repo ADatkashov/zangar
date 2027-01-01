@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'beauty_fakes.dart';
-import 'beauty_test.dart' show chooseTime, openBeauty, openFilters, reveal, start, tapKey;
+import 'beauty_test.dart' show chooseTime, openBeauty, openFilters, reveal, start, tapKey, openInvite;
 import 'booking_test.dart' show pause;
 import 'support/shot.dart';
 import 'support/stars.dart';
@@ -97,8 +97,7 @@ void main() {
     testWidgets('invite ${brightness.name}', skip: !shotsEnabled, (t) async {
       final (_, key) = await open(t);
       await tapKey(t, 'tab-profile');
-      await reveal(t, 'profile-list', 'menu-invite');
-      await tapKey(t, 'menu-invite');
+      await openInvite(t);
       await shot(t, key, 'invite');
     });
   }

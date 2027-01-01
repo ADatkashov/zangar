@@ -16,26 +16,21 @@ import '../ui/feedback_section.dart' show DisputeScreen;
 import 'work_result_screen.dart';
 import '../ui/strings.dart';
 import '../payments/order_payment_entry.dart';
-import '../payments/order_promo_section.dart';
 import '../payments/payments_api.dart';
 import 'estimate_screen.dart';
 import 'history_placeholder.dart';
 import 'master_location_card.dart';
 import 'order_chat.dart';
-import 'order_destination.dart';
 import 'order_dispute.dart';
 import 'order_hub.dart';
-import 'order_review_summary.dart';
 import 'order_contact_sheet.dart';
 import 'order_sheets.dart';
 import 'order_timeline_screen.dart';
 import 'orders_controller.dart';
 import 'orders_models.dart';
 import 'orders_widgets.dart';
-import 'problem_photos.dart';
 import 'review_screen.dart';
 import 'scope.dart';
-import 'work_report.dart';
 
 /// The order: its status, facts and the actions the server allows; the history is [OrderTimelineScreen].
 class OrderHistoryScreen extends StatefulWidget {
@@ -249,9 +244,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   List<Widget> _content(BuildContext context, OrderDetailData d, OrderDetailController ctl) {
     final s = Strings.of(context);
-    final api = OrdersScope.of(context).api;
     final o = d.card;
-    final terminal = o.tab != OrdersTab.active;
     Widget inset(Widget child) => Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 10), child: child);
     return [
       const SizedBox(height: 4),
@@ -261,8 +254,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       // The frame draws the master once: the chat row, or the plain row while there is no chat to offer.
       OrderChatEntry(key: const ValueKey('order-chat-entry'), detail: d, fallback: d.master == null ? null : inset(OrderMasterRow(master: d.master!))),
       if (o.status == BookingStatus.enRoute) MasterLocationCard(orderId: o.id, revision: d),
-      if (!terminal || d.completionConfirmedAt != null)
-        OrderPromoSection(key: const ValueKey('order-promo'), api: orderPaymentsApi(api), orderId: o.id, revision: d, onChanged: () => ctl.load(silent: true)),
       inset(ZV31ListRow(
         key: const Key('history-events'),
         leading: AccountGlyph(icon: Icons.schedule_rounded, color: ZV31.of(context).ink),
@@ -270,9 +261,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         subtitle: lastEventLine(s, d.events),
         onTap: () => _openTimeline(d),
       )),
-      if (workReportApi(api) case final reports?) WorkReportSection(key: const ValueKey('work-report'), orderId: o.id, api: reports, revision: d),
-      if (o.street.trim().isNotEmpty) OrderDestination(orderId: widget.orderId, address: o.address),
-      if (problemPhotosApi(api) case final own?) ProblemPhotoSection(orderId: o.id, count: d.problemPhotoCount, api: own),
       if (d.actions.confirmCompletion || o.tab == OrdersTab.completed)
         inset(ZV31ListRow(
           key: const Key('order-docs'),
@@ -281,7 +269,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
           subtitle: '${s['orHDocEstimate']} · ${s['orHDocAct']}',
           onTap: () => _openTimeline(d),
         )),
-      if (d.review != null) ...[OrderSectionTitle(s['orHReview']), OrderReviewSummary(review: d.review!)],
       const SizedBox(height: 10),
       if (offersDisputeRow(d)) inset(DisputeOpenRow(onTap: () => _dispute(d))),
       inset(ZV31ListRow(

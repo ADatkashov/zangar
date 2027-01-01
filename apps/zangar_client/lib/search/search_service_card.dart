@@ -33,7 +33,6 @@ class SearchServiceCard extends StatelessWidget {
           thumb: V31Thumb(size: 96, image: searchImage(item.imageUrl, item.imageCacheKey)),
           title: item.title,
           meta: category,
-          extra: item.rating == null ? null : V31Rating(value: searchRating(s, item.rating, item.reviewCount)),
           price: Text(_priceOf(s, item), style: ZV31Text.bodyStrong.copyWith(color: z.primary)),
           onTap: () {
             onOpen();

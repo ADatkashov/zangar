@@ -7,8 +7,6 @@ import '../account/profile_identity.dart';
 import '../account/reviews_screen.dart';
 import '../auth/auth_controller.dart';
 import '../checkout/scope.dart';
-import '../marketing/growth_api.dart';
-import '../marketing/referral_screen.dart';
 import '../favorites/favorites_api.dart';
 import '../favorites/favorites_screen.dart';
 import '../payments/payment_config.dart';
@@ -26,7 +24,6 @@ import 'notifications_screen.dart';
 import 'settings_screen.dart';
 import 'support_screen.dart';
 import 'user_profile.dart';
-import '../verticals/vertical_module.dart';
 
 export 'logout_confirmation.dart';
 
@@ -95,10 +92,6 @@ class _ProfileTabState extends State<ProfileTab> {
                     _activityGroup(context),
                     const SizedBox(height: 10),
                     _serviceGroup(context),
-                    // Not on the V3.1 reference: a direction's own entries and the referral programme stay reachable.
-                    const SizedBox(height: 10),
-                    for (final m in VerticalScope.of(context).modules) ...m.profileRows(context),
-                    if (growthApiOf(context) case final growth?) ReferralEntry(api: growth),
                   ],
                 ),
               ),
@@ -122,8 +115,8 @@ class _ProfileTabState extends State<ProfileTab> {
         api: paymentsApiOf(context),
         builder: (context, config) => AccountRow(
           key: const Key('menu-payments'),
-          icon: config.savedCards ? Icons.credit_card_outlined : Icons.account_balance_wallet_outlined,
-          label: config.savedCards ? s['paymentMethods'] : s['paymentHistory'],
+          icon: Icons.account_balance_wallet_outlined,
+          label: s['paymentHistory'],
           onTap: () => _push(context, config.savedCards ? PaymentMethodsScreen(api: paymentsApiOf(context)) : PaymentHistoryScreen(api: paymentsApiOf(context), payScreen: _payScreen(paymentsApiOf(context)))),
         ),
       ),
@@ -133,13 +126,8 @@ class _ProfileTabState extends State<ProfileTab> {
 
   Widget _serviceGroup(BuildContext context) {
     final s = Strings.of(context);
-    final notifications = ShellScope.of(context).notifications;
-    final directionUnread = VerticalScope.of(context).unread;
     return AccountCard(children: [
-      ListenableBuilder(
-        listenable: notifications,
-        builder: (context, _) => AccountRow(key: const Key('menu-notifications'), icon: Icons.notifications_none_rounded, label: s['notifications'], dot: notifications.unread + directionUnread > 0, onTap: () => _push(context, const NotificationsScreen())),
-      ),
+      AccountRow(key: const Key('menu-notifications'), icon: Icons.notifications_none_rounded, label: s['notifications'], onTap: () => _push(context, const NotificationsScreen())),
       AccountRow(key: const Key('menu-support'), icon: Icons.help_outline_rounded, label: s['support'], onTap: () => _push(context, const SupportScreen())),
       AccountRow(key: const Key('menu-settings'), icon: Icons.light_mode_outlined, label: s['settings'], onTap: () => _push(context, SettingsScreen(controller: controller))),
     ]);

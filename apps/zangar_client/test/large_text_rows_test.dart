@@ -9,7 +9,6 @@ import 'package:zangar_client/home/home_row.dart';
 import 'package:zangar_client/orders/order_hub.dart';
 import 'package:zangar_client/orders/orders_models.dart';
 import 'package:zangar_client/orders/orders_widgets.dart';
-import 'package:zangar_client/orders/work_report.dart';
 import 'package:zangar_client/security/security_api.dart';
 import 'package:zangar_client/security/security_screen.dart';
 import 'package:zangar_client/shell/support_center.dart';
@@ -22,7 +21,6 @@ import 'package:zangar_client/verticals/vertical_module.dart';
 import 'beauty_test.dart' show tapKey;
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'favorites_test.dart' show FakeFavoritesApi, service;
-import 'orders_fakes.dart';
 import 'security_test.dart' show FakeSecurityApi;
 import 'support_test.dart' show FakeSupport;
 
@@ -79,12 +77,6 @@ void main() {
       final api = FakeSecurityApi()..sessionList = const [SecuritySession(id: 's2', clients: [], current: false)];
       await pump(t, SecurityScreen(api: api, section: SecuritySection.devices));
       expectBelow(t, find.byKey(const Key('security-terminate-s2')), find.text('Басқа құрылғы'));
-    });
-
-    testWidgets('order history: the state of a work stage', (t) async {
-      final orders = FakeOrdersApi([])..report = const WorkReport(stages: [WorkStage(title: 'Замена смесителя', status: 'in_progress')]);
-      await pump(t, Scaffold(body: WorkReportSection(orderId: 'h1', api: orders, revision: 0)));
-      expectBelow(t, find.text('Орындалуда'), find.text('Замена смесителя'));
     });
 
     testWidgets('order history: service and price', (t) async {

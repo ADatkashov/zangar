@@ -1,4 +1,3 @@
-import 'package:zangar_client/orders/work_report.dart';
 import 'dart:async';
 
 import 'dart:typed_data';
@@ -72,7 +71,8 @@ void main() {
       expect(find.text('Выполненных заказов пока нет'), findsOneWidget);
       await tapKey(t, 'orders-tab-cancelled');
       expect(find.text('Отменённых заказов нет'), findsOneWidget);
-      expect(find.byKey(const Key('orders-help')), findsOneWidget);
+      expect(find.byKey(const Key('orders-help')), findsNothing);
+      expect(find.byKey(const Key('orders-search-field')), findsNothing, reason: '127:104130 draws no search');
     });
 
     testWidgets('the tab reads out the server count; cards show status, service, master and address', (t) async {
@@ -190,12 +190,6 @@ void main() {
       expect(find.byKey(const Key('order-card-a1')), findsNothing);
     });
 
-    testWidgets('"Нужна помощь?" opens the existing support screen', (t) async {
-      await openOrders(t, [FakeOrder('a1')]);
-      await tapKey(t, 'orders-help-button');
-      expect(find.text('Поддержка'), findsWidgets);
-      expect(t.takeException(), isNull);
-    });
 
     testWidgets('an order that changes tab on the server disappears from the old tab on the next refresh', (t) async {
       final api = await openOrders(t, [FakeOrder('a1')]);
@@ -277,47 +271,12 @@ void main() {
       expect(find.byKey(const Key('photo-kind-before')), findsNothing);
     });
 
-    testWidgets('work stages and the master comment are shown when the server has them', (t) async {
-      final api = await openOrders(t, [withWork()]);
-      api.report = const WorkReport(stages: [WorkStage(title: 'Диагностика', status: 'done')], comment: 'Заменил кран');
+    testWidgets('the order screen draws no block the V3.1 hub frames do not have', (t) async {
+      await openOrders(t, [withWork()]);
       await openHistory(t, 'h1');
-      await reveal(t, 'history-master-comment');
-      expect(find.text('Диагностика'), findsOneWidget);
-      expect(find.text('Готово'), findsOneWidget);
-      expect(find.text('Заменил кран'), findsOneWidget);
-    });
-
-    testWidgets("the customer's own problem photos are shown when the order has them, and only then", (t) async {
-      final api = await openOrders(t, [withWork()]);
-      api.problemPhotos = ['q1', 'q2'];
-      await openHistory(t, 'h1');
-      await reveal(t, 'problem-photos');
-      expect(find.byKey(const ValueKey('problem-thumb-q1')), findsOneWidget);
-      expect(api.photoViews, contains('problem-q1'));
-      await t.tap(find.byKey(const ValueKey('problem-thumb-q2')));
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const Key('photo-viewer')), findsOneWidget);
-      expect(find.textContaining('2 из 2'), findsOneWidget);
-      expect(t.getCenter(find.byKey(const Key('photo-viewer-close'))).dy, lessThan(120)); // the header stays at the top
-    });
-
-    testWidgets('an order without problem photos draws no section; a failed list offers a retry', (t) async {
-      final api = await openOrders(t, [withWork()]);
-      await openHistory(t, 'h1');
-      expect(find.byKey(const Key('problem-photos')), findsNothing);
-      await t.tap(find.byKey(const Key('checkout-back')));
-      await pause(t);
-      api
-        ..problemPhotos = ['q1']
-        ..problemPhotosError = const BookingApiException(503, 'storage_not_configured');
-      await openHistory(t, 'h1');
-      await reveal(t, 'problem-photos-retry');
-      api.problemPhotosError = null;
-      await tapKey(t, 'problem-photos-retry', settle: false);
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 100));
-      expect(find.byKey(const ValueKey('problem-thumb-q1')), findsOneWidget);
+      for (final key in ['history-destination', 'problem-photos', 'history-master-comment', 'history-review', 'order-promo', 'booking-calendar']) {
+        expect(find.byKey(Key(key), skipOffstage: false), findsNothing, reason: key);
+      }
     });
 
     testWidgets('a storage outage on a photo is shown with a retry, the screen stays usable', (t) async {
@@ -412,11 +371,11 @@ void main() {
       expect(find.byKey(const Key('history-manage')), findsNothing); // the server no longer allows it
     });
 
-    testWidgets('pending card shows the decision countdown; auto-declined card explains itself', (t) async {
+    testWidgets('pending card has no countdown (127:104109); auto-declined card explains itself', (t) async {
       final pending = FakeOrder('dl1', number: 'ZG-7', decisionDeadline: CityTime.now().add(const Duration(minutes: 24)));
       final expired = FakeOrder('dl2', number: 'ZG-8', status: BookingStatus.declined, autoDeclined: true);
       await openOrders(t, [pending, expired]);
-      expect(find.textContaining('Остаётся 2'), findsWidgets); // ~24 minutes left at pump time
+      expect(find.textContaining('Остаётся'), findsNothing);
       await tapKey(t, 'orders-tab-cancelled');
       expect(find.byKey(const Key('order-auto-declined')), findsOneWidget);
       expect(find.textContaining('автоматически отклонён'), findsWidgets);
@@ -725,8 +684,7 @@ void main() {
       await tapKey(t, 'orders-tab-completed');
       await openHistory(t, 'w1');
       expect(find.byKey(const Key('history-rate')), findsNothing);
-      await reveal(t, 'history-review');
-      expect(find.byKey(const Key('history-review')), findsOneWidget);
+      expect(find.byKey(const Key('history-review'), skipOffstage: false), findsNothing); // no review block on the frames
     });
 
     testWidgets('an unfinished or cancelled order cannot be reviewed from the review screen', (t) async {

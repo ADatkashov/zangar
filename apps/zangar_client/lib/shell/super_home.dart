@@ -11,7 +11,6 @@ import '../home/direction_cards.dart';
 import '../home/home_blocks.dart';
 import '../home/home_categories.dart';
 import '../home/home_header.dart';
-import '../home/home_cards.dart';
 import '../home/home_controller.dart';
 import '../home/home_models.dart';
 import '../ui/action_state.dart';
@@ -43,8 +42,6 @@ class SuperHome extends StatefulWidget {
 }
 
 class _SuperHomeState extends State<SuperHome> {
-  final _pages = PageController();
-  int _page = 0;
   String? _loadedLang;
   HomeController? _home;
 
@@ -82,7 +79,6 @@ class _SuperHomeState extends State<SuperHome> {
   @override
   void dispose() {
     _home?.removeListener(_onChange);
-    _pages.dispose();
     super.dispose();
   }
 
@@ -94,22 +90,6 @@ class _SuperHomeState extends State<SuperHome> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['homeFavoriteFailed'])));
     }
     setState(() {});
-  }
-
-  void _openService(String id) => openHomeService(context, id);
-
-  void _banner(HomeBanner b) {
-    final growth = signedInGrowthOf(context);
-    reportMarketingEvent(growth, 'banner_clicked', dedupeKey: marketingEventKey('bc'), props: {'banner': b.id, 'slot': 'home'});
-    switch (b.action.type) {
-      case 'category':
-        widget.onOpenCatalog(category: b.action.target);
-      case 'service':
-        final id = b.action.target;
-        if (id != null) _openService(id);
-      default:
-        widget.onOpenCatalog();
-    }
   }
 
   Future<void> _openNotifications() async {
@@ -206,40 +186,7 @@ class _SuperHomeState extends State<SuperHome> {
       for (final section in data.sections)
         if (section.key == 'categories') ..._categories(data, section),
       for (final section in data.sections)
-        ...switch (section.key) {
-          'banners' => _banners(data.banners.take(section.limit).toList(), u),
-          'categories' => const <Widget>[],
-          _ => homeBlock(context, section, data),
-        },
-    ];
-  }
-
-  List<Widget> _banners(List<HomeBanner> banners, double Function(double) u) {
-    if (banners.isEmpty) return const [];
-    final page = _page.clamp(0, banners.length - 1);
-    return [
-      LayoutBuilder(builder: (context, box) {
-        return SizedBox(
-          height: box.maxWidth * 342 / 823,
-          child: PageView.builder(
-            key: const Key('home-banners'),
-            controller: _pages,
-            itemCount: banners.length,
-            onPageChanged: (i) => setState(() => _page = i),
-            itemBuilder: (context, i) {
-              final b = banners[i];
-              return SeenProbe(
-                key: ValueKey('seen-${b.id}'),
-                onSeen: () => _reportOnce('banner_impression', 'bi:${b.id}:${marketingDay()}', {'banner': b.id, 'slot': 'home'}),
-                child: ZPromoBanner(title: b.title, subtitle: b.subtitle, cta: b.cta, image: homePhoto(b.imageUrl, logicalWidth: box.maxWidth), onCta: () => _banner(b)),
-              );
-            },
-          ),
-        );
-      }),
-      SizedBox(height: u(18)),
-      if (banners.length > 1) ZCarouselDots(count: banners.length, index: page),
-      SizedBox(height: u(banners.length > 1 ? 14 : 8)),
+        if (section.key != 'categories') ...homeBlock(context, section, data),
     ];
   }
 

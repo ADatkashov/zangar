@@ -12,7 +12,10 @@ Widget? _photo(String? url, String? cacheKey) => url == null
     : CachedNetworkImage(imageUrl: url, cacheKey: cacheKey, fit: BoxFit.cover, placeholder: (_, _) => const SizedBox.shrink(), errorWidget: (_, _, _) => const SizedBox.shrink());
 
 class CatalogServiceCard extends StatelessWidget {
-  const CatalogServiceCard({super.key, required this.item, required this.favorite, required this.onFavorite, required this.onTap});
+  const CatalogServiceCard({super.key, required this.item, required this.favorite, required this.onFavorite, required this.onTap, this.plain = false});
+
+  /// The category page (127:103233) draws only the picture, the title and the price.
+  final bool plain;
 
   final CatalogService item;
   final bool favorite;
@@ -32,10 +35,10 @@ class CatalogServiceCard extends StatelessWidget {
         return V31ItemCard(
           thumb: V31Thumb(image: _photo(item.imageUrl, item.imageCacheKey)),
           title: item.title,
-          meta: item.description.isEmpty ? null : item.description,
-          extra: item.rating == null ? null : _Rating(rating: item.rating, reviewCount: item.reviewCount),
+          meta: plain || item.description.isEmpty ? null : item.description,
+          extra: plain || item.rating == null ? null : _Rating(rating: item.rating, reviewCount: item.reviewCount),
           price: Text(price, key: Key('catalog-price-${item.id}'), style: ZV31Text.bodyStrong.copyWith(color: z.primary)),
-          trailing: V31Heart(key: Key('catalog-favorite-${item.id}'), disc: false, favorite: favorite, label: s['homeFavorite'], onTap: onFavorite),
+          trailing: plain ? null : V31Heart(key: Key('catalog-favorite-${item.id}'), disc: false, favorite: favorite, label: s['homeFavorite'], onTap: onFavorite),
           onTap: onTap,
         );
       });
