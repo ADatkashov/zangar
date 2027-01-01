@@ -183,7 +183,7 @@ void registerCompletionCaptures() {
       logical: const Size(400, 800),
       settle: (t) async {
         await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('photo-add-tile')));
+        await t.tap(find.byKey(const Key('photo-add-tile')).first);
         await t.pumpAndSettle();
         if (find.byKey(const Key('photo-gallery')).evaluate().isEmpty) {
           await t.tap(find.byKey(const Key('photo-add-tile')).first);
@@ -206,7 +206,7 @@ void registerCompletionCaptures() {
       logical: const Size(400, 800),
       settle: (t) async {
         await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('photo-add-tile')));
+        await t.tap(find.byKey(const Key('photo-add-tile')).first);
         await t.pumpAndSettle();
         if (find.byKey(const Key('photo-camera')).evaluate().isEmpty) {
           await t.tap(find.byKey(const Key('photo-add-tile')).first);
@@ -228,7 +228,7 @@ void registerCompletionCaptures() {
       logical: const Size(400, 800),
       settle: (t) async {
         await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('photo-add-tile')));
+        await t.tap(find.byKey(const Key('photo-add-tile')).first);
         await t.pumpAndSettle();
         if (find.byKey(const Key('photo-camera')).evaluate().isEmpty) {
           await t.tap(find.byKey(const Key('photo-add-tile')).first);
