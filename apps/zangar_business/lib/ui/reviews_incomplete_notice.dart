@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../orders/models.dart';
 import 'strings.dart';
 
@@ -37,15 +38,15 @@ class ReviewsFailure extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     if (error != null && isOfflineError(error!)) {
-      return ZOfflineState(
+      return BizOfflineState(
         key: Key('$keyPrefix-offline'),
         title: s['offlineTitle'],
-        message: s['offlineBody'],
+        message: s['offlineStateBody'],
         retryLabel: s['retry'],
         onRetry: onRetry,
       );
     }
-    return ZErrorState(
+    return BizErrorState(
       key: Key('$keyPrefix-error'),
       title: s['reviewsFailed'],
       message: s['loadFailedBody'],

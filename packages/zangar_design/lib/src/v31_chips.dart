@@ -120,21 +120,25 @@ class _Pill extends StatelessWidget {
         enabled: onTap != null,
         selected: selected,
         hint: hint,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(z.radiusChip),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-            child: Center(
-              widthFactor: 1,
-              heightFactor: 1,
-              child: Ink(
-                decoration: ShapeDecoration(color: fill, shape: shape),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: height),
-                  child: Padding(
-                    padding: padding,
-                    child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: children),
+        // Its own Material, so the fill and the ripple show when the chip sits on a painted box.
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(z.radiusChip),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Ink(
+                  decoration: ShapeDecoration(color: fill, shape: shape),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: height),
+                    child: Padding(
+                      padding: padding,
+                      child: Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: children),
+                    ),
                   ),
                 ),
               ),

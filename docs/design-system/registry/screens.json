@@ -2146,7 +2146,8 @@
     "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-19377"
    },
    "flutter": [
-    "apps/zangar_business/lib/ui/order_accepted_screen.dart"
+    "apps/zangar_business/lib/ui/accept_flow.dart",
+    "apps/zangar_business/lib/ui/accept_sheet.dart"
    ],
    "apis": [],
    "lightDark": "light",
@@ -2156,8 +2157,9 @@
    "tests": [],
    "lastChecked": "2026-12-16",
    "dsVersion": "1.0.0",
-   "status": "VISUALLY_VERIFIED",
+   "status": "FLUTTER_IMPLEMENTED",
    "blockers": [
+    "#1234 removed the separate Accepted screen (V3.1 accepts in a sheet); the earlier visual comparison no longer applies.",
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
@@ -2529,7 +2531,7 @@
    },
    "flutter": [
     "apps/zangar_business/lib/ui/order_history_screen.dart",
-    "apps/zangar_business/lib/ui/history_section.dart"
+    "apps/zangar_business/lib/ui/order_history_steps.dart"
    ],
    "apis": [
     "GET /api/v1/partner/booking-requests/{id}/estimates",
@@ -2547,8 +2549,9 @@
    ],
    "lastChecked": "2026-12-15",
    "dsVersion": "1.0.0",
-   "status": "VISUALLY_VERIFIED",
+   "status": "BACKEND_INTEGRATED",
    "blockers": [
+    "#1234 rebuilt the history on V3.1; not compared with a reference since.",
     "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
     "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
@@ -14608,7 +14611,7 @@
     "apps/zangar_pro/test/photos_test.dart",
     "apps/zangar_pro/test/state_coverage_test.dart"
    ],
-   "lastChecked": "2026-12-24",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "BACKEND_INTEGRATED",
    "blockers": [
@@ -14616,7 +14619,9 @@
     "Visual comparison not passed: no basemap/route or ETA (needs device-location routing)"
    ],
    "evidence": [
-    "design/verification/pro/screen-29-en-route"
+    "design/verification/pro/screen-29-en-route",
+    "design/verification/pro/v31-jobstates/jobstate-enroute.png",
+    "design/verification/pro/v31-jobstates/jobstate-enroute-200.png"
    ]
   },
   {
@@ -14701,14 +14706,15 @@
     "apps/zangar_pro/test/photos_test.dart",
     "apps/zangar_pro/test/state_coverage_test.dart"
    ],
-   "lastChecked": "2026-12-24",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/pro/v2/ is the current primary reference; not compared screen by screen for this record."
    ],
    "evidence": [
-    "design/verification/pro/screen-31-arrived"
+    "design/verification/pro/screen-31-arrived",
+    "design/verification/pro/v31-jobstates/jobstate-arrived.png"
    ]
   },
   {
@@ -15306,14 +15312,16 @@
     "apps/zangar_pro/test/navigation_nested_test.dart",
     "apps/zangar_pro/test/order_chat_shots_test.dart"
    ],
-   "lastChecked": "2026-12-24",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/pro/v2/ is the current primary reference; not compared screen by screen for this record."
    ],
    "evidence": [
-    "design/verification/pro/screen-46-photos-before"
+    "design/verification/pro/screen-46-photos-before",
+    "design/verification/pro/v31-jobstates/jobstate-photos.png",
+    "design/verification/pro/v31-jobstates/jobstate-photos-source.png"
    ]
   },
   {
@@ -15399,14 +15407,15 @@
     "apps/zangar_pro/test/photos_test.dart",
     "apps/zangar_pro/test/state_coverage_test.dart"
    ],
-   "lastChecked": "2026-12-25",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/pro/v2/ is the current primary reference; not compared screen by screen for this record."
    ],
    "evidence": [
-    "design/verification/pro/screen-49-photos"
+    "design/verification/pro/screen-49-photos",
+    "design/verification/pro/v31-jobstates/jobstate-photos-preview.png"
    ]
   },
   {
@@ -15438,14 +15447,15 @@
     "apps/zangar_pro/test/photos_test.dart",
     "apps/zangar_pro/test/state_coverage_test.dart"
    ],
-   "lastChecked": "2026-12-24",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/pro/v2/ is the current primary reference; not compared screen by screen for this record."
    ],
    "evidence": [
-    "design/verification/pro/screen-50-photos"
+    "design/verification/pro/screen-50-photos",
+    "design/verification/pro/v31-jobstates/jobstate-photos-uploading.png"
    ]
   },
   {
@@ -15477,14 +15487,15 @@
     "apps/zangar_pro/test/photos_test.dart",
     "apps/zangar_pro/test/state_coverage_test.dart"
    ],
-   "lastChecked": "2026-12-24",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/pro/v2/ is the current primary reference; not compared screen by screen for this record."
    ],
    "evidence": [
-    "design/verification/pro/screen-51-photos"
+    "design/verification/pro/screen-51-photos",
+    "design/verification/pro/v31-jobstates/jobstate-photos-failed.png"
    ]
   },
   {
@@ -15575,14 +15586,16 @@
     "apps/zangar_pro/test/navigation_nested_test.dart",
     "apps/zangar_pro/test/order_chat_shots_test.dart"
    ],
-   "lastChecked": "2026-12-24",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
     "Design V2 prototype design/home-services/pro/v2/ is the current primary reference; not compared screen by screen for this record."
    ],
    "evidence": [
-    "design/verification/pro/screen-53-completion-report"
+    "design/verification/pro/screen-53-completion-report",
+    "design/verification/pro/v31-jobstates/jobstate-report.png",
+    "design/verification/pro/v31-jobstates/jobstate-money.png"
    ]
   },
   {
@@ -16970,6 +16983,46 @@
    ],
    "evidence": [
     "design/verification/pro/screen-88-skeleton"
+   ]
+  },
+  {
+   "id": "PR-HS-089",
+   "app": "pro",
+   "direction": "home-services",
+   "title": "Выходные дни",
+   "references": [],
+   "figma": {
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "9613:84520",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=9613-84520"
+   },
+   "flutter": [
+    "apps/zangar_pro/lib/ui/time_off_screen.dart",
+    "apps/zangar_pro/lib/ui/time_off_add_screen.dart",
+    "apps/zangar_pro/lib/ui/time_off_widgets.dart"
+   ],
+   "apis": [
+    "DELETE /api/v1/pro/time-off/{timeOffId}",
+    "GET /api/v1/pro/time-off",
+    "POST /api/v1/pro/time-off"
+   ],
+   "lightDark": "both",
+   "localization": [
+    "ru",
+    "kk",
+    "en"
+   ],
+   "tests": [
+    "apps/zangar_pro/test/time_off_test.dart"
+   ],
+   "lastChecked": "2027-01-01",
+   "dsVersion": "1.0.0",
+   "status": "BACKEND_INTEGRATED",
+   "blockers": [
+    "Compared with host captures only; not checked on a device or DEV."
+   ],
+   "evidence": [
+    "design/verification/pro/v31-timeoff"
    ]
   },
   {

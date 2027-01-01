@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
-import 'package:zangar_design/zangar_design.dart' show CityTime;
+import 'package:zangar_design/zangar_design.dart';
 
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
@@ -65,6 +65,10 @@ class _SpecialistScreenState extends State<SpecialistScreen> {
     await _run(() => widget.api.updateSpecialist(m.id, name: m.name, active: !m.active));
   }
 
+  Future<void> _push(Widget screen) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
@@ -75,64 +79,47 @@ class _SpecialistScreenState extends State<SpecialistScreen> {
         load: _load,
         builder: (context, data, _) {
           final (m, week, truncated, ratings) = data;
-          final (status, colors) = specialistStatus(m);
+          final z = ZV31.of(context);
+          Widget row(String key, IconData icon, String title, VoidCallback onTap, [String? subtitle]) => ZV31ListRow(
+              key: Key(key), leading: SalonIconTile(icon), title: title, subtitle: subtitle, onTap: onTap);
           return BeautyList(children: [
-            BizRows(children: [
-              BizRow(
-                initial: m.name.characters.first,
-                imageUrl: m.photoUrl,
-                title: m.name,
-                subtitle: [s[m.linked ? 'linked' : 'notLinked'], ?ratings.label(m.id)].join(' · '),
-                trailing: BizChip(s[status], statusColors(context, colors)),
-              ),
-            ]),
+            ZV31ListRow(
+              leading: SalonPerson(m.name, photoUrl: m.photoUrl),
+              title: m.name,
+              subtitle: [
+                if (!m.active || m.invited) s[specialistStatus(m).$1],
+                s[m.linked ? 'linked' : 'notLinked'],
+                ?ratings.label(m.id),
+              ].join(' · '),
+              showChevron: false,
+            ),
             if (!truncated)
-              MetricRow([Metric(value: '${week.bookings}', label: s['weekBookings']), Metric(value: '${week.noShows}', label: s['noShows'])]),
-            BizRows(children: [
-              BizRow(
-                key: const Key('master-schedule'),
-                icon: Icons.schedule,
-                title: s['masterSchedule'],
-                subtitle: s['masterScheduleSub'],
-                onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute<void>(builder: (_) => SpecialistScheduleScreen(api: widget.api, specialist: m))),
-              ),
-              BizRow(
-                key: const Key('time-off'),
-                icon: Icons.wb_sunny_outlined,
-                title: s['timeOff'],
-                subtitle: s['timeOffSub'],
-                onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute<void>(builder: (_) => TimeOffScreen(api: widget.api, specialist: m))),
-              ),
-              BizRow(
-                key: const Key('master-reviews'),
-                icon: Icons.star_outline,
-                title: s['reviews'],
-                onTap: () => Navigator.of(context)
-                    .push(MaterialPageRoute<void>(builder: (_) => ReviewsScreen(api: widget.api, specialist: m))),
-              ),
-              BizRow(
-                key: const Key('master-photo'),
-                icon: Icons.photo_camera_outlined,
-                title: s['masterPhoto'],
-                subtitle: s[m.photoUrl == null ? 'notUploaded' : 'uploaded'],
-                onTap: () => _run(() => widget.media.addImage(context, widget.api, ImageTarget.specialist(m.id))),
-              ),
-              BizRow(key: const Key('rename'), icon: Icons.edit_outlined, title: s['rename'], onTap: () => _rename(m)),
-            ]),
+              Text('${s['weekBookings']}: ${week.bookings} · ${s['noShows']}: ${week.noShows}',
+                  style: ZV31Text.caption.copyWith(color: z.inkMuted)),
             if (m.active)
-              BizCard(
-                padding: EdgeInsets.zero,
-                child: SwitchListTile(
-                  key: const Key('available'),
-                  title: Text(s['acceptsBookings']),
-                  value: m.available,
-                  onChanged: (v) => _run(() => widget.api.setAvailable(m.id, v)),
-                ),
+              SalonSwitchRow(
+                switchKey: const Key('available'),
+                title: s['acceptsBookings'],
+                value: m.available,
+                onChanged: (v) => _run(() => widget.api.setAvailable(m.id, v)),
               ),
+            SalonDivided([
+              row('master-schedule', Icons.schedule, s['masterSchedule'],
+                  () => _push(SpecialistScheduleScreen(api: widget.api, specialist: m)), s['masterScheduleSub']),
+              row('time-off', Icons.calendar_today_outlined, s['timeOff'],
+                  () => _push(TimeOffScreen(api: widget.api, specialist: m)), s['timeOffSub']),
+              row('master-reviews', Icons.star_outline, s['reviews'],
+                  () => _push(ReviewsScreen(api: widget.api, specialist: m))),
+              row(
+                  'master-photo',
+                  Icons.photo_camera_outlined,
+                  s['masterPhoto'],
+                  () => _run(() => widget.media.addImage(context, widget.api, ImageTarget.specialist(m.id))),
+                  s[m.photoUrl == null ? 'notUploaded' : 'uploaded']),
+              row('rename', Icons.edit_outlined, s['rename'], () => _rename(m)),
+            ]),
             if (m.active) InviteCard(api: widget.api, specialist: m, changed: () => setState(() => _revision++)),
-            OutlinedButton(
+            TextButton(
               key: const Key('toggle-active'),
               onPressed: () => _toggleActive(m),
               child: Text(s[m.active ? 'deactivate' : 'activate']),

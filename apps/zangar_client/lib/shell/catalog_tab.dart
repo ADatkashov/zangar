@@ -183,7 +183,7 @@ class _CatalogTabState extends State<CatalogTab> {
           borderSide: color == null ? BorderSide.none : BorderSide(color: color, width: 2),
         );
     final large = MediaQuery.textScalerOf(context).scale(10) > 13;
-    return ColoredBox(
+    return Material(
       color: z.bg,
       child: Column(
         children: [

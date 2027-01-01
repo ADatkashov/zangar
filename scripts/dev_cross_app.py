@@ -9,19 +9,20 @@ import time
 ORDER_NUMBER = re.compile(r"(Z|BK)-\d{6,}\Z")
 
 # Business runs in the emulator's locale (English) unless a capture switches it; Client and Pro are switched to Russian.
-CONFIRM = {"Подтвердить", "Confirm", "Растау"}
-# A pending order opens as its own screen ("№Z-…"): accept or decline, then back to the queue.
+# A pending order opens as its own screen ("№Z-…"): accept or decline. Accept opens a sheet that also picks the master.
 NEW_ORDER_ACCEPT = {"Принять", "Accept", "Қабылдау"}
-ACCEPT_SHEET = {"Принять заказ", "Accept order", "Тапсырысты қабылдау"}
-ASSIGN_AFTER_ACCEPT = {"Назначить исполнителя", "Assign executor", "Assign specialist", "Орындаушыны тағайындау"}
+ACCEPT_AND_ASSIGN = {"Принять и назначить", "Accept and assign", "Қабылдап, тағайындау"}
+ACCEPT_WITHOUT_MASTER = {"Принять без мастера", "Accept without a master", "Шеберсіз қабылдау"}
 ASSIGN = {"Назначить мастера", "Assign specialist", "Шебер тағайындау"}
 REPLACE = {"Заменить мастера", "Сменить мастера", "Replace specialist", "Change specialist", "Шеберді ауыстыру"}
 CLIENT_DONE_TAB = {"Выполненные"}
 CLIENT_CANCELLED_TAB = {"Отменённые"}
 CANCEL = {"Отменить заказ", "Cancel order", "Тапсырысты болдырмау"}
+# An accepted order without a master keeps the cancellation in the order actions behind this button.
+ORDER_MORE = {"Ещё", "More", "Тағы"}
 CANCEL_QUESTION = {"Отменить заказ?", "Cancel this order?", "Тапсырысты болдырмау керек пе?"}
 CANCEL_CONFIRM = {"Отменить заказ", "Cancel order", "Болдырмау"}
-CANCELLED_ORDER = {"Отменённый заказ", "Cancelled order", "Болдырылған тапсырыс"}
+CANCELLED_ORDER = {"Отменён", "Cancelled", "Болдырылмады"}  # the status badge of the closed order
 # The synthetic DEV specialist the Pro fixture phone signs in as (dev_device_fixtures.py).
 SPECIALIST = "Ерлан"
 
@@ -55,22 +56,34 @@ def _press(ui, package, labels, description, seconds=60):
     time.sleep(2)
 
 
-def _open_business_order(ui, package, number):
+def _open_business_order(ui, package, number, actions):
+    """Open the order from the queue and return the first of the expected [actions] on its screen."""
     ui["_tap_tab"](package, ui["BUSINESS_ORDERS_TAB"], None, "Business orders")
     time.sleep(6)
     ui["tap_at"](find_scrolling(ui, package, number, "the order in the Business queue"), 0.5, 0.2)
-    # The matched title is the classification: a second dump may come back empty and lose it.
-    titles = {title + number for title in ui["BUSINESS_ORDER_TITLES"]} | {"№" + number}
-    return ui["wait_for"](package, lambda tree: ui["labelled"](tree, titles), "Business order details", 60)
+    ui["wait_for"](package, lambda tree: ui["labelled"](tree, {"№" + number}), "Business order details", 60)
+    # The matched button is the classification: a second dump may come back empty and lose it.
+    return ui["wait_for"](package, lambda tree: ui["labelled"](tree, actions), "Business order actions", 60)
+
+
+def _pick_specialist(ui, package, confirm, shot):
+    """In the specialist sheet: choose the DEV specialist and press the sheet's button."""
+    ui["tap"](ui["wait_for"](package, lambda tree: ui["containing"](tree, SPECIALIST), "DEV specialist in the picker", 60))
+    time.sleep(2)
+    shot("3-picker")
+    _press(ui, package, confirm, "confirm the specialist")
 
 
 def business_cancel(ui, package, number, shot):
     """The company cancels the client's order; a pending one is accepted first, only then can it be cancelled."""
-    title = _open_business_order(ui, package, number)
-    if ui["labelled"]([title], {"№" + number}) is not None:
+    action = _open_business_order(ui, package, number, NEW_ORDER_ACCEPT | CANCEL | ORDER_MORE)
+    if ui["labelled"]([action], NEW_ORDER_ACCEPT) is not None:
         _press(ui, package, NEW_ORDER_ACCEPT, "accept the new order")
-        _open_business_order(ui, package, number)
+        _press(ui, package, ACCEPT_WITHOUT_MASTER, "accept without a master")
+        action = _open_business_order(ui, package, number, CANCEL | ORDER_MORE)
     shot("1-before-cancel")
+    if ui["labelled"]([action], ORDER_MORE) is not None:
+        _press(ui, package, ORDER_MORE, "the order actions")
     _press(ui, package, CANCEL, "cancel the order")
     ui["wait_for"](package, lambda tree: ui["labelled"](tree, CANCEL_QUESTION), "the cancel question", 60)
     shot("2-question")
@@ -81,29 +94,16 @@ def business_cancel(ui, package, number, shot):
 
 
 def business_dispatch(ui, package, number, shot):
-    """Confirm the client's order and assign the DEV specialist through the Business UI."""
-    def open_order():
-        return _open_business_order(ui, package, number)
-
-    title = open_order()
+    """Accept the client's order and assign the DEV specialist through the Business UI."""
+    action = _open_business_order(ui, package, number, NEW_ORDER_ACCEPT | ASSIGN | REPLACE)
     shot("1-order")
-    if ui["labelled"]([title], {"№" + number}) is not None:
+    if ui["labelled"]([action], NEW_ORDER_ACCEPT) is not None:
         _press(ui, package, NEW_ORDER_ACCEPT, "accept the new order")
-        shot("2-accepted")
-        open_order()
-    ui["wait_for"](package, lambda tree: ui["labelled"](tree, CONFIRM | ASSIGN | REPLACE), "Business order actions", 60)
-    if ui["labelled"](ui["nodes"](package), REPLACE) is None:
-        if ui["labelled"](ui["nodes"](package), CONFIRM) is not None:
-            _press(ui, package, CONFIRM, "confirm the order")
-            _press(ui, package, ACCEPT_SHEET, "accept sheet")
-            shot("2-accepted")
-            _press(ui, package, ASSIGN_AFTER_ACCEPT, "assign from the accepted screen")
-        else:
-            _press(ui, package, ASSIGN, "assign the specialist")
-        ui["tap"](ui["wait_for"](package, lambda tree: ui["containing"](tree, SPECIALIST), "DEV specialist in the picker", 60))
-        time.sleep(2)
-        shot("3-picker")
-        _press(ui, package, ASSIGN, "confirm the specialist")
+        _pick_specialist(ui, package, ACCEPT_AND_ASSIGN, shot)
+        _open_business_order(ui, package, number, ASSIGN | REPLACE)
+    elif ui["labelled"]([action], ASSIGN) is not None:
+        _press(ui, package, ASSIGN, "assign the specialist")
+        _pick_specialist(ui, package, ASSIGN, shot)
     ui["wait_for"](package, lambda tree: ui["labelled"](tree, REPLACE), "the order with its specialist", 90)
     shot("4-assigned")
     print(f"DEV chain: order {number} confirmed and assigned in Business", flush=True)

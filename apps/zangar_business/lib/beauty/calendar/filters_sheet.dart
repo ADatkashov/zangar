@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
-import 'package:zangar_design/zangar_design.dart';
 
+import '../beauty_kit.dart';
 import '../beauty_strings.dart';
 import 'calendar_model.dart';
 
@@ -9,11 +9,9 @@ const _statuses = ['pending', 'confirmed', 'assigned', 'accepted', 'in_progress'
 
 Future<BookingFilter?> showFilters(BuildContext context,
         {required BookingFilter current, required List<Specialist> masters, required List<SalonService> services}) =>
-    showModalBottomSheet<BookingFilter>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => FractionallySizedBox(heightFactor: .85, child: _Filters(current, masters, services)),
+    showSalonSheet<BookingFilter>(
+      context,
+      builder: (_) => FractionallySizedBox(heightFactor: .8, child: _Filters(current, masters, services)),
     );
 
 class _Filters extends StatefulWidget {
@@ -31,78 +29,67 @@ class _FiltersState extends State<_Filters> {
   late Set<String> _masters = {...widget.current.masters};
   late String? _service = widget.current.serviceId;
 
+  List<Widget> _groups(BeautyStrings s) {
+    Widget chip(String key, String text, bool selected, VoidCallback onTap) =>
+        SalonChip(key: Key(key), label: text, selected: selected, onTap: () => setState(onTap));
+    Widget group(String title, List<Widget> chips) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const SizedBox(height: 16),
+          SalonSection(title),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: chips),
+        ]);
+    return [
+      group(s['status'], [
+        chip('filter-status-all', s['fAll'], _status == null, () => _status = null),
+        for (final status in _statuses)
+          chip('filter-status-$status', s['s_$status'], _status == status, () => _status = status),
+      ]),
+      if (widget.masters.isNotEmpty)
+        group(s['masters'], [
+          chip('filter-master-all', s['fAll'], _masters.isEmpty, () => _masters = {}),
+          for (final m in widget.masters)
+            chip('filter-master-${m.id}', m.name, _masters.contains(m.id),
+                () => _masters.contains(m.id) ? _masters.remove(m.id) : _masters.add(m.id)),
+        ]),
+      group(s['services'], [
+        chip('filter-service-all', s['allServices'], _service == null, () => _service = null),
+        for (final service in widget.services)
+          chip('filter-service-${service.id}', service.title, _service == service.id, () => _service = service.id),
+      ]),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    final t = Theme.of(context).textTheme;
-    Widget label(String key) => Padding(
-        padding: const EdgeInsets.only(top: 12, bottom: ZSpace.xs),
-        child: Text(s[key], style: t.labelLarge?.copyWith(color: ZangarColors.of(context).muted)));
-    Widget chip(String? value, String text) => ChoiceChip(
-          key: Key('filter-status-${value ?? 'all'}'),
-          label: Text(text),
-          showCheckmark: false,
-          selected: _status == value,
-          onSelected: (_) => setState(() => _status = value),
-        );
     return Column(children: [
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: SalonSheetTitle(s['filters'])),
       Expanded(
-        child: ListView(padding: const EdgeInsets.symmetric(horizontal: ZSpace.md), children: [
-          Text(s['filters'], style: t.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          label('status'),
-          Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.xs, children: [
-            chip(null, s['fAll']),
-            for (final status in _statuses) chip(status, s['s_$status']),
-          ]),
-          if (widget.masters.isNotEmpty) label('masters'),
-          for (final m in widget.masters)
-            CheckboxListTile(
-              key: Key('filter-master-${m.id}'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(m.name),
-              value: _masters.contains(m.id),
-              onChanged: (on) => setState(() => on! ? _masters.add(m.id) : _masters.remove(m.id)),
-            ),
-          label('service'),
-          DropdownButtonFormField<String?>(
-            key: ValueKey('filter-service-$_service'),
-            initialValue: widget.services.any((x) => x.id == _service) ? _service : null,
-            isExpanded: true,
-            items: [
-              DropdownMenuItem(value: null, child: Text(s['allServices'])),
-              for (final service in widget.services) DropdownMenuItem(value: service.id, child: Text(service.title)),
-            ],
-            onChanged: (v) => _service = v,
-          ),
-          const SizedBox(height: ZSpace.md),
-        ]),
+        child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 16), children: _groups(s)),
       ),
-      SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
-          child: Row(children: [
-            Expanded(
-              child: OutlinedButton(
-                key: const Key('filter-reset'),
-                onPressed: () => setState(() {
-                  _status = null;
-                  _masters = {};
-                  _service = null;
-                }),
-                child: Text(s['reset']),
-              ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: Row(children: [
+          Expanded(
+            child: OutlinedButton(
+              key: const Key('filter-reset'),
+              onPressed: () => setState(() {
+                _status = null;
+                _masters = {};
+                _service = null;
+              }),
+              child: Text(s['reset']),
             ),
-            const SizedBox(width: ZSpace.sm),
-            Expanded(
-              child: FilledButton(
-                key: const Key('filter-apply'),
-                onPressed: () => Navigator.pop(context, BookingFilter(status: _status, masters: _masters, serviceId: _service)),
-                child: Text(s['show']),
-              ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: FilledButton(
+              key: const Key('filter-apply'),
+              onPressed: () => Navigator.pop(context, BookingFilter(status: _status, masters: _masters, serviceId: _service)),
+              child: Text(s['show']),
             ),
-          ]),
-        ),
+          ),
+        ]),
       ),
     ]);
   }

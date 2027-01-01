@@ -41,25 +41,29 @@ class _SalonFormState extends State<SalonForm> {
     return Column(children: [
       Expanded(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, 12, ZSpace.md, ZSpace.sm),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (widget.salon.suspended) ...[BizNote(s['suspended'], warning: true, icon: Icons.block), const SizedBox(height: 10)],
             if (widget.logo != null) ...[widget.logo!, const SizedBox(height: 10)],
-            TextField(
-              key: const Key('salon-name'),
-              controller: _name,
-              maxLength: 120,
-              decoration: InputDecoration(labelText: s['name'], counterText: ''),
-              onChanged: (_) => setState(() {}),
+            SalonLabeled(
+              s['name'],
+              TextField(
+                key: const Key('salon-name'),
+                controller: _name,
+                maxLength: 120,
+                decoration: const InputDecoration(counterText: ''),
+                onChanged: (_) => setState(() {}),
+              ),
             ),
-            const SizedBox(height: 10),
-            InputDecorator(decoration: InputDecoration(labelText: s['city']), child: Text(cityName(s, widget.salon.city))),
-            const SizedBox(height: 10),
-            TextField(
-              key: const Key('salon-address'),
-              controller: _address,
-              maxLength: 240,
-              decoration: InputDecoration(labelText: s['address'], counterText: ''),
+            ZV31ListRow(icon: ZV31Glyph.mapPin, title: s['city'], subtitle: cityName(s, widget.salon.city), showChevron: false),
+            SalonLabeled(
+              s['address'],
+              TextField(
+                key: const Key('salon-address'),
+                controller: _address,
+                maxLength: 240,
+                decoration: const InputDecoration(counterText: ''),
+              ),
             ),
             const SizedBox(height: 10),
             widget.hours,
@@ -68,8 +72,9 @@ class _SalonFormState extends State<SalonForm> {
       ),
       SafeArea(
         top: false,
+        minimum: const EdgeInsets.only(bottom: 12),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
           child: SizedBox(
             width: double.infinity,
             child: FilledButton(

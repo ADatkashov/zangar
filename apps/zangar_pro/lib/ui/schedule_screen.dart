@@ -10,6 +10,7 @@ import 'schedule_history_screen.dart';
 import 'schedule_month_view.dart';
 import 'schedule_week_view.dart';
 import 'schedule_widgets.dart';
+import 'time_off_screen.dart';
 import 'work_schedule_screen.dart';
 import 'restricted_state.dart';
 import 'load_error_state.dart';
@@ -222,6 +223,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
       onOpenJob: _open,
       onOpenCompanyHours: _openWorkSchedule,
       onOpenHistory: _openHistory,
+      onOpenTimeOff: () => openTimeOffScreen(context, api: widget.api),
     ),
   };
 }

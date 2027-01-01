@@ -43,48 +43,38 @@ class _ServicesScreenState extends State<ServicesScreen> {
         load: () => _load(s.lang),
         builder: (context, data, _) {
           final (services, categories) = data;
-          final add = FilledButton.icon(
-              key: const Key('add-service'), onPressed: () => _edit(null), icon: const Icon(Icons.add), label: Text(s['addService']));
-          if (services.isEmpty) return BeautyList(children: [add, SizedBox(height: 360, child: ZEmptyState(title: s['noServices']))]);
+          final z = ZV31.of(context);
+          final add = FilledButton(key: const Key('add-service'), onPressed: () => _edit(null), child: Text(s['addService']));
+          if (services.isEmpty) return BeautyList(children: [SizedBox(height: 320, child: ZEmptyState(title: s['noServices'])), add]);
           final used = [for (final c in categories) if (services.any((x) => x.categoryId == c.id)) c];
           final category = used.any((c) => c.id == _category) ? _category : null;
+          final options = <(String?, String)>[(null, s['fAll']), for (final c in used) (c.id, c.title)];
           return BeautyList(children: [
-            add,
             if (used.length > 1)
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(children: [
-                  for (final (id, name) in [(null, '${s['allCategories']} ${services.length}'), for (final c in used) (c.id, c.title)])
-                    Padding(
-                      padding: const EdgeInsets.only(right: ZSpace.sm),
-                      child: ChoiceChip(
-                        key: Key('category-${id ?? 'all'}'),
-                        label: Text(name),
-                        showCheckmark: false,
-                        selected: category == id,
-                        onSelected: (_) => setState(() => _category = id),
-                      ),
-                    ),
-                ]),
+              SalonChips(
+                keys: [for (final (id, _) in options) Key('category-${id ?? 'all'}')],
+                labels: [for (final (_, name) in options) name],
+                selected: {options.indexWhere((o) => o.$1 == category)},
+                onSelected: (i) => setState(() => _category = options[i].$1),
               ),
-            BizRows(children: [
+            SalonDivided([
               for (final service in services.where((x) => category == null || x.categoryId == category))
-                BizRow(
+                ZV31ListRow(
                   key: Key('service-${service.id}'),
-                  icon: Icons.content_cut,
+                  icon: ZV31Glyph.list,
                   title: service.title,
                   subtitle: [
                     '${service.minutes} ${s['min']}',
                     if (service.buffer > 0) '${s['buffer']} ${service.buffer}',
-                    service.priceFrom ? '${s['from']} ${money(service.price)}' : money(service.price),
+                    s[service.suspended ? 'blocked' : (service.active ? 'active' : 'hidden')].toLowerCase(),
                   ].join(' · '),
+                  trailing: visitPrice(s, service.priceFrom, service.price),
                   onTap: () => _edit(service),
-                  trailing: service.suspended
-                      ? BizChip(s['blocked'], statusColors(context, 'disputed'))
-                      : BizChip(s[service.active ? 'active' : 'hidden'],
-                          statusColors(context, service.active ? 'succeeded' : 'none')),
                 ),
             ]),
+            if (services.any((x) => x.suspended))
+              Text(s['blockedNote'], style: ZV31Text.caption.copyWith(color: z.dangerFg)),
+            add,
           ]);
         },
       ),

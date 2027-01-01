@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../booking/models.dart';
 import '../checkout/checkout_common.dart' show priceLabel;
 import '../ui/strings.dart';
+import '../ui/text_fit.dart';
 import '../ui/strings_booking.dart' show formatPrice, formatTime;
 import 'order_dispute.dart';
 import 'order_parts.dart';
@@ -106,16 +107,29 @@ class OrderFactsCard extends StatelessWidget {
     final z = ZV31.of(context);
     final o = order;
     final fixed = o.tab == OrdersTab.completed && o.finalPrice != null;
-    Widget line(String label, String value, {bool total = false}) => MergeSemantics(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              ConstrainedBox(constraints: BoxConstraints(maxWidth: total ? 200 : 140), child: Text(label, style: total ? ZV31Text.subtitle.copyWith(color: z.ink) : ZV31Text.body.copyWith(color: z.inkMuted))),
+    Widget line(String label, String value, {bool total = false}) {
+      final labelStyle = total ? ZV31Text.subtitle.copyWith(color: z.ink) : ZV31Text.body.copyWith(color: z.inkMuted);
+      final valueStyle = (total ? ZV31Text.title : ZV31Text.bodyStrong).copyWith(color: z.ink);
+      final labelMax = total ? 200.0 : 140.0;
+      return MergeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: LayoutBuilder(builder: (context, box) {
+            final beside = wordsFit(context, [label], labelStyle, labelMax) &&
+                wordsFit(context, [value], valueStyle, box.maxWidth - 12 - lineWidth(context, label, labelStyle).clamp(0, labelMax));
+            if (!beside) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(label, style: labelStyle), Text(value, style: valueStyle)]);
+            }
+            return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              ConstrainedBox(constraints: BoxConstraints(maxWidth: labelMax), child: Text(label, style: labelStyle)),
               const SizedBox(width: 12),
-              Expanded(child: Text(value, textAlign: TextAlign.end, style: (total ? ZV31Text.title : ZV31Text.bodyStrong).copyWith(color: z.ink))),
-            ]),
-          ),
-        );
+              Expanded(child: Text(value, textAlign: TextAlign.end, style: valueStyle)),
+            ]);
+          }),
+        ),
+      );
+    }
+
     return Card(
       key: const Key('history-service-card'),
       child: Padding(

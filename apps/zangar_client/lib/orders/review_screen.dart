@@ -6,8 +6,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../account/account_widgets.dart' show AccountGlyph;
 import '../checkout/checkout_common.dart' show networkImage;
 import '../checkout/checkout_widgets.dart' show CheckoutAppBar;
-import '../checkout/photo_io.dart';
 import '../checkout/scope.dart';
+import '../ui/photo_source_sheet.dart';
 import '../ui/strings.dart';
 import 'order_parts.dart';
 import 'orders_models.dart';
@@ -62,27 +62,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   Future<void> _addPhoto() async {
     final s = Strings.of(context);
-    final source = await showModalBottomSheet<PhotoSource>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) {
-        Widget row(String key, IconData icon, String label, PhotoSource source) => ZV31ListRow(
-              key: Key(key),
-              leading: AccountGlyph(icon: icon, color: ZV31.of(ctx).ink),
-              title: label,
-              onTap: () => Navigator.pop(ctx, source),
-            );
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              row('review-photo-gallery', Icons.photo_library_outlined, s['rvFromGallery'], PhotoSource.gallery),
-              row('review-photo-camera', Icons.photo_camera_outlined, s['rvFromCamera'], PhotoSource.camera),
-            ]),
-          ),
-        );
-      },
-    );
+    final source = await pickPhotoSource(context,
+        galleryKey: 'review-photo-gallery', galleryLabel: s['rvFromGallery'], cameraKey: 'review-photo-camera', cameraLabel: s['rvFromCamera']);
     if (source != null) await _c!.addPhoto(source);
   }
 

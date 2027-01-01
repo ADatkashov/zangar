@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../booking/booking_transport.dart';
 import '../home/home_http.dart';
 import '../ui/strings.dart';
+import '../ui/text_fit.dart';
 import 'orders_widgets.dart';
 
 /// One step of the work, as the master or the company named it.
@@ -108,15 +109,26 @@ class _WorkReportSectionState extends State<WorkReportSection> {
             MergeSemantics(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(spacing: 10, children: [
-                  Icon(
-                    switch (stage.status) { 'done' => Icons.check_circle_rounded, 'in_progress' => Icons.timelapse_rounded, _ => Icons.radio_button_unchecked_rounded },
-                    size: 22,
-                    color: stage.status == 'pending' ? z.inkMuted : z.primary,
-                  ),
-                  Expanded(child: Text(stage.title, style: ZV31Text.bodyStrong.copyWith(color: z.ink))),
-                  Text(s['orHStage_${const {'done', 'in_progress'}.contains(stage.status) ? stage.status : 'pending'}'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-                ]),
+                child: LayoutBuilder(builder: (context, box) {
+                  final state = s['orHStage_${const {'done', 'in_progress'}.contains(stage.status) ? stage.status : 'pending'}'];
+                  final stateText = Text(state, style: ZV31Text.caption.copyWith(color: z.inkMuted));
+                  // 42: the icon and the two gaps.
+                  final beside = wordsFit(context, [stage.title], ZV31Text.bodyStrong, box.maxWidth - 42 - lineWidth(context, state, ZV31Text.caption));
+                  return Row(spacing: 10, children: [
+                    Icon(
+                      switch (stage.status) { 'done' => Icons.check_circle_rounded, 'in_progress' => Icons.timelapse_rounded, _ => Icons.radio_button_unchecked_rounded },
+                      size: 22,
+                      color: stage.status == 'pending' ? z.inkMuted : z.primary,
+                    ),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(stage.title, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                        if (!beside) stateText,
+                      ]),
+                    ),
+                    if (beside) stateText,
+                  ]);
+                }),
               ),
             ),
         ])),

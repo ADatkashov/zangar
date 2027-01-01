@@ -9,7 +9,6 @@ import 'analytics_screen.dart';
 import 'bars.dart';
 import 'money_model.dart';
 import 'period_page.dart';
-import '../../ui/biz_hero.dart';
 
 /// Direct payments of the salon's visits in a period. Totals are computed from the bookings themselves.
 class FinanceScreen extends StatelessWidget {
@@ -22,60 +21,53 @@ class FinanceScreen extends StatelessWidget {
     return PeriodPage(
       api: api,
       title: s['finance'],
-      periods: const [Period.today, Period.week, Period.month, Period.custom],
-      builder: (context, stats, report, reload) => [
-        BizHero(gradient: moneyHeroGradient, children: [
-          Text(s['confirmedPayments'], style: TextStyle(color: Colors.white.withValues(alpha: .75))),
-          Text(money(report?.received ?? stats.paid), key: const Key('paid-total'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-          Text(s['directPayment'], style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: .75))),
-        ]),
-        SectionTitle(s['overview']),
-        MetricRow([
-          Metric(label: s['operations'], value: '${stats.paidCount}', note: s['opsConfirmed'], icon: Icons.receipt_long_outlined),
-          Metric(label: s['awaitingCheck'], value: money(stats.toCheck), icon: Icons.schedule),
-        ]),
-        Metric(label: s['averageCheck'], value: money(stats.average), icon: Icons.sell_outlined),
-        if (report != null)
-          MetricRow([
-            Metric(label: s['completedValue'], value: money(report.completedValue), note: '${s['records']}: ${report.completedVisits}'),
-            Metric(label: s['unpaid'], value: money(report.unpaidValue), note: '${s['records']}: ${report.unpaidVisits}'),
+      periods: const [Period.today, Period.week, Period.month, Period.quarter, Period.custom],
+      builder: (context, stats, report, reload) {
+        final z = ZV31.of(context);
+        final muted = ZV31Text.body.copyWith(color: z.inkMuted);
+        Widget line(String label, String value) => Row(children: [
+              Expanded(child: Text(label, style: muted)),
+              Text(value, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+            ]);
+        return [
+          SalonStats([
+            SalonStat(s['confirmedPayments'], money(report?.received ?? stats.paid),
+                valueKey: const Key('paid-total'), note: s['byVisitDate']),
+            SalonStat(s['awaitingCheck'], money(stats.toCheck), warn: stats.toCheck > 0),
+            if (report != null) ...[
+              SalonStat(s['worksSum'], money(report.completedValue), note: '${s['records']}: ${report.completedVisits}'),
+              SalonStat(s['unpaid'], money(report.unpaidValue), note: '${s['records']}: ${report.unpaidVisits}'),
+            ],
           ]),
-        if (stats.byMethod.isNotEmpty)
-          BizCard(
-            child: Column(children: [
-              for (final MapEntry(key: method, value: sum) in stats.byMethod.entries)
-                Row(children: [Expanded(child: Text(s['m_$method'])), Text(money(sum), style: Theme.of(context).textTheme.titleSmall)]),
-            ]),
+          line(s['operations'], '${stats.paidCount}'),
+          line(s['averageCheck'], money(stats.average)),
+          for (final MapEntry(key: method, value: sum) in stats.byMethod.entries) line(s['m_$method'], money(sum)),
+          Text(s['directNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+          if (stats.paid > 0) PaymentBars(stats),
+          SalonSection(
+            s['operations'],
+            link: s['analytics'],
+            onLink: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AnalyticsScreen(api: api))),
           ),
-        if (stats.paid > 0) ...[SectionTitle(s['trend']), PaymentBars(stats)],
-        SectionTitle(
-          s['operations'],
-          link: s['analytics'],
-          onLink: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AnalyticsScreen(api: api))),
-        ),
-        if (stats.payments.isEmpty)
-          SizedBox(height: 200, child: ZEmptyState(title: s['noPayments']))
-        else
-          BizRows(children: [
-            for (final v in stats.payments)
-              BizRow(
-                key: Key('payment-${v.id}'),
-                icon: Icons.payments_outlined,
-                title: v.fullTitle,
-                subtitle: [
-                  money(v.payable),
-                  if (v.paymentMethod != null) s['m_${v.paymentMethod}'],
-                  MaterialLocalizations.of(context).formatShortMonthDay(v.start),
-                ].join(' · '),
-                trailing: BizChip(s['p_${v.paymentStatus}'], statusColors(context, v.paymentStatus)),
-                onTap: () async {
-                  await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BookingScreen(api: api, id: v.id)));
-                  await reload();
-                },
-              ),
-          ]),
-        BizNote(s['directNote']),
-      ],
+          if (stats.payments.isEmpty)
+            SizedBox(height: 160, child: ZEmptyState(title: s['noPayments']))
+          else
+            SalonDivided([
+              for (final v in stats.payments)
+                ZV31ListRow(
+                  key: Key('payment-${v.id}'),
+                  leading: const SalonIconTile(Icons.payments_outlined),
+                  title: ['№${v.number}', if (v.paymentMethod != null) s['m_${v.paymentMethod}'].toLowerCase()].join(' · '),
+                  subtitle: '${s['p_${v.paymentStatus}']} · ${MaterialLocalizations.of(context).formatShortMonthDay(v.start)}',
+                  trailing: money(v.payable),
+                  onTap: () async {
+                    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BookingScreen(api: api, id: v.id)));
+                    await reload();
+                  },
+                ),
+            ]),
+        ];
+      },
     );
   }
 }

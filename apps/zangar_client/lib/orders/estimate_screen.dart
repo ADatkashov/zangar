@@ -178,12 +178,15 @@ class _EstimateScreenState extends State<EstimateScreen> {
                   : d == null
                       ? const Center(child: CircularProgressIndicator())
                       : ListView(key: const Key('estimate-list'), padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
-                          Text(s['orDocFromMaster'], style: ZV31Text.headline.copyWith(color: z.ink)),
-                          const SizedBox(height: 4),
-                          Text('${s['orNumber'].replaceAll('{n}', d.orderNumber)} · ${d.serviceTitle}', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-                          if (d.masterName case final name?)
-                            ZV31ListRow(title: name, subtitle: d.issuedAt == null ? s['orDocMasterRole'] : '${s['orDocMasterRole']} · ${dateTimeText(s, d.issuedAt!)}', leading: OrderAvatar(name: name)),
-                          const SizedBox(height: 8),
+                          // The heading belongs to the approval (127:103853); the document itself is the lines only (171:306219).
+                          if (waiting) ...[
+                            Text(s['orDocFromMaster'], style: ZV31Text.headline.copyWith(color: z.ink)),
+                            const SizedBox(height: 4),
+                            Text('${s['orNumber'].replaceAll('{n}', d.orderNumber)} · ${d.serviceTitle}', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                            if (d.masterName case final name?)
+                              ZV31ListRow(title: name, subtitle: d.issuedAt == null ? s['orDocMasterRole'] : '${s['orDocMasterRole']} · ${dateTimeText(s, d.issuedAt!)}', leading: OrderAvatar(name: name)),
+                            const SizedBox(height: 8),
+                          ],
                           _EstimateCard(doc: d, busy: _busy, onReject: _askReject),
                         ]),
         ),
@@ -248,7 +251,7 @@ class _LineRow extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(line.extra ? '${s['orDocExtra']}: ${line.title}' : line.title, style: ZV31Text.body.copyWith(color: dim ? z.inkMuted : z.ink)),
             if (line.note != null && line.note!.isNotEmpty) Text(line.note!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-            Text(status, style: ZV31Text.caption.copyWith(color: line.status == 'proposed' ? z.onPrimarySoft : z.inkMuted)),
+            if (line.status != 'approved') Text(status, style: ZV31Text.caption.copyWith(color: line.status == 'proposed' ? z.onPrimarySoft : z.inkMuted)),
           ]),
         ),
         const SizedBox(width: 12),

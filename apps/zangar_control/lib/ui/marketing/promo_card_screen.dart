@@ -8,6 +8,7 @@ import '../form_page.dart';
 import '../localization/loc.dart';
 import 'marketing_format.dart';
 import 'marketing_lists.dart';
+import 'phone/phone_parts.dart';
 import 'promo_form.dart';
 import 'promo_model.dart';
 import 'promo_preview.dart';
@@ -58,9 +59,17 @@ class _PromoCardScreenState extends State<PromoCardScreen> {
 
   Future<void> _deactivate() async {
     final l = Loc.of(context);
+    final phone = marketingPhone(context);
     final yes = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
+      builder: (ctx) => phone
+          ? PhoneDialog(
+              title: l['prDeactivate'],
+              message: l['prDeactivateConfirm'],
+              action: PhoneButton(l['prDeactivate'], buttonKey: const Key('pr-deactivate-yes'), onPressed: () => Navigator.of(ctx).pop(true)),
+              back: PhoneButton(l['cancel'], primary: false, onPressed: () => Navigator.of(ctx).pop(false)),
+            )
+          : AlertDialog(
         title: Text(l['prDeactivate']),
         content: Text(l['prDeactivateConfirm']),
         actions: [
@@ -73,9 +82,54 @@ class _PromoCardScreenState extends State<PromoCardScreen> {
   }
 
   Future<void> _edit(PromoCard p) async {
-    final saved = await pushFormPage(context, PromoForm(api: widget.api, promo: p));
+    final saved = await pushFormPage(context, PromoForm(api: widget.api, promo: p), phoneTitle: Loc.of(context)['prEdit']);
     if (saved == true && mounted) await _load();
   }
+
+  /// The card as 9630:427022 and 9630:427099 draw it.
+  Widget _phoneBody(BuildContext context, PromoCard p, bool canWrite) {
+    final l = Loc.of(context);
+    final status = p.status(DateTime.now());
+    return ListView(
+      padding: phoneBodyPadding,
+      children: [
+        for (final child in [
+          PhoneHeading(p.code),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ZV31StatusTag(key: const Key('pr-status'), codeLabel(l, 'mcSt', status), tone: marketingTone(status), showIcon: false),
+          ),
+          PhoneHeading(l['prParams']),
+          for (final (label, value) in _facts(l, p)) PhoneFact(label, value),
+          if (canWrite && p.active) ...[
+            PhoneButton(l['prEdit'], buttonKey: const Key('pr-edit'), onPressed: _busy ? null : () => _edit(p)),
+            PhoneButton(l['prDeactivate'], buttonKey: const Key('pr-deactivate'), primary: false, onPressed: _busy ? null : _deactivate),
+          ],
+          if (canWrite && !p.active)
+            PhoneButton(l['prActivate'], buttonKey: const Key('pr-activate'), onPressed: _busy ? null : () => _change(widget.api.activate)),
+        ])
+          Padding(padding: const EdgeInsets.only(bottom: 8), child: child),
+      ],
+    );
+  }
+
+  /// The terms and usage of a code, in the order of both layouts.
+  List<(String, String)> _facts(Loc l, PromoCard p) => [
+    (l['prKind'], p.kind == 'percent' ? '${l['prPercent']} (${p.value}%)' : '${l['prFixed']} (${tenge(p.value)})'),
+    (l['mcPromoMinOrder'], tenge(p.minOrderTenge)),
+    if (p.maxDiscountTenge != null) (l['prMaxDiscount'], tenge(p.maxDiscountTenge!)),
+    (l['prTotalLimit'], p.totalLimit == null ? l['prUnlimited'] : spaced(p.totalLimit!)),
+    (l['prPerUser'], '${p.perUserLimit}'),
+    (l['mcPromoUsed'], spaced(p.used)),
+    (l['mcPromoBudget'], p.budgetTenge == null ? l['prUnlimited'] : tenge(p.budgetTenge!)),
+    (l['mcPromoSpent'], tenge(p.spentTenge)),
+    (l['prReserved'], tenge(p.reservedTenge)),
+    (l['prPeriod'], '${dateTime(p.startsAt.toLocal())} – ${dateTime(p.endsAt.toLocal())}'),
+    (l['prAudience'], codeLabel(l, 'prAud', p.audienceRule)),
+    (l['prFunding'], codeLabel(l, 'prFund', p.funding)),
+    (l['prStackable'], p.stackable ? l['prYes'] : l['prNo']),
+    if (p.serviceCode != null) (l['prService'], p.serviceCode!),
+  ];
 
   Widget _row(BuildContext context, String label, String value) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
@@ -92,6 +146,19 @@ class _PromoCardScreenState extends State<PromoCardScreen> {
     final p = _promo;
     final canWrite = AccessScope.can(context, Perm.marketingWrite);
     final status = p?.status(DateTime.now());
+    final phone = marketingPhone(context);
+    final Widget? waiting = p != null
+        ? null
+        : _error == null
+        ? const Center(child: CircularProgressIndicator())
+        : ZErrorState(key: const Key('pr-error'), title: l['mcLoadFailed'], message: promoFailureText(l, _error!), retryLabel: l['retry'], onRetry: _load);
+    if (phone) {
+      return PhonePage(
+        title: l['prCardTitle'],
+        backKey: const Key('pr-back'),
+        child: waiting ?? Builder(builder: (context) => _phoneBody(context, p!, canWrite)),
+      );
+    }
     return Scaffold(
       body: SafeArea(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -100,31 +167,14 @@ class _PromoCardScreenState extends State<PromoCardScreen> {
             Expanded(child: Text(l['prCardTitle'], style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)),
           ]),
           Expanded(
-            child: p == null
-                ? _error == null
-                      ? const Center(child: CircularProgressIndicator())
-                      : ZErrorState(key: const Key('pr-error'), title: l['mcLoadFailed'], message: promoFailureText(l, _error!), retryLabel: l['retry'], onRetry: _load)
-                : ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
-                    PromoPreview(code: p.code, kind: p.kind, value: p.value, minOrderTenge: p.minOrderTenge),
+            child: waiting ?? ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
+                    PromoPreview(code: p!.code, kind: p.kind, value: p.value, minOrderTenge: p.minOrderTenge),
                     const SizedBox(height: ZSpace.sm),
                     Align(alignment: Alignment.centerLeft, child: ZStatusBadge(key: const Key('pr-status'), kind: marketingStatusKind(status!), label: codeLabel(l, 'mcSt', status))),
                     const SizedBox(height: ZSpace.sm),
                     ZCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       Text(l['prParams'], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-                      _row(context, l['prKind'], p.kind == 'percent' ? '${l['prPercent']} (${p.value}%)' : '${l['prFixed']} (${tenge(p.value)})'),
-                      _row(context, l['mcPromoMinOrder'], tenge(p.minOrderTenge)),
-                      if (p.maxDiscountTenge != null) _row(context, l['prMaxDiscount'], tenge(p.maxDiscountTenge!)),
-                      _row(context, l['prTotalLimit'], p.totalLimit == null ? l['prUnlimited'] : spaced(p.totalLimit!)),
-                      _row(context, l['prPerUser'], '${p.perUserLimit}'),
-                      _row(context, l['mcPromoUsed'], spaced(p.used)),
-                      _row(context, l['mcPromoBudget'], p.budgetTenge == null ? l['prUnlimited'] : tenge(p.budgetTenge!)),
-                      _row(context, l['mcPromoSpent'], tenge(p.spentTenge)),
-                      _row(context, l['prReserved'], tenge(p.reservedTenge)),
-                      _row(context, l['prPeriod'], '${dateTime(p.startsAt.toLocal())} – ${dateTime(p.endsAt.toLocal())}'),
-                      _row(context, l['prAudience'], codeLabel(l, 'prAud', p.audienceRule)),
-                      _row(context, l['prFunding'], codeLabel(l, 'prFund', p.funding)),
-                      _row(context, l['prStackable'], p.stackable ? l['prYes'] : l['prNo']),
-                      if (p.serviceCode != null) _row(context, l['prService'], p.serviceCode!),
+                      for (final (label, value) in _facts(l, p)) _row(context, label, value),
                     ])),
                     if (canWrite) ...[
                       const SizedBox(height: ZSpace.md),

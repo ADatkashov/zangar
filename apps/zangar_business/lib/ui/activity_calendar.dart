@@ -2,9 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
-import 'biz_colors.dart';
 import 'strings.dart';
 
+/// The seven day cards of the week (BZ-V3-081); a day without working hours is muted and says so.
 class ActivityWeekStrip extends StatelessWidget {
   const ActivityWeekStrip({
     super.key,
@@ -20,76 +20,43 @@ class ActivityWeekStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final z = ZV31.of(context);
     final labels = [s['mon'], s['tue'], s['wed'], s['thu'], s['fri'], s['sat'], s['sun']];
     return Row(
       children: [
         for (var i = 0; i < 7; i++)
           Builder(
             builder: (context) {
-              final day = weekStart.add(Duration(days: i));
+              final day = DateUtils.addDaysToDate(weekStart, i);
               final selected = selectedDay == day;
               final working = isWorking(day);
               final keyDate = '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+              final color = selected ? z.onPrimary : (working ? z.ink : z.inkMuted);
+              final shape = RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(z.radiusControl),
+                side: selected ? BorderSide.none : BorderSide(color: working ? z.controlBorder : z.divider),
+              );
               return Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Material(
-                    color: selected
-                        ? BizColors.brand
-                        : !working
-                        ? (dark ? BizColors.dangerSurfaceDark : BizColors.dangerSurface)
-                        : colors.card,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: selected || !working ? BorderSide.none : BorderSide(color: colors.outline),
-                    ),
-                    child: InkWell(
-                      key: Key('activity-week-day-$keyDate'),
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => onSelect(day),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Column(
-                          children: [
-                            Text(
-                              labels[i],
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: selected
-                                    ? Colors.white
-                                    : working
-                                    ? colors.muted
-                                    : const Color(0xFFD6455B),
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${day.day}',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: selected
-                                    ? Colors.white
-                                    : working
-                                    ? colors.ink
-                                    : const Color(0xFFD6455B),
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: selected
-                                    ? Colors.white
-                                    : working
-                                    ? BizColors.successBright
-                                    : BizColors.alert,
-                              ),
-                            ),
-                          ],
+                  child: Semantics(
+                    selected: selected,
+                    child: Material(
+                      color: selected ? z.primary : (working ? z.surface : z.surfaceAlt),
+                      shape: shape,
+                      child: InkWell(
+                        key: Key('activity-week-day-$keyDate'),
+                        customBorder: shape,
+                        onTap: () => onSelect(day),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Column(
+                            children: [
+                              Text(labels[i], style: ZV31Text.micro.copyWith(color: selected ? z.onPrimary : z.inkMuted)),
+                              const SizedBox(height: 2),
+                              FittedBox(child: Text('${day.day}', style: ZV31Text.section.copyWith(color: color))),
+                            ],
+                          ),
                         ),
                       ),
                     ),

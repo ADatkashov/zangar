@@ -12,6 +12,8 @@ String onboardingText(BuildContext context, String key) {
 
 const _translations = <String, List<String>>{
   'language': ['Язык', 'Тіл', 'Language'],
+  'openFailed': ['Не удалось открыть компанию', 'Компанияны ашу мүмкін болмады', 'Could not open the company'],
+  'openFailedBody': ['Проверьте соединение и повторите.', 'Байланысты тексеріп, қайталаңыз.', 'Check your connection and try again.'],
   "representative": [
     "Регистрация представителя бизнеса",
     "Бизнес өкілін тіркеу",

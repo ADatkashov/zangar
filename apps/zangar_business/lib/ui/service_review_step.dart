@@ -6,6 +6,7 @@ import 'service_photos.dart';
 import 'price_format.dart' show formatPrice;
 import 'strings.dart';
 
+import 'service_v31.dart';
 import 'service_wizard_layout.dart';
 
 class ServiceReviewStep extends StatelessWidget {
@@ -47,124 +48,45 @@ class ServiceReviewStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
     final cat = categories.where((c) => c.id == category).firstOrNull;
-    final rows = <(String, IconData, String, String, int)>[
-      ('category', Icons.layers_outlined, s['wizSCategory'], cat?.title(s.lang) ?? s['wizNone'], 0),
-      ('title', Icons.work_outline, s['wizNameLabel'], title.trim(), 1),
-      ('summary', Icons.description_outlined, s['svcDescriptionLabel'], summary.trim(), 1),
-      ('price', Icons.payments_outlined, s['wizSPrice'], '${s['svcFrom']} ${formatPrice(int.tryParse(price.trim()) ?? 0)}', 2),
-      ('slot', Icons.schedule, s['wizDuration'], formatServiceDuration(s, slot), 1),
-      ('hours', Icons.access_time, s['wizWorkHours'], '${start.trim()}–${end.trim()}', 1),
-      ('master', Icons.person_outline, s['svcMaster'], master.trim(), 1),
-      if (city != null) ('city', Icons.location_city_outlined, s['companyCity'], city!, 1),
-      ('type', Icons.location_on_outlined, s['svcType'], s[switch (type) { ServiceType.home => 'svcTypeHomeVisit', ServiceType.office => 'svcTypeOffice', ServiceType.both => 'svcTypeBoth' }], 1),
-      (
-        'extras',
-        Icons.add_circle_outline,
-        s['svcExtras'],
-        [
-          if (visitFee > 0) '${s['svcVisit']} +${formatPrice(visitFee)}',
-          for (final a in addons) '${a.title} +${formatPrice(a.price)}',
-        ].join('\n'),
-        2,
-      ),
+    // (key, label, value, the step that edits it)
+    final rows = <(String, String, String, int)>[
+      ('category', s['wizSCategory'], cat?.title(s.lang) ?? s['wizNone'], 0),
+      ('title', s['svcNameShort'], title.trim(), 1),
+      ('summary', s['svcDescShort'], summary.trim(), 1),
+      ('price', s['svcPriceShort'], '${s['svcFrom']} ${formatPrice(int.tryParse(price.trim()) ?? 0)}', 2),
+      ('slot', s['svcDurationShort'], '$slot ${s['svcMinutes']}', 2),
+      ('hours', s['wizWorkHours'], '${start.trim()}–${end.trim()}', 2),
+      if (city != null) ('city', s['svcCityLabel'], city!, 2),
+      ('master', s['svcMaster'], master.trim(), 1),
+      ('type', s['svcType'], s[switch (type) { ServiceType.home => 'svcTypeHomeVisit', ServiceType.office => 'svcTypeOffice', ServiceType.both => 'svcTypeBoth' }], 1),
+      if (visitFee > 0) ('visit', s['svcVisit'], '+${formatPrice(visitFee)}', 2),
+      ('extras', s['svcAddonsTitle'], '${addons.length}', 1),
+      ('photos', s['svcPhotosCountLabel'], '${photos.length}', 3),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         wizardHeading(context, s['wizReviewTitle']),
-        Text(s['wizReviewLead'], style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: z.muted)),
-        const SizedBox(height: ZSpace.md),
-        wizardCard(
-          context,
-          Column(
-            children: [
-              for (final (key, icon, label, value, step) in rows)
-                Container(
-                  key: Key('wiz-review-$key'),
-                  margin: const EdgeInsets.only(bottom: ZSpace.xs + 2),
-                  padding: const EdgeInsets.fromLTRB(ZSpace.sm + 2, ZSpace.xs, ZSpace.xs, ZSpace.xs),
-                  decoration: BoxDecoration(border: Border.all(color: z.outline), borderRadius: BorderRadius.circular(14)),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(icon, color: z.primary, size: 22),
-                      const SizedBox(width: ZSpace.sm + 2),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(label, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                            Text(value.isEmpty ? s['wizNone'] : value, style: Theme.of(context).textTheme.bodyMedium),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        key: Key('wiz-edit-$key'),
-                        tooltip: s['wizEditRow'],
-                        visualDensity: VisualDensity.compact,
-                        onPressed: () => onEdit(step),
-                        icon: Icon(Icons.edit_outlined, color: z.primary, size: 22),
-                      ),
-                    ],
-                  ),
-                ),
-              Container(
-                key: const Key('wiz-review-photos'),
-                padding: const EdgeInsets.fromLTRB(ZSpace.sm + 2, ZSpace.xs, ZSpace.xs, ZSpace.xs),
-                decoration: BoxDecoration(border: Border.all(color: z.outline), borderRadius: BorderRadius.circular(14)),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.image_outlined, color: z.primary, size: 22),
-                    const SizedBox(width: ZSpace.sm + 2),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            s['wizPhotosCount'].replaceAll('{n}', '${photos.length}'),
-                            style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                          if (photos.isNotEmpty) ...[
-                            const SizedBox(height: ZSpace.xs),
-                            Wrap(
-                              spacing: ZSpace.xs,
-                              runSpacing: ZSpace.xs,
-                              children: [
-                                for (final p in photos.take(4))
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: Image.memory(
-                                      p.bytes,
-                                      width: 56,
-                                      height: 56,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, _, _) => const SizedBox(width: 56, height: 56),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ] else
-                            Text(s['wizNone'], style: Theme.of(context).textTheme.bodyMedium),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      key: const Key('wiz-edit-photos'),
-                      tooltip: s['wizEditRow'],
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => onEdit(3),
-                      icon: Icon(Icons.edit_outlined, color: z.primary, size: 22),
-                    ),
-                  ],
-                ),
+        for (final (key, label, value, step) in rows)
+          Semantics(
+            button: true,
+            hint: s['wizEditRow'],
+            child: InkWell(
+              key: Key('wiz-edit-$key'),
+              onTap: () => onEdit(step),
+              child: Row(
+                key: Key('wiz-review-$key'),
+                children: [
+                  Expanded(child: ServiceFactRow(label: label, value: value.isEmpty ? s['wizNone'] : value)),
+                  const SizedBox(width: 4),
+                  ZV31Icon(ZV31Glyph.chevronRight, size: 16, color: z.inkMuted),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-        const SizedBox(height: ZSpace.md),
+        const SizedBox(height: 12),
         wizardInfo(context, s['wizAfterPublish']),
       ],
     );

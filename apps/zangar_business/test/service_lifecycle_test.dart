@@ -146,13 +146,10 @@ void main() {
       offer(id: 'o4', archived: true, active: false, title: 'Старая'),
     ]);
     await pumpWidgetUnder(t, ServicesScreen(api: api));
-    expect(find.text('Все 3'), findsOneWidget);
-    expect(find.text('Активные 1'), findsOneWidget);
-    expect(find.text('Неактивные 1'), findsOneWidget);
-    expect(find.text('На модерации 1'), findsOneWidget);
-    expect(find.text('Архив 1'), findsOneWidget);
-    expect(t.widget<Text>(find.byKey(const Key('service-pill-o3'))).data, 'На модерации');
-    expect(find.byKey(const Key('service-o4')), findsNothing); // archived never in «Все»
+    // V3.1 chips carry no counts; «Активные» also lists the offer waiting for moderation (BZ-V3-090).
+    expect(find.byKey(const Key('service-o2')), findsNothing);
+    expect(t.widget<Text>(find.byKey(const Key('service-pill-o3'))).data, 'на модерации');
+    expect(find.byKey(const Key('service-o4')), findsNothing); // archived only under «Архив»
 
     // archive o1 with a confirmation
     await t.tap(find.byKey(const Key('service-menu-o1')));
@@ -170,16 +167,15 @@ void main() {
     await t.tap(find.byKey(const Key('svc-archive-confirm')));
     await t.pumpAndSettle();
     expect(api.calls, contains('archive:o1'));
-    expect(find.text('Архив 2'), findsOneWidget);
+    expect(find.byKey(const Key('service-o1')), findsNothing);
 
     // restore it from the archive: back paused (inactive), not published
     await tapKey(t, 'svc-filter-archive');
     await t.pumpAndSettle();
     expect(find.byKey(const Key('service-o1')), findsOneWidget);
-    expect(t.widget<Text>(find.byKey(const Key('service-pill-o1'))).data, 'В архиве');
-    await t.tap(find.byKey(const Key('service-menu-o1')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('service-edit-o1')), findsNothing); // an archived offer cannot be edited
+    expect(t.widget<Text>(find.byKey(const Key('service-pill-o1'))).data, 'Архив · клиенты не видят');
+    expect(find.byKey(const Key('service-menu-o1')), findsNothing); // an archived offer cannot be edited
+    await t.ensureVisible(find.byKey(const Key('service-restore-o1')));
     await t.tap(find.byKey(const Key('service-restore-o1')));
     await t.pumpAndSettle();
     expect(api.calls, contains('restore:o1'));
@@ -208,18 +204,18 @@ void main() {
     expect(api.analyticsDays, [30]);
     expect(find.descendant(of: find.byKey(const Key('svc-status-views')), matching: find.text('246')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('svc-status-orders')), matching: find.text('12')), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('svc-status-transitions')), matching: find.text('—')), findsOneWidget); // no source: honest dash
+    expect(find.byKey(const Key('svc-status-transitions')), findsNothing); // BZ-V3-099: no source, not shown
     await tapKey(t, 'svc-status-archive');
     await t.tap(find.byKey(const Key('svc-archive-confirm')));
     await t.pumpAndSettle();
     expect(api.calls, contains('archive:o1'));
     expect(find.byKey(const Key('svc-status-restore')), findsOneWidget);
     expect(find.byKey(const Key('svc-status-archive')), findsNothing);
-    expect(t.widget<Switch>(find.byKey(const Key('svc-status-switch'))).onChanged, isNull);
+    expect(find.byKey(const Key('svc-status-toggle')), findsNothing); // an archived offer cannot be switched on
     await tapKey(t, 'svc-status-restore');
     expect(api.calls, contains('restore:o1'));
     expect(find.byKey(const Key('svc-status-toggle')), findsOneWidget);
-    expect(t.widget<Switch>(find.byKey(const Key('svc-status-switch'))).value, isFalse); // paused after restore
+    expect(find.text('Клиенты снова увидят услугу'), findsOneWidget); // paused after restore
   });
 
   testWidgets('status: analytics failure keeps the honest dashes', (t) async {
@@ -304,20 +300,22 @@ void main() {
     await t.enterText(find.byKey(const Key('svc-summary')), 'Замена');
     await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
     await tapKey(t, 'svc-type-office');
-    await tapKey(t, 'wiz-next');
-    await t.enterText(find.byKey(const Key('svc-price')), '3000');
-    await tapKey(t, 'svc-visit-check');
-    await t.enterText(find.byKey(const Key('svc-visit-fee')), '1000');
+    // V3.1 (BZ-V3-093): add-ons are part of the details step.
     await tapKey(t, 'svc-addon-add');
     await t.enterText(find.byKey(const Key('svc-addon-title')), 'Срочный вызов');
     await t.enterText(find.byKey(const Key('svc-addon-price')), '2000');
     await t.tap(find.byKey(const Key('svc-addon-confirm')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('svc-addon-0')), findsOneWidget);
+    await tapKey(t, 'wiz-next');
+    await t.enterText(find.byKey(const Key('svc-price')), '3000');
+    await tapKey(t, 'svc-visit-check');
+    await t.enterText(find.byKey(const Key('svc-visit-fee')), '1000');
     await tapKey(t, 'wiz-next'); // photos
     await tapKey(t, 'wiz-next'); // review
     expect(find.byKey(const Key('wiz-review-type')), findsOneWidget);
-    expect(find.textContaining('Срочный вызов +${formatPrice(2000)}'), findsOneWidget);
+    // V3.1 (BZ-V3-096): the review counts the add-ons.
+    expect(find.descendant(of: find.byKey(const Key('wiz-review-extras')), matching: find.text('1')), findsOneWidget);
     await tapKey(t, 'svc-publish');
     expect(api.lastInput!.serviceType, ServiceType.office);
     expect(api.lastInput!.visitFee, 1000);
@@ -333,18 +331,19 @@ void main() {
     await t.enterText(find.byKey(const Key('svc-title')), 'Розетка');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Замена');
     await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
+    await tapKey(t, 'svc-addon-add');
+    await t.enterText(find.byKey(const Key('svc-addon-title')), 'Опция');
+    await t.tap(find.byKey(const Key('svc-addon-confirm')));
+    await t.pumpAndSettle();
+    expect(find.text('Укажите название и цену от 0'), findsOneWidget);
+    await tapKey(t, 'svc-addon-cancel');
     await tapKey(t, 'wiz-next');
     await t.enterText(find.byKey(const Key('svc-price')), '3000');
     await tapKey(t, 'svc-visit-check');
     await t.enterText(find.byKey(const Key('svc-visit-fee')), '999999999999');
     await tapKey(t, 'wiz-next');
     expect(find.text('Укажите сумму от 0 до 100 000 000'), findsOneWidget);
-    expect(find.byKey(const Key('svc-addon-add')), findsOneWidget); // still on the price step
-    await tapKey(t, 'svc-addon-add');
-    await t.enterText(find.byKey(const Key('svc-addon-title')), 'Опция');
-    await t.tap(find.byKey(const Key('svc-addon-confirm')));
-    await t.pumpAndSettle();
-    expect(find.text('Укажите название и цену от 0'), findsOneWidget);
+    expect(find.byKey(const Key('svc-visit-fee')), findsOneWidget); // still on the price step
   });
 
   testWidgets('edit: type, visit fee and add-ons prefill from the server row and save together', (t) async {

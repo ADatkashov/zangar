@@ -40,6 +40,8 @@ Future<void> fillDetails(WidgetTester t) async {
     await show(t, key);
     await t.enterText(find.byKey(Key(key)), value);
   }
+  // V3.1 (BZ-V3-094, 106): the city is chosen on the price step.
+  await tapKey(t, 'wiz-next');
 }
 
 Future<void> show(WidgetTester t, String key) async {
@@ -51,7 +53,6 @@ Future<void> show(WidgetTester t, String key) async {
 }
 
 Future<void> finish(WidgetTester t) async {
-  await tapKey(t, 'wiz-next');
   await show(t, 'svc-price');
   await t.enterText(find.byKey(const Key('svc-price')), '12000');
   await tapKey(t, 'wiz-next');
@@ -63,6 +64,7 @@ Future<void> pick(WidgetTester t, String name) async {
   await tapKey(t, 'svc-city');
   await t.tap(find.text(name).last);
   await t.pumpAndSettle();
+  await tapKey(t, 'svc-city-done');
 }
 
 void main() {
@@ -71,7 +73,7 @@ void main() {
     await pump(t, api);
     await fillDetails(t);
     expect(find.byKey(const Key('svc-city')), findsNothing);
-    expect(api.cityLangs, isEmpty);
+    expect(find.byKey(const Key('svc-city-company')), findsOneWidget); // the company city is only shown
     await finish(t);
     await tapKey(t, 'svc-publish');
     expect(api.lastInput!.city, isNull);
@@ -84,7 +86,7 @@ void main() {
     await show(t, 'svc-city');
     expect(find.text('Выберите город'), findsOneWidget);
     await tapKey(t, 'wiz-next');
-    await show(t, 'svc-city'); // still on the details step
+    await show(t, 'svc-city'); // still on the price step
     expect(find.text('Обязательное поле'), findsOneWidget);
     expect(api.calls, isEmpty);
     await pick(t, 'Шымкент');

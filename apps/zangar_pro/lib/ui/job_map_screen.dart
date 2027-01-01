@@ -7,8 +7,8 @@ import 'package:zangar_design/zangar_design.dart';
 import '../jobs/models.dart';
 import 'job_map_controls.dart';
 import 'job_maps.dart';
-import 'job_status.dart' show kindOf, statusLabel;
-import 'pro_chrome.dart';
+import 'pro_comms_page.dart';
+import 'pro_v31.dart';
 import 'strings.dart';
 import 'job_route_bar.dart';
 import 'job_route_loader.dart';
@@ -24,10 +24,10 @@ typedef MapBuilder = Widget Function(
   void Function(KundeMapController controller) onReady,
 );
 
-/// «Маршрут до клиента» (Pro ref 27): the customer point and the road route on
-/// the KUNDE Maps map (ADR-010), a distance/time chip, the order card and the
-/// start-route action. Without a customer point it says so honestly; without a
-/// device position or routing the route chip/row are hidden.
+/// V3.1 «Маршрут» (`127:202836`): the customer point and the road route on the KUNDE Maps map (ADR-010), then whose
+/// order it is, the address and the button to the navigator. Without a customer point it says so; without a device
+/// position or routing there is no route line and no distance. Not in the frame: the map controls (zoom must not need a
+/// pinch), the distance, copying the address, the customer's note and «Открыть на карте».
 class JobMapScreen extends StatefulWidget {
   const JobMapScreen({
     super.key,
@@ -40,7 +40,7 @@ class JobMapScreen extends StatefulWidget {
   final Job job;
   final VoidCallback onDirections;
 
-  /// Ref 26 client row call action (platform call session); null hides the button.
+  /// Passed by the job screen; the V3.1 frame draws no call here (it is on the job and on the client screen).
   final VoidCallback? onCall;
   final RouteLoader routeLoader;
   final MapBuilder? mapBuilder;
@@ -115,321 +115,131 @@ class _JobMapScreenState extends State<JobMapScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ProV31(child: Builder(builder: _buildScreen));
+
+  Widget _buildScreen(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final point = _point;
-    return Scaffold(
-      appBar: proSubAppBar(context, s['mapAddressTitle']),
-      bottomNavigationBar: point == null ? null : BuildRouteBar(onPressed: widget.onDirections),
+    return ProCommsPage(
+      title: s['mapAddressTitle'],
+      bottom: point == null ? null : BuildRouteBar(onPressed: widget.onDirections),
       body: point == null
           ? ListView(
-              padding: const EdgeInsets.all(ZSpace.md),
               children: [
-                ZStateView(
+                ZV31State.empty(
                   key: const Key('job-map-nopoint'),
-                  icon: Icons.location_off_outlined,
+                  glyph: ZV31Glyph.mapPin,
                   title: s['mapNoPoint'],
-                  message: widget.job.address,
-                  actionLabel: s['openDirections'],
+                  body: widget.job.address,
+                  action: s['openDirections'],
                   onAction: widget.onDirections,
                 ),
               ],
             )
           : LayoutBuilder(
-              builder: (context, box) {
-                final mapHeight = (box.maxHeight * 0.30).clamp(190.0, 360.0);
-                final note = widget.job.note?.trim() ?? '';
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _orderHeaderCard(context, s, z),
-                      const SizedBox(height: ZSpace.sm),
-                      _mapCard(s, z, dark, point, mapHeight),
-                      const SizedBox(height: ZSpace.sm),
-                      _addressCard(context, s, z),
-                      const SizedBox(height: ZSpace.sm),
-                      // The route button is pinned below; this opens the same point outside ZANGAR.
-                      JobMapButtons(job: widget.job, showRoute: false),
-                      if (widget.job.customerName != null) ...[
-                        const SizedBox(height: ZSpace.sm),
-                        _clientCard(context, s, z),
-                      ],
-                      if (note.isNotEmpty) ...[
-                        const SizedBox(height: ZSpace.sm),
-                        _commentCard(context, s, z, note),
-                      ],
-                    ],
+              builder: (context, box) => Column(
+                children: [
+                  Expanded(child: _map(context, s, point)),
+                  // At large text the details scroll and the map keeps its share.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: box.maxHeight * 0.6),
+                    child: SingleChildScrollView(child: _details(context, s)),
                   ),
-                );
-              },
-            ),
-    );
-  }
-
-
-  Widget _mapCard(Strings s, ZangarColors z, bool dark, GeoPoint point, double height) {
-    final map = widget.mapBuilder != null
-        ? widget.mapBuilder!(context, point, dark, s.lang, (c) {
-            _controller = c;
-            unawaited(_draw());
-          })
-        : KundeMapView(
-            config: MapsConfig.fromEnvironment(language: s.lang),
-            initialCenter: point,
-            initialZoom: 15,
-            dark: dark,
-            onReady: (c) {
-              _controller = c;
-              unawaited(_draw());
-            },
-          );
-    final leg = _leg;
-    return SizedBox(
-      key: const Key('route-map'),
-      height: height,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Stack(
-          children: [
-            Positioned.fill(child: map),
-            Positioned(
-              right: 12,
-              top: 12,
-              child: RoundMapButton(
-                key: const Key('route-recenter'),
-                icon: Icons.navigation_outlined,
-                onTap: _recenter,
+                ],
               ),
             ),
-            Positioned(
-              right: 12,
-              bottom: 12,
-              child: MapZoomPill(onIn: () => _zoom(1), onOut: () => _zoom(-1)),
-            ),
-            if (leg != null)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 14,
-                child: Center(
-                  child: _DistanceChip(
-                    key: const Key('route-distance-chip'),
-                    text: '${_km(s.lang, leg.meters)} ${s['routeKm']} · ${leg.minutes} ${s['routeMin']}',
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
     );
   }
 
-  /// Ref 26 top card: order number + service + status pill + planned date.
-  Widget _orderHeaderCard(BuildContext context, Strings s, ZangarColors z) {
-    final job = widget.job;
-    final t = Theme.of(context).textTheme;
-    final kind = kindOf(job.status);
-    // Active work states read green (ref 27 «В работе»); only a fresh assignment stays amber.
-    final active = job.status == JobStatus.inProgress ||
-        job.status == JobStatus.accepted ||
-        job.status == JobStatus.enRoute ||
-        job.status == JobStatus.arrived;
-    final pill = active
-        ? ZStatusColors(fg: z.onPrimaryContainer, bg: z.primaryContainer)
-        : switch (kind) {
-      ZStatusKind.pending || ZStatusKind.declined => z.pending,
-      ZStatusKind.confirmed => z.confirmed,
-      ZStatusKind.success => z.success,
-      ZStatusKind.neutral => z.neutral,
-      ZStatusKind.danger => ZStatusColors(fg: z.danger, bg: z.card),
-    };
-    return Material(
-      color: z.card,
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        job.orderNumber == null
-                            ? job.serviceTitle
-                            : s['orderNumberTitle'].replaceAll('{n}', job.orderNumber!),
-                        key: const Key('route-order-title'),
-                        style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800, fontSize: 18),
-                      ),
-                      if (job.orderNumber != null)
-                        Text(job.serviceTitle, style: t.bodyLarge?.copyWith(color: z.ink, fontSize: 15)),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: ZSpace.sm),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 170),
-                  child: Container(
-                    key: const Key('route-status'),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: pill.bg,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      statusLabel(s, job.status),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.labelMedium?.copyWith(color: pill.fg, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Icon(Icons.calendar_today_outlined, size: 20, color: z.muted),
-                const SizedBox(width: 10),
-                Expanded(child: Text(formatSlotRange(s.lang, job.slot, job.slotEnd), style: t.bodyLarge)),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _cardShell(BuildContext context, Widget child) {
-    final z = ZangarColors.of(context);
-    return Material(
-      color: z.card,
-      elevation: 1,
-      shadowColor: Colors.black.withValues(alpha: 0.06),
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: child,
-      ),
-    );
-  }
-
-  /// Ref 26 address card with the copy-to-clipboard affordance.
-  Widget _addressCard(BuildContext context, Strings s, ZangarColors z) {
-    final job = widget.job;
-    final t = Theme.of(context).textTheme;
-    return _cardShell(
-      context,
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.location_on_outlined, color: z.primary, size: 28),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  job.address,
-                  key: const Key('route-address'),
-                  style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
-          InkWell(
-            key: const Key('route-copy-address'),
-            borderRadius: BorderRadius.circular(10),
-            onTap: () => ZClipboard.copy(context, job.address, message: s['addressCopied']),
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Icon(Icons.content_copy_outlined, color: z.muted, size: 22),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Ref 26 client card: masked name + platform call (chat has no contract).
-  Widget _clientCard(BuildContext context, Strings s, ZangarColors z) {
-    final t = Theme.of(context).textTheme;
+  Widget _map(BuildContext context, Strings s, GeoPoint point) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    return _cardShell(
-      context,
-      Row(
-        children: [
-          Icon(Icons.person_outline, color: z.primary, size: 28),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s['customer'],
-                  style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                Text(widget.job.customerName!, style: t.bodyLarge),
-              ],
-            ),
-          ),
-          if (widget.onCall != null)
-            InkWell(
-              key: const Key('route-call'),
-              borderRadius: BorderRadius.circular(14),
-              onTap: widget.onCall,
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: ProPalette.tile(dark),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(Icons.call_outlined, color: z.primary, size: 24),
+    void ready(KundeMapController c) {
+      _controller = c;
+      unawaited(_draw());
+    }
+
+    final map =
+        widget.mapBuilder?.call(context, point, dark, s.lang, ready) ??
+        KundeMapView(
+          config: MapsConfig.fromEnvironment(language: s.lang),
+          initialCenter: point,
+          initialZoom: 15,
+          dark: dark,
+          onReady: ready,
+        );
+    final leg = _leg;
+    return Stack(
+      key: const Key('route-map'),
+      children: [
+        Positioned.fill(child: map),
+        Positioned(
+          right: 12,
+          top: 12,
+          child: RoundMapButton(key: const Key('route-recenter'), icon: Icons.navigation_outlined, onTap: _recenter),
+        ),
+        Positioned(
+          right: 12,
+          bottom: 12,
+          child: MapZoomPill(onIn: () => _zoom(1), onOut: () => _zoom(-1)),
+        ),
+        if (leg != null)
+          Positioned(
+            left: 12,
+            right: 72,
+            bottom: 12,
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: _DistanceChip(
+                key: const Key('route-distance-chip'),
+                text: '${_km(s.lang, leg.meters)} ${s['routeKm']} · ${leg.minutes} ${s['routeMin']}',
               ),
             ),
-        ],
-      ),
-    );
-  }
-
-  /// Ref 26 comment card: the customer's note as written at checkout.
-  Widget _commentCard(BuildContext context, Strings s, ZangarColors z, String note) {
-    final t = Theme.of(context).textTheme;
-    return _cardShell(
-      context,
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.description_outlined, color: z.primary, size: 26),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s['clientComment'],
-                  style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                Text(note, key: const Key('route-comment'), style: t.bodyLarge),
-              ],
-            ),
           ),
+      ],
+    );
+  }
+
+  Widget _details(BuildContext context, Strings s) {
+    final z = ZV31.of(context);
+    final job = widget.job;
+    final note = job.note?.trim() ?? '';
+    final order = job.orderNumber == null ? job.serviceTitle : s['orderNumberTitle'].replaceAll('{n}', job.orderNumber!);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            [?job.customerName, order].join(' · '),
+            key: const Key('route-order-title'),
+            style: ZV31Text.captionStrong.copyWith(color: z.inkMuted),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(job.address, key: const Key('route-address'), style: ZV31Text.section.copyWith(color: z.ink)),
+              ),
+              IconButton(
+                key: const Key('route-copy-address'),
+                tooltip: s['copyAddress'],
+                onPressed: () => ZClipboard.copy(context, job.address, message: s['addressCopied']),
+                icon: Icon(Icons.content_copy_outlined, size: 20, color: z.inkMuted),
+              ),
+            ],
+          ),
+          Text(s['mapClientPoint'], style: muted),
+          if (note.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(note, key: const Key('route-comment'), style: ZV31Text.body.copyWith(color: z.ink)),
+          ],
+          const SizedBox(height: 8),
+          // The route button is pinned below; this opens the same point outside ZANGAR.
+          JobMapButtons(job: job, showRoute: false),
         ],
       ),
     );
   }
-
 }
 
 class _DistanceChip extends StatelessWidget {

@@ -6,7 +6,7 @@
 
 ## 2027-01-01, repeated Pro report
 
-- A problem report or reschedule request sent again with the same words, while the first is unanswered, returns that request instead of a second one (QA-0022, Pro part). On DEV (ZANGAR-DB deploy 53112959928, 864e8a29); the repeat is not checked there.
+- A problem report or reschedule request sent again with the same words, while the first is unanswered, returns that request instead of a second one (QA-0022, Pro part). On DEV (ZANGAR-DB deploy 53112959928, 864e8a29); checked there by DEV Smoke 53125364883.
 
 ## 2027-01-01, no Identity call inside a profile transaction
 
@@ -22,7 +22,7 @@
 
 ## 2027-01-01, estimate history
 
-- A revised estimate keeps the earlier versions (price, title, note, lines) in `previousRevisions` (V134, one column, no new grant). Closes audit item H-09. On DEV (deploy 53085342409); `previousRevisions` is not checked there.
+- A revised estimate keeps the earlier versions (price, title, note, lines) in `previousRevisions` (V134, one column, no new grant). Closes audit item H-09. On DEV (deploy 53085342409); checked there by DEV Smoke 53125364883.
 
 ## 2026-12-31, specialist days off
 

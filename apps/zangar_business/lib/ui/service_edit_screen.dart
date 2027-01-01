@@ -2,13 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
-import 'biz_chrome.dart';
 import 'service_deactivation.dart';
 import 'service_counters_card.dart';
-import 'service_details_step.dart';
+import 'service_price_step.dart';
 import 'service_extras_card.dart';
-import 'service_field.dart';
 import 'service_photos.dart';
+import 'service_type_row.dart';
+import 'service_v31.dart';
+import 'service_wizard_layout.dart';
 import 'strings.dart';
 import 'unsaved_changes_guard.dart';
 
@@ -58,6 +59,9 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
   String? _error;
   Set<String> _invalid = {};
 
+  /// Visible photos of the gallery; null until the server answered.
+  int? _photoCount;
+
   late final _visit = TextEditingController(text: (widget.existing?.visitFee ?? 0) > 0 ? '${widget.existing!.visitFee}' : '');
   late ServiceType _type = widget.existing?.serviceType ?? ServiceType.home;
   late List<ServiceAddon> _addons = widget.existing?.addons ?? const [];
@@ -73,6 +77,41 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
         .catchError((_) {
           // the category is optional: the form stays usable without the list
         });
+    _loadPhotoCount();
+  }
+
+  Future<void> _loadPhotoCount() async {
+    final id = widget.existing?.id;
+    if (id == null) return;
+    try {
+      final rows = await widget.api.gallery(id);
+      if (mounted) setState(() => _photoCount = rows.where((g) => g.available).length);
+    } catch (_) {
+      // the row stays without a count
+    }
+  }
+
+  Future<void> _openPhotos() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ServicePhotosScreen(api: widget.api, serviceId: widget.existing!.id, picker: widget.photoPicker, uploader: widget.photoUploader),
+      ),
+    );
+    if (mounted) await _loadPhotoCount();
+  }
+
+  Future<void> _pickCategory() async {
+    final s = Strings.of(context);
+    // The empty string stands for «no category»: a dismissed sheet returns null and changes nothing.
+    final picked = await showServiceSheet<String>(
+      context,
+      title: s['svcCategory'],
+      children: (context) => [
+        for (final (id, name) in [('', s['svcNoCategory']), for (final c in _categories) (c.id, c.title(s.lang))])
+          ZV31ListRow(key: Key('svc-category-$id'), title: name, onTap: () => Navigator.pop(context, id)),
+      ],
+    );
+    if (picked != null && mounted) setState(() => _category = picked.isEmpty ? null : picked);
   }
 
   @override
@@ -208,204 +247,107 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => UnsavedChangesGuard(
+    controllers: [_title, _summary, _price, _master, _included, _start, _end, _visit],
+    extraDirty: _type != (widget.existing?.serviceType ?? ServiceType.home) || _addons.length != (widget.existing?.addons.length ?? 0),
+    child: ServicePage(
+      title: Strings.of(context)[widget.existing == null ? 'svcAdd' : 'svcEditingTitle'],
+      builder: _body,
+      bottom: _actions,
+    ),
+  );
+
+  Widget _actions(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(_error!, key: const Key('svc-error'), maxLines: 4, overflow: TextOverflow.ellipsis, style: ZV31Text.captionStrong.copyWith(color: z.dangerFg)),
+          ),
+        FilledButton(key: const Key('svc-save'), onPressed: _sending ? null : _save, child: Text(s['svcSaveChanges'])),
+      ],
+    );
+  }
+
+  Widget _body(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
     String? err(String k, String key) => _invalid.contains(k) ? s[key] : null;
-    return UnsavedChangesGuard(controllers: [_title, _summary, _price, _master, _included, _start, _end, _visit], extraDirty: _type != (widget.existing?.serviceType ?? ServiceType.home) || _addons.length != (widget.existing?.addons.length ?? 0), child: Scaffold(
-      appBar: BizAppBar(
-        title: Text(
-          widget.existing == null ? s['svcAdd'] : s['svcEditingTitle'],
-        ),
+    Widget text(String key, String label, TextEditingController c, String field, {String errorKey = 'svcRequired', int? max, int maxLines = 1, TextInputType? keyboard, String? helper}) => ServiceField(
+      label: label,
+      child: TextField(
+        key: Key(key),
+        controller: c,
+        maxLength: max,
+        minLines: 1,
+        maxLines: maxLines,
+        keyboardType: keyboard,
+        decoration: InputDecoration(counterText: '', helperText: helper, helperMaxLines: 2, errorText: err(field, errorKey), errorMaxLines: 2),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          ZSpace.md,
-          ZSpace.sm,
-          ZSpace.md,
-          ZSpace.lg,
-        ),
-        children: [
-          // Ref 42: photos first, then the editable fields.
-          if (widget.existing != null) ...[
-            ServicePhotosSection(
-              api: widget.api,
-              serviceId: widget.existing!.id,
-              picker: widget.photoPicker,
-              uploader: widget.photoUploader,
-            ),
-            const SizedBox(height: ZSpace.md),
-          ] else ...[
-            Text(
-              s['svcPhotosTitle'],
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: ZSpace.xs),
-            Text(s['svcPhotosAfterCreate'], style: TextStyle(color: z.muted)),
-            const SizedBox(height: ZSpace.md),
-          ],
-          SoftCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                LabeledField(
-                  label: s['wizNameLabel'],
-                  isRequired: true,
-                  child: TextField(key: const Key('svc-title'), controller: _title, maxLength: 120, decoration: InputDecoration(errorText: err('title', 'svcRequired'))),
-                ),
-                if (_categories.isNotEmpty) ...[
-                  LabeledField(
-                    label: s['svcCategory'],
-                    child: DropdownButtonFormField<String?>(
-                      key: const Key('svc-category'),
-                      initialValue: _categories.any((c) => c.id == _category) ? _category : null,
-                      isExpanded: true,
-                      decoration: InputDecoration(prefixIcon: Icon(Icons.layers_outlined, color: z.primary)),
-                      items: [
-                        DropdownMenuItem<String?>(value: null, child: Text(s['svcNoCategory'])),
-                        for (final c in _categories) DropdownMenuItem<String?>(value: c.id, child: Text(c.title(s.lang))),
-                      ],
-                      onChanged: (v) => setState(() => _category = v),
-                    ),
-                  ),
-                  const SizedBox(height: ZSpace.md),
-                ],
-                LabeledField(
-                  label: s['svcDescriptionLabel'],
-                  isRequired: true,
-                  child: TextField(key: const Key('svc-summary'), controller: _summary, maxLength: 500, maxLines: 3, decoration: InputDecoration(errorText: err('summary', 'svcRequired'))),
-                ),
-                // Ref 42: cost and duration side by side.
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: LabeledField(
-                        label: s['svcPriceLabel'],
-                        isRequired: true,
-                        child: TextField(
-                          key: const Key('svc-price'),
-                          controller: _price,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(prefixText: '${s['svcFrom']} ', suffixText: '₸', errorText: err('price', 'svcPriceInvalid')),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: ZSpace.md),
-                    Expanded(
-                      child: LabeledField(
-                        label: s['svcDurationLabel'],
-                        isRequired: true,
-                        child: DropdownButtonFormField<int>(
-                          key: const Key('svc-slot'),
-                          initialValue: _slot,
-                          isExpanded: true,
-                          items: [for (final m in {...ServiceDetailsStep.slotChoices, _slot}.toList()..sort()) DropdownMenuItem(value: m, child: Text(formatServiceDuration(s, m)))],
-                          onChanged: (v) => setState(() => _slot = v ?? _slot),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: ZSpace.md),
-                LabeledField(
-                  label: s['svcType'],
-                  isRequired: true,
-                  child: DropdownButtonFormField<ServiceType>(
-                    key: const Key('svc-type'),
-                    initialValue: _type,
-                    isExpanded: true,
-                    decoration: InputDecoration(prefixIcon: Icon(Icons.home_outlined, color: z.primary)),
-                    items: [
-                      for (final (type, label) in const [(ServiceType.home, 'svcTypeHomeVisit'), (ServiceType.office, 'svcTypeOffice'), (ServiceType.both, 'svcTypeBoth')])
-                        DropdownMenuItem(value: type, child: Text(s[label], key: Key('svc-type-${type.name}'), overflow: TextOverflow.ellipsis)),
-                    ],
-                    onChanged: (v) => setState(() => _type = v ?? _type),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: ZSpace.md),
-          LabeledField(
-            label: s['svcMaster'],
-            isRequired: true,
-            child: TextField(key: const Key('svc-master'), controller: _master, maxLength: 120, decoration: InputDecoration(errorText: err('master', 'svcRequired'))),
-          ),
-          const SizedBox(height: ZSpace.sm),
-          LabeledField(
-            label: s['svcIncluded'],
-            child: TextField(
-              key: const Key('svc-included'),
-              controller: _included,
-              minLines: 2,
-              maxLines: 6,
-              decoration: InputDecoration(helperText: s['svcIncludedHelp'], errorText: err('included', 'svcIncludedInvalid')),
-            ),
-          ),
-          const SizedBox(height: ZSpace.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: LabeledField(
-                  label: s['svcFromTime'],
-                  child: TextField(key: const Key('svc-start'), controller: _start, keyboardType: TextInputType.datetime, decoration: InputDecoration(errorText: err('start', 'svcTimeInvalid'))),
-                ),
-              ),
-              const SizedBox(width: ZSpace.md),
-              Expanded(
-                child: LabeledField(
-                  label: s['svcToTime'],
-                  child: TextField(key: const Key('svc-end'), controller: _end, keyboardType: TextInputType.datetime, decoration: InputDecoration(errorText: err('end', 'svcTimeInvalid'))),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: ZSpace.lg),
-          ServiceExtrasCard(visitFee: _visit, visitInvalid: _invalid.contains('visit'), addons: _addons, onAddons: (a) => setState(() => _addons = a)),
-          const SizedBox(height: ZSpace.lg),
-          if (widget.existing != null) ServiceCountersCard(api: widget.api, serviceId: widget.existing!.id),
-          if (_error != null) ...[
-            const SizedBox(height: ZSpace.md),
-            Text(
-              _error!,
-              key: const Key('svc-error'),
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: z.danger, fontWeight: FontWeight.w600),
-            ),
-          ],
-          if (widget.existing != null) ...[
-            const SizedBox(height: ZSpace.lg),
-            Text(
-              _active ? s['svcActiveHelp'] : s['svcInactiveHelp'],
-              style: TextStyle(color: z.muted),
-            ),
-            const SizedBox(height: ZSpace.sm),
-            OutlinedButton(
-              key: const Key('svc-toggle'),
-              onPressed: _sending ? null : _toggle,
-              child: Text(_active ? s['svcDeactivate'] : s['svcActivate']),
-            ),
-          ],
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(ZSpace.md),
-          child: FilledButton(
-            key: const Key('svc-save'),
-            onPressed: _sending ? null : _save,
-            style: FilledButton.styleFrom(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: Text(s['svcSaveChanges']),
+    );
+    final category = _categories.where((c) => c.id == _category).firstOrNull;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+      children: [
+        text('svc-title', s['svcNameShort'], _title, 'title', max: 120),
+        if (_categories.isNotEmpty)
+          ZV31ListRow(key: const Key('svc-category'), title: s['svcCategory'], subtitle: category?.title(s.lang) ?? s['svcNoCategory'], onTap: _pickCategory),
+        text('svc-summary', s['svcDescShort'], _summary, 'summary', max: 500, maxLines: 5),
+        text('svc-price', s['svcPriceTenge'], _price, 'price', errorKey: 'svcPriceInvalid', keyboard: TextInputType.number),
+        ServiceField(
+          label: s['svcDurationMin'],
+          child: DropdownButtonFormField<int>(
+            key: const Key('svc-slot'),
+            initialValue: _slot,
+            isExpanded: true,
+            items: [for (final m in {...ServicePriceStep.slotChoices, _slot}.toList()..sort()) DropdownMenuItem(value: m, child: Text('$m'))],
+            onChanged: (v) => setState(() => _slot = v ?? _slot),
           ),
         ),
-      ),
-    ));
+        if (widget.existing != null) ...[
+          ZV31ListRow(
+            key: const Key('svc-photos-row'),
+            title: s['svcPhotosRow'],
+            subtitle: _photoCount == null ? null : s['svcPhotoCount'].replaceFirst('{n}', '$_photoCount'),
+            leading: const ServiceTile(Icons.image_outlined),
+            onTap: _openPhotos,
+          ),
+          SwitchListTile(
+            key: const Key('svc-toggle'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(s['svcActiveTitle'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
+            subtitle: Text(s[_active ? 'svcVisibleHint' : 'svcHiddenHint'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            value: _active,
+            onChanged: _sending ? null : (_) => _toggle(),
+          ),
+        ] else
+          wizardInfo(context, s['svcPhotosAfterCreate']),
+        const SizedBox(height: 16),
+        Text(s['svcMoreSection'], style: ZV31Text.section.copyWith(color: z.ink)),
+        const SizedBox(height: 12),
+        text('svc-included', s['svcIncluded'], _included, 'included', errorKey: 'svcIncludedInvalid', maxLines: 6, keyboard: TextInputType.multiline, helper: s['svcIncludedHelp']),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: text('svc-start', s['svcHoursFrom'], _start, 'start', errorKey: 'svcTimeInvalid', keyboard: TextInputType.datetime)),
+            const SizedBox(width: 12),
+            Expanded(child: text('svc-end', s['svcHoursTo'], _end, 'end', errorKey: 'svcTimeInvalid', keyboard: TextInputType.datetime)),
+          ],
+        ),
+        KeyedSubtree(key: const Key('svc-type'), child: ServiceTypeRow(type: _type, onChanged: (t) => setState(() => _type = t))),
+        text('svc-master', s['svcMaster'], _master, 'master', max: 120),
+        ServiceVisitFee(visitFee: _visit, invalid: _invalid.contains('visit')),
+        const SizedBox(height: 8),
+        ServiceAddonsSection(addons: _addons, onAddons: (a) => setState(() => _addons = a)),
+        const SizedBox(height: 16),
+        if (widget.existing != null) ServiceCountersCard(api: widget.api, serviceId: widget.existing!.id),
+      ],
+    );
   }
 }
 

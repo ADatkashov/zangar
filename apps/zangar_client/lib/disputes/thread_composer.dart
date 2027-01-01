@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../checkout/photo_io.dart' show PhotoSource;
 import '../ui/draft_photo.dart';
+import '../ui/photo_source_sheet.dart';
 import '../ui/strings.dart';
 import 'thread_controller.dart';
 
@@ -27,12 +27,11 @@ class ThreadComposer extends StatelessWidget {
     final ctl = controller;
     final s = Strings.of(context);
     final z = ZV31.of(context);
-    Widget source(String key, String label, IconData icon, PhotoSource from) => IconButton(
-          key: Key(key),
-          tooltip: s[label],
-          onPressed: ctl.sending ? null : () => ctl.addPhoto(from),
-          icon: Icon(icon, color: z.ink),
-        );
+    Future<void> attach() async {
+      final from = await pickPhotoSource(context,
+          galleryKey: 'thread-photo-gallery', galleryLabel: s['thPhotoFromGallery'], cameraKey: 'thread-photo-camera', cameraLabel: s['thPhotoFromCamera']);
+      if (from != null) await ctl.addPhoto(from);
+    }
     return ZV31Composer(
       soft: true,
       controller: text,
@@ -46,8 +45,7 @@ class ThreadComposer extends StatelessWidget {
       onChanged: (_) => onChanged(),
       onSend: onSend,
       leading: [
-        source('thread-photo-camera', 'thPhotoFromCamera', Icons.photo_camera_outlined, PhotoSource.camera),
-        source('thread-photo-gallery', 'thPhotoFromGallery', Icons.photo_library_outlined, PhotoSource.gallery),
+        IconButton(key: const Key('thread-attach'), tooltip: s['thAttach'], onPressed: ctl.sending ? null : attach, icon: Icon(Icons.image_outlined, color: z.ink)),
       ],
       above: ctl.photos.isEmpty
           ? null

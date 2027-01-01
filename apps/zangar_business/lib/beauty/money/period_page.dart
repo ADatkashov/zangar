@@ -44,11 +44,6 @@ class _PeriodPageState extends State<PeriodPage> {
     return BeautyPage(
       title: widget.title,
       actions: widget.actions,
-      pills: BizSegments(
-        labels: [for (final p in widget.periods) s[p == Period.custom ? 'period' : p.name]],
-        selected: widget.periods.indexOf(_period),
-        onSelected: _select,
-      ),
       body: BeautyLoad<(AppointmentList, FinanceReport?)>(
         key: ValueKey('${range.start}-${range.end}'),
         load: () async => (
@@ -56,9 +51,14 @@ class _PeriodPageState extends State<PeriodPage> {
           await widget.api.financeReport(range.start, range.end),
         ),
         builder: (context, data, reload) => BeautyList(children: [
+          SalonSegments(
+            labels: [for (final p in widget.periods) s[p == Period.custom ? 'period' : p.name]],
+            selected: widget.periods.indexOf(_period),
+            onSelected: _select,
+          ),
           if (data.$1.truncated) BizNote(s['truncated'], warning: true),
           Text('${day(context, range.start)} – ${day(context, range.end)}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
+              style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
           ...widget.builder(context, MoneyStats(data.$1.items, range), data.$2, reload),
         ]),
       ),

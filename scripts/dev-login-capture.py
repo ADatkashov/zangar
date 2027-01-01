@@ -28,6 +28,8 @@ HOME_LABELS = {
     "control": {"Today", "Сегодня", "Бүгін", "Overview", "Обзор", "Шолу", "Orders", "Заказы", "Тапсырыстар"},
 }
 PROFILE = {"Profile", "Профиль"}
+# The Business profile tab is the company hub: "Бизнес" from V3.1, "Профиль" in older builds.
+BUSINESS_PROFILE = PROFILE | {"Business", "Бизнес"}
 # Control has no Profile tab: its profile and settings live behind the "More" tab.
 CONTROL_MORE = {"More", "Ещё", "Тағы"}
 GET_CODE = {"Get code", "Получить код", "Код алу"}
@@ -303,11 +305,31 @@ def wait_for_challenge():
 
 
 def signed_in(tree, role):
+    profile = BUSINESS_PROFILE if role == "business" else PROFILE | (CONTROL_MORE if role == "control" else set())
     return (
         labelled(tree, HOME_LABELS[role]) is not None
-        and labelled(tree, PROFILE | (CONTROL_MORE if role == "control" else set())) is not None
+        and labelled(tree, profile) is not None
         and labelled(tree, GET_CODE | SIGN_IN) is None
     )
+
+
+def sign_in_shape(tree, role):
+    """What the screen is made of when sign-in never lands: yes/no facts and a count only, never text that could hold the code."""
+    return {
+        "nodes": len(tree),
+        "home": labelled(tree, HOME_LABELS[role]) is not None,
+        "profile": labelled(tree, PROFILE | (CONTROL_MORE if role == "control" else set())) is not None,
+        "sign_in_button": labelled(tree, GET_CODE | SIGN_IN) is not None,
+        "text_field": any("EditText" in node.get("class", "") for node in tree),
+    }
+
+
+def wait_for_signed_in(package, role):
+    try:
+        wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
+    except RuntimeError:
+        print(f"Sign-in did not land: {sign_in_shape(nodes(package), role)}", flush=True)
+        raise
 
 
 def favorite_control(tree, checked=None):
@@ -387,7 +409,7 @@ PRO_JOB_TITLES = {
     "Активный заказ", "Active order", "Белсенді тапсырыс",
 }
 PRO_NUMBER_TITLE = re.compile(r"(?:Заказ|Order|Тапсырыс) №\S+")
-PRO_ACTION_LABELS = {"Принять заказ", "Выезжаю", "Я на месте", "Начать выполнение работ", "Завершить работы"}
+PRO_ACTION_LABELS = {"Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Завершить работы"}
 PRO_ACCEPT_LABEL = {"Принять заказ"}  # sent at once; older builds ask to confirm
 # A slide control ignores a plain tap; this button under it marks the screen as having one.
 PRO_SLIDE_ALTERNATIVE = {"Нажать вместо свайпа"}
@@ -431,8 +453,9 @@ def pro_first_job(tree):
     return first_found(*open_jobs, *jobs)
 
 
-# Titles of the map screen (ru): a new job shows the customer's address map, a started one the plain map.
-PRO_MAP_TITLES = {"Адрес на карте", "Адрес клиента на карте"}
+# What only the map screen shows (ru): its navigator button, or the note that the address has no point. Its header
+# «Маршрут» is too common a word to tell the screen by.
+PRO_MAP_TITLES = {"Открыть в навигаторе", "У адреса нет точки на карте"}
 
 
 
@@ -630,6 +653,30 @@ def capture_pro_reviews(package, screen, dark):
         _pro_scroll_profile_top(package)
 
 
+PRO_TIME_OFF_ROW = {"Выходные дни", "Демалыс күндері", "Days off"}  # the schedule day row and the screen title
+
+
+def pro_time_off_loaded(tree):
+    """The days-off screen is pushed over the tab bar and carries the row's title."""
+    if labelled(tree, PRO_HOME_TAB) is not None:
+        return None
+    return labelled(tree, PRO_TIME_OFF_ROW)
+
+
+def capture_pro_time_off(package, screen, dark):
+    """Optional and READ ONLY: opens the days-off list; no period is added or deleted."""
+    try:
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, PRO_TIME_OFF_ROW), "Pro days off row"))
+        time.sleep(2)
+        wait_for(package, pro_time_off_loaded, "Pro days off screen", 60)
+        time.sleep(3)
+        capture_png(screen("time-off", dark))
+    except PRO_OPTIONAL_ERRORS as error:
+        print(f"Pro days off capture skipped: {redact_log_line(str(error))}", flush=True)
+    finally:
+        _pro_back_to_tabs(package)
+
+
 def _pro_scroll_profile_top(package):
     for _ in range(6):
         if labelled(nodes(package), PRO_PROFILE_TOP) is not None:
@@ -690,6 +737,7 @@ def _capture_pro_extras(package, screen):
     # Job details in both themes first: the reviews step has twice taken the emulator down.
     steps = (
         ({"Заказы", "Orders", "Тапсырыстар"}, "Pro orders", capture_pro_job),
+        (PRO_SCHEDULE_TAB, "Pro schedule", capture_pro_time_off),
         ({"Профиль", "Profile"}, "Pro profile", capture_pro_reviews),
     )
     try:
@@ -786,6 +834,23 @@ def _capture_control_platform(package, shot, dark):
         time.sleep(2)
 
 
+# Chips of the Marketing overview that open a list with its own back bar on a phone.
+CONTROL_MARKETING_LISTS = (
+    ("marketing-promos", {"Promo codes", "Промокоды", "Промокодтар"}),
+    ("marketing-campaigns", {"Campaigns", "Кампании", "Науқандар"}),
+)
+
+
+def _capture_control_marketing(package, shot, dark):
+    """Opens each marketing list from the overview, captures it and goes back. Nothing is changed."""
+    for name, labels in CONTROL_MARKETING_LISTS:
+        tap(wait_for(package, lambda tree: labelled(tree, labels), name + " chip", 30))
+        time.sleep(10)
+        capture_png(shot(name, dark))
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+
+
 def capture_control_sections(package, output):
     """Control sweep (read only): every drawer section in light and dark themes; a section that fails is skipped and recorded."""
     def shot(name, dark):
@@ -804,6 +869,8 @@ def capture_control_sections(package, output):
                 capture_png(shot(name, dark))
                 if name == "settings":
                     _capture_control_platform(package, shot, dark)
+                if name == "marketing":
+                    _capture_control_marketing(package, shot, dark)
             except RuntimeError as error:
                 failed.append(f"{name}{'-dark' if dark else ''}: {error}")
                 adb("shell", "input", "keyevent", "KEYCODE_BACK")
@@ -870,7 +937,10 @@ def capture_notification_settings(role, package, output):
         settings = _swipe_drawer_until(package, lambda tree: labelled(tree, {"Настройки", "Settings", "Баптаулар"}), "Control settings section")
         tap(settings)
     else:
-        _tap_tab(package, PROFILE_TAB, None, f"{role} profile")
+        _tap_tab(package, BUSINESS_PROFILE if role == "business" else PROFILE_TAB, None, f"{role} profile")
+        if role == "business":
+            # Device settings are behind the hub's settings button; it is icon-only, so it is found by id.
+            tap(wait_for(package, lambda tree: identified(tree, BUSINESS_SETTINGS_ID), "Business settings button"))
         if role == "client":
             # The bell opens the inbox. Device settings are behind the profile gear.
             tap(wait_for(package, lambda tree: labelled(tree, {"Настройки", "Settings", "Баптаулар"}), "profile gear"))
@@ -893,13 +963,16 @@ BUSINESS_ORDERS_TAB = {"Заказы", "Orders", "Тапсырыстар"}
 BUSINESS_SEARCH_HINTS = {
     "Search by number, service or address",
     "Поиск по номеру, услуге или адресу",
+    "Номер, услуга или адрес",
     "Нөмір, қызмет немесе мекенжай бойынша іздеу",
 }
 BUSINESS_EMPTY_ORDERS = {"No requests yet", "Заявок пока нет", "Әзірге өтінім жоқ"}
 BUSINESS_HISTORY = {"Order history", "История заказа", "Тапсырыс тарихы"}
 BUSINESS_DISPUTES = {"Disputes", "Споры", "Даулар"}
-# The order card is titled with its number; in execution or cancelled it is the subtitle under another title.
-BUSINESS_ORDER_TITLES = ("Order №", "Заказ №", "Тапсырыс №")
+# An order screen (and the decision screen of a new one) names the order as "№Z-…"; the queue row has no "№".
+BUSINESS_ORDER_TITLES = ("№Z-",)
+# Only the decision screen of a new request offers this; its number row leads to the full order.
+BUSINESS_NEW_ORDER_ACCEPT = {"Accept", "Принять", "Қабылдау"}
 # Labels below are checked against the apps' localization by test_dev_login_capture.py.
 CLIENT_SERVICES_TAB = {"Сервисы"}
 BUSINESS_HOME_TAB = {"Today", "Сегодня", "Бүгін"}
@@ -907,6 +980,23 @@ BUSINESS_HOME_TAB = {"Today", "Сегодня", "Бүгін"}
 BUSINESS_TODAY_LINK = {"Details ›", "Подробнее ›", "Толығырақ ›"}
 BUSINESS_ACTIVITY_CALENDAR = {"Busy calendar", "Календарь занятости", "Жұмыс күнтізбесі"}
 BUSINESS_COMPANY_EDIT = {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}
+BUSINESS_COMPANY_ROW = {"Company profile", "Профиль компании", "Компания профилі"}
+BUSINESS_COMPANY_SAVE = {"Save changes", "Сохранить изменения", "Өзгерістерді сақтау"}
+BUSINESS_SERVICES_ROW = {"Services", "Услуги", "Қызметтер"}
+BUSINESS_TEAM_ANALYTICS_ROW = {"Team analytics", "Аналитика команды", "Команда аналитикасы"}
+# Any of these rows proves the hub is on screen ("Бизнес" alone is also the tab).
+BUSINESS_HUB_ROWS = BUSINESS_COMPANY_ROW | BUSINESS_SERVICES_ROW | BUSINESS_TEAM_ANALYTICS_ROW | BUSINESS_DISPUTES
+BUSINESS_SETTINGS_ID = "open-app-settings"
+BUSINESS_SERVICES_READY = {"Add a service", "Добавить услугу", "Қызмет қосу", "Find a service", "Найти услугу", "Қызметті табу"}
+BUSINESS_ALL_SERVICES = {"All", "Все", "Барлығы"}  # the list opens on the active ones
+BUSINESS_TEAM_STATS_READY = {"Completed", "Выполнено", "Орындалды"}
+BUSINESS_EMPLOYEE_TITLE = {"Specialist", "Сотрудник", "Қызметкер"}
+BUSINESS_EMPLOYEE_RATING = {"Rating", "Рейтинг"}
+BUSINESS_EMPLOYEE_SCHEDULE_ROW = {"Work schedule", "График работы", "Жұмыс кестесі"}
+BUSINESS_ACTIVITY_READY = {"List", "Список", "Тізім"}  # the week/month/list switch
+BUSINESS_HOME_ORDERS = {"Today's orders", "Заказы на сегодня", "Бүгінгі тапсырыстар тізімі"}
+BUSINESS_ANALYTICS_ROW = {"Analytics", "Аналитика", "Талдау"}  # the other way into the Today summary
+BUSINESS_TODAY_EMPTY = {"No orders today", "Сегодня заказов нет", "Бүгін тапсырыс жоқ"}
 PRO_SCHEDULE_TAB = {"Schedule", "Расписание", "Кесте"}
 PRO_SCHEDULE_READY = {"Week", "Неделя", "Апта"}  # the day/week/month switch is on the screen in every mode
 BUSINESS_MONDAY = {"Monday", "Понедельник", "Дүйсенбі"}  # the weekly editor spells weekdays out
@@ -931,23 +1021,12 @@ def _swipe_until_found(package, match, description, attempts=8):
     raise RuntimeError(f"Timed out waiting for {description}")
 
 
-def _open_company_menu(package, attempts=3):
-    """The hub's header button opens a one-item menu; both are labelled "Edit company", so the item is told apart by its
-    bounds. A tap on the header is sometimes lost while the profile is still loading."""
-    button = wait_for(package, lambda tree: labelled(tree, BUSINESS_COMPANY_EDIT), "Business company edit button", 60)
-
-    def menu_item(tree):
-        others = [node for node in tree if node.get("bounds") != button.get("bounds")]
-        return labelled(others, BUSINESS_COMPANY_EDIT)
-
-    for attempt in range(1, attempts + 1):
-        tap(button)
-        try:
-            return wait_for(package, menu_item, "Business company edit menu item", 15)
-        except RuntimeError:
-            if attempt == attempts:
-                raise
-            print(f"Business company edit menu did not open (attempt {attempt} of {attempts})", flush=True)
+def _find_in_list(package, match, description):
+    """A row of a list that may already be scrolled past it: look further down, then back up."""
+    try:
+        return _swipe_until_found(package, match, description, attempts=4)
+    except RuntimeError:
+        return _scroll_back_until_found(package, match, description)
 
 
 def capture_business_screens(package, output):
@@ -998,7 +1077,7 @@ def _optional_step(package, step, failure_shot):
         with contextlib.suppress(RuntimeError, subprocess.TimeoutExpired):
             capture_png(failure_shot)
         for _ in range(3):
-            if labelled(nodes(package), PROFILE_TAB) is not None:
+            if labelled(nodes(package), BUSINESS_PROFILE) is not None:
                 break
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
             time.sleep(2)
@@ -1034,16 +1113,20 @@ def _business_flow(package, output):
         def details(tree):
             return first_found(*(containing(tree, title) for title in BUSINESS_ORDER_TITLES))
 
-        # A pending order opens the decision screen ("№Z-…"); the full order is behind its title row.
-        opened = wait_for(
-            package,
-            lambda tree: first_found(details(tree), containing(tree, "№Z-")),
-            "Business order or its decision screen",
-            60,
-        )
-        if "№" in f"{opened.get('text', '')}{opened.get('content-desc', '')}" and details([opened]) is None:
-            tap(opened)
-            wait_for(package, details, "Business order details", 60)
+        # A pending order opens the decision screen; the full order is behind its number row.
+        def opened_screen(tree):
+            number = details(tree)
+            return None if number is None else (number, labelled(tree, BUSINESS_NEW_ORDER_ACCEPT) is not None)
+
+        number, deciding = wait_for(package, opened_screen, "Business order or its decision screen", 60)
+        if deciding:
+            tap(number)
+            wait_for(
+                package,
+                lambda tree: details(tree) if labelled(tree, BUSINESS_NEW_ORDER_ACCEPT) is None else None,
+                "Business order details",
+                60,
+            )
 
     def back():
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
@@ -1076,7 +1159,7 @@ def _business_flow(package, output):
             stats_opened = True
             wait_for(
                 package,
-                lambda tree: labelled(tree, {"Completed orders", "Завершённые заказы", "Аяқталған тапсырыстар"}) is not None,
+                lambda tree: labelled(tree, BUSINESS_TEAM_STATS_READY) is not None,
                 "Business team statistics rows",
                 90,
             )
@@ -1091,24 +1174,23 @@ def _business_flow(package, output):
         time.sleep(2)
         wait_for(
             package,
-            lambda tree: labelled(tree, {"Specialist profile", "Профиль сотрудника", "Қызметкердің профилі"}) is not None,
+            lambda tree: labelled(tree, BUSINESS_EMPLOYEE_TITLE) is not None,
             "Business employee profile",
             60,
         )
         employee_opened = True
-        # The statistics card sits directly under the header (no swiping needed: swiping only
-        # carries it out of the tree). Its error state has no title, and a cold first call on the
-        # free tier can take a minute, so poll in place for up to 150s, tapping Retry at most
-        # every 20s while the error text is visible, until the loaded title appears.
+        # The statistics sit directly under the header (no swiping needed: swiping only
+        # carries them out of the tree). A cold first call on the free tier can take a minute, so
+        # poll in place for up to 150s, tapping Retry at most every 20s while the error text is
+        # visible, until the loaded figures appear.
         stats_failed = {"Could not load statistics", "Не удалось загрузить статистику", "Статистиканы жүктеу мүмкін болмады"}
-        stats_title = {"Statistics", "Статистика"}
         retry_labels = {"Retry", "Повторить", "Қайталау"}
         deadline = time.monotonic() + 150
         last_retry_at = 0.0
         loaded = False
         while time.monotonic() < deadline:
             tree = nodes(package)
-            if labelled(tree, stats_title) is not None:
+            if labelled(tree, BUSINESS_EMPLOYEE_RATING) is not None:
                 loaded = True
                 break
             retry_node = labelled(tree, retry_labels)
@@ -1120,29 +1202,9 @@ def _business_flow(package, output):
             raise RuntimeError("Business specialist statistics did not load")
         time.sleep(2)
         capture_png(screen("employee"))
-        # The profile is tabbed (ref 56): the calendar sits on «Schedule», the schedule editor on «Actions».
-        tap(wait_for(package, lambda tree: labelled(tree, {"Schedule", "График", "Кесте"}), "Business employee schedule tab", 30))
-        time.sleep(2)
-        capture_png(screen("employee-tab-schedule"))
-        # Activity calendar of the same specialist (month grid from the partner bookings list).
-        # Swipe-search: KK labels are long and push these buttons below the fold (KK run 49129665074
-        # timed out on the schedule button below the activity button).
-        tap(_swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_ACTIVITY_CALENDAR), "Business activity calendar button", attempts=8))
-        time.sleep(2)
-        wait_for(
-            package,
-            lambda tree: labelled(tree, {"Mon", "Пн", "Дс"}) is not None,
-            "Business activity calendar",
-            60,
-        )
-        time.sleep(2)
-        capture_png(screen("employee-activity"))
-        back()
-        # Personal weekly schedule editor of the same specialist.
-        tap(wait_for(package, lambda tree: labelled(tree, {"Actions", "Действия", "Әрекеттер"}), "Business employee actions tab", 30))
-        time.sleep(2)
-        capture_png(screen("employee-tab-actions"))
-        tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Set up schedule", "Настроить график", "Кестені баптау"}), "Business specialist schedule button", attempts=8))
+        # Personal weekly schedule editor of the same specialist: the first row under the figures.
+        # Swipe-search: KK labels are long and push rows below the fold (KK run 49129665074).
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_EMPLOYEE_SCHEDULE_ROW), "Business specialist schedule row"))
         time.sleep(2)
         wait_for(
             package,
@@ -1152,6 +1214,18 @@ def _business_flow(package, output):
         )
         time.sleep(2)
         capture_png(screen("employee-schedule"))
+        back()
+        # Activity calendar of the same specialist (from the partner bookings list).
+        tap(_find_in_list(package, lambda tree: labelled(tree, BUSINESS_ACTIVITY_CALENDAR), "Business activity calendar row"))
+        time.sleep(2)
+        wait_for(
+            package,
+            lambda tree: labelled(tree, BUSINESS_ACTIVITY_READY) is not None,
+            "Business activity calendar",
+            60,
+        )
+        time.sleep(2)
+        capture_png(screen("employee-activity"))
         back()
     except RuntimeError as error:
         print(f"Business employee step skipped: {error}", flush=True)
@@ -1166,24 +1240,26 @@ def _business_flow(package, output):
             back()
     for _ in range(3):  # a skipped team step can leave a nested screen open
         # Not the Orders label: the specialist profile has its own "Orders" chip.
-        if labelled(nodes(package), PROFILE_TAB) is not None:
+        if labelled(nodes(package), BUSINESS_PROFILE) is not None:
             break
         back()
     _tap_tab(
         package,
-        {"Профиль", "Profile"},
-        lambda tree: labelled(tree, {"Company account", "Аккаунт компании", "Компания аккаунты"}),
+        BUSINESS_PROFILE,
+        lambda tree: labelled(tree, BUSINESS_HUB_ROWS) is not None,
         "Business profile",
     )
     time.sleep(2)
     with _optional_step(package, "company edit", screen("company-edit-failure")):
-        tap(_open_company_menu(package))
+        tap(_find_in_list(package, lambda tree: labelled(tree, BUSINESS_COMPANY_ROW), "Business company row"))
         time.sleep(2)
-        # Save sits below the fold: the form is its title plus an input.
-        wait_for(package, lambda tree: editable(tree) is not None and labelled(tree, BUSINESS_COMPANY_EDIT) is not None, "Business company edit form", 60)
+        tap(wait_for(package, lambda tree: labelled(tree, BUSINESS_COMPANY_EDIT), "Business company edit button", 60))
+        time.sleep(2)
+        wait_for(package, lambda tree: editable(tree) is not None and labelled(tree, BUSINESS_COMPANY_SAVE) is not None, "Business company edit form", 60)
         time.sleep(2)
         capture_png(screen("company-edit"))
         back()
+        back()  # the read-only company screen, back to the hub
     with _optional_step(package, "disputes", screen("disputes-failure")):
         tap(_swipe_until_found(package, lambda tree: labelled(tree, BUSINESS_DISPUTES), "Business disputes entry"))
         time.sleep(2)
@@ -1198,20 +1274,23 @@ def _business_flow(package, output):
         capture_png(screen("disputes"))
         back()
     with _optional_step(package, "services", screen("services-failure")):
-        _tap_tab(
+        tap(_find_in_list(package, lambda tree: labelled(tree, BUSINESS_SERVICES_ROW), "Business services row"))
+        time.sleep(2)
+        wait_for(
             package,
-            {"Услуги", "Services", "Қызметтер"},
-            lambda tree: labelled(tree, {"Add a service", "Добавить услугу", "Қызмет қосу"}) is not None
-            or containing(tree, "· DEV") is not None,
+            lambda tree: labelled(tree, BUSINESS_SERVICES_READY) is not None or containing(tree, "· DEV") is not None,
             "Business services",
         )
         time.sleep(3)
         capture_png(screen("services"))
+        if containing(nodes(package), "· DEV") is None:  # no active fixture service: look among all of them
+            tap(wait_for(package, lambda tree: labelled(tree, BUSINESS_ALL_SERVICES), "Business all services filter", 30))
+            time.sleep(2)
         tap(wait_for(package, lambda tree: containing(tree, "· DEV"), "a Business service card", 60))
         time.sleep(5)
         capture_png(screen("service-details"))  # gallery row, price and duration
         for _ in range(3):  # Services is a pushed screen: leave it too, the tab bar is under it
-            if labelled(nodes(package), BUSINESS_ORDERS_TAB) is not None:
+            if labelled(nodes(package), BUSINESS_PROFILE) is not None:
                 break
             back()
     adb("shell", "cmd", "uimode", "night", "yes")
@@ -1238,16 +1317,25 @@ def _business_flow(package, output):
     # Today summary (ref 14): the overview section link pushes TodayScreen; best effort like the team steps.
     # Last of all: opening it has killed the CI emulator (QA-0026), which must not cost the other screens.
     for _ in range(3):
-        if labelled(nodes(package), BUSINESS_HOME_TAB) is not None:
+        if labelled(nodes(package), BUSINESS_PROFILE) is not None:
             break
         back()
     with _optional_step(package, "today-summary", screen("today-summary-failure")):
-        _tap_tab(package, BUSINESS_HOME_TAB, lambda tree: labelled(tree, BUSINESS_TODAY_LINK) is not None, "Business home")
-        tap(wait_for(package, lambda tree: labelled(tree, BUSINESS_TODAY_LINK), "Business today summary link", 30))
+        _tap_tab(
+            package,
+            BUSINESS_HOME_TAB,
+            lambda tree: first_found(labelled(tree, BUSINESS_TODAY_LINK), labelled(tree, BUSINESS_HOME_ORDERS)),
+            "Business home",
+        )
+        tap(_swipe_until_found(
+            package,
+            lambda tree: first_found(labelled(tree, BUSINESS_TODAY_LINK), labelled(tree, BUSINESS_ANALYTICS_ROW)),
+            "Business today summary link",
+        ))
         time.sleep(2)
         wait_for(
             package,
-            lambda tree: labelled(tree, BUSINESS_TODAY_ORDERS) is not None,
+            lambda tree: labelled(tree, BUSINESS_TODAY_ORDERS | BUSINESS_TODAY_EMPTY) is not None,
             "Business today summary screen",
             60,
         )
@@ -1409,15 +1497,7 @@ def capture_client_new_screens(package, output):
     opened = False
     seen_orders = set()
     for _attempt in range(20):  # the disputed order sinks as newer orders are completed
-        target = None
-        tree = nodes(package)
-        for node in tree:
-            label = node.get("text", "") + node.get("content-desc", "")
-            found = re.search(r"Z-\d+", label)
-            # A sliver of a card under the header cannot be opened (run 53097337766): it comes back whole or not at all.
-            if found and found.group(0) not in seen_orders and _bounds_height(node.get("bounds", "")) >= 100:
-                target = (found.group(0), node)
-                break
+        target = _dispute_hunt_target(nodes(package), seen_orders)
         if target is None:
             adb("shell", "input", "swipe", "540", "1700", "540", "700", "400")
             time.sleep(2)
@@ -1868,6 +1948,20 @@ def _bounds_height(bounds):
     return numbers[3] - numbers[1] if len(numbers) == 4 else 0
 
 
+def _dispute_hunt_target(tree, seen):
+    """The next unvisited order on screen that can be opened safely. A card cut by the header shows only its lower part, where
+    a tap lands on «Оценить мастера» (runs 53097337766, 53125702112): it comes back whole on a later scroll."""
+    for node in tree:
+        bounds = node.get("bounds", "")
+        found = re.search(r"Z-\d+", node.get("text", "") + node.get("content-desc", ""))
+        if not found or found.group(0) in seen:
+            continue
+        is_button = int(re.findall(r"\d+", bounds)[0]) > 70
+        if _bounds_height(bounds) >= (100 if is_button else 300):
+            return found.group(0), node
+    return None
+
+
 def open_completed_order(number, node):
     """Opens the card of a completed order, not its «Оценить мастера» button. The node that carries the order number can be
     that button (runs 53090136124, 53091294087): it is inset from the card edge, and then the tap goes above it."""
@@ -2241,7 +2335,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         else:
             adb("shell", "input", "tap", str(submit_x), str(submit_y))
         print("SMS challenge submitted", flush=True)
-        wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
+        wait_for_signed_in(package, role)
         if role in ("client", "pro"):
             # The pre-OTP OCR expects English. Switch only after the signed-in screen is visible.
             adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")

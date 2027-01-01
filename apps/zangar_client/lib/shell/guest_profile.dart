@@ -25,7 +25,7 @@ class GuestProfileScreen extends StatelessWidget {
     return AccountTheme(builder: (context) {
       final z = ZV31.of(context);
       final home = ShellScope.of(context).home;
-      return ColoredBox(
+      return Material(
         color: z.bg,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           ZV31AppBar.root(title: s['profile']),

@@ -66,66 +66,74 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> {
     if (ok) Navigator.of(context).pop(true);
   }
 
+  /// "11:00–18:00 · break 14:00–15:00", or a day off.
+  String _summary(BeautyStrings s, int day) {
+    final hours = _days[day];
+    if (hours == null) return s['dayOff'];
+    return [
+      '${hours.$1}–${hours.$2}',
+      for (final b in _breaks)
+        if (b.weekday == day) '${s['breakWord']} ${b.start}–${b.end}',
+    ].join(' · ');
+  }
+
+  Widget _dayRows(BuildContext context, BeautyStrings s, int d) {
+    final name = capitalized(MaterialLocalizations.of(context).formatFullDate(DateTime(2024, 1, d)).split(',').first);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SalonSwitchRow(
+        switchKey: Key('own-day-$d'),
+        title: name,
+        subtitle: _summary(s, d),
+        value: _days.containsKey(d),
+        onChanged: (on) => setState(() => on ? _days[d] = ('10:00', '19:00') : _days.remove(d)),
+      ),
+      if (_days[d] case (final start, final end))
+        Row(spacing: 8, children: [
+          Expanded(child: _time('own-start-$d', start, (v) => _days[d] = (v, end))),
+          Expanded(child: _time('own-end-$d', end, (v) => _days[d] = (start, v))),
+        ]),
+      for (var i = 0; i < _breaks.length; i++)
+        if (_breaks[i].weekday == d)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(children: [
+              Text(s['breakWord'], style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
+              const SizedBox(width: 8),
+              Expanded(child: _time('break-start-$i', _breaks[i].start, (v) => _breaks[i] = WorkingDay(d, v, _breaks[i].end))),
+              const SizedBox(width: 8),
+              Expanded(child: _time('break-end-$i', _breaks[i].end, (v) => _breaks[i] = WorkingDay(d, _breaks[i].start, v))),
+              IconButton(
+                key: Key('remove-break-$i'),
+                tooltip: s['remove'],
+                onPressed: () => setState(() => _breaks.removeAt(i)),
+                icon: const Icon(Icons.close),
+              ),
+            ]),
+          ),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton(
+          key: Key('add-break-$d'),
+          onPressed: () => setState(() => _breaks.add(WorkingDay(d, '13:00', '14:00'))),
+          child: Text('+ ${s['addBreak']}'),
+        ),
+      ),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    final t = Theme.of(context).textTheme;
-    final names = s['weekdays'].split(' ');
     return BeautyPage(
-      title: s['masterSchedule'],
+      title: s['masterScheduleTitle'],
       subtitle: widget.specialist.name,
       bottom: FilledButton(key: const Key('master-schedule-save'), onPressed: _busy ? null : _save, child: Text(s['save'])),
       body: BeautyLoad<bool>(
         load: _load,
         refreshable: false,
         builder: (context, _, _) => BeautyList(children: [
-          BizNote(s['ownHoursNote']),
-          for (var d = 1; d <= 7; d++)
-            BizCard(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  Switch(
-                    key: Key('own-day-$d'),
-                    value: _days.containsKey(d),
-                    onChanged: (on) => setState(() => on ? _days[d] = ('10:00', '19:00') : _days.remove(d)),
-                  ),
-                  const SizedBox(width: ZSpace.sm),
-                  SizedBox(width: 32, child: Text(names[d - 1], style: t.titleSmall)),
-                  if (_days[d] case (final start, final end)) ...[
-                    Expanded(child: _time('own-start-$d', start, (v) => _days[d] = (v, end))),
-                    const SizedBox(width: ZSpace.sm),
-                    Expanded(child: _time('own-end-$d', end, (v) => _days[d] = (start, v))),
-                  ],
-                ]),
-                for (var i = 0; i < _breaks.length; i++)
-                  if (_breaks[i].weekday == d)
-                    Padding(
-                      padding: const EdgeInsets.only(top: ZSpace.sm),
-                      child: Row(children: [
-                        const Icon(Icons.free_breakfast_outlined),
-                        const SizedBox(width: ZSpace.sm),
-                        Expanded(child: _time('break-start-$i', _breaks[i].start, (v) => _breaks[i] = WorkingDay(d, v, _breaks[i].end))),
-                        const SizedBox(width: ZSpace.sm),
-                        Expanded(child: _time('break-end-$i', _breaks[i].end, (v) => _breaks[i] = WorkingDay(d, _breaks[i].start, v))),
-                        IconButton(
-                          key: Key('remove-break-$i'),
-                          tooltip: s['remove'],
-                          onPressed: () => setState(() => _breaks.removeAt(i)),
-                          icon: const Icon(Icons.close),
-                        ),
-                      ]),
-                    ),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    key: Key('add-break-$d'),
-                    icon: const Icon(Icons.add),
-                    label: Text(s['addBreak']),
-                    onPressed: () => setState(() => _breaks.add(WorkingDay(d, '13:00', '14:00'))),
-                  ),
-                ),
-              ]),
-            ),
+          Text(s['ownHoursNote'], style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
+          for (var d = 1; d <= 7; d++) _dayRows(context, s, d),
         ]),
       ),
     );

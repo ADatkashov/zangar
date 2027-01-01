@@ -57,7 +57,7 @@ class SmsCodeField extends StatelessWidget {
                   filled: false,
                   counterText: '',
                 )
-              : InputDecoration(labelText: label, counterText: '', errorText: error),
+              : InputDecoration(labelText: label, counterText: '', errorText: error, errorMaxLines: 5),
           onSubmitted: onSubmitted,
         );
         if (!showSlots) return input;

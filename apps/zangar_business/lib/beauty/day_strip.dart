@@ -37,6 +37,7 @@ class SlotChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
+    final z = ZV31.of(context);
     if (slots.isEmpty) return Text(s['noSlots'], key: const Key('no-slots'));
     String clockOf(DateTime t) => '${'${t.hour}'.padLeft(2, '0')}:${'${t.minute}'.padLeft(2, '0')}';
     return Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.xs, children: [
@@ -45,6 +46,11 @@ class SlotChips extends StatelessWidget {
           key: Key('slot-${clockOf(t)}'),
           showCheckmark: false,
           label: Text(clockOf(t)),
+          labelStyle: ZV31Text.bodyStrong.copyWith(color: selected == t ? z.onPrimary : z.ink),
+          labelPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          color: WidgetStatePropertyAll(selected == t ? z.primary : z.surface),
+          side: BorderSide(color: selected == t ? z.primary : z.controlBorder),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(z.radiusControl)),
           selected: selected == t,
           onSelected: (_) => onSelected(t),
         ),
@@ -61,12 +67,12 @@ class _DayBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final z = ZangarColors.of(context);
-    final fg = selected ? scheme.onPrimary : scheme.onSurface;
+    final z = ZV31.of(context);
+    final fg = selected ? z.onPrimary : z.ink;
+    final radius = BorderRadius.circular(z.radiusControl);
     final full = MaterialLocalizations.of(context).formatFullDate(date);
     return Padding(
-      padding: const EdgeInsets.only(right: 6),
+      padding: const EdgeInsets.only(right: 8),
       child: Semantics(
         button: true,
         selected: selected,
@@ -74,19 +80,19 @@ class _DayBox extends StatelessWidget {
         excludeSemantics: true,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: radius,
           child: Container(
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 60),
+            constraints: const BoxConstraints(minWidth: 56, minHeight: 68),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
             decoration: BoxDecoration(
-              color: selected ? scheme.primary : scheme.surface,
-              border: Border.all(color: selected ? scheme.primary : z.outline),
-              borderRadius: BorderRadius.circular(14),
+              color: selected ? z.primary : z.surface,
+              border: Border.all(color: selected ? z.primary : z.controlBorder),
+              borderRadius: radius,
             ),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
+            child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(BeautyStrings.of(context)['weekdays'].split(' ')[date.weekday - 1],
-                  style: TextStyle(color: fg, fontSize: 12)),
-              Text('${date.day}', style: TextStyle(color: fg, fontSize: 16, fontWeight: FontWeight.w800)),
+                  style: ZV31Text.micro.copyWith(color: selected ? fg : z.inkMuted)),
+              Text('${date.day}', style: ZV31Text.section.copyWith(color: fg)),
             ]),
           ),
         ),

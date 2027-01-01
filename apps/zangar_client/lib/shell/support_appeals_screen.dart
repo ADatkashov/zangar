@@ -5,6 +5,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import '../account/account_widgets.dart';
 import '../disputes/thread_screens.dart';
 import '../ui/strings.dart';
+import '../ui/text_fit.dart';
 import '../ui/strings_booking.dart' show formatDayShort;
 import 'scope.dart';
 import 'support_center.dart';
@@ -59,15 +60,17 @@ class _SupportAppealsScreenState extends State<SupportAppealsScreen> {
             listKey: const Key('support-appeals'),
             footer: FilledButton(key: const Key('appeals-create'), onPressed: _create, child: Text(s['supportCreateTitle'])),
             children: [
-              SegmentedButton<bool>(
+              LayoutBuilder(builder: (context, box) => SegmentedButton<bool>(
                 showSelectedIcon: false,
+                // 26: the segment's padding and border.
+                direction: wordsFit(context, [s['supportFilterOpen'], s['supportFilterClosed']], ZV31Text.label, box.maxWidth / 2 - 26) ? Axis.horizontal : Axis.vertical,
                 segments: [
                   ButtonSegment(value: false, label: Text(s['supportFilterOpen'], key: const Key('appeals-filter-open'))),
                   ButtonSegment(value: true, label: Text(s['supportFilterClosed'], key: const Key('appeals-filter-closed'))),
                 ],
                 selected: {_closed},
                 onSelectionChanged: (v) => setState(() => _closed = v.single),
-              ),
+              )),
               const SizedBox(height: 10),
               if (center.loadFailed) Text(s['supportListFailed'], key: const Key('support-list-failed'), style: ZV31Text.body.copyWith(color: ZV31.of(context).dangerFg)),
               if (shown.isEmpty && !center.loading)

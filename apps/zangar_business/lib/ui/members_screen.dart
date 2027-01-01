@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../access/partner_access.dart';
 import '../orders/members_api.dart';
 import '../orders/models.dart';
@@ -184,7 +185,7 @@ class _MembersScreenState extends State<MembersScreen> with LiveReload<MembersSc
     if (error != null) {
       final denied = error is OrdersApiException && error.status == 403;
       return [
-        ZErrorState(
+        BizErrorState(
           key: const Key('members-error'),
           title: s['membersLoadFailed'],
           message: denied ? s[error.code == 'not_a_partner' ? 'memberErrNotPartner' : 'membersNoAccess'] : s['loadFailedBody'],
@@ -196,14 +197,11 @@ class _MembersScreenState extends State<MembersScreen> with LiveReload<MembersSc
     final list = _list;
     if (list == null) {
       return [
-        const Padding(
-          padding: EdgeInsets.all(ZSpace.xl),
-          child: Center(child: CircularProgressIndicator()),
-        ),
+        const BizLoading(padding: EdgeInsets.zero),
       ];
     }
     if (list.isEmpty) {
-      return [ZEmptyState(key: const Key('members-empty'), title: s['membersEmpty'])];
+      return [BizEmptyState(key: const Key('members-empty'), title: s['membersEmpty'])];
     }
     final access = PartnerAccessScope.of(context);
     // Removal is destructive: offered only once the server has said the role holds the permission.

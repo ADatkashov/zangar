@@ -29,9 +29,9 @@ class PaymentAwaitingCard extends StatelessWidget {
         const SizedBox(height: 12),
         if (payment.method != null) PaymentRow(s['dpMethodRow'], paymentMethodLabel(s, payment.method!)),
         if (payment.claimedAt != null) PaymentRow(s['dpClaimedAt'], paymentWhen(s, payment.claimedAt!)),
-        if (payment.method != null) ...[
+        if (payment.instructions?.trim() case final own? when own.isNotEmpty) ...[
           const SizedBox(height: 12),
-          PaymentInstructionsCard(kind: payment.method!, instructions: payment.instructions),
+          PaymentInstructionsCard(instructions: own),
         ],
         const SizedBox(height: 16),
         GradientPill(key: const Key('pay-refresh'), label: s['dpRefresh'], compact: true, onPressed: onRefresh),

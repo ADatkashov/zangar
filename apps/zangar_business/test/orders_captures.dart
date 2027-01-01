@@ -9,7 +9,6 @@ import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_business/ui/dispute_detail_screen.dart';
 import 'package:zangar_business/ui/disputes_screen.dart';
 import 'package:zangar_business/ui/estimate_detail_screen.dart';
-import 'package:zangar_business/ui/order_accepted_screen.dart';
 import 'package:zangar_business/ui/order_history_screen.dart';
 import 'package:zangar_business/ui/today_screen.dart';
 
@@ -365,7 +364,7 @@ void registerOrdersCaptures() {
     await captureScreen(t, 'estimate_detail', EstimateDetailScreen(api: a, order: assigned, estimate: estimate));
   });
 
-  testWidgets('capture confirm sheet', skip: !shotsEnabled, (t) async {
+  testWidgets('capture accept sheet', skip: !shotsEnabled, (t) async {
     final pending = Order(
       id: 'o19',
       status: OrderStatus.pending,
@@ -383,7 +382,7 @@ void registerOrdersCaptures() {
     );
     await captureScreen(
       t,
-      'confirm_sheet',
+      'accept_sheet',
       OrderScreen(order: pending, api: captureOrdersApi()),
       settle: (t) async {
         await t.pumpAndSettle();
@@ -562,26 +561,6 @@ void registerOrdersCaptures() {
       currency: 'KZT',
     );
     await captureScreen(t, 'order_photos', OrderPhotosScreen(api: a, order: done));
-  });
-
-  testWidgets('capture order accepted', skip: !shotsEnabled, (t) async {
-    final confirmed = Order(
-      id: 'o20',
-      status: OrderStatus.confirmed,
-      serviceTitle: 'Замена смесителя',
-      slot: CityTime.now().copyWith(hour: 15, minute: 0, second: 0, millisecond: 0, microsecond: 0),
-      slotMinutes: 120,
-      street: 'Алматы, ул. Абая, 150',
-      apartment: '32',
-      version: 2,
-      serviceId: 's1',
-      orderNumber: 'HS-45829',
-      priceType: 'fixed',
-      priceFrom: 18000,
-      currency: 'KZT',
-      customerName: 'Ануар М.',
-    );
-    await captureScreen(t, 'order_accepted', OrderAcceptedScreen(order: confirmed, onAssign: () async {}, onCall: () async {}));
   });
 
   testWidgets('capture today', skip: !shotsEnabled, (t) async {

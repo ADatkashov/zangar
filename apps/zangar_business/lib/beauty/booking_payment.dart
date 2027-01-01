@@ -46,33 +46,48 @@ class _BookingPaymentState extends State<BookingPayment> {
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
     final p = widget.payment;
-    final t = Theme.of(context).textTheme;
-    Widget line(String label, String value) => Row(children: [Expanded(child: Text(label)), Text(value, style: t.titleSmall)]);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      BizCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
-            Expanded(child: Text(s['payment'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800))),
-            BizChip(s['p_${p.status}'], statusColors(context, p.status)),
+    final z = ZV31.of(context);
+    Widget line(String label, String value, {bool big = false}) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(children: [
+            Expanded(child: Text(label, style: (big ? ZV31Text.bodyStrong : ZV31Text.body).copyWith(color: big ? z.ink : z.inkMuted))),
+            Text(value, style: (big ? ZV31Text.title : ZV31Text.bodyStrong).copyWith(color: z.ink)),
           ]),
-          const SizedBox(height: ZSpace.sm),
-          if (p.method != null) line(s['method'], s['m_${p.method}']),
-          line(s['amount'], money(p.amount)),
-          if (p.rejectionReason != null) line(s['reason'], p.rejectionReason!),
-        ]),
-      ),
-      if (p.status == 'processing') ...[const SizedBox(height: 10), BizNote(s['claimNote'], warning: true, icon: Icons.warning_amber)],
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: Text(s['payment'], style: ZV31Text.section.copyWith(color: z.ink))),
+        ZV31StatusTag(s['p_${p.status}'],
+            tone: switch (p.status) {
+              'succeeded' => ZV31Tone.success,
+              'processing' => ZV31Tone.warning,
+              'disputed' => ZV31Tone.danger,
+              _ => ZV31Tone.neutral,
+            }),
+      ]),
+      if (p.status == 'processing')
+        Container(
+          margin: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: z.primarySoft, borderRadius: BorderRadius.circular(z.radiusCard)),
+          child: Text(s['claimNote'], style: ZV31Text.caption.copyWith(color: z.onPrimarySoft)),
+        ),
+      if (p.method != null) line(s['method'], s['m_${p.method}']),
+      line(s['amount'], money(p.amount), big: true),
+      if (p.rejectionReason != null) line(s['reason'], p.rejectionReason!),
       // Without a method the salon would have to state one; the client picks it first.
       if (p.status != 'succeeded' && p.method != null) ...[
-        const SizedBox(height: 10),
-        TextField(
-          key: const Key('payment-amount'),
-          controller: _amount,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(labelText: s['priceTenge']),
-          onChanged: (_) => setState(() {}),
+        const SizedBox(height: 8),
+        SalonLabeled(
+          s['priceTenge'],
+          TextField(
+            key: const Key('payment-amount'),
+            controller: _amount,
+            keyboardType: TextInputType.number,
+            onChanged: (_) => setState(() {}),
+          ),
         ),
-        const SizedBox(height: ZSpace.sm),
+        const SizedBox(height: 12),
         FilledButton(
           key: const Key('payment-confirm'),
           onPressed: _busy || int.tryParse(_amount.text) == null
@@ -80,10 +95,8 @@ class _BookingPaymentState extends State<BookingPayment> {
               : () => _run(() => widget.api.confirmPayment(widget.visit.id, int.parse(_amount.text))),
           child: Text(s['received']),
         ),
-        if (p.status == 'processing') ...[
-          const SizedBox(height: ZSpace.sm),
-          OutlinedButton(key: const Key('payment-reject'), onPressed: _busy ? null : _reject, child: Text(s['notReceived'])),
-        ],
+        if (p.status == 'processing')
+          TextButton(key: const Key('payment-reject'), onPressed: _busy ? null : _reject, child: Text(s['notReceived'])),
       ],
     ]);
   }

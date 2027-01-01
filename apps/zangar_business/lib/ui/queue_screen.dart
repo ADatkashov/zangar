@@ -2,23 +2,28 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'biz_states.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import 'biz_chrome.dart';
 import 'order_filters.dart';
 import 'order_navigation.dart';
 import 'notifications_screen.dart';
 import 'queue_filter_pill.dart';
 import 'queue_sections.dart';
 import 'strings.dart';
+import 'v31_domain_switch.dart';
+import 'v31_work_theme.dart';
 import '../realtime/live_reload.dart';
 
 export 'order_presentation.dart';
 
 /// The company's request queue, read from the server (tenant resolved server-side). Open orders first, ordered by time.
 class QueueScreen extends StatefulWidget {
-  const QueueScreen({super.key, required this.api, this.autoRefreshInterval});
+  const QueueScreen({super.key, required this.api, this.autoRefreshInterval, this.onSignOut});
   final OrdersApi api;
+
+  /// Offered when the account has no company; null hides it.
+  final VoidCallback? onSignOut;
 
   /// Interim instead of push: when set by the app entrypoint, the list silently reloads on
   /// this interval and on app resume. Null (widget-test hosts) means manual refresh only.
@@ -34,6 +39,10 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
   Object? _error;
   bool _loading = true;
   int _unread = 0;
+
+  /// When the shown list was read, and whether the connection was lost since.
+  DateTime? _readAt;
+  bool _offline = false;
   int _unreadRequest = 0;
   OrderFilter _filter = OrderFilter.all;
   String _query = '';
@@ -82,6 +91,8 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
         (order.specialistName?.toLowerCase().contains(q) ?? false);
   }
 
+  bool _isToday(Order order) => DateUtils.isSameDay(order.slot, CityTime.now());
+
   @override
   void initState() {
     super.initState();
@@ -108,13 +119,21 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
       setState(() {
         _orders = orders;
         _loading = false;
+        _readAt = CityTime.now();
+        _offline = false;
       });
     } catch (e) {
-      // silent reload failure: keep showing the current list
-      if (!mounted || silent) return;
+      if (!mounted || silent && revision != _revision) return;
+      final offline = _orders != null && isOfflineError(e);
+      // silent reload failure: keep showing the current list, and say when it was read if the connection is gone
+      if (silent) {
+        if (offline) setState(() => _offline = true);
+        return;
+      }
       setState(() {
         _error = e;
         _loading = false;
+        _offline = offline;
       });
     }
   }
@@ -146,30 +165,32 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => V31WorkTheme(child: Builder(builder: _content));
+
+  Widget _content(BuildContext context) {
     final s = Strings.of(context);
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          BizHeader(
-            title: s['queue'],
-            trailing: [
-              IconButton(
-                key: const Key('orders-notifications'),
-                tooltip: s['notificationsTitle'],
-                onPressed: _openNotifications,
-                icon: Badge(isLabelVisible: _unread > 0, smallSize: 8, child: const Icon(Icons.notifications_outlined)),
-              ),
-            ],
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, ZSpace.md, ZSpace.xs, ZSpace.sm),
+              child: Row(children: [
+                Expanded(child: Semantics(header: true, child: Text(s['queue'], style: ZV31Text.headline.copyWith(color: ZV31.of(context).ink)))),
+                ZV31IconButton(key: const Key('orders-notifications'), glyph: ZV31Glyph.bell, label: s['notificationsTitle'], badge: _unread > 0, onPressed: _openNotifications),
+              ]),
+            ),
           ),
-          Expanded(child: _body(s)),
+          const V31DomainSwitch(padding: EdgeInsets.fromLTRB(20, 0, 20, ZSpace.sm)),
+          Expanded(child: _body(s, ZV31.of(context))),
         ],
       ),
     );
   }
 
-  Widget _filters(Strings s) {
+  Widget _filters(Strings s, ZV31 z) {
     final orders = _orders!;
     final labels = {
       OrderFilter.all: s['orderTabAll'],
@@ -182,11 +203,28 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        BizSearchField(
-          fieldKey: const Key('orders-search'),
+        TextField(
+          key: const Key('orders-search'),
           controller: _search,
-          hint: s['ordersSearchHint'],
           onChanged: (value) => setState(() => _query = value),
+          decoration: InputDecoration(
+            hintText: s['ordersSearchHint'],
+            prefixIcon: const Padding(padding: EdgeInsets.all(14), child: ZV31Icon(ZV31Glyph.search, size: 20)),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    key: const Key('orders-search-clear'),
+                    tooltip: s['ordersSearchClear'],
+                    icon: Icon(Icons.close, color: z.inkMuted),
+                    onPressed: () => setState(() {
+                      _search.clear();
+                      _query = '';
+                    }),
+                  ),
+            filled: true,
+            fillColor: z.surfaceAlt,
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+          ),
         ),
         const SizedBox(height: ZSpace.sm),
         Wrap(
@@ -210,39 +248,42 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
     );
   }
 
-  Widget _body(Strings s) {
-    if (_loading && _orders == null) {
-      return ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
-        children: [
-          for (var i = 0; i < 3; i++)
-            const Padding(
-              padding: EdgeInsets.only(bottom: ZSpace.md),
-              child: ZSkeleton(height: 96),
-            ),
-        ],
-      );
-    }
+  Widget _staleNotice() => _offline && _readAt != null
+      ? Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, ZSpace.sm), child: BizStaleBanner(_readAt!))
+      : const SizedBox.shrink();
+
+  Widget _body(Strings s, ZV31 z) {
+    if (_loading && _orders == null) return const BizLoading();
     final e = _error;
     if (e != null && _orders == null) {
       if (isOfflineError(e)) {
-        return ZOfflineState(
+        return BizOfflineState(
           key: const Key('queue-offline'),
           title: s['offlineTitle'],
-          message: s['offlineBody'],
+          message: s['offlineStateBody'],
           retryLabel: s['retry'],
           onRetry: _load,
         );
       }
       if (e is OrdersApiException && e.notPartner) {
-        return ZStateView(
+        return Column(
           key: const Key('not-linked'),
-          icon: Icons.link_off,
-          title: s['notLinkedTitle'],
-          message: s['notLinkedBody'],
+          children: [
+            Expanded(
+              child: BizEmptyState(title: s['notLinkedTitle'], message: s['notLinkedBody'], actionLabel: s['refresh'], onAction: _load),
+            ),
+            if (widget.onSignOut != null)
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: ZSpace.sm),
+                  child: ZV31Button(label: s['signOut'], style: ZV31ButtonStyle.text, medium: true, onPressed: widget.onSignOut),
+                ),
+              ),
+          ],
         );
       }
-      return ZErrorState(
+      return BizErrorState(
         key: const Key('queue-error'),
         title: s['loadFailedTitle'],
         message: s['loadFailedBody'],
@@ -256,12 +297,17 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
         return ac != bc ? ac - bc : a.slot.compareTo(b.slot);
       });
     if (orders.isEmpty) {
-      return ZEmptyState(
-        key: const Key('queue-empty'),
-        title: s['jobsEmptyTitle'],
-        message: s['jobsEmptyBody'],
-        actionLabel: s['refresh'],
-        onAction: _load,
+      // The frame has no button: pulling down reloads.
+      return RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: [
+            _staleNotice(),
+            BizEmptyState(key: const Key('queue-empty'), title: s['jobsEmptyTitle'], message: s['jobsEmptyBody']),
+          ],
+        ),
       );
     }
     final visible = orders
@@ -274,17 +320,30 @@ class _QueueScreenState extends State<QueueScreen> with WidgetsBindingObserver, 
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
         children: [
+          _staleNotice(),
           // The filters scroll with the list: they must not take the screen at large text sizes.
-          Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.xs), child: _filters(s)),
+          Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, ZSpace.xs), child: _filters(s, z)),
           if (visible.isEmpty)
-            ZEmptyState(
+            BizEmptyState(
               key: const Key('orders-no-results'),
               title: s['ordersNoFilterResults'],
               message: s['ordersNoFilterBody'],
-              actionLabel: s['refresh'],
-              onAction: _load,
+              actionLabel: s['ordersResetFilter'],
+              onAction: () => setState(() {
+                _filter = OrderFilter.all;
+                _query = '';
+                _search.clear();
+              }),
             )
-          else
+          else if (_query.trim().isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, ZSpace.xs, 20, 0),
+              child: Text(s['ordersFound'].replaceAll('{n}', '${visible.length}'), key: const Key('orders-found'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            ),
+            // Search results are one plain list; each row carries its own day.
+            for (final order in visible)
+              QueueRow(order: order, today: _isToday(order), dated: true, onTap: () => _open(order)),
+          ] else
             for (final entry in queueEntries(s, visible))
               switch (entry) {
                 QueueHeading() => QueueSectionTitle(entry.title),

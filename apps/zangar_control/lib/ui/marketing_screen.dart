@@ -23,6 +23,8 @@ import 'access_denied_screen.dart';
 import 'section_layout.dart';
 import 'dispute_v31.dart' show v31Scope;
 import 'v31_tabs.dart';
+import 'marketing/marketing_tabs.dart';
+import '../shell/phone_sub_page.dart';
 import 'strings.dart';
 import 'control_palette.dart';
 
@@ -71,7 +73,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
   Future<void> _openPromo(String? id) async {
     final api = _promoEdit!;
     if (id == null) {
-      await pushFormPage(context, PromoForm(api: api));
+      await pushFormPage(context, PromoForm(api: api), phoneTitle: Loc.of(context)['prCreate']);
     } else {
       await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => PromoCardScreen(api: api, id: id)));
     }
@@ -83,16 +85,21 @@ class _MarketingScreenState extends State<MarketingScreen> {
     if (mounted) setState(() => _campaignRevision++);
   }
 
-  Widget _tabs() {
-    final l = Loc.of(context);
-    final keys = ['mcTabDashboard', 'mcTabBanners', 'mcTabPromos', 'mcTabCampaigns', 'mcTabMailings'];
-    return Padding(
-      padding: EdgeInsets.only(top: MediaQuery.sizeOf(context).width < v31PhoneWidth ? 4 : 16),
-      child: V31TabChips(items: [
-        for (final e in {...keys.asMap(), ...opsTabsFor(context, _ops)}.entries)
-          (key: Key('mkt-tab-${e.key}'), label: l[e.value], selected: _tab == e.key, onTap: () => setState(() => _tab = e.key)),
-      ]),
-    );
+  Widget _tabs(bool subPage) => MarketingTabs(
+    tabs: {...const ['mcTabDashboard', 'mcTabBanners', 'mcTabPromos', 'mcTabCampaigns', 'mcTabMailings'].asMap(), ...opsTabsFor(context, _ops)},
+    selected: _tab,
+    onSelected: (i) => setState(() => _tab = i),
+    subPage: subPage,
+  );
+
+  void _toOverview() => setState(() => _tab = 0);
+
+  /// Whether the open part is a page of its own on the phone shell; tells the shell which bar to draw.
+  bool _reportSubPage(BuildContext context) {
+    final slot = PhoneSubPageSlot.maybeOf(context);
+    final sub = slot != null && _center != null && (_tab == 2 || _tab == 3) && MediaQuery.sizeOf(context).width < v31PhoneWidth;
+    PhoneSubPageSlot.report(context, slot, sub ? (title: Loc.of(context)[_tab == 2 ? 'mcTabPromos' : 'mcTabCampaigns'], onBack: _toOverview) : null);
+    return sub;
   }
 
   /// Parts drawn to their V3.1 frames: no title line, the actions stand in the view's own top row.
@@ -111,6 +118,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
           2 => v31Scope((_) => MarketingPromosView(
             key: const Key('mkt-promos'),
             api: _center!,
+            onCreate: _promoEdit != null && _canWrite ? () => _openPromo(null) : null,
             onOpen: _promoEdit == null ? null : _openPromo,
             revision: _promoRevision + _viewRevision,
             actions: _actions(Strings.of(context)),
@@ -119,6 +127,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
             key: const Key('mkt-campaigns'),
             api: _center!,
             revision: _campaignRevision + _viewRevision,
+            onCreate: _ops != null && _canWrite ? () => _openCampaign(null) : null,
             actions: _actions(Strings.of(context)),
             onOpen: _ops != null && AccessScope.can(context, Perm.marketingRead)
                 ? _openCampaign
@@ -180,6 +189,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final subPage = _reportSubPage(context);
     final all = _items;
     final q = _query.trim().toLowerCase();
     final visible = [
@@ -191,12 +201,12 @@ class _MarketingScreenState extends State<MarketingScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_center != null) _tabs(),
+          if (_center != null) _tabs(subPage),
           if (!_ported) _header(s, actions: _actions(s)),
           if (_ops != null && AccessScope.can(context, Perm.marketingRead))
             Padding(
               padding: EdgeInsets.symmetric(horizontal: _ported && MediaQuery.sizeOf(context).width >= v31PhoneWidth ? 8 : 0),
-              child: EmergencyStopBar(key: ValueKey('stop-$_opsRevision'), api: _ops.budget, onChanged: () => setState(() => _opsRevision++)),
+              child: EmergencyStopBar(key: ValueKey('stop-$_opsRevision'), api: _ops.budget, onlyWhenEngaged: subPage, onChanged: () => setState(() => _opsRevision++)),
             ),
           Expanded(
             child: !_bannersTab
@@ -218,9 +228,11 @@ class _MarketingScreenState extends State<MarketingScreen> {
     );
   }
 
+  bool get _canWrite => AccessScope.can(context, Perm.marketingWrite);
+
   /// Refresh and the create button of the open part.
   List<Widget> _actions(Strings s) {
-    final canWrite = AccessScope.can(context, Perm.marketingWrite);
+    final canWrite = _canWrite;
     return [
       if (!widget.bannersOnly)
         IconButton(

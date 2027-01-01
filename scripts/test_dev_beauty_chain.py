@@ -30,7 +30,7 @@ class BeautyChainTest(unittest.TestCase):
             [node("[DEV demo] Ерлан")],
             [node("19:15")],
             [field()],
-            [node("Save")],
+            [node("Save the visit")],
             [node("Bookings", 900), node("BK-100007\\nAssigned\\nQA1 · 19:15")],
         )
         beauty.salon_walk_in(self.ui(device), "app", None, device.shots.append, client="QA1")
@@ -51,7 +51,7 @@ class BeautyChainTest(unittest.TestCase):
                                        "Завершить услугу"])
 
     def test_salon_finds_the_completed_visit(self):
-        device = Device([node("Beauty")], [node("Completed")], [node("BK-100007\\nCompleted")])
+        device = Device([node("Beauty")], [node("Closed")], [node("BK-100007\\nCompleted")])
         beauty.salon_result(self.ui(device), "app", "BK-100007", device.shots.append)
         self.assertEqual(device.shots, ["completed"])
 

@@ -5,15 +5,12 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
-import 'job_fact.dart';
-import 'job_status.dart';
-import 'pro_chrome.dart';
+import 'pro_comms_page.dart';
+import 'pro_v31.dart';
 import 'strings.dart';
 
-/// Ref 35: report a problem on site as a full screen (order card, rose banner, reason
-/// radio cards, comment with a 0/500 counter). Photo attach is not wired for Pro problem
-/// reports on the backend (the endpoint creates the support request server-side), so the
-/// mock's photo row is deliberately absent rather than a dead button.
+/// V3.1 «Сообщить о проблеме» (`127:202993`): why, and a comment of 5 to 500 characters. The endpoint creates the
+/// support request on the server; it takes no photo, and the frame draws none.
 class JobProblemScreen extends StatefulWidget {
   const JobProblemScreen({super.key, required this.api, required this.job});
   final JobsApi api;
@@ -68,66 +65,37 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
   Widget build(BuildContext context) => ProUnsavedGuard(
     listenable: _comment,
     isDirty: () => _reason != 'materials' || _comment.text.trim().isNotEmpty,
-    child: Builder(builder: _buildForm),
+    child: ProV31(child: Builder(builder: _buildForm)),
   );
 
   Widget _reasonRow(BuildContext context, String code, Strings s) {
-    final z = ZangarColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+    final z = ZV31.of(context);
+    final chosen = _reason == code;
+    return Semantics(
+      inMutuallyExclusiveGroup: true,
+      checked: chosen,
       child: InkWell(
         key: Key('problem-reason-$code'),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(z.radiusControl),
         onTap: () => setState(() => _reason = code),
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 6,
-          ),
-          decoration: BoxDecoration(
-            color: _reason == code
-                ? z.primary.withValues(alpha: 0.08)
-                : z.card,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: _reason == code
-                  ? z.primary
-                  : z.outline.withValues(alpha: 0.6),
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 18,
-                height: 18,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: _reason == code ? z.primary : z.outline,
-                    width: 2,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: chosen ? z.primary : z.controlBorder, width: chosen ? 7 : 2),
                   ),
                 ),
-                child: _reason == code
-                    ? Center(
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: z.primary,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      )
-                    : null,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  s['reason_$code'],
-                  style: const TextStyle(fontSize: 13.5),
-                ),
-              ),
-            ],
+                const SizedBox(width: 24),
+                Expanded(child: Text(s['reason_$code'], style: ZV31Text.body.copyWith(color: z.ink))),
+              ],
+            ),
           ),
         ),
       ),
@@ -136,195 +104,44 @@ class _JobProblemScreenState extends State<JobProblemScreen> {
 
   Widget _buildForm(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final job = widget.job;
-    return Scaffold(
-      appBar: proSubAppBar(context, s['problemScreenTitle']),
+    final z = ZV31.of(context);
+    return ProCommsPage(
+      title: s['problemScreenTitle'],
+      bottom: FilledButton(
+        key: const Key('problem-send'),
+        onPressed: _busy ? null : _submit,
+        child: Text(_busy ? '…' : s['threadSend'], textAlign: TextAlign.center),
+      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.sm),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
-          ZCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: ProPalette.tile(dark),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.build_outlined,
-                        color: z.primary,
-                        size: 24,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            job.orderNumber == null
-                                ? job.serviceTitle
-                                : s['orderNumberTitle'].replaceAll(
-                                    '{n}',
-                                    job.orderNumber!,
-                                  ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          if (job.orderNumber != null)
-                            Text(
-                              job.serviceTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: t.bodyMedium?.copyWith(color: z.muted),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(child: ProStatusPill(
-                      status: job.status,
-                      label: statusLabel(s, job.status),
-                    )),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                JobLine(icon: Icons.calendar_today_outlined, value: formatSlotRange(s.lang, job.slot, job.slotEnd)),
-                JobLine(icon: Icons.location_on_outlined, value: job.address),
-              ],
-            ),
+          Text(s['problemBannerBody'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
+          const SizedBox(height: 16),
+          Semantics(
+            header: true,
+            child: Text(s['problemReason'], style: ZV31Text.section.copyWith(color: z.ink)),
           ),
-          const SizedBox(height: ZSpace.sm),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: dark ? ProPalette.dangerTintDark : ProPalette.dangerTintLight,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: z.danger,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.error_outline,
-                    color: Colors.white,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        s['problemTitle'],
-                        style: TextStyle(
-                          fontFamily: zV31FontFamily,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: z.ink,
-                          height: 1.25,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        s['problemBannerBody'],
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: z.ink,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: ZSpace.sm),
-          Text(
-            s['problemReason'],
-            style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
+          const SizedBox(height: 14),
+          for (final code in const ['materials', 'volume', 'technical', 'access', 'other']) _reasonRow(context, code, s),
           const SizedBox(height: 4),
-          for (final code in const [
-            'materials',
-            'volume',
-            'technical',
-            'access',
-            'other',
-          ])
-            _reasonRow(context, code, s),
-          Text(
-            s['problemComment'],
-            style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          TextField(
-            key: const Key('problem-comment'),
-            controller: _comment,
-            maxLines: 2,
-            maxLength: 500,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: s['problemCommentHint'],
-              errorText: _error,
-              counterText: '',
-              isDense: true,
-            ),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              '${_comment.text.length}/500',
-              style: t.bodySmall?.copyWith(color: z.muted),
-            ),
-          ),
-          const SizedBox(height: 4),
-          FilledButton.icon(
-            key: const Key('problem-send'),
-            onPressed: _busy ? null : _submit,
-            icon: const Icon(Icons.send, size: 20),
-            label: Text(_busy ? '…' : s['sendRequest']),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(46),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+          ProLabeled(
+            label: s['problemComment'],
+            child: TextField(
+              key: const Key('problem-comment'),
+              controller: _comment,
+              minLines: 1,
+              maxLines: 4,
+              maxLength: 500,
+              decoration: InputDecoration(
+                hintText: s['problemCommentHint'],
+                errorText: _error,
+                errorMaxLines: 2,
+                counterText: '',
               ),
             ),
           ),
-          const SizedBox(height: ZSpace.sm),
-          FilledButton(
-            key: const Key('problem-cancel'),
-            onPressed: () => Navigator.pop(context, false),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(42),
-              backgroundColor: z.skeleton,
-              foregroundColor: z.ink,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-            child: Text(s['cancelAction']),
-          ),
+          const SizedBox(height: 6),
+          Text(s['problemCommentRule'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
         ],
       ),
     );

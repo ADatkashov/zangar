@@ -14,7 +14,7 @@ class ActivityMenu extends StatelessWidget {
     final s = Strings.of(context);
     return PopupMenuButton<VoidCallback>(
       key: const Key('activity-menu'),
-      icon: const Icon(Icons.more_horiz, color: Colors.white),
+      icon: const Icon(Icons.more_horiz),
       onSelected: (action) => action(),
       itemBuilder: (_) => [
         PopupMenuItem(

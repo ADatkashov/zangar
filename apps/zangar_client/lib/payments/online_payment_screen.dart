@@ -232,6 +232,7 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
         if (_loading) return const Center(child: CircularProgressIndicator(key: Key('pay-loading')));
         if (_loadFailed) return PaymentLoadFailed(retryKey: const Key('pay-retry-load'), onRetry: _load);
         if (_paid) return _success(context);
+        if (_intent?.status == 'failed') return _failed(context);
         final dock = _dock(s);
         return Column(children: [
           Expanded(
@@ -274,7 +275,7 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
       Expanded(
         child: OrderResult(
           title: s['paySucceededTitle'],
-          body: formatPrice(intent.amountTenge),
+          body: s['paySucceededBody'].replaceFirst('{amount}', formatPrice(intent.amountTenge)).replaceFirst('{n}', widget.orderNumber),
           children: [
             if (intent.refundedTenge > 0) Padding(padding: const EdgeInsets.only(top: 8), child: Text(s['payRefundedAmount'].replaceFirst('{amount}', formatPrice(intent.refundedTenge)), textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: z.inkMuted))),
             const SizedBox(height: 16),
@@ -283,6 +284,29 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
         ),
       ),
       OrderDock(children: [GradientPill(key: const Key('pay-done'), label: s['payDone'], onPressed: () => Navigator.of(context).pop(true))]),
+    ]);
+  }
+
+  /// The declined payment takes the whole screen (V3.1 127:104075); the saved methods stay, to pick another one.
+  Widget _failed(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    return Column(children: [
+      Expanded(
+        child: OrderResult(
+          failed: true,
+          title: s['payFailedTitle'],
+          titleKey: const Key('pay-failed'),
+          body: s['payFailedBody'],
+          children: [
+            const SizedBox(height: 16),
+            ..._methodChoices(s),
+            if (_actionFailed) Text(s['payActionError'], key: const Key('pay-action-error'), style: ZV31Text.caption.copyWith(color: z.dangerFg)),
+            PaymentLink(key: const Key('pay-history'), label: s['paymentHistory'], onTap: _openHistory),
+          ],
+        ),
+      ),
+      OrderDock(children: _dock(s)),
     ]);
   }
 
@@ -313,19 +337,7 @@ class _OnlinePaymentScreenState extends State<OnlinePaymentScreen> {
   }
 
   List<Widget> _statusSection(Strings s) {
-    final z = ZV31.of(context);
     final status = _intent?.status;
-    if (status == 'failed') {
-      return [
-        Row(children: [
-          CircleAvatar(radius: 16, backgroundColor: z.dangerBg, child: Icon(Icons.error_outline_rounded, size: 20, color: z.dangerFg)),
-          const SizedBox(width: 10),
-          Expanded(child: Text(s['payFailedTitle'], key: const Key('pay-failed'), style: ZV31Text.subtitle.copyWith(color: z.ink))),
-        ]),
-        const SizedBox(height: 12),
-        ..._methodChoices(s),
-      ];
-    }
     if (status == 'processing') {
       return [
         PaymentCard(

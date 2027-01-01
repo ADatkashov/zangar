@@ -48,6 +48,16 @@ jobs:
               t += int(r.get('tests')); f += int(r.get('failures')); e += int(r.get('errors')); s += int(r.get('skipped'))
           print(f"### Home Services tests\n\ntests={t} failures={f} errors={e} skipped={s}")
           PY
+  # The image checks run beside the tests, not after them: the Dockerfile compiles the jar itself. Both jobs are
+  # unconditional, so the workflow (what ci-gate and main-gate judge) succeeds only when both do.
+  home-services-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: services/home-services
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build -f Dockerfile -t zangar-home-services:ci "$GITHUB_WORKSPACE"
       - name: Container smoke test against real PostgreSQL (migrate job, then runtime)
         run: |

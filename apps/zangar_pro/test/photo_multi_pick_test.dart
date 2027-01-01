@@ -30,6 +30,8 @@ Future<void> pickFromGallery(WidgetTester t, FakeApi api, PhotoPicker picker, Fa
     ),
   ));
   await t.pumpAndSettle();
+  await t.tap(find.byKey(const Key('photo-add-tile')));
+  await t.pumpAndSettle();
   await t.tap(find.byKey(const Key('photo-gallery')));
   await t.pumpAndSettle();
 }

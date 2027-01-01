@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zangar_design/zangar_design.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
 
@@ -23,16 +24,16 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('action-reschedule')));
     await t.tap(find.byKey(const Key('action-reschedule')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('reschedule-time-row')));
-    await t.pumpAndSettle();
-    expect(t.widget<ChoiceChip>(find.byKey(const Key('slot-2026-12-09T12:00:00+05:00'))).onSelected, isNull);
+    // BZ-V3-052: the free times are on the page; a taken one cannot be pressed.
+    final taken = find.byKey(const Key('slot-2026-12-09T12:00:00+05:00'));
+    expect(t.widget<InkWell>(find.descendant(of: taken, matching: find.byType(InkWell))).onTap, isNull);
     await t.tap(find.byKey(const Key('slot-2026-12-09T11:00:00+05:00')));
     await t.pump();
-    await t.ensureVisible(find.byKey(const Key('reschedule-reason-master_busy')));
-    await t.ensureVisible(find.byKey(const Key('reschedule-reason-master_busy')));
+    await t.ensureVisible(find.byKey(const Key('reschedule-reason-field')));
+    await t.tap(find.byKey(const Key('reschedule-reason-field')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('reschedule-reason-master_busy')));
-    await t.pump();
+    await t.pumpAndSettle();
     await t.ensureVisible(find.byKey(const Key('reschedule-confirm')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('reschedule-confirm')));
@@ -73,13 +74,13 @@ void main() {
     await t.tap(find.byKey(const Key('estimate-e1')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('estimate-detail-total')), findsOneWidget);
-    expect(find.text('Детали сметы'), findsOneWidget);
-    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back')));
+    expect(find.text('Смета по заказу'), findsOneWidget);
+    await t.tap(find.byWidgetPredicate((w) => w is BackButton || w.key == const Key('biz-back') || (w is ZV31IconButton && w.glyph == ZV31Glyph.arrowLeft)));
     await t.pumpAndSettle();
     await t.scrollUntilVisible(find.byKey(const Key('history-open')), 120);
     await t.tap(find.byKey(const Key('history-open')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('history-order-card')), findsOneWidget);
+    expect(find.byKey(const Key('order-history-screen')), findsOneWidget);
     expect(find.byKey(const Key('history-comments-row')), findsOneWidget);
   });
 
