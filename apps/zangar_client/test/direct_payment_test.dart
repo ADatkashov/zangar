@@ -328,6 +328,7 @@ void main() {
       ], s);
       await openHistory(t, orders);
       expect(t.widget<GradientPill>(find.byKey(const Key('history-pay'))).label, 'Оплата ждёт подтверждения');
+      await tapKey(t, 'history-events');
       for (final label in [
         'Вы сообщили об оплате',
         'Бизнес не подтвердил оплату заказа',
@@ -336,7 +337,7 @@ void main() {
         'Бизнес сообщил о возврате',
         'Вы сообщили, что возврат не пришёл',
       ]) {
-        await t.scrollUntilVisible(find.text(label), 200, scrollable: find.descendant(of: find.byKey(const Key('order-history')), matching: find.byType(Scrollable)).first);
+        await t.scrollUntilVisible(find.text(label), 200, scrollable: find.descendant(of: find.byKey(const Key('order-timeline')), matching: find.byType(Scrollable)).first);
         expect(find.text(label), findsOneWidget);
       }
     });

@@ -68,6 +68,11 @@ void main() {
     for (final id in ['c1', 'c2']) {
       await tapKey(t, 'order-card-$id');
       await shotOf(t, key, 'hub-$id');
+      if (id == 'c1') {
+        await tapKey(t, 'history-events');
+        await shotOf(t, key, 'timeline');
+        await back();
+      }
       await back();
     }
     await tapKey(t, 'orders-tab-cancelled');

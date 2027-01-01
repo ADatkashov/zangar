@@ -519,7 +519,7 @@ void main() {
     expect(b.submits, 1);
     expect(find.byKey(const Key('order-history')), findsOneWidget);
     expect(find.text('Ожидает подтверждения'), findsWidgets);
-    expect(find.text('Заказ создан'), findsOneWidget); // a real event, nothing is confirmed locally
+    expect(find.textContaining('Заказ создан'), findsOneWidget); // a real event, nothing is confirmed locally
     expect(find.text('Заказ принят в работу'), findsNothing);
   });
 
