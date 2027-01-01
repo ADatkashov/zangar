@@ -16,7 +16,8 @@ class ZCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
-    final radius = BorderRadius.circular(ZSpace.radius);
+    // V3.1 cards are rounder: 22 in Client, 12 in the work apps.
+    final radius = BorderRadius.circular(Theme.of(context).extension<ZV31>()?.radiusCard ?? ZSpace.radius);
     return Material(
       color: z.card,
       shape: RoundedRectangleBorder(
