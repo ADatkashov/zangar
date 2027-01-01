@@ -5,6 +5,7 @@ import '../shell/control_domain.dart';
 import '../shell/control_section.dart';
 import 'beauty_analytics_screen.dart';
 import 'beauty_appointments_screen.dart';
+import 'beauty_blocked_clients_screen.dart';
 import 'beauty_categories_screen.dart';
 import 'beauty_cities.dart';
 import 'beauty_kit.dart';
@@ -81,6 +82,8 @@ class BeautyDomain extends ControlDomain {
       ControlSection.overview || ControlSection.analytics => can(BeautyPerm.analyticsRead),
       ControlSection.business || ControlSection.orders || ControlSection.reviews => can(BeautyPerm.ordersRead),
       ControlSection.catalog => me!.permissions.isNotEmpty,
+      // The list and both actions need the same permission on the server.
+      ControlSection.clients => can(BeautyPerm.clientsBlock),
       ControlSection.admins => can(BeautyPerm.adminsManage) || can(BeautyPerm.auditRead),
       _ => false,
     };
@@ -136,6 +139,7 @@ class BeautyDomain extends ControlDomain {
           api: api,
           canPublish: can(BeautyPerm.catalogWrite),
         ),
+      ControlSection.clients => BeautyBlockedClientsScreen(key: const Key('beauty-blocked-clients'), api: api),
       ControlSection.catalog => BeautyCategoriesScreen(key: const Key('beauty-categories'), api: api),
       ControlSection.admins => BeautyOperatorsScreen(
           key: const Key('beauty-operators'),

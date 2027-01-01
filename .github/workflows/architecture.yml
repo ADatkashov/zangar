@@ -21,6 +21,10 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install PyYAML==6.0.2
       - run: python -m unittest discover -s tests
+      - name: DEV walker unit tests (the capture workflow runs them from main; a broken one must fail here first)
+        run: |
+          python -m pip install Pillow==12.1.1
+          python -m unittest discover -s scripts -p "test_dev_*.py"
       - run: python scripts/validate_registry.py
       - name: No unjustified hardcode or credential literals (docs/engineering/HARDCODE.md, no baseline)
         run: python scripts/hardcode_quality.py

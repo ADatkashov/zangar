@@ -136,7 +136,7 @@ class TodayFigures extends StatelessWidget {
       ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
-        spacing: 12,
+        spacing: 8,
         runSpacing: 8,
         children: [
           for (final (key, value, label) in figures)
@@ -146,11 +146,8 @@ class TodayFigures extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    value,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: z.ink),
-                  ),
-                  Text(label, style: TextStyle(fontSize: 12, color: z.muted)),
+                  Text(value, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                  Text(label, style: ZV31Text.micro.copyWith(letterSpacing: 0, color: z.muted)),
                 ],
               ),
             ),

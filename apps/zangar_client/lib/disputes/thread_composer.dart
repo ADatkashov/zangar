@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../checkout/photo_io.dart' show PhotoSource;
+import '../ui/draft_photo.dart';
+import '../ui/photo_source_sheet.dart';
 import '../ui/strings.dart';
 import 'thread_controller.dart';
 
@@ -26,12 +27,11 @@ class ThreadComposer extends StatelessWidget {
     final ctl = controller;
     final s = Strings.of(context);
     final z = ZV31.of(context);
-    Widget source(String key, String label, IconData icon, PhotoSource from) => IconButton(
-          key: Key(key),
-          tooltip: s[label],
-          onPressed: ctl.sending ? null : () => ctl.addPhoto(from),
-          icon: Icon(icon, color: z.ink),
-        );
+    Future<void> attach() async {
+      final from = await pickPhotoSource(context,
+          galleryKey: 'thread-photo-gallery', galleryLabel: s['thPhotoFromGallery'], cameraKey: 'thread-photo-camera', cameraLabel: s['thPhotoFromCamera']);
+      if (from != null) await ctl.addPhoto(from);
+    }
     return ZV31Composer(
       soft: true,
       controller: text,
@@ -45,111 +45,21 @@ class ThreadComposer extends StatelessWidget {
       onChanged: (_) => onChanged(),
       onSend: onSend,
       leading: [
-        source('thread-photo-camera', 'thPhotoFromCamera', Icons.photo_camera_outlined, PhotoSource.camera),
-        source('thread-photo-gallery', 'thPhotoFromGallery', Icons.photo_library_outlined, PhotoSource.gallery),
+        IconButton(key: const Key('thread-attach'), tooltip: s['thAttach'], onPressed: ctl.sending ? null : attach, icon: Icon(Icons.image_outlined, color: z.ink)),
       ],
       above: ctl.photos.isEmpty
           ? null
-          : Wrap(spacing: 8, runSpacing: 8, children: [for (final p in ctl.photos) _DraftThumb(photo: p, ctl: ctl)]),
-    );
-  }
-}
-
-/// One draft photo in the composer: the local preview while uploading, an honest retry when the upload
-/// failed, and always a remove affordance (the reservation itself expires server-side when unused).
-class _DraftThumb extends StatelessWidget {
-  const _DraftThumb({required this.photo, required this.ctl});
-  final ThreadDraftPhoto photo;
-  final ThreadController ctl;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return SizedBox(
-      width: u(140),
-      height: u(140),
-      child: Stack(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(u(24)),
-            child: SizedBox(
-              width: u(140),
-              height: u(140),
-              child: ColoredBox(
-                color: c.tile,
-                child: Image.memory(
-                  photo.bytes,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) =>
-                      Icon(Icons.image_outlined, color: c.hint, size: u(48)),
+          : Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final p in ctl.photos)
+                DraftPhotoThumb(
+                  photo: p,
+                  imageKey: Key('thread-draft-photo-${p.localId}'),
+                  retryKey: Key('thread-photo-retry-${p.localId}'),
+                  removeKey: Key('thread-photo-remove-${p.localId}'),
+                  onRetry: () => ctl.retryPhoto(p),
+                  onRemove: () => ctl.removePhoto(p),
                 ),
-              ),
-            ),
-          ),
-          if (photo.state == ThreadPhotoState.uploading)
-            ColoredBox(
-              color: Colors.black38,
-              child: Center(
-                child: Text(
-                  '${(photo.progress * 100).toInt()}%',
-                  key: Key('thread-photo-progress-${photo.localId}'),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-            ),
-          if (photo.state == ThreadPhotoState.failed)
-            Semantics(
-              button: true,
-              label: '${s['thPhotoFailed']} ${s['orHPhotoRetry']}',
-              excludeSemantics: true,
-              child: GestureDetector(
-                key: Key('thread-photo-retry-${photo.localId}'),
-                onTap: () => ctl.retryPhoto(photo),
-                child: ColoredBox(
-                  color: Colors.black38,
-                  child: Center(
-                    child: Icon(
-                      Icons.refresh_rounded,
-                      color: Colors.white,
-                      size: u(56),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          PositionedDirectional(
-            top: 0,
-            end: 0,
-            child: Semantics(
-              button: true,
-              label: s['orCancelKeep'],
-              excludeSemantics: true,
-              child: GestureDetector(
-                key: Key('thread-photo-remove-${photo.localId}'),
-                onTap: () => ctl.removePhoto(photo),
-                child: Container(
-                  width: u(56),
-                  height: u(56),
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.black54,
-                  ),
-                  child: Icon(
-                    Icons.close_rounded,
-                    color: Colors.white,
-                    size: u(36),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+            ]),
     );
   }
 }

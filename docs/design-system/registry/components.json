@@ -802,6 +802,10 @@
     {
      "symbol": "ZNextSteps",
      "file": "packages/zangar_design/lib/src/checkout/next_steps.dart"
+    },
+    {
+     "symbol": "ZV31TimelineItem",
+     "file": "packages/zangar_design/lib/src/v31_feedback.dart"
     }
    ],
    "apps": [
@@ -840,6 +844,14 @@
     {
      "symbol": "ZServiceRating",
      "file": "packages/zangar_design/lib/src/service/details.dart"
+    },
+    {
+     "symbol": "ZV31Rating",
+     "file": "packages/zangar_design/lib/src/v31_rating.dart"
+    },
+    {
+     "symbol": "ZV31RatingInput",
+     "file": "packages/zangar_design/lib/src/v31_rating.dart"
     }
    ],
    "apps": [
@@ -2453,6 +2465,108 @@
     "pro",
     "business",
     "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "MasterRow",
+   "category": "Lists",
+   "figmaNodeId": "127:100271",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31MasterRow",
+     "file": "packages/zangar_design/lib/src/v31_choice.dart"
+    }
+   ],
+   "apps": [
+    "business",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "Menu",
+   "category": "Desktop",
+   "figmaNodeId": "471:265737",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31Menu",
+     "file": "packages/zangar_design/lib/src/v31_desktop.dart"
+    }
+   ],
+   "apps": [
+    "control",
+    "business"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "SidePanel",
+   "category": "Desktop",
+   "figmaNodeId": "127:102124",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31SidePanel",
+     "file": "packages/zangar_design/lib/src/v31_desktop.dart"
+    }
+   ],
+   "apps": [
+    "control",
+    "business"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "TableCell",
+   "category": "Desktop",
+   "figmaNodeId": "127:100526",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31TableCell",
+     "file": "packages/zangar_design/lib/src/v31_desktop.dart"
+    }
+   ],
+   "apps": [
+    "control",
+    "business"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "V3/Banner",
+   "category": "Feedback",
+   "figmaNodeId": "127:100503",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31Banner",
+     "file": "packages/zangar_design/lib/src/v31_feedback.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "V3/KPI",
+   "category": "Data",
+   "figmaNodeId": "127:100414",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31Kpi",
+     "file": "packages/zangar_design/lib/src/v31_feedback.dart"
+    }
+   ],
+   "apps": [
+    "control",
+    "business"
    ],
    "notes": "V3.1, design not accepted."
   }

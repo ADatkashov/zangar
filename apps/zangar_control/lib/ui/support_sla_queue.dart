@@ -8,6 +8,8 @@ import '../support/support_sla_api.dart';
 import 'access_denied_screen.dart';
 import 'dispute_v31.dart';
 import 'localization/dispute_v31_loc.dart';
+import 'localization/phone_queue_loc.dart';
+import 'phone_queue.dart';
 import 'strings.dart';
 import 'support_labels.dart';
 import 'support_reply_screen.dart';
@@ -15,9 +17,21 @@ import 'support_sla_stats.dart';
 import 'support_triage.dart';
 import '../realtime/live.dart';
 
+part 'support_sla_phone.dart';
+
 /// Support queue with server-side filters, pagination, SLA state and assignee (ref 177 / 190, slots 072-075).
 class SupportSlaQueue extends StatefulWidget {
-  const SupportSlaQueue({super.key, required this.sla, required this.support, this.onGoHome, this.onGoSettings});
+  const SupportSlaQueue({
+    super.key,
+    required this.sla,
+    required this.support,
+    this.onGoHome,
+    this.onGoSettings,
+    this.switcher,
+  });
+
+  /// On a phone, the chip that leads to the other queue of the section.
+  final Widget? switcher;
   final SupportSlaApi sla;
   final SupportApi support;
   final VoidCallback? onGoHome;
@@ -161,6 +175,7 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
     }
   }
 
+  void _togglePriority() => setState(() => _moreOpen = !_moreOpen);
   void _select(String segment) {
     if (_segment == segment) return;
     _segment = segment;
@@ -220,7 +235,11 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
       );
     }
     return LayoutBuilder(
-      builder: (context, bounds) => v31Desk(context, bounds.maxWidth) ? _desk(context, s) : _narrow(context, s),
+      builder: (context, bounds) => v31Desk(context, bounds.maxWidth)
+          ? _desk(context, s)
+          : bounds.maxWidth < phoneQueueWidth
+          ? _phone(context, s)
+          : _narrow(context, s),
     );
   }
 
@@ -251,21 +270,7 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
         onTap: () => setState(() => _moreOpen = !_moreOpen),
       ),
     ];
-    final search = TextField(
-      key: const Key('support-search'),
-      controller: _search,
-      textInputAction: TextInputAction.search,
-      onSubmitted: (v) {
-        _query = v;
-        _load();
-      },
-      decoration: InputDecoration(
-        hintText: s['supSearchHint'],
-        prefixIcon: const Icon(Icons.search, size: 18),
-        isDense: true,
-        constraints: const BoxConstraints(maxHeight: 48),
-      ),
-    );
+    final search = _searchField(s);
     if (!wide) {
       // The priority filter stays on screen: it follows the first segment instead of scrolling away.
       pills.insert(1, pills.removeLast());
@@ -304,7 +309,7 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
     );
   }
 
-  Widget _priorityPanel(Strings s) => Column(
+  Widget _priorityPanel(Strings s, {VoidCallback? onChanged}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Wrap(
@@ -319,6 +324,7 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
               onSelected: (_) {
                 _priority = p;
                 _load();
+                onChanged?.call();
               },
             ),
         ],
@@ -328,12 +334,19 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
     ],
   );
 
-  List<Widget> _rows(BuildContext context, Strings s, {required bool wide, SupportQueueItem? selected}) => [
+  List<Widget> _rows(
+    BuildContext context,
+    Strings s, {
+    required bool wide,
+    bool phone = false,
+    SupportQueueItem? selected,
+  }) => [
     for (final i in _items)
       _row(
         context,
         s,
         i,
+        phone: phone,
         selected: i.id == selected?.id,
         onTap: wide ? () => setState(() => _selected = i) : () => _open(i),
       ),
@@ -470,7 +483,9 @@ class _SupportSlaQueueState extends State<SupportSlaQueue> {
     SupportQueueItem i, {
     required bool selected,
     required VoidCallback onTap,
+    bool phone = false,
   }) {
+    if (phone) return _phoneRow(context, s, i, onTap);
     final number = (i.orderNumber ?? '').isEmpty ? dv(context, 'noOrder') : '№${i.orderNumber}';
     return V31QueueItem(
       key: Key('support-${i.id}'),

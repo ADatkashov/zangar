@@ -12,32 +12,21 @@ class PayAfterWorkBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
-    final u = context.hpx;
+    final z = ZV31.of(context);
     return Container(
       key: const Key('pay-banner'),
-      padding: EdgeInsets.all(u(34)),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(u(40)),
-        gradient: LinearGradient(colors: c.bannerGradient),
-      ),
-      child: Row(children: [
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: z.primarySoft, borderRadius: BorderRadius.circular(z.radiusCard)),
+      child: Row(spacing: 12, children: [
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(s['payBannerTitle'], style: zHomeText(size: u(36), weight: FontWeight.w800, color: Colors.white, height: 1.2)),
-            SizedBox(height: u(8)),
-            Text(s['payBannerBody'], style: zHomeText(size: u(25), color: const Color(0xFFE2D8FF), height: 1.3)),
-            SizedBox(height: u(20)),
-            FilledButton(
-              key: const Key('pay-banner-choose'),
-              style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF35218F), minimumSize: const Size(48, 48)),
-              onPressed: onChoose,
-              child: Text(s['payBannerAction']),
-            ),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
+            Text(s['payBannerTitle'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
+            Text(s['payBannerBody'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            const SizedBox(height: 4),
+            ZV31Button(key: const Key('pay-banner-choose'), label: s['payBannerAction'], medium: true, expand: false, onPressed: onChoose),
           ]),
         ),
-        SizedBox(width: u(20)),
-        ExcludeSemantics(child: Icon(Icons.verified_user_outlined, size: u(96), color: Colors.white.withValues(alpha: 0.8))),
+        ExcludeSemantics(child: Icon(Icons.verified_user_outlined, size: 40, color: z.primary)),
       ]),
     );
   }

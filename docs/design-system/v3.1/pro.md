@@ -418,3 +418,37 @@ DatePicker, Button, State/Empty, the confirm dialog of section 17. Sample dates 
 Limits: date-picker cells are not clickable (static sample range); the three error frames are state specimens with no
 incoming link; the date picker was resized per instance to fit 390. Screenshots: RU, KK Dark, EN sections and RU/KK
 schedule; Presentation click-through and 320/200% frames NOT TESTED / not drawn.
+
+QA новых фреймов (2027-01-01, ZANGAR-FIGMA-NEWFRAMES-QA). Найден дефект: у стрелок «назад» не было ни одной реакции
+(фраза выше про BACK тогда не соответствовала файлу). Исправлено: BACK добавлен на 36 стрелок (6 фреймов × 6 вариантов).
+- RU светлая, клики в прототипе после исправления: 16 проверок — PASS 13, FAIL 0, NOT TESTED 0, не применимо 3
+  (стрелки на трёх фреймах-состояниях ошибок: входящих переходов нет, истории для BACK нет).
+- Остальные 5 вариантов — «проверено скриптом, не прокликано»: по 16 областей нажатия на вариант (кадры секции и строка
+  входа), расхождений с RU 0, ссылок вне секции 0.
+
+## 2027-01-01 ZANGAR-FIGMA: заказ в работе (ZANGAR-FIGMA-PRO-INPROGRESS)
+
+Added by ZANGAR-FIGMA, not owner-accepted (the same note is on the canvas above each frame). Phone frame "job details,
+work in progress", 390x844, built from the V3.1 "details (arr)" frame plus the StageBar, three rows and gated slide
+action of Today "in progress". None existed before (only the Today card).
+
+| Variant | Frame | Start-work confirm overlay (copy) |
+|---|---|---|
+| RU | `9625:87162` | `9625:87273` |
+| Dark | `9625:87286` | `9625:87397` |
+| KK | `9625:87410` | `9625:87521` |
+| EN | `9625:87534` | `9625:87645` |
+| KK Dark | `9625:87658` | `9625:87769` |
+| EN Dark | `9625:87782` | `9625:87893` |
+
+Entry: the slide and tap alternative on "details (arr)" and "request sent (arr)" (the original confirm overlays are
+shared with Today "arrived" and still lead to Today), and the current-job card on Today "in progress". Back is BACK.
+"Work completed" keeps the Home Services gate: review only with an approved estimate, blocked screen for none, pending
+or rejected. One client card and one route button. Section 17 of each variant was widened to 3930.
+
+Differences from the Flutter app (origin/main): header is "Заказ №Z-100042" as on the sibling frames (the app says
+"Активный заказ"); "Stages and comment" has a backend API (`/api/v1/pro/jobs/{id}/stages`) but the app does not call it;
+the app shows a button, not a slide, and has no bottom gate screen. Sample values are those already on the page.
+
+Checked by script in all six variants: entry links, destinations stay in the variant, no broken links, targets at least
+48. Screenshots: RU and EN Dark. Presentation click-through (RU Light included) NOT TESTED; no 320/200% frames.

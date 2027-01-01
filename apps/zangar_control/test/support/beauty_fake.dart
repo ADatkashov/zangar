@@ -8,7 +8,12 @@ import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 class FakeBeauty {
   FakeBeauty({this.permissions = allPermissions, this.meStatus = 200, this.rows = true});
 
-  static const allPermissions = ['ADMINS_MANAGE', 'AUDIT_READ', 'ORDERS_READ', 'CATALOG_WRITE', 'ANALYTICS_READ'];
+  static const allPermissions = [
+    'ADMINS_MANAGE', 'AUDIT_READ', 'ORDERS_READ', 'CLIENTS_BLOCK', 'CATALOG_WRITE', 'ANALYTICS_READ',
+  ];
+
+  /// Blocked clients by account ID, with the stored reason.
+  late final blocked = <String, String>{if (rows) 'client-1': 'Test reason'};
 
   List<String> permissions;
   int meStatus;
@@ -36,6 +41,14 @@ class FakeBeauty {
     final path = request.url.path.replaceFirst('/api/v1', '');
     if (request.method != 'GET') {
       if (refuse case (final status, final code)) return _json({'code': code}, status);
+      if (path.startsWith('/control/clients/')) {
+        final subject = request.url.pathSegments[request.url.pathSegments.length - 2];
+        if (path.endsWith('/unblock')) {
+          blocked.remove(subject);
+          return http.Response('', 204);
+        }
+        return _json(_block(subject, blocked.putIfAbsent(subject, () => (body as Map)['reason'] as String)), 200);
+      }
       if (path.endsWith('/suspend')) salonSuspended = true;
       if (path.endsWith('/restore')) salonSuspended = false;
       if (path.endsWith('/publication')) reviewPublished = (body as Map)['published'] == true;
@@ -47,6 +60,7 @@ class FakeBeauty {
           : _json({'code': 'http_$meStatus'}, meStatus);
     }
     final list = switch (path) {
+      '/control/clients/blocked' => [for (final e in blocked.entries) _block(e.key, e.value)],
       '/control/partners' => [_salon()],
       '/control/appointments' => [_appointment()],
       '/control/reviews' => [_review()],
@@ -68,7 +82,8 @@ class FakeBeauty {
       _ => null,
     };
     if (list != null) {
-      final items = rows ? list : const [];
+      // The block list is empty by itself without rows, and keeps what a test then blocks.
+      final items = rows || path == '/control/clients/blocked' ? list : const [];
       return _json({'total': items.length, 'items': items, 'hasNext': false, 'bootstrapSubjects': <String>[]}, 200);
     }
     if (path == '/control/analytics') return _json(_analytics(), 200);
@@ -93,6 +108,9 @@ class FakeBeauty {
 
   static http.Response _json(Object body, int status) =>
       http.Response.bytes(utf8.encode(jsonEncode(body)), status, headers: {'content-type': 'application/json'});
+
+  Map<String, Object?> _block(String subject, String reason) =>
+      {'subject': subject, 'reason': reason, 'blockedAt': '2026-12-28T10:00:00Z', 'blockedBy': 'me-1'};
 
   Map<String, Object?> _salon() => {
         'id': 's1',

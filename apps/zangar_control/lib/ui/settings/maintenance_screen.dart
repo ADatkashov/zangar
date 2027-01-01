@@ -28,6 +28,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   Map<String, dynamic>? _state, _integrity;
   Object? _error;
   bool _enabled = false, _busy = false;
+  /// Which editor is open under its phone row.
+  bool _modeOpen = false, _windowOpen = false;
   DateTime? _from, _to;
   String? _reason;
 
@@ -196,7 +198,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     final state = _state;
     if (state == null) {
       return SettingsPage(
-        title: p['maintenance'],
+        title: p['maintenanceTitle'],
         children: [SettingsPending(error: _error, onRetry: _load)],
       );
     }
@@ -226,31 +228,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
               ),
           ],
         );
-    return UnsavedChangesGuard(
-      isDirty: () => _modeDirty || _windowDirty,
-      child: SettingsPage(
-        title: p['maintenance'],
-        children: [
-          V31Pane(
-            key: const Key('mt-status'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ZV31StatusTag(
-                  p[on ? 'inForce' : 'working'],
-                  tone: on ? ZV31Tone.warning : ZV31Tone.success,
-                ),
-                const SizedBox(height: ZSpace.xs),
-                Text(
-                  '${p['updated']}: ${serverStamp(state['updatedAt'])}',
-                  style: muted,
-                ),
-              ],
-            ),
-          ),
-          if (!manage)
-            Text(p['noManage'], key: const Key('mt-no-manage'), style: muted),
-          V31Pane(
+    final phone = settingsPhone(context);
+    final modePane = V31Pane(
             key: const Key('mt-mode'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -283,8 +262,8 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   ),
               ],
             ),
-          ),
-          V31Pane(
+          );
+    final windowPane = V31Pane(
             key: const Key('mt-window'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -346,8 +325,58 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                 ],
               ],
             ),
+          );
+    final from = _serverTime('startsAt'), to = _serverTime('endsAt');
+    return UnsavedChangesGuard(
+      isDirty: () => _modeDirty || _windowDirty,
+      child: SettingsPage(
+        title: p['maintenanceTitle'],
+        isDirty: () => _modeDirty || _windowDirty,
+        children: [
+          // The phone frame is a summary of two rows (9615:422308); each opens its editor in place.
+          if (phone) ...[
+            SettingsCaption(
+              '${p[on ? 'inForce' : 'working']}\n${p['updated']}: ${serverStamp(state['updatedAt'])}',
+              key: const Key('mt-status'),
+            ),
+            SettingsRow(
+              key: const Key('mt-row-mode'),
+              title: p['mode'],
+              value: own[state['enabled'] == true ? 'modeOn' : 'modeOff'],
+              onTap: () => setState(() => _modeOpen = !_modeOpen),
+            ),
+            if (_modeOpen) SettingsInset(child: modePane),
+            SettingsRow(
+              key: const Key('mt-row-window'),
+              title: p['window'],
+              lines: [if (from != null && to != null) '${wireStamp(from)} – ${wireStamp(to)}'],
+              value: own[_window == null ? 'windowNone' : 'windowSet'],
+              onTap: () => setState(() => _windowOpen = !_windowOpen),
+            ),
+            if (_windowOpen) SettingsInset(child: windowPane),
+          ] else
+          V31Pane(
+            key: const Key('mt-status'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ZV31StatusTag(
+                  p[on ? 'inForce' : 'working'],
+                  tone: on ? ZV31Tone.warning : ZV31Tone.success,
+                ),
+                const SizedBox(height: ZSpace.xs),
+                Text(
+                  '${p['updated']}: ${serverStamp(state['updatedAt'])}',
+                  style: muted,
+                ),
+              ],
+            ),
           ),
-          IntegrityCard(
+          if (!manage)
+            SettingsInset(child: Text(p['noManage'], key: const Key('mt-no-manage'), style: muted)),
+          if (!phone) modePane,
+          if (!phone) windowPane,
+          SettingsInset(child: IntegrityCard(
             result: _integrity,
             onRun: _busy
                 ? null
@@ -355,11 +384,11 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                     final r = await widget.api.integrityCheck();
                     if (mounted) setState(() => _integrity = r);
                   }),
-          ),
-          JournalCard(
+          )),
+          SettingsInset(child: JournalCard(
             entries: (state['journal'] as List? ?? const [])
                 .cast<Map<String, dynamic>>(),
-          ),
+          )),
         ],
       ),
     );

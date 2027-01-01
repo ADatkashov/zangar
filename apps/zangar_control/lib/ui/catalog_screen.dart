@@ -369,6 +369,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   onRefresh: _load,
                   child: CatalogServiceCards(
                     items: items,
+                    footer: shown,
                     categoryTitle: (id) => _categoryTitle(id, s.lang),
                     price: catalogMoney,
                     busy: _busy,
@@ -382,8 +383,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   ),
                 ),
         ),
-        if (items.isNotEmpty)
-          Padding(padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm), child: shown),
       ],
     );
   }

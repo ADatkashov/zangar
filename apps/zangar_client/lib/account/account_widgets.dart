@@ -3,24 +3,19 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/client_theme.dart';
 
-/// Metrics of the 2026-12-24 profile and settings references (852 px wide canvas) as logical pixels.
-double accountPx(BuildContext context, double referencePx) => referencePx * MediaQuery.sizeOf(context).width.clamp(320, 480) / 852;
-
-const accountDanger = Color(0xFFE5202E);
-
-/// The references' cards are a shade off white, letting the lavender page show through.
-Color accountCardColor(BuildContext context) {
-  final c = ZHomeColors.of(context);
-  return Theme.of(context).brightness == Brightness.dark ? c.card : Color.alphaBlend(c.card.withValues(alpha: 0.6), const Color(0xFFF5F1FF));
-}
-
-/// Puts a ported screen or block under the shared V3.1 theme (colours, Golos Text, shapes).
+/// Puts a ported screen or block under the shared V3.1 theme (colours, Golos Text, shapes). Where that theme is
+/// already ambient it adds none: a copy would be captured by dialogs and sheets, which would then keep the old
+/// colours when the system theme changes while they are open.
 class AccountTheme extends StatelessWidget {
   const AccountTheme({super.key, required this.builder});
   final WidgetBuilder builder;
 
   @override
-  Widget build(BuildContext context) => Theme(data: clientTheme(Theme.of(context).brightness), child: Builder(builder: builder));
+  Widget build(BuildContext context) {
+    final ambient = Theme.of(context);
+    if (ambient.extension<ZV31>() != null) return Builder(builder: builder);
+    return Theme(data: clientTheme(ambient.brightness), child: Builder(builder: builder));
+  }
 }
 
 /// Figma `V3/elevation/card`.

@@ -46,10 +46,10 @@ class VerticalApiTest extends IntegrationBase {
         jdbc.sql("INSERT INTO city(slug, name_ru, name_kk, name_en) VALUES ('vertical-city', 'В', 'В', 'V') ON CONFLICT DO NOTHING").update();
         // seeded: home services on, beauty off
         offered("almaty", "ru").andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].code").value("home_services")).andExpect(jsonPath("$.items[0].title").value("Услуги для дома"))
+                .andExpect(jsonPath("$.items[0].code").value("home_services")).andExpect(jsonPath("$.items[0].title").value("Дом и ремонт"))
                 .andExpect(jsonPath("$.items[0].icon").value("home_repair"));
-        offered("almaty", "kk").andExpect(jsonPath("$.items[0].title").value("Үй қызметтері"));
-        offered("almaty", "en").andExpect(jsonPath("$.items[0].title").value("Home services"));
+        offered("almaty", "kk").andExpect(jsonPath("$.items[0].title").value("Үй және жөндеу"));
+        offered("almaty", "en").andExpect(jsonPath("$.items[0].title").value("Home & repair"));
         offered("nowhere", "ru").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("city_not_found"));
         mvc.perform(get("/api/v1/verticals")).andExpect(status().isBadRequest());
 

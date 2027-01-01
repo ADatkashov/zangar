@@ -141,23 +141,11 @@ class _PaymentSectionState extends State<PaymentSection> {
   /// V3.1 127:104976: the salon says the money did not arrive.
   Widget _disputed(BuildContext context, Payment p) {
     final s = Strings.of(context);
-    final z = ZV31.of(context);
-    final text = ZV31Text.caption.copyWith(color: z.dangerFg);
-    return Container(
+    return ZV31Banner(
       key: const Key('payment-disputed'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: z.dangerBg, borderRadius: BorderRadius.circular(z.radiusControl)),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-        ZV31Icon(ZV31Glyph.alert, size: 20, color: z.dangerFg),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-            Semantics(header: true, child: Text(s['bePayDisputed'], style: ZV31Text.captionStrong.copyWith(color: z.dangerFg))),
-            Text(s['bePayDisputedBody'], style: text),
-            if (p.rejectionReason case final reason?) Text(reason, style: text),
-          ]),
-        ),
-      ]),
+      tone: ZV31Tone.danger,
+      title: s['bePayDisputed'],
+      text: [s['bePayDisputedBody'], ?p.rejectionReason].join('\n'),
     );
   }
 

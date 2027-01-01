@@ -136,7 +136,7 @@ class _SuperHomeState extends State<SuperHome> {
           final mq = MediaQuery.of(context);
           return MediaQuery(
             data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.2)),
-            child: SeenScope(active: widget.active && AuthGuard.isSignedIn(context), child: ColoredBox(
+            child: SeenScope(active: widget.active && AuthGuard.isSignedIn(context), child: Material(
               color: z.bg,
               child: RefreshIndicator(
                 onRefresh: home.refresh,
@@ -195,8 +195,8 @@ class _SuperHomeState extends State<SuperHome> {
       else if (home.error != null)
         Padding(
           padding: EdgeInsets.only(bottom: u(20)),
-          child: Row(key: const Key('home-stale'), children: [
-            Expanded(child: Text(s['homeStale'], style: ZV31Text.caption.copyWith(color: c.inkMuted))),
+          child: Column(key: const Key('home-stale'), crossAxisAlignment: CrossAxisAlignment.end, children: [
+            ZV31Banner(text: s['homeStale']),
             TextButton(onPressed: home.refresh, child: Text(s['retry'])),
           ]),
         ),

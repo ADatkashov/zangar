@@ -2340,6 +2340,17 @@ tables:
       partition_key: created_at (monthly RANGE)
       dependencies: []
       migration: stay
+    control_client_block:
+      domain: beauty
+      module: com.zangar.beauty.clients
+      current_schema: public
+      target_database: beauty_db
+      target_schema: public
+      placement: global
+      shard_key: none
+      partition_key: none
+      dependencies: []
+      migration: stay
     control_operator:
       domain: platform
       module: com.zangar.beauty.operators

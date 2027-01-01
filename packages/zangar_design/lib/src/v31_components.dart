@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'tokens.g.dart';
 import 'v31_icons.dart';
+import 'v31_layout.dart';
 import 'v31_theme.dart';
 
 // V3.1 components (design not accepted; frames may still change). Use them under `zangarV31Theme`.
@@ -102,6 +103,8 @@ class ZV31NavBar extends StatelessWidget {
   }
 }
 
+enum ZV31IconButtonStyle { plain, tonal, onImage }
+
 /// A 48 px icon-only action (`V3/IconButton`). [label] is its accessible name.
 class ZV31IconButton extends StatelessWidget {
   const ZV31IconButton({
@@ -110,6 +113,7 @@ class ZV31IconButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.badge = false,
+    this.style = ZV31IconButtonStyle.plain,
   });
 
   final ZV31Glyph glyph;
@@ -119,10 +123,18 @@ class ZV31IconButton extends StatelessWidget {
   /// Accent dot (unread). State it in [label] too: the dot is not announced.
   final bool badge;
 
+  /// Tonal sits on the page, onImage over a photo.
+  final ZV31IconButtonStyle style;
+
   @override
   Widget build(BuildContext context) {
     final z = ZV31.of(context);
     return IconButton(
+      style: switch (style) {
+        ZV31IconButtonStyle.plain => null,
+        ZV31IconButtonStyle.tonal => IconButton.styleFrom(backgroundColor: z.surfaceAlt),
+        ZV31IconButtonStyle.onImage => IconButton.styleFrom(backgroundColor: z.surface.withValues(alpha: 0.92)),
+      },
       tooltip: label,
       onPressed: onPressed,
       constraints: const BoxConstraints.tightFor(width: 48, height: 48),
@@ -320,6 +332,18 @@ class ZV31ListRow extends StatelessWidget {
   /// Set false for a row that acts in place rather than opening a screen.
   final bool showChevron;
 
+  Widget _heading(ZV31 z, Color ink) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(title, style: ZV31Text.subtitle.copyWith(color: ink)),
+      if (subtitle != null) ...[
+        const SizedBox(height: 2),
+        Text(subtitle!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+      ],
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final z = ZV31.of(context);
@@ -346,22 +370,14 @@ class ZV31ListRow extends StatelessWidget {
               children: [
                 if (head != null) ...[head, const SizedBox(width: 12)],
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(title, style: ZV31Text.subtitle.copyWith(color: ink)),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(subtitle!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-                      ],
-                    ],
-                  ),
+                  child: trailing == null
+                      ? _heading(z, ink)
+                      : ZV31EndOrBelow(
+                          centerEnd: true,
+                          start: _heading(z, ink),
+                          end: Text(trailing!, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                        ),
                 ),
-                if (trailing != null) ...[
-                  const SizedBox(width: 12),
-                  Text(trailing!, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-                ],
                 if (onTap != null && showChevron) ...[
                   const SizedBox(width: 12),
                   ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),

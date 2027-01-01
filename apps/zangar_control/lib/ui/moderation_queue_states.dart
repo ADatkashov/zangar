@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'paged_view.dart' show LoadFailure;
+import 'phone_queue.dart';
 import 'review_v31_parts.dart';
 import 'strings.dart';
 
@@ -59,10 +60,13 @@ class ModerationQueueBody extends StatelessWidget {
                 ? wide(context)
                 : RefreshIndicator(
                     onRefresh: onReload,
-                    child: ListView(
-                      padding: const EdgeInsets.all(ZSpace.md),
-                      children: [V31Pane(padding: EdgeInsets.zero, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows))],
-                    ),
+                    // Phone rows are flat and run edge to edge (Figma 127:252000).
+                    child: phoneQueue(context)
+                        ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: rows)
+                        : ListView(
+                            padding: const EdgeInsets.all(ZSpace.md),
+                            children: [V31Pane(padding: EdgeInsets.zero, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows))],
+                          ),
                   ),
           ),
         ),

@@ -289,6 +289,8 @@ void main() {
       expect(t.takeException(), isNull);
     }
     await pump(t, ReviewsScreen(api: FakeReviews()), size: const Size(360, 700), locale: 'kk', wrap: (c) => ControlBackends(reviewInsights: FakeInsights(), child: c));
+    await t.tap(find.byKey(const Key('queue-more')));
+    await t.pumpAndSettle();
     await t.ensureVisible(find.text('Рейтинг аналитикасы'));
     await t.pumpAndSettle();
     await t.tap(find.text('Рейтинг аналитикасы'));
@@ -337,7 +339,12 @@ void main() {
       final insights = FakeInsights();
       final reviews = FakeReviews()..items = [_review('r1')];
       await pump(t, ReviewsScreen(api: reviews), size: const Size(500, 900), wrap: (c) => ControlBackends(reviewInsights: insights, child: c));
-      await t.tap(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('review-publish-')).first);
+      // On a phone a row opens the review; publication is decided there.
+      await t.tap(find.byKey(const Key('review-r1')));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.byKey(const Key('rv-toggle')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('rv-toggle')));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('reason-field')), findsOneWidget);
       await t.tap(find.byKey(const Key('reason-confirm')));

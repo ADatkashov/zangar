@@ -5,6 +5,7 @@ import '../admin/access_scope.dart';
 import '../applications/applications_api.dart';
 import '../reviews/reviews_api.dart';
 import '../specialists/specialist_requests_api.dart';
+import '../applications/applications_screen.dart';
 import 'moderation_company_view.dart';
 import 'moderation_review_view.dart';
 import 'moderation_specialist_view.dart';
@@ -45,7 +46,11 @@ class _ModerationScreenState extends State<ModerationScreen> {
     ];
     return Scaffold(
       body: switch (queue) {
-        'partners' => CompanyModerationView(api: widget.applications!, tabs: tabs),
+        'partners' => CompanyModerationView(
+          api: widget.applications!,
+          tabs: tabs,
+          allList: (_) => ApplicationsScreen(api: widget.applications!, queue: false),
+        ),
         'specialists' => SpecialistModerationView(key: const Key('mod-specialist-queue'), api: widget.specialists!, tabs: tabs),
         _ => ReviewModerationView(api: widget.reviews!, askReason: widget.askReason, tabs: tabs),
       },

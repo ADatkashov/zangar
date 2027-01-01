@@ -313,6 +313,25 @@ def signed_in(tree, role):
     )
 
 
+def sign_in_shape(tree, role):
+    """What the screen is made of when sign-in never lands: yes/no facts and a count only, never text that could hold the code."""
+    return {
+        "nodes": len(tree),
+        "home": labelled(tree, HOME_LABELS[role]) is not None,
+        "profile": labelled(tree, PROFILE | (CONTROL_MORE if role == "control" else set())) is not None,
+        "sign_in_button": labelled(tree, GET_CODE | SIGN_IN) is not None,
+        "text_field": any("EditText" in node.get("class", "") for node in tree),
+    }
+
+
+def wait_for_signed_in(package, role):
+    try:
+        wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
+    except RuntimeError:
+        print(f"Sign-in did not land: {sign_in_shape(nodes(package), role)}", flush=True)
+        raise
+
+
 def favorite_control(tree, checked=None):
     control = next(
         (
@@ -574,7 +593,7 @@ def capture_pro_lifecycle(package, output, number=None):
 # reviews screen is recognised by its own content instead.
 PRO_HOME_TAB = {"Сегодня", "Today", "Бүгін"}
 PRO_PROFILE_TOP = {"Мои данные", "My data", "Менің деректерім"}
-PRO_REVIEWS_ROW = {"Отзывы клиентов", "Customer reviews", "Клиенттер пікірлері"}
+PRO_REVIEWS_ROW = {"Отзывы", "Пікірлер", "Reviews"}  # the profile row (V3.1)
 PRO_REVIEWS_EMPTY = {"Отзывов пока нет", "No reviews yet", "Әзірге пікір жоқ"}
 # With reviews the rating header is one accessibility label (the app's a11yRating); its captions are excluded.
 PRO_RATING_LABEL = re.compile(r"Оценка [\d.,]+ из 5|Баға: 5-тен [\d.,]+|Rating [\d.,]+ out of 5")
@@ -726,6 +745,7 @@ def capture_control_screens(package, output):
     try:
         adb("shell", "cmd", "uimode", "night", "no")
         time.sleep(8)
+        capture_png(shot("today"))  # the sign-in landing: the phone shell's home
         _tap_tab(package, CONTROL_MORE, None, "Control more")
         time.sleep(1)
         tap(_swipe_drawer_until(package, lambda tree: labelled(tree, CONTROL_INDICATORS), "indicators"))
@@ -788,6 +808,23 @@ def _capture_control_platform(package, shot, dark):
         time.sleep(2)
 
 
+# Chips of the Marketing overview that open a list with its own back bar on a phone.
+CONTROL_MARKETING_LISTS = (
+    ("marketing-promos", {"Promo codes", "Промокоды", "Промокодтар"}),
+    ("marketing-campaigns", {"Campaigns", "Кампании", "Науқандар"}),
+)
+
+
+def _capture_control_marketing(package, shot, dark):
+    """Opens each marketing list from the overview, captures it and goes back. Nothing is changed."""
+    for name, labels in CONTROL_MARKETING_LISTS:
+        tap(wait_for(package, lambda tree: labelled(tree, labels), name + " chip", 30))
+        time.sleep(10)
+        capture_png(shot(name, dark))
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        time.sleep(2)
+
+
 def capture_control_sections(package, output):
     """Control sweep (read only): every drawer section in light and dark themes; a section that fails is skipped and recorded."""
     def shot(name, dark):
@@ -806,6 +843,8 @@ def capture_control_sections(package, output):
                 capture_png(shot(name, dark))
                 if name == "settings":
                     _capture_control_platform(package, shot, dark)
+                if name == "marketing":
+                    _capture_control_marketing(package, shot, dark)
             except RuntimeError as error:
                 failed.append(f"{name}{'-dark' if dark else ''}: {error}")
                 adb("shell", "input", "keyevent", "KEYCODE_BACK")
@@ -1431,21 +1470,14 @@ def capture_client_new_screens(package, output):
     time.sleep(3)
     opened = False
     seen_orders = set()
-    for _attempt in range(10):
-        target = None
-        tree = nodes(package)
-        for node in tree:
-            label = node.get("text", "") + node.get("content-desc", "")
-            found = re.search(r"Z-\d+", label)
-            if found and found.group(0) not in seen_orders:
-                target = (found.group(0), node)
-                break
+    for _attempt in range(20):  # the disputed order sinks as newer orders are completed
+        target = _dispute_hunt_target(nodes(package), seen_orders)
         if target is None:
             adb("shell", "input", "swipe", "540", "1700", "540", "700", "400")
             time.sleep(2)
             continue
         seen_orders.add(target[0])
-        tap_at(target[1], 0.5, 0.2)  # near the top: the middle of a completed card can be its «Оценить мастера» button
+        open_completed_order(target[0], target[1])
         time.sleep(2)
         try:
             wait_for(package, lambda tree: labelled(tree, {"История заказа"}) is not None, "order history", 120)
@@ -1850,11 +1882,15 @@ def _orders_flow(package, output, verify_pay=False):
         back()
         if suffix == "light":
             # an order still awaiting a master can be changed or cancelled: open it and show the sheet (nothing is confirmed)
-            tap(wait_for(package, lambda tree: containing(tree, ", Подтверждён, "), "confirmed order card", 60))
+            # newer active orders push it below the fold (run 53101393687)
+            tap(_swipe_until_found(package, lambda tree: containing(tree, ", Подтверждён, "), "confirmed order card"))
             go("Изменить или отменить заказ", "change or cancel button")
             shot("change-cancel")
             back()
             back()
+            for _ in range(4):  # back to the tabs at the top of the list
+                adb("shell", "input", "swipe", "540", "700", "540", "1700", "300")
+            time.sleep(2)
         go("Выполненные", "completed tab")
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "rate-master button", 60)
         time.sleep(5)  # the list refreshes after coming back; tap only once the layout has settled
@@ -1881,11 +1917,41 @@ def restart(package):
 CHECKOUT_SERVICE = "Замена кухонного смесителя"
 
 
+def _bounds_height(bounds):
+    numbers = [int(value) for value in re.findall(r"\d+", bounds or "")]
+    return numbers[3] - numbers[1] if len(numbers) == 4 else 0
+
+
+def _dispute_hunt_target(tree, seen):
+    """The next unvisited order on screen that can be opened safely. A card cut by the header shows only its lower part, where
+    a tap lands on «Оценить мастера» (runs 53097337766, 53125702112): it comes back whole on a later scroll."""
+    for node in tree:
+        bounds = node.get("bounds", "")
+        found = re.search(r"Z-\d+", node.get("text", "") + node.get("content-desc", ""))
+        if not found or found.group(0) in seen:
+            continue
+        is_button = int(re.findall(r"\d+", bounds)[0]) > 70
+        if _bounds_height(bounds) >= (100 if is_button else 300):
+            return found.group(0), node
+    return None
+
+
+def open_completed_order(number, node):
+    """Opens the card of a completed order, not its «Оценить мастера» button. The node that carries the order number can be
+    that button (runs 53090136124, 53091294087): it is inset from the card edge, and then the tap goes above it."""
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
+    print(f"DEV dispute hunt: order {number} node bounds {node.get('bounds')}", flush=True)
+    if x1 > 70:  # a card starts at x≈54, its button at x≈94
+        adb("shell", "input", "tap", str((x1 + x2) // 2), str(y1 - 200))
+    else:
+        tap_at(node, 0.5, 0.2)
+
+
 def open_faucet_from_catalog(package, swipes=12):
     """Home no longer lists service cards: open the catalog and scroll to the seeded faucet service.
     It is the fixture business's own offer, so Business and Pro can take the order further."""
-    tap(wait_for(package, lambda tree: labelled(tree, {"Выбрать услугу", "Choose a service"}), "choose a service", 120))
-    wait_for(package, lambda tree: labelled(tree, {"Выбрать услугу"}) is None, "catalog", 60)
+    tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 120))
+    open_client_catalog(package)
     time.sleep(5)
     for _ in range(swipes):
         card = containing(nodes(package), CHECKOUT_SERVICE)
@@ -2243,7 +2309,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
         else:
             adb("shell", "input", "tap", str(submit_x), str(submit_y))
         print("SMS challenge submitted", flush=True)
-        wait_for(package, lambda tree: signed_in(tree, role), "signed-in navigation", 220)
+        wait_for_signed_in(package, role)
         if role in ("client", "pro"):
             # The pre-OTP OCR expects English. Switch only after the signed-in screen is visible.
             adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", "ru-RU")
@@ -2379,7 +2445,7 @@ if __name__ == "__main__":
     parser.add_argument("--verify-control-sections", action="store_true", help="Control role: capture every drawer section and the platform settings screens in light and dark themes (read only)")
     parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
     parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
-    parser.add_argument("--client-tour", choices=("home", "orders", "profile", "settings", "account", "sessions", "support", "photo", "recovery", "beauty"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
+    parser.add_argument("--client-tour", choices=("home", "orders", "profile", "settings", "account", "sessions", "support", "photo", "recovery", "beauty", "beauty-book"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
     parser.add_argument("--chain-step", choices=tuple(CHAIN_STEPS), help="Cross-app step on the ORDER_NUMBER order or visit (dev_cross_app, dev_beauty_chain)")
     args = parser.parse_args()
     # Taken from the environment so a dispatch input never becomes part of a shell command line.

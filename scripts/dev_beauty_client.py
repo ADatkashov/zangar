@@ -1,7 +1,9 @@
-"""Read-only DEV tour of Beauty in the Client app (`--client-tour beauty`).
+"""DEV tour of Beauty in the Client app.
 
-Home, catalog, the demo salon, one service and the free times. The booking button is never pressed.
+`--client-tour beauty` is read only: home, catalog, the demo salon, one service and the free times; the booking button is never pressed.
+`--client-tour beauty-book` goes on to book one free time at the demo salon with the synthetic Client.
 """
+import re
 import time
 
 MARK = "[DEV demo]"
@@ -11,6 +13,11 @@ SALON = "Инфо"  # the last tab of a salon page
 PRICE = "₸"
 CHOOSE_TIME = "Выбрать время"
 TIMES = "Когда вам удобно?"
+BOOK = "Записаться"
+CONFIRM_TITLE = "Подтверждение записи"
+CONFIRM = "Подтвердить запись"
+CREATED = "Запись отправлена в салон"
+TIME = re.compile(r"^\d{1,2}:\d{2}$")
 
 
 def choose_service(t, scrolls=4):
@@ -26,7 +33,32 @@ def choose_service(t, scrolls=4):
     raise RuntimeError("no priced demo service on the salon page")
 
 
-def beauty(t):
+def choose_time(t):
+    """The first free time offered on the day the screen opens with."""
+    for _ in range(3):
+        for node in t.h.nodes(t.package):
+            if TIME.match(node.get("content-desc", "").strip()):
+                t.h.tap(node)
+                time.sleep(2)
+                return
+        t.swipe()
+    t.h.label_dump(t.package)
+    raise RuntimeError("no free time on the day the picker opens with")
+
+
+def book_it(t):
+    choose_time(t)
+    t.open(BOOK)
+    t.expect(CONFIRM_TITLE, "beauty-confirm")
+    t.open(CONFIRM)
+    t.expect(CREATED, "beauty-booked")
+
+
+def beauty_book(t):
+    beauty(t, book=True)
+
+
+def beauty(t, book=False):
     t.tab("Главная")
 
     def walk():
@@ -38,6 +70,11 @@ def beauty(t):
         t.expect(CHOOSE_TIME, "beauty-service")
         t.open(CHOOSE_TIME)
         t.expect(TIMES, "beauty-times")
+        if book:
+            book_it(t)
+        if book:
+            t.tab("Главная")  # the new visit sits deeper than the read-only walk
+            return
         for _ in range(3):
             t.back()
         time.sleep(1)

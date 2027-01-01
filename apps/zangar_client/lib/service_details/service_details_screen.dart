@@ -287,13 +287,13 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                 note(const Key('details-unavailable'), Text(s['detailsUnavailable'], style: ZV31Text.bodyStrong.copyWith(color: z.warningFg)), color: z.warningBg),
               Semantics(header: true, child: Text(d.title, key: const Key('details-title'), style: ZV31Text.headline.copyWith(color: z.ink))),
               const SizedBox(height: 8),
-              Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                if (d.rating != null) ...[
-                  Icon(Icons.star_rounded, size: 16, color: z.accent),
-                  Text(ratingLabel(lang, d.rating!), style: ZV31Text.captionStrong.copyWith(color: z.ink)),
-                ],
-                Text(d.reviewCount == 0 ? s['detailsNoReviews'] : '(${reviewCountLabel(lang, d.reviewCount)})', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-              ]),
+              if (d.rating != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: ZV31Rating(value: ratingLabel(lang, d.rating!), count: d.reviewCount == 0 ? s['detailsNoReviews'] : reviewCountLabel(lang, d.reviewCount)),
+                )
+              else
+                Text(d.reviewCount == 0 ? s['detailsNoReviews'] : reviewCountLabel(lang, d.reviewCount), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
               if (price != null) ...[
                 const SizedBox(height: 8),
                 if (d.price.type == PriceType.fixed) Text(s['detailsFixedPrice'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
@@ -347,13 +347,10 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
               if (m.verified) ...[const SizedBox(width: 4), Icon(Icons.verified_rounded, key: const Key('master-verified'), size: 18, color: z.primary, semanticLabel: s['detailsVerified'])],
             ]),
             if (trade.isNotEmpty) Text(trade, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-            Wrap(spacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              if (m.rating != null) ...[
-                Icon(Icons.star_rounded, size: 16, color: z.accent),
-                Text(ratingLabel(s.lang, m.rating!), style: ZV31Text.captionStrong.copyWith(color: z.ink)),
-              ],
+            if (m.rating != null)
+              ZV31Rating(value: ratingLabel(s.lang, m.rating!), count: m.reviewCount == 0 ? s['detailsNoReviews'] : '(${m.reviewCount})')
+            else
               Text(m.reviewCount == 0 ? s['detailsNoReviews'] : '(${m.reviewCount})', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-            ]),
           ]),
         ),
       ]),

@@ -10,6 +10,8 @@ String beautyErrorKey(Object error) {
   if (error.offline) return 'beautyErrOffline';
   return switch (error.code) {
     'forbidden' || 'http_403' => 'beautyErrForbidden',
+    'client_not_found' => 'beautyErrClientNotFound',
+    'operator_subject' => 'beautyErrOperatorSubject',
     'partner_member_exists' => 'beautyErrMemberExists',
     'invalid_timezone' => 'beautyErrTimezone',
     'invalid_partner_location' => 'beautyErrLocation',

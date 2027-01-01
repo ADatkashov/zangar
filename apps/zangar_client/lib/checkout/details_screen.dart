@@ -121,7 +121,8 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
           ),
           children: [
             if (c.restore == LoadState.failed) CheckoutNote(s['coOffline'], action: s['coRetry'], onAction: c.start),
-            if (c.submitState == SubmitState.slotTaken) CheckoutBanner(title: s['coSlotTakenTitle'], body: s['coSlotTaken']),
+            if (c.submitState == SubmitState.slotTaken)
+              Semantics(liveRegion: true, child: ZV31Banner(tone: ZV31Tone.warning, glyph: ZV31Glyph.alert, title: s['coSlotTakenTitle'], text: s['coSlotTaken'])),
             CheckoutServiceRow(title: offer.title, master: offer.masterName, price: priceLabel(s, offer.priceType, offer.priceFromTenge), rating: rating, image: networkImage(offer.photoUrl)),
             _TimePicker(controller: c),
             if (c.showErrors && c.slot == null) CheckoutNote(s['coTimeRequired']),

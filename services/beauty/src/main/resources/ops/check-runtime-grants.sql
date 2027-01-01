@@ -117,7 +117,9 @@ BEGIN
     RAISE EXCEPTION 'unexpected runtime privileges on specialist history sequences';
   END IF;
 
-  IF NOT has_table_privilege(app, 'control_operator', 'SELECT,INSERT,UPDATE') OR
+  IF NOT has_table_privilege(app, 'control_client_block', 'SELECT,INSERT,DELETE') OR
+     has_table_privilege(app, 'control_client_block', 'UPDATE,TRUNCATE,REFERENCES,TRIGGER') OR
+     NOT has_table_privilege(app, 'control_operator', 'SELECT,INSERT,UPDATE') OR
      has_table_privilege(app, 'control_operator', 'DELETE,TRUNCATE,REFERENCES,TRIGGER') OR
      NOT has_table_privilege(app, 'control_audit_log', 'SELECT,INSERT') OR
      has_any_column_privilege(app, 'control_audit_log', 'UPDATE') OR

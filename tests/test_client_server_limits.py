@@ -59,6 +59,7 @@ BEAUTY_SERVICE = "catalog/domain/ServiceWrite.java"
 BEAUTY_PARTNER = "partner/application/PartnerProfileWrite.java"
 BEAUTY_CREATE = "partner/application/PartnerCreate.java"
 BEAUTY_ADMINS = "operators/api/control/AdminsController.java"
+BEAUTY_BLOCK = "clients/api/control/ControlClientBlockController.java"
 BEAUTY_VISIT = "appointment/api/client/ClientAppointmentController.java"
 BEAUTY_PROMO = "promo/api/client/ClientPromoController.java"
 
@@ -230,6 +231,9 @@ APPS = {
     "apps/zangar_client/lib/shell/support_center.dart": [support_message],
     "apps/zangar_client/lib/shell/user_profile.dart": [F("profile/api/client/ProfileController.java", "ProfileInput.displayName")],
     "apps/zangar_client/lib/ui/feedback_section.dart": [F("disputes/application/DisputeViews.java", "OpenDispute.description")],
+    "apps/zangar_control/lib/beauty/beauty_block_dialog.dart": [
+        lambda: int(re.search(r"subject\.length\(\) > (\d+)", (BEAUTY / BEAUTY_BLOCK).read_text()).group(1)),
+        beauty(BEAUTY_BLOCK, "BlockRequest.reason")],
     "apps/zangar_control/lib/beauty/beauty_invite_dialog.dart": [
         beauty(BEAUTY_ADMINS, "InviteOperator.subject"), beauty(BEAUTY_ADMINS, "InviteOperator.displayName")],
     "apps/zangar_control/lib/beauty/beauty_kit.dart": [

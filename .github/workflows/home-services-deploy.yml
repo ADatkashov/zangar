@@ -17,6 +17,11 @@ on:
         description: "ROLLBACK ONLY: type `confirmed-schema-compatible` after checking that the target digest runs on the current schema"
         type: string
         required: false
+      db_tls:
+        description: "TLS of the runtime DB_URL: keep it, check the server certificate (verify-full), or go back (require)"
+        type: choice
+        options: [keep, verify-full, require]
+        default: keep
 permissions:
   contents: read
 concurrency:
@@ -59,6 +64,17 @@ jobs:
           v=$(python3 platform/identity/scripts/render_env.py get DB_PASSWORD); echo "::add-mask::$v"
           [ -n "$v" ] || { echo "::error::DB_PASSWORD is not set on the service: run Home Services DB with mode=rotate first"; exit 1; }
           u=$(python3 platform/identity/scripts/render_env.py get DB_URL); [ -n "$u" ] || { echo "::error::DB_URL is not set on the service"; exit 1; }
+      - name: Set the TLS mode of the runtime DB_URL (takes effect with this deploy; the URL is never printed)
+        if: inputs.db_tls != 'keep'
+        env:
+          DB_TLS: ${{ inputs.db_tls }}
+        run: |
+          set -euo pipefail
+          export SID="$RENDER_SERVICE_ID"
+          url=$(python3 platform/identity/scripts/render_env.py get DB_URL); echo "::add-mask::$url"
+          new=$(printf '%s' "$url" | python3 infrastructure/scripts/db_url_tls.py "$DB_TLS"); echo "::add-mask::$new"
+          printf '%s' "$new" | python3 platform/identity/scripts/render_env.py put DB_URL
+          echo "DB_URL TLS mode: $DB_TLS" >> "$GITHUB_STEP_SUMMARY"
       - name: Sync the non-secret OIDC client allowlist (Terraform ignores env_vars after creation; keep equal to environments/dev/main.tf)
         run: |
           export SID="$RENDER_SERVICE_ID"

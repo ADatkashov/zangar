@@ -137,6 +137,7 @@ screens, including the explanation of why a "from" price may change; the per-ser
 | JWT, deny-by-default, аудитория Control, права операторов | VERIFIED | `JwtValidationTest`, `ApiSecurityTest`, `EndpointAuthorizationGuardTest`, `ControlOperatorApiTest` | | |
 | Изоляция салонов и клиентов | VERIFIED | `AppointmentApiTest.crossTenantAndWrongRoleActionsAreRejected`, `CrossRoleLifecycleApiTest`, `MediaApiTest.crossTenantMediaIsRejected`, `PaymentApiTest.foreignConsumers...` | изоляции филиалов нет, так как нет филиалов | |
 | Аудит действий Control | VERIFIED | `V10`, `ControlModerationApiTest` | изменения цен и расписаний салоном не аудируются | P3 |
+| Блокировка клиента оператором | IMPLEMENTED | `V42`, `ClientBlockApiTest`, `ShardRoutingApiTest` | нет экрана в Control; блок Home Services на Beauty не переносится; на DEV не проверено | P2 |
 | Rate limit | VERIFIED | `RateLimitApiTest` | в памяти инстанса; не покрыты walk-in, отзывы вне `/consumer/appointments`, авторизованный каталог (`RateLimitInterceptor.java:63`); число proxy hops на DEV/PROD не проверено | P2 |
 | Feature flags, fail-closed | VERIFIED | `FeatureFlagGateTest`, `DirectionGateApiTest` | недоступность flag-сервиса закрывает салону и чтение своих записей (`/partner/**`) | P2 |
 | Метрики | IMPLEMENTED | Actuator/Prometheus, `AppointmentMetrics`, `zangar.beauty.rate_limited`, `notifications.push` | алерты в `monitoring/alerts.yml` только про партиции: нет алертов на ошибки записи, push, истечение, стирание | P2 |

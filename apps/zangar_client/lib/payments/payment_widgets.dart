@@ -4,14 +4,12 @@ import 'package:zangar_design/zangar_design.dart';
 import '../booking/booking_wall_time.dart';
 import '../booking/models.dart' show DisputeReason;
 import '../checkout/checkout_common.dart' show networkImage;
+import '../checkout/checkout_widgets.dart' show CheckoutAppBar;
 import '../orders/orders_widgets.dart' show GradientPill, dateTimeText;
 import '../ui/feedback_section.dart' show DisputeScreen;
-import '../ui/ref_colors.dart';
 import '../ui/strings.dart';
 import '../ui/strings_booking.dart' show formatPrice;
 import 'payments_api.dart';
-
-const paymentDangerColor = refDanger;
 
 /// Status words of a payment; direct mode never calls a confirmation a bank verification.
 String paymentStatusLabel(Strings s, PaymentIntent p) {
@@ -40,17 +38,18 @@ class PaymentPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = Strings.of(context);
     return Scaffold(
       backgroundColor: ZV31.of(context).bg,
+      // CheckoutAppBar keeps the top safe area itself.
       body: SafeArea(
+        top: false,
         bottom: false,
         child: LayoutBuilder(builder: (context, box) {
           return ZHomeScale(
             unit: ZHomeScale.unitFor(box.maxWidth),
             child: Builder(builder: (context) {
               return Column(children: [
-                ZCheckoutHeader(title: title, backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
+                CheckoutAppBar(title: title),
                 Expanded(child: Builder(builder: body)),
               ]);
             }),

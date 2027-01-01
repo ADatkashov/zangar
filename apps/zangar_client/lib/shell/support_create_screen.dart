@@ -6,13 +6,13 @@ import '../checkout/scope.dart' show CheckoutScope;
 import '../disputes/scope.dart' show ThreadsScope;
 import '../disputes/thread_controller.dart';
 import '../disputes/threads_api.dart' show SupportThreadRef;
+import '../ui/draft_photo.dart';
 import '../ui/strings.dart';
 import '../ui/unsaved_guard.dart';
 import 'address_book.dart';
 import 'scope.dart';
 import 'support_center.dart';
 import 'support_layout.dart';
-import 'support_photo_picker.dart';
 import 'support_pickers.dart';
 
 /// Create an appeal (ref 42): topic dropdown, description with counter, photo attach
@@ -116,38 +116,28 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
         title: s['supportCreateTitle'],
         backLabel: s['detailsBack'],
         listKey: const Key('support-create'),
-        footer: FilledButton(key: const Key('support-send'), onPressed: _sending ? null : _send, child: Text(s['supportSendAppeal'])),
+        footer: ZV31Button(key: const Key('support-send'), label: s['supportSendAppeal'], loading: _sending, onPressed: _sending ? null : _send),
         children: [
           AccountTheme(
             builder: (context) {
               final z = ZV31.of(context);
-              final label = ZV31Text.subtitle.copyWith(color: z.ink);
               final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
               return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s['supportCategory'], style: label),
+                Text(s['supportCategory'], style: ZV31Text.captionStrong.copyWith(color: z.inkMuted)),
                 const SizedBox(height: 8),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final c in SupportCategory.values)
-                    ChoiceChip(
-                      key: Key('support-cat-${c.name}'),
-                      label: Text(supportCategoryLabel(s, c)),
-                      selected: c == _category,
-                      showCheckmark: false,
-                      side: BorderSide(color: c == _category ? z.primary : z.inkMuted),
-                      onSelected: (_) => setState(() => _category = c),
-                    ),
+                    ZV31Chip(key: Key('support-cat-${c.name}'), label: supportCategoryLabel(s, c), selected: c == _category, onTap: () => setState(() => _category = c)),
                 ]),
                 const SizedBox(height: 16),
-                Text(s['supportDescriptionLabel'], style: label),
-                const SizedBox(height: 8),
-                TextField(
-                  key: const Key('support-message'),
+                ZV31Input(
+                  label: s['supportDescriptionLabel'],
+                  fieldKey: const Key('support-message'),
                   controller: _text,
-                  minLines: 4,
+                  hint: s['supportMessageHint'],
                   maxLines: 8,
                   maxLength: SupportCenter.maxLength,
                   onChanged: (_) => _error != null ? setState(() => _error = null) : null,
-                  decoration: InputDecoration(counterText: '', hintText: s['supportMessageHint'], hintMaxLines: 3),
                 ),
                 Align(
                   alignment: Alignment.centerRight,
@@ -158,15 +148,26 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
                 ),
                 if (_error != null) Text(_error!, key: const Key('support-error'), style: ZV31Text.body.copyWith(color: z.dangerFg)),
                 const SizedBox(height: 16),
-                Text(s['supportAttachFiles'], style: label),
-                Text(s['supportFilesHint'], style: muted),
-                const SizedBox(height: 8),
-                SupportPhotoPicker(
-                  photos: drafts?.photos ?? const [],
-                  onAdd: _sending ? null : _addPhoto,
-                  onRetry: drafts?.retryPhoto,
-                  onRemove: _sending ? null : drafts?.removePhoto,
-                ),
+                if ((drafts?.photos.isNotEmpty ?? false))
+                  Wrap(spacing: 12, runSpacing: 12, children: [
+                    for (final (i, p) in drafts!.photos.indexed)
+                      DraftPhotoThumb(
+                        photo: p,
+                        imageKey: Key('support-draft-photo-$i'),
+                        retryKey: Key('support-draft-retry-$i'),
+                        removeKey: Key('support-draft-remove-$i'),
+                        onRetry: () => drafts.retryPhoto(p),
+                        onRemove: _sending ? null : () => drafts.removePhoto(p),
+                      ),
+                  ]),
+                if ((drafts?.photos.length ?? 0) < maxThreadPhotos)
+                  ZV31ListRow(
+                    key: const Key('support-add-photo'),
+                    title: s['supportAttachFiles'],
+                    subtitle: s['supportFilesHint'],
+                    leading: AccountGlyph(icon: Icons.upload_rounded, color: z.ink),
+                    onTap: _sending ? null : _addPhoto,
+                  ),
                 if (drafts?.notice != null) Text(s[drafts!.notice!], style: muted),
                 const SizedBox(height: 16),
                 Text(s['supportNoChat'], key: const Key('support-no-chat'), style: muted),

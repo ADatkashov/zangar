@@ -6,6 +6,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/strings.dart';
 import 'events_api.dart';
 import '../ui/control_palette.dart';
+import '../ui/settings/settings_common.dart';
 import '../realtime/live.dart';
 
 /// Event center (slot 007): server-derived platform events with severity counts, tabs, period and paging.
@@ -92,8 +93,8 @@ class _EventsScreenState extends State<EventsScreen> {
   Widget _screen(BuildContext context) {
     final s = Strings.of(context);
     final t = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(s['evTitle'])),
+    return SubpageScaffold(
+      title: s['evTitle'],
       body: FutureBuilder<EventPage>(
         future: _future,
         builder: (context, snapshot) {
@@ -152,10 +153,11 @@ class _EventsScreenState extends State<EventsScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        _label(s, sev),
-                                        style: t.bodySmall,
-                                        maxLines: 2,
+                                      // A long name shrinks instead of breaking mid-word.
+                                      FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: AlignmentDirectional.centerStart,
+                                        child: Text(_label(s, sev), style: t.bodySmall),
                                       ),
                                       countOf(sev) == null
                                           ? const ZSkeleton(
@@ -256,6 +258,7 @@ class _EventsScreenState extends State<EventsScreen> {
                       for (final e in page.items)
                         ListTile(
                           key: Key('ev-${e.id}'),
+                          contentPadding: EdgeInsets.zero, // the card pads already
                           leading: Icon(
                             _look(e.severity).$1,
                             color: _look(e.severity).$2,

@@ -3,9 +3,11 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../../marketing/marketing_center_api.dart';
 import '../../marketing/ops/budget_api.dart' show paidChannels;
+import '../finance_v31_table.dart';
 import '../localization/loc.dart';
 import 'marketing_format.dart';
 import 'marketing_paged_list.dart';
+import 'phone/phone_list.dart';
 
 ZStatusKind marketingStatusKind(String status) => switch (status.toLowerCase()) {
   'active' => ZStatusKind.success,
@@ -15,28 +17,24 @@ ZStatusKind marketingStatusKind(String status) => switch (status.toLowerCase()) 
   _ => ZStatusKind.neutral,
 };
 
-Widget marketingRowCard(BuildContext context, String key, String title, String? subtitle, String status, String statusLabel, List<String> lines, {VoidCallback? onTap}) {
-  final t = Theme.of(context).textTheme;
-  final z = ZangarColors.of(context);
-  return ZCard(
-    key: Key(key),
-    onTap: onTap,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(children: [
-          Expanded(child: Text(title, style: t.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
-          const SizedBox(width: ZSpace.xs),
-          Flexible(child: ZStatusBadge(kind: marketingStatusKind(status), label: statusLabel)),
-        ]),
-        if (subtitle != null) Text(subtitle, style: t.bodySmall?.copyWith(color: z.muted), maxLines: 2, overflow: TextOverflow.ellipsis),
-        const SizedBox(height: 4),
-        for (final line in lines) Text(line, style: t.bodySmall),
-      ],
-    ),
-  );
-}
+ZV31Tone marketingTone(String status) => switch (marketingStatusKind(status)) {
+  ZStatusKind.success => ZV31Tone.success,
+  ZStatusKind.confirmed => ZV31Tone.info,
+  ZStatusKind.pending => ZV31Tone.warning,
+  ZStatusKind.danger => ZV31Tone.danger,
+  _ => ZV31Tone.neutral,
+};
 
+Widget marketingRowCard(BuildContext context, String key, String title, String? subtitle, String status, String statusLabel, List<String> lines, {VoidCallback? onTap}) =>
+    KeyedSubtree(
+      key: Key(key),
+      child: V31ListCard(
+        title: title,
+        lines: [?subtitle, ...lines],
+        tag: ZV31StatusTag(statusLabel, tone: marketingTone(status)),
+        onTap: onTap,
+      ),
+    );
 
 /// Compact KPI wrap used above the campaign and mailing lists.
 class KpiStripOf extends StatelessWidget {
@@ -45,32 +43,106 @@ class KpiStripOf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.sm, children: [
+    final z = ZV31.of(context);
+    return Wrap(spacing: 12, runSpacing: 12, children: [
       for (final (k, label, value) in items)
-        ZCard(key: Key(k), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: t.bodySmall),
-          Text(value, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-        ])),
+        Container(
+          key: Key(k),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: z.surface,
+            borderRadius: BorderRadius.circular(z.radiusCard),
+            border: Border.all(color: z.divider),
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(label, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            Text(value, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+          ]),
+        ),
     ]);
   }
 }
 
-/// Campaigns (slot 082) from `/campaigns/page`: budget, spend, views and orders as the server counts them.
+/// Campaigns (slot 082, Figma 127:249545) from `/campaigns/page`: budget, spend, views and orders as the server counts
+/// them.
 class MarketingCampaignsView extends StatelessWidget {
   const MarketingCampaignsView({
     super.key,
     required this.api,
     this.onOpen,
     this.revision = 0,
+    this.actions = const [],
+    this.onCreate,
   });
   final MarketingCenterApi api;
+
+  /// The create button of the phone list; null leaves it out.
+  final VoidCallback? onCreate;
 
   /// Opens one campaign (state, approval, spend gate); null leaves the list read only.
   final ValueChanged<MktCampaignRow>? onOpen;
 
   /// Changes when a campaign was created or changed, to read the list again.
   final int revision;
+
+  /// Section actions above the list.
+  final List<Widget> actions;
+
+  static String _approval(Loc l, String status) => codeLabel(l, 'mcAppr', status);
+
+  Widget _table(BuildContext context, List<MktCampaignRow> rows, bool withSide) {
+    final l = Loc.of(context);
+    final z = ZV31.of(context);
+    final open = onOpen;
+    return V31Table(
+      columns: [
+        V31Column(l['mcThCampaign']),
+        V31Column(l['mcCampBudget'], width: 150),
+        V31Column(l['mcCampSpent'], width: 120),
+        V31Column(l['mcThViews'], width: 120),
+        V31Column(l['mcCampOrders'], width: 90),
+        V31Column(l['mcCampApproval'], width: 170),
+        V31Column(l['mcThAction'], width: 232),
+      ],
+      rows: [
+        for (final r in rows)
+          V31Row(
+            key: Key('mk-row-${r.id}'),
+            onTap: open == null ? null : () => open(r),
+            cells: [
+              V31Cell(r.name, strong: true, sub: [
+                '${codeLabel(l, 'mcCh', r.channel)} · ${r.objective} · ${codeLabel(l, 'mcSt', r.status)}',
+                if (r.startsAt != null) '${shortDate(r.startsAt!)}${r.endsAt == null ? '' : ' – ${shortDate(r.endsAt!)}'}',
+              ].join('\n')),
+              V31Cell(tenge(r.budgetTotalTenge)),
+              V31Cell(tenge(r.spentTenge)),
+              V31Cell(spaced(r.views)),
+              V31Cell(spaced(r.orders)),
+              ZV31StatusTag(
+                _approval(l, r.approvalStatus),
+                tone: switch (r.approvalStatus) {
+                  'approved' => ZV31Tone.success,
+                  'pending' => ZV31Tone.warning,
+                  'rejected' => ZV31Tone.danger,
+                  _ => ZV31Tone.neutral,
+                },
+              ),
+              open != null && paidChannels.contains(r.channel)
+                  ? Text(l['mo.gate.open'], style: ZV31Text.label.copyWith(color: z.primary))
+                  : const SizedBox.shrink(),
+            ],
+          ),
+      ],
+    );
+  }
+
+  List<String> _numbers(Loc l, MktCampaignRow r) => [
+    if (r.startsAt != null) '${shortDate(r.startsAt!)}${r.endsAt == null ? '' : ' – ${shortDate(r.endsAt!)}'}',
+    '${l['mcCampBudget']}: ${tenge(r.budgetTotalTenge)} · ${l['mcCampSpent']}: ${tenge(r.spentTenge)}',
+    '${l['mcCampViews']}: ${spaced(r.views)} · ${l['mcCampOrders']}: ${spaced(r.orders)}',
+    // The server's code for a campaign never sent is not among the list's approval words.
+    '${l['mcCampApproval']}: ${r.approvalStatus == 'not_submitted' ? l['mk.approval.not_submitted'] : _approval(l, r.approvalStatus)}',
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +151,25 @@ class MarketingCampaignsView extends StatelessWidget {
       keyPrefix: 'mk',
       statusPrefix: 'mcSt',
       refreshKey: revision,
+      actions: actions,
+      table: _table,
+      tableWidth: 1100,
       note: onOpen == null ? l['mcCampNote'] : l['mk.camp.listNote'],
+      noteOnTop: true,
+      phone: MktPhoneList<MktCampaignRow>(
+        createKey: const Key('mkt-create-campaign'),
+        createLabel: l['mk.camp.create'],
+        onCreate: onCreate,
+        row: (context, r) => PhoneListRow(
+          key: Key('mk-row-${r.id}'),
+          title: r.name,
+          lines: [
+            '${codeLabel(l, 'mcCh', r.channel)} · ${codeLabel(l, 'mk.obj', r.objective)} · ${codeLabel(l, 'mcSt', r.status)}',
+            if (onOpen == null) ..._numbers(l, r),
+          ],
+          onTap: onOpen == null ? null : () => onOpen!(r),
+        ),
+      ),
       fetch: (status, q, offset, limit) async {
         final r = await api.campaigns(status: status, q: q, offset: offset, limit: limit);
         return (
@@ -99,11 +189,7 @@ class MarketingCampaignsView extends StatelessWidget {
         r.status,
         codeLabel(l, 'mcSt', r.status),
         [
-          if (r.startsAt != null)
-            '${shortDate(r.startsAt!)}${r.endsAt == null ? '' : ' – ${shortDate(r.endsAt!)}'}',
-          '${l['mcCampBudget']}: ${tenge(r.budgetTotalTenge)} · ${l['mcCampSpent']}: ${tenge(r.spentTenge)}',
-          '${l['mcCampViews']}: ${spaced(r.views)} · ${l['mcCampOrders']}: ${spaced(r.orders)}',
-          '${l['mcCampApproval']}: ${r.approvalStatus}',
+          ..._numbers(l, r),
           if (onOpen != null && paidChannels.contains(r.channel))
             l['mo.gate.open'],
         ],

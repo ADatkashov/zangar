@@ -5,6 +5,7 @@ import '../../../admin/access_scope.dart';
 import '../../../marketing/marketing_center_api.dart';
 import '../../../marketing/ops/marketing_ops.dart';
 import '../../form_page.dart';
+import '../../localization/loc.dart';
 import 'agents_view.dart';
 import 'ai_settings_view.dart';
 import 'audience_view.dart';
@@ -70,7 +71,7 @@ Future<void> openCampaign(
   MktCampaignRow? row,
 ) async {
   if (row == null) {
-    await pushFormPage(context, CampaignForm(ops: ops));
+    await pushFormPage(context, CampaignForm(ops: ops), phoneTitle: Loc.of(context)['mk.camp.create']);
   } else {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(

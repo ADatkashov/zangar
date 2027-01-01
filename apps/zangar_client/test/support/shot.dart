@@ -54,6 +54,7 @@ Future<void> shotOf(WidgetTester t, GlobalKey key, String name, {double pixelRat
     name = '$name-dark';
     t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+    await t.pump();
     await t.pump(const Duration(milliseconds: 400));
   }
   if (settle) await t.pumpAndSettle();

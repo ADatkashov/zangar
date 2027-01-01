@@ -32,7 +32,11 @@ class QueueScreen extends StatefulWidget {
     this.onGoHome,
     this.onGoSettings,
     this.cases,
+    this.switcher,
   });
+
+  /// On a phone, the chip that leads to the other queue of the section.
+  final Widget? switcher;
   final DisputesApi api;
 
   /// Overrides the dispute-case client derived from [api] (tests).
@@ -211,7 +215,7 @@ class _QueueScreenState extends State<QueueScreen> {
           ),
           Expanded(
             child: _cases != null
-                ? DisputeCasesView(key: ValueKey(_reload), api: _cases, disputes: widget.api, onOpen: _push)
+                ? DisputeCasesView(key: ValueKey(_reload), api: _cases, disputes: widget.api, onOpen: _push, switcher: widget.switcher)
                 : _body(s),
           ),
         ],

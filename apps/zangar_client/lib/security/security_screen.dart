@@ -10,6 +10,7 @@ import '../account/account_widgets.dart';
 import '../orders/card_date.dart' show cardDay;
 import '../shell/scope.dart';
 import '../ui/strings.dart';
+import '../ui/text_fit.dart';
 import 'security_api.dart';
 import 'security_controller.dart';
 
@@ -344,31 +345,39 @@ class _SessionRow extends StatelessWidget {
     final origin = [...appNames(session.clients), ?session.ipAddress].where((t) => t.isNotEmpty).join(' · ');
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      child: Row(children: [
-        AccountGlyph(icon: current ? Icons.phone_outlined : Icons.grid_view_outlined, color: z.ink),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(current ? s['secThisPhone'] : s['secOtherDevice'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
-            if (current)
-              Text('$platform · ${s['secCurrent'].toLowerCase()}', key: const Key('security-current-badge'), style: detail)
-            else ...[
-              if (seen != null)
-                Text(s['secLastAccess'].replaceAll('{d}', cardDay(s.lang, seen)), style: detail)
-              else if (started != null)
-                Text(s['secStarted'].replaceAll('{d}', cardDay(s.lang, started)), style: detail),
-              if (origin.isNotEmpty) Text(origin, style: detail),
-            ],
-          ]),
-        ),
-        if (!current)
-          TextButton(
-            key: Key('security-terminate-${session.id}'),
-            style: TextButton.styleFrom(foregroundColor: z.ink, padding: const EdgeInsets.symmetric(horizontal: 4)),
-            onPressed: acting ? null : onTerminate,
-            child: Text(s['secTerminate'], style: ZV31Text.label),
+      child: LayoutBuilder(builder: (context, box) {
+        final title = current ? s['secThisPhone'] : s['secOtherDevice'];
+        final end = current
+            ? null
+            : TextButton(
+                key: Key('security-terminate-${session.id}'),
+                style: TextButton.styleFrom(foregroundColor: z.ink, padding: const EdgeInsets.symmetric(horizontal: 4)),
+                onPressed: acting ? null : onTerminate,
+                child: Text(s['secTerminate'], style: ZV31Text.label),
+              );
+        // 60: the glyph, its gap and the button's padding.
+        final beside = current || wordsFit(context, [title], ZV31Text.subtitle, box.maxWidth - 60 - lineWidth(context, s['secTerminate'], ZV31Text.label));
+        return Row(children: [
+          AccountGlyph(icon: current ? Icons.phone_outlined : Icons.grid_view_outlined, color: z.ink),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+              if (current)
+                Text('$platform · ${s['secCurrent'].toLowerCase()}', key: const Key('security-current-badge'), style: detail)
+              else ...[
+                if (seen != null)
+                  Text(s['secLastAccess'].replaceAll('{d}', cardDay(s.lang, seen)), style: detail)
+                else if (started != null)
+                  Text(s['secStarted'].replaceAll('{d}', cardDay(s.lang, started)), style: detail),
+                if (origin.isNotEmpty) Text(origin, style: detail),
+              ],
+              if (!beside) ?end,
+            ]),
           ),
-      ]),
+          if (beside) ?end,
+        ]);
+      }),
     );
   }
 }

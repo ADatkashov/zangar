@@ -13,7 +13,6 @@ import 'threads_api.dart';
 import 'thread_message_bubble.dart';
 import 'thread_placeholder.dart';
 import 'thread_composer.dart';
-import 'dispute_transcript.dart' show ThreadAddMessageButton;
 
 /// The shared thread body: header, messages oldest first, and (while the server accepts messages) the composer.
 class ThreadView extends StatefulWidget {
@@ -30,7 +29,6 @@ class ThreadView extends StatefulWidget {
     this.bottomNote,
     this.footerBanner,
     this.bodyBuilder,
-    this.addMessageAction = false,
   });
   final ThreadRef ref;
   final String titleKey;
@@ -52,9 +50,6 @@ class ThreadView extends StatefulWidget {
   /// Replaces the message list (the dispute transcript).
   final Widget Function(BuildContext, ThreadController)? bodyBuilder;
 
-  /// Ref 26: the composer opens behind a primary «Добавить сообщение» button.
-  final bool addMessageAction;
-
   @override
   State<ThreadView> createState() => _ThreadViewState();
 }
@@ -64,7 +59,7 @@ class _ThreadViewState extends State<ThreadView> {
   final _text = TextEditingController();
   final _scroll = ScrollController();
   String? _error;
-  bool _started = false, _composing = false;
+  bool _started = false;
 
   @override
   void didChangeDependencies() {
@@ -196,79 +191,65 @@ class _ThreadViewState extends State<ThreadView> {
     final ctl = _ctl!;
     return _keepingDraft(ctl, RealtimeRefresh(topics: const {RealtimeTopics.chat}, bookingId: _bookingId, onRefresh: () => ctl.load(silent: true), child: Scaffold(
       key: const Key('thread-screen'), backgroundColor: ZV31.of(context).bg,
-      body: LayoutBuilder(
-        builder: (context, box) {
-          return ZHomeScale(
-            unit: ZHomeScale.unitFor(box.maxWidth),
-            child: Builder(
-              builder: (context) {
-                final u = context.hpx;
-                return SafeArea(
-                  bottom: false,
-                  child: Column(
-                    children: [
-                      _ThreadHeader(title: widget.titleOverride ?? s[widget.titleKey], backLabel: s['detailsBack']),
-                      Expanded(
-                        child:
-                            ctl.loading &&
-                                ctl.messages.isEmpty &&
-                                !ctl.failed &&
-                                !ctl.notFound
-                            ? Center(
-                                key: const Key('thread-loading'),
-                                child: Semantics(
-                                  label: s['rvSending'],
-                                  child: const CircularProgressIndicator(),
-                                ),
-                              )
-                            : ctl.notFound
-                            ? ThreadPlaceholder(
-                                icon: Icons.search_off_rounded,
-                                text: s['thNotFound'],
-                                textKey: const Key('thread-notfound'),
-                              )
-                            : ctl.failed && ctl.messages.isEmpty
-                            ? ThreadPlaceholder(
-                                icon: Icons.cloud_off_rounded,
-                                text: s['thLoadFailed'],
-                                textKey: const Key('thread-error'),
-                                onRetry: () => ctl.load(),
-                              )
-                            : RefreshIndicator(
-                                onRefresh: () => ctl.load(silent: true),
-                                child: ListView(
-                                  controller: _scroll,
-                                  physics:
-                                      const AlwaysScrollableScrollPhysics(),
-                                  padding: EdgeInsets.only(bottom: u(30)),
-                                  children: [
-                                    widget.header,
-                                    if (widget.bodyBuilder != null) widget.bodyBuilder!(context, ctl) else ..._messages(context, ctl),
-                                  ],
-                                ),
-                              ),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _ThreadHeader(title: widget.titleOverride ?? s[widget.titleKey], backLabel: s['detailsBack']),
+            Expanded(
+              child:
+                  ctl.loading &&
+                      ctl.messages.isEmpty &&
+                      !ctl.failed &&
+                      !ctl.notFound
+                  ? Center(
+                      key: const Key('thread-loading'),
+                      child: Semantics(
+                        label: s['rvSending'],
+                        child: const CircularProgressIndicator(),
                       ),
-                      if (widget.showCancelDispute && ctl.canPost)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: TextButton(
-                              key: const Key('thread-cancel-dispute'),
-                              onPressed: ctl.cancelling ? null : _cancelDispute,
-                              child: Text(s['thCancelDispute'], textAlign: TextAlign.center),
-                            ),
-                          ),
-                        ),
-                      if (widget.bottomNote != null && ctl.canPost && !_largeText) widget.bottomNote!,
-                      _bottomBar(context, ctl),
-                    ],
-                  ),
-                );
-              },
+                    )
+                  : ctl.notFound
+                  ? ThreadPlaceholder(
+                      text: s['thNotFound'],
+                      textKey: const Key('thread-notfound'),
+                    )
+                  : ctl.failed && ctl.messages.isEmpty
+                  ? ThreadPlaceholder(
+                      text: s['thLoadFailed'],
+                      textKey: const Key('thread-error'),
+                      onRetry: () => ctl.load(),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: () => ctl.load(silent: true),
+                      child: ListView(
+                        controller: _scroll,
+                        physics:
+                            const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.only(bottom: 16),
+                        children: [
+                          widget.header,
+                          if (widget.bodyBuilder != null) widget.bodyBuilder!(context, ctl) else ..._messages(context, ctl),
+                        ],
+                      ),
+                    ),
             ),
-          );
-        },
+            if (widget.showCancelDispute && ctl.canPost)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    key: const Key('thread-cancel-dispute'),
+                    onPressed: ctl.cancelling ? null : _cancelDispute,
+                    child: Text(s['thCancelDispute'], textAlign: TextAlign.center),
+                  ),
+                ),
+              ),
+            if (widget.bottomNote != null && ctl.canPost && !_largeText) widget.bottomNote!,
+            _bottomBar(context, ctl),
+          ],
+        ),
       ),
     )));
   }
@@ -300,10 +281,9 @@ class _ThreadViewState extends State<ThreadView> {
   Widget _keepingDraft(ThreadController ctl, Widget child) =>
       UnsavedChangesGuard(listenable: Listenable.merge([_text, ctl]), dirty: () => ctl.canPost && (_text.text.trim().isNotEmpty || ctl.photos.isNotEmpty), child: child);
 
-  /// Composer while the server accepts messages (behind «Добавить сообщение» on ref 26), otherwise the frozen banner.
+  /// Composer while the server accepts messages (127:104020), otherwise the frozen banner.
   Widget _bottomBar(BuildContext context, ThreadController ctl) {
     if (!ctl.canPost) return _frozenBanner(context);
-    if (widget.addMessageAction && !_composing) return ThreadAddMessageButton(onPressed: () => setState(() => _composing = true));
     return ThreadComposer(
       controller: ctl,
       text: _text,

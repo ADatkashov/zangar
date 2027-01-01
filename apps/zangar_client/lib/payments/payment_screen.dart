@@ -68,7 +68,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Widget build(BuildContext context) {
     final w = widget;
     return switch (_online) {
-      null => Scaffold(backgroundColor: ZHomeColors.of(context).page, body: const Center(child: CircularProgressIndicator(key: Key('pay-loading')))),
+      null => Scaffold(backgroundColor: ZV31.of(context).bg, body: const Center(child: CircularProgressIndicator(key: Key('pay-loading')))),
       true => OnlinePaymentScreen(
           api: w.api,
           orderId: w.orderId,

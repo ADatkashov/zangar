@@ -115,6 +115,7 @@ class _CampaignFormState extends State<CampaignForm> {
       title: l[_was == null ? 'mk.camp.create' : 'mk.camp.edit'],
       submitLabel: l['mo.save'],
       submit: _save,
+      phoneFrame: true,
       children: [
         if (_was != null) OpsNote(l['mk.camp.editNote']),
         opsField(l, 'campaign-name', _name, l['mo.name'], required: true, max: maxCampaignName),

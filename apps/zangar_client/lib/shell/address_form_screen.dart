@@ -305,23 +305,23 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
 
   Widget _mapArea(BuildContext context, Strings s) {
     final u = context.hpx;
-    final c = ZHomeColors.of(context);
+    final z = ZV31.of(context);
     final city = _city;
     if (city == null) {
       return Container(
         key: const Key('address-map-placeholder'),
                 height: u(490),
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(36))),
+        decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(u(36))),
         child: _cityFailed
             ? Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(s['coOffline'], textAlign: TextAlign.center, style: zHomeText(size: u(28), color: c.hint)),
+                  Text(s['coOffline'], textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
                   TextButton(key: const Key('address-city-retry'), onPressed: _loadCity, child: Text(s['coRetry'])),
                 ],
               )
-            : Text(s['coMapLoading'], style: zHomeText(size: u(28), color: c.hint)),
+            : Text(s['coMapLoading'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
       );
     }
     final hasPoint = _pointLat != null && _pointLon != null;
@@ -356,7 +356,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Material(
-                  color: c.card,
+                  color: z.surface,
                   elevation: 3,
                   borderRadius: BorderRadius.circular(u(48)),
                   child: TextField(
@@ -364,11 +364,11 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                     controller: _searchQuery,
                     onChanged: _onSearchChanged,
                     textInputAction: TextInputAction.search,
-                    style: zHomeText(size: u(29), color: c.ink),
+                    style: ZV31Text.body.copyWith(color: z.ink),
                     decoration: InputDecoration(
                       hintText: s['addressSearchHint'],
-                      hintStyle: zHomeText(size: u(29), color: c.ink),
-                      prefixIcon: Icon(Icons.search_rounded, size: u(40), color: c.accent),
+                      hintStyle: ZV31Text.body.copyWith(color: z.ink),
+                      prefixIcon: Icon(Icons.search_rounded, size: u(40), color: z.primary),
                       border: InputBorder.none, enabledBorder: InputBorder.none, focusedBorder: InputBorder.none, filled: false,
                       contentPadding: EdgeInsets.symmetric(vertical: u(22)),
                     ),
@@ -377,13 +377,13 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                 if (_results.isNotEmpty) ...[
                   SizedBox(height: u(12)),
                   Material(
-                    color: c.card,
+                    color: z.surface,
                     elevation: 3,
                     borderRadius: BorderRadius.circular(u(28)),
                     child: Column(
                       children: [
                         for (var i = 0; i < _results.length; i++) ...[
-                          if (i > 0) Divider(height: 1, indent: u(24), endIndent: u(24), color: c.cardBorder),
+                          if (i > 0) Divider(height: 1, indent: u(24), endIndent: u(24), color: z.divider),
                           InkWell(
                             key: Key('address-search-result-$i'),
                             borderRadius: BorderRadius.circular(u(20)),
@@ -392,9 +392,9 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                               padding: EdgeInsets.symmetric(horizontal: u(24), vertical: u(18)),
                               child: Row(
                                 children: [
-                                  Icon(Icons.location_on_outlined, size: u(36), color: c.accent),
+                                  Icon(Icons.location_on_outlined, size: u(36), color: z.primary),
                                   SizedBox(width: u(16)),
-                                  Expanded(child: Text(_results[i].label, maxLines: 2, overflow: TextOverflow.ellipsis, style: zHomeText(size: u(27), color: c.ink, height: 1.25))),
+                                  Expanded(child: Text(_results[i].label, maxLines: 2, overflow: TextOverflow.ellipsis, style: ZV31Text.caption.copyWith(color: z.ink))),
                                 ],
                               ),
                             ),

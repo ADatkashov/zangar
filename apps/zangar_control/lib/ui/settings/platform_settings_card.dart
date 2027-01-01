@@ -9,6 +9,7 @@ import 'integrations_screen.dart';
 import 'maintenance_screen.dart';
 import 'order_policy_screen.dart';
 import 'notification_settings_screen.dart';
+import 'settings_common.dart';
 import 'v31_parts.dart';
 
 /// Entry points of the platform settings screens (slots 112, 115, 117).
@@ -27,7 +28,10 @@ class PlatformSettingsCard extends StatelessWidget {
       leading: V31IconTile(icon),
       title: p[key],
       trailing: Icon(Icons.chevron_right, size: 20, color: z.inkMuted),
-      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen())),
+      onTap: () {
+        final page = SettingsChrome.around(context, screen());
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+      },
     );
     return V31Card(
       key: const Key('set-platform-card'),

@@ -22,7 +22,7 @@ class ReviewPhotoItem {
 }
 
 /// Why the review cannot be sent (string key of the screen's copy), or the final outcome.
-enum ReviewSend { sent, ratingRequired, photosBusy, photosFailed, tooLong, already, notAllowed, failed, busy }
+enum ReviewSend { sent, ratingRequired, photosBusy, photosFailed, tooLong, already, notAllowed, blocked, failed, busy }
 
 /// The draft of one review: rating, text, three independent criteria and photos uploaded to Object Storage before the review is sent.
 /// A failed send keeps everything the user typed and uploaded. A double tap sends once.
@@ -190,6 +190,7 @@ class ReviewController extends ChangeNotifier {
       );
       return ReviewSend.sent;
     } on BookingApiException catch (e) {
+      if (e.code == 'account_blocked') return ReviewSend.blocked;
       if (e.status == 409 && e.code == 'already_reviewed') return ReviewSend.already;
       if (e.status == 409) return ReviewSend.notAllowed;
       return ReviewSend.failed;

@@ -1,7 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/ui/job_details_card.dart';
 
@@ -24,7 +24,7 @@ void main() {
         slotEnd: DateTime(2026, 12, 9, 10),
       );
       await t.pumpWidget(MaterialApp(
-        theme: zangarLightTheme(),
+        theme: proLightTheme(),
         locale: const Locale('ru'),
         supportedLocales: const [Locale('ru')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,

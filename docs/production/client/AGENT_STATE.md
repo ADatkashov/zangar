@@ -13,7 +13,20 @@ Start every report with the identifier. Subagents use it as a prefix.
 - Own branch, one pull request per group of related changes, merge only after required CI and review.
 
 ## Current task
-Porting Figma V3.1: Notifications, and the account screens moved to the shared V3.1 theme and components.
+Figma V3.1: closing the remaining frame differences, then DEV captures.
+
+## 2027-01-01, 09:40 UTC (current)
+- Merged since `13dee840`: #1263, #1269, #1275 (Home), #1288 (order chat), #1295 (tokens), #1301, #1304 (dispute,
+  cancel), #1306 (blocked account reason), #1312 (shared rating and banner), #1320 (shared order card),
+  #1330 (payment, estimate, closed direction). No open pull request.
+- Tests at #1330: 614 passed, 106 opt-in skipped, repository tests and quality gates passed. Host captures, RU Light;
+  what was compared and how many rounds: `V31_PORT.md`.
+- Left, client: second compare rounds where `V31_PORT.md` says one; dark, KK and EN comparison; one-screen checkout
+  with payment and promo; DEV captures of Home and of everything merged after #1275, run ids to ZANGAR-FIGMA.
+- Left, no V3.1 frame (unchanged): referral, contact sheet, location cards, work report, "pay after the work" banner,
+  thread states, payment awaiting and confirmed. "Service reviews · all" (`171:306067`) has no screen in the app.
+- Waiting on others: direction card labels (ZANGAR-HOME-SERVICES, #1310); direction pictures (not in the API).
+- Older audit items below were not re-checked today.
 
 ## Audit 2026-12-30 (main `169f703`, read from code, not run on a device)
 Baseline: `flutter analyze --fatal-infos` clean; 550 tests passed, 46 skipped.
@@ -78,41 +91,12 @@ A screen for a new area needs an owner reference or an accepted V3.1 block.
 - A profile that failed to load is asked again by the edit screen, which fills its untouched fields.
 - Back from a dispute or appeal thread with a typed reply or attached photos asks before discarding.
 
-## Tests
-Batch 1 with the problem photos (merged): 561 passed, 46 skipped, CI green on `4b7b589`.
-Batch 2: analyze clean, 564 passed, 46 skipped.
-Batch 3: analyze clean, 577 passed, 46 skipped.
-Batch 4: analyze clean, 578 passed, 46 skipped.
-Price revision fix (merged): 578 passed, 46 skipped. V3.1 Profile, Settings and My orders: 581 passed, 46 skipped.
-Notifications and the V3.1 theme on the account screens: analyze clean, 582 passed, 46 skipped.
-Not checked: devices, emulator and iOS build locally (CI builds both), DEV backend.
-
-## Pull requests
-#1108 merged 2026-12-31 (`1d42584`). Batch 2: #1134 merged 2026-12-31 (`53c5155`). Batch 3: #1155 merged
-2026-12-31 (`2a88722`). Price revision (the app approved a price without naming the revision it showed): #1166 merged
-2026-12-31 (`72312ca`). Batch 4, V3.1 Profile, Settings and My orders: #1174 merged 2026-12-31 (`e91a97b`).
-Notifications and the shared V3.1 theme on the account screens: the next PR from the same branch.
-
-Next PR (branch `claude/elegant-ptolemy-rzicjw`, after #1187): work stages and the master's comment on the order,
-account restrictions with appeal, legal acceptance recorded at registration, V3.1 support screens and saved addresses. Owner decision
-2026-12-31: a Home Services order is completed only after the client approved the final amount; the client already
-has estimate approve/reject, the server contract is being agreed with ZANGAR-HOME-SERVICES.
-
-## Next
-1. Merge the Notifications and V3.1 theme pull request after CI.
-2. My orders on the V3.1 theme, the tab bar once it has keys and wrapped labels, the next frames, the open client items above.
-3. DEV verification with the existing login capture workflow.
-
-## 2027-01-01
-- #1214 merged (40a18a87): V3.1 theme, home, services, checkout, orders, profile, support, addresses, Beauty visit.
-- Next PR: remaining Beauty screens (catalog, filters, salon, time, confirm, reschedule, review, invite). DEV captures pending.
-- In progress: sign-in/address/city/system states; dispute on an unfinished order (A1).
-
-## 2027-01-01, 03:20 UTC (supersedes the notes above)
-- Merged: #1214, #1237, #1246, #1257 (`13dee840`). The client app is on Figma V3.1 except the items below.
-- Tests at #1257: 605 passed, 99 opt-in skipped, repository tests and quality gates passed.
-- DEV: sign-in works on V3.1. Captured: orders (run `53074540521`), profile pages (`53075664600`), home
-  (`53079675200`). `verify_orders` still expects part of the old texts on that run; #1251 updated the walker.
-- Not done: order chat (`packages/zangar_chat`); chat bubble colour decision (design-system owner); one-screen
-  checkout with payment and promo; parts of `orders/` and `ui/` on older tokens; second compare rounds where
-  `V31_PORT.md` says one; dark, KK and EN comparison; the A1 dispute flow on live DEV; other `verify_*` captures.
+### Dark theme, KK, EN, 320 dp and 200% text pass
+Checked with `test/support/shot.dart` captures and `test/large_text_rows_test.dart`.
+- Fixed: trailing actions and values squeezed titles to a few letters (favourites, repeat order, security devices,
+  work stages, order facts); segmented controls and navigation labels broke words; the code error was cut; an open
+  dialog kept the old colours when the system theme changed.
+- Open, `packages/zangar_design`: `ZV31ListRow.trailing` does not wrap; `ZCategoryTile` labels break on 320 dp.
+- Open, client: very large headlines can break a long word at 200% ("тапсырыстарым"); the welcome slides get a
+  small scroll area at 200%.
+- Open, server data: service, category, banner and direction names arrive in Russian for KK and EN.
