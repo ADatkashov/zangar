@@ -14,6 +14,7 @@ class ServiceCategoryStep extends StatelessWidget {
     required this.search,
     required this.categories,
     required this.categoriesLoaded,
+    required this.onRetry,
     required this.category,
     required this.invalid,
     required this.onSearch,
@@ -22,6 +23,7 @@ class ServiceCategoryStep extends StatelessWidget {
   final TextEditingController search;
   final List<ServiceCategory> categories;
   final bool categoriesLoaded;
+  final VoidCallback onRetry;
   final String? category;
   final Set<String> invalid;
   final VoidCallback onSearch;
@@ -49,7 +51,10 @@ class ServiceCategoryStep extends StatelessWidget {
           ),
         if (!categoriesLoaded)
           const Padding(padding: EdgeInsets.all(ZSpace.lg), child: Center(child: CircularProgressIndicator()))
-        else
+        else if (categories.isEmpty) ...[
+          Text(s['loadFailedBody'], textAlign: TextAlign.center),
+          TextButton(key: const Key('wiz-category-retry'), onPressed: onRetry, child: Text(s['retry'])),
+        ] else
           LayoutBuilder(
             builder: (context, box) {
               final two = box.maxWidth / MediaQuery.textScalerOf(context).scale(1) >= 280;

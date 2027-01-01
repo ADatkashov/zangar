@@ -69,6 +69,12 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
   void initState() {
     super.initState();
     _category = widget.initialCategory;
+    _loadCategories();
+  }
+
+  /// A new service must have a category, so a failed load offers a retry instead of letting the wizard go on.
+  void _loadCategories() {
+    _categoriesLoaded = false;
     widget.api
         .categories()
         .then((c) {
@@ -80,7 +86,6 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
           }
         })
         .catchError((_) {
-          // the category is optional on the server: the wizard stays usable without the list
           if (mounted) setState(() => _categoriesLoaded = true);
         });
   }
@@ -122,7 +127,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
     final bad = <String>{};
     switch (step) {
       case 0:
-        final missing = _categories.isNotEmpty && !_categories.any((c) => c.id == _category);
+        final missing = !_categories.any((c) => c.id == _category);
         if (missing) bad.add('category');
       case 1:
         if (_title.text.trim().isEmpty) bad.add('title');
@@ -296,6 +301,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
       search: _search,
       categories: _categories,
       categoriesLoaded: _categoriesLoaded,
+      onRetry: () => setState(_loadCategories),
       category: _category,
       invalid: _invalid,
       onSearch: () => setState(() {}),
