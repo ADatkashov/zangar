@@ -79,23 +79,25 @@ TCP) слушает порт сервиса + 1000 и передаёт на са
 образы Docker и тома Prometheus и Grafana на отдельном диске, который переживает замену узла. Изменение
 cloud-init заменяет узел; после замены повторить шаг 2. Размер диска не измерен.
 
-1. Задать `GRAFANA_PASSWORD` и `TLS_CA_B64` в секрете `zangar-prod-monitoring` (позже и `METRICS_CLIENT_SECRET`: он пишется в
-   `credentials/metrics-client-secret`, 0400, пользователь Prometheus).
+1. Задать `GRAFANA_PASSWORD` и `TLS_CA_B64` в секрете `zangar-prod-monitoring`. Для метрик сервисов ещё
+   `METRICS_CLIENT_SECRET` (пишется в `credentials/metrics-client-secret`, 0400, пользователь Prometheus) и
+   `METRICS_TOKEN_URL` (`<issuer>/protocol/openid-connect/token`, только `https`).
 2. `monitoring-release.sh <адрес узла> prod` с `ZANGAR_SSH_OPTS` для перехода через bastion.
 3. Grafana слушает только `127.0.0.1:3000` узла: открывать SSH-туннелем.
 
 Таймер `zangar-monitoring-targets` раз в минуту пишет в `targets/` адреса узлов групп (`node-apps-cloud.json`,
-`node-identity-cloud.json`, порт 9100 `node_exporter`). Цели метрик сервисов (`home`, `beauty`, `flags`, `core`)
-по умолчанию не пишутся (`ZANGAR_SERVICE_TARGETS`): нет ещё клиента Keycloak для токенов, и `prometheus.yml` должен
-доверять CA (`ca_file: /run/credentials/app-ca.crt`, `server_name: app.zangar.internal`).
+`node-identity-cloud.json`, порт 9100 `node_exporter`). Цели метрик сервисов (`home`, `beauty`, `flags`, `core`) и
+`prometheus.cloud.yml` (`oauth2` клиента `zangar-metrics`, проверка CA, `server_name: app.zangar.internal`; строится
+`cloud-config.sh` из `prometheus.yml`) появляются только при всех трёх значениях из шага 1, иначе сервисы не
+опрашиваются. На настоящем облаке не проверено.
 
 Позиция ZANGAR-SECURITY (2026-12-31): до PROD HTTP внутри VPC для scrape допустим; для PROD нужен TLS на узлах
 приложений (частный CA, проверка сертификата включена). Отдельный service client только с `metrics-reader`, TTL 5 минут,
 токен получает сам Prometheus (`oauth2`, client_credentials, token URL только по TLS), `/actuator` не публикуется.
 
 Открыто:
-- Клиент Keycloak `zangar-metrics` объявлен (`platform/identity/README.md`), в живых realm ещё не применён;
-  `oauth2` в `prometheus.yml` не настроен, цели сервисов выключены.
+- Клиент Keycloak `zangar-metrics` объявлен (`platform/identity/README.md`) и применён в DEV; в realm облачных окружений
+  не применялся.
 - Метрики Keycloak (порт 9000) не публикуются с узлов identity.
 - Логи контейнеров остаются в json-file на узлах и пропадают при замене узла; в Loki уходят только очищенные события
   четырёх сервисов (см. «Трассы и логи приложений»).
