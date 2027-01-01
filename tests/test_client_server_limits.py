@@ -166,7 +166,7 @@ APPS = {
     "apps/zangar_business/lib/onboarding/support_message.dart": [support_message],
     "apps/zangar_business/lib/shell/hub_figures.dart": [ui(1), ui(1)],  # one row is enough to read the total
     "apps/zangar_business/lib/shell/company_edit_screen.dart": [
-        F(ONBOARDING, "Profile.tradeName"), F(ONBOARDING, "Profile.description"), F(ONBOARDING, "Profile.address")],
+        F(ONBOARDING, "Profile.tradeName"), F(ONBOARDING, "Profile.address")],
     "apps/zangar_business/lib/ui/complete_order_screen.dart": [
         F("booking/api/business/BusinessCompleteController.java", "BusinessComplete.reason")],
     "apps/zangar_business/lib/ui/decline_screen.dart": [at_most(F(BOOKING, "DeclineRequest.comment"))],

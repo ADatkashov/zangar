@@ -242,6 +242,7 @@ void main() {
           api: api,
           initial: const CompanyProfile(
             tradeName: 'Fixture Almaty',
+            sector: 'Бытовые услуги',
             description: 'Сантехника и электрика',
             address: 'ул. Fixture, 12',
             phone: '+77010000000',
@@ -255,6 +256,10 @@ void main() {
     await t.pumpAndSettle();
     // BZ-V3-131: the registration number is not on the form (it is on «Компания») and is never sent back.
     expect(find.text('123456789012'), findsNothing);
+    // The frame draws the activity type (the read-only sector), not the description.
+    expect(find.descendant(of: find.byKey(const Key('company-sector')), matching: find.text('Бытовые услуги')), findsOneWidget);
+    expect(find.byKey(const Key('company-description')), findsNothing);
+    expect(find.text('Сантехника и электрика'), findsNothing);
     await t.enterText(find.byKey(const Key('company-trade-name')), 'Новое название');
     await t.scrollUntilVisible(find.byKey(const Key('company-save')), 200, scrollable: find.byType(Scrollable).first);
     await t.ensureVisible(find.byKey(const Key('company-save'))); // the shorter form (no built-in counters) leaves the button at the edge
@@ -264,6 +269,7 @@ void main() {
     expect(putPath, '/api/v1/partner/profile');
     expect(putBody?['tradeName'], 'Новое название');
     expect(putBody?['city'], 'almaty');
+    expect(putBody?['description'], 'Сантехника и электрика'); // required by the server, sent back unchanged
     expect(putBody!.containsKey('legalName'), isFalse); // legal identity is never sent
     expect(putBody!.containsKey('registrationNumber'), isFalse);
     expect(putBody!.containsKey('sector'), isFalse);
