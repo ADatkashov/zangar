@@ -5,10 +5,13 @@ import 'v31_icons.dart';
 import 'v31_theme.dart';
 
 class ZV31MenuItem<T> {
-  const ZV31MenuItem({required this.value, required this.label});
+  const ZV31MenuItem({required this.value, required this.label, this.key});
 
   final T value;
   final String label;
+
+  /// Key of the menu row, for tests.
+  final Key? key;
 }
 
 /// `V3.1/Menu`: a dropdown under the button made by [trigger]. Arrows move, Enter selects, Esc closes.
@@ -42,6 +45,7 @@ class ZV31Menu<T> extends StatelessWidget {
           Semantics(
             selected: item.value == selected,
             child: MenuItemButton(
+              key: item.key,
               style: MenuItemButton.styleFrom(
                 minimumSize: const Size(240, 48),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -64,7 +68,7 @@ class ZV31Menu<T> extends StatelessWidget {
 }
 
 /// `V3/SidePanel`: a 420 px detail panel. [child] scrolls on its own. [onClose] adds a close button, labelled
-/// [closeLabel].
+/// [closeLabel]. [footer] stays at the bottom.
 class ZV31SidePanel extends StatelessWidget {
   const ZV31SidePanel({
     super.key,
@@ -73,6 +77,8 @@ class ZV31SidePanel extends StatelessWidget {
     required this.child,
     this.onClose,
     this.closeLabel,
+    this.footer,
+    this.width = 420,
   }) : assert(onClose == null || closeLabel != null);
 
   final String title;
@@ -80,6 +86,10 @@ class ZV31SidePanel extends StatelessWidget {
   final Widget child;
   final VoidCallback? onClose;
   final String? closeLabel;
+  final Widget? footer;
+
+  /// 420 in the frame; narrower when the panel is a column beside a list.
+  final double width;
 
   @override
   Widget build(BuildContext context) {
@@ -88,7 +98,7 @@ class ZV31SidePanel extends StatelessWidget {
       color: z.surface,
       shape: Border(left: BorderSide(color: z.divider)),
       child: SizedBox(
-        width: 420,
+        width: width,
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -114,6 +124,7 @@ class ZV31SidePanel extends StatelessWidget {
               ),
               if (subtitle != null) Text(subtitle!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
               Expanded(child: child),
+              ?footer,
             ],
           ),
         ),

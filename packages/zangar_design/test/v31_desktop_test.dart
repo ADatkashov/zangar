@@ -21,7 +21,7 @@ void main() {
                   ZV31Menu<String>(
                     items: const [
                       ZV31MenuItem(value: 'a', label: 'Все'),
-                      ZV31MenuItem(value: 'b', label: 'Новые'),
+                      ZV31MenuItem(value: 'b', label: 'Новые', key: Key('status-b')),
                     ],
                     selected: 'a',
                     onSelected: log.add,
@@ -39,6 +39,7 @@ void main() {
                         subtitle: 'Алматы',
                         closeLabel: 'Закрыть панель',
                         onClose: () => Navigator.pop(context),
+                        footer: TextButton(onPressed: () {}, child: const Text('Действие')),
                         child: const Text('Детали'),
                       ),
                     ),
@@ -53,13 +54,14 @@ void main() {
       await tester.tap(find.text('Статус'));
       await tester.pumpAndSettle();
       await expectLater(tester, meetsGuideline(textContrastGuideline));
-      await tester.tap(find.text('Новые'));
+      await tester.tap(find.byKey(const Key('status-b')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Открыть'));
       expect(log, ['b', 'open']);
       await tester.tap(find.text('Панель'));
       await tester.pumpAndSettle();
       expect(find.text('Детали'), findsOneWidget);
+      expect(find.text('Действие'), findsOneWidget);
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
