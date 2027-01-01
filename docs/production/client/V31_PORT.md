@@ -331,3 +331,17 @@ master row has no chevron (the contract gives the card no action, and there is n
 description and its third benefit stay, the description below the master so the frame's blocks keep their order.
 The photo is taller than in the frame (`ZServiceGallery` is shared; its ratio is not changed here), so the master row
 stays below the fold on a small screen. Host capture only for this change.
+
+## Unmocked elements removed (owner, 2027-01-01)
+
+Where an earlier section lists an element as "in the app, not in the frame", this section wins.
+
+- Profile, settings, security, notifications, support, addresses: the invite-code and referral rows (the referral screen
+  is deleted), unread dots, the maps menu of saved addresses, explainer texts, ticket previews and the extra buttons are
+  gone. Kept: the salon contact removal (now under Privacy, consent) and the navigator row while a choice is remembered.
+- Home: banners, "recommended" and "recently viewed". Details: the transparent-price benefit and the master's rating
+  figures. Category: description, rating, heart. Search: card ratings, filter count.
+- Orders and order hub: help block, direction chips, countdown, calendar, address block, work stages, problem photos,
+  review block, promo card.
+
+Host tests only; not captured on DEV, and not every screen had two comparison rounds.
