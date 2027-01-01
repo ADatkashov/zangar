@@ -88,21 +88,20 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertEqual(len(commands), 1)
         self.assertEqual(taps[-1].get("content-desc"), "Замена кухонного смесителя · DEV")
 
-    def test_checkout_enters_the_category_when_the_catalog_shows_tiles(self):
+    def test_checkout_searches_for_a_demo_service_without_a_category(self):
         opener = capture_script["open_faucet_from_catalog"]
-        tile = ElementTree.Element("node", {"content-desc": "Сантехника", "bounds": "[54,455][354,690]"})
+        field = ElementTree.Element("node", {"class": "android.widget.EditText", "bounds": "[54,275][1026,420]"})
         card = ElementTree.Element("node", {"content-desc": "Замена кухонного смесителя · DEV"})
-        trees, taps = [[tile], [card]], []
+        trees, commands = [[field], [card]], []
         with patch.dict(opener.__globals__, {
             "wait_for": lambda *args, **kwargs: "tab",
             "open_client_catalog": lambda package: None,
             "nodes": lambda package: trees.pop(0),
-            "tap": taps.append,
-            "adb": lambda *args, **kwargs: self.fail("no swipe is needed"),
+            "tap": lambda node: None,
+            "adb": lambda *args, **kwargs: commands.append(args),
         }), patch.object(opener.__globals__["time"], "sleep"):
             opener("kz.zangar.zangar_client")
-        self.assertEqual([node if isinstance(node, str) else node.get("content-desc") for node in taps],
-                         ["tab", "Сантехника", "Замена кухонного смесителя · DEV"])
+        self.assertEqual(commands, [("shell", "input", "text", "DEV")])
 
     def test_completed_order_opens_above_its_button_sized_node(self):
         opener = capture_script["open_completed_order"]
