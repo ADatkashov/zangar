@@ -1,7 +1,7 @@
-"""Control decides a dispute on an order still in progress (DEV UI E2E, owner decision A1): complete it or cancel it.
+"""A dispute on an order still in progress (DEV UI E2E, owner decision A1): the client opens it, Control decides it.
 
-The dispute is left open by the Home Services DEV smoke; the order number names it. Device access comes from the caller.
-The emulator runs in English.
+Control can decide the dispute left open by the client step or by the Home Services DEV smoke; the order number names it.
+Device access comes from the caller. The emulator runs in English; Client is switched to Russian.
 """
 import time
 
@@ -15,6 +15,11 @@ SUBMIT = {"Issue the decision", "Вынести решение"}
 CONFIRM = {"Confirm", "Подтвердить"}
 AMOUNT = "20000"
 EXPLANATION = "DEV-UI-check"  # `input text` takes no spaces
+# Client: the row of an order in progress, or the dock button when a refused amount makes it the next step.
+OPEN_DISPUTE = {"Открыть спор", "Открыть новый спор"}
+SEND_DISPUTE = {"Отправить спор"}
+DISPUTE_OPENED = "Спор открыт"
+DISPUTE_CHAT = {"Переписка по спору", "Открыть переписку"}
 
 
 def _open_dispute(ui, package, number):
@@ -87,7 +92,31 @@ def control_dispute_cancel(ui, package, number, shot):
     print(f"DEV chain: dispute of order {number} decided in Control: cancelled", flush=True)
 
 
+def client_dispute(ui, package, number, shot):
+    """The client disputes an order still in progress and reads the opened thread."""
+    ui["_tap_tab"](package, {"Заказы"}, None, "Client orders")
+    time.sleep(6)
+    ui["tap_at"](chain.find_scrolling(ui, package, number, "the order in Client"), 0.5, 0.2)
+    _tap_scrolled(ui, package, OPEN_DISPUTE, "the dispute entry of the order")
+    field = ui["wait_for"](
+        package, lambda tree: next((n for n in tree if n.get("class") == "android.widget.EditText"), None), "the description", 60)
+    ui["tap"](field)
+    time.sleep(1)
+    ui["enter"](EXPLANATION)
+    time.sleep(1)
+    ui["hide_keyboard"]()
+    shot("1-form")
+    _tap_scrolled(ui, package, SEND_DISPUTE, "send the dispute")
+    ui["wait_for"](package, lambda tree: ui["containing"](tree, DISPUTE_OPENED), "the opened dispute", 90)
+    shot("2-opened")
+    _tap_scrolled(ui, package, DISPUTE_CHAT, "the dispute thread")
+    ui["wait_for"](package, lambda tree: ui["containing"](tree, EXPLANATION), "the description in the thread", 90)
+    shot("3-thread")
+    print(f"DEV chain: dispute of order {number} opened in Client", flush=True)
+
+
 STEPS = {
+    "client-dispute": ("client", client_dispute, True),
     "control-dispute-complete": ("control", control_dispute_complete, True),
     "control-dispute-cancel": ("control", control_dispute_cancel, True),
 }
