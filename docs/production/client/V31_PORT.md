@@ -97,5 +97,6 @@ offline `127:104674`, direction closed `127:104698`, session expired `127:104716
 at full size, so the others are not accepted yet.
 
 Deviations: no photo or 3D art; welcome keeps three slides, language and register; the light "Continue" on the code
-screen keeps the old primary colour and stays enabled, because `scripts/dev-login-capture.py` finds it by that colour;
+screen stays enabled with empty cells, because `scripts/dev-login-capture.py` taps it before typing (the script
+still looks for the old colour and ZANGAR-QA is updating it);
 the address map opens on demand and delete has no confirmation; app lock screens live in `packages/zangar_app_lock`.

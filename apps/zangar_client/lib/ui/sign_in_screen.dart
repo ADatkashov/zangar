@@ -282,14 +282,6 @@ class _SignInScreenState extends State<SignInScreen> {
     ];
   }
 
-  /// In the light theme the fill is the older [ZV2.primary]: `scripts/dev-login-capture.py` finds this button on
-  /// DEV by that exact colour, and the V3.1 primary is a few steps lighter.
-  Widget _confirmButton(Strings s) => Builder(
-        builder: (context) => FilledButton(
-          key: const Key('confirm'),
-          onPressed: c.codeDead ? null : () => c.submitCode(_code.text),
-          style: Theme.of(context).brightness == Brightness.light && !c.codeDead ? FilledButton.styleFrom(backgroundColor: ZV2.primary) : null,
-          child: Text(s['confirm']),
-        ),
-      );
+  Widget _confirmButton(Strings s) =>
+      FilledButton(key: const Key('confirm'), onPressed: c.codeDead ? null : () => c.submitCode(_code.text), child: Text(s['confirm']));
 }
