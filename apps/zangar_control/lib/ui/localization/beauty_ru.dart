@@ -1,6 +1,8 @@
 const beautyRu = <String, String>{
   'domainHomeServices': 'Дом и ремонт',
   'beautyNavAppointments': 'Записи',
+  'beautyColStatus': 'Статус',
+  'beautyOpenProfile': 'Открыть профиль',
   'beautySalons': 'Салоны',
   'beautySalon': 'Салон',
   'beautySalonSearch': 'Название салона',

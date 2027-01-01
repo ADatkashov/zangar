@@ -1,6 +1,8 @@
 const beautyEn = <String, String>{
   'domainHomeServices': 'Home & repair',
   'beautyNavAppointments': 'Appointments',
+  'beautyColStatus': 'Status',
+  'beautyOpenProfile': 'Open profile',
   'beautySalons': 'Salons',
   'beautySalon': 'Salon',
   'beautySalonSearch': 'Salon name',

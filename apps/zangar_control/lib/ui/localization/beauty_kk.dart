@@ -1,6 +1,8 @@
 const beautyKk = <String, String>{
   'domainHomeServices': 'Үй және жөндеу',
   'beautyNavAppointments': 'Жазылулар',
+  'beautyColStatus': 'Күйі',
+  'beautyOpenProfile': 'Профильді ашу',
   'beautySalons': 'Салондар',
   'beautySalon': 'Салон',
   'beautySalonSearch': 'Салон атауы',
