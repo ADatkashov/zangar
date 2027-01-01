@@ -11,12 +11,36 @@ import '../table/table_kit.dart' show wideTable;
 /// Database Infrastructure: shards, city routes, migration history and audited changes of the platform shard registry.
 /// Read only and only real data; there is no owner design reference, so it follows the Control list screens.
 class DatabaseInfrastructureScreen extends StatelessWidget {
-  const DatabaseInfrastructureScreen({super.key, required this.api});
+  const DatabaseInfrastructureScreen({super.key, required this.api, this.side});
 
   final ShardRegistryApi api;
 
+  /// The platform flags card: on a wide screen V3.1 127:247516 puts it to the right of the registry. It stays when
+  /// the registry itself is unavailable.
+  final Widget? side;
+
+  /// The narrowest content that takes the two columns.
+  static const sideFrom = 1000.0;
+
   @override
-  Widget build(BuildContext context) => v31Scope((_) => _Registry(api: api));
+  Widget build(BuildContext context) => v31Scope((context) {
+    final registry = _Registry(api: api);
+    final side = this.side;
+    if (side == null) return registry;
+    return Material(
+      color: ZV31.of(context).bg,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: registry),
+          SizedBox(
+            width: 360 + ZSpace.lg,
+            child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(0, ZSpace.lg, ZSpace.lg, ZSpace.lg), child: side),
+          ),
+        ],
+      ),
+    );
+  });
 }
 
 /// Below the V3.1 scope, so that every section can read the theme.
@@ -40,8 +64,9 @@ class _Cell {
 }
 
 class _DatabaseInfrastructureScreenState extends State<_Registry> {
-  /// Below this content width the six-column tables become cards.
+  /// Below these content widths a table becomes cards: the six-column one needs more room than the others.
   static const _tableWidth = 900.0;
+  static const _shortTableWidth = 600.0;
 
   late Future<RegistryOverview> _overview;
   late Future<List<RegistryMigration>> _migrations;
@@ -119,7 +144,8 @@ class _DatabaseInfrastructureScreenState extends State<_Registry> {
     final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     return LayoutBuilder(
       builder: (context, box) {
-        final table = box.maxWidth >= _tableWidth && wideTable(context, box.maxWidth);
+        final table = box.maxWidth >= _shortTableWidth && wideTable(context, box.maxWidth);
+        final wide = box.maxWidth >= _tableWidth && table;
         return ListView(
           key: const Key('dbi-content'),
           padding: EdgeInsets.all(box.maxWidth < 600 ? ZSpace.md : ZSpace.lg),
@@ -156,10 +182,10 @@ class _DatabaseInfrastructureScreenState extends State<_Registry> {
               id: 'shards',
               title: 'dbiShards',
               empty: 'dbiNoShards',
-              columns: const [('dbiShard', 3), ('dbiDomain', 2), ('dbiStatus', 2), ('dbiPool', 2)],
+              columns: const [('dbiShard', 3), ('dbiDomain', 2), ('dbiPool', 2), ('dbiStatus', 2)],
               rows: [
                 for (final x in data.shards)
-                  [_Cell(x.code), _Cell(x.domain), _Cell(x.state, state: x.state), _Cell('${x.poolMaxSize}')],
+                  [_Cell(x.code), _Cell(x.domain), _Cell('${x.poolMaxSize}'), _Cell(x.state, state: x.state)],
               ],
             ),
             _section(
@@ -168,23 +194,14 @@ class _DatabaseInfrastructureScreenState extends State<_Registry> {
               id: 'routes',
               title: 'dbiRoutes',
               empty: 'dbiNoRoutes',
-              columns: const [
-                ('dbiCity', 3),
-                ('dbiDomain', 2),
-                ('dbiLogical', 3),
-                ('dbiStatus', 2),
-                ('dbiRouteVersion', 1),
-                ('dbiUpdated', 2),
-              ],
+              columns: const [('dbiCity', 3), ('dbiLogical', 3), ('dbiStatus', 2), ('dbiUpdated', 2)],
               rows: [
                 for (final x in data.routes)
                   [
                     _Cell(x.citySlug, sub: x.cityId),
-                    _Cell(x.domain),
-                    _Cell(x.logicalShard, sub: x.physicalShard),
+                    _Cell('${x.logicalShard} / ${x.physicalShard}', sub: x.domain),
                     _Cell(x.state, state: x.state),
-                    _Cell('${x.routingVersion}'),
-                    _Cell(_when(x.updatedAt)),
+                    _Cell(_when(x.updatedAt), sub: '${s['dbiRouteVersion']}: ${x.routingVersion}'),
                   ],
               ],
             ),
@@ -194,7 +211,7 @@ class _DatabaseInfrastructureScreenState extends State<_Registry> {
               'dbiMigrations',
               (items) => _section(
                 s,
-                table: table,
+                table: wide,
                 id: 'migrations',
                 title: 'dbiMigrations',
                 note: 'dbiLatest',
@@ -362,8 +379,8 @@ class _DatabaseInfrastructureScreenState extends State<_Registry> {
       label == 'dbi.$code' ? code : label,
       tone: switch (code) {
         'ACTIVE' || 'SWITCHED' => ZV31Tone.success,
-        'UNAVAILABLE' || 'DISABLED' || 'FAILED' => ZV31Tone.danger,
-        'DRY_RUN' || 'ROLLED_BACK' => ZV31Tone.neutral,
+        'UNAVAILABLE' || 'FAILED' => ZV31Tone.danger,
+        'DISABLED' || 'DRY_RUN' || 'ROLLED_BACK' => ZV31Tone.neutral,
         _ => ZV31Tone.warning,
       },
     );

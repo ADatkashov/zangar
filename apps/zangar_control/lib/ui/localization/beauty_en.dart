@@ -157,7 +157,7 @@ const beautyEn = <String, String>{
   'dashQuickActions': 'Quick actions',
   'dashIndicators': 'Key figures',
   'tabFlags': 'Feature Flags',
-  'flagNote': 'Platform flags of the feature-flags service. Changes affect every app and are audited.',
+  'flagNote': 'Changes take effect in every app at once and are recorded in the audit log.',
   'flagOn': 'On',
   'flagOff': 'Off',
   'flagEmpty': 'No flags yet',
