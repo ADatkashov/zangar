@@ -30,6 +30,7 @@ public class PhoneOtpAuthenticator implements Authenticator {
     }
 
     @Override public void action(AuthenticationFlowContext ctx) {
+        ClientIp.stamp(ctx.getEvent(), ctx.getSession());
         MultivaluedMap<String, String> f = ctx.getHttpRequest().getDecodedFormParameters();
         OtpConfig cfg = OtpConfig.from(ctx.getAuthenticatorConfig() == null ? null : ctx.getAuthenticatorConfig().getConfig());
         String pending = ctx.getAuthenticationSession().getAuthNote(NOTE_PHONE);

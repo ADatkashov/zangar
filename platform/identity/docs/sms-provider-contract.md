@@ -46,4 +46,5 @@ Vendor comparison and the DEV/PROD recommendation are in `docs/sms-providers-kaz
 Behind a proxy Keycloak's connection address is the first `X-Forwarded-For` entry, which a client can write itself, so
 the SMS SPI does not use it on Render: it reads `CF-Connecting-IP`, which only Cloudflare in front of Render sets.
 `ZANGAR_CLIENT_IP_HEADER` names another header for a different edge; use only one that the edge overwrites or refuses from
-clients. Keycloak's own login events still record the `X-Forwarded-For` value.
+clients. Phone sign-in, code and phone-change events record the same address. Events Keycloak raises outside these steps
+(password and TOTP sign-in, logout, token refresh) still record the `X-Forwarded-For` value.
