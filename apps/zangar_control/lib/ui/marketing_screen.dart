@@ -71,7 +71,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
   Future<void> _openPromo(String? id) async {
     final api = _promoEdit!;
     if (id == null) {
-      await pushFormPage(context, PromoForm(api: api));
+      await pushFormPage(context, PromoForm(api: api), phoneTitle: Loc.of(context)['prCreate']);
     } else {
       await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => PromoCardScreen(api: api, id: id)));
     }
@@ -111,6 +111,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
           2 => v31Scope((_) => MarketingPromosView(
             key: const Key('mkt-promos'),
             api: _center!,
+            onCreate: _promoEdit != null && _canWrite ? () => _openPromo(null) : null,
             onOpen: _promoEdit == null ? null : _openPromo,
             revision: _promoRevision + _viewRevision,
             actions: _actions(Strings.of(context)),
@@ -119,6 +120,7 @@ class _MarketingScreenState extends State<MarketingScreen> {
             key: const Key('mkt-campaigns'),
             api: _center!,
             revision: _campaignRevision + _viewRevision,
+            onCreate: _ops != null && _canWrite ? () => _openCampaign(null) : null,
             actions: _actions(Strings.of(context)),
             onOpen: _ops != null && AccessScope.can(context, Perm.marketingRead)
                 ? _openCampaign
@@ -218,9 +220,11 @@ class _MarketingScreenState extends State<MarketingScreen> {
     );
   }
 
+  bool get _canWrite => AccessScope.can(context, Perm.marketingWrite);
+
   /// Refresh and the create button of the open part.
   List<Widget> _actions(Strings s) {
-    final canWrite = AccessScope.can(context, Perm.marketingWrite);
+    final canWrite = _canWrite;
     return [
       if (!widget.bannersOnly)
         IconButton(
