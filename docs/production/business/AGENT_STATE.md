@@ -125,7 +125,16 @@ Rebuilt to the frame on the user's rule that what has no frame is removed: no cu
 services or busy/free/inactive summary. Orders are counted from the company's order list (cancelled and declined left
 out) and are not shown when the list is at its 200 cap. Compared with the frame from a host capture; no DEV capture yet.
 
+## Screens brought to their frames (2027-01-01)
+
+Team statistics (#1446), in-work status chip (#1447), company edit (#1449), team busy calendar (#1451), order under way
+(#1458). Compared from host captures only; not yet captured on DEV.
+
+Kept although no frame draws it, as there is no other way in: «Открыть спор» on an order without a declined extra, the
+customer's comment and photos row, the calendar's month view. Not built for lack of an endpoint: changing the logo of an
+approved company. The company description can no longer be edited after onboarding.
+
 ## Next
 
-- Same rule for the other screens that differ from their frame: 016, 024, 047, 053/065, 063.
-- DEV capture of the remaining frames.
+- DEV capture of the rebuilt screens and of registration 007-010 (the capture stops on the company profile step).
+- Remaining frames that are not captured yet.
