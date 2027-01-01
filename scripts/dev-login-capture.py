@@ -1980,12 +1980,21 @@ def open_faucet_from_catalog(package, swipes=12):
     tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 120))
     open_client_catalog(package)
     time.sleep(5)
+    in_category = False
     for _ in range(swipes):
-        card = containing(nodes(package), CHECKOUT_SERVICE)
+        tree = nodes(package)
+        card = containing(tree, CHECKOUT_SERVICE)
         if card is not None:
             tap(card)
             return
-        adb("shell", "input", "swipe", "540", "1700", "540", "900", "400")
+        # The catalog opens on category tiles (run 53161494105): the services are inside the category.
+        category = None if in_category else tightest(tree, "Сантехника")
+        if category is not None:
+            tap(category)
+            in_category = True
+        else:
+            # Above the keyboard, which the catalog's search field keeps open.
+            adb("shell", "input", "swipe", "540", "1400", "540", "600", "400")
         time.sleep(2)
     raise RuntimeError("Timed out waiting for faucet service card")
 
