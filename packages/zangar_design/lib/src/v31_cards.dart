@@ -291,7 +291,9 @@ class ZV31ServiceCard extends StatelessWidget {
                             spacing: 4,
                             children: [
                               ZV31Icon(ZV31Glyph.star, size: 16, color: z.accent),
-                              Text(rating!, style: ZV31Text.captionStrong.copyWith(color: z.ink)),
+                              Flexible(
+                                child: Text(rating!, style: ZV31Text.captionStrong.copyWith(color: z.ink)),
+                              ),
                             ],
                           ),
                         if (price != null) Text(price!, style: ZV31Text.bodyStrong.copyWith(color: z.primary)),

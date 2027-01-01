@@ -51,6 +51,21 @@ Theme(
 - Deviations: icons are drawn from the Figma SVG path data (no SVG dependency); the tab bar shadow is the client ink
   at 7 % in every mode.
 
+## Local copies of shared widgets (checked 2027-01-01)
+
+These app widgets use no shared `ZV31*` widget although one exists. The owning app moves them when it next touches the
+screen; `docs/design-system` does not edit app folders.
+
+| App | Local widget (file) | Shared |
+| --- | --- | --- |
+| Control | `V31Chip` (`ui/catalog/catalog_v31.dart`, `ui/finance_v31.dart`, `ui/review_v31_parts.dart`), `PChip` (`ui/people_v31.dart`) | `ZV31Chip`, `ZV31StatusTag` |
+| Control | `V31Kpi` (`ui/finance_v31.dart`), `PKpi` (`ui/people_v31.dart`), `KpiTile` (`ui/kpi_tiles.dart`) | `ZV31Kpi` |
+| Control | `V31Banner`, `V31TimelineItem`, `V31ListRow` | `ZV31Banner`, `ZV31TimelineItem`, `ZV31ListRow` |
+| Client | `V31SectionHeader`, `V31Rating` (`home/v31_widgets.dart`), `_Stars` (`orders/review_screen.dart`) | `ZV31SectionHeader`, `ZV31Rating`, `ZV31RatingInput` |
+| Client | `_Timeline` (`orders/order_history_screen.dart`) | kept: needs a subtitle the component does not have |
+| Pro | `SlideAction` (`ui/slide_action.dart`) | `ZV31SlideAction` |
+| Business | `BizBanner` (`ui/biz_states.dart`) | `ZV31Banner` |
+
 ## Requesting a shared component
 
 Add a row here in your pull request (or to an issue). A widget belongs in `zangar_design` when two apps or two business
