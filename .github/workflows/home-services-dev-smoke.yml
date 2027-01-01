@@ -14,7 +14,11 @@ on:
         type: boolean
         default: false
       security_checks:
-        description: "Run only the security checks: access to the security APIs, policy second operator, client block and appeal, data export"
+        description: "Run only the security checks: access to the security APIs, policy second operator, client block and appeal, data export, verification"
+        type: boolean
+        default: false
+      fraud_rule_check:
+        description: "With security_checks: put one fraud rule on manual review, wait for its case (about 10 more minutes), put it back"
         type: boolean
         default: false
 permissions:
@@ -62,8 +66,10 @@ jobs:
       - name: Real Business enrollment, storage, rejection, resubmission and activation
         if: ${{ inputs.business_onboarding }}
         run: python -u services/home-services/ops/dev_business_onboarding.py
-      - name: Security checks - access, policy second operator, block and appeal, data export
+      - name: Security checks - access, policy second operator, block and appeal, data export, verification
         if: ${{ inputs.security_checks }}
+        env:
+          HS_CHECK_FRAUD_RULE: ${{ inputs.fraud_rule_check && '1' || '0' }}
         run: |
           set -o pipefail
           python -u services/home-services/ops/dev_security.py 2>&1 | tee /tmp/hs-security.log
