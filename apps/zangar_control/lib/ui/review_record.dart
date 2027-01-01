@@ -6,12 +6,29 @@ import '../admin/access_scope.dart';
 import '../reviews/review_insights_api.dart';
 import '../reviews/reviews_api.dart';
 import 'localization/moderation_v31_loc.dart';
+import 'localization/phone_queue_loc.dart';
 import 'localization/wire_strings.dart';
 import 'order_presentation.dart';
 import 'paged_view.dart' show LoadFailure;
+import 'phone_queue.dart';
 import 'review_replies_section.dart';
 import 'review_v31_parts.dart';
 import 'strings.dart';
+
+/// The phone row of a review (Figma 127:252123): order and company, the age, the rating and the client's words. The
+/// contract has no client name and the list no complaint flag.
+Widget phoneReviewRow(BuildContext context, ControlReview r, {required Key key, required VoidCallback onTap, String? state}) {
+  final at = DateTime.tryParse(r.createdAt);
+  final comment = (r.comment ?? '').trim();
+  return QueueRow(
+    key: key,
+    over: ['№${r.orderNumber}', if (r.partnerName.isNotEmpty) r.partnerName].join(' · '),
+    tag: at == null ? null : v31Age(context, at),
+    title: pq(context, 'ratingTitle').replaceFirst('{n}', '${r.rating}'),
+    under: [comment.isEmpty ? r.serviceTitle : '«$comment»', ?state].join(' · '),
+    onTap: onTap,
+  );
+}
 
 /// A review of a queue: order number and stars, service, company.
 class ReviewQueueItem extends StatelessWidget {

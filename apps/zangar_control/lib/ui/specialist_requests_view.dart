@@ -9,6 +9,8 @@ import '../specialists/specialist_requests_api.dart';
 import 'admins/admin_parts.dart' show TopTab;
 import 'admins/operator_dialogs.dart' show showReasonDialog;
 import 'localization/wire_strings.dart';
+import 'moderation_specialist_view.dart';
+import 'phone_queue.dart';
 import 'paged_view.dart';
 import 'wire_errors.dart';
 import 'strings.dart';
@@ -155,6 +157,8 @@ class _SpecialistRequestsViewState extends State<SpecialistRequestsView> {
 
   @override
   Widget build(BuildContext context) {
+    // A phone shows the same decision queue as moderation (Figma 127:252000).
+    if (phoneQueue(context)) return SpecialistModerationView(api: widget.api, tabs: const []);
     final w = WireStrings.of(context);
     return Column(
       key: const Key('spq-body'),

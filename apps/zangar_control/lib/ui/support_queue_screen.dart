@@ -27,7 +27,11 @@ class SupportQueueScreen extends StatefulWidget {
     this.sla,
     this.onGoHome,
     this.onGoSettings,
+    this.switcher,
   });
+
+  /// On a phone, the chip that leads to the other queue of the section.
+  final Widget? switcher;
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
   final SupportApi api;
@@ -178,7 +182,7 @@ class _SupportQueueScreenState extends State<SupportQueueScreen> {
           ),
           Expanded(
             child: _slaApi != null
-                ? SupportSlaQueue(
+                ? SupportSlaQueue(switcher: widget.switcher, 
                     key: const Key('sla-queue'),
                     sla: _slaApi,
                     support: widget.api,
