@@ -1353,7 +1353,7 @@ def capture_client_new_screens(package, output):
     enter("faucet")  # ASCII only through adb: matches the English titles of the seeded services
     time.sleep(1)
     adb("shell", "input", "keyevent", "KEYCODE_ENTER")  # submit opens the full-screen search
-    wait_for(package, lambda tree: containing(tree, "Найдено"), "full-screen search services", 90)  # Services tab (ru) reads «Найдено N услуг» since Batch B: no colon
+    wait_for(package, lambda tree: containing(tree, "Найдено"), "full-screen search services", 90)  # «Найдено: N» on the search screen
     time.sleep(4)
     # No hide_keyboard() here: its BACK pops the search route itself when the IME state races the push
     # (run 49032844523 landed back on the catalog). The keyboard overlay is acceptable evidence.
@@ -1367,10 +1367,8 @@ def capture_client_new_screens(package, output):
     tap(wait_for(package, lambda tree: tightest(tree, "Компании"), "Companies tab", 60))
     time.sleep(3)
     capture_png(screen("search-companies"))
-    # Return via the header back arrow, not KEYCODE_BACK: with the IME up, BACK only dismisses the
-    # keyboard (run 49094237965), and the catalog wait that followed was itself flaky (results mode).
-    # The profile tab tap below waits for the profile screen on its own.
-    tap(wait_for(package, lambda tree: tightest(tree, "Назад"), "search back arrow", 60))
+    # V3.1 search has no back arrow: it keeps the app's tab bar, so the profile tab below leaves it.
+    hide_keyboard()  # the keyboard covers the tab bar
     time.sleep(2)
     # --- Favorites screen from the profile menu. ---
     _tap_tab(package, {"Профиль", "Profile"}, lambda tree: labelled(tree, {"Избранное"}) is not None or labelled(tree, {"Адреса", "Addresses"}) is not None, "Client profile")
