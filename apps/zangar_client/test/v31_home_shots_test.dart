@@ -152,10 +152,10 @@ void main() {
     await shotOf(t, key, 'home-scrolled');
     await t.drag(find.byKey(const Key('super-home')), const Offset(0, 4000));
     await pause(t);
-    b.catalogPhotos = false;
     await t.tap(find.byKey(const Key('tab-catalog')));
     await pause(t);
     await shotOf(t, key, 'services');
+    b.catalogPhotos = false;
     await t.tap(find.byKey(const Key('tab-home')));
     await pause(t);
     await tapOnHome(t, 'all-masters');

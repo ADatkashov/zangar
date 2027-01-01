@@ -3,7 +3,7 @@
 const homeStrings = <String, Map<String, String>>{
   'ru': {
     'homeSearchHint': 'Найти услугу или мастера',
-    'homeCategories': 'Категории услуг',
+    'homeCategories': 'Категории',
     'homeAll': 'Все',
     'homePopular': 'Популярные услуги',
     'homeFavorite': 'Избранное',
@@ -41,7 +41,7 @@ const homeStrings = <String, Map<String, String>>{
   },
   'kk': {
     'homeSearchHint': 'Қызметті немесе шебері іздеу',
-    'homeCategories': 'Қызмет санаттары',
+    'homeCategories': 'Санаттар',
     'homeAll': 'Барлығы',
     'homePopular': 'Танымал қызметтер',
     'homeFavorite': 'Таңдаулы',
@@ -79,7 +79,7 @@ const homeStrings = <String, Map<String, String>>{
   },
   'en': {
     'homeSearchHint': 'Find a service or a master',
-    'homeCategories': 'Service categories',
+    'homeCategories': 'Categories',
     'homeAll': 'All',
     'homePopular': 'Popular services',
     'homeFavorite': 'Favourite',

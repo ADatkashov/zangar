@@ -318,6 +318,13 @@ on `127:103617` and `127:103682`: events, photos by stage, documents. Deviations
 spans days), event names are the existing ones, and the photo and document blocks say so when the server has none.
 The "Документы заказа" row is shown once work is finished. Host captures only.
 
+## Services tab `127:102943`
+
+Category tiles show the catalog's picture (glyph without one), a long word shrinks instead of breaking, the city row
+shows only while no city is chosen (Home carries the picker) and the section is "Категории". Deviations: the direction
+cards stay the shared two-direction cards (Beauty is on in DEV) instead of the frame's single photo banner; the pay
+banner stays below the masters row. Host captures only for this change.
+
 ## Service details `127:103270`
 
 The pay note is one paragraph with the frame's wording and the button says "Выбрать время и заказать". Deviations: the
