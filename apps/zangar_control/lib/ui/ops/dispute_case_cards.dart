@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../disputes/dispute_cases_api.dart';
 import '../../disputes/disputes_api.dart';
 import '../../disputes/models.dart';
+import '../../orders/orders_api.dart';
 import '../amount_format.dart';
 import '../order_presentation.dart';
 import '../dispute_cards.dart';
@@ -35,8 +36,11 @@ Dispute disputeFromCase(DisputeCaseDetail d) => Dispute(
 
 /// Money of the order from its captured payment. Commission, payout and hold status are not part of it.
 class CaseFinanceCard extends StatelessWidget {
-  const CaseFinanceCard({super.key, required this.detail});
+  const CaseFinanceCard({super.key, required this.detail, this.offered});
   final DisputeCaseDetail detail;
+
+  /// The latest amount proposed on the order that was not withdrawn.
+  final int? offered;
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +53,7 @@ class CaseFinanceCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         V31Line(dv(context, 'orderStatus'), orderStatusLabel(s, detail.orderStatus)),
+        if (offered != null) V31Line(dv(context, 'offered'), formatTenge(offered!)),
         if (p == null)
           Text(l['op.dsp.noPayment'], style: muted)
         else if (p.mode == 'direct') ...[
@@ -98,6 +103,13 @@ class CaseEvidenceCard extends StatelessWidget {
         ],
       ),
       (
+        dv(context, 'evCompany'),
+        [
+          for (final e in detail.evidence)
+            if (e.authorRole == 'business') e,
+        ],
+      ),
+      (
         l['op.dsp.evControl'],
         [
           for (final e in detail.evidence)
@@ -144,3 +156,49 @@ class CaseEvidenceCard extends StatelessWidget {
     );
   }
 }
+
+/// Estimates and extra work of the order, oldest first, with what happened to each.
+class CaseOffersCard extends StatelessWidget {
+  const CaseOffersCard({super.key, required this.items, required this.failed, required this.onRetry});
+  final List<ControlEstimate>? items;
+  final bool failed;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
+    final list = items;
+    if (list == null) {
+      return failed
+          ? Row(
+              key: const Key('dispute-offers-error'),
+              children: [
+                Expanded(
+                  child: Text(dv(context, 'offersFailed'), style: ZV31Text.body.copyWith(color: z.dangerFg)),
+                ),
+                TextButton(onPressed: onRetry, child: Text(s['retry'])),
+              ],
+            )
+          : const ZSkeleton(height: 72);
+    }
+    return V31Message(
+      key: const Key('dispute-offers'),
+      author: dv(context, 'offers'),
+      body: list.isEmpty
+          ? dv(context, 'noOffers')
+          : [
+              for (final e in list)
+                [
+                  formatTenge(e.amountTenge),
+                  if (e.kind == 'extra') dv(context, 'extra'),
+                  dv(context, isOperatorAmount(e) ? 'byOperator' : (e.status == 'rejected' ? 'declined' : e.status)),
+                  formatWhen(s.lang, e.createdAt),
+                ].join(' · '),
+            ].join('\n'),
+    );
+  }
+}
+
+/// The amount an operator set by deciding a dispute: the service stores it as an approved estimate under this title.
+bool isOperatorAmount(ControlEstimate e) => e.status == 'approved' && e.title == 'Решение оператора';
