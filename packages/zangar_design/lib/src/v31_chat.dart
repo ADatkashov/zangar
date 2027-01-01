@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'tokens.g.dart';
+import 'v31_icons.dart';
 import 'v31_theme.dart';
 
 /// `V3/ChatBubble` Style: Solid (Pro) is primary against the alternate surface; Soft (Client) is the soft
@@ -79,7 +80,8 @@ class ZV31ChatBubble extends StatelessWidget {
 }
 
 /// The message bar under a thread: optional [leading] buttons (attach), a growing field and the send button.
-/// [above] holds draft attachments. Put it in `Scaffold.body` under the list so it rides above the keyboard.
+/// [soft] is the Client frames' bar: a lifted surface and a round neutral send button with the paper plane
+/// (frame 127:104182). [above] holds draft attachments. Put it in `Scaffold.body` under the list so it rides above the keyboard.
 class ZV31Composer extends StatelessWidget {
   const ZV31Composer({
     super.key,
@@ -95,7 +97,10 @@ class ZV31Composer extends StatelessWidget {
     this.onChanged,
     this.inputKey,
     this.sendKey,
+    this.soft = false,
   });
+
+  final bool soft;
 
   final TextEditingController controller;
   final String hint;
@@ -120,12 +125,13 @@ class ZV31Composer extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: z.surface,
-        border: Border(top: BorderSide(color: z.divider)),
+        border: soft ? null : Border(top: BorderSide(color: z.divider)),
+        boxShadow: soft ? ZV31.dockShadow : null,
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: EdgeInsets.fromLTRB(12, 8, 12, soft ? 16 : 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,13 +166,15 @@ class ZV31Composer extends StatelessWidget {
                     key: sendKey,
                     tooltip: sendLabel,
                     style: IconButton.styleFrom(
-                      backgroundColor: z.primary,
-                      foregroundColor: z.onPrimary,
+                      backgroundColor: soft ? z.surfaceAlt : z.primary,
+                      foregroundColor: soft ? z.ink : z.onPrimary,
                       minimumSize: _button,
                     ),
                     onPressed: sending ? null : onSend,
                     icon: sending
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 3))
+                        : soft
+                        ? ZV31Icon(ZV31Glyph.send, color: z.ink)
                         : const Icon(Icons.arrow_forward_rounded),
                   ),
                 ],
