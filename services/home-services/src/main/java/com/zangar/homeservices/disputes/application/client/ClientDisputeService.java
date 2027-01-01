@@ -40,6 +40,7 @@ public class ClientDisputeService {
 
     @Transactional
     public DisputeView openDispute(String consumer, UUID id, OpenDispute req) {
+        bookings.lock(id); // before the status is read: the order must not be cancelled while the dispute is being written
         BookingView b = access.consumerBooking(consumer, id);
         if (!"completed".equals(b.status()) && !"in_progress".equals(b.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "invalid_state", "A dispute can be opened for a job in progress or completed");

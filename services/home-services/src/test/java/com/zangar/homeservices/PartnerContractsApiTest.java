@@ -332,6 +332,9 @@ class PartnerContractsApiTest extends IntegrationBase {
                         .with(BookingApiTest.as(biz, "business")).contentType("application/json")
                         .content("{\"days\":[{\"weekday\":" + slotWeekday + ",\"start\":\"18:00\",\"end\":\"09:00\"}]}"))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("invalid_schedule"));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(schedulePath)
+                        .with(BookingApiTest.as(biz, "business")).contentType("application/json").content("{\"days\":[null]}"))
+                .andExpect(status().isBadRequest());
         String otherBiz = "biz-" + BookingApiTest.uid();
         mvc.perform(post("/api/v1/control/partners").with(BookingApiTest.control()).contentType("application/json")
                         .content("{\"name\":\"Other " + otherBiz + "\",\"memberSubject\":\"" + otherBiz + "\"}"))
