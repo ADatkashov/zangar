@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../shell/app_settings.dart';
 import '../shell/profile_security_screens.dart';
+import 'invite.dart';
 import 'kit.dart';
 import 'reviews_screen.dart';
 import 'schedule_screen.dart';
@@ -42,6 +43,7 @@ class BeautyProfileTab extends StatelessWidget {
 
   Widget _body(BuildContext context, _Profile data) {
     final s = BeautyStrings.of(context);
+    final invite = context.getInheritedWidgetOfExactType<BeautyInviteScope>();
     return BeautyList(
       children: [
         _Header(
@@ -87,6 +89,14 @@ class BeautyProfileTab extends StatelessWidget {
           subtitle: s['settingsHint'],
           onTap: () => _push(context, BeautySettingsScreen(beauty: beauty, settings: settings, onSignOut: onSignOut)),
         ),
+        // 127:204283; the server answers what the code may join.
+        if (invite != null)
+          V2Item(
+            key: const Key('beauty-profile-invite'),
+            icon: Icons.link,
+            title: s['inviteConnect'],
+            onTap: () => invite.open(context),
+          ),
       ],
     );
   }
