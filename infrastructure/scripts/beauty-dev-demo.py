@@ -4,7 +4,7 @@ Everything goes through the public and Control APIs, as the apps do; no SQL. Ide
 specialists are reused. The salon stays; the check booking is cancelled and its temporary client is deleted.
 Env: SID RENDER_API_KEY BEAUTY_URL KC_URL KC_REALM=zangar-dev KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET.
 Prints ids and statuses only: no tokens, phones or codes. Needs the DEV Control test account (Home Services device fixtures)."""
-import datetime, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request, uuid
+import base64, datetime, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request, uuid
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -115,11 +115,23 @@ def owner_token():
         kc.sms_code = previous
 
 
+_control = {"token": None, "expires": 0}
+
+
+def control_token():
+    """One operator sign-in per run while its token lasts: a second one-time code right after the first is not accepted."""
+    if _control["expires"] - time.time() < 30:
+        token = dev_curated.control_token(kc)
+        claims = token.split(".")[1]
+        _control.update(token=token, expires=json.loads(base64.urlsafe_b64decode(claims + "=" * (-len(claims) % 4)))["exp"])
+    return _control["token"]
+
+
 def ensure_salon(owner, name=SALON):
     status, me = call("GET", "/api/v1/partner/me", owner)
     if status == 200:
         return me["id"]
-    control = dev_curated.control_token(kc)
+    control = control_token()
     subject = kc.verify(owner)["sub"]
     return ok("POST", "/api/v1/control/partners", control, {
         "name": name, "city": "almaty", "addressText": "DEV demo, Алматы", "latitude": 43.238, "longitude": 76.889,
@@ -205,7 +217,7 @@ def client_signin():
 
 def check_block(client, service, salon, booked):
     """A blocked client starts nothing new but still reads and cancels. Always leaves the client unblocked."""
-    control = dev_curated.control_token(kc)
+    control = control_token()
     subject = kc.verify(client)["sub"]
     slot = free_slot(salon, service)
     body = {"serviceId": service, "slotStart": slot}
@@ -277,7 +289,7 @@ def main():
     print("DEMO_RESULT", json.dumps({"salon": salon, "services": services, **check_booking(salon, services[0], owner)}))
     print("DEMO_QA_FIXTURES", json.dumps(ensure_qa_fixtures()))
     promo = beauty_demo_promo.run(sys.modules[__name__], os.environ["FLAGS_URL"].rstrip("/"),
-                                  dev_curated.control_token(kc), owner, salon, services[0])
+                                  control_token(), owner, salon, services[0])
     print("DEMO_PROMO", json.dumps(promo))
 
 
