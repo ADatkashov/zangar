@@ -4,10 +4,16 @@ export GRAFANA_PASSWORD="$(openssl rand -hex 24)"
 export COMPOSE_PROJECT_NAME="obs-check-$$"
 export GRAFANA_PORT=0
 export COMPOSE_FILE=compose.yaml:smoke.override.yml
-trap 'docker compose down -v' EXIT
+cloud=
+trap 'docker compose down -v; rm -f ${cloud:+"$cloud"}' EXIT
 docker compose config -q
 python3 panels.py | docker compose run --rm -T --entrypoint promtool prometheus check rules
 docker compose run --rm --entrypoint promtool prometheus check config --syntax-only /etc/prometheus/prometheus.yml
+# The cloud hosts' variant of the config.
+cloud=$(mktemp -p . prometheus.cloud.XXXXXX)
+bash cloud-config.sh https://identity.invalid/token >"$cloud"
+chmod 0644 "$cloud"
+docker compose run --rm --entrypoint promtool -v "$PWD/$cloud:/tmp/cloud.yml:ro" prometheus check config --syntax-only /tmp/cloud.yml
 docker compose run --rm --entrypoint sh prometheus -c 'promtool check rules /etc/prometheus/alerts.yml /etc/prometheus/slo.yml /etc/prometheus/rules/*.yml'
 docker compose run --rm --no-deps --entrypoint amtool alertmanager check-config /etc/alertmanager/alertmanager.yml
 docker compose run --rm --no-deps -v "$PWD/alertmanager.telegram.yml:/tmp/check.yml:ro" --entrypoint amtool alertmanager check-config /tmp/check.yml
