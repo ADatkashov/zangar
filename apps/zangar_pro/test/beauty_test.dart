@@ -63,7 +63,7 @@ class _Transport implements PushTransport {
 
 typedef _Rig = ({_Auth auth, PushService push});
 
-Future<_Rig> _boot(WidgetTester t, BeautyWorkspace? beauty, {bool settle = true}) async {
+Future<_Rig> _boot(WidgetTester t, BeautyWorkspace? beauty, {bool settle = true, Object? meError}) async {
   t.view.physicalSize = const Size(780, 1700);
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -87,7 +87,7 @@ Future<_Rig> _boot(WidgetTester t, BeautyWorkspace? beauty, {bool settle = true}
   await t.pumpWidget(
     ProApp(
       auth: auth,
-      api: FakeApi([job(JobStatus.assigned, id: 'o1')]),
+      api: FakeApi([job(JobStatus.assigned, id: 'o1')])..meError = meError,
       push: push,
       beauty: beauty,
     ),
@@ -139,13 +139,27 @@ void main() {
       expect(find.byKey(const Key('domain-switch')), findsNothing);
     });
 
-    testWidgets('with both domains the segmented control switches and back', (t) async {
+    testWidgets('with both domains the Today chip and the segmented control switch and back', (t) async {
       await _boot(t, FakeBeauty().workspace(homeServices: Membership.member));
       expect(find.byType(ProShell), findsOneWidget);
+      // «Сегодня» has the V3.1 chip, not the full-width control.
+      expect(find.byKey(const Key('domain-beauty')), findsNothing);
+      await _tap(t, 'domain-switch');
       await _tap(t, 'domain-beauty');
       expect(find.byKey(const Key('beauty-body-home')), findsOneWidget);
       await _tap(t, 'domain-homeServices');
       expect(find.byType(ProShell), findsOneWidget);
+      // The other Home Services tabs keep the segmented control.
+      await _tap(t, 'tab-orders');
+      expect(find.byKey(const Key('domain-beauty')), findsOneWidget);
+    });
+
+    testWidgets('a failed «Сегодня» still offers the other domain', (t) async {
+      await _boot(t, FakeBeauty().workspace(homeServices: Membership.member), meError: StateError('down'));
+      expect(find.byKey(const Key('dashboard-error')), findsOneWidget);
+      await _tap(t, 'domain-switch');
+      await _tap(t, 'domain-beauty');
+      expect(find.byKey(const Key('beauty-body-home')), findsOneWidget);
     });
 
     testWidgets('a Home Services specialist can join a salon by its code', (t) async {

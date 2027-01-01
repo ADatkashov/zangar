@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../beauty/domain_switch.dart';
 import '../jobs/models.dart';
 import 'dashboard_summary.dart';
 import 'job_maps.dart';
 import 'job_status.dart';
 import 'location_sharing_card.dart';
-import 'pro_illustrations.dart';
 import 'pro_kit.dart';
+import 'pro_v31.dart';
 import 'slide_action.dart';
 import 'strings.dart';
 import 'today_job_card.dart';
@@ -85,10 +86,36 @@ class TodayView extends StatelessWidget {
   Job? get _fresh => me.available ? focus.fresh : null;
 
   @override
-  Widget build(BuildContext context) => Material(
-    type: MaterialType.transparency,
-    child: LayoutBuilder(builder: _layout),
+  Widget build(BuildContext context) => ProV31(
+    child: Material(
+      type: MaterialType.transparency,
+      child: LayoutBuilder(builder: _layout),
+    ),
   );
+
+  /// The domain chip (two domains only) left of the availability control; above it when the width or the text size
+  /// leaves no room for both.
+  Widget _statusRow(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    if (width < 360 || MediaQuery.textScalerOf(context).scale(10) > 13) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Align(alignment: AlignmentDirectional.centerStart, child: ProDomainChip()),
+          availability,
+        ],
+      );
+    }
+    return Row(
+      children: [
+        ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: width * .45),
+          child: const ProDomainChip(),
+        ),
+        Expanded(child: availability),
+      ],
+    );
+  }
 
   Widget _layout(BuildContext context, BoxConstraints box) {
     final bottom = _foot(context);
@@ -102,12 +129,12 @@ class TodayView extends StatelessWidget {
             child: ListView(
               key: me.available ? const Key('today-list') : const Key('dashboard-unavailable'),
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, ZSpace.md),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, ZSpace.md),
               children: [..._content(context), if (!pinned) bottom],
             ),
           ),
         ),
-        if (pinned) Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 4), child: bottom),
+        if (pinned) Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 8), child: bottom),
       ],
     );
   }
@@ -119,7 +146,7 @@ class TodayView extends StatelessWidget {
     // Off the line nothing may vanish: an unanswered assignment stays in the list.
     final later = [if (!me.available && job == null) ?focus.current, if (!me.available) ?focus.fresh, ...focus.later];
     return [
-      availability,
+      _statusRow(context),
       if (!me.available) ..._offLine(s),
       if (fresh != null)
         TodayNewAssignment(
@@ -324,32 +351,68 @@ class TodayView extends StatelessWidget {
   }
 }
 
+/// V3.1 «Today empty» (frames 127:204344, 127:206649): the clipboard and toolbox on two circles, then the words.
 class _Empty extends StatelessWidget {
   const _Empty();
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
     return Padding(
       key: const Key('today-empty'),
-      padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
+      padding: const EdgeInsets.only(top: 8),
       child: Column(
         children: [
-          const ProCalendarIllustration(available: true, size: 180),
-          const SizedBox(height: ZSpace.md),
-          Text(
-            s['todayEmptyTitle'],
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: z.ink),
-          ),
-          const SizedBox(height: ZSpace.sm),
-          Text(
-            s['todayEmptyBody'],
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: z.muted),
+          const _EmptyArt(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 40, 16, 32),
+            child: Column(
+              children: [
+                Text(
+                  s['todayEmptyTitle'],
+                  textAlign: TextAlign.center,
+                  style: ZV31Text.section.copyWith(color: z.ink),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  s['todayEmptyBody'],
+                  textAlign: TextAlign.center,
+                  style: ZV31Text.body.copyWith(color: z.inkMuted),
+                ),
+              ],
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _EmptyArt extends StatelessWidget {
+  const _EmptyArt();
+
+  static Widget _circle(double size, Color color) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final soft = ZV31.of(context).primarySoft;
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: 188,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            _circle(188, soft.withValues(alpha: .55)),
+            _circle(128, soft),
+            // Figma node 127:204373, exported from the design file.
+            Positioned(top: 10, child: Image.asset('assets/today_empty.png', width: 168, height: 168)),
+          ],
+        ),
       ),
     );
   }
