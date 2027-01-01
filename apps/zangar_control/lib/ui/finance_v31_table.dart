@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import 'finance_v31.dart';
 import 'localization/loc.dart';
 import 'ops/ops_parts.dart' show opsDay;
 
@@ -153,7 +152,7 @@ class V31ListCard extends StatelessWidget {
                   ],
                 ),
                 for (final line in lines.where((x) => x.isNotEmpty))
-                  Padding(padding: const EdgeInsets.only(top: 2), child: V31Note(line)),
+                  Padding(padding: const EdgeInsets.only(top: 2), child: Text(line, style: ZV31Text.caption.copyWith(color: z.inkMuted))),
                 if (tag != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
