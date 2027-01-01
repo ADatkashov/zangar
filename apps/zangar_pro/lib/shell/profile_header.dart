@@ -2,18 +2,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
-import '../ui/pro_chrome.dart';
+import '../ui/plural.dart';
+import '../ui/pro_v31.dart';
 import '../ui/strings.dart';
-import '../ui/v2.dart';
-import 'profile_widgets.dart';
 
-/// The V2 identity card (avatar, name, specialty, rating, availability) and the «management» heading.
+String _initials(String name) => name
+    .trim()
+    .split(RegExp(r'\s+'))
+    .where((w) => w.isNotEmpty)
+    .take(2)
+    .map((w) => w[0].toUpperCase())
+    .join();
+
+/// V3.1 profile header (frame 127:203883): initials, name, specialty and company, then the verification and rating tags.
+/// There is no photo API, so the avatar carries initials.
 class ProfileHeaderBand extends StatelessWidget {
-  const ProfileHeaderBand({
-    super.key,
-    required this.me,
-    required this.onOpenData,
-  });
+  const ProfileHeaderBand({super.key, required this.me, required this.onOpenData});
 
   final ProMe? me;
   final VoidCallback onOpenData;
@@ -21,176 +25,105 @@ class ProfileHeaderBand extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final me = this.me;
     final z = ZangarColors.of(context);
-    final muted = t.bodySmall?.copyWith(color: z.muted);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        V2Card(
-          child: Row(
-            children: [
-              // No licensed photo exists (no photo API, no fake people): a neutral silhouette in the ring of the mock.
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: z.primaryContainer,
-                ),
-                child: const ClipOval(child: ProAvatarSilhouette()),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      me?.name ?? s['account'],
-                      key: const Key('account'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: zV31FontFamily,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: z.ink,
-                        height: 1.25,
-                      ),
-                    ),
-                    Text(
-                      me?.specialtyFor(s.lang) ??
-                          me?.partnerName ??
-                          s['signedInBody'],
-                      // DEV frame 2026-12-23: one line cut the company name off.
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: muted,
-                    ),
-                    const SizedBox(height: ZSpace.xs),
-                    Wrap(
-                      spacing: ZSpace.sm,
-                      runSpacing: ZSpace.xs,
+    final me = this.me;
+    final subtitle = me == null
+        ? s['signedInBody']
+        : [?me.specialtyFor(s.lang), me.partnerName].where((v) => v.isNotEmpty).join(' · ');
+    return ProV31(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InkWell(
+            onTap: me == null ? null : onOpenData,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: ZSpace.sm),
+              child: Row(
+                children: [
+                  ExcludeSemantics(child: ZV31Avatar(initials: me == null ? '' : _initials(me.name), size: 40)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (me != null && me.ratingAvg != null)
-                          Semantics(
-                            label: s['a11yRating'].replaceAll(
-                              '{n}',
-                              me.ratingAvg!
-                                  .toStringAsFixed(1)
-                                  .replaceAll('.', s.lang == 'en' ? '.' : ','),
-                            ),
-                            excludeSemantics: true,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: z.primaryContainer,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.star,
-                                    size: 13,
-                                    color: ProPalette.amber,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: Text(
-                                      me.ratingAvg!
-                                          .toStringAsFixed(1)
-                                          .replaceAll(
-                                            '.',
-                                            s.lang == 'en' ? '.' : ',',
-                                          ),
-                                      maxLines: 1,
-                                      softWrap: false,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: z.primary,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        if (me != null)
-                          Text(
-                            '${me.completedJobs} ${profileLowerFirst(s['completedJobsLabel'])}',
-                            style: muted,
-                          ),
+                        Text(me?.name ?? s['account'], key: const Key('account'), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                        Text(subtitle, style: ZV31Text.captionStrong.copyWith(color: z.muted)),
                       ],
                     ),
-                    if (me != null) ...[
-                      const SizedBox(height: ZSpace.xs),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: z.success.bg,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: z.success.fg,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                me.available
-                                    ? s['activeStatus']
-                                    : s['takeBreak'],
-                                maxLines: 1,
-                                softWrap: false,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: z.success.fg,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                  ),
+                  if (me != null)
+                    IconButton(
+                      key: const Key('profile-header-open'),
+                      tooltip: s['myData'],
+                      onPressed: onOpenData,
+                      icon: Icon(Icons.chevron_right, color: z.muted),
+                    ),
+                ],
               ),
-              if (me != null)
-                IconButton(
-                  key: const Key('profile-header-open'),
-                  tooltip: s['myData'],
-                  onPressed: onOpenData,
-                  icon: Icon(Icons.chevron_right, color: z.muted, size: 26),
-                ),
-            ],
+            ),
           ),
-        ),
-        V2Section(s['manageSection']),
-      ],
+          // Holds the tags' room while the profile loads, so a restored scroll position is not clamped.
+          if (me == null)
+            const SizedBox(height: 76)
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, ZSpace.xs, 20, ZSpace.sm),
+              child: Wrap(
+                spacing: ZSpace.sm,
+                runSpacing: ZSpace.sm,
+                children: [
+                  ProfileVerifiedPill(me: me),
+                  if (me.ratingAvg case final rating?) _rating(s, rating, me.publishedReviews),
+                  ZV31StatusTag(
+                    '${me.completedJobs} ${_lowerFirst(s['completedJobsLabel'])}',
+                    showIcon: false,
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _rating(Strings s, double rating, int reviews) {
+    final value = rating.toStringAsFixed(1).replaceAll('.', s.lang == 'en' ? '.' : ',');
+    return Semantics(
+      label: s['a11yRating'].replaceAll('{n}', value),
+      excludeSemantics: true,
+      child: _Rating('$value · ${s.plural('reviewsCount', reviews)}'),
+    );
+  }
+
+  static String _lowerFirst(String value) => value.isEmpty ? value : value[0].toLowerCase() + value.substring(1);
+}
+
+/// The neutral tag with a star: the text font has no «★» glyph, so the star is an icon.
+class _Rating extends StatelessWidget {
+  const _Rating(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZangarColors.of(context);
+    return Container(
+      constraints: const BoxConstraints(minHeight: 28),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: z.skeleton, borderRadius: BorderRadius.circular(8)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.star, size: 14, color: z.ink),
+          const SizedBox(width: 4),
+          Flexible(child: Text(label, style: ZV31Text.captionStrong.copyWith(color: z.ink))),
+        ],
+      ),
     );
   }
 }
 
-/// Verified / not verified pill shown on the verification row; empty until the profile loads.
+/// Verified / not verified tag; empty until the profile loads.
 class ProfileVerifiedPill extends StatelessWidget {
   const ProfileVerifiedPill({super.key, required this.me});
 
@@ -201,45 +134,10 @@ class ProfileVerifiedPill extends StatelessWidget {
     final s = Strings.of(context);
     final me = this.me;
     if (me == null) return const SizedBox.shrink();
-    final verified = me.verified;
-    return Container(
+    return ZV31StatusTag(
+      s[me.verified ? 'verifiedTag' : 'notVerified'],
       key: const Key('profile-verified-pill'),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: verified
-            ? const Color(0xFFD9FBE7)
-            : ZangarColors.of(context).skeleton,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // The mock's verified pill is text only; the info glyph marks the pending state.
-          if (!verified) ...[
-            Icon(
-              Icons.info_outline,
-              size: 13,
-              color: ZangarColors.of(context).muted,
-            ),
-            const SizedBox(width: 4),
-          ],
-          Flexible(
-            child: Text(
-              verified ? s['verifiedYes'] : s['notVerified'],
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: verified
-                    ? const Color(0xFF067647)
-                    : ZangarColors.of(context).muted,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
+      tone: me.verified ? ZV31Tone.success : ZV31Tone.neutral,
     );
   }
 }

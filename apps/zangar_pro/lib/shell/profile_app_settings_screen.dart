@@ -8,7 +8,6 @@ import '../ui/notifications_screen.dart';
 import '../ui/strings.dart';
 import '../jobs/jobs_api.dart';
 import 'app_settings.dart';
-import '../ui/v2.dart';
 import 'profile_sheets.dart';
 import 'profile_widgets.dart';
 import 'profile_green_scaffold.dart';
@@ -58,127 +57,65 @@ class ProfileAppSettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZangarColors.of(context);
-    final t = Theme.of(context).textTheme;
     return ProfileGreenScaffold(
       title: s['appSettingsTitle'],
       body: ListenableBuilder(
         listenable: settings,
         builder: (context, _) => ListView(
           key: const Key('app-settings'),
-          padding: const EdgeInsets.all(ZSpace.md),
+          padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
           children: [
-            ProfileMenuCard(
-              children: [
-                ProfileMenuRow(
-                  key: const Key('settings-notifications'),
-                  verticalPadding: 16,
-                  icon: Icons.notifications_outlined,
-                  label: s['notificationsTitle'],
-                  subtitle: s['notificationsSubtitle'],
-                  onTap: () => _openNotifications(context, s),
-                ),
-                if (AccountMarketingScreen.available())
-                  ProfileMenuRow(
-                    key: const Key('settings-marketing'),
-                    verticalPadding: 16,
-                    icon: Icons.campaign_outlined,
-                    label: marketingConsentTitle(s.lang),
-                    subtitle: marketingConsentSubtitle(s.lang),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                        builder: (_) => AccountMarketingScreen.of(PushService.active!, languageCode: s.lang))),
-                  ),
-              ],
+            ProfileMenuRow(
+              key: const Key('settings-language'),
+              icon: Icons.language_rounded,
+              label: s['language'],
+              value: profileLanguageName(s.lang),
+              onTap: () => showProfileLanguageSheet(context, settings),
             ),
-            const SizedBox(height: ZSpace.md),
-            ProfileMenuCard(
-              children: [
-                ProfileMenuRow(
-                  key: const Key('settings-language'),
-                  verticalPadding: 12,
-                  icon: Icons.language_rounded,
-                  label: s['language'],
-                  value: switch (s.lang) {
-                    'kk' => 'Қазақша',
-                    'en' => 'English',
-                    _ => 'Русский',
-                  },
-                  onTap: () => showProfileLanguageSheet(context, settings),
-                ),
-              ],
+            ProfileMenuRow(
+              key: const Key('settings-theme'),
+              icon: Icons.dark_mode_outlined,
+              label: s['themeAppRow'],
+              value: profileThemeName(s, settings.themeMode),
+              onTap: () => showProfileThemeSheet(context, settings),
             ),
-            const SizedBox(height: ZSpace.sm),
-            ProfileMenuCard(
-              children: [
-                ProfileMenuRow(
-                  key: const Key('settings-theme'),
-                  verticalPadding: 12,
-                  icon: Icons.dark_mode_outlined,
-                  label: s['themeRow'],
-                  value: switch (settings.themeMode) {
-                    ThemeMode.light => s['themeLight'],
-                    ThemeMode.dark => s['themeDark'],
-                    ThemeMode.system => s['themeSystem'],
-                  },
-                  onTap: () => showProfileThemeSheet(context, settings),
-                ),
-              ],
+            ProfileMenuRow(
+              key: const Key('settings-notifications'),
+              icon: Icons.notifications_outlined,
+              label: s['notificationsTitle'],
+              subtitle: s['notificationsSubtitle'],
+              onTap: () => _openNotifications(context, s),
             ),
-            const SizedBox(height: ZSpace.sm),
-            ProfileMenuCard(
-              children: [
-                ListTileTheme.merge(
-                  iconColor: z.ink.withValues(alpha: 0.6),
-                  horizontalTitleGap: 12,
-                  titleTextStyle: t.bodyMedium?.copyWith(fontSize: 14.5, fontWeight: FontWeight.w600, color: z.ink),
-                  subtitleTextStyle: t.bodySmall?.copyWith(fontSize: 12, color: z.muted),
-                  child: const NavigatorPreferenceTile(
-                    contentPadding: EdgeInsets.symmetric(horizontal: 14),
-                    leading: V2IconTile(Icons.navigation_outlined),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: ZSpace.md),
-            ProfileMenuCard(
-              children: [
-                ProfileMenuRow(
-                  key: const Key('settings-about'),
-                  verticalPadding: 10,
-                  icon: Icons.info_outline,
-                  label: s['aboutApp'],
-                  value: _versionValue(s),
-                  onTap: () => showProfileAbout(context),
-                ),
-              ],
-            ),
-            const SizedBox(height: ZSpace.lg),
-            Material(
-              color: z.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-              child: InkWell(
-                key: const Key('settings-sign-out'),
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => _signOut(context),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 18),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.logout, color: z.primary, size: 22),
-                      const SizedBox(width: ZSpace.sm),
-                      Flexible(
-                        child: Text(
-                          s['signOutAccount'],
-                          style: t.titleMedium?.copyWith(
-                            color: z.primary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            if (AccountMarketingScreen.available())
+              ProfileMenuRow(
+                key: const Key('settings-marketing'),
+                icon: Icons.campaign_outlined,
+                label: marketingConsentTitle(s.lang),
+                subtitle: marketingConsentSubtitle(s.lang),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => AccountMarketingScreen.of(PushService.active!, languageCode: s.lang))),
               ),
+            ListTileTheme.merge(
+              iconColor: z.ink,
+              horizontalTitleGap: 12,
+              titleTextStyle: ZV31Text.bodyStrong.copyWith(color: z.ink),
+              subtitleTextStyle: ZV31Text.captionStrong.copyWith(color: z.muted),
+              child: const NavigatorPreferenceTile(
+                contentPadding: EdgeInsets.symmetric(horizontal: 20),
+                leading: SizedBox(width: 40, child: Icon(Icons.navigation_outlined, size: 20)),
+              ),
+            ),
+            ProfileMenuRow(
+              key: const Key('settings-about'),
+              icon: Icons.info_outline,
+              label: s['aboutApp'],
+              value: _versionValue(s),
+              onTap: () => showProfileAbout(context),
+            ),
+            ProfileSignOutButton(
+              key: const Key('settings-sign-out'),
+              label: s['signOut'],
+              onTap: () => _signOut(context),
             ),
           ],
         ),

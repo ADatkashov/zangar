@@ -42,8 +42,7 @@ class EstimateChainTest(unittest.TestCase):
             [field("title"), field("price")],
             [field("title"), field("price")],
             [node("Сохранить позицию")],
-            [node("Отправить клиенту на согласование")],
-            [node("Отправить клиенту на согласование")],
+            [node("Отправить клиенту")],
             [node("Заказ Z-100129"), node("Ожидание согласования")],
         ]
         typed = []
@@ -52,7 +51,7 @@ class EstimateChainTest(unittest.TestCase):
         ui["_bounds_point"] = lambda *args: (0, 0)
         estimate.pro_estimate(ui, "app", "Z-100129", device.shots.append)
         self.assertEqual(typed, [estimate.LINE_TITLE, estimate.AMOUNT])
-        self.assertEqual(device.shots[-1], "4-waiting")
+        self.assertEqual(device.shots[-1], "3-waiting")
 
     def test_client_approves_the_amount(self):
         device = Device(

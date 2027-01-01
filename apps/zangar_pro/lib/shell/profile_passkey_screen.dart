@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 
-import '../ui/pro_palette.dart';
 import '../ui/strings.dart';
 import 'profile_green_scaffold.dart';
 
@@ -40,16 +39,30 @@ class _ProfilePasskeyScreenState extends State<ProfilePasskeyScreen> {
     final s = Strings.of(context);
     return ProfileGreenScaffold(
       title: s['passkeyTitle'],
-      subtitle: s['passkeySubtitle'],
       body: _body(context),
+      bottom: _addButton(context),
+    );
+  }
+
+  /// «Добавить Passkey» docked at the foot, once the list has loaded and the device can create one.
+  Widget? _addButton(BuildContext context) {
+    final c = _c;
+    if (c == null || c.unavailable || c.loading || c.loadFailed || !c.supported) return null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, ZSpace.sm, 20, 12),
+      child: FilledButton(
+        key: const Key('passkey-add'),
+        onPressed: c.acting ? null : c.add,
+        child: c.acting
+            ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+            : Text(passkeyText(context, 'add'), textAlign: TextAlign.center),
+      ),
     );
   }
 
   Widget _body(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
     final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final c = _c;
     if (c == null || c.unavailable) {
       return Center(key: const Key('passkey-unavailable'), child: Padding(padding: const EdgeInsets.all(ZSpace.lg), child: Text(passkeyText(context, 'unavailable'), textAlign: TextAlign.center)));
@@ -66,140 +79,78 @@ class _ProfilePasskeyScreenState extends State<ProfilePasskeyScreen> {
     }
     final notice = c.notice;
     return ListView(
-      padding: const EdgeInsets.all(ZSpace.md),
+      padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
       children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(16)),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(color: z.primary, borderRadius: BorderRadius.circular(14)),
-                child: Icon(Icons.fingerprint, color: Theme.of(context).colorScheme.onPrimary, size: 28),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(spacing: ZSpace.sm, runSpacing: ZSpace.xs, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      Text('Passkey', style: t.titleMedium),
-                      if (c.items.isNotEmpty)
-                        Container(
-                          key: const Key('passkey-active'),
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                          decoration: ShapeDecoration(color: z.primary, shape: const StadiumBorder()),
-                          child: Text(s['passkeyActive'], style: t.labelMedium?.copyWith(color: Theme.of(context).colorScheme.onPrimary)),
-                        ),
-                    ]),
-                    const SizedBox(height: 2),
-                    Text(s['passkeyHeroBody'], style: t.bodyMedium),
-                  ],
-                ),
-              ),
-            ],
-          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, ZSpace.md),
+          child: Text(s['passkeyBody'], style: ZV31Text.body.copyWith(color: z.muted)),
         ),
-        const SizedBox(height: ZSpace.md),
-        Text(s['passkeyMine'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: ZSpace.sm),
         if (c.items.isEmpty)
-          Text(passkeyText(context, 'none'), key: const Key('passkey-none'), style: t.bodyMedium?.copyWith(color: z.muted)),
-        for (final key in c.items)
           Padding(
-            padding: const EdgeInsets.only(bottom: ZSpace.sm),
-            child: ZCard(
-              child: Row(
-                key: Key('passkey-${key.id}'),
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(12)),
-                    child: Icon(Icons.smartphone_outlined, color: z.primary),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(key.label.isEmpty ? 'Passkey' : key.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700)),
-                      if (key.createdAt case final at?) Text(passkeyAddedOn(context, at), style: t.bodyMedium?.copyWith(color: z.muted)),
-                    ]),
-                  ),
-                  IconButton(
-                    key: Key('passkey-remove-${key.id}'),
-                    tooltip: passkeyText(context, 'remove'),
-                    onPressed: c.acting
-                        ? null
-                        : () async {
-                            if (await confirmPasskeyRemoval(context) && mounted) await c.remove(key.id);
-                          },
-                    icon: Icon(Icons.delete_outline, color: z.muted),
-                  ),
-                ],
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(passkeyText(context, 'none'), key: const Key('passkey-none'), style: ZV31Text.body.copyWith(color: z.ink)),
+          ),
+        for (final (i, key) in c.items.indexed) _keyRow(context, c, key, first: i == 0),
+        if (notice != null)
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                passkeyText(context, notice.name),
+                key: const Key('passkey-message'),
+                style: ZV31Text.body.copyWith(color: notice == PasskeyNotice.added ? z.primary : z.danger),
               ),
             ),
           ),
-        if (notice != null) ...[
-          Semantics(liveRegion: true, child: Text(passkeyText(context, notice.name), key: const Key('passkey-message'), textAlign: TextAlign.center, style: t.bodyMedium?.copyWith(color: notice == PasskeyNotice.added ? z.primary : z.danger))),
-          const SizedBox(height: ZSpace.sm),
-        ],
-        if (c.supported)
-          ZCard(
-            child: InkWell(
-              key: const Key('passkey-add'),
-              borderRadius: BorderRadius.circular(16),
-              onTap: c.acting ? null : c.add,
-              child: Row(children: [
-                SizedBox.square(
-                  dimension: 40,
-                  child: c.acting ? const Center(child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2.5))) : Icon(Icons.add_circle_outline, color: z.primary, size: 30),
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: Text(passkeyText(context, 'add'), style: t.bodyLarge?.copyWith(fontWeight: FontWeight.w700, color: z.primary))),
-              ]),
-            ),
-          )
-        else
-          Text(passkeyText(context, 'unsupported'), key: const Key('passkey-unsupported'), style: t.bodyMedium?.copyWith(color: z.muted)),
-        const SizedBox(height: ZSpace.md),
-        TintedNote(title: s['passkeyHowTitle'], body: s['passkeyBody']),
+        if (!c.supported)
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(passkeyText(context, 'unsupported'), key: const Key('passkey-unsupported'), style: ZV31Text.body.copyWith(color: z.muted)),
+          ),
       ],
     );
   }
-}
 
-/// The shield note closing refs 74 and 75: tinted card, icon disc, title and text.
-class TintedNote extends StatelessWidget {
-  const TintedNote({super.key, required this.title, required this.body});
-
-  final String title;
-  final String body;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
+  /// One passkey with its name, the day it was added and the remove action.
+  Widget _keyRow(BuildContext context, PasskeysController c, Passkey key, {required bool first}) {
+    final s = Strings.of(context);
     final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: ProPalette.tile(dark), borderRadius: BorderRadius.circular(16)),
+    final added = key.createdAt;
+    return Padding(
+      key: Key('passkey-${key.id}'),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: ZSpace.sm),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CircleAvatar(radius: 20, backgroundColor: z.card, child: Icon(Icons.verified_user_outlined, color: z.primary)),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: z.skeleton, borderRadius: BorderRadius.circular(10)),
+            child: Icon(Icons.key_outlined, size: 20, color: z.ink),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: t.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: ZSpace.xs),
-                Text(body, style: t.bodyMedium),
+                Text(key.label.isEmpty ? 'Passkey' : key.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                Text(
+                  [s['passkeyActive'], if (added != null) passkeyAddedOn(context, added)].join(' · '),
+                  key: first ? const Key('passkey-active') : null,
+                  style: ZV31Text.captionStrong.copyWith(color: z.muted),
+                ),
               ],
             ),
+          ),
+          IconButton(
+            key: Key('passkey-remove-${key.id}'),
+            tooltip: passkeyText(context, 'remove'),
+            onPressed: c.acting
+                ? null
+                : () async {
+                    if (await confirmPasskeyRemoval(context) && mounted) await c.remove(key.id);
+                  },
+            icon: Icon(Icons.delete_outline, color: z.muted),
           ),
         ],
       ),

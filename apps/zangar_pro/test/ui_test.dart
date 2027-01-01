@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/ui/dashboard_screen.dart';
 import 'package:zangar_pro/ui/jobs_screen.dart';
@@ -41,8 +41,8 @@ class _Host extends StatelessWidget {
       api,
     ), // a new app per pump: no navigator state leaks between scenarios
     debugShowCheckedModeBanner: false,
-    theme: zangarLightTheme(),
-    darkTheme: zangarDarkTheme(),
+    theme: proLightTheme(),
+    darkTheme: proDarkTheme(),
     supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     localeResolutionCallback: (l, supported) => supported.firstWhere(
@@ -142,7 +142,7 @@ void main() {
       ..acceptClearsError = true;
     await t.pumpWidget(MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: zangarLightTheme(),
+      theme: proLightTheme(),
       supportedLocales: const [Locale('ru')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: DashboardScreen(key: ObjectKey(api), api: api),
@@ -197,7 +197,8 @@ void main() {
   testWidgets(
     'walks the whole job: accept, depart, arrive, start, complete; every step is a server call',
     (t) async {
-      final api = FakeApi([job(JobStatus.assigned)]);
+      // A fixed-price order: the server has an agreed amount, so no estimate is needed.
+      final api = FakeApi([job(JobStatus.assigned)])..paymentData = const OrderPayment(amountTenge: 9000);
       await pump(t, api);
       await t.tap(find.byKey(const Key('job-j1')));
       await t.pumpAndSettle();
@@ -226,9 +227,9 @@ void main() {
       }
       await t.tap(find.byKey(const Key('action-complete')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('final-continue')));
+      await t.tap(find.byKey(const Key('slide-alternative')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('action-confirm')));
+      await t.tap(find.byKey(const Key('slide-confirm')));
       await t.pumpAndSettle();
       expect(api.calls, [
         'accept:j1',
@@ -381,14 +382,14 @@ void main() {
         t.widget<Text>(find.byKey(const Key('est-total'))).data,
         '12 000 ₸',
       );
-      await t.tap(find.byKey(const Key('est-send')));
+      await t.tap(find.byKey(const Key('est-preview')));
       await t.pumpAndSettle();
-      expect(find.byKey(const Key('est-preview-send')), findsOneWidget); // ref 41 preview before sending
+      expect(find.byKey(const Key('est-preview-send')), findsOneWidget); // preview before sending
       await t.tap(find.byKey(const Key('est-preview-send')));
       await t.pumpAndSettle();
       expect(api.calls, ['propose:Замена розетки:12000']);
       expect(find.text('Ждёт решения клиента'), findsOneWidget);
-      expect(find.text('Ожидание согласования'), findsOneWidget);
+      expect(find.text('Ожидаем ответ клиента'), findsOneWidget);
       expect(
         find.byKey(const Key('propose-price')),
         findsNothing,
@@ -398,36 +399,59 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('action-confirm')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('action-complete')));
+      Future<void> tapKey(String key) async {
+        await t.ensureVisible(find.byKey(Key(key)));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(Key(key)));
+        await t.pumpAndSettle();
+      }
+
+      // Waiting for the answer: the reason is shown and nothing can be completed.
+      await tapKey('action-complete');
+      expect(find.text('Клиент ещё не ответил по цене'), findsOneWidget);
+      await t.drag(find.byKey(const Key('slide-action')), const Offset(600, 0));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('final-continue')));
+      expect(find.byKey(const Key('slide-alternative')), findsNothing);
+      expect(api.calls.where((c) => c.startsWith('complete')), isEmpty);
+      await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('action-confirm')));
-      await t.pumpAndSettle();
-      expect(
-        find.text(
-          'Клиент ещё не ответил по цене. Завершить работу можно после его решения.',
-        ),
-        findsOneWidget,
-      );
-      await t.scrollUntilVisible(find.byKey(const Key('job-status')), -200);
-      expect(find.byKey(const Key('job-status')), findsOneWidget);
 
       await t.scrollUntilVisible(find.byKey(const Key('withdraw-e1')), 100);
-      await t.ensureVisible(find.byKey(const Key('withdraw-e1')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('withdraw-e1')));
-      await t.pumpAndSettle();
+      await tapKey('withdraw-e1');
+      await tapKey('withdraw-confirm');
       await t.scrollUntilVisible(find.text('Отозвано'), -100);
       expect(find.text('Отозвано'), findsOneWidget);
       await t.scrollUntilVisible(find.byKey(const Key('propose-price')), 100);
       expect(find.byKey(const Key('propose-price')), findsOneWidget);
-      await t.tap(find.byKey(const Key('action-complete')));
+
+      // Withdrawn leaves no agreed price: still blocked, with the way out on the screen.
+      await tapKey('action-complete');
+      expect(find.text('Смета не отправлена'), findsOneWidget);
+      await tapKey('finish-propose');
+      await t.enterText(find.byKey(const Key('est-title')), 'Замена розетки');
+      await tapKey('est-add-line');
+      await t.enterText(find.byKey(const Key('line-title')), 'Замена розетки');
+      await t.enterText(find.byKey(const Key('line-price')), '9000');
+      await tapKey('line-save');
+      await tapKey('est-send'); // sends straight from the editor
+      expect(api.calls.last, 'propose:Замена розетки:9000');
+      expect(find.text('Клиент ещё не ответил по цене'), findsOneWidget);
+
+      // The customer approves: the review opens and completion goes through.
+      final sent = api.estimates_.last;
+      api.estimates_[api.estimates_.length - 1] = Estimate(
+        id: sent.id,
+        kind: sent.kind,
+        title: sent.title,
+        amountTenge: sent.amountTenge,
+        status: EstimateStatus.approved,
+        lines: sent.lines,
+      );
+      await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('final-continue')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('action-confirm')));
-      await t.pumpAndSettle();
+      await tapKey('action-complete');
+      await tapKey('slide-alternative');
+      await tapKey('slide-confirm');
       expect(find.byKey(const Key('job-done-title')), findsOneWidget);
     },
   );
@@ -453,7 +477,10 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('est-send')));
       await t.pumpAndSettle();
-      expect(find.byKey(const Key('est-preview-send')), findsOneWidget); // ref 41 preview before sending
+      expect(find.byKey(const Key('est-error')), findsOneWidget); // a direct send reports it in the editor
+      await t.tap(find.byKey(const Key('est-preview')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('est-preview-send')), findsOneWidget);
       await t.tap(find.byKey(const Key('est-preview-send')));
       await t.pumpAndSettle();
       await t.scrollUntilVisible(

@@ -393,11 +393,10 @@ PRO_ACCEPT_LABEL = {"Принять заказ"}  # sent at once; older builds a
 PRO_SLIDE_ALTERNATIVE = {"Нажать вместо свайпа"}
 # The confirmation screen of each step names its own button (apps/zangar_pro strings); "Подтвердить" is the dialog fallback.
 PRO_CONFIRM_LABELS = {
-    "Принять заказ", "Подтвердить выезд", "Подтвердить прибытие", "Начать выполнение работ", "Подтвердить завершение",
-    "Подтвердить",
+    "Принять заказ", "Подтвердить выезд", "Подтвердить прибытие", "Начать выполнение работ", "Подтвердить",
 }
-# Completing a job shows the final report first; its button leads on to the completion confirmation.
-PRO_REPORT_CONTINUE = {"Продолжить к завершению заказа"}
+# Completing a job opens one review screen; its slide completes the order, and is disabled while the price is open.
+PRO_FINISH_SLIDE = {"Завершить заказ"}
 PRO_JOB_DONE = {"Заказ успешно завершён"}
 PRO_ESTIMATE_PENDING_PREFIX = "Клиент ещё не ответил по цене"
 
@@ -539,16 +538,20 @@ def capture_pro_lifecycle(package, output, number=None):
         tap(action)
         time.sleep(2)
         try:
-            confirm = wait_for(package, lambda t: labelled(t, PRO_CONFIRM_LABELS | PRO_REPORT_CONTINUE), f"Pro E2E step {step} confirmation", 60)
-            if labelled([confirm], PRO_REPORT_CONTINUE) is not None:
+            confirm = wait_for(package, lambda t: labelled(t, PRO_CONFIRM_LABELS | PRO_FINISH_SLIDE), f"Pro E2E step {step} confirmation", 60)
+            finishing = labelled([confirm], PRO_FINISH_SLIDE) is not None
+            if finishing:
+                time.sleep(5)  # the price is loaded before the slide is enabled
                 capture_png(screen("e2e-report"))
-                tap(confirm)
-                time.sleep(3)
-                confirm = wait_for(package, lambda t: labelled(t, PRO_CONFIRM_LABELS), f"Pro E2E step {step} confirmation", 60)
+                if labelled(nodes(package), PRO_SLIDE_ALTERNATIVE) is None:
+                    raise RuntimeError("Pro E2E blocked: the order cannot be completed without an agreed amount")
         except RuntimeError:
             capture_png(screen(f"e2e-debug-step-{step}"))
             raise
-        tap(confirm)
+        if finishing:
+            pro_slide(package, confirm)
+        else:
+            tap(confirm)
         time.sleep(4)
         capture_png(screen(f"e2e-step-{step}"))
         if labelled(nodes(package), PRO_JOB_DONE) is not None:
@@ -569,7 +572,7 @@ def capture_pro_lifecycle(package, output, number=None):
 PRO_HOME_TAB = {"Сегодня", "Today", "Бүгін"}
 PRO_PROFILE_TOP = {"Мои данные", "My data", "Менің деректерім"}
 PRO_REVIEWS_ROW = {"Отзывы клиентов", "Customer reviews", "Клиенттер пікірлері"}
-PRO_REVIEWS_EMPTY = {"Пока нет отзывов", "No reviews yet", "Әзірге пікір жоқ"}
+PRO_REVIEWS_EMPTY = {"Отзывов пока нет", "No reviews yet", "Әзірге пікір жоқ"}
 # With reviews the rating header is one accessibility label (the app's a11yRating); its captions are excluded.
 PRO_RATING_LABEL = re.compile(r"Оценка [\d.,]+ из 5|Баға: 5-тен [\d.,]+|Rating [\d.,]+ out of 5")
 PRO_OPTIONAL_ERRORS = (RuntimeError, subprocess.TimeoutExpired)
