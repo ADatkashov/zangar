@@ -168,7 +168,9 @@ def render(data):
         ("id", "Stable id: app (CL, BZ, PR, CT), direction (HS, BE, PF) and number. Never renumber."),
         ("app, direction, title", "Application, business direction (platform = Super App, cross-direction) and screen name."),
         ("references", "Reference files kept in the repository; empty where the Figma frame is the only reference."),
-        ("figma", "fileKey, nodeId, url. Null until a frame exists. A link means a Figma frame was built, not that it passed visual comparison."),
+        ("figma", "fileKey, nodeId, url of the frame the record was imported from, on the pages that predate V3.1: "
+                  "not a design reference. The V3.1 node is in `v3.1/screen-node-map.json` "
+                  "(see IMPLEMENTATION_READINESS.md)."),
         ("flutter", "Implementation files. Some are section level; see the record's blockers."),
         ("apis", "Endpoints reached from the record's Flutter files (`design_registry.py apis`), each present in an "
                  "OpenAPI spec. File level and incomplete; [] means nothing was derived, not that there are no calls."),

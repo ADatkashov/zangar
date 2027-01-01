@@ -43,7 +43,7 @@ class EstimateChainTest(unittest.TestCase):
             [field("title"), field("price")],
             [node("Сохранить позицию")],
             [node("Отправить клиенту")],
-            [node("Заказ Z-100129"), node("Ожидание согласования")],
+            [node("Заказ Z-100129"), node("Ожидаем ответ клиента")],
         ]
         typed = []
         device.screens += screens
@@ -58,7 +58,7 @@ class EstimateChainTest(unittest.TestCase):
             [node("№ Z-100129")],
             [node("Согласовать смету")],
             [node("Подтвердить смету")],
-            [node("Согласовано")],
+            [node("Смета")],
         )
         estimate.client_approve(device_ui(device, []), "app", "Z-100129", device.shots.append)
         self.assertEqual(device.taps, ["№ Z-100129", "Согласовать смету", "Подтвердить смету"])

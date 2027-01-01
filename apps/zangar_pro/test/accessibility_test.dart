@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
+import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/profile_company_screen.dart';
 import 'package:zangar_pro/shell/profile_green_scaffold.dart';
 import 'package:zangar_pro/shell/profile_header.dart';
@@ -307,8 +308,9 @@ void main() {
         'Rating 4 out of 5',
         'Tap repair',
         'Neat work',
-        'Z-10458',
       ]);
+      // Frame 127:203922: the row carries no order number; the review's own screen reads it.
+      expect(card, isNot(contains('Z-10458')));
       _expectOrder(_spoken(t), [
         'Reviews',
         'Rating 4,0 out of 5',
@@ -441,26 +443,23 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('choice screen announces the selected option', (t) async {
+    testWidgets('choice sheet announces the selected option', (t) async {
       final h = t.ensureSemantics();
       await _pump(
         t,
-        ProfileChoiceScreen<String>(
-          title: 'Language',
-          hint: 'Pick one',
-          current: 'en',
-          confirmKey: const Key('ok'),
-          onConfirm: (_) {},
-          options: const [
-            ('en', 'English', Key('en')),
-            ('ru', 'Русский', Key('ru')),
-          ],
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showProfileLanguageSheet(context, AppSettings()),
+            child: const Text('open'),
+          ),
         ),
       );
-      _expectOrder(_spoken(t), ['Language', 'Pick one', 'English', 'Русский']);
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      _expectOrder(_spoken(t), ['Language', 'Қазақша', 'Русский', 'English']);
       for (final (key, checked) in [
-        ('en', CheckedState.isTrue),
-        ('ru', CheckedState.isFalse),
+        ('lang-opt-en', CheckedState.isTrue),
+        ('lang-opt-ru', CheckedState.isFalse),
       ]) {
         final n = t.getSemantics(find.byKey(Key(key)));
         expect(n.flagsCollection.isChecked, checked);
@@ -538,7 +537,7 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('job details: heading, progress steps, one node per pill', (
+    testWidgets('job details: heading, stage, labelled call, the slide as one button', (
       t,
     ) async {
       final h = t.ensureSemantics();
@@ -557,21 +556,14 @@ void main() {
         ),
       );
       expect(
-        t.getSemantics(find.text('Active order')),
-        isA<SemanticsNode>().having((n) => n.label, 'label', 'Active order').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
+        t.getSemantics(find.text('Order №Z-1')),
+        isA<SemanticsNode>().having((n) => n.label, 'label', 'Order №Z-1').having((n) => n.flagsCollection.isHeader, 'header', isTrue),
       );
-      final cur = t.getSemantics(find.byKey(const Key('job-step-inProgress')));
-      expect(cur.label, 'In progress');
-      expect(cur.flagsCollection.isSelected, Tristate.isTrue);
-      final other = t.getSemantics(find.byKey(const Key('job-step-enRoute')));
-      expect(other.flagsCollection.isSelected, Tristate.isFalse);
-      // The status pill is a single labelled node: the inner icon and text
-      // must not be announced a second time.
-      for (final p in find.byType(ProStatusPill).evaluate()) {
-        final n = t.getSemantics(find.byWidget(p.widget));
-        expect(n.label, isNotEmpty);
-        expect(n.childrenCount, 0);
-      }
+      // The bar itself is decoration: the stage is read once, as text.
+      expect(t.getSemantics(find.text('Stage 4 of 5')).label, contains('Stage 4 of 5'));
+      expect(t.getSemantics(find.byKey(const Key('today-call'))).tooltip, isNotEmpty);
+      final slide = t.getSemantics(find.bySemanticsLabel('Work completed').first);
+      expect(slide.flagsCollection.isButton, isTrue);
       h.dispose();
     });
   });

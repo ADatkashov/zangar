@@ -1,11 +1,41 @@
 # Next task
 
+## ZANGAR-CLOUD: global data channel is ON on DEV (2027-01-01)
+Owner-approved in the ZANGAR-CLOUD chat. #1391 merged (de077235); Identity Realm Apply 53177646939 (clients
+`zangar-svc-home`, `zangar-svc-beauty`); Global Channel DEV `on` 53177781996 (trust and identity). All three services
+ready at 18:12 UTC. Home backfilled existing records by itself: at 18:12 `core.identity_record` held 49 profiles (names,
+city), 2 addresses and 1 operator record from `home`. The owner had been told only new records would be copied.
+ZANGAR-DB reports 8 accounts in `zangar-dev` with numbers outside the test patterns (not checked by ZANGAR-CLOUD);
+whether the channel stays on is with the owner.
+Not verified: account deletion end to end (ZANGAR-DB, ZANGAR-BEAUTY). Off: Global Channel DEV `off` (owner).
+
+## ZANGAR-CLOUD: platform-core is on DEV (2027-01-01)
+Owner-approved in the ZANGAR-CLOUD chat. Render free service `zangar-dev-platform-core` (`srv-dcru09942hec73bomua0`):
+plan 53172008686 (1 add, 0 change, 0 destroy), apply 53172147776, Platform Core DB `rotate` 53172313706 (schema `core`
+of `platform_db`, grants checked), deploy 53172605687 of `sha256:8bd258990ea2fbadcc7fe09777d366e16666e1a825eb8faa73601abb5a3d9209`
+(health UP, anonymous channel read 401). A plain `dev` plan afterwards: No changes (53172918206). Not done: no service
+sends to it, the channel is not switched on. It shares the workspace's free Render instance hours.
+
+## ZANGAR-QA: DEV regression of the day's flows (2027-01-01)
+PASS in the apps on DEV: price proposal chain on Z-100207 (53169185201 completes it), Pro day off add/remove
+(53161037584); Control dispute decisions by ZANGAR-CONTROL (53168456176, 53168951366). Walker fixes up to #1377,
+evidence in `docs/quality/DEV_ACCEPTANCE.md` (#1378, #1380). Open: client and company screens after a dispute
+decision; review in the Client app (H06); demo services without a category are hidden from Client catalog
+categories; the estimate screen shows no «approved» mark after Client approval. DEV is not yet complete.
+
+## ZANGAR-PRO: job in work, stages and profile leftovers (2027-01-01, merged in #1359)
+
+Job in work (Figma `9625:87162`, not yet owner-accepted), «Этапы и комментарий» (`127:203280`), profile and schedule
+leftovers are on `main`; DEV capture run 53166436097. The opt-in capture tests are fixed (#1370). #1385 moves the job
+screen to the V3.1 back app bar. Not seen on DEV: the schedule working-time line. Details:
+`docs/production/pro/AGENT_STATE.md`.
+
 ## ZANGAR-BUSINESS: V3.1 (2027-01-01, branch `claude/kind-mayer-uor83j`)
 
-#1234 (bd273797) ported the Business app to V3.1. The follow-up PR adds the in-progress dispute (#1225), the company
-price proposal (#1235), specialist days off (#1242) and states 180-191; details and deviations are in
-`docs/production/business/AGENT_STATE.md`. Host tests and captures only. Next: DEV captures and check with ZANGAR-QA,
-push settings (134, `packages/zangar_push`), the shared `zangar_design` V3.1 widgets.
+#1234 (bd273797) ported the Business app to V3.1; #1346 (611b509e) added the in-progress dispute, price proposal,
+specialist days off and states 180-191. DEV capture 53155298491 covers #1234 only (15 screens, passed). Next: DEV
+capture of #1346, BZ-HS-029 visual re-check, push settings (134), shared `zangar_design` V3.1 widgets; the DEV company
+has empty profile fields.
 
 ## ZANGAR-FIGMA: Design V3.1 QA and acceptance (2026-12-30, branch `claude/sharp-galileo-snb2u9`; PR #1101 merged as 1e7e64be)
 - 2027-01-01: added the Beauty completion rule and the Home Services A1 dispute (unfinished order) to V3.1; RU Light re-clicked (`qa-report.md`), other variants script-checked. Next: compare new DEV captures of Client/Business/Pro/Control with V3.1 and send differences to the app agents; owner acceptance of V3.1.
@@ -16,7 +46,11 @@ Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not
 
 Merged: #1223 (7eebad8c, salon owner role; Beauty DEV deploy 53069013231, smoke 53069443663), #1245 and #1258 (Client
 Beauty tour). DEV: B11 passed (run 53081612991); B03 passed (ZANGAR-QA). Open: B04 and B10 have no check; account
-deletion waits for `platform-core` on DEV (owner-approved apply, ZANGAR-DB).
+deletion through the global channel: the channel is on DEV (#1391, run 53177781996); the end-to-end check waits for the
+owner's permission to let Home Services execute a deletion on DEV.
+
+API walk of the visit lifecycle on DEV (`beauty-dev-demo.yml`, input `scenarios`; #1355, #1360, #1410): run 53187465569
+passed, DEV_ACCEPTANCE B05-B08 and B12-B14; app screens were not checked. Open: B09 notifications and live updates.
 
 ## ZANGAR-HOME-SERVICES: DEV gaps (2027-01-01, branch `claude/vigilant-cannon-3b760s`)
 
@@ -29,7 +63,7 @@ are merged. #1272 (9bc5428d, Home block order of Figma V3.1, V135) is merged, DE
 DEV order fixtures passed (run 53087753759). #1280 (9d153528, QA-0021) is merged. V135 DB, Deploy and Smoke runs on DEV passed (53091117682,
 53091302280, 53091671683). #1289 (435bb1e7, QA-0022 Pro part) and #1310 (864e8a29, direction names, V136) are merged and on DEV (ZANGAR-DB: rehearsal 53112440280, migrate 53112758301, deploy 53112959928; DEV Smoke 53116899879 passed, with time off and the operator decision on a started order).
 Next free Home migration: V137. The same smoke covers dispute,
-company price and time off; DEV Smoke 53125364883 covers estimate history and the repeated Pro report; 53162106124 (#1352) the company-opened dispute, company estimate approval and the direct payment record. State and open items: `docs/home-services/AGENT_STATE.md`.
+company price and time off; DEV Smoke 53125364883 covers estimate history and the repeated Pro report; 53162106124 (#1352) the company-opened dispute, company estimate approval and the direct payment record. #1358 is on DEV (deploy 53165747532, Smoke 53166544366); #1362 followed (deploy 53167488642, Smoke 53168081513). The mandatory service category is on DEV (deploy 53172500426, Smoke 53173337576). Next: Device Fixtures run categorises its three services; ZANGAR-BUSINESS removes «no category» from the edit form. State and open items: `docs/home-services/AGENT_STATE.md`.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
@@ -37,13 +71,14 @@ company price and time off; DEV Smoke 53125364883 covers estimate history and th
 
 Home DEV: V121-V124, V130, V131 applied (migrate 53022019296 after rehearsal 53021621879 and Neon snapshot
 `snap-cool-salad-bgrtd243`), deploy 53022546185, DEV smoke 53023600524; redeploy of #1188 53030906073. platform-core has
-image, DB and deploy workflows and a Terraform plan input, all manual; nothing of it runs on DEV.
+image, DB and deploy workflows and a Terraform plan input, all manual; nothing of it ran on DEV then.
+Live on DEV since 2027-01-01 (ZANGAR-CLOUD: Terraform Apply 53172147776, DB 53172313706, deploy 53172605687); no channel
+is switched on and no service reads `platform_db`.
 Since then: Platform Core DB rehearsed on a Neon branch (53046670155); Beauty DEV at V41 (migrate 53044265954, deploy
 53045043213); Home redeployed with #1219 (53065274688, smoke 53066636369).
 Home DEV at V136 (migrate 53112758301, deploy 53112959928, smoke 53117094825, 2027-01-01); Beauty DEV at V42. Longer restore points need
 the owner to remove old Neon branches. Next free Home migration number: V137.
-Owner: Terraform Apply for platform-core (shared free Render hours), switching the channel on, retention periods, readers
-of the central audit. Home migrations V132/V133 are ZANGAR-HOME-SERVICES'; the next free number is V134.
+Owner: switching the channel on, retention periods, readers of the central audit. Home migrations V132/V133 are ZANGAR-HOME-SERVICES'; the next free number is V134.
 The section below is the earlier state of the same day.
 
 ## Database platform: stage 5 merged, Home rehearsed (2026-12-31, ZANGAR-DB)

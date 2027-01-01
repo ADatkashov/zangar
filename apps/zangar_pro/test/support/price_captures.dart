@@ -1,5 +1,7 @@
+import 'job_steps.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_pro/jobs/jobs_api.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/ui/completed_job_screen.dart';
 import 'package:zangar_pro/ui/estimate_detail_screen.dart';
@@ -29,6 +31,13 @@ Job _job(JobStatus status) => ui.job(status, title: 'Замена смесите
 ui.FakeApi _api(EstimateStatus? estimate, {JobStatus status = JobStatus.inProgress}) {
   final api = ui.FakeApi([_job(status)]);
   if (estimate != null) api.estimates_.add(_estimate(estimate));
+  api.report = const WorkReport(
+    stages: [
+      WorkStage(id: 's1', position: 1, title: 'Демонтаж старого сифона', status: StageStatus.done),
+      WorkStage(id: 's2', position: 2, title: 'Установка трубы', status: StageStatus.done),
+      WorkStage(id: 's3', position: 3, title: 'Проверка на протечки', status: StageStatus.done),
+    ],
+  );
   for (final (i, kind) in [PhotoKind.before, PhotoKind.before, PhotoKind.after].indexed) {
     api.photos_.add(JobPhoto(id: 'p$i', kind: kind, status: PhotoStatus.uploaded, sizeBytes: 1000));
   }
@@ -101,7 +110,7 @@ void registerPriceCaptures() {
       final api = _api(status);
       await shot(name, JobScreen(key: UniqueKey(), job: api.jobs.single, api: api), (t) async {
         await t.pumpAndSettle();
-        await tap(t, 'action-complete');
+        await openCompletion(t);
       });
     }
 

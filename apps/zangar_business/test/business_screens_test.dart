@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
@@ -108,6 +109,16 @@ void main() {
     await t.tap(find.byKey(const Key('today-attention-unassigned')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('action-assign')), findsOneWidget);
+  });
+
+  testWidgets('today: a long state label stays on one line in a narrow tile', (t) async {
+    await pumpScreen(t, TodayScreen(api: FakeApi([]), now: today), size: const Size(360, 800));
+
+    for (final tile in ['today-in-work', 'today-waiting', 'today-completed', 'today-cancelled']) {
+      final label = find.descendant(of: find.byKey(Key(tile)), matching: find.byType(Text)).last;
+      final paragraph = t.renderObject<RenderParagraph>(label);
+      expect(paragraph.size.height, lessThan(paragraph.getMaxIntrinsicHeight(double.infinity) * 1.5), reason: tile);
+    }
   });
 
   testWidgets('today: an attention row names the service category when the catalog has it', (t) async {

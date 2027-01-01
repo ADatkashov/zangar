@@ -28,7 +28,7 @@ void main() {
     (t) async {
       await shell(t, FakeApi([]));
       await openSettings(t);
-      expect(find.text('Настройки приложения'), findsOneWidget);
+      expect(find.text('Настройки'), findsOneWidget);
       expect(find.byKey(const Key('settings-notifications')), findsOneWidget);
       expect(find.byKey(const Key('settings-marketing')), findsNothing); // no push, no offers row
       expect(find.text('Заказы, сообщения, изменения'), findsOneWidget);
@@ -39,7 +39,6 @@ void main() {
       expect(find.byType(Switch), findsNothing);
       await tab(t, 'settings-theme');
       await t.tap(find.byKey(const Key('theme-opt-dark')));
-      await t.tap(find.byKey(const Key('theme-confirm')));
       await t.pumpAndSettle();
       expect(find.text('Тёмная'), findsOneWidget);
       await tab(t, 'settings-about');

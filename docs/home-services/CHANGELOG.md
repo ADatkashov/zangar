@@ -1,5 +1,9 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2027-01-01, category required
+
+- A service category is required: `POST /api/v1/partner/services` without `categoryId` is 422 `category_required` (owner decision 2027-01-01, relayed by ZANGAR-ORCHESTRATOR). Existing services without a category stay editable; an edit without `categoryId` keeps the stored one. No migration.
+
 ## 2027-01-01, direction names
 
 - `/verticals` names and subtitles follow Figma V3.1 in ru, kk and en (V136): «Дом и ремонт», and the Beauty line «Волосы, ногти, брови». Texts changed in Control are kept. The frame with only Home Services also names climate; the server has one line, the shorter one. On DEV (ZANGAR-DB deploy 53112959928, 864e8a29).

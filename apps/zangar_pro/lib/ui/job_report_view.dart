@@ -8,6 +8,7 @@ import '../jobs/models.dart';
 import 'job_maps.dart';
 import 'job_card.dart' show hhmm;
 import 'job_chat.dart';
+import 'job_work_rows.dart';
 import 'job_payment_card.dart';
 import 'job_status.dart';
 import 'pro_kit.dart';
@@ -16,8 +17,8 @@ import 'pro_v31.dart';
 import 'strings.dart';
 
 /// V3.1 «Отчёт по заказу» of a completed job, in the frame's order: status, what was done, when and where, the work
-/// photos, the estimate and payment, the chat. The frame's stages row is not drawn (the app has no stages screen), nor
-/// is its problem row: the server takes a problem report only while a job is active.
+/// photos, the stages and comment, the estimate and payment, the chat. The frame's problem row is not drawn: the server
+/// takes a problem report only while a job is active.
 class JobReportView extends StatelessWidget {
   const JobReportView({super.key, required this.api, required this.job, required this.photos, required this.onOpen, this.estimates});
   final JobsApi api;
@@ -63,6 +64,7 @@ class JobReportView extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         JobPhotosRow(photos: photos, onOpen: onOpen, title: s['reportPhotos']),
+        StagesRow(api: api, job: job, reportOnly: true),
         const SizedBox(height: 12),
         _MoneyRow(api: api, job: job, estimates: estimates),
         // The chat package draws its own entry and hides it when there is nothing to read.

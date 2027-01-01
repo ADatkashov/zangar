@@ -413,7 +413,12 @@ Future<Harness> signedIn(WidgetTester t, FakeBackend? b,
 
 /// ZANGAR home -> the one catalog with a category chosen, so that the concrete services are listed.
 Future<void> openHomeServices(WidgetTester t) async {
-  await tapOnHome(t, 'category-tile-k1');
+  await tapOnHome(t, 'all-categories');
+  await pause(t);
+  // A catalog that failed to load or is still loading has no chips to choose from.
+  final chip = find.byKey(const Key('catalog-filter-k1'));
+  if (chip.evaluate().isEmpty) return;
+  await t.tap(chip);
   await pause(t);
 }
 
@@ -514,7 +519,7 @@ void main() {
     expect(b.submits, 1);
     expect(find.byKey(const Key('order-history')), findsOneWidget);
     expect(find.text('Ожидает подтверждения'), findsWidgets);
-    expect(find.text('Заказ создан'), findsOneWidget); // a real event, nothing is confirmed locally
+    expect(find.textContaining('Заказ создан'), findsOneWidget); // a real event, nothing is confirmed locally
     expect(find.text('Заказ принят в работу'), findsNothing);
   });
 

@@ -143,6 +143,8 @@ void main() {
     'reports': (finance, ['fin-tab-reports']),
     'mode': (finance, ['fin-tab-mode']),
     'analytics': (analytics, []),
+    'payouts': (() => FinanceScreen(api: _Orders(), finance: FakeFinance()), ['fin-tab-payouts']),
+    'payout': (() => FinanceScreen(api: _Orders(), finance: FakeFinance()), ['fin-tab-payouts', 'payout-c1']),
   };
   for (final e in screens.entries) {
     for (final (suffix, size, mode) in [

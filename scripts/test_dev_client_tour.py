@@ -51,6 +51,11 @@ class ClientTourTest(unittest.TestCase):
         for name in ("my-reviews", "edit-profile", "privacy", "profile-after-back", "language", "passkeys", "logout-dialog", "appeal-details", "add-address"):
             self.assertIn(f"client-{name}.png", ui.shots)
 
+    def test_services_part_captures_hub_category_and_history(self):
+        ui = FakeUi(missing={"Кран, розетка", "Изменить или отменить заказ"})
+        dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "services")
+        self.assertEqual(ui.shots, ["client-services-hub.png", "client-category.png", "client-history.png"])
+
     def test_home_is_captured_in_both_themes_until_the_list_ends(self):
         ui = FakeUi()
         dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "home")

@@ -17,7 +17,7 @@ that a screen offers the action. `PARTIAL` means some of it passed. Numbers in "
 | H03 | Company accepts the order and assigns a specialist | Business | UI | PASS | 53021047616, Z-100129. Two earlier runs used an APK older than the walker (test error) | BUSINESS |
 | H04 | Specialist accepts, travels, arrives, works, completes | Pro | UI | PASS | 53031481178 (accept to arrive), 53034266636 (work to completion), Z-100129, final sum 9 000 ₸ | PRO |
 | H05 | Client sees the order as completed | Client | UI | PASS | 53035911420, Z-100129 listed as done with 9 000 ₸ | CLIENT |
-| H06 | Client approves the final amount before completion (owner decision 2026-12-31), then reviews | Client, Pro | UI, API | PARTIAL | Approval in the apps: 53031481178 (proposed), 53033761665 (approved), completed afterwards. Review only by API (53015699435). Completion without approval is refused: 53116899879 (2027-01-01). Review in the Client app is not checked | HOME-SERVICES |
+| H06 | Client approves the final amount before completion (owner decision 2026-12-31), then reviews | Client, Pro | UI, API | PARTIAL | Approval in the apps: 53031481178 (proposed), 53033761665 (approved), completed afterwards. Review only by API (53015699435). Completion without approval is refused: 53116899879 (2027-01-01). Repeated in the apps on 2027-01-01, Z-100207: 53167872924 (Pro proposed 9 000 ₸), 53168546020 (Client approved), 53169185201 (Pro completed); the first two runs are red on outdated walker labels. Review in the Client app is not checked | HOME-SERVICES |
 | H07 | Company cancels; the client sees it | Business, Client | UI | PASS | 52988796679, 52989328471 (Z-100122) | BUSINESS, CLIENT |
 | H08 | Client cancels; company and specialist see it | Client | UI | NO CHECK | | CLIENT |
 | H09 | Order is rescheduled | Client, Business | UI | NO CHECK | | CLIENT, BUSINESS |
@@ -31,8 +31,8 @@ that a screen offers the action. `PARTIAL` means some of it passed. Numbers in "
 | H17 | Company registers, is rejected, resubmits and is activated | Business, Control | API | PASS | 53018183690 | BUSINESS, CONTROL |
 | H18 | Promo code and marketing consent | all four | API | PASS | 53015699435, 53018183690 | GROWTH |
 | H19 | Main screens of each app open with DEV data | all four | UI | PARTIAL | Client 53016580926, Pro 53016583414, Control 53016588106. Business 53016585746: employee profile, services and today summary not reached | each app's agent |
-| H20 | Specialist's day off closes that day's slots and refuses a booking; removing it reopens them | Business, Client | API | PASS | 53116899879 (2027-01-01) | HOME-SERVICES |
-| H21 | Client rejects the company's amount on a started order and disputes it; only the operator's decision ends it, completed or cancelled (owner decision A1) | Client, Business, Control | API | PASS | 53116899879 (2027-01-01). A dispute opened by the company and an approved company estimate are not checked | HOME-SERVICES, CONTROL |
+| H20 | Specialist's day off closes that day's slots and refuses a booking; removing it reopens them | Business, Client | API, UI | PASS | 53116899879 (2027-01-01). Adding and removing a day off in the Pro app: 53161037584 (2027-01-01) | HOME-SERVICES |
+| H21 | Client rejects the company's amount on a started order and disputes it; only the operator's decision ends it, completed or cancelled (owner decision A1) | Client, Business, Control | API, UI | PASS | 53116899879 (2027-01-01). Operator decision in the Control app: 53168456176 (completed, Z-100198), 53168951366 (cancelled, Z-100199); the client and company screens after the decision are not checked. A dispute opened by the company and an approved company estimate are not checked | HOME-SERVICES, CONTROL |
 
 ## Beauty
 
@@ -45,16 +45,16 @@ same here.
 | B02 | Client books, salon confirms, client cancels | Client, Business | API | PASS | 53020416230 | BEAUTY |
 | B03 | Salon adds a walk-in, specialist performs it, salon sees it completed | Business, Pro | UI | PASS | 53086855955, 53088285083, 53088626283 (visit BK-100006, 2027-01-01); first Pro attempt 53087627447 timed out at sign-in, rerun once | BEAUTY, BUSINESS, PRO |
 | B04 | Client books a salon in the Client app | Client | UI | PASS | 53118288241 (2027-01-01), visit BK-100013 waiting for the salon's confirmation; the run is red because the walker did not return to Home afterwards | CLIENT, BEAUTY |
-| B05 | Visit is rescheduled | Client, Business | - | NO CHECK | | BEAUTY |
-| B06 | Client reviews a completed visit | Client | - | NO CHECK | | BEAUTY |
-| B07 | Direct payment: client claims, salon confirms | Client, Business | - | NO CHECK | | BEAUTY |
-| B08 | "From" price: client confirms the final amount | Client, Business | - | NO CHECK | | BEAUTY |
-| B09 | Favourite salons, notifications, live updates | Client, Business, Pro | - | NO CHECK | | BEAUTY |
+| B05 | Visit is rescheduled | Client, Business | API | PASS | 53187465569 (2027-01-01, `scenarios`: by the client and by the salon); app screens not checked | BEAUTY |
+| B06 | Client reviews a completed visit | Client | API | PASS | 53187465569 (2027-01-01, `scenarios`: one review per visit, the salon reads it); app screens not checked | BEAUTY |
+| B07 | Direct payment: client claims, salon confirms | Client, Business | API | PASS | 53187465569 (2027-01-01, `scenarios`: claim, reject, claim, confirm; 0% commission); app screens not checked | BEAUTY |
+| B08 | "From" price: client confirms the final amount | Client, Business | API | PASS | 53187465569 (2027-01-01, `scenarios`: accepted, declined and unanswered proposals; completion without the client); app screens not checked | BEAUTY |
+| B09 | Favourite salons, notifications, live updates | Client, Business, Pro | - | NO CHECK | favourite add, list and remove passed through the API (53187465569); notifications and live updates not checked | BEAUTY |
 | B10 | Operator manages salons and admins | Control | - | NO CHECK | | CONTROL, BEAUTY |
 | B11 | Client opens Beauty from the Client home and sees salons | Client | UI | PASS | 53081612991 (`--client-tour beauty`: home, catalogue with 2 salons, salon, free times; nothing booked) | CLIENT, BEAUTY |
-| B12 | Salon declines a new booking | Business | - | NO CHECK | | BEAUTY |
-| B13 | Salon cancels; the client sees it | Business, Client | - | NO CHECK | | BEAUTY |
-| B14 | A taken time slot cannot be booked again | Client | - | NO CHECK | | BEAUTY |
+| B12 | Salon declines a new booking | Business | API | PASS | 53187465569 (2027-01-01, `scenarios`); app screens not checked | BEAUTY |
+| B13 | Salon cancels; the client sees it | Business, Client | API | PASS | 53187465569 (2027-01-01, `scenarios`); app screens not checked | BEAUTY |
+| B14 | A taken time slot cannot be booked again | Client | API | PASS | 53187465569 (2027-01-01, `scenarios`: `slot_taken` for the same specialist and time); app screens not checked | BEAUTY |
 | B15 | Salon registers and is approved | Business, Control | - | NO CHECK | | BEAUTY, CONTROL |
 | B16 | Main Beauty screens of each app open with DEV data | all four | UI | NO CHECK | | each app's agent |
 

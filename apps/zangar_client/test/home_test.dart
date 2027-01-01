@@ -10,6 +10,7 @@ import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/home/home_api.dart';
 import 'package:zangar_client/home/home_controller.dart';
 import 'package:zangar_client/home/home_models.dart';
+import 'package:zangar_client/shell/offline_screen.dart';
 import 'package:zangar_client/shell/scope.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 
@@ -159,6 +160,24 @@ void main() {
     await t.fling(find.byKey(const Key('home-banners')), const Offset(-400, 0), 1500);
     await pause(t);
     expect(find.text('Скидка на уборку'), findsOneWidget);
+  });
+
+  testWidgets('offline with nothing to show covers the shell until a retry reaches the server', (t) async {
+    final b = FakeBackend(services: [_water])..homeError = const BookingApiException(503, 'http_503');
+    await signedIn(t, b, openServices: false);
+    await pause(t);
+    b.homeError = Exception('offline');
+    await t.tap(find.byKey(const Key('home-retry')));
+    await pause(t);
+    expect(find.byType(OfflineScreen), findsOneWidget);
+    expect(find.text('Нет подключения к интернету'), findsOneWidget);
+    expect(find.byKey(const Key('tab-requests')).hitTestable(), findsNothing); // the frame has no tab bar
+    b.homeError = null;
+    b.homeData = _data();
+    await t.tap(find.byKey(const Key('home-retry')));
+    await pause(t);
+    expect(find.byType(OfflineScreen), findsNothing);
+    expect(find.byKey(const Key('tab-requests')).hitTestable(), findsOneWidget);
   });
 
   testWidgets('loading shows skeletons first, an error shows retry, and retry loads the real data', (t) async {

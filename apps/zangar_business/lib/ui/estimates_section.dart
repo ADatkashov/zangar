@@ -128,6 +128,7 @@ class _EstimatesSectionState extends State<EstimatesSection> with LiveReload<Est
           onPressed: () => _propose(work, extra: items.any((e) => e.status == EstimateStatus.approved)),
           child: Text(s['estimateProposeAction']),
         ),
+        const SizedBox(height: 12), // the photos heading follows
       ],
     ]);
   }

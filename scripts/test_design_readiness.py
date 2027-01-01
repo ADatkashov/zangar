@@ -1,3 +1,4 @@
+import json
 import pathlib
 import tempfile
 import unittest
@@ -48,6 +49,20 @@ class ReadinessTest(unittest.TestCase):
         self.assertEqual(readiness.state(SCREEN, accepted, {"v31NodeId": "1:2"}), "FIGMA_ACCEPTED")
         self.assertEqual(readiness.state(SCREEN, permitted, {}), "BLOCKED")
         self.assertEqual(readiness.state(SCREEN, permitted, {"v31NodeId": "1:2"}), "READY_FOR_IMPLEMENTATION")
+
+    def test_node_map_supplies_nodes_and_is_checked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            path = root / readiness.NODE_MAP
+            path.parent.mkdir(parents=True)
+            entry = {"app": "client", "v31NodeId": "127:1"}
+            path.write_text(json.dumps({"screens": {"CL-HS-001": entry}, "unmapped": {}}), encoding="utf-8")
+            self.assertEqual(readiness.with_nodes({}, root)["CL-HS-001"]["v31NodeId"], "127:1")
+            override = {"screens": {"CL-HS-001": {"v31NodeId": "127:2"}}}
+            self.assertEqual(readiness.with_nodes(override, root)["CL-HS-001"]["v31NodeId"], "127:2")
+            self.assertEqual(readiness.map_errors([SCREEN], root), [])
+            path.write_text(json.dumps({"screens": {"CL-HS-999": entry}, "unmapped": {}}), encoding="utf-8")
+            self.assertIn("not in screens.json", readiness.map_errors([SCREEN], root)[0])
 
 
 if __name__ == "__main__":

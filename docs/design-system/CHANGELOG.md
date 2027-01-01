@@ -10,6 +10,8 @@
 - With `zHomeFollowsV31` set, `ZHomeColors.of` returns the colours of a V3.1 theme; `zHomeFontFamily` sets the family of `zHomeText`.
 - `ZV31NavBar.work` (Business, Pro, Control tabs); icons calendar, team, store.
 - Checkout fields draw no inner fill or outline under a theme with filled inputs.
+- Fix at large text: a `ZV31NavBar` label shrinks instead of breaking a word; the tab keeps a 48 px target.
+- Readiness shows each screen's V3.1 node from `v3.1/screen-node-map.json`; CI checks the map against the registry.
 - Fix at large text: `ZV31ServiceCard` rating wraps; a long `ZV31SectionHeader` action moves under the title.
   `test/v31_large_text_test.dart` runs the shared widgets at 320 dp, 200 % text, light and dark.
 - Fix at large text: `ZV31ListRow.trailing` moves under the title when long; `ZCategoryTile` scales a title down

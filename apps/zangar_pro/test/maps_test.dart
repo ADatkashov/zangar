@@ -66,7 +66,7 @@ void main() {
     (JobStatus.accepted, 'job-directions'),
     (JobStatus.enRoute, 'job-directions'),
     (JobStatus.arrived, 'job-directions'),
-    (JobStatus.inProgress, 'map-route'),
+    (JobStatus.inProgress, 'job-directions'),
   ]) {
     testWidgets('${status.name}: route and «Открыть на карте» send only the point', (t) async {
       final links = await _pump(t, _job(status, latitude: 43.24, longitude: 76.89));

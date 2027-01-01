@@ -32,7 +32,7 @@ class PartnerServiceCityApiTest extends IntegrationBase {
     @Autowired MockMvc mvc;
     @Autowired JdbcClient jdbc;
 
-    private static final String OFFER = "\"title\":\"Кран\",\"summary\":\"s\",\"priceFrom\":5000,\"masterName\":\"M\"";
+    private static final String OFFER = "\"title\":\"Кран\",\"summary\":\"s\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":5000,\"masterName\":\"M\"";
 
     private String partner() throws Exception {
         String biz = "biz-" + BookingApiTest.uid();
@@ -76,5 +76,22 @@ class PartnerServiceCityApiTest extends IntegrationBase {
         mvc.perform(put("/api/v1/partner/services/" + id).with(BookingApiTest.as(biz, "business")).contentType("application/json")
                         .content("{" + OFFER.replace("5000", "6000") + "}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.city").value(city)).andExpect(jsonPath("$.priceFrom").value(6000));
+    }
+
+    @Test
+    void aNewServiceNeedsACategoryAndAnEditNeverRemovesIt() throws Exception {
+        String biz = partner();
+        String bare = "\"title\":\"Кран\",\"summary\":\"s\",\"priceFrom\":5000,\"masterName\":\"M\"";
+        long before = offers("almaty");
+        mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{\"city\":\"almaty\"," + bare + "}"))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("category_required"));
+        assertThat(offers("almaty")).isEqualTo(before);
+
+        String body = create(biz, "almaty").andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String id = com.jayway.jsonpath.JsonPath.read(body, "$.id");
+        mvc.perform(put("/api/v1/partner/services/" + id).with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                        .content("{" + bare + "}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.categoryId").value("3f1c0001-0000-4000-8000-000000000001"));
     }
 }

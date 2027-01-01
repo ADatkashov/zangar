@@ -103,7 +103,7 @@ void main() {
     final r = _Rig(t, FakeApi([]));
     await r.boot();
     await r.tap('tab-profile');
-    for (final k in ['profile-data', 'profile-spec', 'profile-security', 'profile-company', 'profile-reviews', 'profile-disputes', 'profile-support', 'profile-help', 'profile-notifications', 'profile-language', 'profile-theme']) {
+    for (final k in ['profile-data', 'profile-spec', 'profile-security', 'profile-company', 'profile-reviews', 'profile-app-settings', 'profile-help']) {
       final before = r.nav.depth;
       await r.tap(k);
       expect(t.takeException(), isNull, reason: '$k layout');
@@ -113,6 +113,23 @@ void main() {
       expect(r.nav.depth, before, reason: 'Back from $k');
       expect(r.exits, 0, reason: k);
       expect(r.has('profile'), true, reason: '$k returns to the Profile tab');
+    }
+    // One level down: what moved under «Настройки» and «Помощь и поддержка».
+    for (final (screen, rows) in [
+      ('profile-app-settings', ['settings-language', 'settings-theme', 'settings-notifications']),
+      ('profile-help', ['help-disputes', 'help-write-support']),
+    ]) {
+      await r.tap(screen);
+      final depth = r.nav.depth;
+      for (final k in rows) {
+        await r.tap(k);
+        expect(t.takeException(), isNull, reason: '$k layout');
+        expect(r.nav.depth, depth + 1, reason: '$k pushes');
+        await r.back();
+        expect(r.nav.depth, depth, reason: 'Back from $k');
+      }
+      await r.back();
+      expect(r.has('profile'), true, reason: screen);
     }
   });
 
@@ -129,10 +146,12 @@ void main() {
     await r.tap('job-p1');
     expect(r.has('job-back'), true);
     expect(r.nav.depth, 2);
-    await r.openAndBack('job-map-open');
+    await r.openAndBack('map-show');
     await r.openAndBack('job-problem-report');
     await r.openAndBack('photo-kind-before');
+    await r.tap('job-price');
     await r.openAndBack('propose-price');
+    await r.back(); // price -> job
     await r.back();
     expect(r.nav.depth, 1);
     expect(r.exits, 0);
@@ -150,6 +169,7 @@ void main() {
       ..estimates_.add(const Estimate(id: 'e1', kind: EstimateKind.estimate, title: 'Смета', amountTenge: 5000, status: EstimateStatus.proposed));
     final r = await orders(t, api);
     await r.tap('job-p1');
+    await r.tap('job-price');
     await r.openAndBack('estimate-open-e1');
   });
 
@@ -182,12 +202,14 @@ void main() {
     await r.tap('job-p1');
     await r.tap('job-problem-report');
     await dirtyBack(r, t, 'problem-comment', 'сломался домофон');
+    await r.tap('job-price');
     await r.tap('propose-price');
     await dirtyBack(r, t, 'est-title', 'Замена проводки');
     await r.tap('propose-price');
     await r.tap('est-add-line');
     await dirtyBack(r, t, 'line-title', 'Кабель');
     await r.back(); // the clean estimate editor pops silently
+    await r.back(); // price -> job
     await r.back(); // job -> Orders
     await r.tap('job-a1');
     await r.tap('job-reschedule-request');
@@ -198,10 +220,12 @@ void main() {
     final r = _Rig(t, FakeApi([]));
     await r.boot();
     await r.tap('tab-profile');
-    await r.tap('profile-support');
+    await r.tap('profile-help');
+    await r.tap('help-requests');
     await r.tap('support-new');
     await dirtyBack(r, t, 'support-message', 'не работает приложение');
     await r.back();
+    await r.back(); // help -> profile
     await r.tap('tab-home');
     await r.tap('availability-open');
     final depth = r.nav.depth;
@@ -226,16 +250,17 @@ void main() {
     var out = 0;
     await r.boot();
     await r.tap('tab-profile');
-    await r.tap('profile-about');
+    await r.tap('profile-app-settings');
+    await r.tap('settings-about');
     expect(r.has('about-dialog'), true);
     await r.back();
     expect(r.has('about-dialog'), false);
-    expect(r.has('profile'), true, reason: 'only the dialog closed');
-    await r.tap('sign-out');
+    expect(r.has('app-settings'), true, reason: 'only the dialog closed');
+    await r.tap('settings-sign-out');
     expect(r.has('logout-confirm'), true);
     await r.back();
     expect(r.has('logout-confirm'), false);
-    expect(r.has('profile'), true, reason: 'only the sheet closed');
+    expect(r.has('app-settings'), true, reason: 'only the sheet closed');
     expect(out, 0);
   });
 
@@ -248,6 +273,9 @@ void main() {
     await r.back();
     expect(r.has('job-x0'), true, reason: 'segment kept after returning from a job');
     expect(r.has('job-x1'), false, reason: 'history segment still selected');
+    // The profile is short (frame 127:203883): shrink the window so that it scrolls.
+    t.view.physicalSize = const Size(800, 900);
+    await t.pumpAndSettle();
     await r.tap('tab-profile');
     double offset() => t.state<ScrollableState>(find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable))).position.pixels;
     await t.drag(find.byKey(const Key('profile')), const Offset(0, -600));

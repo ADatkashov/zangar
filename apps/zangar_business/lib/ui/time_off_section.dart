@@ -7,7 +7,9 @@ import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../realtime/live_reload.dart';
 import 'strings.dart';
+import 'order_v31.dart';
 import 'team_v31.dart';
+import 'v31_work_theme.dart';
 
 /// Days off on the specialist's profile: the current and future periods, and, for a role that may change
 /// the schedule, adding and removing them. Dates only; the server stores no reason.
@@ -109,7 +111,32 @@ class _TimeOffSectionState extends State<TimeOffSection> with LiveReload<TimeOff
     await _run(() => widget.api.addDaysOff(widget.specialistId, picked.start, picked.end), 'daysOffAdded');
   }
 
-  Future<void> _remove(DaysOff period) => _run(() => widget.api.removeDaysOff(widget.specialistId, period.id), 'daysOffRemoved');
+  /// Removing opens the specialist's dates for new orders again, so it is confirmed first (V3.1 «26»).
+  Future<void> _remove(DaysOff period) async {
+    final s = Strings.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => V31WorkTheme(
+        child: Builder(
+          builder: (context) => OrderDialog(
+            title: s['daysOffRemoveTitle'],
+            body: '${_label(s, period)}. ${s['daysOffRemoveBody']}',
+            actions: [
+              FilledButton(
+                key: const Key('time-off-remove-confirm'),
+                style: orderDangerStyle(ZV31.of(context)),
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(s['daysOffRemove']),
+              ),
+              const SizedBox(height: 4),
+              TextButton(key: const Key('time-off-remove-keep'), onPressed: () => Navigator.pop(context, false), child: Text(s['daysOffKeep'])),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (yes == true && mounted) await _run(() => widget.api.removeDaysOff(widget.specialistId, period.id), 'daysOffRemoved');
+  }
 
   static String _label(Strings s, DaysOff p) {
     final months = s.lang == 'kk' ? monthsKk : s.lang == 'en' ? monthsEn : monthsRu;

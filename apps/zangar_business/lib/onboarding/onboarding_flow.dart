@@ -1,6 +1,7 @@
 import 'package:zangar_device/zangar_device.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'company_open_failed.dart';
@@ -13,7 +14,9 @@ import 'onboarding_details.dart';
 import 'onboarding_status.dart';
 import 'onboarding_step.dart';
 import '../realtime/live_reload.dart';
+import '../ui/v31_work_theme.dart';
 import 'support_message.dart';
+import 'sign_out_confirm.dart';
 
 export 'onboarding_step.dart';
 
@@ -264,22 +267,8 @@ class _OnboardingFlowState extends State<OnboardingFlow>
     await _loadLogo();
   });
 
-  Future<void> _editSections() async {
-    final step = await showModalBottomSheet<OnboardingStep>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final step in OnboardingStep.values.take(3))
-              ListTile(
-                title: Text(text(step.name)),
-                onTap: () => Navigator.pop(context, step),
-              ),
-          ],
-        ),
-      ),
-    );
+  Future<void> _editCompany(BuildContext themed) async {
+    final step = await askCompanySection(themed);
     if (step != null && mounted) _apply(application, step);
   }
 
@@ -308,31 +297,53 @@ class _OnboardingFlowState extends State<OnboardingFlow>
     });
   }
 
-  /// Refs 04-06: the label sits above the field (with a red star when
-  /// required); the input itself only carries the hint.
   @override
   Widget build(BuildContext context) {
     if (_inCabinet) return widget.cabinet(context);
+    // The fields and sheets need a context under the V3.1 theme.
+    return V31WorkTheme(child: Builder(builder: _page));
+  }
+
+  Widget _page(BuildContext context) {
     final step = _step;
     if (step == null) {
       if (_busy) {
-        return OnboardingFrame(title: text('pending'), children: const [Center(child: CircularProgressIndicator())]);
+        return OnboardingFrame(title: null, children: [ZV31Skeleton(label: text('loading'))]);
       }
       return CompanyOpenFailed(error: _error ?? 'offline', onRetry: _refresh, onSignOut: widget.onSignOut);
     }
-    final isForm = step.index < OnboardingStep.review.index;
-    final options = OnboardingOptions(
-      _setup,
-      Localizations.localeOf(context).languageCode,
-    );
-    final fields = OnboardingFields(context, options, _controller, _busy);
-    final children = switch (step) {
-      OnboardingStep.representative => fields.representative(
-        policy: policy,
-        accepted: _accepted,
-        onConsent: (value) => setState(() => _accepted = value),
+    return switch (step) {
+      OnboardingStep.pending => PendingApplication(
+        application: application,
+        busy: _busy,
+        error: _error,
         refresh: _refresh,
+        signOut: widget.onSignOut,
       ),
+      OnboardingStep.rejected => RejectedApplication(
+        application: application,
+        busy: _busy,
+        error: _error,
+        edit: _editRejected,
+        support: _support,
+        signOut: widget.onSignOut,
+      ),
+      OnboardingStep.active => ActiveApplication(
+        busy: _busy,
+        error: _error,
+        open: () => setState(() => _inCabinet = true),
+      ),
+      _ => _registration(context, step),
+    };
+  }
+
+  /// One of the four registration steps (127:140491 … 127:140543).
+  Widget _registration(BuildContext context, OnboardingStep step) {
+    final options = OnboardingOptions(_setup, Localizations.localeOf(context).languageCode);
+    final gap = step.index < OnboardingStep.profile.index ? 12.0 : 8.0;
+    final fields = OnboardingFields(context, options, _controller, _busy, gap: gap);
+    final children = switch (step) {
+      OnboardingStep.representative => fields.representative(),
       OnboardingStep.company => fields.company(
         legalForm: _legalForm,
         sector: _sector,
@@ -348,138 +359,52 @@ class _OnboardingFlowState extends State<OnboardingFlow>
           _apply(await api.deleteLogo(), _step);
         }),
       ),
-      OnboardingStep.review => [
+      _ => [
         OnboardingDetails(
           application: application,
           options: options,
           logoUrl: _logoUrl,
-        ),
-        onboardingNote(context, 'reviewNote'),
-        OnboardingButton(
-          label: text('submit'),
-          onPressed: _busy ? null : _submit,
-          icon: Icons.send_outlined,
-        ),
-        OnboardingButton(
-          label: text('edit'),
-          onPressed: _busy ? null : _editSections,
-          secondary: true,
-        ),
-      ],
-      OnboardingStep.pending => pendingApplication(
-        context,
-        application: application,
-        busy: _busy,
-        refresh: _refresh,
-        signOut: widget.onSignOut,
-      ),
-      OnboardingStep.rejected => rejectedApplication(
-        context,
-        application: application,
-        busy: _busy,
-        edit: _editRejected,
-        support: _support,
-        signOut: widget.onSignOut,
-      ),
-      OnboardingStep.active => [
-        const OnboardingArt('active'),
-        OnboardingDetails(
-          application: application,
-          options: options,
-          logoUrl: _logoUrl,
-          summary: true,
-        ),
-        onboardingNote(context, 'activeNote'),
-        OnboardingButton(
-          label: text('cabinet'),
-          onPressed: () => setState(() => _inCabinet = true),
-          icon: Icons.arrow_forward,
-          iconAtEnd: true,
+          onEditCompany: _busy ? null : () => _editCompany(context),
+          onEditRepresentative: _busy ? null : () => _apply(application, OnboardingStep.representative),
         ),
       ],
     };
+    final review = step == OnboardingStep.review;
+    final first = step == OnboardingStep.representative;
     return OnboardingFrame(
       key: ValueKey(step),
-      compact: step != OnboardingStep.representative,
+      header: text('registration'),
+      stage: step.index + 1,
+      stageCaption: text('step').replaceAll('{n}', '${step.index + 1}'),
+      gap: gap,
       title: text(step.name),
-      subtitle: step == OnboardingStep.rejected
-          ? null
-          : text('${step.name}Hint'),
-      onBack:
-          !_busy && step.index > 0 && step.index <= OnboardingStep.review.index
-          ? () => _apply(application, OnboardingStep.values[step.index - 1])
-          : null,
-      swallowBack: _busy && step.index > 0 && step.index <= OnboardingStep.review.index,
-      children: [
-        if (_busy) const LinearProgressIndicator(),
-        if (_error != null)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              text(_error!),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+      subtitle: text('${step.name}Hint'),
+      busy: _busy,
+      onBack: !_busy && !first ? () => _apply(application, OnboardingStep.values[step.index - 1]) : null,
+      swallowBack: _busy && !first,
+      // The first step has no previous one: its arrow signs out, back to the sign-in screen.
+      leadingLabel: first ? text('logout') : null,
+      onLeading: first && !_busy ? () => confirmSignOut(context, widget.onSignOut) : null,
+      footer: RegistrationFooter(
+        error: _error == null ? null : text(_error!),
+        consent: [
+          if (first)
+            ...fields.consent(
+              policy: policy,
+              accepted: _accepted,
+              onConsent: (value) => setState(() => _accepted = value),
+              refresh: _refresh,
+              openDocument: _openDocument,
             ),
-          ),
-        if (isForm)
-          Form(
-            key: _form,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ...children,
-                OnboardingButton(
-                  label: text('continue'),
-                  onPressed:
-                      _busy ||
-                          (step == OnboardingStep.representative &&
-                              (!_accepted || policy == null))
-                      ? null
-                      : _save,
-                  icon: Icons.arrow_forward,
-                  iconAtEnd: true,
-                ),
-                if (step == OnboardingStep.representative &&
-                    policy != null &&
-                    policy!['testOnly'] != true)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Wrap(
-                      alignment: WrapAlignment.center,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(text('policyPrefix')),
-                        TextButton(
-                          onPressed: () =>
-                              _openDocument(policy!['termsUrl'] as String),
-                          style: _legalLink,
-                          child: Text(text('terms')),
-                        ),
-                        Text(text('and')),
-                        TextButton(
-                          onPressed: () =>
-                              _openDocument(policy!['privacyUrl'] as String),
-                          style: _legalLink,
-                          child: Text(text('privacy')),
-                        ),
-                      ],
-                    ),
-                  ),
-                if (step == OnboardingStep.company)
-                  const OnboardingArt('active'),
-                if (step == OnboardingStep.representative)
-                  OnboardingButton(
-                    label: text('logout'),
-                    onPressed: _busy ? null : widget.onSignOut,
-                    secondary: true,
-                  ),
-              ],
-            ),
-          )
-        else
-          ...children,
-      ],
+        ],
+        label: text(review ? 'submit' : 'continue'),
+        blocked: _busy || (first && (!_accepted || policy == null)),
+        onNext: review ? _submit : _save,
+      ),
+      // The column is keyed by step: the form's global key would otherwise carry field state to the next one.
+      children: review
+          ? children
+          : [Form(key: _form, child: Column(key: ValueKey(step), crossAxisAlignment: CrossAxisAlignment.stretch, children: children))],
     );
   }
 }
-
-final _legalLink = TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 3), minimumSize: Size.zero, tapTargetSize: MaterialTapTargetSize.shrinkWrap);

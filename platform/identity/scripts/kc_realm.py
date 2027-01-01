@@ -24,6 +24,9 @@ GRANTABLE = "zangar.service-account.grantable-realm-roles"
 ROLE_GRANTERS = {"zangar-beauty-roles": ("pro",)}
 PLATFORM_ROLES = "zangar.service-account.platform-roles"
 METRICS_CLIENT = "zangar-metrics"
+# Domain backends calling platform-core (ADR-025); the audience equals platform-core's zangar.core.service-audience.
+DOMAIN_CLIENTS = ("zangar-svc-home", "zangar-svc-beauty")
+SERVICE_AUDIENCE = "zangar-platform-core"
 
 
 def load_json(path):
@@ -112,6 +115,9 @@ def validate(env, realm, clients):
         if cid == METRICS_CLIENT:
             errors += metrics_client_errors(c)
             continue
+        if cid in DOMAIN_CLIENTS:
+            errors += domain_client_errors(cid, c)
+            continue
         if GRANTABLE in c.get("attributes", {}):
             errors.append(f"{cid}: only {sorted(ROLE_GRANTERS)} may be granted role assignment")
         if not c.get("publicClient") or c.get("directAccessGrantsEnabled") or c.get("implicitFlowEnabled") or c.get("serviceAccountsEnabled"):
@@ -170,6 +176,28 @@ def metrics_client_errors(c):
         errors.append(f"{METRICS_CLIENT}: access tokens live 5 minutes")
     if GRANTABLE in c.get("attributes", {}) or "zangar.service-account.realm-roles" in c.get("attributes", {}):
         errors.append(f"{METRICS_CLIENT}: no administration rights")
+    return errors
+
+
+def domain_client_errors(cid, c):
+    """The token a domain backend gets is accepted by platform-core and by nothing else."""
+    errors = []
+    if (c.get("publicClient") or not c.get("serviceAccountsEnabled") or c.get("standardFlowEnabled")
+            or c.get("directAccessGrantsEnabled") or c.get("implicitFlowEnabled") or c.get("redirectUris")):
+        errors.append(f"{cid}: must be confidential, service-account-only, without redirect URIs")
+    if c.get("fullScopeAllowed") or c["x-zangar"]["scopeRoles"]:
+        errors.append(f"{cid}: its token carries no roles")
+    if c.get("defaultClientScopes") != ["basic"] or c.get("optionalClientScopes"):
+        errors.append(f"{cid}: the only scope is basic")
+    # The whole mapper: another mapper type or one more config key could put an API audience or a role into the token.
+    mappers = [(m.get("protocolMapper"), m.get("config")) for m in c.get("protocolMappers", [])]
+    wanted = {"included.custom.audience": SERVICE_AUDIENCE, "access.token.claim": "true", "id.token.claim": "false"}
+    if mappers != [("oidc-audience-mapper", wanted)]:
+        errors.append(f"{cid}: the only mapper adds the audience {SERVICE_AUDIENCE}, never an API audience")
+    if c.get("attributes", {}).get("access.token.lifespan") != "300":
+        errors.append(f"{cid}: access tokens live 5 minutes")
+    if {GRANTABLE, PLATFORM_ROLES, "zangar.service-account.realm-roles"} & set(c.get("attributes", {})):
+        errors.append(f"{cid}: no roles for its service account")
     return errors
 
 

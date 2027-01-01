@@ -53,15 +53,23 @@ void registerPaymentCaptures() {
     await trio(t, 'pay_completed', completed);
 
     // Scrolled states: what sits below the fold, including the narrow large-text layout.
-    Future<void> Function(WidgetTester) scrolledTo(String key) => (t) async {
+    // On a job the payment sits one tap deeper, behind the «Смета и оплата» row.
+    Future<void> Function(WidgetTester) scrolledTo(String key, {bool fromJob = false}) => (t) async {
       await t.pumpAndSettle();
-      await t.scrollUntilVisible(find.byKey(Key(key)), 120, scrollable: find.byType(Scrollable).first);
+      if (fromJob) {
+        await t.scrollUntilVisible(find.byKey(const Key('job-money')), 120, scrollable: find.byType(Scrollable).first);
+        await t.ensureVisible(find.byKey(const Key('job-money')));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('job-money')));
+        await t.pumpAndSettle();
+      }
+      await t.scrollUntilVisible(find.byKey(Key(key)), 120, scrollable: find.byType(Scrollable).last);
       await t.ensureVisible(find.byKey(Key(key)));
       await t.pumpAndSettle();
     };
     await captureScreen(t, 'pay_completed_scrolled', completed(), settle: scrolledTo('payment-refresh'));
     await captureScreen(t, 'pay_job_320_scrolled', jobScreen(_awaiting),
-        logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: scrolledTo('payment-confirm-open'));
+        logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: scrolledTo('payment-confirm-open', fromJob: true));
     final a = api(_awaiting);
     await captureScreen(t, 'pay_confirm_320_scrolled', PaymentConfirmScreen(key: UniqueKey(), api: a, job: done(a), data: _awaiting),
         logical: const Size(320, 640), textScale: 2, locale: const Locale('kk'), settle: scrolledTo('payment-confirm-next'));

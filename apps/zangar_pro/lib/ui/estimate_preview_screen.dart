@@ -82,7 +82,7 @@ class _EstimatePreviewScreenState extends State<EstimatePreviewScreen> {
     final s = Strings.of(context);
     final z = ZV31.of(context);
     return DockedScaffold(
-      appBar: proSubAppBar(context, s['estPreviewBar']),
+      appBar: proV31BackAppBar(context, s['estPreviewBar']),
       actions: [
         FilledButton(key: const Key('est-preview-send'), onPressed: _busy ? null : _send, child: Text(_busy ? '…' : s['estSendApproval'])),
         TextButton(

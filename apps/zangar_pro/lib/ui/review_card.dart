@@ -35,15 +35,17 @@ class ReviewScore extends StatelessWidget {
   }
 }
 
-/// One row of the reviews list (Figma V3.1 `127:203922`): score and service, then the comment, the date, the order
-/// number and, while not published, its state. The Pro contract hides the client's identity.
+/// One row of the reviews list (Figma V3.1 `127:203922`): score and service, then the comment, the date and, while
+/// not published, its state. The order number is on the review's own screen. The Pro contract hides the client's
+/// identity.
 class ReviewCard extends StatelessWidget {
   const ReviewCard({super.key, required this.review, required this.onTap});
 
   final ProReview review;
   final VoidCallback onTap;
 
-  /// One part of the second line with the separator that follows it, so a line never starts with a dot.
+  /// One part of the second line. The separator is glued to the part, so no line starts with a dot and none is left
+  /// hanging beside a wrapped comment.
   Widget _part(BuildContext context, String part, {required bool last}) {
     final style = ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted);
     // The state stays on one line at any text scale: it shrinks instead of wrapping.
@@ -54,14 +56,7 @@ class ReviewCard extends StatelessWidget {
       );
     }
     if (last) return Text(part, style: style);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Flexible(child: Text(part, style: style)),
-        ExcludeSemantics(child: Text(' ·', style: style)),
-      ],
-    );
+    return Text('$part\u00a0·', semanticsLabel: part, style: style);
   }
 
   @override
@@ -73,7 +68,6 @@ class ReviewCard extends StatelessWidget {
     final meta = [
       comment.isEmpty ? s['reviewNoComment'] : '«$comment»',
       reviewDate(s.lang, r.createdAt),
-      if (r.orderNumber != null) '№${r.orderNumber}',
       if (!r.published) s['notPublished'],
     ];
     return MergeSemantics(

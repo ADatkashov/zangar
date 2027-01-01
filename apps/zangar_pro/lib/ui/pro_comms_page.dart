@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'pro_navigation.dart';
 import 'pro_v31.dart';
 
 /// The frame of a pushed V3.1 screen: the back bar, a scrolling body and an optional action pinned under it.
@@ -13,17 +14,15 @@ class ProCommsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ProV31(
-    child: Scaffold(
-      body: Column(
-        children: [
-          ZV31AppBar.back(
-            title: title,
-            backLabel: MaterialLocalizations.of(context).backButtonTooltip,
-            onBack: () => Navigator.of(context).maybePop(),
-          ),
-          Expanded(child: body),
-          if (bottom case final bottom?) ProPinnedAction(child: bottom),
-        ],
+    child: Builder(
+      builder: (context) => Scaffold(
+        appBar: proV31BackAppBar(context, title),
+        body: Column(
+          children: [
+            Expanded(child: body),
+            if (bottom case final bottom?) ProPinnedAction(child: bottom),
+          ],
+        ),
       ),
     ),
   );

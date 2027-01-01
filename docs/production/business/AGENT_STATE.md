@@ -8,6 +8,16 @@ ZANGAR-ORCHESTRATOR.
 
 ## Current work
 
+2027-01-01, priority (owner, through ZANGAR-ORCHESTRATOR): finish the Home Services V3.1 port; Beauty screens wait.
+Until the port ends the owner lets this session merge its own PRs that change only the Business app, when checks are
+green and there are no conflicts or findings.
+
+Merged: #1392 (`198a6c69`) - splash, sign-in and SMS code on V3.1 (BZ-HS-001..003). In the follow-up PR:
+registration and application status (BZ-HS-004..010). Host captures only; not checked on DEV.
+
+Next: DEV captures (send run ids to ZANGAR-FIGMA); ZANGAR-FIGMA differences 016, 024, 047, 052, 053, 063, 065
+(PR #1374); 42 frames ZANGAR-QA lists as not captured.
+
 Merged: #1234 (`bd273797`) - the Business app on V3.1. In the follow-up PR: in-progress dispute, company price
 proposal, specialist days off, states 180-191. Nothing of this is checked on DEV yet.
 

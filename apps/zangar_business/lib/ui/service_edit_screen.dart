@@ -69,15 +69,17 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
   @override
   void initState() {
     super.initState();
-    widget.api
-        .categories()
-        .then((c) {
-          if (mounted) setState(() => _categories = c);
-        })
-        .catchError((_) {
-          // the category is optional: the form stays usable without the list
-        });
+    _loadCategories();
     _loadPhotoCount();
+  }
+
+  Future<void> _loadCategories() async {
+    try {
+      final c = await widget.api.categories();
+      if (mounted) setState(() => _categories = c);
+    } catch (_) {
+      // an existing category stays; without one the row asks again when tapped
+    }
   }
 
   Future<void> _loadPhotoCount() async {
@@ -102,16 +104,21 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
 
   Future<void> _pickCategory() async {
     final s = Strings.of(context);
-    // The empty string stands for «no category»: a dismissed sheet returns null and changes nothing.
+    if (_categories.isEmpty) await _loadCategories();
+    if (!mounted || _categories.isEmpty) return;
     final picked = await showServiceSheet<String>(
       context,
       title: s['svcCategory'],
       children: (context) => [
-        for (final (id, name) in [('', s['svcNoCategory']), for (final c in _categories) (c.id, c.title(s.lang))])
-          ZV31ListRow(key: Key('svc-category-$id'), title: name, onTap: () => Navigator.pop(context, id)),
+        for (final c in _categories) ZV31ListRow(key: Key('svc-category-${c.id}'), title: c.title(s.lang), onTap: () => Navigator.pop(context, c.id)),
       ],
     );
-    if (picked != null && mounted) setState(() => _category = picked.isEmpty ? null : picked);
+    if (picked != null && mounted) {
+      setState(() {
+        _category = picked;
+        _invalid = {..._invalid}..remove('category');
+      });
+    }
   }
 
   @override
@@ -134,6 +141,7 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
   OfferInput? _validated() {
     final bad = <String>{};
     final price = int.tryParse(_price.text.trim());
+    if (_category == null) bad.add('category');
     if (_title.text.trim().isEmpty) bad.add('title');
     if (_summary.text.trim().isEmpty) bad.add('summary');
     if (_master.text.trim().isEmpty) bad.add('master');
@@ -295,8 +303,10 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
       children: [
         text('svc-title', s['svcNameShort'], _title, 'title', max: 120),
-        if (_categories.isNotEmpty)
+        if (_categories.isNotEmpty || _category == null)
           ZV31ListRow(key: const Key('svc-category'), title: s['svcCategory'], subtitle: category?.title(s.lang) ?? s['svcNoCategory'], onTap: _pickCategory),
+        if (_invalid.contains('category'))
+          Text(s['wizPickCategoryFirst'], key: const Key('svc-category-error'), style: ZV31Text.captionStrong.copyWith(color: z.dangerFg)),
         text('svc-summary', s['svcDescShort'], _summary, 'summary', max: 500, maxLines: 5),
         text('svc-price', s['svcPriceTenge'], _price, 'price', errorKey: 'svcPriceInvalid', keyboard: TextInputType.number),
         ServiceField(

@@ -173,6 +173,8 @@ final class RealtimeLink implements WebSocket.Listener {
             closed = true;
             open = upstream;
         }
+        // Free the session's slot first: whoever sees either socket close may open the next one at once.
+        onClose.accept(this);
         if (open != null) {
             open.thenAccept(socket -> socket.sendClose(WebSocket.NORMAL_CLOSURE, "")
                     .orTimeout(5, java.util.concurrent.TimeUnit.SECONDS)
@@ -183,6 +185,5 @@ final class RealtimeLink implements WebSocket.Listener {
         } catch (IOException | RuntimeException gone) {
             log.debug("realtime relay browser socket was already gone");
         }
-        onClose.accept(this);
     }
 }

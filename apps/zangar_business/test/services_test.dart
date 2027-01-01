@@ -85,6 +85,26 @@ void main() {
     expect(find.textContaining('9 500 ₸'), findsOneWidget);
   });
 
+  testWidgets('a service without a category cannot be saved until one is chosen', (t) async {
+    final api = FakeServices([offer(category: null)]);
+    await t.pumpWidget(
+      MaterialApp(theme: zangarLightTheme(), home: ServiceFormScreen(api: api, existing: api.items.first)),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('svc-save')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('svc-category-error')), findsOneWidget);
+    expect(api.calls, isEmpty);
+    await t.tap(find.byKey(const Key('svc-category')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('svc-category-c1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('svc-category-error')), findsNothing);
+    await t.tap(find.byKey(const Key('svc-save')));
+    await t.pumpAndSettle();
+    expect(api.calls.single, endsWith(':c1'));
+  });
+
   testWidgets('details: hero from the server row, deactivate confirms then toggles', (t) async {
     final api = FakeServices([offer()]);
     await pump(t, api);

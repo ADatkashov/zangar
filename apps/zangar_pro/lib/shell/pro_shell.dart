@@ -135,7 +135,6 @@ class _ProShellState extends State<ProShell> {
           settings: widget.settings,
           onSignOut: widget.onSignOut,
           api: widget.api,
-          onOpenSchedule: (mode) => _select(2, scheduleMode: mode),
         ),
       ),
     };

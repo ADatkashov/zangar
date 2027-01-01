@@ -161,6 +161,13 @@ def hours(demo, owner, start, end):
     demo.ok("PUT", "/api/v1/partner/schedule", owner, {"days": days}, statuses=(204,))
 
 
+def wait_until_due(demo, visit):
+    wait = (instant(visit["slotStart"]) - EARLY - datetime.datetime.now(datetime.timezone.utc)).total_seconds() + 10
+    demo.expect(wait <= 20 * 60, "the slot is too far ahead to perform: run earlier in the Almaty day")
+    time.sleep(max(0, wait))
+    return visit["id"]
+
+
 def run(demo, session, salon, services):
     fixed, from_service = services[0], services[1]
     # The owner's sign-in of this run: a second one-time code right after the first is refused.
@@ -190,23 +197,12 @@ def run(demo, session, salon, services):
         check("rescheduleAndSalonCancel", lambda: walk.reschedule_and_salon_cancel(fixed))
         check("salonDecline", lambda: walk.decline(fixed))
         check("noShow", lambda: walk.no_show(fixed))
-        paid = check("bookToday", lambda: walk.assigned(fixed, specialists[0]))
-        priced = check("bookTodayFrom", lambda: walk.assigned(from_service, specialists[1]))
-        now = datetime.datetime.now(datetime.timezone.utc)
-        waits = {}
-        for name, visit in (("completionPaymentReview", paid), ("fromPrice", priced)):
-            if visit:
-                waits[name] = (instant(visit["slotStart"]) - EARLY - now).total_seconds() + 10
-        for name, wait in waits.items():
-            if wait > 20 * 60:
-                results[name] = "FAILED the slot is too far ahead to perform: run earlier in the Almaty day"
-        time.sleep(max([0] + [wait for wait in waits.values() if wait <= 20 * 60]))
-        paid = None if "completionPaymentReview" in results else paid
-        priced = None if "fromPrice" in results else priced
-        if paid:
-            check("completionPaymentReview", lambda: walk.payment_and_review(paid["id"]))
-        if priced:
-            check("fromPrice", lambda: walk.from_price(priced["id"], demo.SERVICES[1]["priceFromTenge"]))
+        # One client cannot hold two visits at the same time, so each is booked only after the one before is done.
+        for name, book, perform in (
+                ("completionPaymentReview", lambda: walk.assigned(fixed, specialists[0]), walk.payment_and_review),
+                ("fromPrice", lambda: walk.assigned(from_service, specialists[1]),
+                 lambda visit: walk.from_price(visit, demo.SERVICES[1]["priceFromTenge"]))):
+            check(name, lambda: perform(wait_until_due(demo, book())))
     finally:
         if walk:
             walk.leave_nothing_open()

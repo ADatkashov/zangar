@@ -46,7 +46,7 @@ void main() {
   });
 
   testWidgets('archived offers are not counted or listed in a category', (t) async {
-    final api = FakeServices([offer(), offer(id: 'o2', archived: true, active: false)]);
+    final api = FakeServices([offer(category: null), offer(id: 'o2', category: null, archived: true, active: false)]);
     await _pump(t, CategoryServicesScreen(api: api, categoryId: null, title: 'Без категории'));
     expect(find.byKey(const Key('category-service-o1')), findsOneWidget);
     expect(find.byKey(const Key('category-service-o2')), findsNothing);

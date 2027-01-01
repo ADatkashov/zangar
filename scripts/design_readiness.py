@@ -5,8 +5,9 @@
   render     write docs/design-system/IMPLEMENTATION_READINESS.md from screens.json, readiness.json and the code
 
 `readiness.json` holds only what cannot be derived: per block the Figma acceptance and the owner's permission to
-port (with their words; it may precede acceptance, the block then stays not accepted), and per screen the V3.1
-node (`screens.<id>.v31NodeId`). Everything else comes from screens.json and the Flutter files it names.
+port (with their words; it may precede acceptance, the block then stays not accepted). The V3.1 node of a screen
+comes from ZANGAR-FIGMA's `docs/design-system/v3.1/screen-node-map.json`; `screens.<id>.v31NodeId` overrides it.
+Everything else comes from screens.json and the Flutter files it names.
 """
 import argparse
 import json
@@ -22,6 +23,7 @@ DOC = "docs/design-system/IMPLEMENTATION_READINESS.md"
 PACKAGE_LIB = "packages/zangar_design/lib"
 COMPONENTS = "docs/design-system/registry/components.json"
 FIGMA = "docs/design-system/registry/figma-v31.json"
+NODE_MAP = "docs/design-system/v3.1/screen-node-map.json"
 COMPONENT_DOC = "docs/design-system/COMPONENT_READINESS.md"
 SHOWCASE = (f"{PACKAGE_LIB}/showcase.dart",)
 GOLDENS = ("packages/zangar_design/test/catalog/catalog.dart", "packages/zangar_design/test/gallery_golden_test.dart")
@@ -36,6 +38,36 @@ def load(root, path):
 
 def block_key(record):
     return record["app"], record["direction"]
+
+
+def node_map(root):
+    """ZANGAR-FIGMA's map, or an empty one where it does not exist."""
+    path = root / NODE_MAP
+    return load(root, NODE_MAP) if path.is_file() else {"screens": {}, "unmapped": {}}
+
+
+def with_nodes(readiness, root):
+    """Per screen extras: the mapped V3.1 node, overridden by what readiness.json records."""
+    extras = {screen: {"v31NodeId": entry["v31NodeId"]} for screen, entry in node_map(root)["screens"].items()}
+    for screen, extra in readiness.get("screens", {}).items():
+        extras[screen] = {**extras.get(screen, {}), **extra}
+    return extras
+
+
+def map_errors(screens, root):
+    errors, mapping = [], node_map(root)
+    apps = {s["id"]: s["app"] for s in screens}
+    for screen, entry in mapping["screens"].items():
+        node = entry.get("v31NodeId")
+        if screen not in apps:
+            errors.append(f"{screen}: in the node map but not in screens.json")
+        elif entry.get("app") != apps[screen]:
+            errors.append(f"{screen}: node map app {entry.get('app')!r} differs from screens.json")
+        elif not (isinstance(node, str) and NODE.fullmatch(node)):
+            errors.append(f"{screen}: node map has a malformed v31NodeId {node!r}")
+    errors += [f"{screen}: both mapped and unmapped in the node map"
+               for screen in sorted(set(mapping["screens"]) & set(mapping.get("unmapped", {})))]
+    return errors
 
 
 def validate(readiness, screens, root):
@@ -63,7 +95,7 @@ def validate(readiness, screens, root):
             errors.append(f"{screen}: not in screens.json")
         elif node and not NODE.fullmatch(node):
             errors.append(f"{screen}: malformed v31NodeId {node!r}")
-    return errors
+    return errors + map_errors(screens, root)
 
 
 def state(screen, block, extra):
@@ -97,6 +129,7 @@ def used(root, files, names, cache):
 def render(readiness, screens, root):
     blocks = {block_key(b): b for b in readiness["blocks"]}
     names, cache = shared_widgets(root), {}
+    extras = with_nodes(readiness, root)
     out = [
         "# Implementation readiness: Design V3.1",
         "",
@@ -109,16 +142,17 @@ def render(readiness, screens, root):
         "",
         "## Summary",
         "",
-        "| App | Domain | Screens | V3.1 | With API | With tests | With open blockers |",
-        "|---|---|---|---|---|---|---|",
+        "| App | Domain | Screens | V3.1 | With V3.1 node | With API | With tests | With open blockers |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for key in sorted(blocks):
         items = [s for s in screens if block_key(s) == key]
         if not items:
             continue
-        states = Counter(state(s, blocks[key], readiness["screens"].get(s["id"], {})) for s in items)
+        states = Counter(state(s, blocks[key], extras.get(s["id"], {})) for s in items)
         out.append(f"| {key[0]} | {key[1]} | {len(items)} | "
                    + ", ".join(f"{k} {v}" for k, v in sorted(states.items()))
+                   + f" | {sum('v31NodeId' in extras.get(s['id'], {}) for s in items)}"
                    + f" | {sum(bool(s['apis']) for s in items)} | {sum(bool(s['tests']) for s in items)}"
                    + f" | {sum(bool(s['blockers']) for s in items)} |")
 
@@ -130,7 +164,7 @@ def render(readiness, screens, root):
                 "| ID | Screen | Domain | V3.1 | V3.1 node | Now | Flutter | API | Shared | Tests | Blockers |",
                 "|---|---|---|---|---|---|---|---|---|---|---|"]
         for screen in (s for s in screens if s["app"] == app):
-            extra = readiness["screens"].get(screen["id"], {})
+            extra = extras.get(screen["id"], {})
             short = [f.split("/lib/")[-1] for f in screen["flutter"]]
             out.append("| " + " | ".join((
                 screen["id"], cell([screen["title"]]), screen["direction"],

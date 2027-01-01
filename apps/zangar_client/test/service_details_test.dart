@@ -9,6 +9,7 @@ import 'package:zangar_client/service_details/strings_details.dart';
 import 'package:zangar_client/shell/scope.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 
+import 'support/shot.dart';
 import 'booking_test.dart' show FakeBackend, pause, signedIn;
 
 const _faucet = ServiceOffer(id: 'faucet', title: 'Установка смесителя', summary: 'Установка, замена и подключение смесителей', priceFromTenge: 6000, masterName: 'м');
@@ -58,12 +59,26 @@ Future<FakeBackend> _open(WidgetTester t, {ServiceDetails? details, Size size = 
 }
 
 void main() {
+  // Opt-in capture beside 127:103270 (see test/support/shot.dart).
+  testWidgets('service details capture', skip: !shotsEnabled, (t) async {
+    await t.runAsync(loadShotFonts);
+    final key = GlobalKey();
+    final b = FakeBackend(services: [_faucet])..detailsOverride = _details();
+    await signedIn(t, b, openServices: false, size: shotLogical, wrap: (app) => RepaintBoundary(key: key, child: app));
+    await pause(t);
+    await t.scrollUntilVisible(find.text('Установка смесителя'), 200, scrollable: find.byType(Scrollable).first);
+    await t.ensureVisible(find.text('Установка смесителя'));
+    await t.pump();
+    await t.tap(find.text('Установка смесителя'));
+    await pause(t);
+    await shotOf(t, key, 'service-details');
+  });
+
   testWidgets('shows the real data of the service: price, rating, benefits, included works and master', (t) async {
     final b = await _open(t);
     expect(find.byKey(const Key('service-details')), findsOneWidget);
     expect(find.bySemanticsLabel('Детали услуги'), findsOneWidget);
     expect(find.byKey(const Key('details-title')), findsOneWidget);
-    expect(find.text('Установка, замена и подключение смесителей'), findsOneWidget);
     expect(find.text('от ${formatPrice(6000)}'), findsOneWidget);
     expect(find.text('4,9'), findsWidgets); // the service rating, and the master's own once that card is built
     expect(find.text(reviewCountLabel('ru', 328)), findsOneWidget);
@@ -80,7 +95,8 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('master-card')), matching: find.text('(328)')), findsOneWidget);
     expect(find.text('Сантехник • ${experienceLabel('ru', 5, '')}'), findsOneWidget);
     expect(find.byKey(const Key('master-verified')), findsOneWidget);
-    expect(find.text('Заказать услугу'), findsOneWidget);
+    await t.scrollUntilVisible(find.text('Установка, замена и подключение смесителей'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text('Выбрать время и заказать'), findsOneWidget);
     expect(b.detailsLang, 'ru');
     expect(b.detailsCity, 'almaty');
     expect(find.byKey(const Key('tab-home')), findsNothing, reason: 'the details screen has no bottom navigation');
@@ -198,7 +214,7 @@ void main() {
         await t.drag(find.byKey(const Key('details-scroll')), const Offset(0, -3000));
         await t.pump();
         expect(t.takeException(), isNull, reason: '$width x $scale');
-        expect(find.text('Заказать услугу'), findsOneWidget);
+        expect(find.text('Выбрать время и заказать'), findsOneWidget);
         await t.pumpWidget(const SizedBox());
       }
     }
@@ -210,7 +226,7 @@ void main() {
     await scope.settings.setTheme(ThemeMode.dark);
     await pause(t);
     expect(find.byKey(const Key('details-title')), findsOneWidget);
-    expect(find.text('Заказать услугу'), findsOneWidget);
+    expect(find.text('Выбрать время и заказать'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

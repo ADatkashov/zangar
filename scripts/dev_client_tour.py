@@ -234,6 +234,38 @@ def support(t):
     t.step("add-address", add_address)
 
 
+def services(t):
+    """The V3.1 frames no other part reaches: services hub, one category page and the order history screen."""
+    def hub():
+        t.tab("Сервисы")
+        t.expect("Найти услугу или мастера", "services-hub")
+
+    def category():
+        t.tab("Главная")
+        t.open("Сантехника")
+        try:
+            # «Кран, розетка…» is the Home search hint: it goes away once the category page covers Home.
+            t.expect("Сантехника", "category", gone="Кран, розетка")
+        finally:
+            t.back()
+
+    def history():
+        t.tab("Заказы")
+        t.open("Z-")
+        try:
+            t.open("История заказа")
+            try:
+                # The screen is titled like the row that opens it; only the order page has the manage button.
+                t.expect("История заказа", "history", gone="Изменить или отменить заказ")
+            finally:
+                t.back()
+        finally:
+            t.back()
+
+    for name, action in (("services-hub", hub), ("category", category), ("history", history)):
+        t.step(name, action)
+
+
 def home(t, frames=10):
     """The whole Home, screen by screen, in both themes."""
     t.tab("Главная")
@@ -253,7 +285,7 @@ def home(t, frames=10):
             t.swipe()
 
 
-PARTS = {"home": home, "orders": orders, "profile": profile, "settings": settings_screens, "account": account, "sessions": sessions, "support": support,
+PARTS = {"services": services, "home": home, "orders": orders, "profile": profile, "settings": settings_screens, "account": account, "sessions": sessions, "support": support,
          "beauty": dev_beauty_client.beauty, "beauty-book": dev_beauty_client.beauty_book}
 
 

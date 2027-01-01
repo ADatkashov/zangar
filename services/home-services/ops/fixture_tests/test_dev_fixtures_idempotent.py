@@ -42,6 +42,10 @@ class FakeApi:
         if (m, p) == ("POST", "/partner/services"):
             self.offers.append({"id": f"off{len(self.offers)}", "title": d["title"]})
             return 201, self.offers[-1]
+        if m == "PUT" and p.startswith("/partner/services/"):
+            offer = next(o for o in self.offers if o["id"] == p.rsplit("/", 1)[1])
+            offer["categoryId"] = d["categoryId"]
+            return 200, offer
         if (m, p) == ("GET", "/booking-requests"):
             return 200, list(self.orders)
         if (m, p) == ("POST", "/booking-requests"):
@@ -90,6 +94,15 @@ class Idempotent(unittest.TestCase):
         self.assertEqual((sp1, jobs1), (sp2, jobs2))
         self.assertEqual(api.writes, [("POST", "/control/partners")], "only the 409-answered partner probe may write")
         self.assertEqual((len(api.offers), len(api.orders), len(api.disputes)), (3, 3, 1))
+
+    def test_a_service_without_a_category_gets_one_once(self):
+        api = FakeApi()
+        run(api)
+        api.offers[0].update(categoryId=None, summary="s", priceFrom=1, master={"name": "m"}, hours={"start": "09:00", "end": "18:00"}, slotMinutes=60)
+        api.writes.clear()
+        run(api)
+        run(api)
+        self.assertEqual([w for w in api.writes if w[0] == "PUT"], [("PUT", "/partner/services/off0")])
 
     def test_half_done_run_is_finished(self):
         api = FakeApi()

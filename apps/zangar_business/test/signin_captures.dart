@@ -102,12 +102,6 @@ void registerSignInCaptures() {
       t,
       'sign_in',
       SignInScreen(auth: auth, settings: AppSettings()),
-      settle: (t) async {
-        await t.runAsync(() async {
-          await precacheImage(const AssetImage('assets/onboarding/storefront.png'), t.element(find.byType(SignInScreen)));
-        });
-        await t.pumpAndSettle();
-      },
     );
   });
 
@@ -124,10 +118,6 @@ void registerSignInCaptures() {
         await t.pump();
         await t.tap(find.byKey(const Key('phone-submit')));
         await t.pumpAndSettle();
-        await t.runAsync(() async {
-          await precacheImage(const AssetImage('assets/onboarding/otp.png'), t.element(find.byType(SignInScreen)));
-        });
-        await t.pumpAndSettle();
       },
     );
   });
@@ -137,17 +127,7 @@ void registerSignInCaptures() {
   });
 
   testWidgets('capture onboarding company', skip: !shotsEnabled, (t) async {
-    await captureScreen(
-      t,
-      'onboarding_company',
-      _onboarding(OnboardingStep.company),
-      settle: (t) async {
-        await t.runAsync(() async {
-          await precacheImage(const AssetImage('assets/onboarding/active.png'), t.element(find.byType(OnboardingFlow)));
-        });
-        await t.pumpAndSettle();
-      },
-    );
+    await captureScreen(t, 'onboarding_company', _onboarding(OnboardingStep.company));
   });
 
   testWidgets('capture onboarding profile', skip: !shotsEnabled, (t) async {
@@ -159,44 +139,14 @@ void registerSignInCaptures() {
   });
 
   testWidgets('capture onboarding pending', skip: !shotsEnabled, (t) async {
-    await captureScreen(
-      t,
-      'onboarding_pending',
-      _onboarding(OnboardingStep.pending),
-      settle: (t) async {
-        await t.runAsync(() async {
-          await precacheImage(const AssetImage('assets/onboarding/pending.png'), t.element(find.byType(OnboardingFlow)));
-        });
-        await t.pumpAndSettle();
-      },
-    );
+    await captureScreen(t, 'onboarding_pending', _onboarding(OnboardingStep.pending));
   });
 
   testWidgets('capture onboarding rejected', skip: !shotsEnabled, (t) async {
-    await captureScreen(
-      t,
-      'onboarding_rejected',
-      _onboarding(OnboardingStep.rejected),
-      settle: (t) async {
-        await t.runAsync(() async {
-          await precacheImage(const AssetImage('assets/onboarding/rejected.png'), t.element(find.byType(OnboardingFlow)));
-        });
-        await t.pumpAndSettle();
-      },
-    );
+    await captureScreen(t, 'onboarding_rejected', _onboarding(OnboardingStep.rejected));
   });
 
   testWidgets('capture onboarding active', skip: !shotsEnabled, (t) async {
-    await captureScreen(
-      t,
-      'onboarding_active',
-      _onboarding(OnboardingStep.active),
-      settle: (t) async {
-        await t.runAsync(() async {
-          await precacheImage(const AssetImage('assets/onboarding/active.png'), t.element(find.byType(OnboardingFlow)));
-        });
-        await t.pumpAndSettle();
-      },
-    );
+    await captureScreen(t, 'onboarding_active', _onboarding(OnboardingStep.active));
   });
 }

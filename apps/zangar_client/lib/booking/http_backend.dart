@@ -34,6 +34,7 @@ import 'repository.dart';
 import '../home/home_http.dart';
 import 'booking_transport.dart';
 import 'booking_wall_time.dart';
+import 'price_json.dart';
 
 export 'booking_transport.dart' show AuthorizedSend, BookingApiException;
 
@@ -438,14 +439,14 @@ class HttpBackend with PaymentsDelegate, HomeDelegate implements ServiceCatalog,
   @override
   Future<List<PriceProposal>> prices(String id) async {
     final list = await _json(() => _get(_u('/api/v1/booking-requests/$id/estimates'))) as List<dynamic>;
-    return [for (final j in list) _price(j as Map<String, dynamic>)];
+    return [for (final j in list) priceFromJson(j as Map<String, dynamic>)];
   }
 
   @override
   Future<PriceProposal> decidePrice(String id, String priceId, {required bool approve, int? revision}) async {
     final json = await _json(() => http.Request('POST', _u('/api/v1/booking-requests/$id/estimates/$priceId/${approve ? 'approve' : 'reject'}', revisionQuery(revision)))
       ..headers['Accept'] = 'application/json') as Map<String, dynamic>;
-    return _price(json);
+    return priceFromJson(json);
   }
 
   @override
@@ -535,20 +536,6 @@ class HttpBackend with PaymentsDelegate, HomeDelegate implements ServiceCatalog,
           _ => DisputeStatus.open,
         },
         resolution: j['resolution'] as String?, openedBy: j['openedBy'] as String?,
-      );
-
-  static PriceProposal _price(Map<String, dynamic> j) => PriceProposal(
-        id: j['id'] as String,
-        kind: j['kind'] == 'extra' ? PriceKind.extra : PriceKind.estimate,
-        title: j['title'] as String,
-        amountTenge: (j['amountTenge'] as num).toInt(),
-        note: j['note'] as String?, revision: j['revision'] as int?,
-        status: switch (j['status']) {
-          'approved' => PriceStatus.approved,
-          'rejected' => PriceStatus.rejected,
-          'withdrawn' => PriceStatus.withdrawn,
-          _ => PriceStatus.proposed,
-        },
       );
 
   Future<BookingRequest> _request(Map<String, dynamic> j, {ServiceOffer? known}) async {

@@ -1,4 +1,4 @@
-# Prometheus alert rules of the realtime channel (ADR-021). Not loaded anywhere yet: no scraper is deployed for Home Services.
+# Prometheus alert rules of the realtime channel (ADR-021). Loaded by infrastructure/observability; no scraper is deployed for Home Services.
 groups:
   - name: home-services-realtime
     rules:
@@ -6,33 +6,33 @@ groups:
         expr: zangar_realtime_listener_up == 0 and on(instance) sum by (instance) (zangar_realtime_sessions) > 0
         for: 5m
         labels: {severity: warning}
-        annotations: {summary: "Realtime delivery is polling only"}
+        annotations: {summary: "Realtime delivery is polling only", runbook: "docs/engineering/observability/RUNBOOKS.md#realtimelistenerdown"}
       - alert: RealtimeDispatchErrors
         expr: increase(zangar_realtime_errors_total[10m]) > 10
         labels: {severity: warning}
-        annotations: {summary: "Realtime events fail to be delivered"}
+        annotations: {summary: "Realtime events fail to be delivered", runbook: "docs/engineering/observability/RUNBOOKS.md#realtimedispatcherrors"}
       - alert: RealtimeDeliverySlow
         expr: rate(zangar_realtime_delivery_lag_seconds_sum[5m]) / rate(zangar_realtime_delivery_lag_seconds_count[5m]) > 5
         for: 10m
         labels: {severity: warning}
-        annotations: {summary: "Average delivery lag above 5 s"}
+        annotations: {summary: "Average delivery lag above 5 s", runbook: "docs/engineering/observability/RUNBOOKS.md#realtimedeliveryslow"}
       - alert: RealtimeRejections
         expr: increase(zangar_realtime_rejected_total{reason=~"unauthorized|forbidden"}[10m]) > 100
         labels: {severity: warning}
-        annotations: {summary: "Many refused realtime connections or frames"}
+        annotations: {summary: "Many refused realtime connections or frames", runbook: "docs/engineering/observability/RUNBOOKS.md#realtimerejections"}
   - name: home-services-partitions
     rules:
       - alert: PartitionCoverageLow
         expr: min by (job, table) (zangar_partitions_months_ahead{job=~".*home-services.*"}) < 2
         for: 2h
         labels: {severity: warning}
-        annotations: {summary: "Less than two future months of partitions for {{ $labels.table }}"}
+        annotations: {summary: "Less than two future months of partitions for {{ $labels.table }}", runbook: "docs/engineering/observability/RUNBOOKS.md#partitioncoveragelow"}
       - alert: PartitionDefaultNotEmpty
         expr: max by (job, table) (zangar_partitions_default_rows{job=~".*home-services.*"}) > 0
         for: 1h
         labels: {severity: warning}
-        annotations: {summary: "Rows in the default partition of {{ $labels.table }}; see docs/database/PARTITIONING.md"}
+        annotations: {summary: "Rows in the default partition of {{ $labels.table }}; see docs/database/PARTITIONING.md", runbook: "docs/engineering/observability/RUNBOOKS.md#partitiondefaultnotempty"}
       - alert: PartitionMaintenanceFailing
         expr: increase(zangar_partitions_failures_total{job=~".*home-services.*"}[3h]) > 0
         labels: {severity: warning}
-        annotations: {summary: "Partition maintenance fails; check grants and logs"}
+        annotations: {summary: "Partition maintenance fails; check grants and logs", runbook: "docs/engineering/observability/RUNBOOKS.md#partitionmaintenancefailing"}

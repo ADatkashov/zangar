@@ -6,7 +6,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'job_screen.dart';
 import 'load_error_state.dart';
-import 'pro_chrome.dart';
+import 'pro_state_image.dart';
 import 'pro_v31.dart';
 import 'strings.dart';
 
@@ -207,9 +207,7 @@ class _ProNotificationsScreenState extends State<ProNotificationsScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
-            const ExcludeSemantics(
-              child: SizedBox(height: 188, child: FittedBox(child: ProBellStateIllustration())),
-            ),
+            const Center(child: ProStateImage.bell()),
             const SizedBox(height: 20),
             Semantics(
               header: true,

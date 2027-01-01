@@ -7,6 +7,7 @@ import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/ui/dashboard_screen.dart';
 import 'package:zangar_pro/ui/jobs_screen.dart';
 
+import 'support/job_steps.dart';
 import 'support/fake_jobs.dart';
 
 Future<void> pump(
@@ -216,7 +217,7 @@ void main() {
         await t.pumpAndSettle();
         // Accept is one press, as on «Today»; the later steps still ask.
         if (key != 'action-accept') {
-          final confirm = find.byKey(Key(slid ? 'slide-confirm' : 'action-confirm'));
+          final confirm = slid ? slideConfirm() : find.byKey(const Key('action-confirm'));
           expect(confirm, findsOneWidget, reason: 'confirmation for $key');
           await t.tap(confirm);
           await t.pumpAndSettle();
@@ -225,11 +226,10 @@ void main() {
         final pill = find.descendant(of: find.byKey(const Key('job-status')), matching: find.byType(Text));
         expect(t.widget<Text>(pill).data, label);
       }
-      await t.tap(find.byKey(const Key('action-complete')));
-      await t.pumpAndSettle();
+      await openCompletion(t);
       await t.tap(find.byKey(const Key('slide-alternative')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('slide-confirm')));
+      await t.tap(slideConfirm());
       await t.pumpAndSettle();
       expect(api.calls, [
         'accept:j1',
@@ -397,7 +397,7 @@ void main() {
 
       await t.tap(find.byKey(const Key('slide-alternative')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('slide-confirm')));
+      await t.tap(slideConfirm());
       await t.pumpAndSettle();
       Future<void> tapKey(String key) async {
         await t.ensureVisible(find.byKey(Key(key)));
@@ -407,7 +407,7 @@ void main() {
       }
 
       // Waiting for the answer: the reason is shown and nothing can be completed.
-      await tapKey('action-complete');
+      await openCompletion(t);
       expect(find.text('Клиент ещё не ответил по цене'), findsOneWidget);
       await t.drag(find.byKey(const Key('slide-action')), const Offset(600, 0));
       await t.pumpAndSettle();
@@ -416,16 +416,18 @@ void main() {
       await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
 
-      await t.scrollUntilVisible(find.byKey(const Key('withdraw-e1')), 100);
+      await openPrice(t);
       await tapKey('withdraw-e1');
       await tapKey('withdraw-confirm');
       await t.scrollUntilVisible(find.text('Отозвано'), -100);
       expect(find.text('Отозвано'), findsOneWidget);
       await t.scrollUntilVisible(find.byKey(const Key('propose-price')), 100);
       expect(find.byKey(const Key('propose-price')), findsOneWidget);
+      await t.tap(find.byType(BackButton));
+      await t.pumpAndSettle();
 
       // Withdrawn leaves no agreed price: still blocked, with the way out on the screen.
-      await tapKey('action-complete');
+      await openCompletion(t);
       expect(find.text('Смета не отправлена'), findsOneWidget);
       await tapKey('finish-propose');
       await t.enterText(find.byKey(const Key('est-title')), 'Замена розетки');
@@ -449,9 +451,10 @@ void main() {
       );
       await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
-      await tapKey('action-complete');
+      await openCompletion(t);
       await tapKey('slide-alternative');
-      await tapKey('slide-confirm');
+      await t.tap(slideConfirm());
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('job-done-title')), findsOneWidget);
     },
   );
@@ -463,6 +466,7 @@ void main() {
       await pump(t, api);
       await t.tap(find.byKey(const Key('job-j1')));
       await t.pumpAndSettle();
+      await openPrice(t);
       await t.scrollUntilVisible(find.byKey(const Key('propose-price')), 120);
       await Scrollable.ensureVisible(t.element(find.byKey(const Key('propose-price'))), alignment: 0.25);
       await t.pumpAndSettle();

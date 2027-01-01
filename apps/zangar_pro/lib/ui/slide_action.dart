@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import 'pro_v31.dart';
+import 'strings.dart';
+
 /// V3.1 SlideAction with its non-drag alternative (WCAG 2.5.7): drag the thumb to the end, or press the text
 /// button and confirm. A screen reader activates the track as a plain button. Disabled while [onConfirmed] is null.
 class SlideAction extends StatefulWidget {
@@ -32,19 +35,22 @@ class _SlideActionState extends State<SlideAction> {
   double _drag = 0;
 
   Future<void> _confirmByTap() async {
+    final s = Strings.of(context);
+    // V3.1 «Confirm» (`171:365851`, `171:365870`, `171:365889`).
     final yes = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        key: const Key('slide-confirm-dialog'),
-        title: Text(widget.label),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(widget.cancelLabel)),
-          FilledButton(
-            key: const Key('slide-confirm'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(widget.label),
+      builder: (context) => ProV31(
+        child: Builder(
+          builder: (context) => ZV31Dialog(
+            key: const Key('slide-confirm-dialog'),
+            title: '${widget.label}?',
+            body: s['slideConfirmBody'],
+            action: widget.label,
+            back: widget.cancelLabel,
+            onAction: () => Navigator.of(context).pop(true),
+            onBack: () => Navigator.of(context).pop(false),
           ),
-        ],
+        ),
       ),
     );
     if (yes == true && mounted) widget.onConfirmed?.call();

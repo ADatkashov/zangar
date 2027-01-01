@@ -50,12 +50,12 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
     };
     return DockedScaffold(
       listKey: const Key('estimate-detail'),
-      appBar: proSubAppBar(context, e.kind == EstimateKind.extra ? s['kindExtra'] : s['estimateTitle']),
+      appBar: proV31BackAppBar(context, e.kind == EstimateKind.extra ? s['kindExtra'] : s['estimateTitle']),
       actions: _actions(s),
       children: [
         Align(alignment: AlignmentDirectional.centerStart, child: ZV31StatusTag(tag, tone: tone)),
         const SizedBox(height: 10),
-        BigAmount(ProKit.money(e.amountTenge), key: const Key('estimate-detail-total')),
+        BigAmount(ProKit.money(e.amountTenge), key: const Key('estimate-detail-total'), size: ZV31Text.display.fontSize!),
         const SizedBox(height: 10),
         JobEstimateBanner(estimate: e),
         const SizedBox(height: 8),
@@ -66,7 +66,7 @@ class _EstimateDetailScreenState extends State<EstimateDetailScreen> {
         const SizedBox(height: 8),
         ZV31ListRow(
           key: const Key('estimate-detail-items'),
-          icon: ZV31Glyph.list,
+          icon: ZV31Glyph.clipboard,
           title: s['estComposition'],
           subtitle: e.lines.isEmpty ? e.title : s['estItemsCount'].replaceAll('{n}', '${e.lines.length}'),
           onTap: () => setState(() => _open = !_open),

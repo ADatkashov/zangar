@@ -291,7 +291,44 @@ Deviations:
 - History steps keep a line with the time, who, the sum and the reason under `ZV31TimelineItem`.
 - Online payment lists the saved methods on the screen instead of one "Способ оплаты" row, keeps "Безопасная оплата",
   has no test-mode banner and keeps the history link.
-- Estimate approval keeps the per-line status and "Отклонить" (the server decides line by line) and "Обсудить изменения".
+- Estimate approval (`127:103853`): the dock has "Подтвердить смету" and "Отклонить" as drawn; both decide every waiting
+  line. A per-line "Отклонить" appears only when several lines wait, and each line keeps its status. Below a line the
+  screen lists the positions the master entered (real data the frame does not draw). "Обсудить изменения" is gone.
 - Closed direction: no illustration, the title names the direction (Home has no app bar to name it).
-- Order documents stay two rows with their own state and sum; the hub frames draw one row that leads to no frame.
+- Order documents stay two rows with their own state and sum on the history screen; the hub's one row leads there.
 - Not captured on DEV; dark theme and KK/EN not compared.
+
+## Last four Home Services frames (2027-01-01, host captures, RU Light; `test/v31_rest_shots_test.dart`, `test/design_shots_test.dart`)
+
+- Category `670:657452`: a Home or hub tile (and a category link) now opens `shell/category_screen.dart`: back, the
+  category name, its services. Search and chips stay in the full catalog. The card also shows the description, rating
+  and favourite the server sends (2 rounds).
+- Offline `127:104674` (`shell/offline_screen.dart`): with nothing to show (no earlier data, no cached categories) it
+  covers the whole screen, header and tab bar included, with the frame's own art (`assets/offline/art.png`, exported
+  from the node). Data already shown keeps the inline block. Dark theme uses the raised surface for the disc.
+- Home loading `127:104636`: matches; the city name appears only once the server has named it.
+- Notifications `127:104337` (`shell/notifications_screen.dart`, on the shared account widgets): no "Прочитать все",
+  opening the screen marks them read; unread dots are kept.
+- Not captured on DEV; dark theme and KK/EN not compared for these four.
+
+## Order history `127:103985`
+
+The history is its own screen (`orders/order_timeline_screen.dart`), opened from the order's "История заказа" row as
+on `127:103617` and `127:103682`: events, photos by stage, documents. Deviations: event times keep the date (an order
+spans days), event names are the existing ones, and the photo and document blocks say so when the server has none.
+The "Документы заказа" row is shown once work is finished. Host captures only.
+
+## Services tab `127:102943`
+
+Category tiles show the catalog's picture (glyph without one), a long word shrinks instead of breaking, the city row
+shows only while no city is chosen (Home carries the picker) and the section is "Категории". Deviations: the direction
+cards stay the shared two-direction cards (Beauty is on in DEV) instead of the frame's single photo banner; the pay
+banner stays below the masters row. Host captures only for this change.
+
+## Service details `127:103270`
+
+The pay note is one paragraph with the frame's wording and the button says "Выбрать время и заказать". Deviations: the
+master row has no chevron (the contract gives the card no action, and there is no master profile to open); the server's
+description and its third benefit stay, the description below the master so the frame's blocks keep their order.
+The photo is taller than in the frame (`ZServiceGallery` is shared; its ratio is not changed here), so the master row
+stays below the fold on a small screen. Host capture only for this change.
