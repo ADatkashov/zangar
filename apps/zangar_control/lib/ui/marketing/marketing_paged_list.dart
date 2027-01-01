@@ -6,9 +6,13 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../marketing/marketing_center_api.dart';
 import '../localization/loc.dart';
 import '../orders_pager.dart';
+import '../phone_queue.dart' show showQueueSheet;
+import '../strings.dart';
 import '../v31_tabs.dart' show v31PhoneWidth;
 import '../wired/failure.dart';
 import 'marketing_format.dart';
+import 'phone/phone_list.dart';
+import 'phone/phone_parts.dart';
 
 typedef MktFetch<T> = Future<({MktPage<T> page, Widget? summary})> Function(
   String status,
@@ -35,6 +39,7 @@ class MarketingPagedList<T> extends StatefulWidget {
     this.side,
     this.noteOnTop = false,
     this.searchHint,
+    this.phone,
   });
   final String keyPrefix;
   final MktFetch<T> fetch;
@@ -58,6 +63,9 @@ class MarketingPagedList<T> extends StatefulWidget {
   final bool noteOnTop;
   final String? searchHint;
 
+  /// Replaces the table and cards on a phone.
+  final MktPhoneList<T>? phone;
+
   /// Width from which [side] stands beside the table.
   static const sideWidth = 1120.0;
 
@@ -75,6 +83,7 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
   int _size = 10;
   int _gen = 0;
   Timer? _debounce;
+  final _input = TextEditingController();
 
   @override
   void initState() {
@@ -94,6 +103,7 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _input.dispose();
     super.dispose();
   }
 
@@ -119,12 +129,102 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
     }
   }
 
-  void _refilter(VoidCallback change) {
+  Future<void> _refilter(VoidCallback change) {
     setState(() {
       change();
       _page = 0;
     });
-    _load();
+    return _load();
+  }
+
+  Widget _search(Loc l) => ZV31Search(
+    key: Key('${widget.keyPrefix}-search'),
+    controller: _input,
+    hint: widget.searchHint ?? l['mcSearch'],
+    clearLabel: l['searchClear'],
+    onChanged: (v) {
+      _debounce?.cancel();
+      _debounce = Timer(const Duration(milliseconds: 300), () => _refilter(() => _query = v));
+    },
+  );
+
+  Widget _statusChips(Loc l, MktPage<T> page, [VoidCallback? rebuild]) {
+    Future<void> pick(String status) async {
+      final done = _refilter(() => _status = status);
+      rebuild?.call();
+      await done;
+      rebuild?.call();
+    }
+
+    return Wrap(
+      spacing: 8,
+      children: [
+        ZV31Chip(
+          key: Key('${widget.keyPrefix}-st-all'),
+          label: l['mcAllStatuses'],
+          selected: _status.isEmpty,
+          onTap: () => pick(''),
+        ),
+        for (final e in page.counts.entries)
+          ZV31Chip(
+            key: Key('${widget.keyPrefix}-st-${e.key}'),
+            label: codeLabel(l, widget.statusPrefix, e.key),
+            count: e.value,
+            selected: _status == e.key,
+            onTap: () => pick(e.key),
+          ),
+      ],
+    );
+  }
+
+  Widget _pager(int total) => OrdersPager(
+    total: total,
+    page: _page,
+    size: _size,
+    onPage: (n) {
+      setState(() => _page = n);
+      _load();
+    },
+    onSize: (n) => _refilter(() => _size = n),
+  );
+
+  /// Search, filters, totals and the note, which the phone frames have no place for.
+  Future<void> _sheet(Loc l) => showQueueSheet(
+    context,
+    (sheet, rebuild) => [
+      _search(l),
+      ...?widget.phone!.filters?.call(rebuild),
+      _statusChips(l, _data!.page, rebuild),
+      if (_data!.summary != null) ...[const SizedBox(height: 8), _data!.summary!],
+      if (widget.note != null) ...[const SizedBox(height: 8), PhoneNote(widget.note!, key: Key('${widget.keyPrefix}-note'))],
+      const SizedBox(height: 8),
+      PhoneButton(Strings.of(context)['refresh'], buttonKey: const Key('mkt-refresh'), primary: false, onPressed: () => _load().then((_) => rebuild())),
+    ],
+  );
+
+  Widget _phone(BuildContext context, MktPhoneList<T> phone) {
+    final l = Loc.of(context);
+    final p = widget.keyPrefix;
+    final page = _data!.page;
+    final filtered = _status.isNotEmpty || _query.isNotEmpty || phone.filtered;
+    final empty = page.items.isEmpty;
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        key: Key('$p-scroll'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 16),
+        children: [
+          if (!empty || filtered)
+            PhoneListHead(create: empty ? null : phone.createButton, moreKey: Key('$p-more'), active: filtered, onMore: () => _sheet(l)),
+          if (empty)
+            PhoneState(key: Key('$p-empty'), title: l['mcEmpty'], action: phone.createButton)
+          else
+            for (final row in page.items) phone.row(context, row),
+          if (page.total > _size || _page > 0) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: _pager(page.total)),
+        ],
+      ),
+    );
   }
 
   @override
@@ -136,6 +236,7 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
     final p = widget.keyPrefix;
     final d = _data;
     final pad = width < v31PhoneWidth ? 16.0 : 24.0;
+    final phone = width < v31PhoneWidth ? widget.phone : null;
     if (_loading && d == null) {
       return ListView(
         padding: EdgeInsets.all(pad),
@@ -143,6 +244,16 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
       );
     }
     if (_error != null && d == null) {
+      if (phone != null) {
+        return SingleChildScrollView(
+          child: PhoneState(
+            key: Key('$p-error'),
+            title: l['mcLoadFailed'],
+            message: failureText(l, _error!),
+            action: PhoneButton(l['retry'], onPressed: _load),
+          ),
+        );
+      }
       return ZErrorState(
         key: Key('$p-error'),
         title: l['mcLoadFailed'],
@@ -151,45 +262,19 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
         onRetry: _load,
       );
     }
+    if (phone != null) return _phone(context, phone);
     final page = d!.page;
     final muted = ZV31Text.body.copyWith(color: z.inkMuted);
     final note = widget.note == null ? null : Text(widget.note!, key: Key('$p-note'), style: muted);
     final asTable = widget.table != null && width >= widget.tableWidth && MediaQuery.textScalerOf(context).scale(16) <= 20;
     final side = asTable && widget.side != null && width >= MarketingPagedList.sideWidth && page.items.isNotEmpty;
-    final search = ZV31Search(
-      key: Key('$p-search'),
-      hint: widget.searchHint ?? l['mcSearch'],
-      clearLabel: l['searchClear'],
-      onChanged: (v) {
-        _debounce?.cancel();
-        _debounce = Timer(const Duration(milliseconds: 300), () => _refilter(() => _query = v));
-      },
-    );
     final list = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        search,
+        _search(l),
         const SizedBox(height: 8),
         if (widget.filters != null) widget.filters!,
-        Wrap(
-          spacing: 8,
-          children: [
-            ZV31Chip(
-              key: Key('$p-st-all'),
-              label: l['mcAllStatuses'],
-              selected: _status.isEmpty,
-              onTap: () => _refilter(() => _status = ''),
-            ),
-            for (final e in page.counts.entries)
-              ZV31Chip(
-                key: Key('$p-st-${e.key}'),
-                label: codeLabel(l, widget.statusPrefix, e.key),
-                count: e.value,
-                selected: _status == e.key,
-                onTap: () => _refilter(() => _status = e.key),
-              ),
-          ],
-        ),
+        _statusChips(l, page),
         const SizedBox(height: 8),
         if (page.items.isEmpty)
           SizedBox(
@@ -200,16 +285,7 @@ class _MarketingPagedListState<T> extends State<MarketingPagedList<T>> {
           Padding(padding: const EdgeInsets.only(bottom: 8), child: widget.table!(context, page.items, side))
         else
           for (final row in page.items) widget.rowBuilder(context, row),
-        OrdersPager(
-          total: page.total,
-          page: _page,
-          size: _size,
-          onPage: (n) {
-            setState(() => _page = n);
-            _load();
-          },
-          onSize: (n) => _refilter(() => _size = n),
-        ),
+        _pager(page.total),
         if (note != null && !widget.noteOnTop) note,
       ],
     );

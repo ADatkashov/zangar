@@ -7,6 +7,7 @@ import '../finance_v31_table.dart';
 import '../localization/loc.dart';
 import 'marketing_format.dart';
 import 'marketing_paged_list.dart';
+import 'phone/phone_list.dart';
 
 ZStatusKind marketingStatusKind(String status) => switch (status.toLowerCase()) {
   'active' => ZStatusKind.success,
@@ -71,8 +72,12 @@ class MarketingCampaignsView extends StatelessWidget {
     this.onOpen,
     this.revision = 0,
     this.actions = const [],
+    this.onCreate,
   });
   final MarketingCenterApi api;
+
+  /// The create button of the phone list; null leaves it out.
+  final VoidCallback? onCreate;
 
   /// Opens one campaign (state, approval, spend gate); null leaves the list read only.
   final ValueChanged<MktCampaignRow>? onOpen;
@@ -131,6 +136,14 @@ class MarketingCampaignsView extends StatelessWidget {
     );
   }
 
+  List<String> _numbers(Loc l, MktCampaignRow r) => [
+    if (r.startsAt != null) '${shortDate(r.startsAt!)}${r.endsAt == null ? '' : ' – ${shortDate(r.endsAt!)}'}',
+    '${l['mcCampBudget']}: ${tenge(r.budgetTotalTenge)} · ${l['mcCampSpent']}: ${tenge(r.spentTenge)}',
+    '${l['mcCampViews']}: ${spaced(r.views)} · ${l['mcCampOrders']}: ${spaced(r.orders)}',
+    // The server's code for a campaign never sent is not among the list's approval words.
+    '${l['mcCampApproval']}: ${r.approvalStatus == 'not_submitted' ? l['mk.approval.not_submitted'] : _approval(l, r.approvalStatus)}',
+  ];
+
   @override
   Widget build(BuildContext context) {
     final l = Loc.of(context);
@@ -143,6 +156,20 @@ class MarketingCampaignsView extends StatelessWidget {
       tableWidth: 1100,
       note: onOpen == null ? l['mcCampNote'] : l['mk.camp.listNote'],
       noteOnTop: true,
+      phone: MktPhoneList<MktCampaignRow>(
+        createKey: const Key('mkt-create-campaign'),
+        createLabel: l['mk.camp.create'],
+        onCreate: onCreate,
+        row: (context, r) => PhoneListRow(
+          key: Key('mk-row-${r.id}'),
+          title: r.name,
+          lines: [
+            '${codeLabel(l, 'mcCh', r.channel)} · ${codeLabel(l, 'mk.obj', r.objective)} · ${codeLabel(l, 'mcSt', r.status)}',
+            if (onOpen == null) ..._numbers(l, r),
+          ],
+          onTap: onOpen == null ? null : () => onOpen!(r),
+        ),
+      ),
       fetch: (status, q, offset, limit) async {
         final r = await api.campaigns(status: status, q: q, offset: offset, limit: limit);
         return (
@@ -162,11 +189,7 @@ class MarketingCampaignsView extends StatelessWidget {
         r.status,
         codeLabel(l, 'mcSt', r.status),
         [
-          if (r.startsAt != null)
-            '${shortDate(r.startsAt!)}${r.endsAt == null ? '' : ' – ${shortDate(r.endsAt!)}'}',
-          '${l['mcCampBudget']}: ${tenge(r.budgetTotalTenge)} · ${l['mcCampSpent']}: ${tenge(r.spentTenge)}',
-          '${l['mcCampViews']}: ${spaced(r.views)} · ${l['mcCampOrders']}: ${spaced(r.orders)}',
-          '${l['mcCampApproval']}: ${_approval(l, r.approvalStatus)}',
+          ..._numbers(l, r),
           if (onOpen != null && paidChannels.contains(r.channel))
             l['mo.gate.open'],
         ],
