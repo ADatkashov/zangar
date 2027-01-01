@@ -40,7 +40,7 @@ class HideContactRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(top: 12),
       child: AccountCard(children: [
         AccountRow(key: const Key('menu-hide-contact'), icon: Icons.visibility_off_outlined, label: s['beHideContact'], value: s['beHideContactSub'], onTap: () => _hide(context)),
       ]),

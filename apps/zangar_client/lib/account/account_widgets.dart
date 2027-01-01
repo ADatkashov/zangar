@@ -47,7 +47,7 @@ class AccountCard extends StatelessWidget {
 /// V3.1 list row: the shared [ZV31ListRow] behind a soft glyph square. A destructive row, and one that acts at
 /// once, are drawn here: the shared row always adds a chevron and has no destructive colour.
 class AccountRow extends StatelessWidget {
-  const AccountRow({super.key, required this.icon, required this.label, required this.onTap, this.value, this.danger = false, this.dot = false, this.chevron = true});
+  const AccountRow({super.key, required this.icon, required this.label, required this.onTap, this.value, this.danger = false, this.chevron = true});
   final IconData icon;
   final String label;
   final String? value;
@@ -57,13 +57,10 @@ class AccountRow extends StatelessWidget {
   /// False for a row that acts at once instead of opening something.
   final bool chevron;
 
-  /// Something unread behind this row.
-  final bool dot;
-
   @override
   Widget build(BuildContext context) => AccountTheme(builder: (context) {
         final z = ZV31.of(context);
-        final glyph = AccountGlyph(icon: icon, color: danger ? z.dangerFg : z.ink, dot: dot);
+        final glyph = AccountGlyph(icon: icon, color: danger ? z.dangerFg : z.ink);
         if (chevron && !danger) {
           return Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: ZV31ListRow(title: label, subtitle: value, leading: glyph, onTap: onTap));
         }
@@ -84,12 +81,11 @@ class AccountRow extends StatelessWidget {
       });
 }
 
-/// The soft square behind a row's glyph, with a dot when something is unread.
+/// The soft square behind a row's glyph.
 class AccountGlyph extends StatelessWidget {
-  const AccountGlyph({super.key, required this.icon, required this.color, this.dot = false});
+  const AccountGlyph({super.key, required this.icon, required this.color});
   final IconData icon;
   final Color color;
-  final bool dot;
 
   @override
   Widget build(BuildContext context) {
@@ -98,10 +94,7 @@ class AccountGlyph extends StatelessWidget {
       width: 40,
       height: 40,
       decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
-      child: Stack(alignment: Alignment.center, children: [
-        Icon(icon, size: 20, color: color),
-        if (dot) Positioned(top: 8, right: 8, child: Container(key: const Key('row-unread'), width: 8, height: 8, decoration: BoxDecoration(color: z.accent, shape: BoxShape.circle))),
-      ]),
+      child: Icon(icon, size: 20, color: color),
     );
   }
 }

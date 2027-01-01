@@ -6,9 +6,8 @@ import 'vertical_module.dart';
 
 /// A direction's entry of the notifications screen, drawn like the home services rows.
 class NoticeRow extends StatelessWidget {
-  const NoticeRow({super.key, required this.notice, required this.unread});
+  const NoticeRow({super.key, required this.notice});
   final VerticalNotice notice;
-  final bool unread;
 
   @override
   Widget build(BuildContext context) => AccountRow(
@@ -16,7 +15,6 @@ class NoticeRow extends StatelessWidget {
         icon: notice.icon,
         label: notice.title,
         value: '${notice.body} · ${formatTime(notice.at)}',
-        dot: unread,
         onTap: () => notice.open(context),
       );
 }

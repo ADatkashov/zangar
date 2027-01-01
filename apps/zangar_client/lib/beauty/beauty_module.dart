@@ -15,7 +15,6 @@ import 'beauty_text.dart';
 import 'catalog_screen.dart';
 import 'favorites_view.dart';
 import 'hide_contact_row.dart';
-import 'invite_row.dart';
 
 /// The Beauty direction as the shell sees it.
 class BeautyModule extends VerticalModule {
@@ -98,7 +97,7 @@ class BeautyModule extends VerticalModule {
   Widget favorites(BuildContext context) => BeautyFavoritesView(store: store);
 
   @override
-  List<Widget> profileRows(BuildContext context) => [InviteRow(store: store), HideContactRow(store: store)];
+  List<Widget> privacyRows(BuildContext context) => [HideContactRow(store: store)];
 
   @override
   bool openPush(NavigatorState navigator, PushMessage message) {

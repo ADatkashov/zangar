@@ -1,16 +1,11 @@
-import 'dart:convert';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_client/app.dart';
-import 'package:zangar_client/booking/http_backend.dart' show BookingApiException, HttpBackend;
+import 'package:zangar_client/booking/http_backend.dart' show HttpBackend;
 import 'package:zangar_client/home/home_models.dart';
 import 'package:zangar_client/shell/scope.dart';
 import 'package:zangar_client/marketing/growth_api.dart';
-import 'package:zangar_client/marketing/referral_screen.dart';
-import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
-import 'package:zangar_client/ui/theme.dart';
 
 import 'navigation_test.dart' show systemBack;
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
@@ -18,31 +13,11 @@ import 'checkout_fakes.dart';
 import 'checkout_steps.dart';
 import 'orders_fakes.dart';
 import 'support.dart' show Harness;
-import 'support/shot.dart';
-
-const _referral = MyReferral(code: 'K7P2MQ9X', attached: 2, rewarded: 1, attachedToReferrer: false, referrerRewardTenge: 1000, refereeRewardTenge: 500, minOrderTenge: 5000, maxRewarded: 10, rewardValidDays: 90);
 
 class FakeGrowth implements GrowthApi {
-  MyReferral referral = _referral;
-  Object? referralError;
-  Object? attachError;
   Object? eventError;
-  final attached = <String>[];
   final touches = <String>[];
   final events = <String>[];
-
-  @override
-  Future<MyReferral> myReferral() async {
-    if (referralError != null) throw referralError!;
-    return referral;
-  }
-
-  @override
-  Future<void> attachReferral(String code) async {
-    if (attachError != null) throw attachError!;
-    attached.add(code);
-    referral = const MyReferral(code: 'K7P2MQ9X', attached: 2, rewarded: 1, attachedToReferrer: true, referrerRewardTenge: 1000, refereeRewardTenge: 500, minOrderTenge: 5000, maxRewarded: 10, rewardValidDays: 90);
-  }
 
   @override
   Future<void> attributionTouch(String source, String medium) async => touches.add('$source/$medium');
@@ -59,38 +34,10 @@ class _Backend extends FakeBackend implements GrowthApi {
   _Backend({super.services});
   final growth = FakeGrowth();
   @override
-  Future<MyReferral> myReferral() => growth.myReferral();
-  @override
-  Future<void> attachReferral(String code) => growth.attachReferral(code);
-  @override
   Future<void> attributionTouch(String source, String medium) => growth.attributionTouch(source, medium);
   @override
   Future<void> reportEvent(String name, {required String dedupeKey, Map<String, Object> props = const {}, String service = homeServicesDirection}) =>
       growth.reportEvent(name, dedupeKey: dedupeKey, props: props, service: service);
-}
-
-Widget _app(Widget home, String lang, {ThemeMode mode = ThemeMode.light, GlobalKey? boundary}) => RepaintBoundary(
-      key: boundary,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: zangarLightTheme(bundledFonts: boundary != null),
-        darkTheme: zangarDarkTheme(bundledFonts: boundary != null),
-        themeMode: mode,
-        locale: Locale(lang),
-        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: home,
-      ),
-    );
-
-Future<void> _screen(WidgetTester t, FakeGrowth api, {String lang = 'ru', Size size = const Size(400, 1600), double textScale = 1, void Function(String)? onShare}) async {
-  t.view.physicalSize = size;
-  t.view.devicePixelRatio = 1;
-  addTearDown(t.view.reset);
-  t.platformDispatcher.textScaleFactorTestValue = textScale;
-  addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
-  await t.pumpWidget(_app(ReferralScreen(api: api, share: onShare == null ? null : (text, {subject}) async => onShare(text)), lang));
-  await t.pumpAndSettle();
 }
 
 Future<void> _toConfirm(WidgetTester t) async {
@@ -116,22 +63,13 @@ void main() {
       Future<http.Response> send(http.BaseRequest Function() build) async {
         final r = build() as http.Request;
         seen.add('${r.method} ${r.url.path}${r.body.isNotEmpty ? ' ${r.body}' : ''}');
-        final path = r.url.path;
-        if (path.endsWith('/referral')) {
-          return http.Response(jsonEncode({'code': 'K7P2MQ9X', 'attached': 1, 'rewarded': 0, 'attachedToReferrer': false,
-            'terms': {'referrerRewardTenge': 1000, 'refereeRewardTenge': 0, 'minOrderTenge': 5000, 'maxRewardedPerReferrer': 5, 'rewardValidDays': 30}}), 200);
-        }
-        return http.Response('', path.endsWith('/events') ? 202 : 204);
+        return http.Response('', r.url.path.endsWith('/events') ? 202 : 204);
       }
 
       final api = growthApiFrom(HttpBackend(baseUrl: 'https://x.test', send: send))!;
-      expect((await api.myReferral()).minOrderTenge, 5000);
-      await api.attachReferral('ABCD2345');
       await api.attributionTouch('referral', 'code');
       await api.reportEvent('service_viewed', dedupeKey: 'k', props: {'service': 's1'});
       expect(seen, [
-        'GET /api/v1/me/marketing/referral',
-        'POST /api/v1/me/marketing/referral/attach {"code":"ABCD2345"}',
         'POST /api/v1/me/marketing/attribution {"source":"referral","medium":"code"}',
         'POST /api/v1/me/marketing/events {"name":"service_viewed","dedupeKey":"k","service":"home-services","props":{"service":"s1"}}',
       ]);
@@ -144,70 +82,8 @@ void main() {
     });
   });
 
-  group('ReferralScreen', () {
-    testWidgets('shows the server code, counters and terms; shares the code without promising a reward', (t) async {
-      final shared = <String>[];
-      await _screen(t, FakeGrowth(), onShare: shared.add);
-      expect(find.text('K7P2MQ9X'), findsOneWidget);
-      expect(find.text('Ввели ваш код: 2'), findsOneWidget);
-      expect(find.text('Начислено наград: 1'), findsOneWidget);
-      expect(find.textContaining('промокод на ${formatPrice(1000)}'), findsOneWidget);
-      expect(find.byKey(const Key('referral-not-applied')), findsOneWidget);
-      await t.tap(find.byKey(const Key('referral-share')));
-      await t.pumpAndSettle();
-      expect(shared, ['Мой код приглашения в ZANGAR: K7P2MQ9X']);
-    });
-
-    testWidgets('a friend code is applied once, upper-cased, and recorded as an arrival', (t) async {
-      final api = FakeGrowth();
-      await _screen(t, api);
-      await t.enterText(find.byKey(const Key('referral-friend-field')), 'abcd2345');
-      await t.pump();
-      await t.tap(find.byKey(const Key('referral-friend-apply')));
-      await t.pumpAndSettle();
-      expect(api.attached, ['ABCD2345']);
-      expect(api.touches, ['referral/code']);
-      expect(find.byKey(const Key('referral-friend-applied')), findsOneWidget);
-      expect(find.byKey(const Key('referral-friend-field')), findsNothing);
-    });
-
-    testWidgets('a refused friend code says why; switched off and offline are honest states', (t) async {
-      final api = FakeGrowth()..attachError = const BookingApiException(422, 'referral_not_new');
-      await _screen(t, api);
-      await t.enterText(find.byKey(const Key('referral-friend-field')), 'ABCD2345');
-      await t.pump();
-      await t.tap(find.byKey(const Key('referral-friend-apply')));
-      await t.pumpAndSettle();
-      expect(find.text('Код приглашения только для новых клиентов.'), findsOneWidget);
-      expect(api.touches, isEmpty);
-
-      await t.pumpWidget(const SizedBox());
-      await _screen(t, FakeGrowth()..referralError = const BookingApiException(404, 'feature_disabled'));
-      expect(find.byKey(const Key('referral-off')), findsOneWidget);
-      expect(find.byKey(const Key('referral-retry')), findsNothing);
-
-      await t.pumpWidget(const SizedBox());
-      final offline = FakeGrowth()..referralError = Exception('offline');
-      await _screen(t, offline);
-      expect(find.byKey(const Key('referral-error')), findsOneWidget);
-      offline.referralError = null;
-      await t.tap(find.byKey(const Key('referral-retry')));
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('referral-code')), findsOneWidget);
-    });
-
-    for (final lang in ['ru', 'kk', 'en']) {
-      testWidgets('fits a small phone at 200% text ($lang)', (t) async {
-        await _screen(t, FakeGrowth(), lang: lang, size: const Size(320, 640), textScale: 2);
-        await t.drag(find.byKey(const Key('referral-screen')), const Offset(0, -5000));
-        await t.pumpAndSettle();
-        expect(t.takeException(), isNull);
-      });
-    }
-  });
-
   group('in the app', () {
-    testWidgets('profile offers invitations only when the server does; events carry identifiers only', (t) async {
+    testWidgets('checkout events carry identifiers only', (t) async {
       final b = await _start(t);
       expect(b.growth.events.where((e) => e.startsWith('app_open')), hasLength(1));
       await _toConfirm(t);
@@ -256,58 +132,13 @@ void main() {
       expect(b.growth.events, isEmpty);
     });
 
-    testWidgets('profile row appears for a running program', (t) async {
-      await _start(t);
-      await t.tap(find.byKey(const Key('tab-profile')));
-      await pause(t);
-      await t.scrollUntilVisible(find.byKey(const Key('menu-referral')), 200, scrollable: find.descendant(of: find.byKey(const Key('profile-list')), matching: find.byType(Scrollable)).first);
-      await tapKey(t, 'menu-referral');
-      expect(find.byKey(const Key('referral-screen')), findsOneWidget);
-    });
-
-    testWidgets('no profile row while the program is switched off', (t) async {
-      final b = _Backend()..growth.referralError = const BookingApiException(404, 'feature_disabled');
-      await signedIn(t, b, size: const Size(400, 1600));
+    // The Profile frame (127:104268) has no referral row.
+    testWidgets('the profile has no invitation row', (t) async {
+      await _start(t, size: const Size(400, 1600));
       await t.tap(find.byKey(const Key('tab-profile')));
       await pause(t);
       expect(find.byKey(const Key('menu-reviews')), findsOneWidget);
       expect(find.byKey(const Key('menu-referral')), findsNothing);
     });
   });
-
-  // Opt-in captures (see support/shot.dart). No owner reference exists for these screens.
-  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-    final suffix = mode == ThemeMode.light ? '' : '-dark';
-    testWidgets('captures: referral$suffix', skip: !shotsEnabled, (t) async {
-      await loadShotFonts();
-      t.view.physicalSize = const Size(400, 1100) * 2;
-      t.view.devicePixelRatio = 2;
-      addTearDown(t.view.reset);
-      phoneChrome(t);
-      for (final lang in ['ru', 'kk', 'en']) {
-        final key = GlobalKey();
-        await t.pumpWidget(_app(ReferralScreen(api: FakeGrowth()), lang, mode: mode, boundary: key));
-        await t.pumpAndSettle();
-        await shotOf(t, key, 'referral-$lang$suffix');
-        await t.pumpWidget(const SizedBox());
-      }
-      final key = GlobalKey();
-      await t.pumpWidget(_app(ReferralScreen(api: FakeGrowth()..referralError = Exception('offline')), 'ru', mode: mode, boundary: key));
-      await shotOf(t, key, 'referral-offline$suffix');
-    });
-
-    testWidgets('captures: profile row$suffix', skip: !shotsEnabled, (t) async {
-      await loadShotFonts();
-      final key = GlobalKey();
-      t.platformDispatcher.platformBrightnessTestValue = mode == ThemeMode.dark ? Brightness.dark : Brightness.light;
-      addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
-      await _start(t, wrap: (c) => RepaintBoundary(key: key, child: c));
-      phoneChrome(t);
-      await t.tap(find.byKey(const Key('tab-profile')));
-      await pause(t);
-      await t.ensureVisible(find.byKey(const Key('menu-referral'), skipOffstage: false));
-      await pause(t);
-      await shotOf(t, key, 'profile-referral$suffix');
-    });
-  }
 }

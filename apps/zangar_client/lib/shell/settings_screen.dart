@@ -1,6 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
-import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import '../account/account_widgets.dart';
 import '../account/notification_settings_screen.dart';
@@ -60,8 +58,6 @@ class SettingsScreen extends StatelessWidget {
                 },
                 onTap: () => _push(context, const ThemeSettingsScreen()),
               ),
-              // Not on the V3.1 reference: the remembered external navigator stays with the other preferences.
-              const _NavigatorRow(),
               if (signedIn) AccountRow(key: const Key('settings-notifications'), icon: Icons.notifications_none_rounded, label: s['notifications'], onTap: () => _push(context, const NotificationSettingsScreen())),
               AccountRow(key: const Key('settings-confidentiality'), icon: Icons.verified_user_outlined, label: s['accPrivacy'], onTap: () => _push(context, const PrivacyScreen())),
               if (signedIn) AccountRow(key: const Key('settings-security'), icon: Icons.lock_outline_rounded, label: s['secTitle'], value: s['secRowSub'], onTap: () => _push(context, SecurityScreen(api: _securityApi(context)))),
@@ -92,30 +88,5 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// The remembered external navigator, drawn like the neighbouring [AccountRow]s.
-class _NavigatorRow extends StatelessWidget {
-  const _NavigatorRow();
-
-  @override
-  Widget build(BuildContext context) {
-    return AccountTheme(builder: (context) {
-    final z = ZV31.of(context);
-    return ListTileTheme.merge(
-      iconColor: z.ink,
-      // A two-line ListTile with small text shrinks to its content, ignoring any minimum height: the padding
-      // keeps the row at the height of its neighbours.
-      minVerticalPadding: 12,
-      horizontalTitleGap: 12,
-      titleTextStyle: ZV31Text.subtitle.copyWith(color: z.ink),
-      subtitleTextStyle: ZV31Text.caption.copyWith(color: z.inkMuted),
-      child: NavigatorPreferenceTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        leading: AccountGlyph(icon: Icons.navigation_outlined, color: z.ink),
-      ),
-    );
-    });
   }
 }

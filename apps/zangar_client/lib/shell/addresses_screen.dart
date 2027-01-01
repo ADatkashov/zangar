@@ -6,7 +6,6 @@ import '../ui/components.dart';
 import '../ui/strings.dart';
 import 'address_book.dart';
 import 'address_form_screen.dart';
-import 'address_menu.dart';
 import 'scope.dart';
 /// Saved addresses of the account (V3.1 127:104305). The server (`/api/v1/me/addresses`) is the source of truth;
 /// this phone keeps a cache. There is no primary address in the contract, so none is marked.
@@ -27,13 +26,6 @@ class _AddressesScreenState extends State<AddressesScreen> {
 
   Future<void> _openForm(BuildContext context, [SavedAddress? existing]) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AddressFormScreen(book: ShellScope.of(context).addresses, existing: existing)));
-  }
-
-  Future<void> _delete(BuildContext context, SavedAddress a) async {
-    final book = ShellScope.of(context).addresses;
-    final messenger = ScaffoldMessenger.of(context);
-    final s = Strings.of(context);
-    if (!await book.remove(a.id)) messenger.showSnackBar(SnackBar(content: Text(s['addressDeleteFailed'])));
   }
 
   @override
@@ -89,7 +81,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
           key: Key('address-${a.id}'),
           onTap: () => _openForm(context, a),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             child: Row(children: [
               AccountGlyph(icon: _kindIcon(a.label), color: z.ink),
               const SizedBox(width: 12),
@@ -99,7 +91,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                   if (subtitle.isNotEmpty) Text(subtitle, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
                 ]),
               ),
-              AddressMenu(a, onEdit: () => _openForm(context, a), onDelete: () => _delete(context, a)),
+              ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
             ]),
           ),
         );

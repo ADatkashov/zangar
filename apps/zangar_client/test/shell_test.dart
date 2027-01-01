@@ -268,7 +268,7 @@ void main() {
       expect(find.text('Баптаулар'), findsWidgets);
     });
 
-    testWidgets('support: FAQ expands and says honestly that replies are not pushed', (t) async {
+    testWidgets('support: FAQ expands, and the create form is what the frame draws', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
       await tapTab(t, 'tab-profile');
       await t.tap(find.byKey(const Key('menu-support')));
@@ -282,8 +282,8 @@ void main() {
       await pause(t);
       await t.tap(find.byKey(const Key('support-create')));
       await pause(t);
-      await t.scrollUntilVisible(find.byKey(const Key('support-no-chat')), 100, scrollable: find.descendant(of: find.byKey(const Key('support-create')), matching: find.byType(Scrollable)).first);
-      expect(find.byKey(const Key('support-no-chat')), findsOneWidget);
+      expect(find.byKey(const Key('support-send')), findsOneWidget);
+      expect(find.byKey(const Key('support-counter')), findsNothing);
     });
 
     testWidgets('320 dp at 200% text, dark theme and Kazakh: every shell screen lays out without overflow', (t) async {

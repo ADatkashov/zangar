@@ -10,47 +10,6 @@ import '../booking/http_backend.dart' show HttpBackend;
 import '../checkout/scope.dart';
 import '../shell/scope.dart';
 
-/// The customer's referral code, counters and the program terms, exactly as the server reports them.
-class MyReferral {
-  const MyReferral({
-    required this.code,
-    required this.attached,
-    required this.rewarded,
-    required this.attachedToReferrer,
-    required this.referrerRewardTenge,
-    required this.refereeRewardTenge,
-    required this.minOrderTenge,
-    required this.maxRewarded,
-    required this.rewardValidDays,
-  });
-
-  final String code;
-  final int attached;
-  final int rewarded;
-  final bool attachedToReferrer;
-  final int referrerRewardTenge;
-  final int refereeRewardTenge;
-  final int minOrderTenge;
-  final int maxRewarded;
-  final int rewardValidDays;
-
-  factory MyReferral.fromJson(Map<String, dynamic> j) {
-    final t = j['terms'] as Map<String, dynamic>;
-    int n(Map<String, dynamic> m, String k) => (m[k] as num).toInt();
-    return MyReferral(
-      code: j['code'] as String,
-      attached: n(j, 'attached'),
-      rewarded: n(j, 'rewarded'),
-      attachedToReferrer: j['attachedToReferrer'] as bool,
-      referrerRewardTenge: n(t, 'referrerRewardTenge'),
-      refereeRewardTenge: n(t, 'refereeRewardTenge'),
-      minOrderTenge: n(t, 'minOrderTenge'),
-      maxRewarded: n(t, 'maxRewardedPerReferrer'),
-      rewardValidDays: n(t, 'rewardValidDays'),
-    );
-  }
-}
-
 /// The directions an event can belong to, as the backend's analytics name them.
 const homeServicesDirection = 'home-services';
 const beautyDirection = 'beauty';
@@ -58,9 +17,6 @@ const beautyDirection = 'beauty';
 /// The signed-in customer's marketing endpoints (Home Services `/api/v1/me/marketing/*`). Refusals arrive as
 /// [BookingApiException] with the server's stable code.
 abstract interface class GrowthApi {
-  Future<MyReferral> myReferral();
-  Future<void> attachReferral(String code);
-
   /// How the customer arrived: lowercase tokens only.
   Future<void> attributionTouch(String source, String medium);
 
@@ -83,13 +39,6 @@ class HttpGrowthApi implements GrowthApi {
           ..body = jsonEncode(body),
         ok: ok,
       );
-
-  @override
-  Future<MyReferral> myReferral() async =>
-      MyReferral.fromJson(await transport.json(() => transport.get(transport.uri('$_base/referral'))) as Map<String, dynamic>);
-
-  @override
-  Future<void> attachReferral(String code) async => _post('/referral/attach', {'code': code}, ok: const {204});
 
   @override
   Future<void> attributionTouch(String source, String medium) async => _post('/attribution', {'source': source, 'medium': medium}, ok: const {204});

@@ -57,7 +57,8 @@ abstract class VerticalModule extends ChangeNotifier {
   String favoritesLabel(Strings s);
   Widget favorites(BuildContext context);
 
-  List<Widget> profileRows(BuildContext context);
+  /// The direction's consent and personal-data rows of Settings → Privacy, for a signed-in client.
+  List<Widget> privacyRows(BuildContext context);
 
   /// True when [message] belongs to this direction and was opened.
   bool openPush(NavigatorState navigator, PushMessage message);
