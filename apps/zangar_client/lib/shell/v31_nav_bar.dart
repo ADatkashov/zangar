@@ -5,14 +5,17 @@ import 'package:zangar_design/zangar_design.dart';
 
 /// One tab of [ClientNavBar].
 class ClientNavItem {
-  const ClientNavItem({required this.key, required this.icon, required this.label});
+  const ClientNavItem({required this.key, this.icon, this.glyph, required this.label}) : assert((icon == null) != (glyph == null));
   final Key key;
-  final IconData icon;
+
+  /// A Material icon, for the tab the shared glyph set has nothing for.
+  final IconData? icon;
+  final ZV31Glyph? glyph;
   final String label;
 }
 
-/// `V3/NavBar/Client` as [ZV31NavBar] draws it, with Material icons: the shared glyph set has no grid for the
-/// Services tab.
+/// `V3/NavBar/Client` as [ZV31NavBar] draws it, with the shared V3.1 glyphs; the set has no grid for the
+/// Services tab, which keeps a Material icon.
 class ClientNavBar extends StatelessWidget {
   const ClientNavBar({super.key, required this.items, required this.index, required this.onSelected});
   final List<ClientNavItem> items;
@@ -48,7 +51,9 @@ class ClientNavBar extends StatelessWidget {
                           height: 32,
                           alignment: Alignment.center,
                           decoration: ShapeDecoration(color: i == index ? z.primarySoft : null, shape: const StadiumBorder()),
-                          child: Icon(item.icon, size: 24, color: i == index ? z.onPrimarySoft : z.inkMuted),
+                          child: item.glyph == null
+                              ? Icon(item.icon, size: 24, color: i == index ? z.onPrimarySoft : z.inkMuted)
+                              : ZV31Icon(item.glyph!, size: 24, color: i == index ? z.onPrimarySoft : z.inkMuted),
                         ),
                         const SizedBox(height: 4),
                         Text(item.label, textAlign: TextAlign.center, style: ZV31Text.microStrong.copyWith(color: i == index ? z.ink : z.inkMuted)),
