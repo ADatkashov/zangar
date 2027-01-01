@@ -521,11 +521,11 @@ class _TodayScreenState extends State<TodayScreen> with LiveReload<TodayScreen> 
             '$value',
             style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
-          Text(
-            label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: text.bodyMedium?.copyWith(color: colors.ink),
+          // Four tiles share a phone width: a long word shrinks rather than breaking in the middle.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(label, maxLines: 1, style: text.bodyMedium?.copyWith(color: colors.ink)),
           ),
         ],
       ),
