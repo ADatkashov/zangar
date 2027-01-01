@@ -177,7 +177,8 @@ class OrderCardView extends StatelessWidget {
     final muted = zHomeText(size: 13, color: c.hint, height: 18 / 13);
     final title = zHomeText(size: 16, weight: FontWeight.w600, color: c.ink, height: 22 / 16);
     final price = done && o.finalPrice != null ? formatPrice(o.finalPrice! - o.discountTenge) : priceLabel(s, o.priceType, o.priceFrom);
-    Widget line(String text, {Key? key}) => Padding(padding: const EdgeInsets.only(top: 8), child: Text(text, key: key, maxLines: 2, overflow: TextOverflow.ellipsis, style: muted));
+    // [full] is for a reason: it is read here, not behind the card, so it wraps instead of being cut.
+    Widget line(String text, {Key? key, bool full = false}) => Padding(padding: const EdgeInsets.only(top: 8), child: Text(text, key: key, maxLines: full ? null : 2, overflow: full ? null : TextOverflow.ellipsis, style: muted));
     final master = o.masterName?.trim() ?? '';
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
@@ -220,9 +221,9 @@ class OrderCardView extends StatelessWidget {
                 ],
                 if (o.tab == OrdersTab.cancelled)
                   if (o.autoDeclined)
-                    line(s['orAutoDeclined'], key: const Key('order-auto-declined'))
+                    line(s['orAutoDeclined'], key: const Key('order-auto-declined'), full: true)
                   else if (o.status == BookingStatus.cancelled)
-                    line(o.cancelReason == null || o.cancelReason!.isEmpty ? s['orNoReason'] : s['orReasonLine'].replaceAll('{r}', o.cancelReason!), key: const Key('order-cancel-reason')),
+                    line(o.cancelReason == null || o.cancelReason!.isEmpty ? s['orNoReason'] : s['orReasonLine'].replaceAll('{r}', o.cancelReason!), key: const Key('order-cancel-reason'), full: true),
               ]),
             ),
           ),
