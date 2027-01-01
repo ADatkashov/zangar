@@ -14,9 +14,6 @@ CANCEL = {"Cancel the order", "Отменить заказ"}
 SUBMIT = {"Issue the decision", "Вынести решение"}
 CONFIRM = {"Confirm", "Подтвердить"}
 AMOUNT = "20000"
-# The labels above the two fields of the decision; the screen has a message composer above the form too.
-EXPLANATION_LABEL = "Explanation for the client and the company"
-AMOUNT_LABEL = "Whole order amount"
 EXPLANATION = "DEV-UI-check"  # `input text` takes no spaces
 
 
@@ -30,18 +27,21 @@ def _open_dispute(ui, package, number):
     time.sleep(6)
 
 
-def _type_under(ui, package, label, text, description):
-    """Types into the first field at or below [label], scrolling until both are built."""
+def _type_above_submit(ui, package, from_end, text, description):
+    """Types into a field of the decision, counted up from the submit button.
+
+    The message composer sits above the form in the same scroll, so a field is never counted from the top.
+    """
     def top(node):
         return ui["_bounds_point"](node.get("bounds", ""), 0.5, 0)[1]
 
     for _ in range(6):
         tree = ui["nodes"](package)
-        heading = ui["containing"](tree, label)
-        if heading is not None:
-            below = [node for node in tree if node.get("class") == "android.widget.EditText" and top(node) >= top(heading)]
-            if below:
-                ui["tap"](min(below, key=top))
+        submit = ui["labelled"](tree, SUBMIT)
+        if submit is not None:
+            fields = sorted((n for n in tree if n.get("class") == "android.widget.EditText" and top(n) < top(submit)), key=top)
+            if len(fields) >= from_end:
+                ui["tap"](fields[-from_end])
                 time.sleep(1)
                 ui["enter"](text)
                 time.sleep(1)
@@ -56,9 +56,9 @@ def _decide(ui, package, number, shot, action, amount):
     _open_dispute(ui, package, number)
     shot("1-dispute")
     _tap_scrolled(ui, package, action, "the order action")
-    _type_under(ui, package, EXPLANATION_LABEL, EXPLANATION, "the explanation")
+    _type_above_submit(ui, package, 1 if amount is None else 2, EXPLANATION, "the explanation")
     if amount is not None:
-        _type_under(ui, package, AMOUNT_LABEL, amount, "the order amount")
+        _type_above_submit(ui, package, 1, amount, "the order amount")
     shot("2-decision")
     _tap_scrolled(ui, package, SUBMIT, "issue the decision")
     confirm = ui["wait_for"](package, lambda tree: ui["labelled"](tree, CONFIRM), "the confirmation", 60)
