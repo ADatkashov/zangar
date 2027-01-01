@@ -25,6 +25,8 @@ import '../ui/security_trust/trust_section.dart';
 import '../ui/specialists_screen.dart';
 import '../ui/strings.dart';
 import 'control_section.dart';
+import 'search_screen.dart';
+import 'shell_layout.dart';
 import 'home_services_backends.dart';
 import 'disputes_support_section.dart';
 import 'overview_screen.dart';
@@ -53,8 +55,8 @@ class HomeServicesRouter {
   Widget _blocked(Strings s, ControlSection section, IconData icon, String bodyKey) =>
       BlockedScreen(icon: icon, title: s[section.labelKey], body: s[bodyKey]);
 
-  Widget build(Strings s, ControlSection section) => switch (section) {
-    ControlSection.overview => OverviewScreen(
+  Widget _overview(Strings s, OverviewBlocks blocks) => OverviewScreen(
+      blocks: blocks,
       disputes: shell.api,
       support: shell.support,
       orders: shell.orders,
@@ -69,6 +71,7 @@ class HomeServicesRouter {
       onDisputes: () => openDisputes(0),
       onSupport: () => openDisputes(1),
       onOrders: () => go(ControlSection.orders),
+      onProblems: () => go(ControlSection.problems),
       quick: [
         for (final section in const [
           ControlSection.reviews,
@@ -85,6 +88,26 @@ class HomeServicesRouter {
           ))
             (id: section.name, label: s[section.labelKey], icon: section.icon, onTap: () => go(section)),
       ],
+    );
+
+  Widget build(Strings s, ControlSection section) => switch (section) {
+    ControlSection.overview => Builder(
+      builder: (context) => _overview(s, isShellCompact(context) ? OverviewBlocks.board : OverviewBlocks.all),
+    ),
+    ControlSection.indicators => _overview(s, OverviewBlocks.indicators),
+    ControlSection.problems => OrdersScreen(
+      key: const Key('section-problems'),
+      api: shell.orders!,
+      problemsOnly: true,
+    ),
+    ControlSection.search => Builder(
+      key: const Key('section-search'),
+      builder: (context) => SearchScreen(
+        orders: shell.orders,
+        catalog: shell.catalog,
+        partners: shell.partners,
+        access: shell.access,
+      ),
     ),
     // Specialist requests and review insights come from the tree, like on their own screens.
     ControlSection.moderation => Builder(

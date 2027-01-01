@@ -33,7 +33,8 @@ import 'strings.dart';
 /// query parameters of `GET /control/orders`; the pager and the counters are the server's. The map view and the detail screen
 /// still read the full order DTO of [api].
 class OrdersPagedView extends StatefulWidget {
-  const OrdersPagedView({super.key, required this.pageApi, required this.api, this.catalog});
+  const OrdersPagedView({super.key, required this.pageApi, required this.api, this.catalog, this.problemsOnly = false});
+  final bool problemsOnly;
 
   final OrdersPageApi pageApi;
   final ControlOrdersApi api;
@@ -49,7 +50,9 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
   OrderRowsPage? _data;
   DateTime? _updatedAt;
   Object? _error;
-  OrderServerFilters _filters = const OrderServerFilters();
+  late OrderServerFilters _filters = widget.problemsOnly
+      ? const OrderServerFilters().copyWith(problem: true)
+      : const OrderServerFilters();
   int _page = 0;
   int _size = orderPageSizes.first;
   int _generation = 0;
@@ -165,7 +168,8 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
   }
 
   void _apply(OrderServerFilters next) {
-    _filters = next;
+    // The problem queue stays one whatever the filters are reset to.
+    _filters = widget.problemsOnly ? next.copyWith(problem: true, status: null, group: null) : next;
     _page = 0;
     _load();
   }
@@ -426,7 +430,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
         ],
       ),
       if (!_mapView) ...[
-        Padding(
+        if (!widget.problemsOnly) Padding(
           padding: EdgeInsets.fromLTRB(wide ? 24 : 16, 0, wide ? 24 : 16, 4),
           child: OrdersMonitorTabs(
             data: _data,

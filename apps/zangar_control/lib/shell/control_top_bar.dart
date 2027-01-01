@@ -3,7 +3,6 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/strings.dart';
 import 'control_domain.dart';
-import 'header_brand.dart';
 
 /// The V3.1 desktop top bar (Figma `V3/Control/TopBar`, 127:101988): title, direction, events, account.
 ///
@@ -31,7 +30,7 @@ class ControlTopBar extends StatelessWidget {
   final ValueChanged<ControlDomain?> onSelectDomain;
   final VoidCallback onAccount;
   final VoidCallback onToggleTheme;
-  final VoidCallback? bell;
+  final Widget? bell;
 
   @override
   Widget build(BuildContext context) => Theme(
@@ -77,7 +76,7 @@ class ControlTopBar extends StatelessWidget {
           ),
           if (domains.isNotEmpty) ...[const SizedBox(width: 12), _direction(context, s)],
           const SizedBox(width: 12),
-          if (bell != null) NotificationsBell(key: const Key('header-bell'), onPressed: bell!, color: colors.ink),
+          ?bell,
           IconButton(
             key: const Key('theme-toggle'),
             tooltip: dark ? 'Light' : 'Dark',

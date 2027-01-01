@@ -43,9 +43,13 @@ Future<void> tapKey(WidgetTester t, String key) async {
   await t.pumpAndSettle();
 }
 
-/// The desktop top bar keeps the directions in a menu; the phone layout shows them as chips.
+/// The desktop top bar keeps the directions in a menu; the phone shows them as chips in the drawer.
 Future<void> openDirection(WidgetTester t, String id) async {
-  if (find.byKey(Key('domain-$id')).evaluate().isEmpty) await tapKey(t, 'domain-switch');
+  if (find.byKey(Key('domain-$id')).evaluate().isEmpty) {
+    // Desktop keeps them in the top bar menu, a phone in the drawer behind «Ещё».
+    final menu = find.byKey(const Key('domain-switch')).evaluate().isEmpty ? 'tab-more' : 'domain-switch';
+    await tapKey(t, menu);
+  }
   await tapKey(t, 'domain-$id');
 }
 
