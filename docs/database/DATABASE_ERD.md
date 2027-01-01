@@ -231,6 +231,15 @@ erDiagram
     service_offer ||--o{ service_offer_image : "offer_id"
 ```
 
+### beauty: clients
+
+```mermaid
+erDiagram
+    control_client_block {
+        text subject PK
+    }
+```
+
 ### beauty: config
 
 ```mermaid

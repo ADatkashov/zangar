@@ -79,3 +79,11 @@ BEGIN
   END IF;
 END
 $$;
+-- V42: client block. Skipped on a schema that predates it.
+DO $$
+BEGIN
+  IF to_regclass('public.control_client_block') IS NOT NULL THEN
+    EXECUTE format('GRANT SELECT, INSERT, DELETE ON control_client_block TO %I', current_setting('zangar.grant_role'));
+  END IF;
+END
+$$;
