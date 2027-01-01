@@ -2472,6 +2472,57 @@
     "control"
    ],
    "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "Menu",
+   "category": "Desktop",
+   "figmaNodeId": "471:265737",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31Menu",
+     "file": "packages/zangar_design/lib/src/v31_desktop.dart"
+    }
+   ],
+   "apps": [
+    "control",
+    "business"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "SidePanel",
+   "category": "Desktop",
+   "figmaNodeId": "127:102124",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31SidePanel",
+     "file": "packages/zangar_design/lib/src/v31_desktop.dart"
+    }
+   ],
+   "apps": [
+    "control",
+    "business"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "TableCell",
+   "category": "Desktop",
+   "figmaNodeId": "127:100526",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31TableCell",
+     "file": "packages/zangar_design/lib/src/v31_desktop.dart"
+    }
+   ],
+   "apps": [
+    "control",
+    "business"
+   ],
+   "notes": "V3.1, design not accepted."
   }
  ]
 }
