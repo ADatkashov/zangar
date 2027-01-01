@@ -37,11 +37,7 @@ class ProfileAppSettingsScreen extends StatelessWidget {
   void _openNotifications(BuildContext context, Strings s) {
     final Widget screen = PushSettingsScreen.available()
         ? PushSettingsScreen(service: PushService.active!, languageCode: s.lang)
-        : ProNotificationsScreen(
-            load: api.notifications,
-            markRead: api.markNotificationsRead,
-            api: api,
-          );
+        : ProNotificationsScreen(load: api.notifications, markRead: api.markNotificationsRead, api: api);
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
@@ -73,7 +69,7 @@ class ProfileAppSettingsScreen extends StatelessWidget {
           children: [
             ProfileMenuRow(
               key: const Key('settings-language'),
-              icon: Icons.language_rounded,
+              icon: Icons.translate_rounded,
               label: s['language'],
               value: profileLanguageName(s.lang),
               onTap: () => showProfileLanguageSheet(context, settings),
@@ -98,21 +94,24 @@ class ProfileAppSettingsScreen extends StatelessWidget {
                 icon: Icons.campaign_outlined,
                 label: marketingConsentTitle(s.lang),
                 subtitle: marketingConsentSubtitle(s.lang),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => AccountMarketingScreen.of(PushService.active!, languageCode: s.lang))),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => AccountMarketingScreen.of(PushService.active!, languageCode: s.lang),
+                  ),
+                ),
               ),
             ListTileTheme.merge(
-              iconColor: z.ink,
+              iconColor: z.muted, // the chevron, as in the other rows
               horizontalTitleGap: 12,
-              titleTextStyle: ZV31Text.bodyStrong.copyWith(color: z.ink),
-              subtitleTextStyle: ZV31Text.captionStrong.copyWith(color: z.muted),
+              titleTextStyle: ZV31Text.subtitle.copyWith(color: z.ink),
+              subtitleTextStyle: ZV31Text.caption.copyWith(color: z.muted),
               child: NavigatorPreferenceTile(
                 contentPadding: const EdgeInsets.symmetric(horizontal: 20),
                 leading: Container(
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(color: z.skeleton, borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.navigation_outlined, size: 20),
+                  child: Icon(Icons.navigation_outlined, size: 20, color: z.ink),
                 ),
               ),
             ),
@@ -128,12 +127,13 @@ class ProfileAppSettingsScreen extends StatelessWidget {
               key: const Key('settings-about'),
               icon: Icons.info_outline,
               label: s['aboutApp'],
-              value: _versionValue(s),
+              subtitle: _versionValue(s),
               onTap: () => showProfileAbout(context),
             ),
             ProfileSignOutButton(
               key: const Key('settings-sign-out'),
               label: s['signOut'],
+              icon: ZV31Glyph.logout,
               onTap: () => _signOut(context),
             ),
           ],

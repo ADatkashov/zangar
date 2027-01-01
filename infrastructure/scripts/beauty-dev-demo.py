@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "platform/identity/tests"), str(ROOT / "services/home-services/ops")]
 # The DEV fixture helpers import the Home Services smoke, which reads HS_URL on import; nothing here calls Home Services.
 os.environ.setdefault("HS_URL", "http://unused.invalid")
+import beauty_demo_deletion  # noqa: E402
 import beauty_demo_promo  # noqa: E402
 import beauty_demo_scenarios  # noqa: E402
 import dev_curated  # noqa: E402
@@ -292,6 +293,9 @@ def main():
     services = ensure_catalog(owner)
     public = ok("GET", "/api/v1/public/salons?city=almaty")
     expect(salon in json.dumps(public), "the demo salon is not in the public catalogue")
+    if os.environ.get("BEAUTY_DELETION") == "1":  # alone: one sign-in more, not the whole walk (shared SMS budget)
+        print("DEMO_DELETION", json.dumps(beauty_demo_deletion.run(sys.modules[__name__], session, salon, services[0])))
+        return
     print("DEMO_RESULT", json.dumps({"salon": salon, "services": services, **check_booking(salon, services[0], owner)}))
     print("DEMO_QA_FIXTURES", json.dumps(ensure_qa_fixtures()))
     promo = beauty_demo_promo.run(sys.modules[__name__], os.environ["FLAGS_URL"].rstrip("/"),

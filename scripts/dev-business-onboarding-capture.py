@@ -84,6 +84,10 @@ def seek(package, text, *, editable=False, scroll=True):
                 ("Профиль компании", ("Название для клиентов", "Адрес", "Телефон", "WhatsApp", "Описание")),
                 ("Отклонить", ("Причина отклонения", "Исправления")),
             )
+            if (node is None and package == BUSINESS and text == "Описание"
+                    and editors and text_node(tree, "Продолжить") is not None):
+                # V3.1 puts the multiline description last; its heading may sit far above the field's centre.
+                node = editors[-1]
             if (node is None and package == BUSINESS and text == "Контактный телефон"
                     and len(editors) >= 2 and text_node(tree, "Продолжить") is not None):
                 # The end of the profile always contains phone, optional WhatsApp,
@@ -328,7 +332,13 @@ def registration(phone):
     if redesigned:
         type_field(BUSINESS, "Описание", description)
     tap_text(BUSINESS, "Продолжить")
-    wait_text(BUSINESS, TITLES["review"])
+    try:
+        wait_text(BUSINESS, TITLES["review"])
+    except RuntimeError:
+        # Signed in and on the company form, so no code field can be in the picture: it shows which value was refused.
+        OUT.mkdir(parents=True, exist_ok=True)
+        ui.capture_png(OUT / "failure-review.png")
+        raise
     shot(7, "review", TITLES["review"])
     tap_text(BUSINESS, SUBMIT)
     wait_text(BUSINESS, TITLES["pending"])
