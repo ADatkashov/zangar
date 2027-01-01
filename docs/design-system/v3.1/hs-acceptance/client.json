@@ -10,7 +10,8 @@
   "53181265666",
   "53181771541",
   "53183562211",
-  "53190240375"
+  "53190240375",
+  "53190666337"
  ],
  "screens": {
   "CL-HS-001": {
@@ -21,9 +22,9 @@
    "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988): /api/v1/verticals has no picture, so direction cards are plain dark; hero banner recorded as kept."
   },
   "CL-HS-002": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Run 53180371484 shows the full catalog \"Дом и ремонт\" (chips, category search), not the mapped Services hub 127:102943 (\"Сервисы\"). Registry title \"Catalog with category chips\" suggests the mapping may need review."
+   "status": "differs",
+   "run": "53190666337",
+   "note": "Major: category tiles show glyphs, not photos (the catalog category list has imageUrl, which Home uses, so not a clear data gap); «Климат (кондиционеры)» breaks mid-word. Significant: extra city row; two flat direction tiles instead of the photo card (Beauty on in DEV). Minor: search placeholder, «Категории услуг». «Мастера и компании» is below the fold."
   },
   "CL-HS-003": {
    "status": "differs",
@@ -68,9 +69,9 @@
    "note": "Minor: master subtitle is service name; 0/500 counter. Only unrated state captured; rated state not seen."
   },
   "CL-HS-011": {
-   "status": "differs",
-   "run": "53122696801",
-   "note": "fixed in #1400, not recaptured. Run 53183562211 shows the «История заказа» row on the order, but the history screen was not opened."
+   "status": "match",
+   "run": "53190666337",
+   "note": "Standalone screen per #1400. Minor: dates in times, highlighted current step, document glyphs, step wording (data). No stage photos uploaded, so thumbnails not seen."
   },
   "CL-HS-012": {
    "status": "not_captured",
@@ -279,15 +280,17 @@
    "note": ""
   },
   "CL-HS-052": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Run 53180371484 shows the chip-filtered full catalog, not the category screen 670:657452 (back, category title, no search or chips)."
+   "status": "differs",
+   "run": "53190666337",
+   "note": "Only visible difference: cards add a description and a favourite heart. Layout, back and title match.",
+   "deviation": "recorded",
+   "evidence": "docs/production/client/V31_PORT.md: category 670:657452 card also shows the description, rating and favourite the server sends."
   }
  },
  "totals": {
-  "match": 10,
-  "differs": 7,
-  "not_captured": 30,
+  "match": 11,
+  "differs": 8,
+  "not_captured": 28,
   "unmapped": 5,
   "total": 52
  }
