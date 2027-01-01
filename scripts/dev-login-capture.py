@@ -1002,6 +1002,8 @@ BUSINESS_ORDER_TITLES = ("№Z-",)
 BUSINESS_NEW_ORDER_ACCEPT = {"Accept", "Принять", "Қабылдау"}
 # Labels below are checked against the apps' localization by test_dev_login_capture.py.
 CLIENT_SERVICES_TAB = {"Сервисы"}
+# V3.1 127:103270 renames the order button on the service page; old builds keep the first label.
+ORDER_BUTTON = {"Заказать услугу", "Выбрать время и заказать"}
 BUSINESS_HOME_TAB = {"Today", "Сегодня", "Бүгін"}
 # The home "Today" section link: drawn once the data is in, it opens the Today summary without scrolling.
 BUSINESS_TODAY_LINK = {"Details ›", "Подробнее ›", "Толығырақ ›"}
@@ -1648,7 +1650,7 @@ def capture_client_catalog(package, output):
     category_services_shown(package, "Сантехника")
     card = wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 60)
     tap(card)
-    wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "service details from the catalog", 120)
+    wait_for(package, lambda tree: labelled(tree, ORDER_BUTTON), "service details from the catalog", 120)
     time.sleep(8)
     capture_png(output.with_name(output.stem + "-details" + output.suffix))
     adb("shell", "input", "swipe", "900", "500", "200", "500", "300")  # next gallery photo
@@ -1727,7 +1729,7 @@ def capture_client_details(package, output):
     tap(card)
 
     def opened(tree):
-        return labelled(tree, {"Заказать услугу"}) is not None and labelled(tree, {"Что входит"}) is not None
+        return labelled(tree, ORDER_BUTTON) is not None and labelled(tree, {"Что входит"}) is not None
 
     wait_for(package, opened, "service details screen", 120)
     time.sleep(8)  # the gallery photos come from storage: let the first one load before the picture
@@ -2052,8 +2054,8 @@ def _checkout_flow(package, output):
     tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
     time.sleep(10)  # Home loads its featured cards from the API
     open_faucet_from_catalog(package)
-    wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "service details", 120)
-    tap(labelled(nodes(package), {"Заказать услугу"}))
+    wait_for(package, lambda tree: labelled(tree, ORDER_BUTTON), "service details", 120)
+    tap(labelled(nodes(package), ORDER_BUTTON))
     on_details = lambda tree: labelled(tree, {"Оформление заказа"}) is not None and labelled(tree, {"Дата и время"}) is not None
     wait_for(package, on_details, "checkout details", 60)
     time.sleep(3)
@@ -2205,15 +2207,15 @@ def _capture_client_guest_inner(package, output):
     tap_text("Сантехника", "plumbing category", 60)
     time.sleep(3)
     tap_text("Установка смесителя", "seeded faucet service card", 90)
-    wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "guest service details", 120)
+    wait_for(package, lambda tree: labelled(tree, ORDER_BUTTON), "guest service details", 120)
     time.sleep(6)
     shot("details")
-    tap_text("Заказать услугу", "order button as guest", 60)
+    tap(wait_for(package, lambda tree: labelled(tree, ORDER_BUTTON), "order button as guest", 60))
     wait_for(package, lambda tree: containing(tree, "Войдите, чтобы оформить заказ"), "auth guard sheet", 60)
     time.sleep(2)
     shot("guard-order")
     tap_text("Не сейчас", "guard not-now button", 60)
-    wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "service details after guard cancel", 60)
+    wait_for(package, lambda tree: labelled(tree, ORDER_BUTTON), "service details after guard cancel", 60)
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(2)
     tap_text("Профиль", "Profile tab")
