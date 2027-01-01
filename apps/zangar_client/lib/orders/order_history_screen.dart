@@ -112,7 +112,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   void _report(Object? error) {
     if (error == null) return;
     final s = Strings.of(context);
-    _snack(isDirectionClosed(error) ? s['hsClosedTitle'] : error is BookingApiException && error.status == 409 ? s['orActionState'] : s['orActionFailed']);
+    _snack(isDirectionClosed(error) ? s['hsClosedTitle'] : error is BookingApiException && error.code == 'account_blocked' ? s['accountBlocked'] : error is BookingApiException && error.status == 409 ? s['orActionState'] : s['orActionFailed']);
   }
 
   Future<void> _manage(OrderDetailData d) async {
