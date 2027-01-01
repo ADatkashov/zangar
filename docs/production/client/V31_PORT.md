@@ -118,3 +118,15 @@ guest home `127:102864` (unchanged). Own review inside a visit has no frame (gap
 Deviations: the cancel dialog keeps the reason field; "confirm completion" stays; notices show service and time; glyphs
 instead of 3D art; guest home differs from its frame. Still on the older tokens: parts of `orders/`, `ui/components`,
 `ui/ref_widgets`, the support photo picker, splash and vertical cards. Chat waits for the shared components.
+
+## Chat threads and DEV-review polish (2027-01-01; `test/v31_chat_shots_test.dart`; host captures, RU Light)
+
+Dispute thread `127:104020` and support thread `127:104559`, `171:367598` on the shared `ZV31ChatBubble`,
+`ZV31Composer` and `ZV31SectionHeader` (2 rounds). Reviews `127:104252` and addresses `127:104305` (2 rounds), orders
+`127:104109` and profile `127:104268` (1 round). Order cards now use the short relative date; the support thread is
+ported (this replaces the two older notes saying otherwise).
+
+Open for the design-system owner: the Client screen frames draw soft lavender and white bubbles and a soft send
+button, the component `127:100835` (and so the shared widget) draws solid primary. The order chat lives in
+`packages/zangar_chat` and is not restyled. Deviations: "add message" step and camera button stay; tab "Services"
+keeps the Material glyph.
