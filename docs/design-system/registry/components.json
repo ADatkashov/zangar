@@ -802,6 +802,10 @@
     {
      "symbol": "ZNextSteps",
      "file": "packages/zangar_design/lib/src/checkout/next_steps.dart"
+    },
+    {
+     "symbol": "ZV31TimelineItem",
+     "file": "packages/zangar_design/lib/src/v31_feedback.dart"
     }
    ],
    "apps": [
@@ -2524,6 +2528,40 @@
     {
      "symbol": "ZV31TableCell",
      "file": "packages/zangar_design/lib/src/v31_desktop.dart"
+    }
+   ],
+   "apps": [
+    "control",
+    "business"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "V3/Banner",
+   "category": "Feedback",
+   "figmaNodeId": "127:100503",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31Banner",
+     "file": "packages/zangar_design/lib/src/v31_feedback.dart"
+    }
+   ],
+   "apps": [
+    "client",
+    "control"
+   ],
+   "notes": "V3.1, design not accepted."
+  },
+  {
+   "name": "V3/KPI",
+   "category": "Data",
+   "figmaNodeId": "127:100414",
+   "variants": 0,
+   "dart": [
+    {
+     "symbol": "ZV31Kpi",
+     "file": "packages/zangar_design/lib/src/v31_feedback.dart"
     }
    ],
    "apps": [
