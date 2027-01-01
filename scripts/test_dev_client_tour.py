@@ -24,6 +24,9 @@ class FakeUi:
             return None
         return self.tightest(_tree, text)
 
+    def services_search_card(self, tree):
+        return self.tightest(tree, "Что нужно сделать?")
+
     def labelled(self, _tree, labels):
         return {"text": next(iter(labels))}
 
