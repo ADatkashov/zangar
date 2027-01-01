@@ -13,6 +13,7 @@ from xml.etree import ElementTree
 import dev_beauty_chain
 import dev_estimate_chain
 import dev_offline
+import dev_pro_job_tour
 import dev_pro_time_off
 import dev_pro_tour
 import dev_cross_app
@@ -774,6 +775,7 @@ def _capture_pro_extras(package, screen):
     adb("shell", "cmd", "uimode", "night", "no")
     time.sleep(5)
     dev_pro_tour.run(sys.modules[__name__], package, screen)
+    dev_pro_job_tour.run(sys.modules[__name__], package, screen)
 
 
 NOTIFICATION_SETTINGS_ROW = {"Настройки уведомлений", "Notification settings", "Хабарландыру баптаулары"}
