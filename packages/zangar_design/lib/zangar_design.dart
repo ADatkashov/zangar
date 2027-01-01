@@ -30,6 +30,7 @@ export 'src/v31_button.dart';
 export 'src/v31_cards.dart';
 export 'src/v31_chat.dart';
 export 'src/v31_chips.dart';
+export 'src/v31_choice.dart';
 export 'src/v31_components.dart';
 export 'src/v31_icons.dart';
 export 'src/v31_input.dart';
