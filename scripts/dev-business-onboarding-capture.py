@@ -145,7 +145,8 @@ def login(package, phone, *, capture=False):
     if capture:
         shot(2, "sign-in", "Вход в бизнес-аккаунт")
     ui.tap(field)
-    ui.enter(phone)
+    # Business's shared phone field already shows +7, and typed digits are not stripped of it: type the rest only.
+    ui.enter(phone.removeprefix("+7") if package == BUSINESS else phone)
     ui.adb("shell", "input", "keyevent", "KEYCODE_ENTER")
     time.sleep(2)
     if ui.form(ui.nodes(package), button_labels):
