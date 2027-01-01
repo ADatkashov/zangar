@@ -102,3 +102,17 @@ has estimate approve/reject, the server contract is being agreed with ZANGAR-HOM
 1. Merge the Notifications and V3.1 theme pull request after CI.
 2. My orders on the V3.1 theme, the tab bar once it has keys and wrapped labels, the next frames, the open client items above.
 3. DEV verification with the existing login capture workflow.
+
+## 2027-01-01
+- #1214 merged (40a18a87): V3.1 theme, home, services, checkout, orders, profile, support, addresses, Beauty visit.
+- Next PR: remaining Beauty screens (catalog, filters, salon, time, confirm, reschedule, review, invite). DEV captures pending.
+- In progress: sign-in/address/city/system states; dispute on an unfinished order (A1).
+
+## 2027-01-01, 03:20 UTC (supersedes the notes above)
+- Merged: #1214, #1237, #1246, #1257 (`13dee840`). The client app is on Figma V3.1 except the items below.
+- Tests at #1257: 605 passed, 99 opt-in skipped, repository tests and quality gates passed.
+- DEV: sign-in works on V3.1. Captured: orders (run `53074540521`), profile pages (`53075664600`), home
+  (`53079675200`). `verify_orders` still expects part of the old texts on that run; #1251 updated the walker.
+- Not done: order chat (`packages/zangar_chat`); chat bubble colour decision (design-system owner); one-screen
+  checkout with payment and promo; parts of `orders/` and `ui/` on older tokens; second compare rounds where
+  `V31_PORT.md` says one; dark, KK and EN comparison; the A1 dispute flow on live DEV; other `verify_*` captures.

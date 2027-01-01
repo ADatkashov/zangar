@@ -3,6 +3,7 @@ import re
 import os
 import runpy
 import unittest
+from unittest import mock
 from pathlib import Path
 from unittest.mock import patch
 from xml.etree import ElementTree
@@ -36,6 +37,27 @@ class DeviceCaptureTest(unittest.TestCase):
         self.assertTrue(1255 <= point[1] <= 1380)
         with patch.object(challenge_button.__globals__["subprocess"], "run", return_value=SimpleNamespace(returncode=0, stdout=b"Welcome")):
             self.assertIsNone(challenge_button(buffer.getvalue()))
+
+    def test_client_catalog_opens_through_the_v31_hub_search_card(self):
+        opened, tapped = [], []
+
+        def wait(package, find, what, seconds=0):
+            hub = [{"text": "Сантехника"}, {"content-desc": "Найти услугу или мастера"}]
+            found = find(hub + ([{"class": "android.widget.EditText"}] if opened else []))
+            self.assertIsNotNone(found, what)
+            return found
+
+        helper = capture_script["open_client_catalog"]
+        fakes = {"wait_for": wait, "nodes": lambda package: [], "tap": lambda node: (tapped.append(node), opened.append(1))}
+        with mock.patch.dict(helper.__globals__, fakes):
+            helper("pkg")
+        self.assertEqual([n["content-desc"] for n in tapped], ["Найти услугу или мастера"])
+
+    def test_primary_pixel_accepts_the_v31_button_and_its_gradient(self):
+        primary = capture_script["_primary_pixel"]
+        self.assertTrue(primary((76, 50, 191)))
+        self.assertTrue(primary((98, 68, 201)))
+        self.assertFalse(primary((235, 232, 250)))
 
     def test_primary_pixel_accepts_the_design_v2_button(self):
         primary = capture_script["_primary_pixel"]
@@ -232,11 +254,12 @@ class DeviceCaptureTest(unittest.TestCase):
 
     def test_pro_confirm_labels_match_the_app_strings(self):
         strings = (Path(__file__).parent.parent / "apps/zangar_pro/lib/ui/localization/job_actions.dart").read_text(encoding="utf-8")
-        keys = ("accept", "departConfirmButton", "arriveConfirmButton", "startConfirmButton", "completeConfirmButton", "confirm")
+        keys = ("accept", "departConfirmButton", "arriveConfirmButton", "startConfirmButton", "confirm")
         labels = {re.search(rf"'{key}': '([^']+)'", strings).group(1) for key in keys}
         self.assertEqual(labels, capture_script["PRO_CONFIRM_LABELS"])
-        report = re.search(r"'finalContinue': '([^']+)'", strings).group(1)
-        self.assertEqual({report}, capture_script["PRO_REPORT_CONTINUE"])
+        estimates = (Path(__file__).parent.parent / "apps/zangar_pro/lib/ui/localization/estimates.dart").read_text(encoding="utf-8")
+        finish = re.search(r"'finishAction': '([^']+)'", estimates).group(1)
+        self.assertEqual({finish}, capture_script["PRO_FINISH_SLIDE"])
 
     def test_pro_action_labels_match_the_job_action_bar(self):
         ui = Path(__file__).parent.parent / "apps/zangar_pro/lib/ui"
@@ -419,7 +442,7 @@ class ProSubScreenCaptureTest(unittest.TestCase):
     def test_reviews_capture_waits_for_loaded_content_and_returns(self):
         profile = '<node text="Мои данные"/><node text="Отзывы клиентов"/>' + self.TABS
         # The rating header is one semantics label; the empty list shows its title.
-        for body in ('<node content-desc="Оценка 4,8 из 5"/>', '<node content-desc="Пока нет отзывов"/>'):
+        for body in ('<node content-desc="Оценка 4,8 из 5"/>', '<node content-desc="Отзывов пока нет"/>'):
             with self.subTest(body=body):
                 reviews = '<node text="Отзывы клиентов"/>' + body
                 taps, shots, keys = self.run_capture("capture_pro_reviews", [profile, reviews, profile])

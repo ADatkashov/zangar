@@ -23,6 +23,12 @@ class AccountTheme extends StatelessWidget {
   Widget build(BuildContext context) => Theme(data: clientTheme(Theme.of(context).brightness), child: Builder(builder: builder));
 }
 
+/// Figma `V3/elevation/card`.
+final cardShadow = [
+  BoxShadow(color: ZV31.clientLight.ink.withValues(alpha: 0.05), offset: const Offset(0, 2), blurRadius: 6),
+  BoxShadow(color: ZV31.clientLight.ink.withValues(alpha: 0.07), offset: const Offset(0, 10), blurRadius: 28, spreadRadius: -8),
+];
+
 /// V3.1 group of rows: a card without dividers, as the client frames draw it.
 class AccountCard extends StatelessWidget {
   const AccountCard({super.key, required this.children});
@@ -30,11 +36,14 @@ class AccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AccountTheme(
-        builder: (context) => Card(
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Column(mainAxisSize: MainAxisSize.min, children: children),
+        builder: (context) => DecoratedBox(
+          decoration: ShapeDecoration(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ZV31.of(context).radiusCard)), shadows: cardShadow),
+          child: Card(
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(mainAxisSize: MainAxisSize.min, children: children),
+            ),
           ),
         ),
       );

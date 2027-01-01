@@ -33,6 +33,24 @@ class ProSpecialistController {
         return service.setProAvailability(jwt.getSubject(), body);
     }
 
+    @GetMapping("/pro/time-off")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    java.util.List<TimeOff> timeOff(@AuthenticationPrincipal Jwt jwt) { return service.timeOff(jwt.getSubject()); }
+
+    @PostMapping("/pro/time-off")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    TimeOff addTimeOff(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody TimeOffInput body) {
+        return service.addTimeOff(jwt.getSubject(), body);
+    }
+
+    @DeleteMapping("/pro/time-off/{timeOffId}")
+    @PreAuthorize("hasAuthority('ROLE_pro')")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    void removeTimeOff(@AuthenticationPrincipal Jwt jwt, @PathVariable java.util.UUID timeOffId) {
+        service.removeTimeOff(jwt.getSubject(), timeOffId);
+    }
+
     @GetMapping("/pro/schedule")
     @PreAuthorize("hasAuthority('ROLE_pro')")
     ProSchedule proSchedule(@AuthenticationPrincipal Jwt jwt) { return service.proSchedule(jwt.getSubject()); }

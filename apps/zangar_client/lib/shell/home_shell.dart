@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart' show ZV31Glyph;
 
 import '../account/account_widgets.dart' show AccountTheme;
 import '../auth/auth_controller.dart';
@@ -8,6 +9,7 @@ import '../booking/scope.dart';
 import '../catalog/catalog_repository.dart';
 import '../checkout/scope.dart' show HomeNavigation;
 import '../home/home_controller.dart';
+import '../orders/guest_orders.dart';
 import '../orders/orders_screen.dart';
 import '../service_details/service_details_screen.dart';
 import '../ui/strings.dart';
@@ -141,11 +143,6 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _go(int i) {
-    if (i == 2 && !AuthGuard.isSignedIn(context)) {
-      // Guest Mode: My Orders is personal — ask at the moment of need and resume into the tab after sign-in.
-      AuthGuard.require(context, reasonKey: 'authGuardOrders', action: () => _go(2));
-      return;
-    }
     if (_tab == i) return;
     // The photo link is short-lived: refresh it whenever the profile is opened.
     if (i == 3) ShellScope.of(context).profile.reloadDetails();
@@ -211,7 +208,13 @@ class _HomeShellState extends State<HomeShell> {
                 ],
               ),
             ),
-            SafeArea(bottom: false, child: OrdersScreen(active: _tab == 2, onChoose: () => _openCatalog())),
+            SafeArea(
+              bottom: false,
+              child: ListenableBuilder(
+                listenable: widget.controller,
+                builder: (context, _) => AuthGuard.isSignedIn(context) ? OrdersScreen(active: _tab == 2, onChoose: () => _openCatalog()) : const GuestOrders(),
+              ),
+            ),
             ProfileTab(controller: widget.controller, onOpenOrders: () => _go(2)),
           ],
         ),
@@ -219,10 +222,10 @@ class _HomeShellState extends State<HomeShell> {
           index: _tab,
           onSelected: _onNav,
           items: [
-            ClientNavItem(key: const Key('tab-home'), icon: Icons.home_outlined, label: s['tabHome']),
+            ClientNavItem(key: const Key('tab-home'), glyph: ZV31Glyph.home, label: s['tabHome']),
             ClientNavItem(key: const Key('tab-catalog'), icon: Icons.grid_view_outlined, label: s['tabCatalog']),
-            ClientNavItem(key: const Key('tab-requests'), icon: Icons.receipt_long_outlined, label: s['tabRequests']),
-            ClientNavItem(key: const Key('tab-profile'), icon: Icons.person_outline_rounded, label: s['tabProfile']),
+            ClientNavItem(key: const Key('tab-requests'), glyph: ZV31Glyph.list, label: s['tabRequests']),
+            ClientNavItem(key: const Key('tab-profile'), glyph: ZV31Glyph.user, label: s['tabProfile']),
           ],
         ),
         ),

@@ -28,6 +28,7 @@ Widget _shell(ControlAccess access) => ListenableBuilder(
 void main() {
   const wide = Size(1672, 941);
   const phone = Size(390, 844);
+  // On a wide screen a row opens the side panel first; its tabs open the card.
   final shots = <String, (Size, ThemeMode, String, List<String>)>{
     'ctrl-admins-list-wide': (wide, ThemeMode.light, 'ru', ['tab-admins']),
     'ctrl-admins-list-dark': (wide, ThemeMode.dark, 'ru', ['tab-admins']),
@@ -36,12 +37,12 @@ void main() {
     'ctrl-admins-audit-phone': (phone, ThemeMode.light, 'ru', ['tab-admins', 'admin-tab-audit']),
     'ctrl-admins-sessions-wide': (wide, ThemeMode.light, 'ru', ['tab-admins', 'admin-tab-sessions']),
     'ctrl-admins-list-kk': (wide, ThemeMode.light, 'kk', ['tab-admins']),
-    'ctrl-client-card-wide': (wide, ThemeMode.light, 'ru', ['tab-clients', 'client-u1']),
-    'ctrl-client-card-dark': (wide, ThemeMode.dark, 'ru', ['tab-clients', 'client-u1']),
+    'ctrl-client-card-wide': (wide, ThemeMode.light, 'ru', ['tab-clients', 'client-u1', 'panel-tab-overview']),
+    'ctrl-client-card-dark': (wide, ThemeMode.dark, 'ru', ['tab-clients', 'client-u1', 'panel-tab-overview']),
     'ctrl-client-card-phone': (phone, ThemeMode.light, 'ru', ['tab-clients', 'client-u1']),
-    'ctrl-client-orders-wide': (wide, ThemeMode.light, 'ru', ['tab-clients', 'client-u1', 'card-tab-orders']),
-    'ctrl-client-addresses-wide': (wide, ThemeMode.light, 'ru', ['tab-clients', 'client-u1', 'card-tab-addresses']),
-    'ctrl-client-blocked-wide': (wide, ThemeMode.light, 'ru', ['tab-clients', 'client-u1', 'client-block', 'trust-reason!блок', 'trust-confirm']),
+    'ctrl-client-orders-wide': (wide, ThemeMode.light, 'ru', ['tab-clients', 'client-u1', 'panel-tab-orders']),
+    'ctrl-client-addresses-wide': (wide, ThemeMode.light, 'ru', ['tab-clients', 'client-u1', 'panel-tab-addresses']),
+    'ctrl-client-blocked-wide': (wide, ThemeMode.light, 'ru', ['tab-clients', 'client-u1', 'panel-tab-overview', 'client-block', 'trust-reason!блок', 'trust-confirm']),
     'ctrl-clients-list-blocked-wide': (wide, ThemeMode.light, 'ru', ['tab-clients']),
   };
   for (final e in shots.entries) {
@@ -54,8 +55,9 @@ void main() {
         await access.load();
         await t.pumpAndSettle();
         for (final s in steps) {
-          if (s.startsWith('reason-field!')) {
-            await t.enterText(find.byKey(const Key('reason-field')), s.split('!').last);
+          // «key!text» types into the field, anything else is tapped.
+          if (s.split('!') case [final field, final text]) {
+            await t.enterText(find.byKey(Key(field)), text);
             await t.pump();
           } else {
             await go(t, s);

@@ -19,6 +19,7 @@ import tools.jackson.databind.JsonNode;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -173,6 +174,49 @@ class EstimateApiTest extends IntegrationBase {
         JobFlow.agreePrice(mvc, j.pro(), j.client(), j.id());
         pro(j.pro(), "complete", j.id(), 200);
         propose(j, EST, 409);                                 // not after completion
+    }
+
+    @Test void aRevisionKeepsTheEarlierPriceAndItsLines() throws Exception {
+        Job j = jobAtArrived(21);
+        String id = body(propose(j, "{\"kind\":\"estimate\",\"title\":\"first\",\"amountTenge\":2000,\"lines\":"
+                + "[{\"kind\":\"service\",\"title\":\"work\",\"qty\":2,\"unitPriceTenge\":1000}]}", 201)).get("id").asString();
+        String url = "/api/v1/pro/jobs/" + j.id() + "/estimates/" + id;
+        for (int amount : new int[] {3000, 4000}) {
+            mvc.perform(put(url).with(BookingApiTest.as(j.pro(), "pro")).contentType("application/json")
+                    .content("{\"title\":\"next\",\"amountTenge\":" + amount + "}")).andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/v1/booking-requests/" + j.id() + "/estimates").with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(jsonPath("$[0].amountTenge").value(4000))
+                .andExpect(jsonPath("$[0].previousRevisions.length()").value(2))
+                .andExpect(jsonPath("$[0].previousRevisions[0].revision").value(1))
+                .andExpect(jsonPath("$[0].previousRevisions[0].title").value("first"))
+                .andExpect(jsonPath("$[0].previousRevisions[0].amountTenge").value(2000))
+                .andExpect(jsonPath("$[0].previousRevisions[0].lines[0].lineTotalTenge").value(2000))
+                .andExpect(jsonPath("$[0].previousRevisions[1].amountTenge").value(3000))
+                .andExpect(jsonPath("$[0].previousRevisions[1].lines.length()").value(0));
+    }
+
+    @Test void theCompanyProposesThePriceOfItsOwnOrder() throws Exception {
+        Job j = jobAtArrived(19), other = jobAtArrived(20);
+        String url = "/api/v1/partner/booking-requests/" + j.id() + "/estimates";
+        mvc.perform(post(url).with(BookingApiTest.as(other.business(), "business")).contentType("application/json").content(EST))
+                .andExpect(status().isNotFound());
+        mvc.perform(post(url).with(BookingApiTest.as(j.pro(), "pro")).contentType("application/json").content(EST))
+                .andExpect(status().isForbidden());
+        UUID eid = UUID.fromString(body(mvc.perform(post(url).with(BookingApiTest.as(j.business(), "business")).contentType("application/json")
+                .content(EST)).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("proposed")).andReturn()).get("id").asString());
+        propose(j, EST, 409);   // one open proposal per order, whoever made it
+        // the specialist did not make it, so cannot withdraw it
+        mvc.perform(post("/api/v1/pro/jobs/" + j.id() + "/estimates/" + eid + "/withdraw").with(BookingApiTest.as(j.pro(), "pro")))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/v1/booking-requests/" + j.id() + "/estimates/" + eid + "/approve").with(BookingApiTest.as(j.client(), "consumer")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("approved"));
+        pro(j.pro(), "start", j.id(), 200);
+        pro(j.pro(), "complete", j.id(), 200);
+        mvc.perform(post(url).with(BookingApiTest.as(j.business(), "business")).contentType("application/json").content(EST))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("invalid_state"));
+        mvc.perform(get("/api/v1/control/booking-requests/" + j.id() + "/events").with(BookingApiTest.control()))
+                .andExpect(jsonPath("$[?(@.action=='estimate_proposed' && @.actorRole=='business')]").isNotEmpty());
     }
 
     @Test void rolesOwnershipAndTenantIsolation() throws Exception {

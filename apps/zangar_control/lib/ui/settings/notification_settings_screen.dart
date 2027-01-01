@@ -4,8 +4,9 @@ import 'package:zangar_design/zangar_design.dart';
 import '../../settings/platform_settings_api.dart';
 import '../localization/platform_settings_loc.dart';
 import '../review_pager.dart';
-import '../section_layout.dart';
+import '../localization/settings_v31_loc.dart';
 import 'settings_common.dart';
+import 'v31_parts.dart';
 
 /// Notification channels and the push template catalog (slot 112). The server offers no write, so there are no toggles.
 class NotificationSettingsScreen extends StatefulWidget {
@@ -72,11 +73,14 @@ class _NotificationSettingsScreenState
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => v31Scope(_view);
+
+  Widget _view(BuildContext context) {
     final p = PsStrings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final muted = t.bodySmall?.copyWith(color: z.muted);
+    final own = SettingsV31Strings.of(context);
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    final heading = ZV31Text.subtitle.copyWith(color: z.ink);
     final data = _data;
     Widget chips(
       String group,
@@ -89,11 +93,11 @@ class _NotificationSettingsScreenState
       runSpacing: ZSpace.xs,
       children: [
         for (final v in <String?>[null, ...values])
-          ChoiceChip(
+          V31TabChip(
             key: Key('nt-$group-${v ?? 'all'}'),
-            label: Text(v == null ? p[all] : p.wire(group, v)),
+            label: v == null ? p[all] : p.wire(group, v),
             selected: selected == v,
-            onSelected: (_) => pick(v),
+            onTap: () => pick(v),
           ),
       ],
     );
@@ -136,83 +140,108 @@ class _NotificationSettingsScreenState
     final rows = (data['templates'] as List? ?? const [])
         .cast<Map<String, dynamic>>();
     final total = (data['templateTotal'] as num?)?.toInt() ?? rows.length;
+    List<String> details(Map<String, dynamic> r) => [
+      for (final c in r['channels'] as List? ?? const []) p.wire('ch', '$c'),
+      (r['locales'] as List? ?? const []).join(' / ').toUpperCase(),
+      if (r['highPriority'] == true) p['highPriority'],
+      if (r['silent'] == true) p['silent'],
+    ];
+    Widget template(Map<String, dynamic> r) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('${r['event']}', style: ZV31Text.body.copyWith(color: z.ink)),
+        Text('${r['code']} · ${details(r).join(' · ')}', style: muted),
+      ],
+    );
     return SettingsPage(
       title: p['notificationsTitle'],
       children: [
-        ZCard(
+        V31Pane(
           key: const Key('nt-channels'),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(p['channels'], style: t.titleMedium),
+              V31Heading(p['channels']),
               for (final c in channels)
-                ListTile(
+                V31ListRow(
                   key: Key('nt-channel-${c['key']}'),
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(p.wire('ch', '${c['key']}')),
-                  subtitle: c['note'] == null
-                      ? null
-                      : Text('${c['note']}', style: muted),
-                  trailing: ZStatusBadge(
-                    kind: integrationStatusKind('${c['status']}'),
-                    label: p.wire('st', '${c['status']}'),
+                  title: p.wire('ch', '${c['key']}'),
+                  subtitle: c['note'] == null ? null : '${c['note']}',
+                  trailing: ZV31StatusTag(
+                    p.wire('st', '${c['status']}'),
+                    tone: v31IntegrationTone('${c['status']}'),
                   ),
                 ),
             ],
           ),
         ),
-        Text(p['delivery'], style: t.titleMedium),
-        KpiStrip(
+        Text(p['delivery'], style: heading),
+        Wrap(
+          spacing: 12,
+          runSpacing: 12,
           children: [
-            for (final k in const [
-              'devices',
-              'queued',
-              'accepted',
-              'dead',
-              'suppressed',
-            ])
-              zKpiTile(
-                context,
-                'nt-delivery-$k',
-                p[k],
-                '${delivery[k] ?? '—'}',
-                Icons.send_outlined,
-                z.muted,
+            for (final k in const ['devices', 'queued', 'accepted', 'dead', 'suppressed'])
+              SizedBox(
+                width: 160,
+                child: V31Pane(
+                  key: Key('nt-delivery-$k'),
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(p[k], style: muted),
+                      Text('${delivery[k] ?? '—'}', style: ZV31Text.title.copyWith(color: z.ink)),
+                    ],
+                  ),
+                ),
               ),
           ],
         ),
-        Text(
-          '${p['lastAccepted']}: ${serverStamp(delivery['lastAcceptedAt'])}',
-          style: muted,
-        ),
-        Text('${p['templates']} · $total', style: t.titleMedium),
+        Text('${p['lastAccepted']}: ${serverStamp(delivery['lastAcceptedAt'])}', style: muted),
+        Text('${p['templates']} · $total', style: heading),
         ...filters,
         if (rows.isEmpty)
           Text(p['empty'], key: const Key('nt-empty'), style: muted),
-        for (final r in rows)
-          ZCard(
-            key: Key('nt-template-${r['code']}'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('${r['event']}', style: t.titleSmall),
-                Text('${r['code']}', style: muted),
-                Text(
-                  [
-                    p.wire('app', '${r['app']}'),
-                    p.wire('cat', '${r['category']}'),
-                    for (final c in r['channels'] as List? ?? const [])
-                      p.wire('ch', '$c'),
-                    (r['locales'] as List? ?? const [])
-                        .join(' / ')
-                        .toUpperCase(),
-                    if (r['highPriority'] == true) p['highPriority'],
-                    if (r['silent'] == true) p['silent'],
-                  ].join(' · '),
-                  style: muted,
-                ),
-              ],
-            ),
+        if (rows.isNotEmpty)
+          LayoutBuilder(
+            builder: (context, box) => box.maxWidth >= 600
+                ? V31Table(
+                    columns: [(own['colTemplate'], 60), (own['colApp'], 20), (own['colCategory'], 20)],
+                    rows: [
+                      for (final r in rows)
+                        (
+                          key: Key('nt-template-${r['code']}'),
+                          selected: false,
+                          onTap: null,
+                          cells: [
+                            template(r),
+                            Text(p.wire('app', '${r['app']}')),
+                            Text(p.wire('cat', '${r['category']}')),
+                          ],
+                        ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: ZSpace.sm,
+                    children: [
+                      for (final r in rows)
+                        V31Pane(
+                          key: Key('nt-template-${r['code']}'),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              template(r),
+                              Text(
+                                '${p.wire('app', '${r['app']}')} · ${p.wire('cat', '${r['category']}')}',
+                                style: muted,
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
           ),
         if (total > _limit)
           ReviewPager(

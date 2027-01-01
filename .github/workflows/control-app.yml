@@ -22,6 +22,7 @@ on:
       - '.github/dev-endpoints.sh'
       - 'scripts/ci/retry_infra.py'
       - 'scripts/ci/artifacts.py'
+      - 'scripts/ci/needs_apk.py'
       - 'scripts/emulator-smoke.sh'
       - 'scripts/android/**'
   push:
@@ -45,6 +46,7 @@ on:
       - '.github/dev-endpoints.sh'
       - 'scripts/ci/retry_infra.py'
       - 'scripts/ci/artifacts.py'
+      - 'scripts/ci/needs_apk.py'
       - 'scripts/emulator-smoke.sh'
       - 'scripts/android/**'
   workflow_dispatch:
@@ -64,8 +66,24 @@ jobs:
     defaults:
       run:
         working-directory: apps/zangar_control
+    outputs:
+      apk: ${{ steps.apk.outputs.needed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Does this change need the DEV APK and emulator? (pull requests only; main always builds them)
+        id: apk
+        working-directory: .
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          needed=true
+          if [ -n "$BASE" ]; then
+            git fetch -q --depth=1 origin "$BASE"
+            changed=$(git diff --name-only --no-renames "$BASE" HEAD)
+            needed=$(python3 scripts/ci/needs_apk.py <<< "$changed")
+          fi
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+          echo "DEV APK and emulator smoke in this run: $needed" >> "$GITHUB_STEP_SUMMARY"
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -127,6 +145,7 @@ jobs:
   apk:
     name: DEV APK
     needs: test
+    if: needs.test.outputs.apk == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:

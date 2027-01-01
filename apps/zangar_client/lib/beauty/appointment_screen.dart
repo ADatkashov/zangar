@@ -162,35 +162,41 @@ class _AppointmentScreenState extends State<AppointmentScreen> {
       store: widget.store,
       item: item,
       onChanged: _changed,
-      builder: (context, notes, buttons) {
-        final answering = visit.finalPriceWaiting;
-        final dock = answering ? <Widget>[FinalPriceAnswer(store: widget.store, visit: visit, onChanged: _changed)] : buttons;
-        return Column(children: [
-          header,
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                key: const Key('appointment-page'),
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-                children: [
-                  if (FinalPriceNotice.shown(visit)) FinalPriceNotice(visit: visit) else _Headline(visit: visit, created: widget.created),
-                  const SizedBox(height: 10),
-                  AppointmentFacts(item: item),
-                  const SizedBox(height: 12),
-                  AppointmentPromo(store: widget.store, item: item, onChanged: _changed),
-                  PaymentSection(version: _version, store: widget.store, item: item, onChanged: _changed),
-                  // While an amount waits for an answer the dock is about it alone.
-                  if (answering) ...buttons,
-                  ...notes,
-                ],
+      builder: (context, notes, buttons) => PaymentSection(
+        version: _version,
+        store: widget.store,
+        item: item,
+        onChanged: _changed,
+        builder: (context, notice, payment, claim) {
+          final answering = visit.finalPriceWaiting;
+          // While an amount waits for an answer the dock is about it alone.
+          final dock = answering ? <Widget>[FinalPriceAnswer(store: widget.store, visit: visit, onChanged: _changed)] : [?claim, ...buttons];
+          return Column(children: [
+            header,
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  key: const Key('appointment-page'),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                  children: [
+                    if (FinalPriceNotice.shown(visit)) FinalPriceNotice(visit: visit) else notice ?? _Headline(visit: visit, created: widget.created),
+                    const SizedBox(height: 10),
+                    AppointmentFacts(item: item),
+                    const SizedBox(height: 12),
+                    AppointmentPromo(store: widget.store, item: item, onChanged: _changed),
+                    payment,
+                    if (answering) ...[?claim, ...buttons],
+                    ...notes,
+                  ],
+                ),
               ),
             ),
-          ),
-          if (dock.isNotEmpty) _Dock(children: dock),
-        ]);
-      },
+            if (dock.isNotEmpty) _Dock(children: dock),
+          ]);
+        },
+      ),
     );
   }
 }

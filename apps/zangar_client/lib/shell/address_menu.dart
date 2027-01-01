@@ -5,7 +5,8 @@ import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import '../ui/strings.dart';
 import 'address_book.dart';
 
-/// The "..." menu of a saved address: external navigator, edit, delete.
+/// The menu of a saved address (external navigator, edit, delete) behind the row chevron of 127:104305. Tapping the
+/// rest of the row opens the form.
 class AddressMenu extends StatelessWidget {
   const AddressMenu(this.address, {super.key, required this.onEdit, required this.onDelete});
 
@@ -27,7 +28,7 @@ class AddressMenu extends StatelessWidget {
         );
     return PopupMenuButton<VoidCallback>(
       key: Key('address-menu-${a.id}'),
-      icon: Icon(Icons.more_horiz_rounded, color: ZV31.of(context).inkMuted),
+      icon: ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: ZV31.of(context).inkMuted),
       onSelected: (action) => action(),
       itemBuilder: (_) => [
         PopupMenuItem(key: Key('address-map-${a.id}'), value: () => open(MapAction.show), child: Text(maps['showOnMap'])),

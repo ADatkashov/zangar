@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_identity/zangar_identity.dart';
@@ -8,8 +7,9 @@ import 'package:zangar_phone_signin/zangar_phone_signin.dart' show PhoneFieldCon
 
 import '../auth/auth_controller.dart';
 import '../auth/phone.dart';
-import 'ref_widgets.dart';
+import 'entry_frame.dart';
 import 'sign_in_header.dart';
+import 'sms_code_field.dart';
 import 'strings.dart';
 
 /// Sign-in, fully inside the app: screen 1 asks for the phone number, screen 2 for the SMS code (ADR-009). The server checks the code and
@@ -79,7 +79,6 @@ class _SignInScreenState extends State<SignInScreen> {
 
   Widget _build(BuildContext context) {
     final s = Strings.of(context);
-    final theme = Theme.of(context);
     final phase = c.phase;
     final busyPhase =
         phase == SignInPhase.connecting ||
@@ -87,89 +86,37 @@ class _SignInScreenState extends State<SignInScreen> {
         phase == SignInPhase.completing ||
         phase == SignInPhase.sendingCode ||
         phase == SignInPhase.verifying;
+    final failedPhase = phase == SignInPhase.cancelled || phase == SignInPhase.failed || phase == SignInPhase.unavailable || phase == SignInPhase.sessionExpired;
+    final showCode = phase == SignInPhase.codeEntry;
 
-    Widget body;
-    if (busyPhase) {
-      final text = switch (phase) {
-        SignInPhase.connecting =>
-          c.waking ? ColdStartMessages.of(s.sdkLocale, WarmUpPhase.waking) : s['connecting'],
-        SignInPhase.inBrowser => s['inBrowser'],
-        SignInPhase.sendingCode => s['sendingCode'],
-        SignInPhase.verifying => s['verifying'],
-        _ => s['completing'],
-      };
-      body = Column(mainAxisSize: MainAxisSize.min, children: [
-        const CircularProgressIndicator(key: Key('progress')),
-        const SizedBox(height: 24),
-        Text(text, key: const Key('status'), textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
-        const SizedBox(height: 24),
-        // The wake-up wait can be cancelled. Once the browser is open the user closes it (Back); Cancel then only hides nothing,
-        // so it is offered only while connecting.
-        if (phase == SignInPhase.connecting)
-          OutlinedButton(key: const Key('cancel'), onPressed: c.cancel, child: Text(s['cancel'])),
-      ]);
-    } else if (phase == SignInPhase.cancelled || phase == SignInPhase.failed || phase == SignInPhase.unavailable || phase == SignInPhase.sessionExpired) {
-      final (title, msg) = switch (phase) {
-        SignInPhase.cancelled => (s['cancelledTitle'], s['cancelledBody']),
-        SignInPhase.unavailable => (s['failedTitle'], ColdStartMessages.of(s.sdkLocale, WarmUpPhase.unavailable)),
-        SignInPhase.sessionExpired => (s['expiredTitle'], s['expiredBody']),
-        _ => (s['failedTitle'], s['failedBody']),
-      };
-      body = Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(title, key: const Key('result-title'), style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
-        const SizedBox(height: 12),
-        Text(msg, key: const Key('result-body'), textAlign: TextAlign.center),
-        const SizedBox(height: 24),
-        FilledButton(key: const Key('retry'), onPressed: c.retry, child: Text(s['retry'])),
-        if (phase != SignInPhase.sessionExpired) TextButton(key: const Key('back'), onPressed: c.dismiss, child: Text(s['back'])),
-      ]);
-    } else if (phase == SignInPhase.codeEntry) {
-      body = _codeForm(s, theme);
-    } else {
-      body = _phoneForm(s, theme);
+    VoidCallback? back;
+    Key? backKey;
+    if (showCode) {
+      backKey = const Key('code-back');
+      back = c.editPhone;
+    } else if (!busyPhase && (widget.onBack != null || Navigator.of(context).canPop())) {
+      backKey = const Key('phone-back');
+      back = widget.onBack ?? () => Navigator.of(context).pop();
     }
 
-    final showCode = phase == SignInPhase.codeEntry;
-    // Dark theme: the light lavender wash would put the (dark-adapted, light) ink on a light
-    // ground — the wordmark/title washed out on device. Use the deep-indigo waves there.
-    final wavesDark = Theme.of(context).brightness == Brightness.dark;
-    final content = SafeArea(
-        child: Stack(
-          children: [
-            // Reference 26: back arrow and the (extra, functional) language pill float over the artwork instead of taking a row.
-            Positioned.fill(top: 18, child: _body(body, busyPhase)),
-            Positioned(top: 0, left: 0, right: 0, child: Padding(
-              padding: const EdgeInsets.fromLTRB(ZSpace.sm, 0, ZSpace.sm, 0),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                runSpacing: ZSpace.xs,
-                children: [
-                  if (showCode)
-                    BackButton(
-                      key: const Key('code-back'),
-                      color: ZHomeColors.of(context).accent,
-                      onPressed: c.editPhone,
-                    )
-                  else if (!busyPhase && (widget.onBack != null || Navigator.of(context).canPop()))
-                    BackButton(
-                      key: const Key('phone-back'),
-                      color: ZHomeColors.of(context).accent,
-                      onPressed: widget.onBack ?? () => Navigator.of(context).pop(),
-                    )
-                  else
-                    const SizedBox.shrink(),
-                  if (!busyPhase && onLanguage != null)
-                    SignInLanguageSwitch(
-                      current: s.sdkLocale,
-                      onChanged: onLanguage!,
-                    ),
-                ],
-              ),
-            )),
-          ],
-        ),
-      );
+    final frame = EntryFrame(
+      backKey: backKey,
+      backLabel: s['back'],
+      onBack: back,
+      trailing: !busyPhase && onLanguage != null ? SignInLanguageSwitch(current: s.sdkLocale, onChanged: onLanguage!) : null,
+      children: (context) => busyPhase
+          ? _busy(context, s)
+          : failedPhase
+              ? _failed(context, s)
+              : showCode
+                  ? _codeForm(context, s)
+                  : _phoneForm(context, s),
+      footer: busyPhase || failedPhase
+          ? const []
+          : showCode
+              ? [_confirmButton(s)]
+              : [_getCodeButton(s), _passkeyButton(s)],
+    );
     // System Back / swipe: the code step returns to the phone step first; a root-level sign-in leaves via onBack.
     return PopScope(
       canPop: !showCode && widget.onBack == null,
@@ -181,22 +128,60 @@ class _SignInScreenState extends State<SignInScreen> {
           widget.onBack?.call();
         }
       },
-      child: Scaffold(body: wavesDark ? ZangarWaves.dark(child: content) : ZangarWaves.light(child: content)),
+      child: frame,
     );
   }
 
-  Widget _body(Widget body, bool busyPhase) => LayoutBuilder(
-        builder: (context, bounds) => SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, ZSpace.lg),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 420, minHeight: (bounds.maxHeight - ZSpace.lg).clamp(0.0, double.infinity)),
-              child: Align(alignment: busyPhase ? Alignment.center : Alignment.topCenter, child: body),
-            ),
-          ),
+  List<Widget> _busy(BuildContext context, Strings s) {
+    final text = switch (c.phase) {
+      SignInPhase.connecting => c.waking ? ColdStartMessages.of(s.sdkLocale, WarmUpPhase.waking) : s['connecting'],
+      SignInPhase.inBrowser => s['inBrowser'],
+      SignInPhase.sendingCode => s['sendingCode'],
+      SignInPhase.verifying => s['verifying'],
+      _ => s['completing'],
+    };
+    return [
+      const SizedBox(height: 120),
+      const Center(child: CircularProgressIndicator(key: Key('progress'))),
+      const SizedBox(height: 24),
+      Text(text, key: const Key('status'), textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: ZV31.of(context).ink)),
+      const SizedBox(height: 24),
+      // The wake-up wait can be cancelled. Once the browser is open the user closes it (Back); Cancel then only hides nothing,
+      // so it is offered only while connecting.
+      if (c.phase == SignInPhase.connecting) Center(child: OutlinedButton(key: const Key('cancel'), onPressed: c.cancel, child: Text(s['cancel']))),
+    ];
+  }
+
+  /// V3.1 127:104716 without its illustration: a glyph, what happened and the way on.
+  List<Widget> _failed(BuildContext context, Strings s) {
+    final z = ZV31.of(context);
+    final expired = c.phase == SignInPhase.sessionExpired;
+    final (title, msg) = switch (c.phase) {
+      SignInPhase.cancelled => (s['cancelledTitle'], s['cancelledBody']),
+      SignInPhase.unavailable => (s['failedTitle'], ColdStartMessages.of(s.sdkLocale, WarmUpPhase.unavailable)),
+      SignInPhase.sessionExpired => (s['expiredTitle'], s['expiredBody']),
+      _ => (s['failedTitle'], s['failedBody']),
+    };
+    return [
+      const SizedBox(height: 64),
+      Center(
+        child: Container(
+          width: 88,
+          height: 88,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: z.primarySoft, shape: BoxShape.circle),
+          child: ZV31Icon(expired ? ZV31Glyph.lock : ZV31Glyph.alert, size: 40, color: z.primary),
         ),
-      );
+      ),
+      const SizedBox(height: 16),
+      Text(title, key: const Key('result-title'), style: ZV31Text.section.copyWith(color: z.ink), textAlign: TextAlign.center),
+      const SizedBox(height: 12),
+      Text(msg, key: const Key('result-body'), style: ZV31Text.body.copyWith(color: z.inkMuted), textAlign: TextAlign.center),
+      const SizedBox(height: 24),
+      FilledButton(key: const Key('retry'), onPressed: c.retry, child: Text(s['retry'])),
+      if (!expired) TextButton(key: const Key('back'), onPressed: c.dismiss, child: Text(s['back'])),
+    ];
+  }
 
   String? _phoneErrorText(Strings s) => switch (c.phoneError) {
         null => null,
@@ -218,300 +203,85 @@ class _SignInScreenState extends State<SignInScreen> {
 
   void _submit() => c.submitPhone(_phone.e164 ?? _phone.text);
 
-  Widget _phoneForm(Strings s, ThemeData theme) {
-    final error = _phoneErrorText(s);
+  List<Widget> _phoneForm(BuildContext context, Strings s) {
+    final z = ZV31.of(context);
     if (_phone.text.isEmpty && c.phone != null) _phone.setRaw(c.phone!);
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SignInBrandHeader(),
-      const SizedBox(height: 30),
-      FittedBox(fit: BoxFit.scaleDown, child: Text(s['phoneTitle'], key: const Key('welcome-title'), maxLines: 1, style: refText(context, size: 25, weight: FontWeight.w800, height: 1.2), textAlign: TextAlign.center)),
-      const SizedBox(height: 14),
-      Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 280), child: Text(s['phoneBody'], style: refText(context, size: 15, weight: FontWeight.w500, height: 1.5), textAlign: TextAlign.center))),
-      const SizedBox(height: 32),
-      Padding(padding: const EdgeInsets.only(left: 11, bottom: 8), child: Text(s['phoneLabel'], style: refText(context, size: 14, weight: FontWeight.w600))),
-      Padding(padding: const EdgeInsets.symmetric(horizontal: 7), child: ZangarPhoneField(
+    return [
+      Semantics(header: true, child: Text(s['phoneTitle'], key: const Key('welcome-title'), style: ZV31Text.headline.copyWith(color: z.ink))),
+      const SizedBox(height: 12),
+      Text(s['phoneBody'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
+      const SizedBox(height: 16),
+      Text(s['phoneLabel'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+      const SizedBox(height: 6),
+      ZangarPhoneField(
         controller: _phone,
-        errorText: error,
+        errorText: _phoneErrorText(s),
         onChanged: () => setState(() {}),
         onSubmitted: (_) => _submit(),
         style: PhoneFieldStyle(
-          fill: ZHomeColors.of(context).card,
-          border: ZHomeColors.of(context).cardBorder,
-          radius: 16,
-          height: 50,
-          text: refText(context, size: 17, weight: FontWeight.w600),
-          dividerColor: ZHomeColors.of(context).cardBorder,
+          fill: z.surface,
+          border: z.controlBorder,
+          radius: z.radiusControl,
+          height: 56,
+          text: ZV31Text.subtitle.copyWith(color: z.ink),
+          dividerColor: z.divider,
           flagSize: const Size(29, 17),
         ),
-      )),
-      if (c.browserFallback) ...[
-        const SizedBox(height: ZSpace.sm),
-        Text(s['browserFallbackNote'], key: const Key('fallback-note'), style: theme.textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
-      ],
-      const SizedBox(height: 30),
-      RefGradientButton(buttonKey: const Key('sign-in'), onPressed: _phone.isValid ? _submit : null, label: s['getCode'], height: 48),
-      const SizedBox(height: 20),
-      Row(children: [
-        const Expanded(child: Divider()),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm), child: Text(s['orDivider'], style: refText(context, size: 13, weight: FontWeight.w500, color: ZHomeColors.of(context).hint))),
-        const Expanded(child: Divider()),
-      ]),
-      const SizedBox(height: 16),
-      RefSoftButton(buttonKey: const Key('passkey-sign-in'), onPressed: c.signInWithPasskey, icon: Icons.key_rounded, label: s['passkeySignIn'], height: 48),
-      const SizedBox(height: 28),
-      Container(
-        key: const Key('safe-login-note'),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: ZHomeColors.of(context).accentSoft, borderRadius: BorderRadius.circular(22)),
-        child: Row(children: [
-          Container(
-            width: 50,
-            height: 50,
-            decoration: BoxDecoration(color: ZHomeColors.of(context).dotIdle, borderRadius: BorderRadius.circular(14)),
-            child: Icon(Icons.verified_user_outlined, size: 28, color: ZHomeColors.of(context).accent),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s['safeLoginTitle'], style: refText(context, size: 17, weight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text(s['safeLoginBody'], style: refText(context, size: 14, weight: FontWeight.w500, height: 1.3)),
-            ]),
-          ),
-        ]),
       ),
-    ]);
+      if (c.browserFallback) ...[
+        const SizedBox(height: 8),
+        Text(s['browserFallbackNote'], key: const Key('fallback-note'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+      ],
+      const SizedBox(height: 8),
+      ZV31ListRow(key: const Key('safe-login-note'), title: s['safeLoginTitle'], subtitle: s['safeLoginBody'], icon: ZV31Glyph.lock),
+    ];
   }
 
-  Widget _codeForm(Strings s, ThemeData theme) {
-    final ch = c.challenge;
+  Widget _getCodeButton(Strings s) => FilledButton(key: const Key('sign-in'), onPressed: _phone.isValid ? _submit : null, child: Text(s['getCode']));
+
+  Widget _passkeyButton(Strings s) => OutlinedButton.icon(key: const Key('passkey-sign-in'), onPressed: c.signInWithPasskey, icon: const Icon(Icons.key_rounded), label: Text(s['passkeySignIn']));
+
+  List<Widget> _codeForm(BuildContext context, Strings s) {
+    final z = ZV31.of(context);
     final dead = c.codeDead;
     final left = c.resendSeconds;
     final error = _codeErrorText(s);
-    final length = ch?.codeLength ?? 6;
+    final length = c.challenge?.codeLength ?? 6;
     final mm = (left ~/ 60).toString().padLeft(2, '0');
     final ss = (left % 60).toString().padLeft(2, '0');
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SignInBrandHeader(),
-        const SizedBox(height: 28),
-        Text(
-          s['codeTitle'],
-          key: const Key('code-title'),
-          style: refText(context, size: 25, weight: FontWeight.w800, height: 1.2),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 12),
-        Text(
-          s['codeSentTo'],
-          key: const Key('code-sent-to'),
-          style: refText(context, size: 15, weight: FontWeight.w500, height: 1.4),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 2),
-        Text(
-          maskPhone(c.phone ?? ''),
-          key: const Key('code-phone-number'),
-          style: refText(context, size: 16.5, weight: FontWeight.w800, height: 1.3),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 36),
-        _SmsCodeField(
-          controller: _code,
-          focusNode: _codeFocus,
-          length: length,
-          label: s['codeLabel'],
-          error: error,
-          enabled: !dead,
-          onSubmitted: c.submitCode,
-        ),
-        if (_resent && error == null) ...[
-          const SizedBox(height: ZSpace.sm),
-          Text(
-            s['resendSent'],
-            key: const Key('resent-note'),
-            style: refText(context, size: 12, weight: FontWeight.w500, color: ZHomeColors.of(context).hint),
-          ),
-        ],
-        const SizedBox(height: 28),
-        if (left > 0)
-          Text(
-            '${s['resendIn']} $mm:$ss',
-            key: const Key('resend-wait'),
-            textAlign: TextAlign.center,
-            style: refText(context, size: 14, weight: FontWeight.w500),
-          )
-        else
-          RefSoftButton(
-            buttonKey: const Key('resend'),
-            onPressed: c.busy
-                ? null
-                : () async {
-                    await c.resendCode();
-                    if (mounted && c.codeError == null) {
-                      setState(() => _resent = true);
-                    }
-                  },
-            label: s['resend'],
-          ),
-        const SizedBox(height: 32),
-        RefGradientButton(
-          buttonKey: const Key('confirm'),
-          onPressed: dead ? null : () => c.submitCode(_code.text),
-          label: s['confirm'],
-          height: 48,
-        ),
-        const SizedBox(height: 12),
-        RefSoftButton(buttonKey: const Key('change-phone'), onPressed: c.editPhone, label: s['changePhone'], ink: true),
+    final muted = ZV31Text.body.copyWith(color: z.inkMuted);
+    return [
+      Semantics(header: true, child: Text(s['codeTitle'], key: const Key('code-title'), style: ZV31Text.headline.copyWith(color: z.ink))),
+      const SizedBox(height: 12),
+      Wrap(spacing: 4, children: [
+        Text(s['codeSentTo'], key: const Key('code-sent-to'), style: muted),
+        Text(maskPhone(c.phone ?? ''), key: const Key('code-phone-number'), style: muted),
+      ]),
+      const SizedBox(height: 16),
+      SmsCodeField(controller: _code, focusNode: _codeFocus, length: length, label: s['codeLabel'], error: error, enabled: !dead, onSubmitted: c.submitCode),
+      if (_resent && error == null) ...[
+        const SizedBox(height: 8),
+        Text(s['resendSent'], key: const Key('resent-note'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
       ],
-    );
+      const SizedBox(height: 16),
+      if (left > 0)
+        Text('${s['resendIn']} $mm:$ss', key: const Key('resend-wait'), textAlign: TextAlign.center, style: ZV31Text.caption.copyWith(color: z.inkMuted))
+      else
+        OutlinedButton(
+          key: const Key('resend'),
+          onPressed: c.busy
+              ? null
+              : () async {
+                  await c.resendCode();
+                  if (mounted && c.codeError == null) setState(() => _resent = true);
+                },
+          child: Text(s['resend']),
+        ),
+      const SizedBox(height: 8),
+      Center(child: TextButton(key: const Key('change-phone'), onPressed: c.editPhone, child: Text(s['changePhone']))),
+    ];
   }
+
+  Widget _confirmButton(Strings s) =>
+      FilledButton(key: const Key('confirm'), onPressed: c.codeDead ? null : () => c.submitCode(_code.text), child: Text(s['confirm']));
 }
-
-/// The boxes are visual only. One editable field owns focus, paste, input
-/// formatting, SMS autofill and the accessible value.
-class _SmsCodeField extends StatelessWidget {
-  const _SmsCodeField({
-    required this.controller,
-    required this.focusNode,
-    required this.length,
-    required this.label,
-    required this.error,
-    required this.enabled,
-    required this.onSubmitted,
-  });
-
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final int length;
-  final String label;
-  final String? error;
-  final bool enabled;
-  final ValueChanged<String> onSubmitted;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = ZangarColors.of(context);
-    final h = ZHomeColors.of(context);
-    final digitStyle = refText(context, size: 24, weight: FontWeight.w600);
-    const gap = ZSpace.sm;
-
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        final width = (bounds.maxWidth - gap * (length - 1)) / length;
-        final scaledSize = MediaQuery.textScalerOf(context)
-            .scale(digitStyle.fontSize!);
-        final showSlots = width >= 36 && scaledSize <= width - 8;
-        final input = TextField(
-          key: const Key('code-field'),
-          controller: controller,
-          focusNode: focusNode,
-          enabled: enabled,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.done,
-          autofillHints: const [AutofillHints.oneTimeCode],
-          maxLength: length,
-          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          showCursor: !showSlots,
-          style: showSlots
-              ? digitStyle.copyWith(
-                  color: Colors.transparent,
-                  letterSpacing: width + gap - scaledSize * 0.6,
-                )
-              : digitStyle,
-          decoration: showSlots
-              ? const InputDecoration(
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  disabledBorder: InputBorder.none,
-                  filled: false,
-                  counterText: '',
-                )
-              : InputDecoration(
-                  labelText: label,
-                  counterText: '',
-                  errorText: error,
-                ),
-          onSubmitted: onSubmitted,
-        );
-        if (!showSlots) return input;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                ExcludeSemantics(
-                  child: ListenableBuilder(
-                    listenable: Listenable.merge([controller, focusNode]),
-                    builder: (context, _) {
-                      final value = controller.value;
-                      final cursor = value.selection.isValid
-                          ? value.selection.extentOffset
-                          : value.text.length;
-                      return Row(
-                        children: [
-                          for (var i = 0; i < length; i++) ...[
-                            if (i > 0) const SizedBox(width: gap),
-                            Expanded(
-                              child: Container(
-                                height: 64,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: colors.card,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(
-                                    width: enabled && focusNode.hasFocus && i == cursor.clamp(0, length - 1) ? 1.8 : 1,
-                                    color: error != null
-                                        ? colors.danger
-                                        : enabled &&
-                                              focusNode.hasFocus &&
-                                              i == cursor.clamp(0, length - 1)
-                                        ? h.accent
-                                        : h.cardBorder,
-                                  ),
-                                ),
-                                child: Text(
-                                  i < value.text.length ? value.text[i] : '',
-                                  style: digitStyle.copyWith(
-                                    color: enabled ? colors.ink : colors.muted,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      );
-                    },
-                  ),
-                ),
-                Positioned.fill(
-                  child: Semantics(label: label, child: input),
-                ),
-              ],
-            ),
-            if (error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: ZSpace.xs),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    error!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.danger,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// Gem mark + wordmark header of the auth screens.

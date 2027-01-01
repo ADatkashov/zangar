@@ -2,151 +2,119 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../jobs/models.dart';
-import 'pro_chrome.dart';
 import 'strings.dart';
-import 'pro_palette.dart';
 
-/// Gold used by the rating stars of refs 61/62.
-const reviewStarColor = ProPalette.amber;
+/// «28 дек», with the year when it is not the current one.
+String reviewDate(String lang, DateTime t) =>
+    t.year == CityTime.now().year ? formatDay(lang, t) : '${formatDay(lang, t)} ${t.year}';
 
-/// Unfilled stars of refs 61/62 (solid grey, not an outline).
-const emptyStarColor = Color(0xFFC4C9CF);
+/// The score with its star, spoken once as «rating n of 5».
+class ReviewScore extends StatelessWidget {
+  const ReviewScore({super.key, required this.rating, required this.style, required this.starSize, this.suffix = ''});
 
-Widget starsRow(Strings s, int rating, {double size = 18}) => Semantics(
-  label: s['a11yRating'].replaceAll('{n}', '$rating'),
-  child: ExcludeSemantics(
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 1; i <= 5; i++)
-          Icon(
-            Icons.star,
-            size: size,
-            color: i <= rating ? reviewStarColor : emptyStarColor,
-          ),
-      ],
-    ),
-  ),
-);
+  final int rating;
+  final TextStyle style;
+  final double starSize;
+  final String suffix;
 
-/// «10 дек. 2026» - the review date of the ref 61 cards.
-String reviewDate(String lang, DateTime t) {
-  final base = formatDay(lang, t);
-  return '$base${lang == 'ru' ? '.' : ''} ${t.year}';
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return Semantics(
+      label: Strings.of(context)['a11yRating'].replaceAll('{n}', '$rating'),
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ZV31Icon(ZV31Glyph.star, size: starSize, color: z.ink),
+          SizedBox(width: starSize / 4),
+          Text('$rating$suffix', style: style.copyWith(color: z.ink)),
+        ],
+      ),
+    );
+  }
 }
 
-/// Rating as the mock prints it («5,0»; «5.0» in English).
-String ratingText(Strings s, int rating) =>
-    '$rating${s.lang == 'en' ? '.0' : ',0'}';
-
-/// One review of the ref 61 list: stars + score on the left, date on the right,
-/// the full comment and a footer strip with the service and order number. The
-/// reviewer's name/avatar are not part of the Pro contract (client identity is
-/// hidden by rule); the published badge shows only for the not-published state
-/// the mock has no counterpart for.
+/// One row of the reviews list (Figma V3.1 `127:203922`): score and service, then the comment, the date, the order
+/// number and, while not published, its state. The Pro contract hides the client's identity.
 class ReviewCard extends StatelessWidget {
   const ReviewCard({super.key, required this.review, required this.onTap});
 
   final ProReview review;
   final VoidCallback onTap;
 
+  /// One part of the second line with the separator that follows it, so a line never starts with a dot.
+  Widget _part(BuildContext context, String part, {required bool last}) {
+    final style = ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted);
+    // The state stays on one line at any text scale: it shrinks instead of wrapping.
+    if (last && !review.published) {
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(part, style: style),
+      );
+    }
+    if (last) return Text(part, style: style);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Flexible(child: Text(part, style: style)),
+        ExcludeSemantics(child: Text(' ·', style: style)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final z = ZV31.of(context);
     final r = review;
     final comment = r.comment?.trim() ?? '';
-    return ZCard(
-      key: Key('review-${r.id}'),
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    starsRow(s, r.rating, size: 17),
-                    // The stars already speak the value.
-                    ExcludeSemantics(
-                      child: Text(
-                        ratingText(s, r.rating),
-                        style: t.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    if (!r.published)
-                      // Single line at any text scale: shrink instead of wrapping in the narrow card.
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: ZStatusBadge(
-                          kind: ZStatusKind.pending,
-                          label: s['notPublished'],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 120),
-                child: Text(
-                  reviewDate(s.lang, r.createdAt),
-                  textAlign: TextAlign.end,
-                  style: t.bodySmall?.copyWith(color: z.muted),
-                ),
-              ),
-            ],
-          ),
-          if (comment.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(comment, style: t.bodyMedium?.copyWith(height: 1.4)),
-          ],
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: ProPalette.tile(dark).withValues(alpha: dark ? 0.5 : 0.55),
-              borderRadius: BorderRadius.circular(10),
-            ),
+    final meta = [
+      comment.isEmpty ? s['reviewNoComment'] : '«$comment»',
+      reviewDate(s.lang, r.createdAt),
+      if (r.orderNumber != null) '№${r.orderNumber}',
+      if (!r.published) s['notPublished'],
+    ];
+    return MergeSemantics(
+      child: InkWell(
+        key: Key('review-${r.id}'),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 66),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9),
             child: Row(
               children: [
-                Icon(Icons.build_outlined, color: z.primary, size: 18),
-                const SizedBox(width: 8),
                 Expanded(
-                  child: Text(
-                    r.serviceTitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.bodySmall?.copyWith(
-                      color: z.ink,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ReviewScore(rating: r.rating, style: ZV31Text.subtitle, starSize: 14, suffix: ' · '),
+                          Expanded(
+                            child: Text(r.serviceTitle, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Wrap(
+                        spacing: 4,
+                        children: [
+                          for (final (i, part) in meta.indexed) _part(context, part, last: i == meta.length - 1),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                if (r.orderNumber != null) ...[
-                  const SizedBox(width: 8),
-                  // Natural width (capped) so the service name is not squeezed to two lines.
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 150),
-                    child: Text(
-                      s['orderNumberTitle'].replaceAll('{n}', r.orderNumber!),
-                      textAlign: TextAlign.end,
-                      style: t.bodySmall?.copyWith(color: z.muted),
-                    ),
-                  ),
-                ],
+                const SizedBox(width: 12),
+                ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

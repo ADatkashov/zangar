@@ -9,6 +9,7 @@ import 'integrations_screen.dart';
 import 'maintenance_screen.dart';
 import 'order_policy_screen.dart';
 import 'notification_settings_screen.dart';
+import 'v31_parts.dart';
 
 /// Entry points of the platform settings screens (slots 112, 115, 117).
 class PlatformSettingsCard extends StatelessWidget {
@@ -16,40 +17,28 @@ class PlatformSettingsCard extends StatelessWidget {
   final PlatformSettingsApi api;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => v31Scope(_view);
+
+  Widget _view(BuildContext context) {
     final p = PsStrings.of(context);
-    Widget tile(String key, IconData icon, Widget Function() screen) =>
-        ListTile(
-          key: Key('set-open-$key'),
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(icon),
-          title: Text(p[key]),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute<void>(builder: (_) => screen())),
-        );
-    return ZCard(
+    final z = ZV31.of(context);
+    Widget tile(String key, IconData icon, Widget Function() screen) => V31ListRow(
+      key: Key('set-open-$key'),
+      leading: V31IconTile(icon),
+      title: p[key],
+      trailing: Icon(Icons.chevron_right, size: 20, color: z.inkMuted),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen())),
+    );
+    return V31Card(
       key: const Key('set-platform-card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(p['title'], style: Theme.of(context).textTheme.titleMedium),
-          tile(
-            'notifications',
-            Icons.notifications_outlined,
-            () => NotificationSettingsScreen(api: api),
-          ),
-          if (AccessScope.can(context, Perm.ordersRead))
-            tile('orderPolicy', Icons.schedule_outlined, () => OrderPolicyScreen(api: api)),
-          tile('integrations', Icons.link, () => IntegrationsScreen(api: api)),
-          tile(
-            'maintenance',
-            Icons.build_outlined,
-            () => MaintenanceScreen(api: api),
-          ),
-        ],
-      ),
+      title: p['title'],
+      children: [
+        tile('notifications', Icons.notifications_outlined, () => NotificationSettingsScreen(api: api)),
+        if (AccessScope.can(context, Perm.ordersRead))
+          tile('orderPolicy', Icons.schedule_outlined, () => OrderPolicyScreen(api: api)),
+        tile('integrations', Icons.link, () => IntegrationsScreen(api: api)),
+        tile('maintenance', Icons.build_outlined, () => MaintenanceScreen(api: api)),
+      ],
     );
   }
 }

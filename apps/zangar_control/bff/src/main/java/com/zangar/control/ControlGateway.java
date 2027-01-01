@@ -89,7 +89,7 @@ class ControlGateway {
                 .body(("{\"code\":\"" + code + "\"}").getBytes(StandardCharsets.UTF_8));
     }
 
-    @RequestMapping(value = {"/api/v1/control/**", "/api/v1/me/security/**", "/api/v1/cities"},
+    @RequestMapping(value = {"/api/v1/control/**", "/api/v1/me/security/**", "/api/v1/me/geo/cities"},
             method = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE})
     ResponseEntity<byte[]> forward(HttpServletRequest request,
             @RegisteredOAuth2AuthorizedClient("control") OAuth2AuthorizedClient authorized) {

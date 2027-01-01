@@ -21,7 +21,11 @@ mixin _FinanceMode on State<FinanceScreen> {
       }),
     if (_payoutsFuture != null)
       silently(widget.api.payouts, (payouts) {
-        if (mounted) setState(() { _payoutsFuture = SynchronousFuture(payouts); });
+        if (mounted) {
+          setState(() {
+            _payoutsFuture = SynchronousFuture(payouts);
+          });
+        }
       }),
   ]);
 
@@ -52,16 +56,16 @@ mixin _FinanceMode on State<FinanceScreen> {
   }
 
   /// Returns and reconciliation exist in both modes: unfinished direct payments are still finished directly.
+  Widget _tabChip(String key, String label, bool selected, VoidCallback onTap) => KeyedSubtree(
+    key: Key(key),
+    child: V31Chip(label: label, selected: selected, onTap: onTap),
+  );
+
   List<Widget> _returnTabs(Loc l, int selected, void Function(int) select) => [
     if (_platformMode != null) ...[
-      KeyedSubtree(
-        key: const Key('fin-tab-returns'),
-        child: SectionTab(label: l['pay.returns.tab'], selected: selected == 4, onTap: () => select(4)),
-      ),
-      KeyedSubtree(
-        key: const Key('fin-tab-reconciliation'),
-        child: SectionTab(label: l['pay.rec.tab'], selected: selected == 5, onTap: () => select(5)),
-      ),
+      // In direct mode these are the only refunds there are.
+      _tabChip('fin-tab-returns', l[_direct ? 'op.tabRefunds' : 'pay.returns.tab'], selected == 4, () => select(4)),
+      _tabChip('fin-tab-reconciliation', l['pay.rec.tab'], selected == 5, () => select(5)),
     ],
   ];
 }

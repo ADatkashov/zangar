@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../localization/platform_settings_loc.dart';
+import '../localization/settings_v31_loc.dart';
 import 'settings_common.dart';
+import 'v31_parts.dart';
 
 /// Result of the read-only integrity check; counts come from the server.
 class IntegrityCard extends StatelessWidget {
@@ -13,24 +15,23 @@ class IntegrityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = PsStrings.of(context);
-    final t = Theme.of(context).textTheme;
+    final z = ZV31.of(context);
+    final heading = ZV31Text.subtitle.copyWith(color: z.ink);
     final r = result;
-    return ZCard(
+    return V31Pane(
       key: const Key('mt-integrity'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text(p['integrity'], style: t.titleMedium)),
-              IntrinsicWidth(
-                child: OutlinedButton(
-                  key: const Key('mt-integrity-run'),
-                  onPressed: onRun,
-                  child: Text(p['integrityRun']),
-                ),
-              ),
-            ],
+          Text(p['integrity'], style: heading),
+          const SizedBox(height: 4),
+          Text(SettingsV31Strings.of(context)['integrityNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const Key('mt-integrity-run'),
+            onPressed: onRun,
+            icon: const Icon(Icons.refresh),
+            label: Text(p['integrityRun'], textAlign: TextAlign.center),
           ),
           if (r != null) ...[
             Text(
@@ -64,13 +65,13 @@ class JournalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = PsStrings.of(context);
-    final t = Theme.of(context).textTheme;
-    return ZCard(
+    final heading = ZV31Text.subtitle.copyWith(color: ZV31.of(context).ink);
+    return V31Pane(
       key: const Key('mt-journal'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(p['journal'], style: t.titleMedium),
+          Text(p['journal'], style: heading),
           if (entries.isEmpty) Text(p['journalEmpty']),
           for (final e in entries)
             Padding(

@@ -8,7 +8,9 @@ import '../order_actions/order_actions_api.dart';
 import '../order_actions/order_chat_api.dart';
 import '../disputes/models.dart';
 import '../realtime/live.dart';
+import 'localization/orders_v31_loc.dart';
 import 'order_chat_review_card.dart';
+import 'order_v31.dart';
 import 'strings.dart';
 
 String _kindLabel(Strings s, String kind) {
@@ -114,101 +116,93 @@ class _OrderCommunicationsTabState extends State<OrderCommunicationsTab> {
     child: _content(context),
   );
 
-  Widget _content(BuildContext context) {
+  Widget _content(BuildContext context) => OrderV31Theme(builder: _tab);
+
+  Widget _tab(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     final canRead = AccessScope.can(context, Perm.ordersRead);
     if (!canRead || _forbidden) {
-      return ZStateView(
-        key: const Key('comm-forbidden'),
-        icon: Icons.lock_outline,
-        title: s['commTitle'],
-        message: s['oaNoPerm'],
+      return OrderTabBody31(
+        child: ZV31State.noAccess(key: const Key('comm-forbidden'), title: s['commTitle'], body: s['oaNoPerm']),
       );
     }
     final feed = _feed;
-    return ListView(
-      key: const Key('order-communications'),
-      padding: const EdgeInsets.all(ZSpace.md),
+    final chat = AccessScope.can(context, Perm.chatReview) && widget.api is OrderChatReviewApi;
+    final Widget? note = !AccessScope.can(context, Perm.disputesResolve)
+        ? null
+        : OrderCard31(
+            title: orderV31Text(context, 'noteTitle'),
+            children: [
+              Text(orderV31Text(context, 'noteLabel'), style: muted),
+              const SizedBox(height: 6),
+              TextField(
+                key: const Key('comm-note'),
+                controller: _note,
+                maxLength: 1000,
+                maxLines: 3,
+                decoration: InputDecoration(hintText: s['commNoteHint']),
+              ),
+              if (_noteError != null)
+                Text(_noteError!, key: const Key('comm-note-error'), style: ZV31Text.caption.copyWith(color: z.dangerFg)),
+              const SizedBox(height: 8),
+              FilledButton(
+                key: const Key('comm-note-add'),
+                onPressed: _saving ? null : _addNote,
+                child: Text(s['commAddNote']),
+              ),
+            ],
+          );
+    final list = OrderCard31(
+      title: s['commTitle'],
       children: [
-        Text(
-          s['commNoChat'],
-          key: const Key('comm-no-chat'),
-          style: t.bodySmall?.copyWith(color: z.muted),
-        ),
-        const SizedBox(height: ZSpace.md),
-        if (AccessScope.can(context, Perm.chatReview) &&
-            widget.api is OrderChatReviewApi) ...[
-          OrderChatReviewCard(
-            orderId: widget.orderId,
-            api: widget.api as OrderChatReviewApi,
-          ),
-          const SizedBox(height: ZSpace.md),
-        ],
-        if (AccessScope.can(context, Perm.disputesResolve)) ...[
-          TextField(
-            key: const Key('comm-note'),
-            controller: _note,
-            maxLength: 1000,
-            maxLines: 3,
-            decoration: InputDecoration(labelText: s['commNoteHint']),
-          ),
-          if (_noteError != null)
-            Text(
-              _noteError!,
-              key: const Key('comm-note-error'),
-              style: TextStyle(color: z.danger),
-            ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton(
-              key: const Key('comm-note-add'),
-              onPressed: _saving ? null : _addNote,
-              child: Text(s['commAddNote']),
-            ),
-          ),
-          const SizedBox(height: ZSpace.md),
-        ],
         if (_failed)
-          ZErrorState(
+          ZV31State.error(
             key: const Key('comm-error'),
             title: s['commFailed'],
-            message: s['loadFailedBody'],
-            retryLabel: s['retry'],
-            onRetry: _load,
+            body: s['loadFailedBody'],
+            action: s['retry'],
+            onAction: _load,
           )
         else if (feed == null)
           const ZSkeleton(height: 96)
         else if (feed.items.isEmpty)
-          Text(
-            s['commEmpty'],
-            key: const Key('comm-empty'),
-            style: t.bodyMedium,
-          )
+          Text(s['commEmpty'], key: const Key('comm-empty'), style: ZV31Text.body.copyWith(color: z.ink))
         else ...[
           for (final i in feed.items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: ZCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${_kindLabel(s, i.kind)} · ${formatWhen(s.lang, i.at)}',
-                      style: t.bodySmall?.copyWith(color: z.muted),
-                    ),
-                    if ((i.text ?? '').isNotEmpty)
-                      Text(i.text!)
-                    else
-                      Text(i.action),
-                  ],
-                ),
-              ),
+            OrderTileRow31(
+              glyph: _glyph(i.kind),
+              title: _kindLabel(s, i.kind),
+              subtitle: formatWhen(s.lang, i.at),
+              body: (i.text ?? '').isNotEmpty ? i.text! : i.action,
             ),
-          if (feed.truncated) Text(s['commTruncated'], style: t.bodySmall),
+          if (feed.truncated) Text(s['commTruncated'], style: muted),
         ],
+        const SizedBox(height: 8),
+        Text(s['commNoChat'], key: const Key('comm-no-chat'), style: muted),
       ],
     );
+    final review = !chat ? null : OrderChatReviewCard(orderId: widget.orderId, api: widget.api as OrderChatReviewApi);
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final wide = bounds.maxWidth >= 900;
+        // On a narrow screen the note comes before the long list.
+        return OrderTabBody31(
+          listKey: const Key('order-communications'),
+          child: wide
+              ? OrderColumns31(endWidth: 340, start: [list, ?review], end: [?note])
+              : OrderColumns31(start: [?review, ?note, list], end: const []),
+        );
+      },
+    );
   }
+
+  static ZV31Glyph _glyph(String kind) => switch (kind) {
+    'order_event' => ZV31Glyph.clock,
+    'internal_note' => ZV31Glyph.info,
+    _ when kind.contains('dispute') => ZV31Glyph.alert,
+    _ when kind.contains('call') => ZV31Glyph.bell,
+    _ => ZV31Glyph.inbox,
+  };
 }

@@ -13,12 +13,13 @@ class VerticalOrder {
 
 /// A row of the notifications screen contributed by a direction.
 class VerticalNotice {
-  const VerticalNotice({required this.id, required this.at, required this.read, required this.title, required this.body, required this.open});
+  const VerticalNotice({required this.id, required this.at, required this.read, required this.title, required this.body, required this.open, this.icon = Icons.notifications_none});
   final String id;
   final DateTime at;
   final bool read;
   final String title;
   final String body;
+  final IconData icon;
   final void Function(BuildContext context) open;
 }
 

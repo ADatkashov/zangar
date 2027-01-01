@@ -34,7 +34,10 @@ Verify the state below against `main`, open PRs and CI before relying on it.
    (migration V41, not on DEV yet). Owner rules 2026-12-31: an increase only with consent before the work; else the last
    agreed amount, else the booked price; completion does not wait. Client (with the reasons a "from" price may change) and
    Business screens are still to be built by their owners.
-2. `business` role for a salon owner and account deletion reaching Beauty (B5, B6; with Identity).
+2. B5: Beauty grants `ROLE_business` itself to a `zangar-business` token of an active salon member (no Keycloak change);
+   on DEV since 2027-01-01
+   (deploy 53069013231, smoke 53069443663); a real owner sign-in from the app is not checked yet. B6: `global/GlobalErasure`
+   exists and is tested, off until `platform-core` is deployed on DEV (ZANGAR-DB; owner-approved apply).
 3. Signed-in four-app checks with ZANGAR-QA and the app owners.
 4. Refresh [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md), a snapshot of 2026-12-29.
 

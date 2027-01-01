@@ -66,12 +66,12 @@ class _AddressesScreenState extends State<AddressesScreen> {
     );
   }
 
-  /// Label-kind glyph (ref 19: home / building / briefcase). The label is free text, so the
+  /// Label-kind glyph (127:104305: a house, a building for work). The label is free text, so the
   /// kind is matched by keywords; anything unrecognized keeps the pin.
   IconData _kindIcon(String label) {
     final t = label.toLowerCase();
     if (t.contains('работ') || t.contains('work') || t.contains('офис') || t.contains('office') || t.contains('кеңсе') || t.contains('жұмыс')) {
-      return Icons.work_outline_rounded;
+      return Icons.business_outlined;
     }
     if (t.contains('родит') || t.contains('parent') || t.contains('ата-ана')) return Icons.apartment_rounded;
     if (t.contains('дом') || t.contains('home') || t.contains('үй')) return Icons.home_outlined;

@@ -50,26 +50,28 @@ class _InviteScreenState extends State<InviteScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
     final result = _result;
     return BeautyPage(
+      bottom: (context) => result != null
+          ? null
+          : BeautyDock(child: BeautyButton(key: const Key('invite-send'), label: s['beInviteSend'], busy: _busy, onPressed: _code.text.trim().isEmpty ? null : _send)),
       builder: (context) {
-        final u = context.hpx;
-        return ListView(children: [
-          ZCheckoutHeader(title: s['beInvite'], backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
-          if (result != null)
-            BeautyMessage(
-              key: const Key('invite-done'),
-              icon: Icons.verified_outlined,
-              title: s['beInviteDone'].replaceAll('{s}', result.salonName),
-              body: '${result.specialistName}\n${s[switch (result.proRole) { 'granted' => 'beInviteGranted', 'pending' => 'beInvitePending', _ => 'beInviteNoPro' }]}',
-            )
-          else
-            Padding(
-              padding: EdgeInsets.all(u(37)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s['beInviteSub'], style: zHomeText(size: u(28), color: c.hint, height: 1.35)),
-                SizedBox(height: u(28)),
+        final z = ZV31.of(context);
+        return Column(children: [
+          beautyAppBar(context, s['beInvite'], s['detailsBack']),
+          Expanded(
+            child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
+              if (result != null)
+                BeautyMessage(
+                  key: const Key('invite-done'),
+                  icon: Icons.verified_outlined,
+                  title: s['beInviteDone'].replaceAll('{s}', result.salonName),
+                  body: '${result.specialistName}\n${s[switch (result.proRole) { 'granted' => 'beInviteGranted', 'pending' => 'beInvitePending', _ => 'beInviteNoPro' }]}',
+                )
+              else ...[
+                BeautyMessage(icon: Icons.lock_outline_rounded, title: s['beInviteSub'], body: s['beInviteNote']),
+                Text(s['beInviteField'], style: ZV31Text.captionStrong.copyWith(color: z.inkMuted)),
+                const SizedBox(height: 6),
                 TextField(
                   key: const Key('invite-code'),
                   controller: _code,
@@ -78,13 +80,12 @@ class _InviteScreenState extends State<InviteScreen> {
                   inputFormatters: [LengthLimitingTextInputFormatter(40)],
                   onChanged: (_) => setState(() => _error = null),
                   onSubmitted: (_) => _send(),
-                  style: zHomeText(size: u(36), weight: FontWeight.w700, color: c.ink),
-                  decoration: InputDecoration(labelText: s['beInviteField'], errorText: _error, errorMaxLines: 3, border: OutlineInputBorder(borderRadius: BorderRadius.circular(u(28)))),
+                  style: ZV31Text.section.copyWith(color: z.ink),
+                  decoration: InputDecoration(errorText: _error, errorMaxLines: 3),
                 ),
-                SizedBox(height: u(28)),
-                BeautyButton(key: const Key('invite-send'), label: s['beInviteSend'], busy: _busy, onPressed: _code.text.trim().isEmpty ? null : _send),
-              ]),
-            ),
+              ],
+            ]),
+          ),
         ]);
       },
     );

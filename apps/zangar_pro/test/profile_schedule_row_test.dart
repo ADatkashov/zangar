@@ -9,7 +9,7 @@ import 'package:zangar_pro/ui/work_schedule_screen.dart';
 import 'support/fake_jobs.dart';
 
 void main() {
-  testWidgets('profile «Мой график» opens the work schedule; «Календарь» leads to the month view', (t) async {
+  testWidgets('profile «Мой график» opens the read-only work schedule; back returns to the profile', (t) async {
     t.view.physicalSize = const Size(411, 890);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -31,12 +31,11 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(WorkScheduleScreen), findsOneWidget);
 
-    await t.tap(find.text('Календарь'));
+    await t.tap(find.byTooltip(MaterialLocalizations.of(t.element(find.byType(WorkScheduleScreen))).backButtonTooltip));
     await t.pumpAndSettle();
     expect(find.byType(WorkScheduleScreen), findsNothing);
-    expect(t.widget<ScheduleScreen>(find.byType(ScheduleScreen)).initialMode, 'month');
 
-    // The tab bar still opens the day view.
+    // The tab bar opens the day view.
     await t.tap(find.byKey(const Key('tab-home')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('tab-schedule')));

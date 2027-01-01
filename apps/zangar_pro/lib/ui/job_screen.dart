@@ -23,7 +23,7 @@ import 'client_photos_card.dart';
 import 'completed_job_screen.dart';
 import 'job_screen_cards.dart';
 import 'job_active_summary.dart';
-import 'job_final_report_screen.dart';
+import 'job_completion_screen.dart';
 import 'job_decline_screen.dart';
 import 'job_action_screen.dart';
 import 'job_cancellation_card.dart';
@@ -33,6 +33,7 @@ import 'job_accepted_view.dart';
 import 'job_action_bar.dart';
 import 'job_payment_card.dart';
 import 'estimate_detail_live.dart';
+import 'estimate_detail_screen.dart' show confirmWithdrawEstimate;
 import 'job_call_dialog.dart';
 import 'job_chat.dart';
 import 'job_gone_view.dart';
@@ -236,15 +237,7 @@ class _JobScreenState extends State<JobScreen> {
   Future<void> _propose() async {
     final sent = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => EstimateEditorScreen(
-          api: widget.api,
-          jobId: _job.id,
-          initialTitle: _job.serviceTitle,
-          orderNumber: _job.orderNumber,
-          job: _job,
-          onCall: _callCustomer,
-          onDirections: _openDirections,
-        ),
+        builder: (_) => EstimateEditorScreen(api: widget.api, jobId: _job.id, initialTitle: _job.serviceTitle),
       ),
     );
     if (sent != true) return;
@@ -261,13 +254,21 @@ class _JobScreenState extends State<JobScreen> {
       return;
     }
     if (action == JobAction.complete) {
-      setState(() => _busy = true); // a second tap must not stack a second report
-      await _loadEstimates(); // the report shows the server's estimate/photo truth
+      setState(() => _busy = true); // a second tap must not stack a second review
+      await _loadEstimates(); // the review shows the server's estimate/photo truth
       if (!mounted) return;
       setState(() => _busy = false);
       final result = await Navigator.of(context).push<Object>(
         MaterialPageRoute<Object>(
-          builder: (_) => JobFinalReportScreen(api: widget.api, job: _job, estimates: _estimates, photos: _photos),
+          builder: (_) => JobCompletionScreen(
+            api: widget.api,
+            job: _job,
+            estimates: _estimates,
+            photos: _photos,
+            onPropose: _propose,
+            onOpen: _openEstimate,
+            onWithdraw: _withdraw,
+          ),
         ),
       );
       if (!mounted || result == null) return;
@@ -338,8 +339,8 @@ class _JobScreenState extends State<JobScreen> {
     }
   }
 
-  void _openEstimate(Estimate e) {
-    Navigator.of(context).push(
+  Future<void> _openEstimate(Estimate e) {
+    return Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => liveEstimateDetail(
           api: widget.api,
@@ -391,7 +392,7 @@ class _JobScreenState extends State<JobScreen> {
   Widget _content(BuildContext context) {
     final s = Strings.of(context);
     if (_justCompleted) {
-      return CompletedJobScreen(job: _job, estimates: _estimates, api: widget.api);
+      return CompletedJobScreen(job: _job, api: widget.api);
     }
     final bar = jobBottomBar(
       job: _job,
@@ -466,7 +467,9 @@ class _JobScreenState extends State<JobScreen> {
               estimates: _estimates,
               priceStage: _priceStage,
               busy: _busy,
-              onWithdraw: _withdraw,
+              onWithdraw: (e) async {
+                if (await confirmWithdrawEstimate(context)) await _withdraw(e);
+              },
               onOpen: _openEstimate,
               onPropose: _propose,
             ),

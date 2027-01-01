@@ -3023,6 +3023,17 @@ paths:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Estimate'}}}}}
         '403': {description: "not_a_partner"}
         '404': {description: "booking_not_found (also for another tenant)"}
+    post:
+      operationId: partnerProposeEstimate
+      summary: OWNER/MANAGER (or the assigned STAFF member) proposes a price or extra work for the company's own order (arrived or in_progress); VIEWER is refused
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ProposeEstimate'}}}}
+      responses:
+        '201': {description: proposed, content: {application/json: {schema: {$ref: '#/components/schemas/Estimate'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: booking_not_found (also another tenant)}
+        '409': {description: invalid_state | estimate_pending}
+        '422': {description: estimate_amount_mismatch | invalid_estimate}
   /api/v1/pro/jobs/{id}/estimates/{estimateId}:
     put:
       operationId: proReviseEstimate
@@ -4471,6 +4482,58 @@ paths:
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ProReview'}}}}}
         '403': {description: "not_a_specialist | specialist_deactivated | account_restricted"}
+  /api/v1/pro/time-off:
+    get:
+      operationId: listProTimeOff
+      summary: Current and future days off
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/TimeOff'}}}}}
+        '403': {description: not_a_specialist}
+    post:
+      operationId: addProTimeOff
+      summary: Whole days off (Asia/Almaty); no orders are assigned and no time is offered inside them. Orders already assigned stay
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TimeOffInput'}}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/TimeOff'}}}}
+        '403': {description: not_a_specialist}
+        '409': {description: too_many_periods}
+        '422': {description: invalid_time_off}
+  /api/v1/pro/time-off/{timeOffId}:
+    delete:
+      operationId: removeProTimeOff
+      parameters: [{name: timeOffId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '204': {description: removed}
+        '403': {description: not_a_specialist}
+        '404': {description: time_off_not_found}
+  /api/v1/partner/specialists/{id}/time-off:
+    get:
+      operationId: listPartnerTimeOff
+      summary: Current and future days off
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/TimeOff'}}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: specialist_not_found}
+    post:
+      operationId: addPartnerTimeOff
+      summary: Whole days off (Asia/Almaty); no orders are assigned and no time is offered inside them. Orders already assigned stay
+      parameters: [{$ref: '#/components/parameters/Id'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TimeOffInput'}}}}
+      responses:
+        '201': {description: created, content: {application/json: {schema: {$ref: '#/components/schemas/TimeOff'}}}}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: specialist_not_found}
+        '409': {description: too_many_periods}
+        '422': {description: invalid_time_off}
+  /api/v1/partner/specialists/{id}/time-off/{timeOffId}:
+    delete:
+      operationId: removePartnerTimeOff
+      parameters: [{$ref: '#/components/parameters/Id'}, {name: timeOffId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '204': {description: removed}
+        '403': {description: not_a_partner | insufficient_role}
+        '404': {description: time_off_not_found}
   /api/v1/pro/schedule:
     get:
       operationId: getProSchedule
@@ -9107,6 +9170,18 @@ components:
         revision: {type: integer, minimum: 1, description: 'Starts at 1; incremented by every revision of the open estimate'}
         revisedAt: {type: [string, 'null'], format: date-time}
         lines: {type: array, items: {$ref: '#/components/schemas/EstimateLine'}, description: Priced positions; empty for a legacy single-amount proposal}
+        previousRevisions: {type: array, items: {$ref: '#/components/schemas/EstimateRevision'}, description: 'Earlier versions of a revised estimate, oldest first; empty if never revised'}
+    EstimateRevision:
+      type: object
+      description: A version of an estimate replaced by a later revision.
+      required: [revision, title, amountTenge, lines, replacedAt]
+      properties:
+        revision: {type: integer, minimum: 1}
+        title: {type: string, maxLength: 120}
+        amountTenge: {type: integer, minimum: 1, maximum: 10000000}
+        note: {type: [string, 'null'], maxLength: 500}
+        lines: {type: array, items: {$ref: '#/components/schemas/EstimateLine'}}
+        replacedAt: {type: string, format: date-time}
     EstimateLine:
       type: object
       description: One priced position of an estimate (integer tenge; lineTotalTenge = qty * unitPriceTenge).
@@ -9129,6 +9204,19 @@ components:
         qty: {type: integer, minimum: 1, maximum: 100000}
         unit: {type: string, maxLength: 20, default: 'шт'}
         unitPriceTenge: {type: integer, minimum: 1, maximum: 10000000}
+    TimeOffInput:
+      type: object
+      required: [startsOn, endsOn]
+      properties:
+        startsOn: {type: string, format: date}
+        endsOn: {type: string, format: date}
+    TimeOff:
+      type: object
+      required: [id, startsOn, endsOn]
+      properties:
+        id: {type: string, format: uuid}
+        startsOn: {type: string, format: date}
+        endsOn: {type: string, format: date}
     ProposeEstimate:
       type: object
       required: [kind, title, amountTenge]

@@ -7,6 +7,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import '../verticals/direction_closed.dart';
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
+import '../booking/scope.dart';
 import '../account/account_widgets.dart' show AccountGlyph;
 import '../shell/support_screen.dart';
 import '../disputes/thread_screens.dart';
@@ -22,6 +23,7 @@ import 'history_placeholder.dart';
 import 'master_location_card.dart';
 import 'order_chat.dart';
 import 'order_destination.dart';
+import 'order_dispute.dart';
 import 'order_documents.dart';
 import 'order_hub.dart';
 import 'order_photos.dart';
@@ -51,6 +53,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   String _lang = '';
   PaymentIntent? _payment;
   int _events = 0;
+  late final _disputeWatch = DisputeWatch(() => mounted ? setState(() {}) : null);
 
   @override
   void didChangeDependencies() {
@@ -177,7 +180,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   }
 
   Future<void> _dispute(OrderDetailData d) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DisputeScreen(bookingId: d.card.id, order: d.card)));
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => DisputeScreen(bookingId: d.card.id, order: d.card, initialReason: disputeReasonFor(d.card.status))));
     if (mounted) unawaited(_ctl!.load(silent: true));
   }
 
@@ -225,6 +228,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final count = _ctl?.detail?.events.length ?? 0;
     if (_events != 0 && count != _events) unawaited(_loadPayment());
     _events = count;
+    unawaited(_disputeWatch.see(BookingScope.of(context).api, widget.orderId, _ctl?.detail?.dispute));
   }
 
   Future<void> _estimate(OrderDetailData d) async {
@@ -262,7 +266,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 builder: (context, _) {
                   final d = ctl.detail;
                   return Column(children: [
-                    ZCheckoutHeader(title: d == null ? s['orHTitle'] : s['orNumber'].replaceAll('{n}', d.card.orderNumber), backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
+                    ZCheckoutHeader(title: d == null ? s[ctl.loading ? 'orHTitle' : 'order'] : s['orNumber'].replaceAll('{n}', d.card.orderNumber), backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
                     Expanded(
                       child: d == null
                           ? HistoryPlaceholder(ctl: ctl)
@@ -290,8 +294,9 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     Widget inset(Widget child) => Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 10), child: child);
     return [
       const SizedBox(height: 4),
-      inset(OrderStatusCard(detail: d)),
-      inset(OrderFactsCard(order: o)),
+      inset(OrderStatusCard(detail: d, disputeInfo: _disputeWatch.of(d.dispute))),
+      if (hasOpenWorkDispute(d)) inset(DisputeThreadRow(onTap: () => _openDisputeThread(d))),
+      inset(OrderFactsCard(order: o, decided: completedByDecision(d))),
       if (d.master case final master?) inset(OrderMasterRow(master: master)),
       OrderChatEntry(key: const ValueKey('order-chat-entry'), detail: d),
       if (o.status == BookingStatus.enRoute) MasterLocationCard(orderId: o.id, revision: d),
@@ -308,6 +313,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       OrderDocumentList(docs: _docs, onEstimate: () => _estimate(d)),
       if (d.review != null) ...[OrderSectionTitle(s['orHReview']), OrderReviewSummary(review: d.review!)],
       const SizedBox(height: 10),
+      if (offersDisputeRow(d)) inset(DisputeOpenRow(onTap: () => _dispute(d))),
       inset(ZV31ListRow(
         key: const Key('history-help'),
         leading: AccountGlyph(icon: Icons.help_outline_rounded, color: ZV31.of(context).ink),
@@ -326,6 +332,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     final dispute = d.dispute;
     final busy = ctl.busy;
     final actions = <(Key, String, VoidCallback?)>[
+      if (disputeMainCall(d) case final label?) (const Key('history-dispute'), s[label], () => _dispute(d)),
       if (a.estimatePending) (const Key('history-estimate'), s['orHEstimate'], () => _estimate(d)),
       if (a.confirmCompletion) (const Key('history-work-result'), s['workResultTitle'], busy ? null : () => _openWorkResult(d)),
       if (d.completionConfirmedAt != null && (d.card.finalPrice ?? 0) > 0) (const Key('history-pay'), orderPaymentButtonLabel(s, _payment), () => _openPayment(d)),

@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/models.dart';
 import '../order_actions/order_chat_api.dart';
+import 'order_v31.dart';
 import 'strings.dart';
 
 /// Read-only view of the client–specialist chat. Nothing is fetched until the operator asks, because every read is
@@ -47,18 +48,18 @@ class _OrderChatReviewCardState extends State<OrderChatReviewCard> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => OrderV31Theme(builder: _card);
+
+  Widget _card(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final muted = t.bodySmall?.copyWith(color: ZangarColors.of(context).muted);
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     final lines = _lines;
-    return ZCard(
+    return OrderCard31(
       key: const Key('order-chat-review'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(s['chatTitle'], style: t.titleSmall),
-          Text(s['chatAudit'], style: muted),
+      title: s['chatTitle'],
+      children: [
+        Text(s['chatAudit'], style: muted),
           if (_errorKey != null)
             Padding(
               padding: const EdgeInsets.only(top: ZSpace.sm),
@@ -91,8 +92,7 @@ class _OrderChatReviewCardState extends State<OrderChatReviewCard> {
                 child: Text(s['chatOpen']),
               ),
             ),
-        ],
-      ),
+      ],
     );
   }
 }

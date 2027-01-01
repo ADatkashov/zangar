@@ -1,20 +1,19 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import '../checkout/address_map.dart';
 import '../checkout/checkout_api.dart' show GeoCity, GeoPlace;
 import '../checkout/scope.dart';
-import '../orders/orders_widgets.dart' show GradientPill;
 import '../service_area.dart';
-import '../ui/ref_colors.dart';
+import '../ui/entry_frame.dart';
 import '../ui/strings.dart';
 import 'address_book.dart';
 import 'address_form_parts.dart';
 import 'scope.dart';
 import '../ui/unsaved_guard.dart';
 
-/// Map-first add/edit form (ref 33): search on the map, pin the point, then street,
-/// apartment/entrance/floor, comment. The label is preserved untouched on edit and left
-/// empty for new addresses (the reference form has no label field).
+/// V3.1 127:104315 add/edit form: name, street, apartment, entrance, floor, comment. «Указать на карте» opens the
+/// map in place: search, pin the point, the street follows. An existing address can be deleted here.
 class AddressFormScreen extends StatefulWidget {
   const AddressFormScreen({super.key, required this.book, this.existing});
 
@@ -27,6 +26,7 @@ class AddressFormScreen extends StatefulWidget {
 
 class _AddressFormScreenState extends State<AddressFormScreen> {
   final _map = AddressMapController();
+  late final _label = TextEditingController(text: widget.existing?.label ?? '');
   late final _street = TextEditingController(text: widget.existing?.street ?? '');
   late final _apt = TextEditingController(text: widget.existing?.apartment ?? '');
   late final _entrance = TextEditingController(text: widget.existing?.entrance ?? '');
@@ -45,6 +45,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
   bool _failed = false;
   bool _limit = false;
   bool _busy = false;
+  bool _mapOpen = false;
   /// The map point is still the one stored with the address being edited.
   bool _savedPoint = false;
   List<GeoPlace> _results = const [];
@@ -74,7 +75,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
   @override
   void dispose() {
     _map.dispose();
-    for (final t in [_street, _apt, _entrance, _floor, _comment, _searchQuery]) {
+    for (final t in [_label, _street, _apt, _entrance, _floor, _comment, _searchQuery]) {
       t.dispose();
     }
     super.dispose();
@@ -188,7 +189,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     final hasPoint = lat != null && lon != null;
     final r = await widget.book.save(
       id: old?.id,
-      label: old?.label ?? '',
+      label: _label.text,
       street: _street.text,
       apartment: _apt.text,
       latitude: hasPoint ? lat : null,
@@ -209,145 +210,107 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     }
   }
 
+  Future<void> _delete() async {
+    final old = widget.existing;
+    if (old == null || _busy) return;
+    final s = Strings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    if (await widget.book.remove(old.id)) {
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+    if (mounted) setState(() => _busy = false);
+    messenger.showSnackBar(SnackBar(content: Text(s['addressDeleteFailed'])));
+  }
+
+  bool get _dirty {
+    final old = widget.existing;
+    return !_busy &&
+        (_label.text != (old?.label ?? '') ||
+            _street.text != (old?.street ?? '') ||
+            _apt.text != (old?.apartment ?? '') ||
+            _entrance.text != (old?.entrance ?? '') ||
+            _floor.text != (old?.floor ?? '') ||
+            _comment.text != (old?.comment ?? ''));
+  }
+
+  void _onStreetTyped(String v) {
+    if (v != _programmaticStreet) _streetEdited = true;
+    // The stored point belongs to the stored street: another street typed by hand must not keep it.
+    if (_savedPoint && v.trim() != widget.existing?.street.trim()) {
+      setState(() {
+        _savedPoint = false;
+        _pointLat = null;
+        _pointLon = null;
+      });
+    }
+    if (_streetMissing) setState(() => _streetMissing = false);
+  }
+
+  Widget _field(Key key, String label, TextEditingController controller, TextInputFormatter limit, {String? errorText, ValueChanged<String>? onChanged, Widget? suffix}) => EntryLabelled(
+        label: label,
+        child: TextField(
+          key: key,
+          controller: controller,
+          inputFormatters: [limit],
+          onChanged: onChanged,
+          decoration: InputDecoration(errorText: errorText, errorMaxLines: 3, suffixIcon: suffix),
+        ),
+      );
+
+  List<Widget> _content(BuildContext context, Strings s) {
+    final z = ZV31.of(context);
+    final error = ZV31Text.caption.copyWith(color: z.dangerFg);
+    return [
+      _field(const Key('address-label'), s['addressLabel'], _label, LengthLimitingTextInputFormatter(40)),
+      _field(const Key('address-street'), s['addressStreetLabel'], _street, LengthLimitingTextInputFormatter(200), errorText: _streetMissing ? s['streetRequired'] : null, onChanged: _onStreetTyped, suffix: const Icon(Icons.location_on_outlined)),
+      _field(const Key('address-apartment'), s['apartment'], _apt, LengthLimitingTextInputFormatter(20)),
+      _field(const Key('address-entrance'), s['coEntrance'], _entrance, LengthLimitingTextInputFormatter(20)),
+      _field(const Key('address-floor'), s['coFloor'], _floor, LengthLimitingTextInputFormatter(20)),
+      _field(const Key('address-comment'), '${s['coAddressComment']} ${s['coOptional']}', _comment, LengthLimitingTextInputFormatter(300)),
+      ZV31ListRow(key: const Key('address-map-open'), title: s['addressPickOnMap'], icon: ZV31Glyph.mapPin, onTap: () => setState(() => _mapOpen = !_mapOpen)),
+      if (_mapOpen)
+        LayoutBuilder(
+          builder: (context, box) => ZHomeScale(unit: ZHomeScale.unitFor(box.maxWidth), child: Builder(builder: (context) => _mapArea(context, s))),
+        ),
+      if (_limit) Text(s['addressLimit'].replaceAll('{n}', '${AddressBook.maxAddresses}'), key: const Key('address-limit'), style: error),
+      if (_failed) Text(s['addressSaveFailed'], key: const Key('address-save-failed'), style: error),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
-    return UnsavedChangesGuard(listenable: Listenable.merge([_street, _apt, _entrance, _floor, _comment]), dirty: () => !_busy && (_street.text != (widget.existing?.street ?? '') || _apt.text != (widget.existing?.apartment ?? '') || _entrance.text != (widget.existing?.entrance ?? '') || _floor.text != (widget.existing?.floor ?? '') || _comment.text != (widget.existing?.comment ?? '')), child: Scaffold(
-      backgroundColor: c.page,
-      body: SafeArea(
-        bottom: false,
-        child: LayoutBuilder(builder: (context, box) {
-          return ZHomeScale(
-            unit: ZHomeScale.unitFor(box.maxWidth),
-            child: Builder(builder: (context) {
-              final u = context.hpx;
-              return Column(
-                children: [
-                  _header(s),
-                  Expanded(
-                    child: ListView(
-                      padding: EdgeInsets.fromLTRB(0, u(8), 0, u(32)),
-                      children: [
-                        _mapArea(s),
-                        SizedBox(height: u(36)),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: u(37)),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              addressFieldLabel(context, Icons.location_on_outlined, s['addressStreetLabel']),
-                              SizedBox(height: u(16)),
-                              addressField(context,
-                                key: const Key('address-street'), controller: _street, limit: 200,
-                                errorText: _streetMissing ? s['streetRequired'] : null,
-                                onChanged: (v) {
-                                  if (v != _programmaticStreet) _streetEdited = true;
-                                  // The stored point belongs to the stored street: another street typed by hand must not keep it.
-                                  if (_savedPoint && v.trim() != widget.existing?.street.trim()) {
-                                    setState(() {
-                                      _savedPoint = false;
-                                      _pointLat = null;
-                                      _pointLon = null;
-                                    });
-                                  }
-                                  if (_streetMissing) setState(() => _streetMissing = false);
-                                },
-                              ),
-                              SizedBox(height: u(30)),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(child: addressMiniField(context, u, icon: Icons.apartment_rounded, label: s['apartment'], fieldKey: const Key('address-apartment'), controller: _apt, limit: 20)),
-                                  SizedBox(width: u(18)),
-                                  Expanded(child: addressMiniField(context, u, icon: Icons.door_front_door_outlined, label: s['coEntrance'], fieldKey: const Key('address-entrance'), controller: _entrance, limit: 20)),
-                                  SizedBox(width: u(18)),
-                                  Expanded(child: addressMiniField(context, u, icon: Icons.layers_outlined, label: s['coFloor'], fieldKey: const Key('address-floor'), controller: _floor, limit: 20)),
-                                ],
-                              ),
-                              SizedBox(height: u(30)),
-                              Row(
-                                children: [
-                                  Icon(Icons.chat_bubble_outline_rounded, size: u(38), color: c.accent),
-                                  SizedBox(width: u(14)),
-                                  Flexible(
-                                    child: Text(
-                                      '${s['coAddressComment']} ${s['coOptional']}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: zHomeText(size: u(29), weight: FontWeight.w700, color: c.ink),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              SizedBox(height: u(16)),
-                              addressField(context, key: const Key('address-comment'), controller: _comment, limit: 300),
-                              if (_limit) ...[
-                                SizedBox(height: u(18)),
-                                Text(s['addressLimit'].replaceAll('{n}', '${AddressBook.maxAddresses}'), key: const Key('address-limit'), style: zHomeText(size: u(27), color: refDanger, height: 1.3)),
-                              ],
-                              if (_failed) ...[
-                                SizedBox(height: u(18)),
-                                Text(s['addressSaveFailed'], key: const Key('address-save-failed'), style: zHomeText(size: u(27), color: refDanger, height: 1.3)),
-                              ],
-                              SizedBox(height: u(36)),
-                              GradientPill(key: const Key('address-save'), label: s['saveAddress'], busy: _busy, onPressed: _busy ? null : _save),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              );
-            }),
-          );
-        }),
-      ),
-    ));
-  }
-
-  Widget _header(Strings s) {
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(u(14), u(14), u(14), u(8)),
-      child: Row(
-        children: [
-          Semantics(
-            button: true,
-            label: s['detailsBack'],
-            child: InkWell(
-              key: const Key('checkout-back'),
-              customBorder: const CircleBorder(),
-              onTap: () => Navigator.of(context).maybePop(),
-              child: ConstrainedBox(constraints: const BoxConstraints(minWidth: 48, minHeight: 48), child: SizedBox(width: u(96), height: u(96), child: Icon(Icons.arrow_back_rounded, size: u(54), color: c.accent))),
-            ),
+    return UnsavedChangesGuard(
+      listenable: Listenable.merge([_label, _street, _apt, _entrance, _floor, _comment]),
+      dirty: () => _dirty,
+      child: EntryFrame(
+        title: widget.existing == null ? s['addAddress'] : s['editAddress'],
+        backKey: const Key('checkout-back'),
+        backLabel: s['detailsBack'],
+        onBack: () => Navigator.of(context).maybePop(),
+        children: (context) => _content(context, s),
+        footer: [
+          FilledButton(
+            key: const Key('address-save'),
+            onPressed: _busy ? null : _save,
+            child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)) : Text(s['saveAddress']),
           ),
-          Expanded(
-            child: Text(
-              widget.existing == null ? s['addAddress'] : s['editAddress'],
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: zHomeText(size: u(38), weight: FontWeight.w800, color: c.ink, height: 1.15),
-            ),
-          ),
-          SizedBox(width: u(96)),
+          if (widget.existing != null) TextButton(key: const Key('address-delete'), onPressed: _busy ? null : _delete, child: Text(s['delete'])),
         ],
       ),
     );
   }
 
-  Widget _mapArea(Strings s) {
+  Widget _mapArea(BuildContext context, Strings s) {
     final u = context.hpx;
     final c = ZHomeColors.of(context);
     final city = _city;
     if (city == null) {
       return Container(
         key: const Key('address-map-placeholder'),
-        margin: EdgeInsets.symmetric(horizontal: u(37)),
-        height: u(490),
+                height: u(490),
         alignment: Alignment.center,
         decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(36))),
         child: _cityFailed

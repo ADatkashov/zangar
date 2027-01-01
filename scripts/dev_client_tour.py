@@ -7,6 +7,8 @@ provides the adb/UI-tree helpers.
 import re
 import time
 
+import dev_beauty_client
+
 TABS = ("Главная", "Сервисы", "Заказы", "Профиль")
 
 
@@ -113,7 +115,7 @@ COMPLETED_ENTRIES = (
 def _completed_orders(t, limit=6):
     """Walk completed orders until every entry was captured once (each one exists only on some orders)."""
     t.tab("Заказы")
-    t.open("Завершённые")
+    t.open("Выполненные")
     visited, missing = set(), list(COMPLETED_ENTRIES)
     while missing and len(visited) < limit:
         number, node = None, None
@@ -251,7 +253,8 @@ def home(t, frames=10):
             t.swipe()
 
 
-PARTS = {"home": home, "orders": orders, "profile": profile, "settings": settings_screens, "account": account, "sessions": sessions, "support": support}
+PARTS = {"home": home, "orders": orders, "profile": profile, "settings": settings_screens, "account": account, "sessions": sessions, "support": support,
+         "beauty": dev_beauty_client.beauty}
 
 
 def run(h, package, output, part):

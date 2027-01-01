@@ -6,7 +6,6 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../booking/scope.dart';
 import '../orders/orders_models.dart' show OrderDispute;
-import '../orders/orders_widgets.dart';
 import '../shell/scope.dart';
 import '../shell/support_center.dart' show SupportCategory, SupportRequest;
 import '../ui/strings.dart';
@@ -45,6 +44,10 @@ class _DisputeThreadScreenState extends State<DisputeThreadScreen> {
   String? _resolution;
   String? _reason;
 
+  /// The withdraw button waits for the list: only there is it said who opened the report.
+  bool _mine = false;
+  bool _byBusiness = false;
+
   @override
   void initState() {
     super.initState();
@@ -64,6 +67,8 @@ class _DisputeThreadScreenState extends State<DisputeThreadScreen> {
           _resolution = d.resolution;
           _status = d.status.name;
           _reason = d.reason.name;
+          _byBusiness = d.byBusiness;
+          _mine = !d.byBusiness;
         });
       }
     } on Object {
@@ -77,10 +82,10 @@ class _DisputeThreadScreenState extends State<DisputeThreadScreen> {
       ref: DisputeThreadRef(widget.bookingId, widget.dispute.id),
       titleKey: 'thDisputeTitle',
       canPost: _status == 'open',
-      showCancelDispute: _status == 'open',
+      showCancelDispute: _status == 'open' && _mine,
       onCancelled: () => setState(() => _status = 'cancelled'),
       addMessageAction: true,
-      bodyBuilder: (context, ctl) => DisputeTranscript(ctl: ctl, description: _description),
+      bodyBuilder: (context, ctl) => DisputeTranscript(ctl: ctl, description: _description, byBusiness: _byBusiness),
       header: DisputeHeader(
         serviceTitle: widget.serviceTitle,
         orderNumber: widget.orderNumber,
@@ -93,7 +98,7 @@ class _DisputeThreadScreenState extends State<DisputeThreadScreen> {
   }
 }
 
-/// Ref 44 "Обращение": the support card plus the correspondence. The opening message is the request
+/// A support request (V3.1 127:104559): its status and the correspondence. The opening message is the request
 /// itself (the server keeps it outside the thread); a customer reply reopens the request.
 class SupportThreadScreen extends StatelessWidget {
   const SupportThreadScreen({super.key, required this.request});
@@ -104,13 +109,6 @@ class SupportThreadScreen extends StatelessWidget {
     SupportCategory.payment => s['supportCatPayment'],
     SupportCategory.app => s['supportCatApp'],
     SupportCategory.other => s['supportCatOther'],
-  };
-
-  IconData _categoryIcon(SupportCategory c) => switch (c) {
-    SupportCategory.order => Icons.build_outlined,
-    SupportCategory.payment => Icons.credit_card_outlined,
-    SupportCategory.app => Icons.phone_android_outlined,
-    SupportCategory.other => Icons.chat_bubble_outline_rounded,
   };
 
   /// The request's status changes when Control answers: shown from the support list, re-read on chat signals.
@@ -130,151 +128,70 @@ class SupportThreadScreen extends StatelessWidget {
 
   Widget _view(BuildContext context, SupportRequest request) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    final c = ZHomeColors.of(context);
-    final shortId = request.id.length > 8
-        ? request.id.substring(0, 8)
-        : request.id;
-    final z = ZangarColors.of(context);
+    final z = ZV31.of(context);
+    final shortId = request.id.length > 8 ? request.id.substring(0, 8) : request.id;
+    final answeredAt = request.repliedAt ?? request.createdAt;
     return ThreadView(
       ref: SupportThreadRef(request.id),
       titleKey: 'thSupportMessages',
       titleOverride: s['thAppealTitle'].replaceAll('{n}', shortId),
-      groupedCard: true,
       footerBanner: request.answered
-          ? Container(
+          ? _SupportNote(
               key: const Key('support-thread-closed'),
-              padding: EdgeInsets.all(u(28)),
-              decoration: BoxDecoration(
-                color: z.success.bg,
-                borderRadius: BorderRadius.circular(u(32)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: u(84),
-                    height: u(84),
-                    decoration: BoxDecoration(
-                      color: c.card,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.check_rounded,
-                      size: u(46),
-                      color: z.success.fg,
-                    ),
-                  ),
-                  SizedBox(width: u(22)),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          s['supportAppealClosed'],
-                          style: zHomeText(
-                            size: u(30),
-                            weight: FontWeight.w800,
-                            color: c.ink,
-                            height: 1.2,
-                          ),
-                        ),
-                        SizedBox(height: u(4)),
-                        Text(
-                          '${s['thResolvedAt']} ${formatDayShort(s.lang, request.repliedAt ?? request.createdAt)} ${(request.repliedAt ?? request.createdAt).year}, ${formatTime(request.repliedAt ?? request.createdAt)}',
-                          style: zHomeText(
-                            size: u(27),
-                            color: c.hint,
-                            height: 1.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              icon: Icons.check_rounded,
+              text: '${s['supportAppealClosed']}. ${s['thResolvedAt']} ${formatDayShort(s.lang, answeredAt)} ${answeredAt.year}, ${formatTime(answeredAt)}',
             )
           : null,
+      bottomNote: request.answered
+          ? null
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: _SupportNote(key: const Key('support-thread-note'), icon: Icons.info_outline_rounded, text: s['thReplyHere']),
+            ),
       header: Padding(
-        padding: EdgeInsets.fromLTRB(u(40), u(20), u(40), 0),
-        child: Container(
-          padding: EdgeInsets.all(u(22)),
-          decoration: BoxDecoration(
-            color: c.card,
-            borderRadius: BorderRadius.circular(u(24)),
-            border: Border.all(color: c.cardBorder.withValues(alpha: 0.55)),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: u(96),
-                height: u(96),
-                decoration: BoxDecoration(
-                  color: c.tile,
-                  borderRadius: BorderRadius.circular(u(28)),
-                ),
-                child: Icon(
-                  _categoryIcon(request.category),
-                  size: u(50),
-                  color: c.accent,
-                ),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Container(
+              key: const Key('support-thread-status'),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(color: request.answered ? z.successBg : z.primarySoft, borderRadius: BorderRadius.circular(z.radiusTag)),
+              child: Text(
+                request.answered ? s['supportAppealClosed'] : s['supportAppealOpen'],
+                style: ZV31Text.microStrong.copyWith(color: request.answered ? z.successFg : z.onPrimarySoft),
               ),
-              SizedBox(width: u(24)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _categoryLabel(s, request.category),
-                            key: const Key('support-thread-category'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: zHomeText(
-                              size: u(32),
-                              weight: FontWeight.w800,
-                              color: c.ink,
-                              height: 1.2,
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: u(12)),
-                        ZStatusBadge(
-                          key: const Key('support-thread-status'),
-                          kind: request.answered
-                              ? ZStatusKind.success
-                              : ZStatusKind.confirmed,
-                          label: request.answered
-                              ? s['supportAppealClosed']
-                              : s['supportAppealOpen'],
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: u(6)),
-                    Text(
-                      request.message,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: zHomeText(size: u(28), color: c.hint, height: 1.3),
-                    ),
-                    SizedBox(height: u(6)),
-                    Text(
-                      dateTimeText(s, request.createdAt),
-                      style: zHomeText(size: u(26), color: c.hint),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+            Text(_categoryLabel(s, request.category), key: const Key('support-thread-category'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+          ],
         ),
       ),
-      opening: ThreadMessage.opening(
-        id: 'opening-${request.id}',
-        body: request.message,
-        createdAt: request.createdAt,
+      opening: ThreadMessage.opening(id: 'opening-${request.id}', body: request.message, createdAt: request.createdAt),
+    );
+  }
+}
+
+/// The tinted line with an icon that says what happens with a request.
+class _SupportNote extends StatelessWidget {
+  const _SupportNote({super.key, required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusControl)),
+      child: Row(
+        spacing: 10,
+        children: [
+          Icon(icon, size: 20, color: z.primary),
+          Expanded(child: Text(text, style: ZV31Text.caption.copyWith(color: z.ink))),
+        ],
       ),
     );
   }

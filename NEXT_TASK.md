@@ -6,16 +6,18 @@ The Business app (both shells) is ported to V3.1 in one pull request; details, d
 `docs/production/business/AGENT_STATE.md`. Host tests and captures only. Next: DEV captures from the merged APK, then
 134 (push settings package), states 180-191 and the HS in-progress dispute (A1).
 
-## ZANGAR-FIGMA: Design V3.1 QA and acceptance (2026-12-30, branch `claude/sharp-galileo-snb2u9`, draft PR #1101)
+## ZANGAR-FIGMA: Design V3.1 QA and acceptance (2026-12-30, branch `claude/sharp-galileo-snb2u9`; PR #1101 merged as 1e7e64be)
+- 2027-01-01: added the Beauty completion rule and the Home Services A1 dispute (unfinished order) to V3.1; RU Light re-clicked (`qa-report.md`), other variants script-checked. Next: compare new DEV captures of Client/Business/Pro/Control with V3.1 and send differences to the app agents; owner acceptance of V3.1.
 
 Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not accepted**. Owner decision 2026-12-31: click only RU Light; other variants are script-checked and labelled as not clicked. RU Light click run finished 2026-12-31: 16253 PASS of 18287, 14 FAIL (explained), 1288 not tested. P1 found against the owner final-amount decisions (completion without approved amount) fixed in Figma Pro/Business/Client. DEV capture comparison: docs/design-system/v3.1/app-conformance.md. Next: compare each app with V3.1 from real DEV captures and give app owners the differences. State, open tasks and how to resume: `docs/design-system/v3.1/qa-state/AGENT_STATE.md`. No Flutter or backend changes until the owner accepts V3.1.
 
-## ZANGAR-HOME-SERVICES: DEV gaps (2026-12-31, branch `claude/vigilant-cannon-3b760s`)
+## ZANGAR-HOME-SERVICES: DEV gaps (2027-01-01, branch `claude/vigilant-cannon-3b760s`)
 
-Merged: #1205 (8a158ec0; on DEV per ZANGAR-DB: migrate 53041329384, deploy 53042708647, DEV Smoke 53043341879) and
-#1219 (89479100, completion needs an approved final amount; not on DEV yet). In review: owner decision A1, an operator
-decides a dispute on an order in progress (V132). Next: company estimate (no migration), specialist time off (V133),
-both built locally. State and open items: `docs/home-services/AGENT_STATE.md`.
+Merged: #1205 (8a158ec0; on DEV per ZANGAR-DB: migrate 53041329384, deploy 53042708647, DEV Smoke 53043341879),
+#1219, #1225 (bdf40d0d, owner decision A1, V132; migrate 53069942329) and #1235 (2878c71f, company estimate), all on
+DEV per ZANGAR-DB (deploy 53073254285, DEV Smoke 53074050697), and #1242 (033243ae, specialist time off, V133; migrate
+53075407115, deploy 53075721514, DEV Smoke 53076046024, per ZANGAR-DB). In review: #1249 estimate history (V134). The dispute, company-price and time-off flows are
+not yet checked on DEV. State and open items: `docs/home-services/AGENT_STATE.md`.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
@@ -24,7 +26,10 @@ both built locally. State and open items: `docs/home-services/AGENT_STATE.md`.
 Home DEV: V121-V124, V130, V131 applied (migrate 53022019296 after rehearsal 53021621879 and Neon snapshot
 `snap-cool-salad-bgrtd243`), deploy 53022546185, DEV smoke 53023600524; redeploy of #1188 53030906073. platform-core has
 image, DB and deploy workflows and a Terraform plan input, all manual; nothing of it runs on DEV.
-Next: rehearse Platform Core DB on a `zangar-platform-dev` Neon branch; Beauty V40/V41 (ZANGAR-BEAUTY, after #1183).
+Since then: Platform Core DB rehearsed on a Neon branch (53046670155); Beauty DEV at V41 (migrate 53044265954, deploy
+53045043213); Home redeployed with #1219 (53065274688, smoke 53066636369).
+Home DEV at V134 (migrate 53085209777, deploy 53085342409, smoke 53085645195, 2027-01-01). Longer restore points need
+the owner to remove old Neon branches. Next free Home migration number: V135.
 Owner: Terraform Apply for platform-core (shared free Render hours), switching the channel on, retention periods, readers
 of the central audit. Home migrations V132/V133 are ZANGAR-HOME-SERVICES'; the next free number is V134.
 The section below is the earlier state of the same day.
@@ -1365,6 +1370,7 @@ failed, 1 skipped) and Control tests pass locally; not DEV verified. Merge after
 ## ZANGAR-SECURITY: DEV security pass (2026-12-31)
 
 - Merged: #1182 (V131), #1199 (metrics client), #1222. Realm with `zangar-metrics` applied on DEV (run 53044983163).
-- Home Services DEV security checks: 76/76 passed (run 53047813727, `643132aa`).
+- Home Services DEV security checks: 95/95 passed (run 53075417835, `f931495f`, #1236 incident and risk-rule checks).
+- #1233 (per-IP SMS limit counted the client-written address) merged and verified on DEV on 2027-01-01.
 - Open: services on DEV need an image with #1199 before metrics can be scraped (Prometheus side: ZANGAR-SRE).
 - Next: see `docs/security/AGENT_STATE_ZANGAR-SECURITY.md`.

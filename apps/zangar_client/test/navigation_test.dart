@@ -70,12 +70,14 @@ void main() {
 
     testWidgets('an open dialog/sheet closes first and the screen below stays', (t) async {
       await bootGuest(t);
-      await t.tap(find.byKey(const Key('tab-requests')));
+      await t.tap(find.byKey(const Key('tab-profile')));
+      await pause(t);
+      await t.tap(find.byKey(const Key('guest-support')));
       await pause(t);
       expect(find.byKey(const Key('auth-guard-reason')), findsOneWidget);
       expect(await systemBack(t), isFalse);
       expect(find.byKey(const Key('auth-guard-reason')), findsNothing);
-      expect(find.byKey(const Key('super-home')), findsOneWidget);
+      expect(find.byKey(const Key('guest-profile')), findsOneWidget);
     });
   });
 

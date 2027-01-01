@@ -218,6 +218,7 @@ APPS = {
     "apps/zangar_client/lib/shell/active_order_card.dart": [ui(1)],  # Home shows one active order
     "apps/zangar_client/lib/shell/address_book.dart": [J("addresses/application/AddressService.java", r"MAX_PER_USER = (\d+)")],
     "apps/zangar_client/lib/shell/address_form_screen.dart": [
+        F("addresses/application/AddressModels.java", "AddressInput.label"),
         F("addresses/application/AddressModels.java", "AddressInput.street"),
         F("addresses/application/AddressModels.java", "AddressInput.apartment"),
         F("addresses/application/AddressModels.java", "AddressInput.entrance"),
@@ -227,7 +228,7 @@ APPS = {
     "apps/zangar_client/lib/shell/restrictions.dart": [F("restrictions/application/RestrictionDtos.java", "NewAppeal.message")],
     "apps/zangar_client/lib/shell/support_center.dart": [support_message],
     "apps/zangar_client/lib/shell/user_profile.dart": [F("profile/api/client/ProfileController.java", "ProfileInput.displayName")],
-    "apps/zangar_client/lib/ui/feedback_section.dart": [at_most(support_message)],
+    "apps/zangar_client/lib/ui/feedback_section.dart": [F("disputes/application/DisputeViews.java", "OpenDispute.description")],
     "apps/zangar_control/lib/beauty/beauty_invite_dialog.dart": [
         beauty(BEAUTY_ADMINS, "InviteOperator.subject"), beauty(BEAUTY_ADMINS, "InviteOperator.displayName")],
     "apps/zangar_control/lib/beauty/beauty_kit.dart": [
@@ -274,7 +275,8 @@ APPS = {
     "apps/zangar_control/lib/ui/complaint_decision_dialog.dart": [
         F("reviews/application/ControlReviewDtos.java", "ComplaintDecision.resolution")],
     "apps/zangar_control/lib/ui/directory_screen.dart": [category_title] * 3,
-    "apps/zangar_control/lib/ui/dispute_screen.dart": [dispute_resolution, thread_body],
+    "apps/zangar_control/lib/ui/dispute_screen.dart": [dispute_resolution],
+    "apps/zangar_control/lib/ui/dispute_screen_blocks.dart": [thread_body],
     "apps/zangar_control/lib/ui/geo/zone_editor_screen.dart": [F("geo/application/control/ControlGeoDtos.java", "ZoneInput.name"), ui(7)],
     "apps/zangar_control/lib/ui/geography_screen.dart": [F("geo/application/control/CityAdminModels.java", "CityInput.nameRu")],
     "apps/zangar_control/lib/ui/marketing/banner_form.dart": [
@@ -324,6 +326,8 @@ APPS = {
     "apps/zangar_control/lib/ui/order_communications_tab.dart": [
         F("orders/api/control/ControlOrderActionsController.java", "NoteBody.body")],
     "apps/zangar_control/lib/ui/orders_paged_view.dart": [query],
+    "apps/zangar_control/lib/ui/orders_problem_views.dart": [
+        F("orders/api/control/ControlOrderActionsController.java", "NoteBody.body")],
     "apps/zangar_control/lib/ui/moderation_return_dialog.dart": [F(ONBOARDING, "Decision.reason")],
     "apps/zangar_control/lib/ui/moderation_specialist_record.dart": [
         F("specialists/application/ControlSpecialistDtos.java", "DecisionInput.reason")],

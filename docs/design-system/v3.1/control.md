@@ -331,3 +331,43 @@ All 8 are runner artifacts; no Figma change. Cause: the runner built history fro
 
 Table cells kept a fixed 52 px height, so date and address overlapped, and the 800 px frame clipped the 900 px side panel. Fixed in all 200 % sections: table cells, rows and headers grow with their text (780 cells), 18 desktop frames that were shorter than 900 px are now at least 900 px, and the history frames have a 16 px gap above «Ограничить». History frames (RU L, RU D, KK, EN, KK D, EN D): `3690:785737`, `3690:809828`, then the four listed by the variant map (`3690:816658`, `3690:820543`, `3690:826473`, `3690:830358`). Script after the fix over 242 frames of the 200 % sections: no child outside its auto-layout container, no desktop frame under 900 px. Viewed: `3690:785737` only. Not clicked in Presentation.
 - Also found while viewing `3690:826473`: the old sample house number 42 was still in 88 KK/EN address texts (for example `127:265326`, `127:271343`, `127:277394`, `171:328251`, `645:535943`); all replaced with 24 (sample-data.md X-2).
+
+## 2026-12-31: dispute on an unfinished order, operator side (ZANGAR-FIGMA)
+
+Home Services option A1 (contract from ZANGAR-HOME-SERVICES, not yet in main). Desktop 1440, page `127:245566`. 18 frames per variant, frames named «CT-V3-03a Спор в работе · …». The disputes queue (frame 03 of each variant) has a new item «№Z-101069» that opens the flow.
+
+| Variant | Section | Queue item | Open | Missing action | Confirm complete | Decided complete | Rejected | Conflict |
+|---|---|---|---|---|---|---|---|---|
+| RU light | `9417:740259` | `9417:746020` | `9417:740260` | `9417:740573` | `9417:743392` | `9417:744650` | `9417:745252` | `9417:744327` |
+| RU dark | `9418:401890` | `9418:407569` | `9418:401891` | `9418:402200` | `9418:404966` | `9418:406200` | `9418:406802` | `9418:405883` |
+| KK light | `9418:407581` | `9418:413254` | `9418:407582` | `9418:407889` | `9418:410654` | `9418:411888` | `9418:412490` | `9418:411571` |
+| EN light | `9418:413266` | `9418:418939` | `9418:413267` | `9418:413574` | `9418:416339` | `9418:417573` | `9418:418175` | `9418:417256` |
+| KK dark | `9418:418951` | `9418:424624` | `9418:418952` | `9418:419259` | `9418:422024` | `9418:423258` | `9418:423860` | `9418:422941` |
+| EN dark | `9418:424636` | `9418:430309` | `9418:424637` | `9418:424944` | `9418:427709` | `9418:428943` | `9418:429545` | `9418:428626` |
+
+Other states in each section: complete with empty amount, amount error, amount filled, cancel, reject empty, reason error, reject filled, stale card, confirm cancel, confirm reject, decided cancelled, decided by another operator. RU light ids for these, in order: `9417:740889`, `9417:741199`, `9417:741516`, `9417:741831`, `9417:742148`, `9417:742456`, `9417:742766`, `9417:743069`, `9417:743707`, `9417:744024`, `9417:744951`, `9417:745553`.
+
+The conflict (409 `invalid_state`) is reached from queue item «№Z-101071»: fill-in card, submit, «already decided», refresh. Inputs are static: a click on an empty or invalid field opens the filled state. DS components reused; no shared component or variable changed.
+
+Checked by script, six variants: no broken links, no link into a frame of another colour mode, every new frame is a link target, no panel overflow outside the dialog frames (clipped under the scrim). Viewed: RU light missing action and rejected, KK light confirm, EN dark missing action. Language of link targets was not checked separately.
+
+Limits: not clicked in Presentation; not drawn for phone, 1024 or 200 %; the queue item is only on the main frame 03, not on its filtered or panel copies; sidebar dispute badge still shows 3; a dispute opened by a company is not drawn separately; `idempotency_conflict` and `invalid_idempotency_key` are not drawn; new KK strings not reviewed by a native speaker.
+
+## 2027-01-01 ZANGAR-FIGMA: телефонные списки
+
+Добавлено ZANGAR-FIGMA, **владельцем не принято** (так же названы секции и фреймы). Данные на фреймах синтетические (примеры), не из backend.
+
+11 списков 390×844 на вариант (клиенты, администраторы, аналитика, каталог, география, главный экран, маркетинг, настройки, интеграции, обслуживание, каналы уведомлений). «Финансы» не рисовались: телефонный список уже есть (`…21 Финансы · платежи · 390`).
+
+| Вариант | Секция | Меню «Ещё» | Клиенты … каналы (по порядку выше) | Финансы (существующий) |
+|---|---|---|---|---|
+| RU светлая | `9615:422190` | `127:253928` | `9615:422191`, `422204`, `422217`, `422230`, `422243`, `422256`, `422269`, `422282`, `422295`, `422308`, `422321` | `127:286180` |
+| RU тёмная | `9615:424183` | `127:263589` | `9615:424184`, `424197`, `424210`, `424223`, `424236`, `424249`, `424262`, `424275`, `424288`, `424301`, `424314` | `1834:747874` |
+| KK светлая | `9615:426171` | `127:273250` | `9615:426172`, `426185`, `426198`, `426211`, `426224`, `426237`, `426250`, `426263`, `426276`, `426289`, `426302` | `1937:803313` |
+| EN light | `9615:428159` | `127:282911` | `9615:428160`, `428173`, `428186`, `428199`, `428212`, `428225`, `428238`, `428251`, `428264`, `428277`, `428290` | `1937:806577` |
+| KK dark | `9615:430147` | `1486:566872` | `9615:430148`, `430161`, `430174`, `430187`, `430200`, `430213`, `430226`, `430239`, `430252`, `430265`, `430278` | `1937:834189` |
+| EN dark | `9615:432135` | `1486:576549` | `9615:432136`, `432149`, `432162`, `432175`, `432188`, `432201`, `432214`, `432227`, `432240`, `432253`, `432266` | `1937:837453` |
+
+Переходы: в меню «Ещё» подключены Клиенты (раньше вёл сразу в карточку 125m), Каталог, Главный экран, Финансы, Аналитика, Настройки; добавлены пункты География, Маркетинг, Администраторы (высота подключённых пунктов 48). Настройки → каналы уведомлений, интеграции, обслуживание; Каталог «Города» → География; первая строка клиентов → 125m.
+
+Ограничения: остальные строки информационные (без шеврона и перехода); действий, поиска и фильтров на этих списках нет; иконки трёх новых пунктов меню повторяют соседние; пункт «Защита и доверие» в меню по-прежнему без перехода (телефонного экрана нет). Проверено скриптом: нет битых переходов, тексты строк в пределах полей, выбранные вкладка и чип в тёмных вариантах не ниже 8.9:1. Скриншоты просмотрены для RU светлой и KK dark; в Presentation не прокликано.

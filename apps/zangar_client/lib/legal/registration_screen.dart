@@ -8,9 +8,7 @@ import '../checkout/scope.dart';
 import '../shell/city_picker_screen.dart' show openCityPicker;
 import '../shell/scope.dart';
 import '../shell/user_profile.dart';
-import '../ui/ref_colors.dart';
-import '../ui/ref_widgets.dart' show RefGradientButton;
-import '../ui/sign_in_header.dart';
+import '../ui/entry_frame.dart';
 import '../ui/strings.dart';
 import '../ui/unsaved_guard.dart';
 import 'acceptance.dart';
@@ -69,66 +67,47 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     }
   }
 
-  /// Reference layout: the caption sits above a lilac-bordered field.
-  Widget _labelled(String label, Widget field) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          ExcludeSemantics(child: Text(label, style: zHomeText(size: 14, weight: FontWeight.w700, color: ZHomeColors.of(context).ink))),
-          const SizedBox(height: 6),
-          field,
-        ]),
-      );
-
-  InputDecoration _decoration(IconData icon, {Widget? suffix}) {
-    final c = ZHomeColors.of(context);
-    OutlineInputBorder border(Color color) => OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: color));
-    final idle = border(c.accent.withValues(alpha: 0.25));
-    return InputDecoration(filled: true, fillColor: c.card, counterText: '', prefixIcon: Icon(icon), suffixIcon: suffix, border: idle, enabledBorder: idle, focusedBorder: border(c.accent));
-  }
-
-  Widget _field(Key key, String label, TextEditingController controller) => _labelled(
-        label,
-        Semantics(
-          label: label,
-          child: TextField(
-            key: key,
-            controller: controller,
-            maxLength: UserProfile.maxLength,
-            textCapitalization: TextCapitalization.words,
-            onChanged: (_) => setState(() {}),
-            decoration: _decoration(Icons.person_outline_rounded),
-          ),
+  Widget _field(Key key, String label, TextEditingController controller, {String? hint}) => EntryLabelled(
+        label: label,
+        child: TextField(
+          key: key,
+          controller: controller,
+          maxLength: UserProfile.maxLength,
+          textCapitalization: TextCapitalization.words,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(counterText: '', hintText: hint),
         ),
       );
 
   Widget _city(Strings s) {
     final home = ShellScope.of(context).home;
-    return _labelled(
-      s['regCity'],
-      ListenableBuilder(
+    return EntryLabelled(
+      label: s['regCity'],
+      child: ListenableBuilder(
         listenable: home,
         builder: (context, _) => InkWell(
           key: const Key('reg-city'),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(ZV31.of(context).radiusControl),
           onTap: () => openCityPicker(context),
           child: InputDecorator(
-            decoration: _decoration(Icons.location_on_outlined, suffix: const Icon(Icons.keyboard_arrow_down_rounded)),
-            child: Text(home.cityName ?? s['regCityChoose']),
+            decoration: const InputDecoration(suffixIcon: Icon(Icons.keyboard_arrow_down_rounded)),
+            child: Text(home.cityName ?? s['regCityChoose'], style: ZV31Text.bodyStrong.copyWith(color: ZV31.of(context).ink)),
           ),
         ),
       ),
     );
   }
 
-  Widget _consent(Strings s, ZHomeColors c) {
-    final link = zHomeText(size: 14, weight: FontWeight.w700, color: c.accent);
+  Widget _consent(Strings s, ZV31 z) {
+    final body = ZV31Text.caption.copyWith(color: z.ink);
+    final link = body.copyWith(color: z.primary, fontWeight: FontWeight.w700);
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Checkbox(key: const Key('reg-accept'), value: _accepted, semanticLabel: '${s['regAccept']} ${s['legalTerms']} ${s['regAnd']} ${s['legalPrivacy']}', onChanged: (v) => setState(() => _accepted = v ?? false)),
       Expanded(
         child: Padding(
           padding: const EdgeInsets.only(top: 14),
           child: Text.rich(
-            TextSpan(style: zHomeText(size: 14, color: c.ink, height: 1.4), children: [
+            TextSpan(style: body, children: [
               TextSpan(text: '${s['regAccept']} '),
               TextSpan(text: s['legalTerms'], style: link, recognizer: _terms),
               TextSpan(text: ' ${s['regAnd']} '),
@@ -141,39 +120,35 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     ]);
   }
 
-  List<Widget> _content(Strings s, ZHomeColors c) => [
-        const SignInBrandHeader(),
-        const SizedBox(height: 20),
-        Text(s['regTitle'], textAlign: TextAlign.center, style: zHomeText(size: 26, weight: FontWeight.w800, color: c.ink)),
-        const SizedBox(height: 8),
-        Text(s['regBody'], textAlign: TextAlign.center, style: zHomeText(size: 14, color: c.hint, height: 1.4)),
-        const SizedBox(height: 22),
-        _field(const Key('reg-name'), s['profileNameLabel'], _name),
-        _field(const Key('reg-surname'), s['profileSurnameLabel'], _surname),
-        _city(s),
+  List<Widget> _content(BuildContext context, Strings s) {
+    final z = ZV31.of(context);
+    return [
+      Text(s['regBody'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
+      const SizedBox(height: 16),
+      _field(const Key('reg-name'), s['profileNameLabel'], _name),
+      _field(const Key('reg-surname'), s['profileSurnameLabel'], _surname, hint: s['coOptional']),
+      _city(s),
+      _consent(s, z),
+      if (_failed) ...[
         const SizedBox(height: 10),
-        _consent(s, c),
-        if (_failed) ...[
-          const SizedBox(height: 10),
-          Text(s['regFailed'], key: const Key('reg-failed'), style: zHomeText(size: 13, color: refDanger)),
-        ],
-        const SizedBox(height: 18),
-        RefGradientButton(buttonKey: const Key('reg-create'), label: s['regCreate'], onPressed: _canCreate ? _create : null),
-      ];
+        Text(s['regFailed'], key: const Key('reg-failed'), style: ZV31Text.caption.copyWith(color: z.dangerFg)),
+      ],
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
     return UnsavedChangesGuard(
       listenable: Listenable.merge([_name, _surname]),
       dirty: () => !_busy && (_name.text.isNotEmpty || _surname.text.isNotEmpty),
-      child: Scaffold(
-        backgroundColor: c.page,
-        appBar: AppBar(backgroundColor: c.page, leading: BackButton(color: c.accent)),
-        body: SafeArea(
-          child: ListView(key: const Key('registration'), padding: const EdgeInsets.fromLTRB(24, 0, 24, 32), children: _content(s, c)),
-        ),
+      child: EntryFrame(
+        title: s['regTitle'],
+        backLabel: s['back'],
+        onBack: () => Navigator.of(context).maybePop(),
+        bodyKey: const Key('registration'),
+        children: (context) => _content(context, s),
+        footer: [FilledButton(key: const Key('reg-create'), onPressed: _canCreate ? _create : null, child: Text(s['regCreate']))],
       ),
     );
   }
