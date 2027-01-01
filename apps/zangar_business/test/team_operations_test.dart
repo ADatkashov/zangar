@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_business/ui/team_stats_screen.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/ui/employee_activity_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -71,7 +72,8 @@ void main() {
     expect(find.text('Статистика команды'), findsOneWidget);
     expect(api.calls, contains('teamStats'));
     expect(find.byKey(const Key('ts-chart')), findsOneWidget);
-    expect(find.byKey(const Key('ts-load')), findsOneWidget);
+    expect(find.byKey(const Key('ts-orders')), findsOneWidget);
+    expect(find.byKey(const Key('ts-period-custom')), findsNothing);
     expect(find.byKey(const Key('team-stat-sp1')), findsOneWidget);
     expect(find.byKey(const Key('team-stat-sp2')), findsOneWidget);
     // sp2 (9 completed) sorts above sp1 (3 completed)
@@ -79,11 +81,34 @@ void main() {
       t.getTopLeft(find.byKey(const Key('team-stat-sp2'))).dy,
       lessThan(t.getTopLeft(find.byKey(const Key('team-stat-sp1'))).dy),
     );
-    expect(find.text('5,0'), findsOneWidget);
+    // no orders in the fake list: nobody is on a job
+    expect(find.text('0 заказов · свободен'), findsNWidgets(2));
     // switching the period reloads with the new range
     await t.tap(find.byKey(const Key('ts-period-month')));
     await t.pumpAndSettle();
     expect(api.lastTeamStatsRange!.duration.inDays, 29);
+  });
+
+  testWidgets('team statistics count the period orders and mark who is on a job', (t) async {
+    final api = FakeApi([namedOrder(OrderStatus.inProgress, 'a1', 'Электрик', specialistId: 'sp1'), namedOrder(OrderStatus.cancelled, 'a2', 'Уборка', specialistId: 'sp1')], team: [erlan, aida])
+      ..teamStatsData = const TeamStats(
+        activeEmployees: 2,
+        completedOrders: 0,
+        revenueTenge: 0,
+        dailyCompleted: [0],
+        employees: [TeamEmployeeStats(id: 'sp1', completed: 0, published: 0), TeamEmployeeStats(id: 'sp2', completed: 0, published: 0)],
+        busy: 1,
+        free: 1,
+        inactive: 0,
+      );
+    t.view.physicalSize = const Size(400, 1400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(home: TeamStatsScreen(api: api, now: DateTime(2026, 12, 8))));
+    await t.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('ts-orders')), matching: find.text('1')), findsOneWidget);
+    expect(find.text('1 order · busy'), findsOneWidget);
+    expect(find.text('0 orders · free'), findsOneWidget);
   });
 
   testWidgets('team statistics without money show a dash', (t) async {
