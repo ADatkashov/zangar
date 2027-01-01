@@ -8,10 +8,9 @@ Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not
 ## ZANGAR-HOME-SERVICES: DEV gaps (2027-01-01, branch `claude/vigilant-cannon-3b760s`)
 
 Merged: #1205 (8a158ec0; on DEV per ZANGAR-DB: migrate 53041329384, deploy 53042708647, DEV Smoke 53043341879),
-#1219 (on DEV per ZANGAR-DB: deploy 53065274688, smoke 53066636369), #1225 (bdf40d0d, owner decision A1, V132; DEV
-migrate 53069942329, deploy 53070383916, smoke still to pass), #1235 (2878c71f, company estimate) and #1242
-(033243ae, specialist time off, V133), the last two not on DEV. In review: #1249 estimate history (V134).
-No Home flow from #1225 on has been checked on DEV. State and open items: `docs/home-services/AGENT_STATE.md`.
+#1219, #1225 (bdf40d0d, owner decision A1, V132; migrate 53069942329) and #1235 (2878c71f, company estimate), all on
+DEV per ZANGAR-DB (deploy 53073254285, DEV Smoke 53074050697), and #1242 (033243ae, specialist time off, V133), not
+on DEV. In review: #1249 estimate history (V134). The dispute and company-price flows are not yet checked on DEV. State and open items: `docs/home-services/AGENT_STATE.md`.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
