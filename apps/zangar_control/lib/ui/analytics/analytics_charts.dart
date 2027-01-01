@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../section_layout.dart';
+import '../finance_v31.dart';
 import '../control_palette.dart';
 
 const anaViolet = controlViolet;
@@ -11,17 +11,14 @@ const anaGreen = controlGreen;
 const anaAmber = controlAmber;
 
 /// Categorical palette for donut slices (primary violet first, neutral grey last for "other").
-const anaPalette = <Color>[
-  controlViolet,
-  Color(0xFF3B82F6),
-  Color(0xFF14B8A6),
-  controlAmber,
-  Color(0xFFEC4899),
-];
+const anaPalette = <Color>[controlViolet, Color(0xFF3B82F6), Color(0xFF14B8A6), controlAmber, Color(0xFFEC4899)];
 const anaOtherColor = Color(0xFF9AA1AD);
 
+/// A V3.1 KPI tile; the icon and tint of the earlier design are not drawn.
 Widget anaKpi(BuildContext context, String key, String label, String value, IconData icon, Color tint) =>
-    zKpiTile(context, key, label, value, icon, tint);
+    V31Surface(
+      child: V31Kpi(key: Key(key), label: label, value: value),
+    );
 
 List<MapEntry<String, int>> anaTop(Map<String, int> m, int n) {
   final entries = m.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
@@ -45,17 +42,17 @@ class AnaGroupCard extends StatelessWidget {
   final String emptyText;
 
   @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
+  Widget build(BuildContext context) => V31Surface(child: Builder(builder: _card));
+
+  Widget _card(BuildContext context) {
     final maxCount = rows.isEmpty ? 0 : rows.first.value;
-    return ZCard(
+    return V31Card(
+      title: title,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: t.titleMedium),
-          const SizedBox(height: ZSpace.md),
           if (rows.isEmpty)
-            Text(emptyText, style: t.bodyMedium)
+            V31Note(emptyText)
           else
             for (final e in rows) AnaBarRow(label: label(e.key), count: e.value, max: maxCount, total: total),
         ],
@@ -72,49 +69,46 @@ class AnaBarRow extends StatelessWidget {
   final int total;
 
   @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final frac = max <= 0 ? 0.0 : count / max;
+  Widget build(BuildContext context) => V31Surface(child: Builder(builder: _row));
+
+  Widget _row(BuildContext context) {
+    final z = ZV31.of(context);
     final share = total <= 0 ? 0 : (count * 100 / total).round();
     return Semantics(
       label: '$label, $count, $share%',
       excludeSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: ZSpace.xs),
+        padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
             Expanded(
               flex: 3,
-              child: Text(label, style: t.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+              child: Text(
+                label,
+                style: ZV31Text.body.copyWith(color: z.ink),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-            const SizedBox(width: ZSpace.sm),
+            const SizedBox(width: 12),
             Expanded(
               flex: 4,
-              child: LayoutBuilder(
-                builder: (context, bounds) => Container(
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: z.outline.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      width: bounds.maxWidth * frac.clamp(0.0, 1.0),
-                      height: 10,
-                      decoration: BoxDecoration(color: anaViolet, borderRadius: BorderRadius.circular(999)),
-                    ),
-                  ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(z.radiusFull),
+                child: LinearProgressIndicator(
+                  value: max <= 0 ? 0 : (count / max).clamp(0.0, 1.0),
+                  minHeight: 10,
+                  color: z.primary,
+                  backgroundColor: z.surfaceAlt,
                 ),
               ),
             ),
-            const SizedBox(width: ZSpace.sm),
+            const SizedBox(width: 12),
             SizedBox(
               width: 92,
               child: Text(
                 '$count · $share%',
-                style: t.bodySmall?.copyWith(color: z.muted),
+                style: ZV31Text.caption.copyWith(color: z.inkMuted),
                 textAlign: TextAlign.end,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

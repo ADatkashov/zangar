@@ -6,8 +6,5 @@ const controlViolet = Color(0xFF6040CE);
 const controlGreen = Color(0xFF2FA46E);
 const controlAmber = Color(0xFFF59E0B);
 
-/// Deeper violet of the sign-in and access-denied screens.
-const controlSignInViolet = Color(0xFF7226D9);
-
 /// Direction heroes of Control Design V2.
 const controlBeautyHero = [Color(0xFF6E2E60), Color(0xFF9B4E82), Color(0xFFBC749B)];

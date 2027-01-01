@@ -5,8 +5,9 @@ import '../../analytics/analytics_sample.dart';
 import '../../orders/orders_api.dart';
 import '../../shell/overview_stats.dart';
 import '../amount_format.dart';
+import '../finance_v31.dart';
+import '../localization/loc.dart';
 import '../orders_screen.dart' show orderStatusKind, orderStatusLabel;
-import '../kpi_tiles.dart';
 import '../strings.dart';
 import 'analytics_charts.dart';
 import 'analytics_week.dart';
@@ -21,14 +22,13 @@ class AnalyticsOverviewTab extends StatelessWidget {
   /// Shown while the retention/report tabs (real period filters) are unavailable.
   final bool periodNote;
 
+  static const _days = 14;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final now = DateTime.now();
-    final counts = statusCounts(orders);
+    final l = Loc.of(context);
+    final z = ZV31.of(context);
     final completed = orders.where((o) => o.status == 'completed').length;
     final lost = orders.where((o) => o.status == 'cancelled' || o.status == 'declined').length;
     final doneShare = orders.isEmpty ? 0 : (completed * 100 / orders.length).round();
@@ -44,231 +44,157 @@ class AnalyticsOverviewTab extends StatelessWidget {
       byPartner[o.partnerName] = (byPartner[o.partnerName] ?? 0) + 1;
     }
 
-    Color colorFor(String status) => switch (orderStatusKind(status)) {
-      ZStatusKind.pending => z.pending.fg,
-      ZStatusKind.confirmed => anaViolet,
-      ZStatusKind.success => anaGreen,
-      ZStatusKind.declined => anaOtherColor,
-      ZStatusKind.danger => z.danger,
-      ZStatusKind.neutral => z.muted,
-    };
-
     final anchor = orders.isEmpty
-        ? now
+        ? DateTime.now()
         : orders
               .map((o) => DateTime(o.createdAt.year, o.createdAt.month, o.createdAt.day))
               .reduce((a, b) => a.isAfter(b) ? a : b);
-    final paidPayments = sample.payments.where((p) => const {'succeeded', 'partially_refunded', 'refunded'}.contains(p.status));
-    final averagePayment = paidPayments.isEmpty
-        ? null
-        : (paidPayments.fold<int>(0, (a, p) => a + p.amountTenge) / paidPayments.length).round();
+    final days = dailyCounts(orders, _days, DateTime.now());
+    final dates = [for (var i = 0; i < _days; i++) DateTime(anchor.year, anchor.month, anchor.day - (_days - 1 - i))];
+    final paid = sample.payments.where((p) => const {'succeeded', 'partially_refunded', 'refunded'}.contains(p.status));
+    final averagePayment = paid.isEmpty ? null : (paid.fold<int>(0, (a, p) => a + p.amountTenge) / paid.length).round();
+    // Clients with a second order among those who ordered at all; the loaded client list carries the counts.
+    final buyers = sample.clients.where((c) => c.orders > 0).length;
+    final repeat = buyers == 0 ? null : (sample.clients.where((c) => c.orders > 1).length * 100 / buyers).round();
 
-    // Control Design V2: two by two counters, the week's bars, popular services; the deeper breakdowns follow.
-    final dynamics = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(s['anaDynamics'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-        const SizedBox(height: ZSpace.sm),
-        ZCard(key: const Key('ana-dynamics'), child: AnalyticsWeekBars(orders: orders, anchor: anchor)),
-      ],
-    );
-
-    final byStatus = ZCard(
-      key: const Key('ana-by-status'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(s['anaByStatus'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.md),
-          if (counts.isEmpty)
-            Text(s['dashNoOrders'], style: t.bodyMedium)
-          else
-            AnaDonut(
-              slices: [
-                for (final e in counts.entries) DonutSlice(orderStatusLabel(s, e.key), e.value, colorFor(e.key)),
-              ],
-              centerValue: '${orders.length}',
-              centerLabel: s['anaOrdersUnit'],
-            ),
-        ],
-      ),
-    );
-
-    // Top 5 categories get palette colours, the remainder folds into "other".
-    final catTop = anaTop(byCategory, 5);
-    final catRest = byCategory.values.fold<int>(0, (a, b) => a + b) - catTop.fold<int>(0, (a, e) => a + e.value);
-    final byCategories = ZCard(
-      key: const Key('ana-by-categories'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(s['anaByCategories'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.md),
-          if (byCategory.isEmpty)
-            Text(s['dashNoOrders'], style: t.bodyMedium)
-          else
-            AnaDonut(
-              slices: [
-                for (var i = 0; i < catTop.length; i++) DonutSlice(catTop[i].key, catTop[i].value, anaPalette[i]),
-                if (catRest > 0) DonutSlice(s['anaOther'], catRest, anaOtherColor),
-              ],
-              centerValue: '${orders.length}',
-              centerLabel: s['anaOrdersUnit'],
-            ),
-        ],
-      ),
-    );
-
-    final byCities = AnaGroupCard(
-      key: const Key('ana-by-cities'),
-      title: s['anaByCities'],
-      rows: anaTop(byCity, 8),
-      label: (slug) => sample.cityNames[slug] ?? slug,
-      total: orders.length,
-      emptyText: s['dashNoOrders'],
-    );
-    final topPartners = AnaGroupCard(
-      key: const Key('ana-top-partners'),
-      title: s['anaTopPartners'],
-      rows: anaTop(byPartner, 8),
-      label: (name) => name,
-      total: orders.length,
-      emptyText: s['dashNoOrders'],
-    );
+    Widget bars(Key key, String title, Map<String, int> counts, int n, String Function(String) label) {
+      final top = anaTop(counts, n);
+      return V31Card(
+        key: key,
+        title: title,
+        child: top.isEmpty
+            ? V31Note(s['dashNoOrders'])
+            : Column(
+                children: [for (final e in top) V31BarLine(label: label(e.key), count: e.value, max: top.first.value)],
+              ),
+      );
+    }
 
     final recent = [...orders]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-    final recentCard = ZCard(
+    final recentCard = V31Card(
       key: const Key('ana-recent-orders'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(s['anaRecent'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          if (recent.isEmpty)
-            Text(s['dashNoOrders'], style: t.bodyMedium)
-          else
-            for (final o in recent.take(5))
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      o.orderNumber.isEmpty ? o.serviceTitle : '${o.orderNumber} · ${o.serviceTitle}',
-                      style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Wrap(
-                      spacing: ZSpace.sm,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(formatWhen(s.lang, o.createdAt), style: t.bodySmall?.copyWith(color: z.muted)),
-                        ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-        ],
-      ),
-    );
-
-    return ListView(
-      key: const Key('ana-scroll'),
-      padding: EdgeInsets.zero,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-          child: KpiGrid(
-            maxColumns: 2,
-            tiles: [
-              anaKpi(context, 'kpi-ana-orders', s['anaOrders'], '${orders.length}', Icons.receipt_long_outlined, anaViolet),
-              anaKpi(context, 'kpi-ana-done', s['anaDoneShare'], '$doneShare%', Icons.check_circle_outline, anaGreen),
-              anaKpi(context, 'kpi-ana-average', s['anaAverage'], formatTenge(averagePayment), Icons.payments_outlined, anaViolet),
-              anaKpi(context, 'kpi-ana-cancelled', s['anaCancelled'], '$lostShare%', Icons.cancel_outlined, z.danger),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(ZSpace.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              dynamics,
-              const SizedBox(height: ZSpace.md),
-              Text(s['anaPopular'], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
-              const SizedBox(height: ZSpace.sm),
-              AnalyticsPopularServices(orders: orders),
-              KpiGrid(
-                tiles: [
-                  anaKpi(
-                    context,
-                    'kpi-ana-gmv',
-                    s[sample.ledgerIncomplete ? 'anaGmvList' : 'anaGmv'],
-                    formatTenge(sample.gmvTenge),
-                    Icons.payments_outlined,
-                    anaViolet,
-                  ),
-                  anaKpi(context, 'kpi-ana-paid', s['anaPaymentsOk'], formatTenge(sample.retainedTenge), Icons.account_balance_wallet_outlined, anaGreen),
-                  if (sample.partners.isNotEmpty || sample.specialists.isNotEmpty)
-                    anaKpi(
-                      context,
-                      'kpi-ana-partners',
-                      s['anaPartnersKpi'],
-                      '${sample.partners.length} / ${sample.specialists.length}',
-                      Icons.business_outlined,
-                      anaViolet,
-                    ),
-                ],
-              ),
-              const SizedBox(height: ZSpace.md),
-              LayoutBuilder(
-                builder: (context, bounds) {
-                  if (bounds.maxWidth >= 900) {
-                    return Row(
+      title: s['anaRecent'],
+      child: recent.isEmpty
+          ? V31Note(s['dashNoOrders'])
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final o in recent.take(5))
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: byStatus),
-                        const SizedBox(width: ZSpace.md),
-                        Expanded(child: byCategories),
+                        Text(
+                          o.orderNumber.isEmpty ? o.serviceTitle : '${o.orderNumber} · ${o.serviceTitle}',
+                          style: ZV31Text.bodyStrong.copyWith(color: z.ink),
+                        ),
+                        const SizedBox(height: 2),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            V31Note(formatWhen(s.lang, o.createdAt)),
+                            ZStatusBadge(kind: orderStatusKind(o.status), label: orderStatusLabel(s, o.status)),
+                          ],
+                        ),
                       ],
-                    );
-                  }
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      byStatus,
-                      const SizedBox(height: ZSpace.md),
-                      byCategories,
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: ZSpace.md),
-              byCities,
-              const SizedBox(height: ZSpace.md),
-              topPartners,
-              const SizedBox(height: ZSpace.md),
-              recentCard,
-              const SizedBox(height: ZSpace.md),
-              Text(
-                s[sample.ledgerIncomplete ? 'anaNoteLedgerGap' : 'anaNote'],
-                key: const Key('ana-note'),
-                style: t.bodySmall?.copyWith(color: z.muted),
-              ),
-              if (periodNote) ...[
-                const SizedBox(height: ZSpace.xs),
-                Text(
-                  s['anaNoPeriod'],
-                  key: const Key('ana-no-period'),
-                  style: t.bodySmall?.copyWith(color: z.muted),
+                    ),
+                  ),
+              ],
+            ),
+    );
+
+    final statuses = statusCounts(orders);
+    final gutter = v31Gutter(context);
+    const gap = SizedBox(height: 12);
+    return ListView(
+      key: const Key('ana-scroll'),
+      padding: EdgeInsets.all(gutter),
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            V31KpiRow(
+              children: [
+                V31Kpi(key: const Key('kpi-ana-orders'), label: s['anaOrders'], value: '${orders.length}'),
+                V31Kpi(key: const Key('kpi-ana-done'), label: s['anaDoneShare'], value: '$doneShare%'),
+                V31Kpi(
+                  key: const Key('kpi-ana-gmv'),
+                  label: sample.ledgerIncomplete ? s['anaGmvList'] : l['pay.v31.turnoverPaid'],
+                  value: formatTenge(sample.gmvTenge),
+                ),
+                V31Kpi(key: const Key('kpi-ana-average'), label: s['anaAverage'], value: formatTenge(averagePayment)),
+                V31Kpi(
+                  key: const Key('kpi-ana-repeat'),
+                  label: l['pay.v31.repeat'],
+                  value: repeat == null ? '—' : '$repeat%',
                 ),
               ],
-            ],
-          ),
+            ),
+            gap,
+            V31Card(
+              key: const Key('ana-dynamics'),
+              title: l['pay.v31.dynamics14'],
+              child: orders.isEmpty
+                  ? V31Note(s['dashNoOrders'])
+                  : V31DayBars(
+                      semantics:
+                          '${s['anaDynamics']}: ${days.fold<int>(0, (a, b) => a + b)}, '
+                          '${s['anaPeak']} ${days.fold<int>(0, (a, b) => a > b ? a : b)}',
+                      values: days,
+                      valueLabels: [for (final d in days) '$d'],
+                      dayLabels: [for (final d in dates) '${d.day}'],
+                    ),
+            ),
+            gap,
+            V31Pair(
+              first: bars(const Key('ana-by-categories'), s['anaByCategories'], byCategory, 5, (name) => name),
+              second: bars(const Key('ana-top-partners'), s['anaTopPartners'], byPartner, 5, (name) => name),
+            ),
+            gap,
+            // Figures the frame has no tile for stay below it.
+            V31KpiRow(
+              children: [
+                V31Kpi(key: const Key('kpi-ana-cancelled'), label: s['anaCancelled'], value: '$lostShare%'),
+                V31Kpi(
+                  key: const Key('kpi-ana-paid'),
+                  label: s['anaPaymentsOk'],
+                  value: formatTenge(sample.retainedTenge),
+                ),
+                if (sample.partners.isNotEmpty || sample.specialists.isNotEmpty)
+                  V31Kpi(
+                    key: const Key('kpi-ana-partners'),
+                    label: s['anaPartnersKpi'],
+                    value: '${sample.partners.length} / ${sample.specialists.length}',
+                  ),
+              ],
+            ),
+            gap,
+            V31Pair(
+              first: bars(const Key('ana-by-status'), s['anaByStatus'], statuses, 8, (st) => orderStatusLabel(s, st)),
+              second: bars(
+                const Key('ana-by-cities'),
+                s['anaByCities'],
+                byCity,
+                8,
+                (slug) => sample.cityNames[slug] ?? slug,
+              ),
+            ),
+            gap,
+            Semantics(
+              header: true,
+              child: Text(s['anaPopular'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
+            ),
+            const SizedBox(height: 8),
+            AnalyticsPopularServices(orders: orders),
+            gap,
+            recentCard,
+            gap,
+            V31Note(s[sample.ledgerIncomplete ? 'anaNoteLedgerGap' : 'anaNote'], key: const Key('ana-note')),
+            if (periodNote) ...[const SizedBox(height: 4), V31Note(s['anaNoPeriod'], key: const Key('ana-no-period'))],
+          ],
         ),
       ],
     );

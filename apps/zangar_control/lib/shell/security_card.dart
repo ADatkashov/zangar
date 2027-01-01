@@ -3,6 +3,8 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../account/account_security_api.dart';
 import '../disputes/models.dart';
+import '../ui/localization/settings_v31_loc.dart';
+import '../ui/settings/v31_parts.dart';
 import '../ui/strings.dart';
 
 /// The operator's own sessions and credentials (existing /me/security endpoints;
@@ -89,146 +91,104 @@ class _SecurityCardState extends State<SecurityCard> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => v31Scope(_view);
+
+  Widget _view(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
+    final own = SettingsV31Strings.of(context);
+    final z = ZV31.of(context);
+    final muted = ZV31Text.body.copyWith(color: z.inkMuted);
     final sessions = _sessions;
     final credentials = _credentials;
-    return ZCard(
+    final quiet = TextButton.styleFrom(foregroundColor: z.ink, textStyle: ZV31Text.label);
+    String date(DateTime d) => v31Day(s.lang, d.toLocal());
+    return Column(
       key: const Key('set-security-card'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(s['secTitle'], style: t.titleMedium),
-          const SizedBox(height: ZSpace.sm),
-          if (_failed)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    s['dirFailed'],
-                    key: const Key('sec-error'),
-                    style: t.bodyMedium?.copyWith(color: z.muted),
-                  ),
-                ),
-                TextButton(
-                  key: const Key('sec-retry'),
-                  onPressed: _load,
-                  child: Text(s['retry']),
-                ),
-              ],
-            )
-          else if (sessions == null)
-            const ZSkeleton(key: Key('sec-loading'), height: 64)
-          else ...[
-            if (sessions.isEmpty)
-              Text(s['secEmpty'], style: t.bodyMedium?.copyWith(color: z.muted))
-            else
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        V31Card(
+          title: own['activeSessions'],
+          children: [
+            if (_failed)
+              Row(
+                children: [
+                  Expanded(child: Text(s['dirFailed'], key: const Key('sec-error'), style: muted)),
+                  TextButton(key: const Key('sec-retry'), onPressed: _load, child: Text(s['retry'])),
+                ],
+              )
+            else if (sessions == null)
+              ZV31Skeleton(key: const Key('sec-loading'), label: own['activeSessions'], hero: false)
+            else ...[
+              if (sessions.isEmpty) Text(s['secEmpty'], style: muted),
               for (final sn in sessions)
-                Padding(
+                V31ListRow(
                   key: Key('sec-session-${sn.id}'),
-                  padding: const EdgeInsets.only(bottom: ZSpace.xs),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              sn.ipAddress.isEmpty ? sn.id : sn.ipAddress,
-                              style: t.bodyMedium,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              [
-                                if (sn.startedAt != null)
-                                  '${s['secStarted']}: ${formatWhen(s.lang, sn.startedAt!)}',
-                                if (sn.lastAccessAt != null)
-                                  '${s['secLastAccess']}: ${formatWhen(s.lang, sn.lastAccessAt!)}',
-                                if (sn.clients.isNotEmpty)
-                                  sn.clients.join(', '),
-                              ].join(' · '),
-                              style: t.bodySmall?.copyWith(color: z.muted),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: ZSpace.sm),
-                      if (sn.current)
-                        Flexible(
-                          child: ZStatusBadge(
-                            kind: ZStatusKind.confirmed,
-                            label: s['secCurrent'],
-                          ),
-                        )
-                      else
-                        TextButton(
+                  leading: V31IconTile(sn.current ? Icons.verified_user_outlined : Icons.devices_outlined),
+                  title: sn.current ? own['thisSession'] : own['session'],
+                  subtitle: [
+                    if (sn.clients.isNotEmpty) sn.clients.join(', '),
+                    if (sn.ipAddress.isNotEmpty) sn.ipAddress,
+                    if (sn.lastAccessAt ?? sn.startedAt case final DateTime seen) formatWhen(s.lang, seen.toLocal()),
+                  ].join(' · '),
+                  trailing: sn.current
+                      ? ZV31StatusTag(s['secCurrent'], tone: ZV31Tone.success)
+                      : TextButton(
                           key: Key('sec-revoke-${sn.id}'),
+                          style: quiet,
                           onPressed: _busy
                               ? null
-                              : () =>
-                                    _confirmAct('secRevokeAsk', () => widget.api.revokeSession(sn.id)),
+                              : () => _confirmAct('secRevokeAsk', () => widget.api.revokeSession(sn.id)),
                           child: Text(s['secRevoke']),
                         ),
-                    ],
+                ),
+              if (sessions.length > 1)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton(
+                    key: const Key('sec-revoke-all'),
+                    style: v31DangerStyle(context),
+                    onPressed: _busy ? null : () => _confirmAct('secRevokeAllAsk', widget.api.revokeOtherSessions),
+                    child: Text(own['endOthers'], textAlign: TextAlign.center),
                   ),
                 ),
-            if (sessions.length > 1)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  key: const Key('sec-revoke-all'),
-                  onPressed: _busy
-                      ? null
-                      : () => _confirmAct('secRevokeAllAsk', widget.api.revokeOtherSessions),
-                  child: Text(s['secRevokeAll']),
-                ),
-              ),
-            const Divider(height: 18),
-            if (credentials != null && credentials.isNotEmpty)
+            ],
+          ],
+        ),
+        if (!_failed && sessions != null && credentials != null) ...[
+          const SizedBox(height: 12),
+          V31Card(
+            title: own['signInMethods'],
+            children: [
+              if (credentials.isEmpty) Text(s['secNoCredentials'], style: muted),
               for (final c in credentials)
-                Padding(
+                V31ListRow(
                   key: Key('sec-cred-${c.id}'),
-                  padding: const EdgeInsets.only(bottom: ZSpace.xs),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          [
-                            c.type,
-                            if (c.label.isNotEmpty) c.label,
-                            if (c.createdAt != null)
-                              formatWhen(s.lang, c.createdAt!),
-                          ].join(' · '),
-                          style: t.bodyMedium,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (c.type != 'password')
-                        IconButton(
+                  title: switch (c.type) {
+                    'password' => own['password'],
+                    'otp' || 'totp' => own['otp'],
+                    _ => c.type,
+                  },
+                  subtitle: c.type == 'password'
+                      ? own['passwordNote']
+                      : [
+                          if (c.label.isNotEmpty) c.label,
+                          if (c.createdAt != null) own['addedOn'].replaceAll('{date}', date(c.createdAt!)),
+                        ].join(' · '),
+                  trailing: c.type == 'password'
+                      ? null
+                      : TextButton(
                           key: Key('sec-cred-del-${c.id}'),
-                          tooltip: s['secRevoke'],
+                          style: quiet,
                           onPressed: _busy
                               ? null
                               : () => _confirmAct('secCredentialAsk', () => widget.api.deleteCredential(c.id)),
-                          icon: const Icon(Icons.delete_outline, size: 19),
+                          child: Text(own['remove']),
                         ),
-                    ],
-                  ),
-                )
-            else if (credentials != null)
-              Text(
-                s['secNoCredentials'],
-                style: t.bodySmall?.copyWith(color: z.muted),
-              ),
-          ],
+                ),
+            ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }

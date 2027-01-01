@@ -9,6 +9,7 @@ import '../../shell/unsaved_guard.dart';
 import '../localization/platform_settings_loc.dart';
 import '../wire_errors.dart';
 import 'settings_common.dart';
+import 'v31_parts.dart';
 
 /// Order rules (slot 110): how long a company has to answer a new request and how soon a customer may book.
 /// Writes are offered only with `ADMINS_MANAGE`; the server enforces the same permission and the value ranges.
@@ -90,10 +91,11 @@ class _OrderPolicyScreenState extends State<OrderPolicyScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => v31Scope(_view);
+
+  Widget _view(BuildContext context) {
     final p = PsStrings.of(context);
-    final t = Theme.of(context).textTheme;
-    final muted = t.bodySmall?.copyWith(color: ZangarColors.of(context).muted);
+    final muted = ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted);
     final policy = _policy;
     if (policy == null) {
       return SettingsPage(title: p['orderPolicy'], children: [SettingsPending(error: _error, onRetry: _load)]);
@@ -119,7 +121,7 @@ class _OrderPolicyScreenState extends State<OrderPolicyScreen> {
       child: SettingsPage(
         title: p['orderPolicy'],
         children: [
-          ZCard(
+          V31Pane(
             key: const Key('op-card'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
