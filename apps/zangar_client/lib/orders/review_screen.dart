@@ -179,7 +179,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         const SizedBox(height: 20),
         Text(s['rvPrompt'], style: ZV31Text.headline.copyWith(color: z.ink)),
         const SizedBox(height: 8),
-        Align(alignment: AlignmentDirectional.centerStart, child: FittedBox(child: StarRating(value: ctl.rating, onChanged: ctl.setRating))),
+        ZV31RatingInput(value: ctl.rating, onChanged: ctl.setRating, labelFor: (n) => '${s['rvStarLabel'].replaceAll('{n}', '$n')}, ${s['rvStar$n']}'),
         const SizedBox(height: 8),
         Semantics(
           liveRegion: true,

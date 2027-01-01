@@ -230,3 +230,24 @@ list card. Scaled `ZHomeScale` layouts remain on several screens; their colours 
 ## Dispute thread (127:104020)
 
 The composer is shown at once; the «Добавить сообщение» button came from the removed old reference. The description bubble shows no time when the server has no message row for it: the dispute contract has no creation time. Not yet verified on DEV.
+
+## Shared V3.1 components (2027-01-01; host captures, RU Light; 2 compare rounds)
+
+`ZV31Rating` / `ZV31RatingInput`: service details (`127:103270`), salon header (`127:104809`), review form
+(`127:104226`), visit review (`127:105018`), my reviews (`127:104252`). `ZV31Banner`: checkout slot taken
+(`127:103429`) and send failed (`171:306454`), order cancel (`127:103813`), rejected payment and payment detail
+(`127:103956`), legal document (`127:104454`), stale Home data (`127:104691`), Beauty slot taken (`127:104919`) and
+payment disputed (`127:104976`). The review count on service details and the salon header lost its parentheses, as
+the frames draw it. The rating input has no per-star keys; tests use `test/support/stars.dart`.
+
+Not swapped:
+
+| Component | Where | Why |
+|---|---|---|
+| `ZV31OrderCard` | Orders lists, Beauty cards (`127:104109`-`127:104130`, `127:105031`) | the price does not wrap: with 200% text a price such as "от 15 000 ₸" overflows the card and the title gets no width. It also has no place for the keys of the reason, auto-decline and final price lines |
+| `ZV31TimelineItem` | Order placed (`127:103554`) | no subtitle: the confirmation state and the timing of the next steps would go |
+| `ZV31TimelineItem` | Order history (`127:103985`) | no detail line (reason, new time) and no failed step marker |
+
+Deviations: the slot-taken, send-failed, Beauty slot-taken and stale banners keep the existing texts (one sentence,
+where the frames write a title and a sentence); "Повторить" stands under the send-failed and stale banners.
+
