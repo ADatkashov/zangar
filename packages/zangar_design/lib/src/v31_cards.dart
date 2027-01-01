@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'tokens.g.dart';
 import 'v31_icons.dart';
+import 'v31_layout.dart';
 import 'v31_theme.dart';
 
 // V3.1 status, search, switches and cards (design not accepted). Use them under `zangarV31Theme`.
@@ -358,7 +359,13 @@ class ZV31OrderCard extends StatelessWidget {
                     if (time != null) Text(time!, style: ZV31Text.captionStrong.copyWith(color: z.ink)),
                   ],
                 ),
-              _TitleAndPrice(title: title, price: price),
+              if (price == null)
+                Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink))
+              else
+                ZV31EndOrBelow(
+                  start: Text(title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                  end: Text(price!, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                ),
               if (meta != null) Text(meta!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
               if (actions.isNotEmpty)
                 Padding(
@@ -373,44 +380,6 @@ class ZV31OrderCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// The price sits beside the title while it takes at most 40 % of the card; a longer one, or large text, moves it
-/// under the title, where it wraps.
-class _TitleAndPrice extends StatelessWidget {
-  const _TitleAndPrice({required this.title, this.price});
-
-  final String title;
-  final String? price;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = ZV31Text.subtitle.copyWith(color: ZV31.of(context).ink);
-    final heading = Text(title, style: style);
-    if (price == null) return heading;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final painter = TextPainter(
-          text: TextSpan(text: price, style: DefaultTextStyle.of(context).style.merge(style)),
-          textDirection: Directionality.of(context),
-          textScaler: MediaQuery.textScalerOf(context),
-        )..layout();
-        final beside = painter.width <= constraints.maxWidth * 0.4;
-        painter.dispose();
-        final amount = Text(price!, style: style);
-        return beside
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
-                children: [
-                  Expanded(child: heading),
-                  amount,
-                ],
-              )
-            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [heading, amount]);
-      },
     );
   }
 }
