@@ -11,6 +11,7 @@
 - `ZV31NavBar.work` (Business, Pro, Control tabs); icons calendar, team, store.
 - Checkout fields draw no inner fill or outline under a theme with filled inputs.
 - `ZV31SlideAction`, moved from the Pro app (same keys and semantics).
+- Glyphs `wallet` and `clipboard` (Pro tab bar).
 - `ZV31NavItem.key`, wrapped tab labels, `ZV31ListRow.destructive` / `.showChevron`, `ZV31ListGroup.dividers`.
 
 ## Tokens 1.2.0 (2026-12-31)
