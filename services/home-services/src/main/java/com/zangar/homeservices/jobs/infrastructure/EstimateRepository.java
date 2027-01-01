@@ -2,6 +2,7 @@ package com.zangar.homeservices.jobs.infrastructure;
 
 import com.zangar.homeservices.booking.domain.OpenEstimates;
 import com.zangar.homeservices.booking.domain.OperatorPrice;
+import com.zangar.homeservices.shared.OrderAmount;
 import com.zangar.homeservices.jobs.application.JobDtos.*;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -26,6 +27,13 @@ public class EstimateRepository implements OpenEstimates, OperatorPrice {
         return List.of(json.readValue(stored, EstimateRevisionView[].class)).stream()
                 .map(r -> new EstimateRevisionView(r.revision(), r.title(), r.amountTenge(), r.note(), r.lines(),
                         iso(OffsetDateTime.parse(r.replacedAt())))).toList();
+    }
+
+    @Override
+    public Integer agreed(UUID booking) {
+        return (Integer) jdbc.sql("SELECT CASE WHEN b.price_type = 'fixed' OR EXISTS (SELECT 1 FROM estimate e WHERE e.booking_id = b.id"
+                        + " AND e.kind = 'estimate' AND e.status = 'approved') THEN " + OrderAmount.SQL + "::int END FROM booking_request b WHERE b.id = :b")
+                .param("b", booking).query((rs, n) -> rs.getObject(1)).list().getFirst();
     }
 
     @Override

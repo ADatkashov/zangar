@@ -119,7 +119,7 @@ public class ControlDisputeService {
      */
     @Transactional
     public Decision decide(Jwt actor, UUID id, UUID key, String outcome, String resolution, Integer refundTenge,
-                           String orderAction, Integer amountTenge) {
+                           String orderAction, Integer amountTenge, boolean anyAmount) {
         repo.lock(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "dispute_not_found", "Dispute not found"));
         String text = resolution == null ? "" : resolution.strip();
         String hash = ControlDisputeRefunds.hash(id, outcome, orderAction == null && amountTenge == null ? text
@@ -143,7 +143,7 @@ public class ControlDisputeService {
         if (orderAction != null) {
             UUID order = detail(id).bookingId();
             if ("complete".equals(orderAction)) {
-                settlement.complete(actor.getSubject(), order, amountTenge);
+                settlement.complete(actor.getSubject(), order, amountTenge, anyAmount);
                 audit.record(actor, "dispute.order_completed", id);
             } else {
                 settlement.cancel(actor.getSubject(), order);

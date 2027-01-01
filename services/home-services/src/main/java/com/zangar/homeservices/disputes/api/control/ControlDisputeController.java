@@ -81,7 +81,7 @@ class ControlDisputeController {
 
     /**
      * Decides an open dispute. {@code Idempotency-Key} (UUID) is mandatory; a retry with the same key and body replays the stored
-     * outcome without a second refund. {@code refundTenge} returns that amount of the order's payment in the same transaction.
+     * outcome without a second refund. Completing for an amount the customer did not agree to needs FINANCE_WRITE. {@code refundTenge} returns that amount of the order's payment in the same transaction.
      */
     @PostMapping("/{id}/decision")
     @PreAuthorize(WRITE)
@@ -93,7 +93,8 @@ class ControlDisputeController {
         } catch (IllegalArgumentException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "invalid_idempotency_key", "Idempotency-Key must be a UUID");
         }
-        Decision out = service.decide(actor, id, k, body.outcome(), body.resolution(), body.refundTenge(), body.orderAction(), body.amountTenge());
+        Decision out = service.decide(actor, id, k, body.outcome(), body.resolution(), body.refundTenge(), body.orderAction(), body.amountTenge(),
+                operators.can(auth, "FINANCE_WRITE"));
         return new Decision(forViewer(auth, out.dispute()), out.refundedTenge(), out.replayed(), out.returnRequestedTenge());
     }
 }
