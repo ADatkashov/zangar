@@ -8,6 +8,9 @@ ZANGAR-ORCHESTRATOR.
 
 ## Current work
 
+Merged: #1234 (`bd273797`) - the Business app on V3.1. In the follow-up PR: in-progress dispute, company price
+proposal, specialist days off, states 180-191. Nothing of this is checked on DEV yet.
+
 Specialist days off (2027-01-01, local commit, server #1242): a section on the Home Services specialist profile lists,
 adds and removes whole days off (read `SCHEDULE_READ`, change `SCHEDULE_WRITE`). No V3.1 frame was compared for it: it
 is composed from the shared team pieces. Host tests and capture only; not checked on DEV or a device.

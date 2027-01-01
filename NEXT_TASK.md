@@ -1,11 +1,11 @@
 # Next task
 
-## ZANGAR-BUSINESS: V3.1 port (2027-01-01, branch `claude/kind-mayer-uor83j`)
+## ZANGAR-BUSINESS: V3.1 (2027-01-01, branch `claude/kind-mayer-uor83j`)
 
-The Business app (both shells) is ported to V3.1 in one pull request; details, deviations and what is not ported are in
-`docs/production/business/AGENT_STATE.md`. Host tests and captures only. Next: DEV captures from the merged APK, then
-134 (push settings package), states 180-191 and the HS in-progress dispute (A1). Specialist days off (#1242) are on the
-specialist profile (host tests only, local commit).
+#1234 (bd273797) ported the Business app to V3.1. The follow-up PR adds the in-progress dispute (#1225), the company
+price proposal (#1235), specialist days off (#1242) and states 180-191; details and deviations are in
+`docs/production/business/AGENT_STATE.md`. Host tests and captures only. Next: DEV captures and check with ZANGAR-QA,
+push settings (134, `packages/zangar_push`), the shared `zangar_design` V3.1 widgets.
 
 ## ZANGAR-FIGMA: Design V3.1 QA and acceptance (2026-12-30, branch `claude/sharp-galileo-snb2u9`; PR #1101 merged as 1e7e64be)
 - 2027-01-01: added the Beauty completion rule and the Home Services A1 dispute (unfinished order) to V3.1; RU Light re-clicked (`qa-report.md`), other variants script-checked. Next: compare new DEV captures of Client/Business/Pro/Control with V3.1 and send differences to the app agents; owner acceptance of V3.1.
