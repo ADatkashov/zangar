@@ -1,7 +1,7 @@
-"""Salon promo code step of the Beauty DEV demo (ADR-025): the salon creates a code, a client applies it to a fixed-price
-visit, the visit is cancelled and the code is released. ``beauty.promo_codes`` is on only for this step and is put back.
-Without the right to switch flags the step is reported as skipped. Nothing is paid or sent; the code is deactivated and the
-temporary client deleted."""
+"""Salon promo code step of the Beauty DEV demo (ADR-025). It never writes ``beauty.promo_codes``: switching it is the
+owner's decision. With the flag off it checks that codes are refused; with it on, the salon creates a code, a client
+applies it to a fixed-price visit, the visit is cancelled and the code is released. Nothing is paid or sent; the code is
+deactivated and the temporary client deleted."""
 import datetime
 import json
 import secrets
@@ -14,40 +14,55 @@ FLAG = "beauty.promo_codes"
 PERCENT = 10
 
 
-def _flags(url, token, method, path, body=None):
-    headers = {"Accept": "application/json", "Authorization": "Bearer " + token}
-    data = None
-    if body is not None:
-        data = json.dumps(body).encode()
-        headers["Content-Type"] = "application/json"
-    request = urllib.request.Request(url + "/api/v1/control/feature-flags" + path, data=data, method=method, headers=headers)
+def _enabled(url, token):
+    request = urllib.request.Request(url + "/api/v1/control/feature-flags",
+                                     headers={"Accept": "application/json", "Authorization": "Bearer " + token})
     try:
         with urllib.request.urlopen(request, timeout=240) as response:
-            return response.status, json.loads(response.read())
+            status, rows = response.status, json.loads(response.read())
     except urllib.error.HTTPError as error:
-        return error.code, None
+        status, rows = error.code, []
+    return status, any(row["key"] == FLAG and row["enabled"] for row in rows)
 
 
 def run(demo, url, control, owner, salon, service):
-    """``demo`` is the demo script: its expect, ok, call, free_slot, client_signin and delete_client."""
-    status, rows = _flags(url, control, "GET", "")
+    """``demo`` is the demo script: its expect, ok, request_once, free_slot, client_signin and delete_client."""
+    status, enabled = _enabled(url, control)
     demo.expect(status == 200, f"flag list {status}")
-    before = any(row["key"] == FLAG and row["enabled"] for row in rows)
-
-    def switch(enabled):
-        return _flags(url, control, "PUT", "/" + FLAG, {"enabled": enabled})[0]
-
-    if before:
+    if enabled:
         return _visit_with_code(demo, owner, salon, service)
-    status = switch(True)
-    if status == 403:
-        return {"skipped": FLAG + " is off and the DEV Control test account may not switch flags"}
-    demo.expect(status == 200, f"set {FLAG}=True {status}")
+    return _refused_when_off(demo, owner, service)
+
+
+def _window():
+    now = datetime.datetime.now(datetime.timezone.utc)
+    return {"startsAt": (now - datetime.timedelta(minutes=1)).isoformat(),
+            "endsAt": (now + datetime.timedelta(hours=1)).isoformat()}
+
+
+def _draft(**extra):
+    return {"code": "SMOKE" + secrets.token_hex(4).upper(), "kind": "percent", "value": PERCENT, **_window(), **extra}
+
+
+def _refused(demo, method, path, token, body):
+    status, answer = demo.request_once(method, path, token, body)
+    code = answer.get("code") if isinstance(answer, dict) else None
+    demo.expect(status == 403 and code == "feature_disabled", f"{path} with {FLAG} off -> {status} {code}")
+
+
+def _refused_when_off(demo, owner, service):
+    listed = demo.ok("GET", "/api/v1/partner/promo-codes", owner)
+    demo.expect(listed["enabled"] is False, "the salon cabinet must report promo codes off")
+    _refused(demo, "POST", "/api/v1/partner/promo-codes", owner, _draft())
+    phone, tokens = demo.client_signin()
+    client = tokens["access_token"]
     try:
-        return _visit_with_code(demo, owner, salon, service)
+        offered = demo.ok("GET", "/api/v1/consumer/promo-availability", client)
+        demo.expect(offered["enabled"] is False, "the client must not be offered promo codes")
+        _refused(demo, "POST", "/api/v1/consumer/promo-quote", client, {"code": "SMOKEOFF", "serviceIds": [service]})
     finally:
-        status = switch(False)
-        demo.expect(status == 200, f"set {FLAG}=False {status}")
+        demo.delete_client(phone)
+    return {"flag": "off", "salonCreateRefused": True, "clientQuoteRefused": True}
 
 
 def _live(demo, owner, promo):
@@ -56,12 +71,9 @@ def _live(demo, owner, promo):
 
 
 def _visit_with_code(demo, owner, salon, service):
-    now = datetime.datetime.now(datetime.timezone.utc)
-    code = "SMOKE" + secrets.token_hex(4).upper()
-    promo = demo.ok("POST", "/api/v1/partner/promo-codes", owner, {
-        "code": code, "kind": "percent", "value": PERCENT, "totalLimit": 1,
-        "startsAt": (now - datetime.timedelta(minutes=1)).isoformat(),
-        "endsAt": (now + datetime.timedelta(hours=1)).isoformat()}, statuses=(201,))["id"]
+    draft = _draft(totalLimit=1)
+    code = draft["code"]
+    promo = demo.ok("POST", "/api/v1/partner/promo-codes", owner, draft, statuses=(201,))["id"]
     try:
         phone, tokens = demo.client_signin()
         client = tokens["access_token"]
