@@ -83,6 +83,7 @@ void main() {
     expect(find.byKey(const Key('order-age-o1')), findsNothing);
     expect(find.byKey(const Key('orders-next')), findsNothing);
     expect(find.byKey(const Key('orders-search')), findsNothing);
+    await _tap(t, 'queue-more');
     await _tap(t, 'problems-search-toggle');
     await t.enterText(find.byKey(const Key('orders-search')), 'Алия');
     await t.pump(const Duration(milliseconds: 400));
