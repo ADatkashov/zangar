@@ -102,19 +102,22 @@ void main() {
     final api = FakePartners();
     final orders = FakeOrders()..extra.add(FakeOrders.orderWithPoint);
     await _pump(t, api, orders);
-    await t.tap(find.byKey(const Key('sp-filters-toggle')));
-    await t.pumpAndSettle();
     expect(find.byKey(const Key('kpi-sp-total')), findsOneWidget);
     expect(find.byKey(const Key('specialist-sp1')), findsOneWidget);
     expect(find.byKey(const Key('specialist-sp2')), findsOneWidget);
 
-    await t.tap(find.byKey(const Key('sp-filter-linked')));
-    await t.pumpAndSettle();
+    Future<void> link(String option) async {
+      await t.tap(find.byKey(const Key('sp-filter-link')));
+      await t.pumpAndSettle();
+      await t.tap(find.text(option).last);
+      await t.pumpAndSettle();
+    }
+
+    await link('Привязан');
     expect(find.byKey(const Key('specialist-sp1')), findsOneWidget);
     expect(find.byKey(const Key('specialist-sp2')), findsNothing);
+    await link('Все');
 
-    await t.tap(find.byKey(const Key('sp-filter-all')));
-    await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('sp-search')), 'айдос');
     await t.pumpAndSettle();
     expect(find.byKey(const Key('specialist-sp1')), findsOneWidget);

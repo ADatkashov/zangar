@@ -30,14 +30,21 @@ Future<void> _pump(
   await t.pumpAndSettle();
 }
 
+/// A narrow window opens the profile from the row; a wide one selects it into the side panel first (frame 127:246568).
+Future<void> _openProfile(WidgetTester t) async {
+  await t.tap(find.byKey(const Key('specialist-sp1')));
+  await t.pumpAndSettle();
+  if (find.byKey(const Key('specialist-open')).evaluate().isEmpty) return;
+  await t.tap(find.byKey(const Key('specialist-open')));
+  await t.pumpAndSettle();
+}
+
 void main() {
   testWidgets(
-    'phone: all three counters share one row inside the screen width',
+    'phone: all four counters stay inside the screen width',
     (t) async {
       await _pump(t, const Size(360, 780));
-      await t.tap(find.byKey(const Key('sp-filters-toggle')));
-      await t.pumpAndSettle();
-      for (final k in ['kpi-sp-total', 'kpi-sp-linked', 'kpi-sp-unverified']) {
+      for (final k in ['kpi-sp-total', 'kpi-sp-linked', 'kpi-sp-verified', 'kpi-sp-unverified']) {
         final r = t.getRect(find.byKey(Key(k)));
         expect(r.left, greaterThanOrEqualTo(0), reason: k);
         expect(r.right, lessThanOrEqualTo(360), reason: k);
@@ -55,8 +62,7 @@ void main() {
       'profile hero, company and controls render ($lang, $mode, $width)',
       (t) async {
         await _pump(t, Size(width, 900), mode: mode, lang: lang);
-        await t.tap(find.byKey(const Key('specialist-sp1')));
-        await t.pumpAndSettle();
+        await _openProfile(t);
         expect(find.byKey(const Key('sp-hero')), findsOneWidget);
         expect(find.text('Жумабеков Айдос'), findsOneWidget);
         expect(find.byKey(const Key('sp-verify-sp1')), findsOneWidget);
@@ -75,8 +81,7 @@ void main() {
     (t) async {
       final api = FakePartners();
       await _pump(t, const Size(1200, 900), api: api);
-      await t.tap(find.byKey(const Key('specialist-sp1')));
-      await t.pumpAndSettle();
+      await _openProfile(t);
       expect(
         find.descendant(
           of: find.byKey(const Key('sp-hero')),
