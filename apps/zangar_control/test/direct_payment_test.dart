@@ -268,20 +268,13 @@ void main() {
     final api = _direct();
     await t.pumpWidget(_app(FinanceScreen(api: FakeOrders(), finance: api)));
     await t.pumpAndSettle();
-    for (final key in ['fin-tab-refunds', 'kpi-fin-commission']) {
+    for (final key in ['fin-tab-refunds', 'kpi-fin-commission', 'kpi-fin-awaiting', 'fin-search', 'fin-mode-menu', 'fin-method-menu']) {
       expect(find.byKey(Key(key)), findsNothing, reason: key);
     }
-    for (final key in ['fin-tab-payouts', 'fin-tab-returns', 'fin-tab-reconciliation', 'fin-tab-mode', 'kpi-fin-awaiting']) {
+    for (final key in ['fin-tab-payouts', 'fin-tab-returns', 'fin-tab-reconciliation', 'fin-tab-mode', 'kpi-fin-errors']) {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
     expect(find.text('Подтверждён бизнесом'), findsNWidgets(2));
-    expect(find.textContaining('Kaspi QR'), findsNWidgets(2)); // part of the row's second line
-
-    await _tap(t, 'fin-mode-menu');
-    await _tap(t, 'fin-mode-direct');
-    await _tap(t, 'fin-method-menu');
-    await _tap(t, 'fin-method-cash');
-    expect(api.filters.last, ('direct', 'cash'));
 
     await _tap(t, 'fin-export');
     expect(find.byKey(const Key('export-payments')), findsOneWidget);
