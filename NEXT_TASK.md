@@ -7,9 +7,9 @@ Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not
 ## ZANGAR-HOME-SERVICES: DEV gaps (2026-12-31, branch `claude/vigilant-cannon-3b760s`)
 
 Merged: #1205 (8a158ec0; on DEV per ZANGAR-DB: migrate 53041329384, deploy 53042708647, DEV Smoke 53043341879) and
-#1219 (89479100, completion needs an approved final amount; not on DEV yet). In review: owner decision A1, an operator
-decides a dispute on an order in progress (V132). Next: company estimate (no migration), specialist time off (V133),
-both built locally. State and open items: `docs/home-services/AGENT_STATE.md`.
+#1219 (89479100, completion needs an approved final amount) and #1225 (bdf40d0d, owner decision A1, V132); ZANGAR-DB
+asked to deploy both to DEV. In review: company estimate (no migration). Next: specialist time off (V133), built
+locally. State and open items: `docs/home-services/AGENT_STATE.md`.
 
 **ZANGAR-DB** (database architecture) identity and state: `docs/database/AGENT_STATE_ZANGAR-DB.md`.
 
@@ -18,7 +18,10 @@ both built locally. State and open items: `docs/home-services/AGENT_STATE.md`.
 Home DEV: V121-V124, V130, V131 applied (migrate 53022019296 after rehearsal 53021621879 and Neon snapshot
 `snap-cool-salad-bgrtd243`), deploy 53022546185, DEV smoke 53023600524; redeploy of #1188 53030906073. platform-core has
 image, DB and deploy workflows and a Terraform plan input, all manual; nothing of it runs on DEV.
-Next: rehearse Platform Core DB on a `zangar-platform-dev` Neon branch; Beauty V40/V41 (ZANGAR-BEAUTY, after #1183).
+Since then: Platform Core DB rehearsed on a Neon branch (53046670155); Beauty DEV at V41 (migrate 53044265954, deploy
+53045043213); Home redeployed with #1219 (53065274688, smoke 53066636369).
+Home DEV at V132 (migrate 53069942329, deploy 53070383916). Next: repeat the Home DEV smoke (53070786100 failed at phone
+sign-in); longer restore points need the owner to remove old Neon branches.
 Owner: Terraform Apply for platform-core (shared free Render hours), switching the channel on, retention periods, readers
 of the central audit. Home migrations V132/V133 are ZANGAR-HOME-SERVICES'; the next free number is V134.
 The section below is the earlier state of the same day.

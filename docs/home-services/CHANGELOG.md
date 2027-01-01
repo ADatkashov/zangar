@@ -1,5 +1,9 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2026-12-31, company estimates
+
+- A company (OWNER/MANAGER or the assigned STAFF member) proposes a price or extra work for its own order: `POST /partner/booking-requests/{id}/estimates`. Not on DEV yet.
+
 ## 2026-12-31, operator decides an unfinished order (owner decision, option A1)
 - The customer can open a dispute while the order is in progress, not only after completion. The company can open one
   while the order is in progress (`POST /partner/booking-requests/{id}/disputes`, DISPUTES_WRITE, 201). One open

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'beauty_fakes.dart';
-import 'beauty_test.dart' show openBeauty, reveal, start, tapKey;
+import 'beauty_test.dart' show chooseTime, openBeauty, openFilters, reveal, start, tapKey;
 import 'support/shell_steps.dart';
 import 'support/shot.dart';
 
@@ -33,7 +33,7 @@ void main() {
       await shotOf(t, key, 'home-$suffix');
       await openBeauty(t);
       await shotOf(t, key, 'catalog-$suffix');
-      await tapKey(t, 'beauty-filters');
+      await openFilters(t);
       await shotOf(t, key, 'filters-$suffix');
       await tapKey(t, 'filters-apply');
       await reveal(t, 'beauty-catalog', 'salon-s1');
@@ -42,7 +42,8 @@ void main() {
       await shotOf(t, key, 'salon-top-$suffix');
       await reveal(t, 'salon-page', 'service-o1');
       await tapKey(t, 'service-o1');
-      await reveal(t, 'salon-page', 'slot-16:00');
+      await chooseTime(t);
+      await reveal(t, 'time-page', 'slot-16:00');
       await tapKey(t, 'slot-16:00');
       await shotOf(t, key, 'salon-booking-$suffix');
       await tapKey(t, 'booking-book');

@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'beauty_fakes.dart';
-import 'beauty_test.dart' show reveal, start, tapKey;
+import 'beauty_test.dart' show chooseTime, reveal, start, tapKey;
 import 'support/shot.dart';
 
 /// A visit with a "from" price and, optionally, the salon's proposed amount.
@@ -51,7 +51,8 @@ void main() {
       await reveal(t, 'salon-page', 'service-o2');
       await tapKey(t, 'service-o2');
       await shotOf(t, key, 'salon-services-${brightness.name}');
-      await reveal(t, 'salon-page', 'slot-16:00');
+      await chooseTime(t);
+      await reveal(t, 'time-page', 'slot-16:00');
       await tapKey(t, 'slot-16:00');
       await tapKey(t, 'booking-book');
       await shotOf(t, key, 'confirm-${brightness.name}');

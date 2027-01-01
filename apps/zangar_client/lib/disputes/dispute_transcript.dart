@@ -26,12 +26,15 @@ class ThreadAddMessageButton extends StatelessWidget {
   }
 }
 
-/// The correspondence as V3.1 bubbles: the description is the customer's first one. The creation message
+/// The correspondence as V3.1 bubbles: the description is the opener's first one. The creation message
 /// repeats the description, so when its body equals it, it is drawn once, with its photos.
 class DisputeTranscript extends StatelessWidget {
-  const DisputeTranscript({super.key, required this.ctl, this.description});
+  const DisputeTranscript({super.key, required this.ctl, this.description, this.byBusiness = false});
   final ThreadController ctl;
   final String? description;
+
+  /// The company opened the report: the description is theirs and says so.
+  final bool byBusiness;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +42,7 @@ class DisputeTranscript extends StatelessWidget {
     final z = ZV31.of(context);
     final msgs = ctl.messages;
     final first = msgs.isEmpty ? null : msgs.first;
-    final hoist = first != null && description != null && first.body == description && first.mine;
+    final hoist = first != null && description != null && first.body == description && (first.mine || (byBusiness && first.authorRole == 'business'));
     final rows = hoist ? msgs.skip(1).toList() : msgs;
     final text = description ?? '';
     return Padding(
@@ -59,7 +62,10 @@ class DisputeTranscript extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(color: z.primarySoft, borderRadius: BorderRadius.circular(z.radiusControl)),
-                          child: Text(text, style: ZV31Text.body.copyWith(color: z.onPrimarySoft)),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                            Text(text, style: ZV31Text.body.copyWith(color: z.onPrimarySoft)),
+                            Text(s[byBusiness ? 'thBusiness' : 'thYou'], key: const Key('dispute-description-author'), style: ZV31Text.caption.copyWith(color: z.onPrimarySoft)),
+                          ]),
                         ),
                       ),
                     ),

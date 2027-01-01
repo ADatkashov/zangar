@@ -111,51 +111,53 @@ class _SlotPickerState extends State<SlotPicker> {
   }
 
   Widget _note(BuildContext context, String text) => Padding(
-        padding: EdgeInsets.symmetric(horizontal: context.hpx(37)),
-        child: Text(text, style: zHomeText(size: context.hpx(28), color: ZHomeColors.of(context).hint, height: 1.35)),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Text(text, style: ZV31Text.body.copyWith(color: ZV31.of(context).inkMuted)),
       );
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     if (widget.serviceIds.isEmpty) return _note(context, s['bePickService']);
-    final u = context.hpx;
-    final days = (u(120) < 60 ? 60 : u(120)) * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2);
+    final height = 72 * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(
-        height: days.toDouble(),
+        height: height.toDouble(),
         child: ListView.separated(
           key: const Key('slot-days'),
           scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.symmetric(horizontal: u(37)),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
           itemCount: SlotPicker.windowDays,
-          separatorBuilder: (_, _) => SizedBox(width: u(12)),
+          separatorBuilder: (_, _) => const SizedBox(width: 6),
           itemBuilder: (context, i) {
             final d = DateTime(_today.year, _today.month, _today.day + i);
-            return BeautyChip(
-              key: Key('day-$i'),
-              subLabel: weekdayShort(s.lang, d),
+            return Semantics(
               label: formatDayShort(s.lang, d),
-              selected: d == _day,
-              onTap: _open(d) ? () => _pickDay(d) : null,
+              child: BeautyChip(
+                key: Key('day-$i'),
+                subLabel: weekdayShort(s.lang, d),
+                label: '${d.day}',
+                filled: true,
+                selected: d == _day,
+                onTap: _open(d) ? () => _pickDay(d) : null,
+              ),
             );
           },
         ),
       ),
-      SizedBox(height: u(20)),
+      const SizedBox(height: 8),
       _times(context),
     ]);
   }
 
   Widget _times(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
     final slots = _slots;
     if (_error != null) {
       return Padding(
-        padding: EdgeInsets.symmetric(horizontal: u(37)),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_error!.offline ? errorText(s, _error!) : s['beSlotsFailed'], key: const Key('slots-error'), style: zHomeText(size: u(28), color: ZHomeColors.of(context).badge)),
+          Text(_error!.offline ? errorText(s, _error!) : s['beSlotsFailed'], key: const Key('slots-error'), style: ZV31Text.body.copyWith(color: ZV31.of(context).dangerFg)),
           TextButton(key: const Key('slots-retry'), onPressed: _load, child: Text(s['retry'])),
         ]),
       );
@@ -167,22 +169,23 @@ class _SlotPickerState extends State<SlotPicker> {
         _note(context, s['beNoSlots']),
         if (next != null)
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: u(37)),
-            child: TextButton(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: FilledButton(
               key: const Key('slots-next'),
               onPressed: () => _pickDay(DateTime(next.year, next.month, next.day)),
-              child: Text(s['beNextSlot'].replaceAll('{t}', '${formatDayShort(s.lang, next)}, ${formatTime(next)}')),
+              child: Text(s['beNextSlot'].replaceAll('{t}', '${formatDayShort(s.lang, next)}, ${formatTime(next)}'), textAlign: TextAlign.center),
             ),
           ),
       ]);
     }
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: u(37)),
-      child: Wrap(spacing: u(14), runSpacing: u(14), children: [
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Wrap(spacing: 8, runSpacing: 4, children: [
         for (final slot in slots)
           BeautyChip(
             key: Key('slot-${formatTime(slot.start)}'),
             label: formatTime(slot.start),
+            filled: true,
             selected: widget.selected?.wire == slot.wire,
             onTap: () => widget.onSelected(slot),
           ),

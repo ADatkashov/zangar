@@ -52,18 +52,18 @@ Future<void> _pump(WidgetTester t, _FakeCitiesApi api) async {
 }
 
 void main() {
-  testWidgets('grid renders the server cities, search filters, tap saves and pops', (t) async {
+  testWidgets('list renders the server cities, search filters, tap saves and pops', (t) async {
     final api = _FakeCitiesApi(_cities);
     await _pump(t, api);
 
     expect(api.langSeen, 'ru');
-    expect(find.text('Алматы'), findsWidgets); // current-city card + grid tile
+    expect(find.text('Алматы'), findsOneWidget);
     expect(find.text('Астана'), findsOneWidget);
 
     await t.enterText(find.byKey(const Key('city-search')), 'аста');
     await t.pumpAndSettle();
     expect(find.text('Астана'), findsOneWidget);
-    expect(find.text('Алматы'), findsOneWidget); // only the current-city card remains
+    expect(find.text('Алматы'), findsNothing); // the list holds only the matches
 
     await t.tap(find.byKey(const ValueKey('city-astana')));
     await t.pumpAndSettle();
@@ -82,7 +82,7 @@ void main() {
     expect(find.byKey(const Key('city-retry')), findsOneWidget);
     await t.tap(find.byKey(const Key('city-retry')));
     await t.pumpAndSettle();
-    expect(find.text('Алматы'), findsWidgets); // current-city card + grid tile
+    expect(find.text('Алматы'), findsOneWidget);
   });
 
   testWidgets('a failed save stays on the screen and shows the error', (t) async {

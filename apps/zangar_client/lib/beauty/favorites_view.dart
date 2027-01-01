@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
 
 import '../ui/strings.dart';
+import '../account/account_widgets.dart';
 import 'beauty_store.dart';
 import 'beauty_ui.dart';
 import 'salon_list_card.dart';
@@ -26,8 +26,7 @@ class _BeautyFavoritesViewState extends State<BeautyFavoritesView> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final u = context.hpx;
-    return ListenableBuilder(
+    return AccountTheme(builder: (context) => ListenableBuilder(
       listenable: widget.store,
       builder: (context, _) {
         final list = widget.store.favoriteSalons;
@@ -42,12 +41,12 @@ class _BeautyFavoritesViewState extends State<BeautyFavoritesView> {
           onRefresh: widget.store.loadFavorites,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(u(37), u(16), u(37), u(48)),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
               if (list.isEmpty) BeautyMessage(key: const Key('beauty-favorites-empty'), icon: Icons.favorite_border_rounded, title: s['beFavEmpty'], body: s['beFavEmptySub']),
               for (final salon in list)
                 Padding(
-                  padding: EdgeInsets.only(bottom: u(20)),
+                  padding: const EdgeInsets.only(bottom: 12),
                   child: SalonListCard(
                     salon: salon,
                     favorite: true,
@@ -59,6 +58,6 @@ class _BeautyFavoritesViewState extends State<BeautyFavoritesView> {
           ),
         );
       },
-    );
+    ));
   }
 }
