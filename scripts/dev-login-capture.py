@@ -1421,7 +1421,7 @@ def capture_client_new_screens(package, output):
             time.sleep(2)
             continue
         seen_orders.add(target[0])
-        tap_at(target[1], 0.5, 0.2)  # near the top: the middle of a completed card can be its «Оценить мастера» button
+        open_completed_order(target[0], target[1])
         time.sleep(2)
         try:
             wait_for(package, lambda tree: labelled(tree, {"История заказа"}) is not None, "order history", 120)
@@ -1857,11 +1857,22 @@ def restart(package):
 CHECKOUT_SERVICE = "Замена кухонного смесителя"
 
 
+def open_completed_order(number, node):
+    """Opens the card of a completed order, not its «Оценить мастера» button. The node that carries the order number can be
+    only as tall as that button (runs 53090136124, 53091294087), so then the tap goes to the card text above it."""
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
+    print(f"DEV dispute hunt: order {number} node bounds {node.get('bounds')}", flush=True)
+    if y2 - y1 < 300:
+        adb("shell", "input", "tap", str((x1 + x2) // 2), str(y1 - 200))
+    else:
+        tap_at(node, 0.5, 0.2)
+
+
 def open_faucet_from_catalog(package, swipes=12):
     """Home no longer lists service cards: open the catalog and scroll to the seeded faucet service.
     It is the fixture business's own offer, so Business and Pro can take the order further."""
-    tap(wait_for(package, lambda tree: labelled(tree, {"Выбрать услугу", "Choose a service"}), "choose a service", 120))
-    wait_for(package, lambda tree: labelled(tree, {"Выбрать услугу"}) is None, "catalog", 60)
+    tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 120))
+    open_client_catalog(package)
     time.sleep(5)
     for _ in range(swipes):
         card = containing(nodes(package), CHECKOUT_SERVICE)

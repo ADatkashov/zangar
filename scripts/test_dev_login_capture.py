@@ -75,15 +75,30 @@ class DeviceCaptureTest(unittest.TestCase):
         opener = capture_script["open_faucet_from_catalog"]
         trees = [[], [ElementTree.Element("node", {"content-desc": "Замена кухонного смесителя · DEV"})]]
         taps, commands = [], []
+        catalogs = []
         with patch.dict(opener.__globals__, {
             "wait_for": lambda *args, **kwargs: "button",
+            "open_client_catalog": catalogs.append,
             "nodes": lambda package: trees.pop(0),
             "tap": taps.append,
             "adb": lambda *args, **kwargs: commands.append(args),
         }), patch.object(opener.__globals__["time"], "sleep"):
             opener("kz.zangar.zangar_client")
+        self.assertEqual(catalogs, ["kz.zangar.zangar_client"])
         self.assertEqual(len(commands), 1)
         self.assertEqual(taps[-1].get("content-desc"), "Замена кухонного смесителя · DEV")
+
+    def test_completed_order_opens_above_its_button_sized_node(self):
+        opener = capture_script["open_completed_order"]
+        taps, fractions = [], []
+        with patch.dict(opener.__globals__, {
+            "adb": lambda *args, **kwargs: taps.append(args[-2:]),
+            "tap_at": lambda node, fx, fy: fractions.append((fx, fy)),
+        }):
+            opener("Z-100001", ElementTree.Element("node", {"bounds": "[94,1100][986,1224]"}))
+            opener("Z-100002", ElementTree.Element("node", {"bounds": "[54,764][1026,1264]"}))
+        self.assertEqual(taps, [("540", "900")])
+        self.assertEqual(fractions, [(0.5, 0.2)])
 
     def test_landing_requires_navigation_and_hides_auth(self):
         tree = ElementTree.fromstring(
