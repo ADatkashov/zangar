@@ -10,7 +10,8 @@ ZV31StatusTag beautyStatusTag(Strings s, String status) => ZV31StatusTag(
       tone: switch (status) {
         'pending' => ZV31Tone.warning,
         'completed' => ZV31Tone.success,
-        'cancelled' || 'declined' || 'no_show' => ZV31Tone.danger,
+        'declined' || 'no_show' => ZV31Tone.danger,
+        'cancelled' => ZV31Tone.neutral,
         _ => ZV31Tone.info,
       },
     );
