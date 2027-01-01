@@ -46,6 +46,9 @@
   `order_action_required`, also from `POST /control/disputes/{id}/resolve`. Wrong combination: 422
   `order_action_invalid`. Rejecting the dispute leaves the order in progress. Audited.
 - The amount an operator sets appears in the estimates as an approved estimate and replaces earlier prices.
+- 2027-01-01, owner decision: without `FINANCE_WRITE` (role `support`) the operator completes only for the amount the
+  customer agreed to (approved estimate, or the fixed price with approved extra work); any other amount, or none
+  agreed yet, is 403 `amount_needs_finance` and nothing is decided. Cancelling and rejecting are unchanged.
 
 ## 2026-12-31, final amount before completion (owner decision, variant A)
 - An order without a fixed price is completed only after the customer approved an estimate: otherwise 409
