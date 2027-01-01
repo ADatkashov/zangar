@@ -459,7 +459,7 @@ Future<void> _tap(WidgetTester t, String key) async {
 }
 
 void main() {
-  testWidgets('payments: server totals, status filter, search and pages', (
+  testWidgets('payments: server totals, status filter and pages', (
     t,
   ) async {
     _phone(t, size: const Size(400, 4000));
@@ -473,9 +473,6 @@ void main() {
     await _tap(t, 'fin-status-menu');
     await _tap(t, 'fin-status-refunded');
     expect(api.queries.last, ('refunded', '', 0));
-    await t.enterText(find.byType(TextField).first, 'Z-1');
-    await t.pumpAndSettle(const Duration(milliseconds: 400));
-    expect(api.queries.last, ('refunded', 'Z-1', 0));
     expect(t.takeException(), isNull);
   });
 

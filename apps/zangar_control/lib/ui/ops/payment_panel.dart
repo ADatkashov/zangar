@@ -19,14 +19,12 @@ class PaymentPanel extends StatefulWidget {
     required this.api,
     required this.intentId,
     required this.attempt,
-    required this.onClose,
     required this.onOpenCard,
     required this.onChanged,
   });
   final FinanceApi api;
   final String intentId;
   final RefundAttempt attempt;
-  final VoidCallback onClose;
   final VoidCallback onOpenCard;
   final VoidCallback onChanged;
 
@@ -133,18 +131,7 @@ class _PaymentPanelState extends State<PaymentPanel> {
         Expanded(
           child: ListView(
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: title('${l['pay.v31.paymentOf']} №${p.orderNumber}')),
-                  IconButton(
-                    key: const Key('fin-panel-close'),
-                    tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                    onPressed: widget.onClose,
-                    icon: ZV31Icon(ZV31Glyph.close, size: 20, color: z.inkMuted),
-                  ),
-                ],
-              ),
+              title('${l['pay.v31.paymentOf']} №${p.orderNumber}'),
               fact(s['catThStatus'], directAwareStatus(l, p.status, mode: p.mode, confirmedByRole: p.confirmedByRole)),
               fact(l['pay.filter.mode'], direct ? l['pay.v31.direct'] : l['pay.mode.online']),
               fact(l['pay.v31.amount'], formatTenge(p.amountTenge)),
