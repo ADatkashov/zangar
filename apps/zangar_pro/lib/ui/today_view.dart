@@ -320,7 +320,7 @@ class TodayView extends StatelessWidget {
         key: ValueKey('today-slide-${current.id}-${action.name}'),
         label: s[action.name],
         tapLabel: s['todaySlideAlternative'],
-        cancelLabel: s['close'],
+        cancelLabel: s['slideConfirmCancel'],
         onConfirmed: busy ? null : () => actions.step(current, action),
       );
     }

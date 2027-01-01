@@ -5,6 +5,7 @@ import '../jobs/models.dart';
 import 'job_cancellation_card.dart';
 import 'strings.dart';
 import 'pro_v31.dart';
+import 'slide_action.dart';
 
 /// What sits at the foot of the job screen; nothing when there is nothing to do or say.
 Widget? jobBottomBar({
@@ -67,11 +68,11 @@ class JobActionBar extends StatelessWidget {
               // 9625:87162: every step, completion included, is slid; completion then opens the review.
               ProV31(
                 key: next == JobAction.complete ? const Key('action-complete') : null,
-                child: ZV31SlideAction(
+                child: SlideAction(
                   key: ValueKey('job-slide-${job.id}-${next.name}'),
                   label: s[next.name],
                   tapLabel: s['todaySlideAlternative'],
-                  cancelLabel: s['close'],
+                  cancelLabel: s['slideConfirmCancel'],
                   onConfirmed: busy ? null : () => next == JobAction.complete ? onAction(next) : onSlide(next),
                 ),
               ),

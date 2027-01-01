@@ -7,8 +7,10 @@ import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/shell/pro_shell.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
 import 'package:zangar_pro/ui/pro_kit.dart';
+import 'package:zangar_pro/ui/slide_action.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
 
+import 'support/job_steps.dart';
 import 'support/fake_jobs.dart';
 
 /// Job details in work (V3.1 9625:87162) and «Stages and comment» (127:203280).
@@ -72,7 +74,7 @@ void main() {
     expect(inside('job-stages', find.text('1 of 3 stages done')), findsOneWidget);
     final order = [
       find.byKey(const Key('job-customer-card')),
-      find.byType(ZV31SlideAction),
+      find.byType(SlideAction),
     ];
     final tops = [
       for (final f in [
@@ -127,7 +129,7 @@ void main() {
     final api = await open(t, api: FakeApi([])..paymentData = const OrderPayment());
     await t.tap(find.byKey(const Key('slide-alternative')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('slide-confirm')));
+    await t.tap(slideConfirm());
     await t.pumpAndSettle();
     expect(find.byKey(const Key('finish-blocked')), findsOneWidget);
     expect(api.calls.where((c) => c.startsWith('complete')), isEmpty);
