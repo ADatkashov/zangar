@@ -32,7 +32,7 @@ that a screen offers the action. `PARTIAL` means some of it passed. Numbers in "
 | H18 | Promo code and marketing consent | all four | API | PASS | 53015699435, 53018183690 | GROWTH |
 | H19 | Main screens of each app open with DEV data | all four | UI | PARTIAL | Client 53016580926, Pro 53016583414, Control 53016588106. Business 53016585746: employee profile, services and today summary not reached | each app's agent |
 | H20 | Specialist's day off closes that day's slots and refuses a booking; removing it reopens them | Business, Client | API, UI | PASS | 53116899879 (2027-01-01). Adding and removing a day off in the Pro app: 53161037584 (2027-01-01) | HOME-SERVICES |
-| H21 | Client rejects the company's amount on a started order and disputes it; only the operator's decision ends it, completed or cancelled (owner decision A1) | Client, Business, Control | API | PASS | 53116899879 (2027-01-01). A dispute opened by the company and an approved company estimate are not checked | HOME-SERVICES, CONTROL |
+| H21 | Client rejects the company's amount on a started order and disputes it; only the operator's decision ends it, completed or cancelled (owner decision A1) | Client, Business, Control | API, UI | PASS | 53116899879 (2027-01-01). Operator decision in the Control app: 53168456176 (completed, Z-100198), 53168951366 (cancelled, Z-100199); the client and company screens after the decision are not checked. A dispute opened by the company and an approved company estimate are not checked | HOME-SERVICES, CONTROL |
 
 ## Beauty
 
