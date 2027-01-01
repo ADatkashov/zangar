@@ -41,7 +41,9 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('mc-period-7')));
     await t.pumpAndSettle();
-    expect(center.ranges, [null, 7]);
+    await t.tap(find.byKey(const Key('mkt-refresh')));
+    await t.pumpAndSettle();
+    expect(center.ranges, [null, 7, 7]);
   });
 
   testWidgets('promo codes: on a wide screen a row fills the side panel, whose button opens the card', (t) async {

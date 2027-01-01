@@ -103,7 +103,8 @@ class _MarketingScreenState extends State<MarketingScreen> {
       ? KeyedSubtree(key: ValueKey('ops-$_tab-$_opsRevision'), child: opsTabBody(_ops!, _tab))
       : switch (_tab >= firstOpsTab ? 0 : _tab) {
           0 => v31Scope((_) => MarketingDashboardView(
-            key: ValueKey('mkt-dashboard-$_viewRevision'),
+            key: const Key('mkt-dashboard'),
+            revision: _viewRevision,
             api: _center!,
             actions: _actions(Strings.of(context)),
           )),

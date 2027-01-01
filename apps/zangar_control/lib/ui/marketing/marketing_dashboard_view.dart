@@ -12,8 +12,11 @@ import 'marketing_format.dart';
 /// Marketing overview (slot 081, Figma 127:249481, phone 9615:422269). All figures are the server's; metrics it cannot
 /// compute are listed with its reason.
 class MarketingDashboardView extends StatefulWidget {
-  const MarketingDashboardView({super.key, required this.api, this.actions = const []});
+  const MarketingDashboardView({super.key, required this.api, this.actions = const [], this.revision = 0});
   final MarketingCenterApi api;
+
+  /// Changed by the owner to read the figures again, keeping the chosen period and metric.
+  final int revision;
 
   /// Section actions shown beside the period filter.
   final List<Widget> actions;
@@ -35,6 +38,12 @@ class _MarketingDashboardViewState extends State<MarketingDashboardView> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(MarketingDashboardView old) {
+    super.didUpdateWidget(old);
+    if (old.revision != widget.revision) _load();
   }
 
   Future<void> _load() async {
