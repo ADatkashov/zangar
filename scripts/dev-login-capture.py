@@ -1368,8 +1368,9 @@ def capture_client_new_screens(package, output):
     capture_png(screen("favorites-screen"))
     back()
     # --- Security hub from the profile menu (unavailable state is a valid capture until provisioned). ---
-    entry = _swipe_until_found(package, lambda tree: labelled(tree, {"Безопасность", "Security"}), "Security menu entry")
-    tap(entry)
+    # V3.1 moved Security from the profile menu into Settings.
+    tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Настройки", "Settings"}), "Settings menu entry"))
+    tap(_swipe_until_found(package, lambda tree: tightest(tree, "Безопасность"), "Security settings row"))
     time.sleep(1)
     wait_for(
         package,
@@ -1386,6 +1387,7 @@ def capture_client_new_screens(package, output):
     time.sleep(3)
     capture_png(screen("security"))
     back()
+    back()  # Settings -> profile
     _capture_client_account_screens(package, screen, back)
     # --- Dispute thread: first completed order whose history carries the thread entry. ---
     _tap_tab(package, {"Заказы", "Orders", "Тапсырыстар"}, lambda tree: containing(tree, "Z-") is not None or labelled(tree, {"Выполненные", "Completed"}) is not None, "Client orders")
