@@ -12,10 +12,19 @@ capture_script = runpy.run_path(str(Path(__file__).with_name("dev-login-capture.
 capture = capture_script["capture"]
 signed_in = capture_script["signed_in"]
 challenge_button = capture_script["challenge_button"]
+business_code_title = capture_script["business_code_title"]
 filter_logcat = capture_script["filter_logcat"]
 
 
 class DeviceCaptureTest(unittest.TestCase):
+    def test_business_code_screen_is_recognised_by_its_title_only(self):
+        for stdout, expected in ((b"Enter the code\nSent to +7", True), (b"Sign in to your business account", False)):
+            from types import SimpleNamespace
+
+            ocr = SimpleNamespace(returncode=0, stdout=stdout)
+            with patch.object(business_code_title.__globals__["subprocess"], "run", return_value=ocr):
+                self.assertIs(business_code_title(b"png"), expected)
+
     def test_challenge_button_finds_the_client_violet_gradient_cta(self):
         from io import BytesIO
         from types import SimpleNamespace

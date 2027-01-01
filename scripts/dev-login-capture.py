@@ -297,6 +297,19 @@ def challenge_button(png):
     return None
 
 
+def business_code_title(png):
+    """True when OCR reads the title of Business's code screen. uiautomator times out on that screen (DEV runs
+    53182008708 and 53184354643), so the tree alone never shows it. The code field is still empty here."""
+    try:
+        ocr = subprocess.run(
+            ["tesseract", "stdin", "stdout", "--psm", "11"],
+            input=png, capture_output=True, timeout=45, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return False
+    return not ocr.returncode and b"enter the code" in ocr.stdout.lower()
+
+
 def wait_for_challenge():
     deadline = time.monotonic() + 160
     while time.monotonic() < deadline:
@@ -2338,9 +2351,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                 if role == "pro":
                     titles = {"Confirm your phone number", "Подтвердите номер телефона", "Телефон нөміріңізді растаңыз"}
                 marker = titles if role == "business" else {"Confirm", "Подтвердить", "Растау"} | titles
-                # The 6-cell code screens of Pro and Business keep their input in a transparent field that uiautomator
-                # does not list as an EditText; the form's title is the signal and the field is autofocused.
-                wait_for(package, lambda tree: labelled(tree, marker), f"{role.title()} OTP form")
+                # The 6-cell code screens of Pro and Business keep their input in a transparent, autofocused field;
+                # the title is the signal, no tap is needed.
+                wait_for(package, lambda tree: labelled(tree, marker) is not None
+                         or (role == "business" and business_code_title(screenshot())), f"{role.title()} OTP form")
             else:
                 submit_x, submit_y = wait_for_challenge()
         except RuntimeError:
