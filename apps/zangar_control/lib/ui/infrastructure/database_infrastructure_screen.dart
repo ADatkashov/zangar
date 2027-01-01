@@ -3,19 +3,30 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../../disputes/models.dart' show ControlApiException;
 import '../../registry/shard_registry_api.dart';
-import '../control_palette.dart';
+import '../localization/settings_v31_loc.dart';
+import '../settings/v31_parts.dart';
 import '../strings.dart';
-import '../table/table_kit.dart';
+import '../table/table_kit.dart' show wideTable;
 
 /// Database Infrastructure: shards, city routes, migration history and audited changes of the platform shard registry.
 /// Read only and only real data; there is no owner design reference, so it follows the Control list screens.
-class DatabaseInfrastructureScreen extends StatefulWidget {
+class DatabaseInfrastructureScreen extends StatelessWidget {
   const DatabaseInfrastructureScreen({super.key, required this.api});
 
   final ShardRegistryApi api;
 
   @override
-  State<DatabaseInfrastructureScreen> createState() => _DatabaseInfrastructureScreenState();
+  Widget build(BuildContext context) => v31Scope((_) => _Registry(api: api));
+}
+
+/// Below the V3.1 scope, so that every section can read the theme.
+class _Registry extends StatefulWidget {
+  const _Registry({required this.api});
+
+  final ShardRegistryApi api;
+
+  @override
+  State<_Registry> createState() => _DatabaseInfrastructureScreenState();
 }
 
 /// One table section; [sub] lines are the muted second lines of the cells.
@@ -28,7 +39,7 @@ class _Cell {
   final String? state;
 }
 
-class _DatabaseInfrastructureScreenState extends State<DatabaseInfrastructureScreen> {
+class _DatabaseInfrastructureScreenState extends State<_Registry> {
   /// Below this content width the six-column tables become cards.
   static const _tableWidth = 900.0;
 
@@ -57,13 +68,15 @@ class _DatabaseInfrastructureScreenState extends State<DatabaseInfrastructureScr
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Material(color: ZV31.of(context).bg, child: _view(context));
+
+  Widget _view(BuildContext context) {
     final s = Strings.of(context);
     return FutureBuilder<RegistryOverview>(
       future: _overview,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return ZV31Skeleton(label: s['dbiTitle'], hero: false);
         }
         final data = snapshot.data;
         // Fail closed: nothing of an earlier answer is shown after a refusal or a failure.
@@ -75,35 +88,41 @@ class _DatabaseInfrastructureScreenState extends State<DatabaseInfrastructureScr
 
   Widget _unavailable(Strings s, Object? error) {
     final api = error is ControlApiException ? error : null;
-    final (key, icon, title, body) = switch (api) {
-      ControlApiException(code: 'registry_not_configured') => (
-        'dbi-not-configured',
-        Icons.link_off,
-        'dbiOffTitle',
-        'dbiOffBody',
-      ),
-      ControlApiException(status: 403) => ('dbi-forbidden', Icons.lock_outline, 'dbiDeniedTitle', 'dbiDeniedBody'),
-      _ => ('dbi-unavailable', Icons.cloud_off_outlined, 'dbiDownTitle', 'dbiDownBody'),
+    final (key, title, body) = switch (api) {
+      ControlApiException(code: 'registry_not_configured') => ('dbi-not-configured', 'dbiOffTitle', 'dbiOffBody'),
+      ControlApiException(status: 403) => ('dbi-forbidden', 'dbiDeniedTitle', 'dbiDeniedBody'),
+      _ => ('dbi-unavailable', 'dbiDownTitle', 'dbiDownBody'),
     };
-    return ZStateView(
-      key: Key(key),
-      icon: icon,
-      title: s[title],
-      message: s[body],
-      actionLabel: s['dbiRetry'],
-      onAction: _reload,
+    return Center(
+      child: SingleChildScrollView(
+        child: Column(
+          key: Key(key),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (api?.status == 403)
+              ZV31State.noAccess(title: s[title], body: s[body])
+            else
+              ZV31State.error(title: s[title], body: s[body]),
+            OutlinedButton(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+              onPressed: _reload,
+              child: Text(s['dbiRetry']),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _content(BuildContext context, Strings s, RegistryOverview data) {
-    final t = Theme.of(context).textTheme;
-    final muted = ZangarColors.of(context).muted;
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     return LayoutBuilder(
       builder: (context, box) {
         final table = box.maxWidth >= _tableWidth && wideTable(context, box.maxWidth);
         return ListView(
           key: const Key('dbi-content'),
-          padding: const EdgeInsets.all(ZSpace.md),
+          padding: EdgeInsets.all(box.maxWidth < 600 ? ZSpace.md : ZSpace.lg),
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,13 +131,13 @@ class _DatabaseInfrastructureScreenState extends State<DatabaseInfrastructureScr
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s['dbiTitle'], style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(s['dbiTitle'], style: ZV31Text.title.copyWith(color: z.ink)),
                       const SizedBox(height: ZSpace.xs),
-                      Text(s['dbiSubtitle'], style: t.bodyMedium?.copyWith(color: muted)),
+                      Text(s['dbiSubtitle'], style: muted),
                       Text(
                         '${s['dbiVersion']}: ${data.version}',
                         key: const Key('dbi-version'),
-                        style: t.bodyMedium?.copyWith(color: muted),
+                        style: muted,
                       ),
                     ],
                   ),
@@ -236,7 +255,7 @@ class _DatabaseInfrastructureScreenState extends State<DatabaseInfrastructureScr
         future: future,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return _frame(s, title, child: const Center(child: CircularProgressIndicator()));
+            return _frame(s, title, child: ZV31Skeleton(label: s[title], hero: false, rows: 2));
           }
           final data = snapshot.data;
           if (snapshot.hasError || data == null) {
@@ -247,14 +266,14 @@ class _DatabaseInfrastructureScreenState extends State<DatabaseInfrastructureScr
       );
 
   Widget _frame(Strings s, String title, {required Widget child, String? note}) {
-    final t = Theme.of(context).textTheme;
+    final z = ZV31.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: ZSpace.lg),
+      padding: const EdgeInsets.only(top: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(s[title], style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          if (note != null) Text(s[note], style: t.bodySmall?.copyWith(color: ZangarColors.of(context).muted)),
+          Text(s[title], style: ZV31Text.subtitle.copyWith(color: z.ink)),
+          if (note != null) Text(s[note], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
           const SizedBox(height: ZSpace.sm),
           child,
         ],
@@ -272,46 +291,49 @@ class _DatabaseInfrastructureScreenState extends State<DatabaseInfrastructureScr
     required List<List<_Cell>> rows,
     String? note,
   }) {
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     final Widget body;
     if (rows.isEmpty) {
-      body = ZCard(key: Key('dbi-$id-empty'), child: Text(s[empty]));
+      body = Text(id == 'migrations' ? SettingsV31Strings.of(context)['migrationsNone'] : s[empty],
+          key: Key('dbi-$id-empty'), style: muted);
     } else if (table) {
-      body = ZTable(
+      body = V31Table(
         key: Key('dbi-$id-table'),
-        columns: [for (final (label, flex) in columns) ZColumn(s[label], flex)],
+        columns: [for (final (label, flex) in columns) (s[label], flex)],
         rows: [
-          for (final row in rows) ZRow(cells: [for (final c in row) _cell(s, c)]),
+          for (final row in rows)
+            (key: null, selected: false, onTap: null, cells: [for (final c in row) _cell(s, c)]),
         ],
       );
     } else {
-      final t = Theme.of(context).textTheme;
-      final muted = ZangarColors.of(context).muted;
       body = Column(
         key: Key('dbi-$id-cards'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: ZSpace.sm,
         children: [
           for (final row in rows)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: ZCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final (i, c) in row.indexed)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Wrap(
-                          spacing: ZSpace.sm,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(s[columns[i].$1], style: t.bodySmall?.copyWith(color: muted)),
-                            if (c.state != null) _status(s, c.state!) else Text(c.text, style: t.bodyMedium),
-                            if (c.sub != null) Text(c.sub!, style: t.bodySmall?.copyWith(color: muted)),
-                          ],
-                        ),
+            V31Pane(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final (i, c) in row.indexed)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Wrap(
+                        spacing: ZSpace.sm,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(s[columns[i].$1], style: muted),
+                          if (c.state != null)
+                            _status(s, c.state!)
+                          else
+                            Text(c.text, style: ZV31Text.body.copyWith(color: z.ink)),
+                          if (c.sub != null) Text(c.sub!, style: muted),
+                        ],
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
         ],
@@ -320,27 +342,30 @@ class _DatabaseInfrastructureScreenState extends State<DatabaseInfrastructureScr
     return _frame(s, title, note: note, child: body);
   }
 
-  Widget _cell(Strings s, _Cell c) => c.state != null ? _status(s, c.state!) : CellText(c.text, sub: c.sub);
+  Widget _cell(Strings s, _Cell c) {
+    if (c.state != null) return Align(alignment: Alignment.centerLeft, child: _status(s, c.state!));
+    if (c.sub == null) return Text(c.text);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(c.text),
+        Text(c.sub!, style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
+      ],
+    );
+  }
 
+  /// A status this build does not know is shown as the server sent it.
   Widget _status(Strings s, String code) {
-    final z = ZangarColors.of(context);
-    final color = switch (code) {
-      'ACTIVE' || 'SWITCHED' => controlGreen,
-      'UNAVAILABLE' || 'DISABLED' || 'FAILED' => z.danger,
-      'DRY_RUN' || 'ROLLED_BACK' => z.muted,
-      _ => controlAmber,
-    };
     final label = s['dbi.$code'];
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: ZSpace.sm, vertical: 2),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
-      child: Text(
-        // A status this build does not know is shown as the server sent it.
-        label == 'dbi.$code' ? code : label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color, fontWeight: FontWeight.w700),
-      ),
+    return ZV31StatusTag(
+      label == 'dbi.$code' ? code : label,
+      tone: switch (code) {
+        'ACTIVE' || 'SWITCHED' => ZV31Tone.success,
+        'UNAVAILABLE' || 'DISABLED' || 'FAILED' => ZV31Tone.danger,
+        'DRY_RUN' || 'ROLLED_BACK' => ZV31Tone.neutral,
+        _ => ZV31Tone.warning,
+      },
     );
   }
 }

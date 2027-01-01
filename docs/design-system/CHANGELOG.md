@@ -10,6 +10,7 @@
 - With `zHomeFollowsV31` set, `ZHomeColors.of` returns the colours of a V3.1 theme; `zHomeFontFamily` sets the family of `zHomeText`.
 - `ZV31NavBar.work` (Business, Pro, Control tabs); icons calendar, team, store.
 - Checkout fields draw no inner fill or outline under a theme with filled inputs.
+- `ZV31ChatBubble`, `ZV31Composer`, `ZV31SectionHeader`.
 - `ZV31SlideAction`, moved from the Pro app (same keys and semantics).
 - Glyphs `wallet` and `clipboard` (Pro tab bar).
 - `ZV31NavItem.key`, wrapped tab labels, `ZV31ListRow.destructive` / `.showChevron`, `ZV31ListGroup.dividers`.

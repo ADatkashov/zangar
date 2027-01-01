@@ -4,6 +4,10 @@
 
 - A revised estimate keeps the earlier versions (price, title, note, lines) in `previousRevisions` (V134, one column, no new grant). Closes audit item H-09. Not on DEV yet.
 
+## 2026-12-31, specialist days off
+
+- `GET/POST/DELETE /pro/time-off` and `/partner/specialists/{id}/time-off` (V133 `specialist_time_off`, whole days, no reason stored). No order is assigned and no time is offered inside a period; already assigned orders stay. New grant: the DEV run must apply grants. Not on DEV yet.
+
 ## 2026-12-31, company estimates
 
 - A company (OWNER/MANAGER or the assigned STAFF member) proposes a price or extra work for its own order: `POST /partner/booking-requests/{id}/estimates`. Not on DEV yet.

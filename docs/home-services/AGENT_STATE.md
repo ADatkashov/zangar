@@ -9,7 +9,7 @@
 | Updated | 2027-01-01 |
 
 ## Now
-Estimate history pull request (#1249, V134). #1219, #1225 (V132) and #1235 are on DEV per ZANGAR-DB (deploy 53073254285, smoke 53074050697), flows not yet checked there; #1242 (V133) is not on DEV.
+Estimate history pull request (#1249, V134). #1219, #1225 (V132) and #1235 are on DEV per ZANGAR-DB (deploy 53073254285, smoke 53074050697), flows not yet checked there; #1242 (V133) too (deploy 53075721514, smoke 53076046024).
 
 ## Next
 1. DEV proof of the dispute, company price and time-off flows (QA asked).

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_api.dart';
+import 'people_v31.dart';
 import 'strings.dart';
 import 'v2_list.dart';
 
@@ -47,10 +48,7 @@ class CatalogServiceCards extends StatelessWidget {
         final c = items[i];
         final cat = categoryTitle(c.categoryId);
         final controls = [
-          ZStatusBadge(
-            kind: c.active ? ZStatusKind.success : ZStatusKind.declined,
-            label: c.active ? s['catStPublished'] : s['catStHidden'],
-          ),
+          PTag(tone: c.active ? PTone.success : PTone.neutral, label: c.active ? s['catStPublished'] : s['catStHidden']),
           featuredButton(c),
           if (canPublish)
             Switch(key: Key('service-switch-${c.id}'), value: c.active, onChanged: busy.contains(c.id) ? null : (_) => onToggleActive(c)),

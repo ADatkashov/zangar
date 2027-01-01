@@ -3,6 +3,10 @@ package com.zangar.homeservices.specialists.api.business;
 import com.zangar.homeservices.specialists.application.SpecialistDtos.Schedule;
 import com.zangar.homeservices.specialists.application.business.PartnerScheduleService;
 import jakarta.validation.Valid;
+import com.zangar.homeservices.specialists.application.SpecialistDtos.TimeOff;
+import com.zangar.homeservices.specialists.application.SpecialistDtos.TimeOffInput;
+import java.util.List;
+import org.springframework.http.HttpStatus;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -29,6 +33,24 @@ class BusinessScheduleController {
     @PreAuthorize("hasAuthority('ROLE_business')")
     Schedule replaceSpecialistSchedule(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody Schedule body) {
         return service.replaceSpecialistSchedule(jwt.getSubject(), id, body);
+    }
+
+    @GetMapping("/partner/specialists/{id}/time-off")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    List<TimeOff> timeOff(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) { return service.timeOff(jwt.getSubject(), id); }
+
+    @PostMapping("/partner/specialists/{id}/time-off")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    @ResponseStatus(HttpStatus.CREATED)
+    TimeOff addTimeOff(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody TimeOffInput body) {
+        return service.addTimeOff(jwt.getSubject(), id, body);
+    }
+
+    @DeleteMapping("/partner/specialists/{id}/time-off/{timeOffId}")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void removeTimeOff(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID timeOffId) {
+        service.removeTimeOff(jwt.getSubject(), id, timeOffId);
     }
 
     @GetMapping("/partner/schedule")

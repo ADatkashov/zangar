@@ -103,7 +103,12 @@ class HomeServicesRouter {
         ? NotificationsScreen(key: const Key('section-notifications'), api: shell.orders! as ControlNotificationsApi, orders: shell.orders!)
         : const SizedBox.shrink(),
     ControlSection.security => shell.accountSecurity != null
-        ? SecuritySection(key: const Key('section-security'), api: shell.accountSecurity!)
+        ? SecuritySection(
+            key: const Key('section-security'),
+            api: shell.accountSecurity!,
+            settings: shell.settings,
+            onSignOut: shell.onSignOut,
+          )
         : const SizedBox.shrink(),
     ControlSection.restrictions => Builder(
       key: const Key('section-restrictions'),

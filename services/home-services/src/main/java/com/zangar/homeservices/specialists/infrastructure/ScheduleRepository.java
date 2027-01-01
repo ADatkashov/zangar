@@ -47,6 +47,7 @@ public class ScheduleRepository {
      */
     public boolean specialistWithinSchedule(UUID specialistId, java.time.OffsetDateTime slotStart, int slotMinutes) {
         var local = slotStart.atZoneSameInstant(WireTime.ZONE);
+        if (onTimeOff(specialistId, local.toLocalDate())) return false;
         int weekday = local.getDayOfWeek().getValue();
         java.time.LocalTime from = local.toLocalTime();
         java.time.LocalTime to = from.plusMinutes(slotMinutes);
@@ -79,6 +80,8 @@ public class ScheduleRepository {
                                             AND ss.weekday = CAST(EXTRACT(ISODOW FROM (:start AT TIME ZONE 'Asia/Almaty')) AS smallint)
                                             AND ss.start_time <= CAST(:start AT TIME ZONE 'Asia/Almaty' AS time)
                                             AND CAST(:start AT TIME ZONE 'Asia/Almaty' AS time) + (:mins || ' minutes')::interval <= ss.end_time))
+                          AND NOT EXISTS (SELECT 1 FROM specialist_time_off t WHERE t.specialist_id = s.id
+                                          AND CAST(:start AT TIME ZONE 'Asia/Almaty' AS date) BETWEEN t.starts_on AND t.ends_on)
                           AND NOT EXISTS (SELECT 1 FROM booking_request b2
                                           WHERE b2.specialist_id = s.id AND b2.id <> :x
                                             AND b2.status IN ('assigned','accepted','en_route','arrived','in_progress')
@@ -105,6 +108,31 @@ public class ScheduleRepository {
                 .param("start", slotStart.atOffset(java.time.ZoneOffset.UTC))
                 .param("end", slotStart.plusSeconds(slotMinutes * 60L).atOffset(java.time.ZoneOffset.UTC))
                 .query(Boolean.class).single();
+    }
+
+    public boolean onTimeOff(UUID specialistId, java.time.LocalDate day) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM specialist_time_off WHERE specialist_id = :s AND :d BETWEEN starts_on AND ends_on)")
+                .param("s", specialistId).param("d", day).query(Boolean.class).single();
+    }
+
+    /** Current and future periods; past ones are history nobody acts on. */
+    public List<TimeOff> timeOff(UUID specialistId, java.time.LocalDate today) {
+        return jdbc.sql("""
+                        SELECT id, starts_on, ends_on FROM specialist_time_off
+                        WHERE specialist_id = :s AND ends_on >= :today ORDER BY starts_on, id""")
+                .param("s", specialistId).param("today", today)
+                .query((rs, n) -> new TimeOff(rs.getObject(1, UUID.class), rs.getObject(2, java.time.LocalDate.class),
+                        rs.getObject(3, java.time.LocalDate.class))).list();
+    }
+
+    public void addTimeOff(UUID id, UUID specialistId, java.time.LocalDate from, java.time.LocalDate to) {
+        jdbc.sql("INSERT INTO specialist_time_off(id, specialist_id, starts_on, ends_on) VALUES (:id, :s, :f, :t)")
+                .param("id", id).param("s", specialistId).param("f", from).param("t", to).update();
+    }
+
+    public boolean removeTimeOff(UUID specialistId, UUID id) {
+        return jdbc.sql("DELETE FROM specialist_time_off WHERE id = :id AND specialist_id = :s")
+                .param("id", id).param("s", specialistId).update() == 1;
     }
 
     public void replaceSchedule(UUID partnerId, List<ScheduleDay> days) {

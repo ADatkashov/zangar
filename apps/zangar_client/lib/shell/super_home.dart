@@ -9,7 +9,6 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
 import '../checkout/scope.dart' show CheckoutScope;
-import '../orders/orders_widgets.dart' show GradientPill;
 import '../home/home_blocks.dart';
 import '../home/home_cards.dart';
 import '../home/v31_widgets.dart' show V31SectionHeader;
@@ -17,6 +16,7 @@ import '../home/home_controller.dart';
 import '../home/home_models.dart';
 import '../search/search_api.dart';
 import '../search/search_screen.dart';
+import '../ui/action_state.dart';
 import '../ui/strings.dart';
 import '../verticals/vertical_module.dart';
 import '../verticals/direction_closed.dart';
@@ -135,6 +135,7 @@ class _SuperHomeState extends State<SuperHome> {
     final z = ZV31.of(context);
     final home = _home!;
     final data = home.data;
+    final bare = data == null && home.snapshot == null && !isDirectionClosed(home.error);
     if (widget.active && data != null) _reportViewed();
     return RealtimeRefresh(topics: const {RealtimeTopics.order, RealtimeTopics.payment, RealtimeTopics.review, RealtimeTopics.notification}, onRefresh: home.refreshSilently, child: LayoutBuilder(builder: (context, box) {
       // The shared direction cards and banner still size themselves by the Home scale.
@@ -161,13 +162,15 @@ class _SuperHomeState extends State<SuperHome> {
                       onCity: () => openCityPicker(context),
                     ),
                     const SizedBox(height: 8),
-                    _HomeSearch(onTap: () => widget.onOpenCatalog(focusSearch: true), onFilters: _openFilters),
-                    const SizedBox(height: 12),
-                    ActiveOrderCard(refresh: data),
-                    VerticalCards(controller: widget.verticals, onOpen: widget.onOpenVertical),
-                    const SizedBox(height: 16),
+                    if (!bare) ...[
+                      _HomeSearch(onTap: () => widget.onOpenCatalog(focusSearch: true), onFilters: _openFilters),
+                      const SizedBox(height: 12),
+                      ActiveOrderCard(refresh: data),
+                      VerticalCards(controller: widget.verticals, onOpen: widget.onOpenVertical),
+                      const SizedBox(height: 16),
+                    ],
                     ..._body(context, s, home, data),
-                    PayAfterWorkBanner(onChoose: () => widget.onOpenVertical('home_services')),
+                    if (!bare) PayAfterWorkBanner(onChoose: () => widget.onOpenVertical('home_services')),
                   ],
                 ),
               ),
@@ -195,7 +198,7 @@ class _SuperHomeState extends State<SuperHome> {
           ],
         ];
       }
-      return [_Skeleton(u: u), const SizedBox(height: 16)];
+      return const [_Skeleton(), SizedBox(height: 16)];
     }
     return [
       if (isDirectionClosed(home.error))
@@ -363,60 +366,30 @@ class _ErrorBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final c = ZHomeColors.of(context);
-    final u = context.hpx;
     if (isDirectionClosed(failure)) return const DirectionClosedCard();
     final notConnected = failure is ContractUnavailable;
-    // Ref 49: a transport failure (no HTTP status, not the unprovisioned seam) is shown as the offline state.
-    if (!notConnected && failure is! BookingApiException) {
-      return Padding(
-        key: const Key('home-error'),
-        padding: EdgeInsets.symmetric(horizontal: u(40), vertical: u(60)),
-        child: Column(children: [
-          Container(width: u(320), height: u(320), decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle), child: Icon(Icons.wifi_off_rounded, size: u(160), color: c.accent)),
-          SizedBox(height: u(48)),
-          Text(s['offlineTitle'], textAlign: TextAlign.center, style: zHomeText(size: u(48), weight: FontWeight.w800, color: c.ink, height: 1.2)),
-          SizedBox(height: u(16)),
-          Text(s['offlineBody'], textAlign: TextAlign.center, style: zHomeText(size: u(32), color: c.ink.withValues(alpha: 0.75), height: 1.35)),
-          SizedBox(height: u(48)),
-          SizedBox(width: double.infinity, child: GradientPill(key: const Key('home-retry'), label: s['retry'], icon: Icons.refresh_rounded, onPressed: onRetry)),
-        ]),
-      );
-    }
-    return Container(
+    // A transport failure (no HTTP status, not the unprovisioned seam) is the offline state (V3.1 127:104674),
+    // anything else the load error (127:104643).
+    final offline = !notConnected && failure is! BookingApiException;
+    return ActionState(
       key: const Key('home-error'),
-      padding: EdgeInsets.all(u(40)),
-      decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(30))),
-      child: Column(children: [
-        Icon(Icons.cloud_off_rounded, size: u(80), color: c.accent),
-        SizedBox(height: u(18)),
-        Text(notConnected ? s['homeNotConnected'] : s['homeLoadFailed'], textAlign: TextAlign.center, style: zHomeText(size: u(34), weight: FontWeight.w800, color: c.ink)),
-        SizedBox(height: u(10)),
-        Text(s['homeLoadFailedBody'], textAlign: TextAlign.center, style: zHomeText(size: u(28), color: c.hint)),
-        SizedBox(height: u(26)),
-        FilledButton(key: const Key('home-retry'), onPressed: onRetry, child: Text(s['retry'])),
-      ]),
+      glyph: offline ? ZV31Glyph.wifiOff : ZV31Glyph.alert,
+      title: s[offline ? 'offlineTitle' : (notConnected ? 'homeNotConnected' : 'homeLoadFailed')],
+      body: s[offline ? 'offlineBody' : 'homeLoadFailedBody'],
+      action: s['retry'],
+      actionKey: const Key('home-retry'),
+      onAction: onRetry,
     );
   }
 }
 
+/// V3.1 127:104636: still blocks under the header while the home screen loads.
 class _Skeleton extends StatelessWidget {
-  const _Skeleton({required this.u});
-  final double Function(double) u;
+  const _Skeleton();
 
   @override
   Widget build(BuildContext context) {
-    final c = ZHomeColors.of(context);
-    Widget block(double h, double r) => Container(height: u(h), decoration: BoxDecoration(color: c.tile, borderRadius: BorderRadius.circular(u(r))));
-    return Column(key: const Key('home-loading'), children: [
-      block(342, 40),
-      SizedBox(height: u(60)),
-      for (var r = 0; r < 2; r++) ...[
-        Row(children: [for (var i = 0; i < 4; i++) ...[if (i > 0) SizedBox(width: u(17)), Expanded(child: block(160, 30))]]),
-        SizedBox(height: u(19)),
-      ],
-      SizedBox(height: u(30)),
-      Row(children: [Expanded(child: block(295, 36)), SizedBox(width: u(18)), Expanded(child: block(295, 36))]),
-    ]);
+    final label = Strings.of(context)['rvSending'];
+    return Column(key: const Key('home-loading'), spacing: 12, children: [ZV31Skeleton(label: label), ZV31Skeleton(label: label, rows: 2)]);
   }
 }

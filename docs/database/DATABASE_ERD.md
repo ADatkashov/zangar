@@ -11,8 +11,8 @@ columns are shown; a box without columns belongs to another module.
 | cross-shard | global or replicated on one side, not on the other: blocker | 0 |
 | replica-required | parent is another database but replicated: needs a local replica | 6 |
 | colocation-risk | both shard-local, city derived from different roots: needs an invariant | 6 |
-| local | stays a database foreign key | 184 |
-| total |  | 196 |
+| local | stays a database foreign key | 186 |
+| total |  | 198 |
 
 **Blockers (cross-database + cross-shard): 0.**
 
@@ -237,6 +237,50 @@ erDiagram
 erDiagram
     service_metadata {
         bigint id PK
+    }
+```
+
+### beauty: global
+
+```mermaid
+erDiagram
+    global_aggregate_version {
+        text aggregate_type PK
+        text aggregate_id PK
+    }
+    global_backfill {
+        text kind PK
+    }
+    global_city {
+        uuid id PK
+    }
+    global_cursor {
+        text stream PK
+    }
+    global_device_suppression {
+        text app PK
+        uuid installation_id PK
+    }
+    global_erasure {
+        text subject PK
+    }
+    global_erasure_log {
+        text subject PK
+    }
+    global_outbox {
+        bigint seq PK
+    }
+    global_projection {
+        text stream PK
+        text aggregate_type PK
+        text aggregate_id PK
+    }
+    global_push_restriction {
+        text subject PK
+        text app PK
+    }
+    global_sync_state {
+        text stream PK
     }
 ```
 
@@ -585,6 +629,36 @@ erDiagram
     geo_zone ||--o{ geo_zone_district : "zone_id"
 ```
 
+### home-services: globalsync
+
+```mermaid
+erDiagram
+    global_backfill {
+        text kind PK
+    }
+    global_city {
+        uuid id PK
+    }
+    global_company {
+        uuid id PK
+    }
+    global_erasure {
+        text subject PK
+    }
+    global_erasure_log {
+        text subject PK
+    }
+    global_reconciliation {
+        text kind PK
+    }
+    global_restriction {
+        text subject PK
+        text kind PK
+        text scope PK
+        text name PK
+    }
+```
+
 ### home-services: home
 
 ```mermaid
@@ -638,7 +712,7 @@ erDiagram
         uuid proposed_by FK
     }
     booking_request ||--o{ estimate : "booking_id"
-    specialist ||--o{ estimate : "proposed_by"
+    specialist |o--o{ estimate : "proposed_by"
     estimate_line {
         uuid id PK
         uuid estimate_id FK
@@ -1219,6 +1293,11 @@ erDiagram
         smallint weekday PK
     }
     specialist ||--o{ specialist_schedule : "specialist_id"
+    specialist_time_off {
+        uuid id PK
+        uuid specialist_id FK
+    }
+    specialist ||--o{ specialist_time_off : "specialist_id"
 ```
 
 ### home-services: support
@@ -1364,6 +1443,30 @@ erDiagram
 ```
 
 ## platform-core
+
+### platform-core: channel
+
+```mermaid
+erDiagram
+    global_inbox {
+        text source PK
+        uuid event_id PK
+    }
+    global_source_version {
+        text source PK
+        text aggregate_type PK
+        text aggregate_id PK
+    }
+    global_state {
+        text stream PK, FK
+        text aggregate_type PK
+        text aggregate_id PK
+    }
+    global_stream ||--o{ global_state : "stream"
+    global_stream {
+        text stream PK
+    }
+```
 
 ### platform-core: cities
 

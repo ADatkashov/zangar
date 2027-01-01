@@ -390,3 +390,31 @@ found (text search of the main RU sections).
   `127:203186` button, and counterparts. Links from the gate screens stay inside the variant (126 checked, 0 leaving).
 - No 320 or 200% frames of the finish flow exist. Three RU screenshots checked; Presentation click-through NOT TESTED,
   so the earlier main-flow run must now go through propose, send and approval before «Работа выполнена».
+
+## 2027-01-01 ZANGAR-FIGMA: выходные дни (ZANGAR-FIGMA-PRO-TIMEOFF)
+
+Contract (origin/main, Home Services #1242, `TimeOffBook`, openapi): `GET/POST /api/v1/pro/time-off`,
+`DELETE /api/v1/pro/time-off/{timeOffId}`. Body `{startsOn, endsOn}`, whole days (Asia/Almaty), no reason field. GET
+returns current and future periods. Errors: 422 `invalid_time_off` (end before start or before today, start more than
+31 days ago, end more than 2 years ahead), 409 `too_many_periods` (50 current and future), 404 `time_off_not_found`,
+403 `not_a_specialist`. **No overlap check or error exists: overlapping periods are accepted**, so no overlap state is
+drawn. Orders already assigned stay assigned.
+
+New sections "7c · Days off — <variant>" at y 37392, 390x844, seven frames each (list, add period, delete confirm,
+empty, invalid range, limit, already deleted):
+
+| Variant | Section | list / add / confirm / empty / invalid / limit / not found | Entry row on schedule day |
+|---|---|---|---|
+| RU | `9613:84520` | `9613:84521` `9613:84650` `9613:85740` `9613:84777` `9613:84904` `9613:85031` `9613:85158` | `9613:85764` in `127:203425` |
+| Dark | `9613:85852` | `9613:85853` `9613:85860` `9613:85899` `9613:85868` `9613:85874` `9613:85883` `9613:85892` | `9613:86415` in `127:205730` |
+| KK | `9613:86427` | `9613:86428` `9613:86435` `9613:86474` `9613:86443` `9613:86449` `9613:86458` `9613:86467` | `9613:86990` in `127:208034` |
+| EN | `9613:87002` | `9613:87003` `9613:87010` `9613:87049` `9613:87018` `9613:87024` `9613:87033` `9613:87042` | `9613:87565` in `127:210339` |
+| KK Dark | `9613:87577` | `9613:87578` `9613:87585` `9613:87624` `9613:87593` `9613:87599` `9613:87608` `9613:87617` | `9613:88140` in `1692:692743` |
+| EN Dark | `9613:88152` | `9613:88153` `9613:88160` `9613:88199` `9613:88168` `9613:88174` `9613:88183` `9613:88192` | `9613:88715` in `1692:705685` |
+
+Flow: entry row -> list -> period row -> confirm overlay -> empty -> add -> «Сохранить» -> list. 48 reactions checked by
+script, none leaves its section; back arrows use BACK. DS parts: AppBar Back, NoticeLine, ListRow, SummaryLine,
+DatePicker, Button, State/Empty, the confirm dialog of section 17. Sample dates 11–13 January 2027 are invented.
+Limits: date-picker cells are not clickable (static sample range); the three error frames are state specimens with no
+incoming link; the date picker was resized per instance to fit 390. Screenshots: RU, KK Dark, EN sections and RU/KK
+schedule; Presentation click-through and 320/200% frames NOT TESTED / not drawn.
