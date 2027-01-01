@@ -1827,11 +1827,15 @@ def _orders_flow(package, output, verify_pay=False):
         back()
         if suffix == "light":
             # an order still awaiting a master can be changed or cancelled: open it and show the sheet (nothing is confirmed)
-            tap(wait_for(package, lambda tree: containing(tree, ", Подтверждён, "), "confirmed order card", 60))
+            # newer active orders push it below the fold (run 53101393687)
+            tap(_swipe_until_found(package, lambda tree: containing(tree, ", Подтверждён, "), "confirmed order card"))
             go("Изменить или отменить заказ", "change or cancel button")
             shot("change-cancel")
             back()
             back()
+            for _ in range(4):  # back to the tabs at the top of the list
+                adb("shell", "input", "swipe", "540", "700", "540", "1700", "300")
+            time.sleep(2)
         go("Выполненные", "completed tab")
         wait_for(package, lambda tree: containing(tree, "Оценить мастера"), "rate-master button", 60)
         time.sleep(5)  # the list refreshes after coming back; tap only once the layout has settled
