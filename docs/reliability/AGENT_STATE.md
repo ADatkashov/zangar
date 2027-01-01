@@ -105,6 +105,8 @@ Home и Beauty `gradlew test`, `sms-otp` tests, `zangar_identity`, `zangar_realt
 
 - Решено владельцем 2026-12-31: алерты идут в Telegram, дежурный — владелец; варианты размещения мониторинга и их
   стоимость считает ZANGAR-CLOUD. Вариант и бюджет ещё не выбраны, без хоста алерты никого не будят.
+- Решено владельцем 2027-01-01 (передано ZANGAR-ORCHESTRATOR): платного хостинга мониторинга до PROD нет, Telegram
+  подключить сейчас. Шаги владельца: [DEV.md](DEV.md).
 - Privacy review для включения диагностики мобильных приложений.
 - Health check Render: readiness (проверяет БД, защищает деплой) или liveness (отказ БД не перезапускает инстансы).
 - Цели RPO/RTO и внешние копии баз (`docs/database/BACKUP_DISASTER_RECOVERY.md`).

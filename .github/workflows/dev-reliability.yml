@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      test_message:
+        description: Only send a Telegram test message (no service is checked or woken)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -22,6 +27,7 @@ jobs:
           # Optional repository secrets; without them a failure shows only in GitHub.
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_TEST: ${{ inputs.test_message }}
           # A repository variable of the same name wins over .github/dev.env.
           IDENTITY_ISSUER: ${{ vars.IDENTITY_ISSUER }}
           FEATURE_FLAGS_URL: ${{ vars.FEATURE_FLAGS_URL }}
