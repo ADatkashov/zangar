@@ -24,7 +24,7 @@ public final class DisputeViews {
     public record ResolveDispute(@NotNull @Pattern(regexp = "resolved|rejected") String outcome, @NotBlank @Size(max = 1000) String resolution) {}
 
     public record DisputeView(UUID id, UUID bookingId, String reason, String description, String status, String resolution,
-                              String createdAt, String resolvedAt) {}
+                              String createdAt, String resolvedAt, String openedBy) {}
 
     /**
      * Control's dispute queue row: the dispute plus its order context (all tenants).

@@ -137,6 +137,7 @@ GET /api/v1/me/restrictions fan:sort=createdAt-,id;limit=20
 POST /api/v1/me/restrictions/{id}/appeal id:restriction:id
 GET /api/v1/partner/disputes company
 GET /api/v1/partner/booking-requests/{id}/disputes company
+POST /api/v1/partner/booking-requests/{id}/disputes company
 GET /api/v1/partner/booking-requests/{id}/disputes/{disputeId}/messages company
 POST /api/v1/partner/booking-requests/{id}/disputes/{disputeId}/messages company
 POST /api/v1/partner/booking-requests/{id}/disputes/{disputeId}/photos company
