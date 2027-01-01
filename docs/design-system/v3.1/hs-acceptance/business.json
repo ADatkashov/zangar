@@ -4,7 +4,8 @@
   "53167425138",
   "53162937744",
   "53175928089",
-  "53185843289"
+  "53185843289",
+  "53196773001"
  ],
  "screens": {
   "BZ-HS-001": {
@@ -13,9 +14,9 @@
    "note": "major: four-petal logo stacked over a large wordmark, frame has the Z mark inline; lighter gradient with wave shapes, frame is dark navy/violet with soft glows; tagline and dots sit much lower. splash-1..3 are blank white before it. STALE: captured before PR #1392 changed the splash; recapture"
   },
   "BZ-HS-002": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "match",
+   "run": "53196773001",
+   "note": "light+dark (empty state). minor: country code selector, \"Войти с Passkey\" link, disabled button until a number is typed"
   },
   "BZ-HS-003": {
    "status": "not_captured",
@@ -23,19 +24,19 @@
    "note": "no DEV capture of this state"
   },
   "BZ-HS-004": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53196773001",
+   "note": "light+dark (empty form). major on screen: \"Условия\" and \"Конфиденциальность\" links are not shown. Expected on DEV: onboarding_fields.dart hides them when the consent policy is testOnly, so no layout fix is indicated; those links stay unverified. minor: DEV test-consent line"
   },
   "BZ-HS-005": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "match",
+   "run": "53196773001",
+   "note": "light+dark (empty form). minor: tighter vertical spacing"
   },
   "BZ-HS-006": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "match",
+   "run": "53196773001",
+   "note": "light+dark (empty form). minor: tighter vertical spacing"
   },
   "BZ-HS-007": {
    "status": "not_captured",
@@ -355,9 +356,9 @@
  },
  "totals": {
   "denominator": 69,
-  "match": 10,
-  "differs": 8,
-  "not_captured": 43,
+  "match": 13,
+  "differs": 9,
+  "not_captured": 39,
   "unmapped": 8
  }
 }
