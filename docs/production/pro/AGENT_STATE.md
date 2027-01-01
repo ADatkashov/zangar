@@ -89,6 +89,15 @@ cancelled-only view; the chips wrap instead of scrolling; default sort stays «�
 
 None of these is checked on a device or DEV. The registry statuses are not raised.
 
+Days off (section «7c · Days off», `9613:84520` and the Dark, KK, EN, KK Dark, EN Dark variants): built on
+`GET/POST/DELETE /pro/time-off` (HS #1242); entry row on the schedule day. Tests `time_off_test.dart`; captures
+`design/verification/pro/v31-timeoff/` (two compare rounds, host only, not DEV or a device). Deviations: month arrows
+in the date picker (the frame draws a still month; an end is picked by a second tap, an earlier one gives the
+invalid-range frame after the server refuses it); start and end show a dash and «Сохранить» is off before a day is
+picked; a year is added to dates of another year; the dialog gap and scrim are those of the shared `ZV31Dialog`.
+Not drawn in V3.1: loading, load error, and a failed save or delete for another reason (own neutral texts, no language
+review). There is no overlap state: the server accepts overlapping periods.
+
 Fonts: Manrope (owned by ZANGAR-FLUTTER-DS) lacks Kazakh ғ қ ң ұ ә; reported to the coordinator on 2026-12-31. From
 the code (not checked on a device): Pro uses the theme without `bundledFonts`, so the brand fonts likely do not resolve
 on devices; move Pro to `bundledFonts: true` in its own change after the fallback fix in `zangar_design`.

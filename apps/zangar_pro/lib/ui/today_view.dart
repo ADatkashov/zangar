@@ -147,6 +147,7 @@ class TodayView extends StatelessWidget {
     final later = [if (!me.available && job == null) ?focus.current, if (!me.available) ?focus.fresh, ...focus.later];
     return [
       _statusRow(context),
+      const SizedBox(height: ZSpace.sm),
       if (!me.available) ..._offLine(s),
       if (fresh != null)
         TodayNewAssignment(
