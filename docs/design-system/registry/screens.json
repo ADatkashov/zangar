@@ -4252,7 +4252,7 @@
    "dsVersion": "1.0.0",
    "status": "REFERENCE_IMPORTED",
    "blockers": [
-    "Beauty screen matrix status NEEDS_EXTENSION. Reusable or template code: apps/zangar_client/lib/shell/super_home.dart, apps/zangar_client/lib/verticals/vertical_cards.dart.",
+    "Beauty screen matrix status NEEDS_EXTENSION. Reusable or template code: apps/zangar_client/lib/shell/super_home.dart, apps/zangar_client/lib/home/direction_cards.dart.",
     "Карточка Beauty отфильтрована: openable={home_services}; блоков записи и салонов нет",
     "Beauty service is not deployed to DEV."
    ],
@@ -7156,7 +7156,7 @@
    },
    "flutter": [
     "apps/zangar_client/lib/shell/super_home.dart",
-    "apps/zangar_client/lib/verticals/vertical_cards.dart",
+    "apps/zangar_client/lib/home/direction_cards.dart",
     "apps/zangar_client/lib/verticals/verticals_api.dart"
    ],
    "apis": [

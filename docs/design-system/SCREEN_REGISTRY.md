@@ -153,7 +153,7 @@ Source of truth: `registry/screens.json` (475 records). Edit the JSON, then run
 | CL-HS-050 | Support MVP summary sheet (landscape collage) | REFERENCE_IMPORTED | - | light | ru |
 | CL-HS-051 | Home wireframe/skeleton variant | REFERENCE_IMPORTED | - | light | ru |
 | CL-HS-052 | Home repair category (owner 2026-12-29) | REFERENCE_IMPORTED | - | light | ru |
-| CL-PF-001 | Super App home (both directions) | BACKEND_INTEGRATED | super_home.dart, vertical_cards.dart + | light | ru |
+| CL-PF-001 | Super App home (both directions) | BACKEND_INTEGRATED | super_home.dart, direction_cards.dart + | light | ru |
 | CL-PF-002 | Services hub | BACKEND_INTEGRATED | services_hub.dart | both | ru |
 | CL-PF-003 | Unified orders | NOT_STARTED | - | light | ru |
 | CL-PF-004 | Universal search | NOT_STARTED | - | light | ru |
