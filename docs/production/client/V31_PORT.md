@@ -100,3 +100,11 @@ Deviations: no photo or 3D art; welcome keeps three slides, language and registe
 screen stays enabled with empty cells, because `scripts/dev-login-capture.py` taps it before typing (the script
 still looks for the old colour and ZANGAR-QA is updating it);
 the address map opens on demand and delete has no confirmation; app lock screens live in `packages/zangar_app_lock`.
+
+## Dispute on an unfinished order, A1 (2027-01-01, host captures, RU Light; `test/v31_a1_shots_test.dart`; 2 rounds)
+
+Frames `127:103664`, `9417:174042`-`9417:174668` (entry, form, open own and partner, threads, completed, cancelled,
+rejected). The app offers the dispute from the order status, because the server's `actions.dispute` covers only
+completed orders. Deviations: the hub keeps its existing layout and estimate dock; no proposed amount on the facts
+card (not in the order detail); no "order again" on a cancelled order. Not done: dispute entry on the estimate screen,
+own text for `dispute_resolved` and `dispute_rejected` notifications, a live DEV run.
