@@ -9,6 +9,8 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_pro/jobs/jobs_api.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/jobs/photo_io.dart';
+import 'package:zangar_pro/shell/app_settings.dart';
+import 'package:zangar_pro/shell/pro_shell.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
 import 'package:zangar_pro/ui/photo_kind_screen.dart';
 import 'package:zangar_pro/ui/photo_thumb.dart';
@@ -120,6 +122,7 @@ void registerJobStateCaptures() {
       final a = api(status);
       await shot(name, () => JobScreen(job: a.jobs.single, api: a));
     }
+    await shot('jobstate-today', () => ProShell(api: api(JobStatus.inProgress), settings: AppSettings(), onSignOut: () {}));
     await shot(
       'jobstate-enroute-200',
       () {

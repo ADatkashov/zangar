@@ -157,7 +157,7 @@ class _JobScreenState extends State<JobScreen> {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             children: [
-              _estimatesSection(),
+              _estimatesSection(titled: false),
               if (_message != null)
                 Text(_message!, key: const Key('job-price-message'), style: TextStyle(color: ZangarColors.of(context).danger)),
             ],
@@ -388,7 +388,8 @@ class _JobScreenState extends State<JobScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
-  Widget _estimatesSection() => JobEstimatesSection(
+  Widget _estimatesSection({bool titled = true}) => JobEstimatesSection(
+      titled: titled,
       estimates: _estimates,
       priceStage: _priceStage,
       busy: _busy,
