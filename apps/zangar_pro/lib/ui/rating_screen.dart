@@ -5,9 +5,8 @@ import '../jobs/models.dart';
 import 'review_summary.dart';
 import 'strings.dart';
 
-/// «Мой рейтинг»: the server rating, the per-star distribution and the way back to the reviews. V3.1 has no frame for
-/// it, so it keeps its content in the look of the reviews frame. The distribution is counted from the loaded reviews
-/// and drawn only when they are the complete published set (the endpoint caps at 200).
+/// «Мой рейтинг»: the server rating, the per-star distribution and the way back to the reviews. Frame 9645:248411. The distribution is
+/// counted from the loaded reviews and drawn only when they are the complete published set (the endpoint caps at 200).
 class RatingScreen extends StatelessWidget {
   const RatingScreen({super.key, required this.me, required this.reviews});
 
@@ -67,7 +66,7 @@ class RatingScreen extends StatelessWidget {
   Widget _bar(BuildContext context, int star, int count, int total) {
     final s = Strings.of(context);
     final z = ZV31.of(context);
-    final style = ZV31Text.caption.copyWith(color: z.ink, fontFeatures: const [FontFeature.tabularFigures()]);
+    final style = ZV31Text.caption.copyWith(color: z.inkMuted, fontFeatures: const [FontFeature.tabularFigures()]);
     return Semantics(
       label: s['a11yRatingFilter'].replaceAll('{n}', '$star').replaceAll('{count}', '$count'),
       excludeSemantics: true,
@@ -78,7 +77,7 @@ class RatingScreen extends StatelessWidget {
           children: [
             Text('$star', style: style),
             const SizedBox(width: 4),
-            ZV31Icon(ZV31Glyph.star, size: 14, color: z.ink),
+            ZV31Icon(ZV31Glyph.star, size: 14, color: z.inkMuted),
             const SizedBox(width: 12),
             Expanded(
               child: LinearProgressIndicator(
@@ -86,7 +85,7 @@ class RatingScreen extends StatelessWidget {
                 minHeight: 8,
                 borderRadius: BorderRadius.circular(z.radiusFull),
                 color: z.primary,
-                backgroundColor: z.primarySoft,
+                backgroundColor: z.surfaceAlt,
               ),
             ),
             const SizedBox(width: 12),
