@@ -9,7 +9,8 @@
   "53176315927",
   "53181265666",
   "53181771541",
-  "53183562211"
+  "53183562211",
+  "53190240375"
  ],
  "screens": {
   "CL-HS-001": {
@@ -263,9 +264,9 @@
    "note": "Demo account has orders; empty state not captured."
   },
   "CL-HS-049": {
-   "status": "differs",
-   "run": "53175880616",
-   "note": "Major: not a full screen (app header and bottom nav remain, header city empty); line wifi-off icon instead of the 3D cloud-and-plug illustration. Text and Повторить button match. Same in run 53174239572."
+   "status": "match",
+   "run": "53190240375",
+   "note": "Fixed by #1409: full screen with the cloud-and-plug illustration, text and Повторить button match. No visible difference beyond spacing of a few pixels."
   },
   "CL-HS-050": {
    "status": "unmapped",
@@ -284,8 +285,8 @@
   }
  },
  "totals": {
-  "match": 9,
-  "differs": 8,
+  "match": 10,
+  "differs": 7,
   "not_captured": 30,
   "unmapped": 5,
   "total": 52
