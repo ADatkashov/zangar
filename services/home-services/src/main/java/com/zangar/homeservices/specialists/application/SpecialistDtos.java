@@ -65,7 +65,7 @@ public final class SpecialistDtos {
                               @NotBlank @Pattern(regexp = "([01]\\d|2[0-3]):[0-5]\\d") String end) {}
 
     /** An empty list means no schedule: every day within each offer's own hours. */
-    public record Schedule(@NotNull @Size(max = 7) List<@jakarta.validation.Valid ScheduleDay> days) {}
+    public record Schedule(@NotNull @Size(max = 7) List<@NotNull @jakarta.validation.Valid ScheduleDay> days) {}
 
     /** What the specialist sees: the company's working days and their own weekly hours. Empty own days: no personal limit. */
     public record ProSchedule(List<ScheduleDay> days, List<ScheduleDay> ownDays) {}

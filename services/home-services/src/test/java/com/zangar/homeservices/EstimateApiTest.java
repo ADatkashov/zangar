@@ -170,6 +170,7 @@ class EstimateApiTest extends IntegrationBase {
         propose(j, "{\"kind\":\"estimate\",\"title\":\"x\",\"amountTenge\":99999999}", 400);
         propose(j, "{\"kind\":\"gift\",\"title\":\"x\",\"amountTenge\":100}", 400);
         propose(j, "{\"kind\":\"estimate\",\"title\":\"\",\"amountTenge\":100}", 400);
+        propose(j, "{\"kind\":\"estimate\",\"title\":\"x\",\"amountTenge\":100,\"lines\":[null]}", 400);
         pro(j.pro(), "start", j.id(), 200);
         JobFlow.agreePrice(mvc, j.pro(), j.client(), j.id());
         pro(j.pro(), "complete", j.id(), 200);

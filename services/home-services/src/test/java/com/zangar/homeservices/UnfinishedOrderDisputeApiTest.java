@@ -5,7 +5,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.sql.DriverManager;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -109,6 +112,31 @@ class UnfinishedOrderDisputeApiTest extends IntegrationBase {
         assertThat(orderStatus(o)).isEqualTo("cancelled");
         send(post("/api/v1/pro/jobs/" + o.id() + "/complete"), o.pro(), "pro", null, 409);
         assertThat(send(post(url), o.business(), "business", DISPUTE, 409).get("code").asString()).isEqualTo("invalid_state");
+    }
+
+    /** The order leaves "in progress" while the request is on its way: the answer follows the order, not what was read first. */
+    private int disputeWhileTheOrderMoves(Order o, String url, String subject, String role, String movedTo) throws Exception {
+        try (var db = DriverManager.getConnection(dbUrl(), dbUser(), dbPassword()); var pool = Executors.newSingleThreadExecutor()) {
+            db.setAutoCommit(false);
+            try (var move = db.prepareStatement("UPDATE booking_request SET status = ? WHERE id = ?")) {
+                move.setString(1, movedTo);
+                move.setObject(2, UUID.fromString(o.id()));
+                move.executeUpdate();
+            }
+            var answer = pool.submit(() -> mvc.perform(post(url).with(BookingApiTest.as(subject, role)).contentType("application/json")
+                    .content(DISPUTE)).andReturn().getResponse().getStatus());
+            Thread.sleep(1000);
+            db.commit();
+            return answer.get(20, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test void aDisputeDoesNotSlipPastAnOrderThatIsJustEnding() throws Exception {
+        Order byCompany = stuck(7), byClient = stuck(8);
+        assertThat(disputeWhileTheOrderMoves(byCompany, "/api/v1/partner/booking-requests/" + byCompany.id() + "/disputes",
+                byCompany.business(), "business", "completed")).isEqualTo(409);
+        assertThat(disputeWhileTheOrderMoves(byClient, "/api/v1/booking-requests/" + byClient.id() + "/disputes",
+                byClient.client(), "consumer", "cancelled")).isEqualTo(409);
     }
 
     @Test void aRejectedDisputeLeavesTheOrderInProgress() throws Exception {
