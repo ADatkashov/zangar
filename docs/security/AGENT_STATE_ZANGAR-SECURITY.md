@@ -32,7 +32,7 @@ anti-fraud rules and their API stay with ZANGAR-SECURITY, and contract changes a
 ## Next
 
 DEV verification of verification with documents and of anti-fraud rules in action; restriction and anti-fraud API
-contract with ZANGAR-CONTROL; the client address in Keycloak login events; OTP brute-force and enumeration hardening;
+contract with ZANGAR-CONTROL; the client address in Keycloak events outside the phone steps; OTP brute-force and enumeration hardening;
 account restrictions for Beauty. The feature-flag list restriction is ZANGAR-CONTROL's.
 
 ## Not started

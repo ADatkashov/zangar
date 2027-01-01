@@ -1,8 +1,10 @@
 """Security checks against the deployed Home Services on DEV: who may call the security APIs, the policy second-operator
-rule, the incident lifecycle, refused risk-rule changes, a client block with its appeal, and the data export. Same environment as dev_smoke.py.
+rule, the incident lifecycle, refused risk-rule changes, a client block with its appeal, the data export, a specialist's
+verification with a document, and (HS_CHECK_FRAUD_RULE=1) a fraud rule that opens a case. Same environment as dev_smoke.py.
 
 Signs in two synthetic clients (deleted at the end) and the DEV Control test operator. Leaves on DEV the records that
-cannot be removed by design: one rejected policy draft, one closed P3 incident, one lifted restriction with its appeal, and their audit rows.
+cannot be removed by design: one rejected policy draft, one closed P3 incident, one lifted restriction with its appeal,
+one synthetic company with a specialist and their closed verification requests, and their audit rows.
 Prints statuses and counts only, never tokens, phone numbers or response bodies; ends with DEV_HS_SECURITY_RESULT."""
 import json
 import os
@@ -12,6 +14,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(__file__))
 import dev_curated  # noqa: E402
+import dev_security_flows as flows  # noqa: E402
 import dev_smoke  # noqa: E402  (sets up the Identity helpers from the same environment)
 
 call, kc, ds = dev_smoke.call, dev_smoke.kc, dev_smoke.ds
@@ -208,6 +211,9 @@ def main():
         risk_rules(a, control)
         block_and_appeal(a, b, b_subject, control, [phone_a, phone_b])
         data_export(a, b_subject)
+        flows.verification(check, status, a, business, control, created)
+        if os.environ.get("HS_CHECK_FRAUD_RULE") == "1":
+            flows.fraud_rule(check, status, a, kc.verify(a)["sub"], control)
     finally:
         for user in created:
             try:

@@ -177,8 +177,8 @@ class OrderCardView extends StatelessWidget {
     final muted = zHomeText(size: 13, color: c.hint, height: 18 / 13);
     final title = zHomeText(size: 16, weight: FontWeight.w600, color: c.ink, height: 22 / 16);
     final price = done && o.finalPrice != null ? formatPrice(o.finalPrice! - o.discountTenge) : priceLabel(s, o.priceType, o.priceFrom);
-    Widget line(String text, {Key? key}) => Padding(padding: const EdgeInsets.only(top: 8), child: Text(text, key: key, maxLines: 2, overflow: TextOverflow.ellipsis, style: muted));
-    final master = o.masterName?.trim() ?? '';
+    Widget line(String text, {Key? key, bool full = false}) => Padding(padding: const EdgeInsets.only(top: 8), child: Text(text, key: key, maxLines: full ? null : 2, overflow: full ? null : TextOverflow.ellipsis, style: muted));
+    final master = o.masterName?.trim() ?? ''; // a blank name is no master
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
       child: Semantics(
@@ -220,9 +220,9 @@ class OrderCardView extends StatelessWidget {
                 ],
                 if (o.tab == OrdersTab.cancelled)
                   if (o.autoDeclined)
-                    line(s['orAutoDeclined'], key: const Key('order-auto-declined'))
+                    line(s['orAutoDeclined'], key: const Key('order-auto-declined'), full: true)
                   else if (o.status == BookingStatus.cancelled)
-                    line(o.cancelReason == null || o.cancelReason!.isEmpty ? s['orNoReason'] : s['orReasonLine'].replaceAll('{r}', o.cancelReason!), key: const Key('order-cancel-reason')),
+                    line(o.cancelReason == null || o.cancelReason!.isEmpty ? s['orNoReason'] : s['orReasonLine'].replaceAll('{r}', o.cancelReason!), key: const Key('order-cancel-reason'), full: true),
               ]),
             ),
           ),
@@ -329,7 +329,7 @@ class StarRating extends StatelessWidget {
             onTap: () => onChanged(i),
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: u(10), vertical: u(10)),
-              child: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded, size: u(96), color: i <= value ? refStar : ZHomeColors.of(context).dotIdle),
+              child: Icon(i <= value ? Icons.star_rounded : Icons.star_outline_rounded, size: u(96), color: i <= value ? refStar : ZV31.of(context).inkMuted),
             ),
           ),
         ),

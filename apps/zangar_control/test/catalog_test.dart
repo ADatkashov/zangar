@@ -199,7 +199,9 @@ void main() {
     expect(find.byKey(const Key('cat-city-almaty')), findsOneWidget);
     expect(find.textContaining('Партнёров: 1'), findsOneWidget);
 
-    // Clients is on the phone bottom bar in Control Design V2.
+    // Clients is in the «Ещё» menu (Figma 127:253928).
+    await t.tap(find.byKey(const Key('tab-more')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('tab-clients')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('client-u1')), findsOneWidget);

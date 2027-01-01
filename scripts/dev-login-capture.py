@@ -24,7 +24,8 @@ HOME_LABELS = {
     "client": {"Home", "Главная", "Басты"},
     "business": {"Overview", "Обзор", "Шолу", "Requests", "Заявки", "Өтінімдер", "Home", "Главная", "Басты бет", "Orders", "Заказы", "Тапсырыстар"},
     "pro": {"Jobs", "Задания", "Тапсырмалар", "Сегодня", "Today", "Бүгін", "Заказы", "Orders", "Тапсырыстар", "Расписание", "Кесте", "Schedule"},
-    "control": {"Overview", "Обзор", "Шолу", "Orders", "Заказы", "Тапсырыстар"},
+    # The phone Control root is "Today"; older APKs title it "Home"/"Overview".
+    "control": {"Today", "Сегодня", "Бүгін", "Overview", "Обзор", "Шолу", "Orders", "Заказы", "Тапсырыстар"},
 }
 PROFILE = {"Profile", "Профиль"}
 # Control has no Profile tab: its profile and settings live behind the "More" tab.
@@ -710,16 +711,22 @@ PROFILE_TAB = {"Профиль", "Profile"}
 
 CONTROL_EVENTS = {"Event center", "Центр событий", "Оқиғалар орталығы"}
 CONTROL_ORDERS_TAB = {"Orders", "Заказы", "Тапсырыстар"}
+# On a phone the indicators are a section of their own in the "More" menu; the event center button sits there.
+CONTROL_INDICATORS = {"Indicators", "Показатели", "Көрсеткіштер"}
 
 
 def capture_control_screens(package, output):
-    """Control sweep (read only): the dashboard scrolled to the insights cards, the event center opened from Home, and the orders list."""
+    """Control sweep (read only): the indicators scrolled to the insights cards, the event center opened from them, and the orders list."""
     def shot(name):
         return output.with_name(output.stem.replace("-home", "-" + name) + output.suffix)
 
     try:
         adb("shell", "cmd", "uimode", "night", "no")
         time.sleep(8)
+        _tap_tab(package, CONTROL_MORE, None, "Control more")
+        time.sleep(1)
+        tap(_swipe_drawer_until(package, lambda tree: labelled(tree, CONTROL_INDICATORS), "indicators"))
+        time.sleep(14)  # DEV cold data loads take several seconds
         for _ in range(3):
             adb("shell", "input", "swipe", "540", "1700", "540", "500", "400")
             time.sleep(1)
@@ -743,8 +750,9 @@ def capture_control_screens(package, output):
 
 
 CONTROL_SECTIONS = (
+    ("problems", {"Problems", "Проблемные", "Мәселелі"}),
     ("clients", {"Clients", "Клиенты", "Клиенттер"}),
-    ("business", {"Business", "Бизнес"}),
+    ("business", {"Companies", "Компании", "Компаниялар", "Business", "Бизнес"}),
     ("specialists", {"Specialists", "Специалисты", "Мамандар"}),
     ("catalog", {"Catalog", "Каталог"}),
     ("finance", {"Finance", "Финансы", "Қаржы"}),
@@ -857,7 +865,8 @@ def capture_notification_settings(role, package, output):
     if role == "control":
         _tap_tab(package, CONTROL_MORE, None, "Control more tab")
         # The More tab opens a menu of sections; Settings is the one holding the profile and notification rows.
-        settings = wait_for(package, lambda tree: labelled(tree, {"Настройки", "Settings", "Баптаулар"}), "Control settings section")
+        time.sleep(1)
+        settings = _swipe_drawer_until(package, lambda tree: labelled(tree, {"Настройки", "Settings", "Баптаулар"}), "Control settings section")
         tap(settings)
     else:
         _tap_tab(package, PROFILE_TAB, None, f"{role} profile")
@@ -1344,7 +1353,7 @@ def capture_client_new_screens(package, output):
     enter("faucet")  # ASCII only through adb: matches the English titles of the seeded services
     time.sleep(1)
     adb("shell", "input", "keyevent", "KEYCODE_ENTER")  # submit opens the full-screen search
-    wait_for(package, lambda tree: containing(tree, "Найдено"), "full-screen search services", 90)  # Services tab (ru) reads «Найдено N услуг» since Batch B: no colon
+    wait_for(package, lambda tree: containing(tree, "Найдено"), "full-screen search services", 90)  # «Найдено: N» on the search screen
     time.sleep(4)
     # No hide_keyboard() here: its BACK pops the search route itself when the IME state races the push
     # (run 49032844523 landed back on the catalog). The keyboard overlay is acceptable evidence.
@@ -1358,10 +1367,8 @@ def capture_client_new_screens(package, output):
     tap(wait_for(package, lambda tree: tightest(tree, "Компании"), "Companies tab", 60))
     time.sleep(3)
     capture_png(screen("search-companies"))
-    # Return via the header back arrow, not KEYCODE_BACK: with the IME up, BACK only dismisses the
-    # keyboard (run 49094237965), and the catalog wait that followed was itself flaky (results mode).
-    # The profile tab tap below waits for the profile screen on its own.
-    tap(wait_for(package, lambda tree: tightest(tree, "Назад"), "search back arrow", 60))
+    # V3.1 search has no back arrow: it keeps the app's tab bar, so the profile tab below leaves it.
+    hide_keyboard()  # the keyboard covers the tab bar
     time.sleep(2)
     # --- Favorites screen from the profile menu. ---
     _tap_tab(package, {"Профиль", "Profile"}, lambda tree: labelled(tree, {"Избранное"}) is not None or labelled(tree, {"Адреса", "Addresses"}) is not None, "Client profile")
@@ -1414,7 +1421,7 @@ def capture_client_new_screens(package, output):
             time.sleep(2)
             continue
         seen_orders.add(target[0])
-        tap(target[1])
+        open_completed_order(target[0], target[1])
         time.sleep(2)
         try:
             wait_for(package, lambda tree: labelled(tree, {"История заказа"}) is not None, "order history", 120)
@@ -1850,11 +1857,22 @@ def restart(package):
 CHECKOUT_SERVICE = "Замена кухонного смесителя"
 
 
+def open_completed_order(number, node):
+    """Opens the card of a completed order, not its «Оценить мастера» button. The node that carries the order number can be
+    only as tall as that button (runs 53090136124, 53091294087), so then the tap goes to the card text above it."""
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds", "")))
+    print(f"DEV dispute hunt: order {number} node bounds {node.get('bounds')}", flush=True)
+    if y2 - y1 < 300:
+        adb("shell", "input", "tap", str((x1 + x2) // 2), str(y1 - 200))
+    else:
+        tap_at(node, 0.5, 0.2)
+
+
 def open_faucet_from_catalog(package, swipes=12):
     """Home no longer lists service cards: open the catalog and scroll to the seeded faucet service.
     It is the fixture business's own offer, so Business and Pro can take the order further."""
-    tap(wait_for(package, lambda tree: labelled(tree, {"Выбрать услугу", "Choose a service"}), "choose a service", 120))
-    wait_for(package, lambda tree: labelled(tree, {"Выбрать услугу"}) is None, "catalog", 60)
+    tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 120))
+    open_client_catalog(package)
     time.sleep(5)
     for _ in range(swipes):
         card = containing(nodes(package), CHECKOUT_SERVICE)

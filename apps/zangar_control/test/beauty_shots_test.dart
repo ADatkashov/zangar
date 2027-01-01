@@ -34,7 +34,9 @@ void main() {
         await t.pumpAndSettle();
         for (final key in ['domain-beauty', ...path]) {
           if (find.byKey(Key(key)).evaluate().isEmpty) {
-            await t.tap(find.byKey(const Key('tab-more')));
+            // The wide top bar keeps the directions in a menu; other entries are behind «Ещё» on a phone.
+            final menu = key.startsWith('domain-') && find.byKey(const Key('domain-switch')).evaluate().isNotEmpty;
+            await t.tap(find.byKey(Key(menu ? 'domain-switch' : 'tab-more')));
             await t.pumpAndSettle();
           }
           await t.tap(find.byKey(Key(key)));

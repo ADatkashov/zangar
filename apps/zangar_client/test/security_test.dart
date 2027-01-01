@@ -233,8 +233,8 @@ void main() {
       expect(find.text('Телефон (SMS-код)'), findsOneWidget);
       expect(find.text('Pixel'), findsOneWidget);
       await pumpScreen(t, api, section: SecuritySection.devices);
-      expect(find.text('Сейчас'), findsOneWidget);
-      expect(find.text('5.6.7.8'), findsOneWidget);
+      expect(find.text('Android · сейчас'), findsOneWidget);
+      expect(find.text('ZANGAR · 5.6.7.8'), findsOneWidget);
 
       await t.tap(find.byKey(const Key('security-terminate-others')));
       await t.pumpAndSettle();
@@ -242,8 +242,8 @@ void main() {
       await t.tap(find.byKey(const Key('security-confirm')));
       await t.pumpAndSettle();
       expect(api.othersTerminated, isTrue);
-      expect(find.text('5.6.7.8'), findsNothing);
-      expect(find.text('Сейчас'), findsOneWidget);
+      expect(find.text('ZANGAR · 5.6.7.8'), findsNothing);
+      expect(find.text('Android · сейчас'), findsOneWidget);
     });
 
     testWidgets('passkeys page adds through Identity, says cancel, and removes after confirmation', (t) async {
@@ -284,13 +284,17 @@ void main() {
     });
 
     testWidgets('hub lists the sign-in methods and the active devices', (t) async {
-      final api = FakeSecurityApi()..sessionList = [_current, _other];
+      final older = SecuritySession(id: '55555555-5555-4555-8555-555555555555', ipAddress: '9.9.9.9', lastAccessAt: DateTime(2026, 12, 1), clients: const ['zangar-pro'], current: false);
+      final api = FakeSecurityApi()..sessionList = [older, _other, _current];
       await pumpScreen(t, api);
       expect(find.byKey(const Key('security-hub')), findsOneWidget);
+      // This phone first, then the most recently active.
+      final tops = [for (final s in [_current, _other, older]) t.getTopLeft(find.byKey(Key('security-session-${s.id}'))).dy];
+      expect(tops, orderedEquals([...tops]..sort()));
       expect(find.text('Вход'), findsOneWidget);
       expect(find.byKey(const Key('security-row-passkeys')), findsOneWidget);
       expect(find.text('Активные устройства'), findsOneWidget);
-      expect(find.text('5.6.7.8'), findsOneWidget);
+      expect(find.text('ZANGAR · 5.6.7.8'), findsOneWidget);
     });
 
     testWidgets('unprovisioned seam shows the honest unavailable state', (t) async {

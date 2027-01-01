@@ -33,6 +33,7 @@ class ThreadComposer extends StatelessWidget {
           icon: Icon(icon, color: z.ink),
         );
     return ZV31Composer(
+      soft: true,
       controller: text,
       hint: s['thWriteHint'],
       sendLabel: s['thSend'],

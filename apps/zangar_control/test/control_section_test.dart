@@ -3,9 +3,9 @@ import 'package:zangar_control/shell/control_section.dart';
 
 void main() {
   test('all sections have unique keys and labels', () {
-    expect(ControlSection.values, hasLength(23));
-    expect(ControlSection.values.map((s) => s.key).toSet(), hasLength(23));
-    expect(ControlSection.values.map((s) => s.labelKey).toSet(), hasLength(23));
+    expect(ControlSection.values, hasLength(26));
+    expect(ControlSection.values.map((s) => s.key).toSet(), hasLength(26));
+    expect(ControlSection.values.map((s) => s.labelKey).toSet(), hasLength(26));
   });
 
   test(
@@ -24,9 +24,10 @@ void main() {
               ControlSection.primaryMobile.where(visible).map((s) => s.key),
               [
                 'tab-overview',
+                if (orders) 'tab-problems',
                 if (orders) 'tab-orders',
-                if (orders) 'tab-moderation',
-                if (catalog) 'tab-clients',
+                // Search covers the client directory too.
+                if (orders || catalog) 'tab-search',
               ],
             );
             expect(visible(ControlSection.clients), catalog);

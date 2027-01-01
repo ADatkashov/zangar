@@ -30,6 +30,10 @@ import 'overview_insights.dart';
 import 'overview_kpis.dart';
 import 'overview_queues.dart';
 
+/// What the screen draws: on a phone Today is the board alone (Figma 127:245682) and the indicators are a section
+/// of their own, opened from «Ещё»; a wide screen has both.
+enum OverviewBlocks { all, board, indicators }
+
 /// Dashboard (slot 006): KPIs and attention queues from the existing control lists.
 /// Prefer the server snapshot. Older servers can still render bounded list counts.
 class OverviewScreen extends StatefulWidget {
@@ -49,7 +53,9 @@ class OverviewScreen extends StatefulWidget {
     required this.onDisputes,
     required this.onSupport,
     this.onOrders,
+    this.onProblems,
     this.quick = const [],
+    this.blocks = OverviewBlocks.all,
   });
 
   final DisputesApi disputes;
@@ -68,7 +74,9 @@ class OverviewScreen extends StatefulWidget {
   final VoidCallback onDisputes;
   final VoidCallback onSupport;
   final VoidCallback? onOrders;
+  final VoidCallback? onProblems;
   final List<QuickAction> quick;
+  final OverviewBlocks blocks;
 
   @override
   State<OverviewScreen> createState() => _OverviewScreenState();
@@ -272,27 +280,33 @@ class _OverviewScreenState extends State<OverviewScreen> {
       builder: (context, bounds) {
         final wide = bounds.maxWidth >= 600;
         // The board shows the events link inside its event list; without that list it sits with the indicators.
-        final eventsInBoard = wide && widget.events != null;
-        return SingleChildScrollView(
+        final eventsInBoard = widget.blocks != OverviewBlocks.indicators && wide && widget.events != null;
+        final page = SingleChildScrollView(
           key: const Key('overview-scroll'),
+          physics: widget.blocks == OverviewBlocks.board ? const AlwaysScrollableScrollPhysics() : null,
           padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 20, vertical: wide ? 24 : 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (widget.blocks != OverviewBlocks.indicators)
               TodayBoard(
                 base: _data,
                 today: _today!,
                 onDisputes: widget.onDisputes,
                 onSupport: widget.onSupport,
                 onOrders: widget.onOrders,
+                onProblems: widget.onProblems,
                 onCompanies: widget.onCompanies,
                 onSpecialists: widget.onSpecialists,
                 onReviews: widget.onReviews,
                 onEvents: eventsInBoard ? events : null,
               ),
-              const SizedBox(height: ZSpace.lg),
-              Text(todayText(s, 'indicators'), style: ZV31Text.subtitle.copyWith(color: ZV31.of(context).ink)),
-              const SizedBox(height: ZSpace.sm),
+              if (widget.blocks == OverviewBlocks.all) ...[
+                const SizedBox(height: ZSpace.lg),
+                Text(todayText(s, 'indicators'), style: ZV31Text.subtitle.copyWith(color: ZV31.of(context).ink)),
+                const SizedBox(height: ZSpace.sm),
+              ],
+              if (widget.blocks != OverviewBlocks.board) ...[
               if (!desktop)
                 // Chips get the full width (they scroll); the range and refresh sit on their own line so they never overlap.
                 Column(
@@ -357,9 +371,14 @@ class _OverviewScreenState extends State<OverviewScreen> {
                 const SizedBox(height: ZSpace.md),
                 QuickActions(title: s['dashQuickActions'], keyPrefix: 'overview-quick-', actions: widget.quick),
               ],
+              ],
             ],
           ),
         );
+        // A phone has no refresh button on Today: pull down instead.
+        return widget.blocks == OverviewBlocks.board
+            ? RefreshIndicator(onRefresh: () async => _reload(), child: page)
+            : page;
       },
     );
   }

@@ -37,6 +37,7 @@ void main() {
                 sendLabel: 'Отправить',
                 sendKey: const Key('send'),
                 sending: sending,
+                soft: brightness == Brightness.dark,
                 onSend: () => sent++,
               ),
             ],

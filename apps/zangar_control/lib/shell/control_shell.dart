@@ -1,5 +1,6 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart';
 import '../applications/applications_api.dart';
 import '../catalog/catalog_api.dart';
 import '../disputes/disputes_api.dart';
@@ -16,14 +17,18 @@ import 'section_back.dart';
 import 'unsaved_guard.dart';
 import '../ui/infrastructure/database_infrastructure_screen.dart';
 import '../admin/access.dart';
+import '../admin/access_scope.dart';
 import '../security_trust/trust_models.dart' show TrustPerm;
 import '../ui/strings.dart';
 import 'app_settings.dart';
 import '../flags/flags_screen.dart';
+import '../ui/localization/today_loc.dart';
 import '../flags/platform_flags.dart';
 import 'control_domain.dart';
 import 'control_section.dart';
 import 'control_sidebar.dart';
+import 'control_phone_bar.dart';
+import 'control_phone_nav.dart';
 import 'control_top_bar.dart';
 import 'overview_stats.dart' show almatyWallNow;
 import 'control_backends.dart';
@@ -181,6 +186,7 @@ class _ControlShellState extends State<ControlShell> {
     return access?.me == null || needed.isEmpty || needed.any(access!.can);
   }
 
+  /// The sidebar order does not follow the enum: `overview` is always first, where Back ends.
   List<ControlSection> get _destinations => ControlSection.values.where(_isVisible).toList();
 
   bool get _covered => _domain != null && _section != ControlSection.settings && _section != ControlSection.flags &&
@@ -188,7 +194,26 @@ class _ControlShellState extends State<ControlShell> {
 
   String _label(Strings s, ControlSection section) => s[_domain?.labelKey(section) ?? section.labelKey];
 
-  String _title(Strings s) => s[_covered ? _domain!.titleKey(_section) : _section.labelKey];
+  /// Section titles of the V3.1 frames; the joint disputes and support entry is named after what it shows.
+  String _title(Strings s) {
+    if (_covered) return s[_domain!.titleKey(_section)];
+    if (_section != ControlSection.disputesSupport) return s[_section.labelKey];
+    final support = _disputesSegment == 1 && AccessScope.can(context, Perm.disputesResolve);
+    return todayText(s, support ? 'support' : 'disputes');
+  }
+
+  Widget? _bell() => _isVisible(ControlSection.notifications)
+      ? NotificationsBell(
+          key: const Key('header-bell'),
+          feed: widget.orders is ControlNotificationsApi ? widget.orders! as ControlNotificationsApi : null,
+          readAgain: _section,
+          onPressed: () => _select(ControlSection.notifications),
+        )
+      : null;
+
+  String? _dateLine() => _section == ControlSection.overview
+      ? MaterialLocalizations.of(context).formatFullDate(almatyWallNow(DateTime.now()))
+      : null;
 
   Widget _body(Strings s, ControlSection section) {
     if (section == ControlSection.flags) {
@@ -216,9 +241,12 @@ class _ControlShellState extends State<ControlShell> {
     ).build(s, section);
   }
 
-  Widget _sidebar(Strings s, {required bool collapsed, VoidCallback? onToggleCollapse, bool popOnSelect = false}) =>
+  Widget _sidebar(Strings s, {required bool collapsed, VoidCallback? onToggleCollapse, bool popOnSelect = false, double width = 256, Widget? header}) =>
       ControlSidebar(
-        destinations: _destinations,
+        // Indicators are a section of their own only where Today does not carry them.
+        destinations: [for (final d in _destinations) if (popOnSelect || d != ControlSection.indicators) d],
+        width: width,
+        header: header,
         selected: _section,
         label: (d) => _label(s, d),
         onSelect: _select,
@@ -245,20 +273,38 @@ class _ControlShellState extends State<ControlShell> {
     );
   }
 
-  Widget _header(Strings s, List<ControlDomain> domains) {
-    final overview = _section == ControlSection.overview;
-    return ControlTopBar(
-      title: _title(s),
-      subtitle: overview ? MaterialLocalizations.of(context).formatFullDate(almatyWallNow(DateTime.now())) : null,
-      domains: domains,
-      selected: _domain,
-      onSelectDomain: _selectDomain,
-      onAccount: () => _select(ControlSection.settings),
-      onToggleTheme: () => widget.settings.setTheme(
-        Theme.of(context).brightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark,
-      ),
-      bell: _isVisible(ControlSection.notifications) ? () => _select(ControlSection.notifications) : null,
-    );
+  Widget _header(Strings s, List<ControlDomain> domains) => ControlTopBar(
+    title: _title(s),
+    subtitle: _dateLine(),
+    domains: domains,
+    selected: _domain,
+    onSelectDomain: _selectDomain,
+    onAccount: () => _select(ControlSection.settings),
+    onToggleTheme: () => widget.settings.setTheme(
+      Theme.of(context).brightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark,
+    ),
+    bell: _bell(),
+  );
+
+  /// The tabs before «Ещё» with the section each opens; the queue tab stands for any of the queues.
+  List<(ControlSection, ControlPhoneTab)> _tabs(Strings s) {
+    final domain = _domain;
+    final tabs = <(ControlSection, ControlPhoneTab)>[];
+    for (final d in domain?.primaryMobile ?? ControlSection.primaryMobile) {
+      final queue = domain == null && d == ControlSection.problems;
+      final target = queue ? ControlSection.queues.where(_isVisible).firstOrNull : (_isVisible(d) ? d : null);
+      if (target == null) continue;
+      tabs.add((
+        target,
+        ControlPhoneTab(
+          key: Key(queue ? 'tab-queues' : d.key),
+          glyph: controlTabGlyph(d, beauty: domain != null),
+          label: queue ? s['navQueues'] : s.nav(domain?.labelKey(d) ?? d.labelKey),
+          active: queue ? ControlSection.queues.contains(_section) : _section == d,
+        ),
+      ));
+    }
+    return tabs;
   }
 
   @override
@@ -303,66 +349,44 @@ class _ControlShellState extends State<ControlShell> {
             ),
           );
         }
-        final primary = (_domain?.primaryMobile ?? ControlSection.primaryMobile).where(_isVisible).toList();
-        final primaryIndex = primary.indexOf(_section);
+        final tabs = _tabs(s);
+        final active = tabs.indexWhere((t) => t.$2.active);
+        final drawerWidth = math.min(300.0, MediaQuery.sizeOf(context).width * 0.85);
         return Scaffold(
           key: _compactScaffoldKey,
-          appBar: AppBar(
-            title: Text(_title(s)),
-            bottom: domains.isEmpty
-                ? null
-                : PreferredSize(
-                    preferredSize: const Size.fromHeight(ZSpace.minTarget + ZSpace.sm),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-                      child: DomainSwitch(domains: domains, selected: _domain, onSelect: _selectDomain),
-                    ),
-                  ),
-            actions: [
-              if (_isVisible(ControlSection.notifications)) NotificationsBell(key: const Key('header-bell'), onPressed: () => _select(ControlSection.notifications)),
-              IconButton(
-                key: const Key('theme-toggle-compact'),
-                icon: Icon(
-                  Theme.of(context).brightness == Brightness.dark
-                      ? Icons.light_mode_outlined
-                      : Icons.dark_mode_outlined,
-                ),
-                onPressed: () => widget.settings.setTheme(
-                  Theme.of(context).brightness == Brightness.dark
-                      ? ThemeMode.light
-                      : ThemeMode.dark,
-                ),
-              ),
-            ],
-          ),
+          appBar: controlPhoneBar(context, title: _title(s), subtitle: _dateLine(), bell: _bell()),
           drawer: Drawer(
-            child: _sidebar(s, collapsed: false, popOnSelect: true),
+            width: drawerWidth,
+            child: _sidebar(
+              s,
+              collapsed: false,
+              popOnSelect: true,
+              width: drawerWidth,
+              header: domains.isEmpty
+                  ? null
+                  : DomainSwitch(
+                      domains: domains,
+                      selected: _domain,
+                      onSelect: (domain) {
+                        _compactScaffoldKey.currentState?.closeDrawer();
+                        _selectDomain(domain);
+                      },
+                    ),
+            ),
           ),
-          body: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, build: (i) => _body(s, ControlSection.values[i]))),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: primaryIndex >= 0 ? primaryIndex : primary.length,
-            onDestinationSelected: (index) {
-              if (index < primary.length) {
-                _select(primary[index]);
+          body: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, build: (i) => ShellTitle(child: _body(s, ControlSection.values[i])))),
+          bottomNavigationBar: ControlPhoneNav(
+            tabs: [
+              for (final (_, tab) in tabs) tab,
+              ControlPhoneTab(key: const Key('tab-more'), glyph: null, label: s['tabMore'], active: active < 0),
+            ],
+            onSelected: (index) {
+              if (index < tabs.length) {
+                _select(tabs[index].$1);
               } else {
                 _compactScaffoldKey.currentState?.openDrawer();
               }
             },
-            destinations: [
-              for (final d in primary)
-                NavigationDestination(
-                  key: Key(d.key),
-                  icon: Icon(d.icon),
-                  selectedIcon: Icon(d.selectedIcon),
-                  label: s.nav(_domain?.labelKey(d) ?? d.labelKey),
-                ),
-              NavigationDestination(
-                key: const Key('tab-more'),
-                icon: const Icon(Icons.menu),
-                selectedIcon: const Icon(Icons.menu),
-                label: s['tabMore'],
-              ),
-            ],
           ),
         );
       },

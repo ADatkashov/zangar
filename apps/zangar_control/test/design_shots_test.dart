@@ -64,14 +64,14 @@ const _tall = Size(1487, 1058);
 void main() {
   for (final entry in const {
     'specialist-performance': ['tab-specialists', 'specialist-sp1', 'sp-performance'],
-    'company-performance': ['tab-business', 'company-p1', 'biz-performance'],
-    'company-history': ['tab-business', 'company-p1', 'biz-orders'],
-    'company-accrual': ['tab-business', 'company-p1', 'biz-accrual'],
+    'company-performance': ['tab-business', 'company-p1', 'biz-open-card', 'biz-performance'],
+    'company-history': ['tab-business', 'company-p1', 'biz-open-card', 'biz-orders'],
+    'company-accrual': ['tab-business', 'company-p1', 'biz-open-card', 'biz-accrual'],
     'payout-details': ['tab-finance', 'fin-tab-payouts', 'payout-p1'],
     'payment-details': ['tab-finance', 'payment-pay-1'],
     'payment-refunds': ['tab-finance', 'fin-seg-refunds'],
     'payment-export': ['tab-finance', 'fin-export'],
-    'company-profile': ['tab-business', 'company-p1'],
+    'company-profile': ['tab-business', 'company-p1', 'biz-open-card'],
     'specialist-history-all': ['tab-specialists', 'specialist-sp2', 'sp-open-history', 'history-completed-false'],
     'specialist-history': ['tab-specialists', 'specialist-sp2', 'sp-open-history'],
     'specialist-detail': ['tab-specialists', 'specialist-sp2'],

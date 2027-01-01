@@ -1,7 +1,7 @@
 package com.zangar.homeservices.payments.api.control;
 
 import com.zangar.homeservices.payments.application.IntentView;
-import com.zangar.homeservices.payments.application.PaymentRefundService;
+import com.zangar.homeservices.payments.application.control.ControlPaymentActions;
 import com.zangar.homeservices.payments.application.control.ControlSettlementQueries;
 import com.zangar.homeservices.payments.application.control.ControlSettlementViews.ControlPaymentView;
 import com.zangar.homeservices.payments.application.control.ControlSettlementViews.ControlPayoutView;
@@ -32,11 +32,11 @@ class ControlPaymentController {
 
     record RefundInput(@Min(1) Integer amountTenge) {}
 
-    private final PaymentRefundService refunds;
+    private final ControlPaymentActions actions;
     private final ControlSettlementQueries settlements;
 
-    ControlPaymentController(PaymentRefundService refunds, ControlSettlementQueries settlements) {
-        this.refunds = refunds;
+    ControlPaymentController(ControlPaymentActions actions, ControlSettlementQueries settlements) {
+        this.actions = actions;
         this.settlements = settlements;
     }
 
@@ -46,7 +46,7 @@ class ControlPaymentController {
     IntentView refund(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID intentId,
                       @RequestHeader(value = "Idempotency-Key", required = false) UUID key,
                       @Valid @RequestBody(required = false) RefundInput in) {
-        return refunds.refund(intentId, in == null ? null : in.amountTenge(), key, jwt.getSubject());
+        return actions.providerRefund(jwt, intentId, in == null ? null : in.amountTenge(), key);
     }
 
     @GetMapping("/control/payments")

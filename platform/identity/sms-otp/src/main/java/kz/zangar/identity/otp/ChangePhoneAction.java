@@ -34,6 +34,7 @@ public class ChangePhoneAction implements RequiredActionProvider {
     }
 
     @Override public void processAction(RequiredActionContext ctx) {
+        ClientIp.stamp(ctx.getEvent(), ctx.getSession());
         MultivaluedMap<String, String> f = ctx.getHttpRequest().getDecodedFormParameters();
         OtpConfig cfg = realmOtpConfig(ctx);
         String pending = ctx.getAuthenticationSession().getAuthNote(NOTE_NEW);

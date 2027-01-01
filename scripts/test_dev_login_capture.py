@@ -75,15 +75,30 @@ class DeviceCaptureTest(unittest.TestCase):
         opener = capture_script["open_faucet_from_catalog"]
         trees = [[], [ElementTree.Element("node", {"content-desc": "Замена кухонного смесителя · DEV"})]]
         taps, commands = [], []
+        catalogs = []
         with patch.dict(opener.__globals__, {
             "wait_for": lambda *args, **kwargs: "button",
+            "open_client_catalog": catalogs.append,
             "nodes": lambda package: trees.pop(0),
             "tap": taps.append,
             "adb": lambda *args, **kwargs: commands.append(args),
         }), patch.object(opener.__globals__["time"], "sleep"):
             opener("kz.zangar.zangar_client")
+        self.assertEqual(catalogs, ["kz.zangar.zangar_client"])
         self.assertEqual(len(commands), 1)
         self.assertEqual(taps[-1].get("content-desc"), "Замена кухонного смесителя · DEV")
+
+    def test_completed_order_opens_above_its_button_sized_node(self):
+        opener = capture_script["open_completed_order"]
+        taps, fractions = [], []
+        with patch.dict(opener.__globals__, {
+            "adb": lambda *args, **kwargs: taps.append(args[-2:]),
+            "tap_at": lambda node, fx, fy: fractions.append((fx, fy)),
+        }):
+            opener("Z-100001", ElementTree.Element("node", {"bounds": "[94,1100][986,1224]"}))
+            opener("Z-100002", ElementTree.Element("node", {"bounds": "[54,764][1026,1264]"}))
+        self.assertEqual(taps, [("540", "900")])
+        self.assertEqual(fractions, [(0.5, 0.2)])
 
     def test_landing_requires_navigation_and_hides_auth(self):
         tree = ElementTree.fromstring(
@@ -152,6 +167,15 @@ class DeviceCaptureTest(unittest.TestCase):
         ):
             with self.subTest(key=key):
                 self.assertEqual(shipped(app, key), capture_script[constant])
+        for key in ("tabProblems", "tabIndicators"):
+            constant = (capture_script["CONTROL_INDICATORS"] if key == "tabIndicators"
+                        else dict(capture_script["CONTROL_SECTIONS"])["problems"])
+            with self.subTest(app="zangar_control", key=key):
+                self.assertEqual(shipped("zangar_control", key), constant)
+        self.assertLessEqual(shipped("zangar_control", "tabToday"), capture_script["HOME_LABELS"]["control"])
+        self.assertLessEqual(shipped("zangar_control", "tabBusiness"),
+                             dict(capture_script["CONTROL_SECTIONS"])["business"])
+        self.assertLessEqual(shipped("zangar_control", "tabMore"), capture_script["CONTROL_MORE"])
         # The Client is driven in Russian only; its Russian table comes first.
         client = "".join(p.read_text(encoding="utf-8") for p in sorted((apps / "zangar_client/lib").rglob("*.dart")))
         self.assertIn({re.search(r"'tabCatalog': '([^']*)'", client).group(1)}, [capture_script["CLIENT_SERVICES_TAB"]])
