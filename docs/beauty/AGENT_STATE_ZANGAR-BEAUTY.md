@@ -37,7 +37,7 @@ Verify the state below against `main`, open PRs and CI before relying on it.
 2. B5: Beauty grants `ROLE_business` itself to a `zangar-business` token of an active salon member (no Keycloak change);
    on DEV since 2027-01-01
    (deploy 53069013231, smoke 53069443663); a real owner sign-in from the app is not checked yet. B6: `global/GlobalErasure`
-   exists and is tested, off until `platform-core` is deployed on DEV (ZANGAR-DB; owner-approved apply).
+   exists and is tested, off: `platform-core` is on DEV (deploy 53172605687), the channel to it is not switched on (ZANGAR-DB).
 3. Signed-in four-app checks with ZANGAR-QA and the app owners.
 4. Refresh [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md), a snapshot of 2026-12-29.
 
