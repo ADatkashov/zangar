@@ -409,7 +409,7 @@ PRO_JOB_TITLES = {
     "Активный заказ", "Active order", "Белсенді тапсырыс",
 }
 PRO_NUMBER_TITLE = re.compile(r"(?:Заказ|Order|Тапсырыс) №\S+")
-PRO_ACTION_LABELS = {"Принять заказ", "Выезжаю", "Я на месте", "Начать выполнение работ", "Завершить работы"}
+PRO_ACTION_LABELS = {"Принять заказ", "Выезжаю", "Я на месте", "Начать работу", "Завершить работы"}
 PRO_ACCEPT_LABEL = {"Принять заказ"}  # sent at once; older builds ask to confirm
 # A slide control ignores a plain tap; this button under it marks the screen as having one.
 PRO_SLIDE_ALTERNATIVE = {"Нажать вместо свайпа"}
@@ -453,8 +453,9 @@ def pro_first_job(tree):
     return first_found(*open_jobs, *jobs)
 
 
-# Titles of the map screen (ru): a new job shows the customer's address map, a started one the plain map.
-PRO_MAP_TITLES = {"Адрес на карте", "Адрес клиента на карте"}
+# What only the map screen shows (ru): its navigator button, or the note that the address has no point. Its header
+# «Маршрут» is too common a word to tell the screen by.
+PRO_MAP_TITLES = {"Открыть в навигаторе", "У адреса нет точки на карте"}
 
 
 

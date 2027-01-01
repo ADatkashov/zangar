@@ -28,8 +28,7 @@ Widget? jobBottomBar({
 }
 
 /// Two or three stacked actions are tall: with large text or a short screen they scroll with the content.
-bool jobBarScrolls(BuildContext context, Job job) =>
-    (job.status == JobStatus.assigned || job.status == JobStatus.accepted) && footScrolls(context);
+bool jobBarScrolls(BuildContext context, Job job) => job.status != JobStatus.inProgress && footScrolls(context);
 
 bool footScrolls(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(10) > 13 || MediaQuery.sizeOf(context).height < 560;
@@ -53,8 +52,6 @@ class JobActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    final t = Theme.of(context).textTheme;
     final actions = job.nextActions;
     final next = actions.where((action) => action != JobAction.decline).firstOrNull;
     final canDecline = actions.contains(JobAction.decline);
@@ -68,7 +65,7 @@ class JobActionBar extends StatelessWidget {
             if (message != null) _message(context, actions.isEmpty),
             if (job.status == JobStatus.assigned)
               AssignedActions(busy: busy, onAccept: () => onSlide(JobAction.accept), onDecline: onDecline)
-            else if (job.status == JobStatus.accepted && next != null) ...[
+            else if (next != null && next != JobAction.complete) ...[
               SlideAction(
                 key: ValueKey('job-slide-${job.id}-${next.name}'),
                 label: s[next.name],
@@ -83,32 +80,13 @@ class JobActionBar extends StatelessWidget {
                   style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                   child: Text(s['jobDeclineOrder'], textAlign: TextAlign.center),
                 ),
-            ] else if (actions.isNotEmpty) ...[
-              if (next != null) _primary(context, next, s),
-              if (next != null && canDecline) const SizedBox(height: ZSpace.xs),
-              if (canDecline)
-                TextButton(
-                  key: const Key('action-decline'),
-                  onPressed: busy ? null : onDecline,
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size.fromHeight(44),
-                    foregroundColor: z.ink,
-                    textStyle: t.labelLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w700),
-                  ),
-                  child: Text(s['decline'], textAlign: TextAlign.center),
-                ),
-            ],
+            ] else if (next != null)
+              _complete(context, s),
           ],
         ),
       ),
     );
   }
-
-  static const _labels = {
-    JobAction.depart: 'departStart',
-    JobAction.start: 'startConfirmButton',
-    JobAction.complete: 'completeWorkAction',
-  };
 
   Widget _message(BuildContext context, bool alone) => Padding(
     padding: EdgeInsets.only(bottom: alone ? 0 : ZSpace.sm),
@@ -122,29 +100,23 @@ class JobActionBar extends StatelessWidget {
     ),
   );
 
-  /// One dominant full-width CTA (ref 24); starting the trip carries the navigation icon.
-  Widget _primary(BuildContext context, JobAction next, Strings s) {
-    final depart = next == JobAction.depart;
-    return FilledButton(
-      key: Key('action-${next.name}'),
-      onPressed: busy ? null : () => onAction(next),
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(54),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(depart ? 18 : 26)),
-        textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (!busy && (depart || next == JobAction.complete)) ...[
-            Icon(depart ? Icons.near_me_outlined : Icons.check_circle_outline, size: 24),
-            const SizedBox(width: 10),
-          ],
-          Flexible(child: Text(busy ? '…' : s[_labels[next] ?? next.name], textAlign: TextAlign.center)),
-        ],
-      ),
-    );
-  }
+  /// One dominant full-width CTA: completion opens the review, which has the slide.
+  Widget _complete(BuildContext context, Strings s) => FilledButton(
+    key: const Key('action-complete'),
+    onPressed: busy ? null : () => onAction(JobAction.complete),
+    style: FilledButton.styleFrom(
+      minimumSize: const Size.fromHeight(54),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w700),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!busy) ...[const Icon(Icons.check_circle_outline, size: 24), const SizedBox(width: 10)],
+        Flexible(child: Text(busy ? '…' : s['completeWorkAction'], textAlign: TextAlign.center)),
+      ],
+    ),
+  );
 }
 
 /// Accept and decline under a fresh assignment. Accept is sent at once, as on «Today».

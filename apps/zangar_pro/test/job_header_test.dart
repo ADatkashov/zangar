@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
-import 'package:zangar_pro/ui/job_details_card.dart';
+import 'package:zangar_pro/ui/job_screen.dart';
 
 /// The order number on job details was cut on a 411 dp device (DEV frame 2026-12-24).
+import 'support/fake_jobs.dart';
+
 void main() {
   for (final (width, scale) in [(320.0, 1.0), (411.0, 1.0), (320.0, 2.0)]) {
     testWidgets('job details keeps the whole order number at $width dp x$scale', (t) async {
@@ -29,10 +31,10 @@ void main() {
         supportedLocales: const [Locale('ru')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         builder: (c, child) => MediaQuery(data: MediaQuery.of(c).copyWith(textScaler: TextScaler.linear(scale)), child: child!),
-        home: Scaffold(body: SingleChildScrollView(padding: const EdgeInsets.all(30), child: JobDetailsCard(job: job, busy: false, onClient: () {}, onCall: () async {}, onDirections: () async {}))),
+        home: JobScreen(job: job, api: FakeApi([])),
       ));
       await t.pumpAndSettle();
-      final number = t.renderObject<RenderParagraph>(find.descendant(of: find.byKey(const Key('job-order-number')), matching: find.byType(RichText)));
+      final number = t.renderObject<RenderParagraph>(find.descendant(of: find.descendant(of: find.byType(AppBar), matching: find.textContaining('Z-100023')), matching: find.byType(RichText)));
       expect(number.didExceedMaxLines, false);
       expect(number.text.toPlainText(), contains('Z-100023'));
       expect(t.takeException(), isNull);

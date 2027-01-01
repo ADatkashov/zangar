@@ -180,8 +180,10 @@ class _ProShellState extends State<ProShell> {
               : AppBar(
                   // The V3.1 «today header»: a 56 px title row with the date, 20 px from the edge.
                   toolbarHeight: _tab == 0 ? 56 : 66,
-                  titleSpacing: _tab == 0 ? 20 : 16,
-                  title: _tab == 0 ? const _HomeBrand() : Text(s[_titles[_tab]], maxLines: 1, overflow: TextOverflow.ellipsis),
+                  titleSpacing: 20,
+                  title: _tab == 0
+                      ? const _HomeBrand()
+                      : Text(s[_titles[_tab]], maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.headline),
                   actions: [
                     ProV31(
                       child: ZV31IconButton(

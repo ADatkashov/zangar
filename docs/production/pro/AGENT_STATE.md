@@ -72,8 +72,22 @@ Cancelled (`127:202736`) and no longer assigned (`127:202747`): ported; captures
 `v31_job_gone`. Deviations: a cancelled order offers no map or client screen, as in the mockup; the drawing on the
 second state is a plain icon (no approved asset).
 
-En route, arrived and in progress have no job screen of their own in V3.1 (they are stages of «Today»), so those
-job states keep their current layout. Next: price (`127:203034`), then finish and money (`127:203187`).
+Job on the way (`167:291232`) and on site (`167:291467`), completed report (`127:203412`), before/after photos
+(`127:203188`–`127:203272`), photo viewer (`127:202830`): ported; captures in `design/verification/pro/v31-jobstates/`.
+Gaps: in progress has no details frame (layout unchanged); stages and comment (`127:203280`) not built, the app has
+no such screen; no «Возникла проблема» on a completed job (the API refuses it). Deviations: payment and estimates sit
+behind «Смета и оплата»; chat stays the shared `zangar_chat` entry.
+
+Client and call (`127:202880`), route (`127:202836`), reschedule (`127:202982`), problem report (`127:202993`),
+disputes (`127:204048`, `127:204053`): ported; captures `v31_comms_captures.dart`. The dispute screen has no photo row
+(the Pro API cannot open dispute photos). No frame for an empty dispute list or a decided dispute. The chat screen itself
+is drawn by `packages/zangar_chat` and is not ported. New KK and EN strings have had no language review.
+
+Orders and filters (`127:214632`), notifications: ported; captures `orders_v31_shots_test.dart`. Opening notifications
+no longer marks them read (the frame has a button); the filter has period and sort only, so there is no
+cancelled-only view; the chips wrap instead of scrolling; default sort stays «По статусу».
+
+None of these is checked on a device or DEV. The registry statuses are not raised.
 
 Fonts: Manrope (owned by ZANGAR-FLUTTER-DS) lacks Kazakh ғ қ ң ұ ә; reported to the coordinator on 2026-12-31. From
 the code (not checked on a device): Pro uses the theme without `bundledFonts`, so the brand fonts likely do not resolve
@@ -131,8 +145,7 @@ things:
   month, history, company hours, availability (`schedule-*`, `127:203424`); income, reviews, review detail
   (`127:203630`, `127:203922`, `127:203931`); sign-in, SMS code, profile screens, account and load states (`v31_*`,
   `127:203711`, `127:203882`, `127:204331`).
-- **V3.1 theme only, V2 layout**: orders list and filters, notifications, job screen while en route/arrived/in progress,
-  photos, chat, route map, call, reschedule, problem report. Rating has no V3.1 frame.
+- **V3.1 theme only, V2 layout**: job screen in progress, the chat screen (`zangar_chat`). Rating has no V3.1 frame.
 
 Deviations of the new ports:
 - Completion gate: the job has no `priceType`, so Pro treats an order with a server amount as completable; the server
@@ -158,4 +171,4 @@ Not verified on DEV or a device. At 320 dp with text scale 2.0 some titles wrap 
    The accept-to-completion flow is already covered by `test/ui_test.dart`; a device `integration_test` is still missing.
 4. Backend: personal hours in `/pro/schedule`, removal notification, call status limit.
 5. DEV verification of the Pro walker once new APKs exist.
-6. Port the remaining V3.1 screens (the "V2 layout" list above); Beauty screens last.
+6. Port the chat screen (with the `zangar_chat` owner) and the work stages screen; Beauty screens last.
