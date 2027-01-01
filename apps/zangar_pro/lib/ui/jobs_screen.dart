@@ -165,24 +165,21 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
         onChanged: (v) => setState(() => _filter = JobFilter(query: v, period: _filter.period, sort: _filter.sort)),
       ),
     ),
+    // The chips wrap when they do not fit (a narrow phone, large text, longer words): none is cut off.
     Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Row(
-          spacing: 6,
-          children: [
-            for (final seg in JobSegment.values)
-              JobSegmentChip(
-                label: segLabel(s, seg),
-                labelKey: Key('seg-${seg.name}'),
-                count: _count(seg),
-                selected: _seg == seg,
-                onTap: _loading && _jobs == null ? null : () => setState(() => _seg = seg),
-              ),
-          ],
-        ),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+      child: Wrap(
+        spacing: 6,
+        children: [
+          for (final seg in JobSegment.values)
+            JobSegmentChip(
+              label: segLabel(s, seg),
+              labelKey: Key('seg-${seg.name}'),
+              count: _count(seg),
+              selected: _seg == seg,
+              onTap: _loading && _jobs == null ? null : () => setState(() => _seg = seg),
+            ),
+        ],
       ),
     ),
   ];

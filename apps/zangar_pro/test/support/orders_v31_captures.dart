@@ -79,8 +79,6 @@ void registerOrdersV31Captures() {
             if (seg == 'filter') {
               await t.tap(find.byTooltip('Фильтр'));
             } else if (seg != 'all') {
-              if (seg == 'history') await t.ensureVisible(find.byKey(Key('seg-$seg')));
-              await t.pumpAndSettle();
               await t.tap(find.byKey(Key('seg-$seg')));
             }
             await t.pumpAndSettle();

@@ -123,7 +123,7 @@ class JobSegmentChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 4,
         children: [
-          Text(label, key: labelKey),
+          Flexible(child: Text(label, key: labelKey)),
           Text('$count', style: TextStyle(color: selected ? z.onPrimarySoft : z.inkMuted)),
         ],
       ),

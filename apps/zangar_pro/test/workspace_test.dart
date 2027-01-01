@@ -14,6 +14,7 @@ import 'package:zangar_pro/ui/schedule_screen.dart';
 import 'package:zangar_pro/ui/support_screen.dart';
 
 import 'support/fake_jobs.dart' show FakeApi, job;
+import 'package:zangar_pro/jobs/job_filter.dart';
 
 Future<void> pumpScreen(
   WidgetTester t,
@@ -206,6 +207,18 @@ void main() {
       expect(find.byKey(const Key('account-restricted')), findsOneWidget);
     },
   );
+
+  testWidgets('orders segment chips are all visible on narrow phones', (t) async {
+    for (final width in [320.0, 360.0]) {
+      final api = FakeApi([job(JobStatus.assigned)]);
+      await pumpScreen(t, api, JobsScreen(api: api), size: Size(width, 780));
+      for (final seg in JobSegment.values) {
+        final rect = t.getRect(find.byKey(Key('seg-${seg.name}')));
+        expect(rect.left, greaterThanOrEqualTo(0), reason: '$seg at $width');
+        expect(rect.right, lessThanOrEqualTo(width), reason: '$seg at $width');
+      }
+    }
+  });
 
   testWidgets('orders filter narrows by search text', (t) async {
     final api = FakeApi([
