@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'dispute_models.dart';
+
+export 'dispute_models.dart';
+
 /// True when a failure is a connection problem (timeout / socket) rather than a server answer,
 /// so screens can show the honest offline state instead of a generic server error.
 bool isOfflineError(Object error) {
@@ -273,20 +277,6 @@ class TeamEmployeeStats {
   final int completed;
   final int published;
   final double? rating;
-}
-
-enum DisputeStatus { open, resolved, rejected, cancelled }
-
-/// A customer report on a completed order and Control's decision, as the partner sees it (no customer identity).
-class OrderDispute {
-  const OrderDispute({this.id = '', required this.reason, required this.description, required this.status, this.resolution, required this.createdAt, this.resolvedAt});
-  final String id;
-  final String reason; // price | quality | no_show | damage | other
-  final String description;
-  final DisputeStatus status;
-  final String? resolution;
-  final DateTime createdAt;
-  final DateTime? resolvedAt;
 }
 
 /// One photo attached to a dispute-thread message (`ThreadPhotoView`): metadata

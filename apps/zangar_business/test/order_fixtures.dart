@@ -30,7 +30,7 @@ const erlan = Specialist(id: 'sp1', name: 'Ерлан', linked: true, active: tr
 const aida = Specialist(id: 'sp2', name: 'Аида', linked: false, active: true);
 
 /// Server stand-in applying the real partner transitions; tests can force a race.
-class FakeApi implements OrdersApi {
+class FakeApi implements OrdersApi, DisputeOpeningApi {
   Feed feedData = const Feed(unread: 0, items: []);
   bool feedRead = false;
   List<WorkDay> days = const [];
@@ -351,6 +351,24 @@ class FakeApi implements OrdersApi {
     if (feedbackError != null) throw feedbackError!;
     if (feedbackFailIds.contains(id)) throw const OrdersApiException(500, 'internal');
     return feedbackById[id] ?? feedbackData;
+  }
+
+  Object? openDisputeError;
+
+  @override
+  Future<OrderDispute> openDispute(String id, {required String reason, required String description}) async {
+    calls.add('openDispute:$id:$reason:$description');
+    if (openDisputeError != null) throw openDisputeError!;
+    final dispute = OrderDispute(
+      id: 'new-dispute',
+      reason: reason,
+      description: description,
+      status: DisputeStatus.open,
+      createdAt: DateTime(2026, 12, 30, 15),
+      openedBy: 'business',
+    );
+    feedbackById[id] = OrderFeedback(disputes: [dispute, ...(feedbackById[id] ?? feedbackData).disputes]);
+    return dispute;
   }
 
   List<OrderEvent> eventData = const [];

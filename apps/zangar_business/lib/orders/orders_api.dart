@@ -6,6 +6,8 @@ import 'package:zangar_design/zangar_design.dart' show CityTime, Feed;
 import '../config.dart';
 import 'models.dart';
 
+part 'orders_disputes.dart';
+
 /// Sends an authenticated request (the real app passes `IdentitySession.send`: Bearer token, one refresh and retry on 401).
 typedef AuthorizedSend = Future<http.Response> Function(http.BaseRequest Function() build);
 
@@ -106,7 +108,7 @@ abstract class OrdersApi {
 }
 
 /// Real implementation of the partner part of the Home Services contract. The tenant is resolved by the server from the token.
-class HttpOrdersApi implements OrdersApi {
+class HttpOrdersApi with _HttpDisputes implements OrdersApi {
   Future<Map<String,dynamic>> report(String from,String to) async {
     final path = Uri(path: '/api/v1/partner/finance/report', queryParameters: {'from':from,'to':to});
     return await _json(() => _req('GET',path.toString())) as Map<String,dynamic>;
@@ -118,6 +120,7 @@ class HttpOrdersApi implements OrdersApi {
   final AuthorizedSend send;
   final Duration timeout; // Render Free may need about a minute to wake up
 
+  @override
   Future<Object?> _json(http.BaseRequest Function() build, {Set<int> ok = const {200}}) async {
     final res = await send(build).timeout(timeout);
     if (ok.contains(res.statusCode)) return res.body.isEmpty ? null : jsonDecode(utf8.decode(res.bodyBytes));
@@ -135,6 +138,7 @@ class HttpOrdersApi implements OrdersApi {
     throw OrdersApiException(res.statusCode, code, cid);
   }
 
+  @override
   http.Request _req(String method, String path) => http.Request(method, Uri.parse('$baseUrl$path'))..headers['Accept'] = 'application/json';
 
   @override
@@ -287,16 +291,7 @@ class HttpOrdersApi implements OrdersApi {
     }
     final body = await _json(() => _req('GET', '/api/v1/partner/booking-requests/$id/disputes'));
     return OrderFeedback(review: review, disputes: [
-      for (final j in body as List<dynamic>)
-        OrderDispute(
-          id: (j as Map<String, dynamic>)['id'] as String? ?? '',
-          reason: j['reason'] as String? ?? 'other',
-          description: (j['description'] as String?) ?? '',
-          status: _disputeStatus(j['status'] as String?),
-          resolution: j['resolution'] as String?,
-          createdAt: _wall(j['createdAt'] as String),
-          resolvedAt: j['resolvedAt'] == null ? null : _wall(j['resolvedAt'] as String),
-        ),
+      for (final j in body as List<dynamic>) _dispute(j as Map<String, dynamic>),
     ]);
   }
 
@@ -314,13 +309,6 @@ class HttpOrdersApi implements OrdersApi {
         ),
     ];
   }
-
-  static DisputeStatus _disputeStatus(String? s) => switch (s) {
-        'resolved' => DisputeStatus.resolved,
-        'rejected' => DisputeStatus.rejected,
-        'cancelled' => DisputeStatus.cancelled,
-        _ => DisputeStatus.open,
-      };
 
   @override
   Future<List<PartnerDisputeItem>> partnerDisputes({String? status}) async {

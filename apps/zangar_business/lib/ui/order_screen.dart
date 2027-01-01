@@ -9,6 +9,7 @@ import 'accept_flow.dart';
 import 'accept_sheet.dart';
 import 'reschedule_screen.dart';
 import 'order_dialogs.dart';
+import 'order_dispute.dart';
 import 'strings.dart';
 import 'order_bottom_bar.dart';
 import 'employee_profile_scope.dart';
@@ -46,6 +47,9 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
   Specialist? _executor;
   List<OrderEvent> _events = const [];
   WorkReportController? _work;
+
+  /// The disputes of an order in progress; null until they are read.
+  List<OrderDispute>? _disputes;
 
   @override
   Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.availability, RealtimeTopics.review};
@@ -104,6 +108,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
   /// specialist's own profile, plus event times from the server events.
   /// Every failure keeps the order-only presentation (never blocks the screen).
   Future<void> _loadExtras() async {
+    unawaited(_loadDisputes());
     final specialistId = _order.specialistId;
     if (specialistId != null) {
       try {
@@ -125,6 +130,18 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
     } catch (_) {
       // the timeline renders without times
     }
+  }
+
+  /// A failed read keeps what is known; with nothing known the way to open a dispute stays, and the server refuses a second one.
+  Future<void> _loadDisputes() async {
+    if (_order.status != OrderStatus.inProgress) return;
+    List<OrderDispute>? disputes;
+    try {
+      disputes = (await widget.api.feedback(_order.id)).disputes;
+    } catch (_) {
+      disputes = _disputes ?? const [];
+    }
+    if (mounted) setState(() => _disputes = disputes);
   }
 
   /// B2 call-through: the platform connects us without exposing the customer's number.
@@ -321,6 +338,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
         onReschedule: _reschedule,
         orderMapBuilder: widget.orderMapBuilder,
         message: _message,
+        dispute: openDisputeOf(_order, _disputes),
         footer: OrderBottomBar(
           order: _order,
           api: widget.api,
@@ -331,6 +349,8 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
           onCancel: _cancel,
           onReschedule: _reschedule,
           onAssign: _pick,
+          disputes: _disputes,
+          onDisputeChanged: liveReload,
         ),
       ),
     );

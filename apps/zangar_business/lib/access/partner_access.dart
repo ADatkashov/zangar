@@ -48,6 +48,9 @@ class PartnerPermissions {
   /// Messages and photos in a dispute (OWNER and MANAGER).
   bool get canReplyDisputes => allows('DISPUTES_WRITE');
 
+  /// Opening a dispute on an order in progress (the same server permission).
+  bool get canOpenDisputes => allows('DISPUTES_WRITE');
+
   bool get canReadAllBookings => allows('BOOKINGS_READ_ALL');
 }
 

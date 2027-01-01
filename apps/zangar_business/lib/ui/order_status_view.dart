@@ -9,6 +9,7 @@ import 'closed_order_body.dart';
 import 'estimates_section.dart';
 import 'feedback_section.dart';
 import 'master_location_card.dart';
+import 'order_dispute.dart';
 import 'order_history_screen.dart';
 import 'order_inline_photos.dart';
 import 'order_map_preview.dart';
@@ -40,6 +41,7 @@ class OrderStatusView extends StatelessWidget {
     required this.orderMapBuilder,
     required this.message,
     required this.footer,
+    this.dispute,
   });
 
   final Order order;
@@ -60,6 +62,9 @@ class OrderStatusView extends StatelessWidget {
 
   /// The actions the role may take now.
   final Widget footer;
+
+  /// The open dispute of an order in progress.
+  final OrderDispute? dispute;
 
   bool get _underWay => const {OrderStatus.accepted, OrderStatus.enRoute, OrderStatus.arrived, OrderStatus.inProgress}.contains(order.status);
 
@@ -166,6 +171,7 @@ class OrderStatusView extends StatelessWidget {
         const SizedBox(height: 8),
         DecisionDeadlineLabel(key: const Key('order-decision-deadline'), deadline: order.decisionDeadline!),
       ],
+      if (dispute != null) OrderDisputeBanner(dispute!),
       if (step != null) OrderProgress(done: step.$1, label: s[step.$2]),
       // Direct payment: a finished order's money comes right after the order itself.
       if (completed && payments != null && access.canHandlePayments) ...[
