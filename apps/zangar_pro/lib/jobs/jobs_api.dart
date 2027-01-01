@@ -6,6 +6,7 @@ import 'job_support_api.dart';
 import 'jobs_contract.dart';
 import 'jobs_transport.dart';
 import 'models.dart';
+import 'time_off.dart';
 
 export 'jobs_contract.dart';
 export 'jobs_transport.dart' show AuthorizedSend;
@@ -37,6 +38,7 @@ class HttpJobsApi implements JobsApi {
   late final _transport = JobsTransport(baseUrl, send, timeout);
   late final _support = JobSupportApi(_transport);
   late final _photos = JobPhotoApi(_transport);
+  late final _timeOff = TimeOffApi(_transport);
 
   @override
   Future<List<Job>> list() async {
@@ -339,6 +341,15 @@ class HttpJobsApi implements JobsApi {
         ),
     ];
   }
+
+  @override
+  Future<List<ProTimeOff>> timeOff() => _timeOff.list();
+
+  @override
+  Future<ProTimeOff> addTimeOff(DateTime startsOn, DateTime endsOn) => _timeOff.add(startsOn, endsOn);
+
+  @override
+  Future<void> removeTimeOff(String id) => _timeOff.remove(id);
 
   static Job _job(Map<String, dynamic> j) => Job(
     id: j['id'] as String,
