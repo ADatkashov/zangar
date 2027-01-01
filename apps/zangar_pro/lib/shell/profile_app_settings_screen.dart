@@ -106,9 +106,14 @@ class ProfileAppSettingsScreen extends StatelessWidget {
               horizontalTitleGap: 12,
               titleTextStyle: ZV31Text.bodyStrong.copyWith(color: z.ink),
               subtitleTextStyle: ZV31Text.captionStrong.copyWith(color: z.muted),
-              child: const NavigatorPreferenceTile(
-                contentPadding: EdgeInsets.symmetric(horizontal: 20),
-                leading: SizedBox(width: 40, child: Icon(Icons.navigation_outlined, size: 20)),
+              child: NavigatorPreferenceTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: z.skeleton, borderRadius: BorderRadius.circular(10)),
+                  child: const Icon(Icons.navigation_outlined, size: 20),
+                ),
               ),
             ),
             // Not in the frame: joining a salon by its code, offered only while the server offers it.

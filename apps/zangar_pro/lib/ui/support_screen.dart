@@ -7,9 +7,8 @@ import '../jobs/models.dart';
 import 'support_create_screen.dart';
 import 'live_value.dart';
 import 'load_error_state.dart';
+import 'pro_comms_page.dart';
 import 'strings.dart';
-import 'support_list_card.dart';
-import 'support_request_header.dart';
 import 'thread_view.dart';
 
 /// The specialist's support requests (refs 77–79): create by client-generated id, list, thread.
@@ -25,17 +24,6 @@ class _SupportScreenState extends State<SupportScreen> {
   List<SupportReq>? _requests;
   Object? _error;
   bool _loading = true;
-  String _statusFilter = 'all';
-  String _query = '';
-  bool _searchOpen = false;
-  final _search = TextEditingController();
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
-
   @override
   void initState() {
     super.initState();
@@ -82,66 +70,28 @@ class _SupportScreenState extends State<SupportScreen> {
     if (created == true && mounted) _load();
   }
 
-  String _catLabel(Strings s, String c) => switch (c) {
-    'order' => s['cat_order'],
-    'payment' => s['cat_payment'],
-    'app' => s['cat_app'],
-    _ => s['cat_other'],
-  };
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: const {RealtimeTopics.chat},
+    onRefresh: _refresh,
+    child: Builder(builder: _page),
+  );
+
+  /// `Pro / Profile / support requests` (frame 127:204021): one row per request and «Создать обращение» pinned below.
+  Widget _page(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return RealtimeRefresh(
-      topics: const {RealtimeTopics.chat},
-      onRefresh: _refresh,
-      child: _page(s, t, z),
+    return ProCommsPage(
+      title: s['supportRequestsTitle'],
+      bottom: FilledButton(
+        key: const Key('support-new'),
+        onPressed: _create,
+        child: Text(s['newRequest'], textAlign: TextAlign.center),
+      ),
+      body: _body(s),
     );
   }
 
-  Widget _page(Strings s, TextTheme t, ZangarColors z) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(s['supportRequestsTitle']),
-        actions: [
-          IconButton(
-            key: const Key('support-search-toggle'),
-            tooltip: s['supportSearchTooltip'],
-            icon: const Icon(Icons.search),
-            onPressed: () => setState(() {
-              _searchOpen = !_searchOpen;
-              if (!_searchOpen) {
-                _query = '';
-                _search.clear();
-              }
-            }),
-          ),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton.icon(
-            key: const Key('support-new'),
-            onPressed: _create,
-            icon: const Icon(Icons.add, size: 20),
-            label: Text(s['newRequest']),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(54),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
-        ),
-      ),
-      body: _body(s, t, z),
-    );
-  }
-
-  Widget _body(Strings s, TextTheme t, ZangarColors z) {
+  Widget _body(Strings s) {
     if (_loading && _requests == null) {
       return ListView(
         padding: const EdgeInsets.all(ZSpace.md),
@@ -149,7 +99,7 @@ class _SupportScreenState extends State<SupportScreen> {
           for (var i = 0; i < 3; i++)
             const Padding(
               padding: EdgeInsets.only(bottom: ZSpace.md),
-              child: ZSkeleton(height: 88),
+              child: ZSkeleton(height: 66),
             ),
         ],
       );
@@ -170,123 +120,19 @@ class _SupportScreenState extends State<SupportScreen> {
         message: s['noRequestsBody'],
       );
     }
-    final visible = requests.where((r) {
-      final statusOk = switch (_statusFilter) {
-        'open' => r.isOpen,
-        'answered' => r.isAnswered,
-        _ => true,
-      };
-      final queryOk =
-          _query.trim().isEmpty ||
-          _plainMessage(r.message)
-              .toLowerCase()
-              .contains(_query.trim().toLowerCase());
-      return statusOk && queryOk;
-    }).toList();
-    Widget chip(String value, String label, int count) {
-      final selected = _statusFilter == value;
-      return InkWell(
-        key: Key('support-filter-$value'),
-        borderRadius: BorderRadius.circular(999),
-        onTap: () => setState(() => _statusFilter = value),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(
-            color: selected ? z.primary : z.skeleton,
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? z.onPrimary : z.ink,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? z.onPrimary.withValues(alpha: 0.25)
-                      : z.card,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$count',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: selected ? z.onPrimary : z.muted,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.all(ZSpace.md),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
         children: [
-          if (_searchOpen) ...[
-            TextField(
-              key: const Key('support-search'),
-              controller: _search,
-              autofocus: true,
-              onChanged: (v) => setState(() => _query = v),
-              decoration: InputDecoration(
-                hintText: s['searchHint'],
-                prefixIcon: const Icon(Icons.search),
-              ),
-            ),
-            const SizedBox(height: ZSpace.sm),
-          ],
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                chip('all', s['supportFilterAll'], requests.length),
-                const SizedBox(width: ZSpace.sm),
-                chip(
-                  'open',
-                  s['supportFilterOpen'],
-                  requests.where((r) => r.isOpen).length,
-                ),
-                const SizedBox(width: ZSpace.sm),
-                chip(
-                  'answered',
-                  s['supportFilterAnswered'],
-                  requests.where((r) => r.isAnswered).length,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: ZSpace.md),
-          if (visible.isEmpty)
+          for (final r in requests)
             Padding(
-              padding: const EdgeInsets.only(top: ZSpace.lg),
-              child: Text(
-                s['noRequestsBody'],
-                textAlign: TextAlign.center,
-                style: t.bodyMedium?.copyWith(color: z.muted),
-              ),
-            ),
-          for (final r in visible)
-            Padding(
-              padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: SupportListCard(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ZV31ListRow(
                 key: Key('support-${r.id}'),
-                request: r,
-                category: _catLabel(s, r.category),
+                icon: ZV31Glyph.inbox,
                 title: _titleLine(r.message),
-                preview: _previewLine(r.message),
+                subtitle: '${_status(s, r)} · ${formatDay(s.lang, r.createdAt)}',
                 onTap: () => _open(r),
               ),
             ),
@@ -295,12 +141,12 @@ class _SupportScreenState extends State<SupportScreen> {
     );
   }
 
-  /// Ref 78 card title: the first line of the human message (there is no subject field).
-  String _titleLine(String m) => _plainMessage(m).split('\n').first.trim();
+  static String _status(Strings s, SupportReq r) => s[r.isAnswered ? 'statusAnswered' : 'statusOpen'];
 
-  String _previewLine(String m) {
-    final lines = _plainMessage(m).split('\n').skip(1).join(' ').trim();
-    return lines;
+  /// The first line of the human message (there is no subject field), cut to keep the row short.
+  String _titleLine(String m) {
+    final line = _plainMessage(m).split('\n').first.trim().characters;
+    return line.length > 70 ? '${line.take(70)}…' : line.toString();
   }
 
   /// Server-recorded job reports carry a structured prefix; show the human remainder.
@@ -314,31 +160,45 @@ class _SupportScreenState extends State<SupportScreen> {
     return m;
   }
 
+  /// `Pro / Profile / support request detail` (frame 127:204038): status, what was written, the answers and the reply.
+  Widget _header(Strings s, SupportReq r) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      ZV31StatusTag(_status(s, r), tone: r.isAnswered ? ZV31Tone.success : ZV31Tone.warning),
+      const SizedBox(height: 12),
+      ThreadEntry(
+        title: '${s['you']} · ${formatWhen(s.lang, r.createdAt)}',
+        body: _plainMessage(r.message),
+      ),
+    ],
+  );
+
   void _open(SupportReq r) {
-    final s = Strings.of(context);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(
-            title: Text(s['requestDetailsTitle']),
-          ),
-          body: LiveValue<SupportReq>(
-            initial: r,
-            topics: const {RealtimeTopics.chat},
-            load: () async => (await widget.api.supportRequests()).where((x) => x.id == r.id).firstOrNull,
-            builder: (_, current) => ThreadView(
-              load: () => widget.api.supportMessages(r.id),
-              post: (id, body) async {
-                await widget.api.postSupportMessage(r.id, id, body);
+        builder: (context) {
+          final s = Strings.of(context);
+          return ProCommsPage(
+            title: s['requestDetailsTitle'],
+            body: LiveValue<SupportReq>(
+              initial: r,
+              topics: const {RealtimeTopics.chat},
+              load: () async => (await widget.api.supportRequests()).where((x) => x.id == r.id).firstOrNull,
+              builder: (_, current) {
+                final reply = current.reply?.trim() ?? '';
+                return ThreadView(
+                  load: () => widget.api.supportMessages(r.id),
+                  post: (id, body) async {
+                    await widget.api.postSupportMessage(r.id, id, body);
+                  },
+                  withTime: true,
+                  header: _header(s, current),
+                  footer: reply.isEmpty ? null : ThreadEntry(title: s['supportReply'], body: reply),
+                );
               },
-              header: SupportRequestHeader(
-                request: current,
-                category: _catLabel(s, current.category),
-                message: _plainMessage(current.message),
-              ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

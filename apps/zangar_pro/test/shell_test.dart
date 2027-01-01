@@ -201,7 +201,7 @@ void main() {
     await tab(t, 'seg-fresh');
     expect(find.text('Нет назначенных заказов'), findsOneWidget);
     await tab(t, 'seg-history');
-    expect(find.text('История заказов пуста'), findsOneWidget);
+    expect(find.text('История пуста'), findsOneWidget);
   });
 
   testWidgets(
@@ -235,7 +235,6 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('theme-opt-dark')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('theme-confirm')));
       await t.pumpAndSettle();
       expect(
         Theme.of(t.element(find.byKey(const Key('app-settings')))).brightness,
@@ -247,14 +246,12 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('lang-opt-en')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('lang-confirm')));
       await t.pumpAndSettle();
-      expect(find.text('App settings'), findsOneWidget);
+      expect(find.text('Settings'), findsOneWidget);
       await t.tap(find.byKey(const Key('settings-language')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('lang-opt-kk')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('lang-confirm')));
       await t.pumpAndSettle();
       Navigator.of(t.element(find.byKey(const Key('app-settings')))).pop();
       await t.pumpAndSettle();

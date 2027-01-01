@@ -24,7 +24,7 @@ class ProfileSecurityScreen extends StatelessWidget {
     // identity SDK exposes no session list here. The biometric switch of the
     // reference is the local app lock. Nothing is faked.
     return ProfileGreenScaffold(
-      title: s['securityScreenTitle'],
+      title: s['securityAccountTitle'],
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
         children: [
@@ -76,7 +76,7 @@ class ProfileDevicesScreen extends StatelessWidget {
             key: const Key('device-current'),
             icon: Icons.smartphone_outlined,
             label: s['thisDevice'],
-            value: s['deviceCurrent'],
+            subtitle: s['deviceSession'],
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, ZSpace.md, 20, 0),

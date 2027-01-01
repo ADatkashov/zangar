@@ -62,7 +62,6 @@ class DisputeDetailsScreen extends StatelessWidget {
       // The page holds the composer too: it is pinned by the thread.
       body: Builder(
         builder: (context) => ThreadView(
-          style: ThreadStyle.entries,
           header: _header(context, s),
           footer: resolution.isEmpty ? null : ThreadEntry(title: s['supportReply'], body: resolution),
           load: () => api.disputeMessages(d.id),
