@@ -27,7 +27,7 @@ anti-fraud rules and their API stay with ZANGAR-SECURITY, and contract changes a
 
 DEV verification of verification with documents, anti-fraud rules and incidents; restriction and anti-fraud API
 contract with ZANGAR-CONTROL; SMS abuse limits behind the real proxy chain; OTP brute-force and enumeration hardening;
-feature-flag list restricted to active operators; account restrictions for Beauty.
+account restrictions for Beauty. The feature-flag list restriction is ZANGAR-CONTROL's.
 
 ## Not started
 
