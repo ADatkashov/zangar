@@ -20,6 +20,7 @@ import 'orders_map_view.dart';
 import 'order_v31.dart';
 import 'orders_pager.dart';
 import 'orders_pager_v31.dart';
+import 'orders_problem_views.dart';
 import 'orders_side_panel.dart';
 import 'orders_rows_views.dart';
 import 'orders_server_filters.dart';
@@ -272,13 +273,21 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
         final wide = bounds.maxWidth >= 880;
         final split = bounds.maxWidth >= 1000 && MediaQuery.textScalerOf(context).scale(16) <= 20;
         final row = split ? data.items.where((r) => r.id == _selected).firstOrNull : null;
+        // The problem tab on a wide screen: cards, the chosen order and its progress (Figma 127:246004).
+        final problems = split && _filters.problem;
         final list = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: RefreshIndicator(
                 onRefresh: () => _load(reload: true),
-                child: wide
+                child: problems
+                    ? OrderProblemList(
+                        rows: data.items,
+                        selected: row?.id,
+                        onSelect: (r) => setState(() => _selected = r.id),
+                      )
+                    : wide
                     ? OrderRowsTable(
                         rows: data.items,
                         selected: row?.id,
@@ -306,6 +315,35 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
             ),
           ],
         );
+        if (problems) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 16,
+              children: [
+                SizedBox(width: 300, child: list),
+                Expanded(
+                  child: row == null
+                      ? const SizedBox.shrink()
+                      : OrderSidePanel(
+                          key: ValueKey(row.id),
+                          row: row,
+                          actions: _actions,
+                          onOpen: (tab) => unawaited(_open(row, tab)),
+                          onChanged: () => _load(reload: true),
+                        ),
+                ),
+                SizedBox(
+                  width: 300,
+                  child: row == null
+                      ? const SizedBox.shrink()
+                      : OrderProblemAside(key: ValueKey('aside-${row.id}'), row: row, api: widget.api, actions: _actions),
+                ),
+              ],
+            ),
+          );
+        }
         if (row == null) return wide ? Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: list) : list;
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),

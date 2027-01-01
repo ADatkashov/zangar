@@ -160,8 +160,8 @@ class _Orders extends FakeOrders implements OrderActionsProvider {
   @override
   Future<List<AuditEvent>> events(String id) async => [
     AuditEvent(action: 'create', actorRole: 'consumer', toStatus: 'pending', at: DateTime(2026, 12, 29, 16, 40)),
-    AuditEvent(action: 'confirm', actorRole: 'partner', toStatus: 'confirmed', at: DateTime(2026, 12, 29, 16, 52)),
-    AuditEvent(action: 'assign', actorRole: 'partner', toStatus: 'assigned', at: DateTime(2026, 12, 29, 17, 5)),
+    AuditEvent(action: 'confirm', actorRole: 'business', toStatus: 'confirmed', at: DateTime(2026, 12, 29, 16, 52)),
+    AuditEvent(action: 'assign', actorRole: 'business', toStatus: 'assigned', at: DateTime(2026, 12, 29, 17, 5)),
     AuditEvent(action: 'accept', actorRole: 'pro', toStatus: 'accepted', at: DateTime(2026, 12, 30, 11, 20)),
   ];
 
@@ -194,7 +194,7 @@ Widget _shell() {
 }
 
 Widget _card() {
-  final access = makeAccess();
+  final access = makeAccess(admin: FakeAdmin(perms: {...allAdminPerms, 'FINANCE_READ', 'FINANCE_WRITE'}));
   access.load();
   return ListenableBuilder(
     listenable: access,
@@ -233,7 +233,7 @@ void main() {
     ('list-panel', _desk, ThemeMode.light, ['tab-orders', 'order-o0']),
     ('list-dark', _desk, ThemeMode.dark, ['tab-orders', 'order-o0']),
     ('phone', _phone, ThemeMode.light, ['tab-orders']),
-    ('problems', _desk, ThemeMode.light, ['tab-orders', 'seg-problems']),
+    ('problems', _desk, ThemeMode.light, ['tab-orders', 'seg-problems', 'order-o0']),
     ('map', _desk, ThemeMode.light, ['tab-orders', 'ord-view-map']),
     ('map-phone', _phone, ThemeMode.light, ['tab-orders', 'ord-view-map']),
   ]) {

@@ -13,6 +13,7 @@ class OrderV31Theme extends StatelessWidget {
     final v31 = zangarV31Theme(ZV31Family.work, base.brightness);
     const size = WidgetStatePropertyAll(Size(48, 48));
     return v31.copyWith(
+      dialogTheme: v31.dialogTheme.copyWith(constraints: const BoxConstraints(minWidth: 280, maxWidth: 520)),
       extensions: [...base.extensions.values, ...v31.extensions.values],
       filledButtonTheme: FilledButtonThemeData(style: v31.filledButtonTheme.style?.copyWith(minimumSize: size)),
       outlinedButtonTheme: OutlinedButtonThemeData(style: v31.outlinedButtonTheme.style?.copyWith(minimumSize: size)),
@@ -95,6 +96,7 @@ class OrderCard31 extends StatelessWidget {
     final z = ZV31.of(context);
     return Material(
       color: z.surface,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(z.radiusCard),
         side: BorderSide(color: z.divider),
@@ -275,7 +277,10 @@ class OrderSegmented31 extends StatelessWidget {
 
 /// `V3/SummaryLine`: muted label, strong value at the right; stacked when very narrow.
 class OrderLine31 extends StatelessWidget {
-  const OrderLine31(this.label, this.value, {super.key, this.trailing, this.valueColor});
+  const OrderLine31(this.label, this.value, {super.key, this.trailing, this.valueColor, this.shortValue = false});
+
+  /// An amount or a count: it keeps its own width and the label takes the rest.
+  final bool shortValue;
 
   final Color? valueColor;
 
@@ -286,18 +291,31 @@ class OrderLine31 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = ZV31.of(context);
+    final text = Text(value, textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: valueColor ?? z.ink));
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Flexible(flex: 2, child: Text(label, style: ZV31Text.body.copyWith(color: z.inkMuted))),
+          // A short value leaves the label the room it needs.
+          if (shortValue)
+            Expanded(child: Text(label, style: ZV31Text.body.copyWith(color: z.inkMuted)))
+          else
+            Flexible(flex: 2, child: Text(label, style: ZV31Text.body.copyWith(color: z.inkMuted))),
           const SizedBox(width: 16),
-          Flexible(
-            flex: 3,
-            child: Text(value, textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: valueColor ?? z.ink)),
-          ),
-          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+          if (shortValue)
+            text
+          else
+            Flexible(
+              flex: 3,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(child: text),
+                  if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+                ],
+              ),
+            ),
         ],
       ),
     );

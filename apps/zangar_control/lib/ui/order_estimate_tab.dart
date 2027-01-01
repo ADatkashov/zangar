@@ -119,10 +119,10 @@ class OrderEstimateTab extends StatelessWidget {
     final totals = OrderCard31(
       key: const Key('estimate-total-card'),
       children: [
-        if (base != null) OrderLine31(s['odEstimateBase'], _money(base.amountTenge)),
-        if (extra != null) OrderLine31(s['odEstimateExtra'], _money(extra.amountTenge)),
-        OrderLine31(s['odEstimateMaterials'], _money(materials.fold(0, (a, l) => a + l.lineTotalTenge))),
-        OrderLine31(s['odEstimateGrand'], _money(grand)),
+        if (base != null) OrderLine31(s['odEstimateBase'], _money(base.amountTenge), shortValue: true),
+        if (extra != null) OrderLine31(s['odEstimateExtra'], _money(extra.amountTenge), shortValue: true),
+        OrderLine31(s['odEstimateMaterials'], _money(materials.fold(0, (a, l) => a + l.lineTotalTenge)), shortValue: true),
+        OrderLine31(s['odEstimateGrand'], _money(grand), shortValue: true),
       ],
     );
     return OrderTabBody31(
