@@ -19,5 +19,6 @@
 | Home DEV redeploy (#1219, no migration) | deploy 53065274688, DEV smoke 53066636369 |
 | Home DEV at V132 (#1225) | rehearsal 53069389342, migrate 53069942329, deploy 53070383916; restore point: PITR 2027-01-01T01:34:12Z, LSN `0/50C69A8`, 6 h history only (snapshot limit 1, branch limit 10 reached); first smoke 53070786100 failed (shared hourly SMS budget spent); with #1235 deploy 53073254285, smoke 53074050697 passed |
 | Home DEV at V133 (#1242) | rehearsal 53075170754, migrate 53075407115, deploy 53075721514, smoke 53076046024; grants on `specialist_time_off` present; restore point: PITR 2027-01-01T02:23:18Z, LSN `0/5121458` (6 h) |
+| Home DEV at V134 (#1249) | rehearsal 53084998144, migrate 53085209777, deploy 53085342409, smoke 53085645195; restore point: PITR 2027-01-01T03:56:28Z, LSN `0/519D258` (6 h) |
 | platform-core on DEV | pipelines and the Terraform switch exist; not deployed (the Apply is the owner's decision); no service uses `platform_db` |
 
