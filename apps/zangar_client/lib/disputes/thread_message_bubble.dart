@@ -36,6 +36,7 @@ class ThreadMessageBubble extends StatelessWidget {
         text: message.body,
         meta: '$author · ${threadTimeText(s, message.createdAt)}',
         own: message.mine,
+        style: ZV31BubbleStyle.soft,
         attachments: message.photos.isEmpty ? null : _photos(context, author),
       ),
     );
