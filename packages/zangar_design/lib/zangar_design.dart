@@ -26,6 +26,7 @@ export 'src/states.dart';
 export 'src/theme.dart';
 export 'src/tokens.dart';
 export 'src/v2_tokens.dart';
+export 'src/v31_button.dart';
 export 'src/v31_cards.dart';
 export 'src/v31_chat.dart';
 export 'src/v31_chips.dart';
