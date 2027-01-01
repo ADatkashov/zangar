@@ -4,7 +4,8 @@ Mandatory for every screen (details: AGENTS.md "Design conformance" and "Design 
 
 The only design reference is Figma V3.1 (file `7kPoFF8gwuCOJSOe2rkZzU`); AGENTS.md "The only design reference".
 
-1. Find the screen in `registry/screens.json`: Figma node, Flutter files.
+1. Find the screen in `registry/screens.json` (id, Flutter files) and take its V3.1 node from
+   `v3.1/screen-node-map.json` (`screens.<id>.v31NodeId`). The `figma` link in `screens.json` predates V3.1.
 2. Read the V3.1 frame with MCP (mind the quota, `MCP_SETUP.md`). No frame: record the gap, do not invent.
 3. Screenshot the frame and the current screen ("before").
 4. Check the tokens involved (`tokens.json`).
