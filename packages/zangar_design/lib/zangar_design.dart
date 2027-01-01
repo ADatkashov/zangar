@@ -31,6 +31,7 @@ export 'src/v31_chat.dart';
 export 'src/v31_chips.dart';
 export 'src/v31_components.dart';
 export 'src/v31_icons.dart';
+export 'src/v31_lines.dart';
 export 'src/v31_slide_action.dart';
 export 'src/v31_states.dart';
 export 'src/v31_theme.dart';

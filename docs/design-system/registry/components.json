@@ -1301,7 +1301,7 @@
     },
     {
      "symbol": "ZV31SectionHeader",
-     "file": "packages/zangar_design/lib/src/v31_cards.dart"
+     "file": "packages/zangar_design/lib/src/v31_lines.dart"
     }
    ],
    "apps": [
@@ -2385,7 +2385,7 @@
    "dart": [
     {
      "symbol": "ZV31SummaryLine",
-     "file": "packages/zangar_design/lib/src/v31_cards.dart"
+     "file": "packages/zangar_design/lib/src/v31_lines.dart"
     }
    ],
    "apps": [
