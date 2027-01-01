@@ -130,3 +130,20 @@ Dispute and support bubbles use the soft style the Client frames draw (`ZV31Bubb
 send button is still open with the design-system owner. The order chat lives in `packages/zangar_chat` and is not
 restyled. Deviations: "add message" step and camera button stay; tab "Services"
 keeps the Material glyph.
+
+## Search, security and cancelled orders after the DEV review (2027-01-01; `test/v31_search_shots_test.dart`; host captures, RU Light, 2 rounds)
+
+Search `127:103001`: title over the tab bar (Services selected), no back arrow or city chip, chips without counts,
+"Найдено: N", cards with a 96 dp picture, the category name and the price, no heart (saving stays on the details
+screen). Back is the system Back or the iOS edge swipe; a tab closes search and switches the shell. The city is
+chosen on Home or Services. Security `127:104502`: the phone row shows for a verified number, this phone first and
+the rest by last activity. Orders `127:104130`: "Не принят", and a reason wraps in full.
+
+Deviations:
+
+- The session API returns only id, IP address, start, last access, apps and "current". It has no device name, system
+  or browser, so another session is "Другое устройство" with the app and address under the date (the frame writes
+  "Chrome · Windows"). This phone's "Android" or "iOS" is known to the app itself.
+- The biometric lock and diagnostics rows stay on Security (real functions, not on the frame).
+- A category with no title in the Home answer leaves the line out. A "Фильтры • N" link appears while filters are on.
+- Search cards keep the border of the shared app card; the Services tab keeps the Material grid glyph.
