@@ -7,15 +7,15 @@
 <!-- generated -->
 **Объём (решение владельца 2026-12-31): кликами проверяется только RU Light; остальные варианты — «проверено скриптом, не прокликано».**
 
-Сгенерировано 2027-01-01 01:08 UTC скриптом `qa-state/runner/report.py`.
+Сгенерировано 2027-01-01 01:39 UTC скриптом `qa-state/runner/report.py`.
 
 | Приложение | Вариант | Проверок в плане | PASS | FAIL | SKIPPED | NOT TESTED: проверить не удалось | NOT TESTED: ещё не запускалось | Выгрузка / прогон, UTC |
 |---|---|---|---|---|---|---|---|---|
-| Client | RU Light | 4389 | 3665 | 0 | 353 | 244 | 127 | 01:00 / 05:09–20:53 |
-| Business | RU Light | 2033 | 1659 | 12 | 234 | 31 | 97 | 22:30 / 08:29–21:27 |
+| Client | RU Light | 4389 | 3767 | 0 | 378 | 244 | 0 | 01:00 / 01:08–20:53 |
+| Business | RU Light | 2033 | 1750 | 12 | 236 | 35 | 0 | 22:30 / 01:09–21:27 |
 | Pro | RU Light | 2663 | 1644 | 0 | 70 | 949 | 0 | 19:34 / 08:42–23:07 |
-| Control | RU Light | 9881 | 8913 | 2 | 54 | 63 | 849 | 22:44 / 10:26–20:25 |
-| **Итого RU Light (клики)** | | 18966 | 15881 | 14 | 711 | 1287 | 1073 | |
+| Control | RU Light | 9881 | 9645 | 4 | 169 | 63 | 0 | 22:44 / 01:10–20:25 |
+| **Итого RU Light (клики)** | | 18966 | 16806 | 16 | 853 | 1291 | 0 | |
 
 ### Остальные варианты: проверено скриптом, не прокликано
 
@@ -51,16 +51,17 @@
 | Business | Back went elsewhere | 9 | `127:141498` «back» → `127:141441`, `127:141359` shots/127-140442_R_127_141498_0_.png (RU Light); `171:321054` «back» → `127:141024`, `127:141359` shots/127-140442_R_171_321054_0_.png (RU Light); `171:318177` «back» → `171:317258`, `127:141359` shots/127-140442_R_171_318177_0_.png (RU Light) |
 | Business | Back did nothing | 3 | `171:410391` «Закрыть» → `171:410816`, `171:410391` shots/127-140442_R_171_410391_19_.png (RU Light); `815:473998` «Закрыть» → `171:410996`, `815:473998` shots/127-140442_R_815_473998_16_.png (RU Light); `815:479167` «Закрыть» → `171:411113`, `815:479167` shots/127-140442_R_815_479167_17_.png (RU Light) |
 | Control | Close did nothing | 2 | `1357:509692` «Понятно» → ``, `` shots/127-245566_R_1357_509692_0_.png (RU Light); `1357:509935` «Понятно» → ``, `` shots/127-245566_R_1357_509935_0_.png (RU Light) |
+| Control | below the visible area (y 898, bottom 900) and the frame does not scroll | 2 | `9417:743392` «Отменить заказ» → `9417:741831`, `` shots/127-245566_R_9417_743392_27_.png (RU Light); `9417:743707` «Завершить с суммой» → `9417:740889`, `` shots/127-245566_R_9417_743707_27_.png (RU Light) |
 
 ### SKIPPED по причинам
 
 | Причина | Нажатий |
 |---|---|
-| layer is invisible with no variable binding | 320 |
+| layer is invisible with no variable binding | 340 |
+| fully covered by child hotspots | 262 |
 | no visible path into this frame, Back has no history | 218 |
-| fully covered by child hotspots | 144 |
 | Close outside an overlay | 17 |
-| flow entry frame: nothing to go back to | 6 |
+| flow entry frame: nothing to go back to | 10 |
 | navigates to itself: no observable effect | 6 |
 <!-- /generated -->
 
