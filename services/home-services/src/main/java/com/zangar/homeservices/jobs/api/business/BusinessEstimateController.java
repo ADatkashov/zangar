@@ -6,6 +6,7 @@ import com.zangar.homeservices.jobs.application.WorkReportDtos;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -19,6 +20,13 @@ class BusinessEstimateController {
 
     BusinessEstimateController(EstimateService service) {
         this.service = service;
+    }
+
+    @PostMapping("/partner/booking-requests/{id}/estimates")
+    @PreAuthorize("hasAuthority('ROLE_business')")
+    @ResponseStatus(HttpStatus.CREATED)
+    EstimateView partnerPropose(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @Valid @RequestBody ProposeEstimate body) {
+        return service.partnerPropose(jwt.getSubject(), id, body);
     }
 
     @PutMapping("/partner/booking-requests/{id}/estimates/{estimateId}")
