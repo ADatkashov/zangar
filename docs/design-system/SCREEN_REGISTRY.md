@@ -42,7 +42,7 @@ Source of truth: `registry/screens.json` (474 records). Edit the JSON, then run
 | App | NOT_STARTED | REFERENCE_IMPORTED | FLUTTER_IMPLEMENTED | BACKEND_INTEGRATED | VISUALLY_VERIFIED | DEV_VERIFIED | Total |
 |---|---|---|---|---|---|---|---|
 | client | 3 | 46 | 0 | 4 | 34 | 12 | 99 |
-| business | 0 | 28 | 11 | 11 | 60 | 0 | 110 |
+| business | 0 | 28 | 12 | 12 | 58 | 0 | 110 |
 | pro | 1 | 33 | 0 | 18 | 63 | 0 | 115 |
 | control | 0 | 41 | 27 | 82 | 0 | 0 | 150 |
 
@@ -222,7 +222,7 @@ Source of truth: `registry/screens.json` (474 records). Edit the JSON, then run
 | BZ-HS-017 | New order incoming (accept/decline, timer) | VISUALLY_VERIFIED | incoming_order_screen.dart | light | ru |
 | BZ-HS-018 | Order detail (incoming) | VISUALLY_VERIFIED | order_screen.dart | light | ru |
 | BZ-HS-019 | Accept order confirmation | VISUALLY_VERIFIED | order_screen.dart | light | ru |
-| BZ-HS-020 | Order accepted (diptych export) | VISUALLY_VERIFIED | order_accepted_screen.dart | light | ru |
+| BZ-HS-020 | Order accepted (diptych export) | FLUTTER_IMPLEMENTED | accept_flow.dart, accept_sheet.dart | light | ru |
 | BZ-HS-021 | Assign master | VISUALLY_VERIFIED | specialist_picker.dart | light | ru |
 | BZ-HS-022 | Replace master | VISUALLY_VERIFIED | specialist_picker.dart | light | ru |
 | BZ-HS-023 | Decline order (reasons) | VISUALLY_VERIFIED | decline_screen.dart | both | ru |
@@ -231,7 +231,7 @@ Source of truth: `registry/screens.json` (474 records). Edit the JSON, then run
 | BZ-HS-026 | Reschedule date/time (business-initiated) | VISUALLY_VERIFIED | reschedule_screen.dart | light | ru |
 | BZ-HS-027 | Photo report (before/after) | VISUALLY_VERIFIED | order_history_screen.dart | light | ru |
 | BZ-HS-028 | Complete order (checklist) | VISUALLY_VERIFIED | complete_order_screen.dart | both | ru |
-| BZ-HS-029 | Order history (chronology) | VISUALLY_VERIFIED | order_history_screen.dart, history_section.dart | light | ru |
+| BZ-HS-029 | Order history (chronology) | BACKEND_INTEGRATED | order_history_screen.dart, order_history_steps.dart | light | ru |
 | BZ-HS-030 | Cancelled order (reason, initiator) | VISUALLY_VERIFIED | order_screen.dart | light | ru |
 | BZ-HS-031 | Disputes list | VISUALLY_VERIFIED | disputes_screen.dart | light | ru |
 | BZ-HS-032 | Dispute detail (positions of parties) | VISUALLY_VERIFIED | dispute_detail_screen.dart | light | ru |
