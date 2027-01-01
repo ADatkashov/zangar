@@ -128,15 +128,33 @@ def shot(number, name, title):
     print(f"Captured Android screen {number}: {name} (light and dark)", flush=True)
 
 
-def business_code_title(png):
-    """True when OCR reads the title of Business's code screen: uiautomator times out there, so the tree never
-    shows it. The code field is still empty at this point."""
+def screen_text(png):
+    """What OCR reads on a screenshot, or nothing."""
     try:
         ocr = subprocess.run(["tesseract", "stdin", "stdout", "-l", "rus+eng", "--psm", "11"],
                              input=png, capture_output=True, timeout=45, check=False)
     except subprocess.TimeoutExpired:
-        return False
-    return not ocr.returncode and "Введите код" in ocr.stdout.decode(errors="replace")
+        return ""
+    return "" if ocr.returncode else ocr.stdout.decode(errors="replace")
+
+
+def business_code_title(png):
+    """True when OCR reads the title of Business's code screen: uiautomator times out there, so the tree never
+    shows it. The code field is still empty at this point."""
+    return "Введите код" in screen_text(png)
+
+
+def diagnose_registration():
+    """Why the first registration step was not found. The picture is kept only when OCR positively reads that step
+    and not the code screen, so a typed code can never be in it."""
+    nodes = len(ui.nodes(BUSINESS))
+    png = ui.screenshot()
+    text = screen_text(png)
+    step, code = "Представитель" in text, "Введите код" in text
+    print(f"Registration not found: tree nodes={nodes}, step title read={step}, code title read={code}", flush=True)
+    if step and not code:
+        OUT.mkdir(parents=True, exist_ok=True)
+        (OUT / "failure-representative.png").write_bytes(png)
 
 
 def login(package, phone, *, capture=False):
@@ -266,7 +284,11 @@ def list_select(label, value):
 
 
 def registration(phone):
-    wait_text(BUSINESS, TITLES["representative"])
+    try:
+        wait_text(BUSINESS, TITLES["representative"])
+    except RuntimeError:
+        diagnose_registration()
+        raise
     shot(4, "representative", TITLES["representative"])
     type_field(BUSINESS, "Фамилия", "Applicant")
     type_field(BUSINESS, "Имя", "DEV")
