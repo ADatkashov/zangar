@@ -31,8 +31,6 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
   Object? _error;
   bool _loading = true;
 
-  /// Ref 61 rating filter: null = all, 5/4/3 = that star, 0 = 1-2 stars.
-  int? _ratingFilter;
 
   @override
   void initState() {
@@ -129,27 +127,6 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       );
     }
     final me = _me;
-    final published = reviews.where((r) => r.published).toList();
-    // Ref 61 rating chips: per-star counts are only honest when the loaded list
-    // is the complete published set (the endpoint caps at 200) - hidden otherwise.
-    final showChips =
-        me != null &&
-        me.publishedReviews > 0 &&
-        published.length == me.publishedReviews;
-    int countFor(int rating) => published
-        .where((r) => rating == 0 ? r.rating <= 2 : r.rating == rating)
-        .length;
-    final shown = _ratingFilter == null
-        ? reviews
-        : reviews
-              .where(
-                (r) =>
-                    r.published &&
-                    (_ratingFilter == 0
-                        ? r.rating <= 2
-                        : r.rating == _ratingFilter),
-              )
-              .toList();
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
@@ -157,24 +134,7 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
         children: [
           if (me != null) ReviewSummaryCard(me: me, onOpenRating: me.ratingAvg == null ? null : () => _openRating(me)),
           const SizedBox(height: 8),
-          if (showChips) ...[
-            ReviewFilterChips(
-              total: me.publishedReviews,
-              countFor: countFor,
-              selected: _ratingFilter,
-              onSelected: (value) => setState(() => _ratingFilter = value),
-            ),
-            const SizedBox(height: 8),
-          ],
-          if (shown.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: ZSpace.md),
-              child: Text(
-                s['reviewsEmptyTitle'],
-                style: ZV31Text.body.copyWith(color: ZV31.of(context).inkMuted),
-              ),
-            ),
-          for (final (i, r) in shown.indexed) ...[
+          for (final (i, r) in reviews.indexed) ...[
             if (i > 0) const SizedBox(height: 8),
             ReviewCard(review: r, onTap: () => _open(r)),
           ],

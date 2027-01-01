@@ -10,6 +10,7 @@
 - With `zHomeFollowsV31` set, `ZHomeColors.of` returns the colours of a V3.1 theme; `zHomeFontFamily` sets the family of `zHomeText`.
 - `ZV31NavBar.work` (Business, Pro, Control tabs); icons calendar, team, store.
 - Checkout fields draw no inner fill or outline under a theme with filled inputs.
+- Under `zangarV31Theme`, error, offline and no-access `ZStateView`s are `V3/State` with an outlined retry.
 - Under `zangarV31Theme`, empty `ZStateView`s are `V3/State/Empty` and `ZCard` takes the V3.1 radius.
 - Under `zangarV31Theme`, `ZStatusBadge` is drawn as `V3/StatusTag`; `ZV31StatusTag` takes an optional `glyph`.
 - Fix at large text: a `ZV31NavBar` label shrinks instead of breaking a word; the tab keeps a 48 px target.

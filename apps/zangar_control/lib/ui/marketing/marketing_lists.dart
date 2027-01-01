@@ -110,10 +110,7 @@ class MarketingCampaignsView extends StatelessWidget {
             key: Key('mk-row-${r.id}'),
             onTap: open == null ? null : () => open(r),
             cells: [
-              V31Cell(r.name, strong: true, sub: [
-                '${codeLabel(l, 'mcCh', r.channel)} · ${r.objective} · ${codeLabel(l, 'mcSt', r.status)}',
-                if (r.startsAt != null) '${shortDate(r.startsAt!)}${r.endsAt == null ? '' : ' – ${shortDate(r.endsAt!)}'}',
-              ].join('\n')),
+              V31Cell(r.name),
               V31Cell(tenge(r.budgetTotalTenge)),
               V31Cell(tenge(r.spentTenge)),
               V31Cell(spaced(r.views)),
@@ -170,16 +167,10 @@ class MarketingCampaignsView extends StatelessWidget {
           onTap: onOpen == null ? null : () => onOpen!(r),
         ),
       ),
+      bare: true,
       fetch: (status, q, offset, limit) async {
         final r = await api.campaigns(status: status, q: q, offset: offset, limit: limit);
-        return (
-          page: r.page,
-          summary: KpiStripOf(items: [
-            ('mk-kpi-total', l['mcShown'], '${r.page.total}'),
-            ('mk-kpi-budget', l['mcCampBudget'], tenge(r.budgetTotalTenge)),
-            ('mk-kpi-spent', l['mcCampSpent'], tenge(r.spentTenge)),
-          ]),
-        );
+        return (page: r.page, summary: null);
       },
       rowBuilder: (context, r) => marketingRowCard(
         context,
