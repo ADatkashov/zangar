@@ -1,5 +1,9 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2027-01-01, Home block order
+
+- The common client Home layout follows Figma V3.1: popular, repeat, offers, masters, seasonal (V135). Layouts saved by an operator and city layouts are not changed. Not on DEV yet.
+
 ## 2027-01-01, Control refund audit
 
 - `POST /control/payments/{intentId}/refund` now writes the `finance.refund` Control audit row (QA-0012). The `Idempotency-Key` stays optional there: requiring it would break the contract.
