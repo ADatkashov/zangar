@@ -4,11 +4,10 @@ import 'package:zangar_design/zangar_design.dart' show CityTime, Feed;
 import 'job_photo_api.dart';
 import 'job_support_api.dart';
 import 'jobs_contract.dart';
+import 'jobs_http_base.dart';
 import 'jobs_transport.dart';
 import 'models.dart';
 import 'time_off.dart';
-import 'own_hours.dart';
-import 'work_report.dart';
 
 export 'jobs_contract.dart';
 export 'jobs_transport.dart' show AuthorizedSend;
@@ -19,7 +18,7 @@ part 'payment_api.dart';
 part 'problem_photo_api.dart';
 
 /// Real implementation of the Pro part of the Home Services contract. No data is invented on the client.
-class HttpJobsApi implements JobsApi, JobStagesApi, OwnHoursApi {
+class HttpJobsApi extends HttpJobsBase {
   HttpJobsApi({
     required this.baseUrl,
     required this.send,
@@ -43,19 +42,9 @@ class HttpJobsApi implements JobsApi, JobStagesApi, OwnHoursApi {
   late final _support = JobSupportApi(_transport);
   late final _photos = JobPhotoApi(_transport);
   late final _timeOff = TimeOffApi(_transport);
-  late final _report = WorkReportApi(_transport);
 
   @override
-  Future<WorkReport> workReport(String jobId) => _report.read(jobId);
-
-  @override
-  Future<WorkStage> addStage(String jobId, String title, {required String key}) => _report.add(jobId, title, key);
-
-  @override
-  Future<WorkStage> advanceStage(String jobId, String stageId, StageStatus to) => _report.advance(jobId, stageId, to);
-
-  @override
-  Future<String> saveMasterComment(String jobId, String comment) => _report.saveComment(jobId, comment);
+  get transport => _transport;
 
   @override
   Future<List<Job>> list() async {
@@ -343,25 +332,6 @@ class HttpJobsApi implements JobsApi, JobStagesApi, OwnHoursApi {
     published: j['published'] as bool,
     createdAt: CityTime.parse(j['createdAt'] as String),
   );
-
-  @override
-  Future<List<ProScheduleDay>> companySchedule() => _scheduleDays('days');
-
-  @override
-  Future<List<ProScheduleDay>> ownSchedule() => _scheduleDays('ownDays');
-
-  Future<List<ProScheduleDay>> _scheduleDays(String field) async {
-    final body = await _transport.request('GET', 'schedule');
-    final days = (body as Map<String, dynamic>)[field] as List<dynamic>? ?? const [];
-    return [
-      for (final d in days)
-        ProScheduleDay(
-          weekday: ((d as Map<String, dynamic>)['weekday'] as num).toInt(),
-          start: d['start'] as String,
-          end: d['end'] as String,
-        ),
-    ];
-  }
 
   @override
   Future<List<ProTimeOff>> timeOff() => _timeOff.list();
