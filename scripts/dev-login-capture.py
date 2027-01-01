@@ -2101,7 +2101,7 @@ def _checkout_flow(package, output):
     # Home, then restart: the order is still there exactly once. This comes before opening the order screen so that the
     # persistence evidence exists even if the emulator is lost later.
     tap(labelled(nodes(package), {"На главную"}))
-    wait_for(package, lambda tree: labelled(tree, HOME_LABELS["client"]) is not None and labelled(tree, {"Заказать услугу"}) is None, "Client Home", 60)
+    wait_for(package, lambda tree: labelled(tree, HOME_LABELS["client"]) is not None and labelled(tree, {"Заказ оформлен!"}) is None, "Client Home", 60)
     restart(package)
     wait_for(package, lambda tree: labelled(tree, {"Заказы"}), "navigation after restart", 90)
     tap(labelled(nodes(package), {"Заказы"}))

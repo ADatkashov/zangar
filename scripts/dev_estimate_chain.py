@@ -10,13 +10,12 @@ import dev_cross_app as chain
 
 # Both apps run in Russian, as the sign-in step leaves them.
 PROPOSE = {"Предложить цену", "Создать новую смету"}
-WAITING = "Ожидание согласования"
+WAITING = "Ожидаем ответ клиента"
 ADD_LINE = {"Добавить позицию"}
 SAVE_LINE = {"Сохранить позицию"}
 SEND = {"Отправить клиенту"}
 REVIEW_ESTIMATE = {"Согласовать смету"}
 APPROVE = {"Подтвердить смету"}
-APPROVED = "Согласовано"
 LINE_TITLE = "Work"  # ASCII: typed through adb
 AMOUNT = "9000"
 
@@ -108,7 +107,8 @@ def client_approve(ui, package, number, shot):
     time.sleep(2)
     shot("1-estimate")
     _tap_scrolled(ui, package, APPROVE, "approve the estimate")
-    ui["wait_for"](package, lambda tree: ui["containing"](tree, APPROVED), "the approved estimate", 90)
+    # The estimate then opens without its buttons and with no «approved» mark (run 53168546020).
+    ui["wait_for"](package, lambda tree: ui["labelled"](tree, {"Смета"}) is not None and ui["labelled"](tree, APPROVE) is None, "the approved estimate", 90)
     shot("2-approved")
     print(f"DEV chain: order {number} final amount approved in Client", flush=True)
 
