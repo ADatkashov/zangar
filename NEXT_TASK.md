@@ -48,8 +48,10 @@ Agent `ZANGAR-FIGMA` owns ZANGAR Figma Design System & Acceptance. V3.1 is **not
 ## Beauty stream (ZANGAR-BEAUTY): DEV checks with sign-in (2027-01-01)
 
 Merged: #1223 (7eebad8c, salon owner role; Beauty DEV deploy 53069013231, smoke 53069443663), #1245 and #1258 (Client
-Beauty tour). DEV: B11 passed (run 53081612991); B03 passed (ZANGAR-QA). Open: B04 and B10 have no check; account
-deletion through the global channel passed on DEV (run 53196557202).
+Beauty tour). DEV: B11 passed (run 53081612991); B03 passed (ZANGAR-QA). B04 passed (ZANGAR-CLIENT). Open: B10 has no check; account
+deletion through the global channel passed end to end on DEV (#1427, run 53196557202, one synthetic client): held while
+the visit was live, erased and sign-in disabled after the cancel. Home Services DEV was switched to carry out deletions
+for that run with the owner's permission and switched back (deploy dep-dcs10eom7kps73as123g).
 
 API walk of the visit lifecycle on DEV (`beauty-dev-demo.yml`, input `scenarios`; #1355, #1360, #1410): run 53187465569
 passed, DEV_ACCEPTANCE B05-B08 and B12-B14; app screens were not checked. Open: B09 notifications and live updates.
