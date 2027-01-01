@@ -29,8 +29,9 @@ deploy until its setting above is set.
 Build and test: `./gradlew test` (Docker); image from the repository root: `docker build -f services/platform-core/Dockerfile .`
 
 DEV: **Identity Realm Apply** (creates the clients `zangar-svc-home` and `zangar-svc-beauty`), then the manual workflow
-**Global Channel DEV** (`status` reads; `on` and `off` need the owner's permission). It switches trust and identity only:
-no backfill, cities or companies. While the channel is on, the domains poll platform-core every few seconds, so it stays
+**Global Channel DEV** (`status` reads; `on` and `off` need the owner's permission). It switches trust and identity only,
+not cities or companies. Home then backfills its existing people by itself (services/home-services/README.md); Beauty
+sends new activity only, until its backfill generation is raised. While the channel is on, the domains poll platform-core every few seconds, so it stays
 awake whenever one of them is, and uses the shared free instance hours.
 
 ## Cities and companies
