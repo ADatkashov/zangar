@@ -228,7 +228,12 @@ class _NotificationSettingsScreenState
           ],
         ),
         SettingsInset(child: Text('${p['lastAccepted']}: ${serverStamp(delivery['lastAcceptedAt'])}', style: muted)),
-        SettingsInset(child: Text('${p['templates']} · $total', style: heading)),
+        SettingsInset(
+          child: Padding(
+            padding: const EdgeInsets.only(top: ZSpace.md),
+            child: Text('${p['templates']} · $total', style: heading),
+          ),
+        ),
         for (final f in filters) SettingsInset(child: f),
         if (rows.isEmpty)
           SettingsInset(child: Text(p['empty'], key: const Key('nt-empty'), style: muted)),

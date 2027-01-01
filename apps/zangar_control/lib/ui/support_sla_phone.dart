@@ -16,7 +16,6 @@ extension _SupportSlaPhone on _SupportSlaQueueState {
     };
     final chips = QueueChips(
       end: [
-        ?widget.switcher,
         QueueMoreChip(active: _priority != null || _query.isNotEmpty, onTap: () => _openSheet(context, s)),
       ],
       children: [
@@ -67,6 +66,7 @@ extension _SupportSlaPhone on _SupportSlaQueueState {
     return [
       _searchField(s),
       const SizedBox(height: 8),
+      if (widget.switcher case final other?) Align(alignment: AlignmentDirectional.centerStart, child: other),
       Wrap(
         spacing: 8,
         children: [

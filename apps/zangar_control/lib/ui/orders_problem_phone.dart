@@ -9,13 +9,14 @@ import 'order_v31.dart';
 import 'orders_pager.dart';
 import 'orders_rows_views.dart';
 import 'orders_server_filters.dart';
+import 'phone_queue.dart';
 import 'review_v31_parts.dart' show v31Age;
 import 'strings.dart';
 
 // The problem order queue on a phone, Figma 127:251964: filter chips over flat queue rows.
 
-/// «Все · N», «Город», «Период» as the frame has them; the service filter scrolls in after them, and the search and
-/// map switches the frame does not draw stay at the end of the row.
+/// «Все · N», «Город», «Период» as the frame has them; the service filter and the search and map switches the frame
+/// does not draw follow them and wrap to the next line rather than being cut.
 class ProblemPhoneBar extends StatelessWidget {
   const ProblemPhoneBar({
     super.key,
@@ -68,11 +69,14 @@ class ProblemPhoneBar extends StatelessWidget {
               child: Text(e.value),
             ),
         ],
-        builder: (context, menu, _) => OrderChip31(
-          key: Key(key),
-          label: values[value] ?? label,
-          selected: values[value] != null,
-          onTap: () => menu.isOpen ? menu.close() : menu.open(),
+        builder: (context, menu, _) => FittedBox(
+          fit: BoxFit.scaleDown,
+          child: OrderChip31(
+            key: Key(key),
+            label: values[value] ?? label,
+            selected: values[value] != null,
+            onTap: () => menu.isOpen ? menu.close() : menu.open(),
+          ),
         ),
       );
 
@@ -83,64 +87,53 @@ class ProblemPhoneBar extends StatelessWidget {
     final z = ZV31.of(context);
     final range = filters.range;
     final narrowed = filters.city != null || filters.offerId != null || range != null || filters.query.isNotEmpty;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 4, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: mapView
-                ? const SizedBox.shrink()
-                : SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      spacing: 8,
-                      children: [
-                        OrderChip31(
-                          key: const Key('problems-all'),
-                          label: orderV31Text(context, 'all'),
-                          count: narrowed ? null : total,
-                          selected: !narrowed,
-                          onTap: () => onChanged(const OrderServerFilters(problem: true)),
-                        ),
-                        if (cities.isNotEmpty)
-                          _menu('filter-city', s['ordFilterCity'], cities, filters.city,
-                              (v) => onChanged(filters.copyWith(city: v)), s['ordFilterAll']),
-                        OrderChip31(
-                          key: const Key('filter-period'),
-                          label: range == null ? w['ordPeriod'] : '${wireDate(range.start)} – ${wireDate(range.end)}',
-                          selected: range != null,
-                          onTap: () => _pickRange(context),
-                        ),
-                        if (range != null)
-                          IconButton(
-                            key: const Key('filter-period-clear'),
-                            tooltip: w['ordPeriodClear'],
-                            onPressed: () => onChanged(filters.copyWith(range: null)),
-                            icon: const Icon(Icons.close),
-                          ),
-                        if (services.isNotEmpty)
-                          _menu('filter-service', s['ordFilterService'], services, filters.offerId,
-                              (v) => onChanged(filters.copyWith(offerId: v)), s['ordFilterAll']),
-                      ],
-                    ),
-                  ),
-          ),
-          if (!mapView)
-            IconButton(
-              key: const Key('problems-search-toggle'),
-              tooltip: w['ordSearchHint'],
-              isSelected: searchOpen,
-              onPressed: onSearch,
-              icon: ZV31Icon(ZV31Glyph.search, size: 22, color: searchOpen ? z.primary : z.inkMuted),
-            ),
+    return QueueChips(
+      end: [
+        if (!mapView)
           IconButton(
-            key: Key(mapView ? 'ord-view-list' : 'ord-view-map'),
-            tooltip: s[mapView ? 'ordViewList' : 'ordViewMap'],
-            onPressed: () => onView(!mapView),
-            icon: Icon(mapView ? Icons.view_list_outlined : Icons.map_outlined, color: z.inkMuted),
+            key: const Key('problems-search-toggle'),
+            tooltip: w['ordSearchHint'],
+            isSelected: searchOpen,
+            onPressed: onSearch,
+            icon: ZV31Icon(ZV31Glyph.search, size: 22, color: searchOpen ? z.primary : z.inkMuted),
           ),
+        IconButton(
+          key: Key(mapView ? 'ord-view-list' : 'ord-view-map'),
+          tooltip: s[mapView ? 'ordViewList' : 'ordViewMap'],
+          onPressed: () => onView(!mapView),
+          icon: Icon(mapView ? Icons.view_list_outlined : Icons.map_outlined, color: z.inkMuted),
+        ),
+      ],
+      children: [
+        if (!mapView) ...[
+          OrderChip31(
+            key: const Key('problems-all'),
+            label: orderV31Text(context, 'all'),
+            count: narrowed ? null : total,
+            selected: !narrowed,
+            onTap: () => onChanged(const OrderServerFilters(problem: true)),
+          ),
+          if (cities.isNotEmpty)
+            _menu('filter-city', s['ordFilterCity'], cities, filters.city,
+                (v) => onChanged(filters.copyWith(city: v)), s['ordFilterAll']),
+          OrderChip31(
+            key: const Key('filter-period'),
+            label: range == null ? w['ordPeriod'] : '${wireDate(range.start)} – ${wireDate(range.end)}',
+            selected: range != null,
+            onTap: () => _pickRange(context),
+          ),
+          if (range != null)
+            IconButton(
+              key: const Key('filter-period-clear'),
+              tooltip: w['ordPeriodClear'],
+              onPressed: () => onChanged(filters.copyWith(range: null)),
+              icon: const Icon(Icons.close),
+            ),
+          if (services.isNotEmpty)
+            _menu('filter-service', s['ordFilterService'], services, filters.offerId,
+                (v) => onChanged(filters.copyWith(offerId: v)), s['ordFilterAll']),
         ],
-      ),
+      ],
     );
   }
 }
@@ -265,7 +258,9 @@ class _ProblemRow extends StatelessWidget {
         : null;
     return Semantics(
       button: true,
-      child: InkWell(
+      child: Material(
+        color: z.surface,
+        child: InkWell(
         key: Key('order-${row.id}'),
         onTap: onTap,
         child: Container(
@@ -312,6 +307,7 @@ class _ProblemRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

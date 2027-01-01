@@ -24,6 +24,7 @@ import 'overview_today.dart';
 import 'overview_today_data.dart';
 import '../events/events_api.dart';
 import '../events/events_screen.dart';
+import '../ui/settings/settings_common.dart';
 import 'insights_api.dart';
 import 'overview_charts.dart';
 import 'overview_insights.dart';
@@ -272,9 +273,10 @@ class _OverviewScreenState extends State<OverviewScreen> {
       const SizedBox(height: ZSpace.md),
     ];
     final events = widget.orders is EventsApi
-        ? () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => EventsScreen(api: widget.orders! as EventsApi)),
-          )
+        ? () {
+            final page = SettingsChrome.around(context, EventsScreen(api: widget.orders! as EventsApi));
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+          }
         : null;
     return LayoutBuilder(
       builder: (context, bounds) {

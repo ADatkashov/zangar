@@ -39,13 +39,12 @@ class SettingsChrome extends InheritedWidget {
 /// The settings screens drop their cards for the flat rows of the phone frames below this width.
 bool settingsPhone(BuildContext context) => MediaQuery.sizeOf(context).width < 600;
 
-/// A pushed settings screen: app bar with back, one scrolling column of at most 920 px. Over the phone shell it keeps
-/// the shell's title bar, bell and bottom tabs instead. On a phone the children bring their own side padding
-/// ([SettingsInset]), so that rows and dividers run edge to edge.
-class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key, required this.title, required this.children, this.isDirty});
+/// A screen pushed from the shell: app bar with back. Over the phone shell it keeps the shell's title bar, bell and
+/// bottom tabs instead.
+class SubpageScaffold extends StatelessWidget {
+  const SubpageScaffold({super.key, required this.title, required this.body, this.isDirty});
   final String title;
-  final List<Widget> children;
+  final Widget body;
 
   /// Unsaved input that a bottom tab must ask about; system Back is guarded by the screen itself.
   final bool Function()? isDirty;
@@ -63,7 +62,6 @@ class SettingsPage extends StatelessWidget {
 
   Widget _view(BuildContext context) {
     final chrome = isShellCompact(context) ? SettingsChrome.maybeOf(context) : null;
-    final phone = settingsPhone(context);
     final bell = chrome?.bell;
     return Scaffold(
       backgroundColor: ZV31.of(context).bg,
@@ -83,6 +81,25 @@ class SettingsPage extends StatelessWidget {
       bottomNavigationBar: chrome == null
           ? null
           : ControlPhoneNav(tabs: chrome.nav.tabs, onSelected: (i) => _leave(context, () => chrome.nav.onSelected(i))),
+      body: body,
+    );
+  }
+}
+
+/// A pushed settings screen: one scrolling column of at most 920 px in a [SubpageScaffold]. On a phone the children
+/// bring their own side padding ([SettingsInset]), so that rows and dividers run edge to edge.
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key, required this.title, required this.children, this.isDirty});
+  final String title;
+  final List<Widget> children;
+  final bool Function()? isDirty;
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = settingsPhone(context);
+    return SubpageScaffold(
+      title: title,
+      isDirty: isDirty,
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -127,13 +144,10 @@ class SettingsCaption extends StatelessWidget {
 
 /// `V3/ListRow` of the phone frames: title over muted lines, the value in words at the end.
 class SettingsRow extends StatelessWidget {
-  const SettingsRow({super.key, required this.title, this.lines = const [], this.value, this.chevron, this.onTap});
+  const SettingsRow({super.key, required this.title, this.lines = const [], this.value, this.onTap});
   final String title;
   final List<String> lines;
   final String? value;
-
-  /// Shown after the value on a row that opens something.
-  final IconData? chevron;
   final VoidCallback? onTap;
 
   @override
@@ -147,15 +161,9 @@ class SettingsRow extends StatelessWidget {
         onTap: onTap,
         trailing: value == null
             ? null
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.42),
-                    child: Text(value!, textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-                  ),
-                  if (chevron != null) Icon(chevron, size: 20, color: z.inkMuted),
-                ],
+            : ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.42),
+                child: Text(value!, textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
               ),
       ),
     );

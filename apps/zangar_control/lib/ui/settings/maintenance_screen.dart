@@ -326,7 +326,6 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
               ],
             ),
           );
-    IconData chevron(bool open) => open ? Icons.expand_less : Icons.expand_more;
     final from = _serverTime('startsAt'), to = _serverTime('endsAt');
     return UnsavedChangesGuard(
       isDirty: () => _modeDirty || _windowDirty,
@@ -344,7 +343,6 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
               key: const Key('mt-row-mode'),
               title: p['mode'],
               value: own[state['enabled'] == true ? 'modeOn' : 'modeOff'],
-              chevron: chevron(_modeOpen),
               onTap: () => setState(() => _modeOpen = !_modeOpen),
             ),
             if (_modeOpen) SettingsInset(child: modePane),
@@ -353,7 +351,6 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
               title: p['window'],
               lines: [if (from != null && to != null) '${wireStamp(from)} – ${wireStamp(to)}'],
               value: own[_window == null ? 'windowNone' : 'windowSet'],
-              chevron: chevron(_windowOpen),
               onTap: () => setState(() => _windowOpen = !_windowOpen),
             ),
             if (_windowOpen) SettingsInset(child: windowPane),

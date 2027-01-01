@@ -96,7 +96,6 @@ extension _DisputeCasesFilters on _DisputeCasesViewState {
     final status = _effectiveStatus;
     return QueueChips(
       end: [
-        ?widget.switcher,
         QueueMoreChip(
           active: _q.isNotEmpty || _range != null,
           onTap: () => showQueueSheet(
@@ -104,6 +103,7 @@ extension _DisputeCasesFilters on _DisputeCasesViewState {
             (sheet, rebuild) => [
               _searchField(sheet),
               const SizedBox(height: 8),
+              if (widget.switcher case final other?) Align(alignment: AlignmentDirectional.centerStart, child: other),
               Wrap(
                 spacing: 8,
                 crossAxisAlignment: WrapCrossAlignment.center,

@@ -61,6 +61,19 @@ void main() {
     expect(_title(t), 'Проблемные');
   });
 
+  testWidgets('the event center keeps the phone title, bell and tabs', (t) async {
+    await _phone(t);
+    for (final key in ['tab-more', 'tab-indicators', 'open-events']) {
+      await _tap(t, key);
+    }
+    expect(_title(t), 'Центр событий');
+    expect(find.byType(BackButton), findsNothing);
+    expect(find.byKey(const Key('header-bell')), findsOneWidget);
+    expect(find.byKey(const Key('ev-e1')), findsOneWidget);
+    await _tap(t, 'tab-queues');
+    expect(_title(t), 'Проблемные');
+  });
+
   testWidgets('phone problem queue: age only for an overdue visit, no pager for one page, search on demand', (t) async {
     final page = ProblemPage();
     await _phone(t, page: page);
