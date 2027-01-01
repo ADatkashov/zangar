@@ -11,6 +11,7 @@ abstract final class BeautyPerm {
   static const ordersRead = 'ORDERS_READ';
   static const catalogWrite = 'CATALOG_WRITE';
   static const analyticsRead = 'ANALYTICS_READ';
+  static const clientsBlock = 'CLIENTS_BLOCK';
 }
 
 /// Operator roles of the Beauty registry (wire codes).
@@ -319,6 +320,20 @@ class BeautyPlatformAnalytics {
       [for (final s in j['topSalons'] as List) BeautySalonFigures.fromJson(s as Map<String, dynamic>)]);
 }
 
+/// A client Control blocked in Beauty. Only the Keycloak subject is known: Beauty has no client directory.
+class ControlClientBlock {
+  const ControlClientBlock(this.subject, this.reason, this.blockedAt, this.blockedBy);
+  final String subject;
+
+  /// For operators only; `erased` after the account was erased.
+  final String reason;
+  final DateTime blockedAt;
+  final String blockedBy;
+
+  static ControlClientBlock fromJson(Map<String, dynamic> j) => ControlClientBlock(j['subject'] as String,
+      j['reason'] as String, CityTime.parse(j['blockedAt'] as String), j['blockedBy'] as String);
+}
+
 /// What can be suspended and restored; the name is the path segment.
 enum BeautyModerated { partners, specialists, services }
 
@@ -427,6 +442,17 @@ class BeautyControlApi {
           await _t.object('GET', '/control/audit-log',
               query: {'targetType': targetType, 'targetId': targetId, 'page': page, 'size': size}),
           ControlAuditEntry.fromJson);
+
+  Future<BeautyPageOf<ControlClientBlock>> blockedClients({int page = 0, int size = 20}) async => BeautyPageOf.fromJson(
+      await _t.object('GET', '/control/clients/blocked', query: {'page': page, 'size': size}),
+      ControlClientBlock.fromJson);
+
+  /// Idempotent: for a client already blocked the server answers with the existing block and keeps its reason.
+  Future<ControlClientBlock> blockClient(String subject, String reason) async => ControlClientBlock.fromJson(
+      await _t.object('POST', '/control/clients/${Uri.encodeComponent(subject)}/block', body: {'reason': reason}));
+
+  Future<void> unblockClient(String subject) =>
+      _t.call('POST', '/control/clients/${Uri.encodeComponent(subject)}/unblock');
 
   static String? _day(DateTime? d) => d == null
       ? null
