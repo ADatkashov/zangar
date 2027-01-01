@@ -3577,9 +3577,7 @@
     "apps/zangar_business/lib/ui/employee_activity_screen.dart"
    ],
    "apis": [
-    "GET /api/v1/partner/booking-requests",
-    "GET /api/v1/partner/schedule",
-    "GET /api/v1/partner/specialists/{id}/schedule"
+    "GET /api/v1/partner/booking-requests"
    ],
    "lightDark": "light",
    "localization": [
@@ -3588,7 +3586,7 @@
    "tests": [
     "apps/zangar_business/test/mvp_batch_test.dart",
     "apps/zangar_business/test/calendar_capture_test.dart",
-    "apps/zangar_business/test/employee_week_grid_test.dart",
+    "apps/zangar_business/test/activity_day_test.dart",
     "apps/zangar_business/test/team_operations_test.dart"
    ],
    "lastChecked": "2026-12-15",
@@ -3599,6 +3597,8 @@
     "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
+    "design/verification/business/bz_v31_081_before.png",
+    "design/verification/business/bz_v31_081_after.png",
     "design/verification/business/ref53_cmp.jpg",
     "design/verification/business/ref53_day_after.png",
     "design/verification/business/ref53_day_before.png",
@@ -4017,7 +4017,7 @@
    ],
    "tests": [
     "apps/zangar_business/test/calendar_capture_test.dart",
-    "apps/zangar_business/test/employee_week_grid_test.dart",
+    "apps/zangar_business/test/activity_day_test.dart",
     "apps/zangar_business/test/team_operations_test.dart"
    ],
    "lastChecked": "2026-12-12",

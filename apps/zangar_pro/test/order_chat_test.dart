@@ -112,10 +112,10 @@ void main() {
     r.chatApi.add('Подъезд 2');
     r.push.onForeground!(_tap);
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('chat-entry')));
+    // 127:202813: the chat is the button in the job card, with the unread count on it.
+    await t.ensureVisible(find.byKey(const Key('today-chat')));
     await t.pumpAndSettle();
-    expect(find.text('Написать клиенту'), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('chat-entry')), matching: find.text('1')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('today-chat')), matching: find.text('1')), findsOneWidget);
   });
 
   testWidgets('a completed job keeps a readable chat', (t) async {

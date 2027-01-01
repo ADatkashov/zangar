@@ -166,17 +166,19 @@ class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
           onPressed: (_loading || all == null) ? null : () => showPaymentExport(context, s, visible),
           icon: const Icon(Icons.download_outlined),
         ),
-      IconButton(
-        key: const Key('fin-refresh'),
-        tooltip: s['refresh'],
-        onPressed: _finance != null && _topTab != 2
-            ? () => setState(() => _reload++)
-            : _loading && _topTab != 1
-            ? null
-            : () => _topTab == 1 ? setState(() => _payoutsFuture = null) : _load(),
-        icon: const Icon(Icons.refresh),
-      ),
+      // The server-paged tabs have no refresh button in the frames: they refresh live and by pulling.
+      if (_finance == null)
+        IconButton(
+          key: const Key('fin-refresh'),
+          tooltip: s['refresh'],
+          onPressed: _loading && _topTab != 1
+              ? null
+              : () => _topTab == 1 ? setState(() => _payoutsFuture = null) : _load(),
+          icon: const Icon(Icons.refresh),
+        ),
     ];
+    // Frame 127:253062 (direct payment) draws no actions on the accruals tab: there is nothing to export.
+    if (_direct && _topTab == 1) actions.clear();
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -199,9 +201,8 @@ class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
               if (_finance == null) _payoutsChip(s),
               _tabChip('fin-tab-reports', s['finTabReports'], _topTab == 2, () => _select(2)),
               if (_finance != null) _tabChip('fin-tab-mode', l['pay.pm.tab'], _topTab == 6, () => _select(6)),
-              // No accruals to or from partners in direct mode.
-              if (_finance != null && !_direct) _payoutsChip(s),
-              if (widget.api is HttpControlOrdersApi && !_direct)
+              if (_finance != null) _payoutsChip(s),
+              if (widget.api is HttpControlOrdersApi)
                 _tabChip(
                   'fin-rules',
                   commercialTitle(context),
@@ -259,7 +260,7 @@ class _FinanceScreenState extends State<FinanceScreen> with _FinanceMode {
       return KeyedSubtree(
         key: ValueKey((_topTab, _reload, _topTab != 6 && _direct)),
         child: switch (_topTab) {
-          1 => PayoutsView(api: finance),
+          1 => PayoutsView(api: finance, direct: _direct),
           3 => RefundsView(api: finance),
           4 => ManualReturnsView(api: finance, initialState: _returnFilter, direct: _direct),
           5 => ReconciliationView(api: finance, onPayments: _openPayments, onReturns: _openReturns),

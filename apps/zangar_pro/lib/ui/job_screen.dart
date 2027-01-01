@@ -1,4 +1,3 @@
-import 'package:zangar_calendar/zangar_calendar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
@@ -471,17 +470,9 @@ class _JobScreenState extends State<JobScreen> {
             ),
           if (_job.status == JobStatus.completed)
             ClientPhotosCard(key: ValueKey('client-photos-${_job.id}'), api: widget.api, jobId: _job.id),
-          if (_job.status == JobStatus.assigned || _job.status == JobStatus.cancelled)
+          if (_job.status == JobStatus.cancelled)
             JobChatEntry(key: const ValueKey('job-chat-entry'), api: widget.api, job: _job),
           if (_job.status != JobStatus.completed && !inWork && (_priceStage || _estimates.isNotEmpty)) _estimatesSection(),
-          if (_job.status == JobStatus.accepted) ...[
-            const SizedBox(height: ZSpace.md),
-            BookingCalendarButton(title: _job.serviceTitle, start: _job.slot, end: _job.slotEnd),
-          ],
-          if (_job.status == JobStatus.assigned) ...[
-            const SizedBox(height: ZSpace.md),
-            JobSecondaryActions(status: _job.status, busy: _busy, onReschedule: _requestReschedule, onProblem: _reportProblem),
-          ],
           // A cancelled order keeps what was photographed, read only.
           if (_job.status == JobStatus.cancelled && _photos.isNotEmpty) ...[
             const SizedBox(height: ZSpace.md),
