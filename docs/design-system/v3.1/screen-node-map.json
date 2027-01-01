@@ -1,0 +1,1943 @@
+{
+  "figmaFile": "7kPoFF8gwuCOJSOe2rkZzU",
+  "variant": "ru-light",
+  "screens": {
+    "BZ-BE-001": {
+      "app": "business",
+      "v31NodeId": "127:143364",
+      "frame": "BZ-V3-140 · Салон · Сегодня"
+    },
+    "BZ-BE-002": {
+      "app": "business",
+      "v31NodeId": "127:143495",
+      "frame": "BZ-V3-144 · Салон · график по мастерам"
+    },
+    "BZ-BE-003": {
+      "app": "business",
+      "v31NodeId": "127:143597",
+      "frame": "BZ-V3-146 · Салон · неделя"
+    },
+    "BZ-BE-004": {
+      "app": "business",
+      "v31NodeId": "127:144414",
+      "frame": "BZ-V3-176 · Салон · график · месяц"
+    },
+    "BZ-BE-005": {
+      "app": "business",
+      "v31NodeId": "127:143466",
+      "frame": "BZ-V3-143 · Салон · фильтры"
+    },
+    "BZ-BE-006": {
+      "app": "business",
+      "v31NodeId": "127:143971",
+      "frame": "BZ-V3-154 · Салон · назначить мастера"
+    },
+    "BZ-BE-007": {
+      "app": "business",
+      "v31NodeId": "127:143902",
+      "frame": "BZ-V3-151 · Салон · запись назначена"
+    },
+    "BZ-BE-008": {
+      "app": "business",
+      "v31NodeId": "127:143947",
+      "frame": "BZ-V3-153 · Салон · завершена, оплата на проверке"
+    },
+    "BZ-BE-009": {
+      "app": "business",
+      "v31NodeId": "127:143971",
+      "frame": "BZ-V3-154 · Салон · назначить мастера"
+    },
+    "BZ-BE-010": {
+      "app": "business",
+      "v31NodeId": "127:144019",
+      "frame": "BZ-V3-156 · Салон · отменить запись"
+    },
+    "BZ-BE-011": {
+      "app": "business",
+      "v31NodeId": "127:143861",
+      "frame": "BZ-V3-149 · Салон · новая запись"
+    },
+    "BZ-BE-012": {
+      "app": "business",
+      "v31NodeId": "127:143861",
+      "frame": "BZ-V3-149 · Салон · новая запись"
+    },
+    "BZ-BE-013": {
+      "app": "business",
+      "v31NodeId": "127:144075",
+      "frame": "BZ-V3-158 · Салон · перенос записи"
+    },
+    "BZ-BE-014": {
+      "app": "business",
+      "v31NodeId": "127:143751",
+      "frame": "BZ-V3-148 · Салон · занять время"
+    },
+    "BZ-BE-015": {
+      "app": "business",
+      "v31NodeId": "127:144194",
+      "frame": "BZ-V3-164 · Салон · часы мастера и перерывы"
+    },
+    "BZ-BE-016": {
+      "app": "business",
+      "v31NodeId": "127:144222",
+      "frame": "BZ-V3-165 · Салон · отсутствия"
+    },
+    "BZ-BE-017": {
+      "app": "business",
+      "v31NodeId": "127:144244",
+      "frame": "BZ-V3-167 · Салон · услуги"
+    },
+    "BZ-BE-018": {
+      "app": "business",
+      "v31NodeId": "127:144262",
+      "frame": "BZ-V3-168 · Салон · услуга"
+    },
+    "BZ-BE-022": {
+      "app": "business",
+      "v31NodeId": "127:144095",
+      "frame": "BZ-V3-159 · Салон · команда"
+    },
+    "BZ-BE-023": {
+      "app": "business",
+      "v31NodeId": "127:144141",
+      "frame": "BZ-V3-162 · Салон · код приглашения"
+    },
+    "BZ-BE-024": {
+      "app": "business",
+      "v31NodeId": "127:144122",
+      "frame": "BZ-V3-161 · Салон · мастер"
+    },
+    "BZ-BE-025": {
+      "app": "business",
+      "v31NodeId": "127:144194",
+      "frame": "BZ-V3-164 · Салон · часы мастера и перерывы"
+    },
+    "BZ-BE-026": {
+      "app": "business",
+      "v31NodeId": "127:144309",
+      "frame": "BZ-V3-171 · Салон · Бизнес (хаб)"
+    },
+    "BZ-BE-027": {
+      "app": "business",
+      "v31NodeId": "127:144281",
+      "frame": "BZ-V3-169 · Салон · профиль салона"
+    },
+    "BZ-BE-029": {
+      "app": "business",
+      "v31NodeId": "127:144153",
+      "frame": "BZ-V3-163 · Салон · часы работы"
+    },
+    "BZ-BE-034": {
+      "app": "business",
+      "v31NodeId": "127:144335",
+      "frame": "BZ-V3-172 · Салон · финансы"
+    },
+    "BZ-BE-035": {
+      "app": "business",
+      "v31NodeId": "127:144372",
+      "frame": "BZ-V3-173 · Салон · аналитика"
+    },
+    "BZ-BE-037": {
+      "app": "business",
+      "v31NodeId": "127:144392",
+      "frame": "BZ-V3-174 · Салон · отзывы"
+    },
+    "BZ-BE-038": {
+      "app": "business",
+      "v31NodeId": "127:144405",
+      "frame": "BZ-V3-175 · Салон · уведомления"
+    },
+    "BZ-HS-001": {
+      "app": "business",
+      "v31NodeId": "127:140444",
+      "frame": "BZ-V3-001 · Splash"
+    },
+    "BZ-HS-002": {
+      "app": "business",
+      "v31NodeId": "127:140457",
+      "frame": "BZ-V3-002 · Вход · телефон"
+    },
+    "BZ-HS-003": {
+      "app": "business",
+      "v31NodeId": "127:140469",
+      "frame": "BZ-V3-003 · Вход · код (6 цифр)"
+    },
+    "BZ-HS-004": {
+      "app": "business",
+      "v31NodeId": "127:140491",
+      "frame": "BZ-V3-005 · Регистрация · представитель"
+    },
+    "BZ-HS-005": {
+      "app": "business",
+      "v31NodeId": "127:140513",
+      "frame": "BZ-V3-006 · Регистрация · компания"
+    },
+    "BZ-HS-006": {
+      "app": "business",
+      "v31NodeId": "127:140527",
+      "frame": "BZ-V3-007 · Регистрация · профиль"
+    },
+    "BZ-HS-007": {
+      "app": "business",
+      "v31NodeId": "127:140543",
+      "frame": "BZ-V3-008 · Регистрация · проверка"
+    },
+    "BZ-HS-008": {
+      "app": "business",
+      "v31NodeId": "127:140563",
+      "frame": "BZ-V3-009 · Заявка на проверке"
+    },
+    "BZ-HS-009": {
+      "app": "business",
+      "v31NodeId": "127:140576",
+      "frame": "BZ-V3-010 · Заявка отклонена"
+    },
+    "BZ-HS-010": {
+      "app": "business",
+      "v31NodeId": "127:140587",
+      "frame": "BZ-V3-011 · Компания подключена"
+    },
+    "BZ-HS-011": {
+      "app": "business",
+      "v31NodeId": "127:140625",
+      "frame": "BZ-V3-020 · Сегодня · A входящие (выбран)"
+    },
+    "BZ-HS-015": {
+      "app": "business",
+      "v31NodeId": "127:140691",
+      "frame": "BZ-V3-025 · Уведомления"
+    },
+    "BZ-HS-016": {
+      "app": "business",
+      "v31NodeId": "127:141359",
+      "frame": "BZ-V3-030 · Заказы"
+    },
+    "BZ-HS-017": {
+      "app": "business",
+      "v31NodeId": "127:141441",
+      "frame": "BZ-V3-032 · Заказ · новый"
+    },
+    "BZ-HS-019": {
+      "app": "business",
+      "v31NodeId": "127:140709",
+      "frame": "BZ-V3-040 · Принять и назначить · шторка"
+    },
+    "BZ-HS-020": {
+      "app": "business",
+      "v31NodeId": "127:140952",
+      "frame": "BZ-V3-044 · Готово · принято без мастера"
+    },
+    "BZ-HS-021": {
+      "app": "business",
+      "v31NodeId": "127:141269",
+      "frame": "BZ-V3-048 · Назначить мастера (без мастера)"
+    },
+    "BZ-HS-022": {
+      "app": "business",
+      "v31NodeId": "127:141180",
+      "frame": "BZ-V3-047 · Заменить мастера"
+    },
+    "BZ-HS-023": {
+      "app": "business",
+      "v31NodeId": "127:141670",
+      "frame": "BZ-V3-051 · Отклонение заявки"
+    },
+    "BZ-HS-024": {
+      "app": "business",
+      "v31NodeId": "127:141527",
+      "frame": "BZ-V3-035 · Заказ · в работе"
+    },
+    "BZ-HS-025": {
+      "app": "business",
+      "v31NodeId": "127:141718",
+      "frame": "BZ-V3-053 · Смета"
+    },
+    "BZ-HS-026": {
+      "app": "business",
+      "v31NodeId": "127:141693",
+      "frame": "BZ-V3-052 · Перенос даты и времени"
+    },
+    "BZ-HS-027": {
+      "app": "business",
+      "v31NodeId": "127:141755",
+      "frame": "BZ-V3-055 · Фотоотчёт"
+    },
+    "BZ-HS-028": {
+      "app": "business",
+      "v31NodeId": "127:141771",
+      "frame": "BZ-V3-056 · Завершение заказа"
+    },
+    "BZ-HS-029": {
+      "app": "business",
+      "v31NodeId": "127:141785",
+      "frame": "BZ-V3-057 · История заказа"
+    },
+    "BZ-HS-030": {
+      "app": "business",
+      "v31NodeId": "127:141803",
+      "frame": "BZ-V3-058 · Отменённый заказ"
+    },
+    "BZ-HS-031": {
+      "app": "business",
+      "v31NodeId": "127:143233",
+      "frame": "BZ-V3-118 · Споры"
+    },
+    "BZ-HS-032": {
+      "app": "business",
+      "v31NodeId": "127:143247",
+      "frame": "BZ-V3-119 · Спор · переписка"
+    },
+    "BZ-HS-033": {
+      "app": "business",
+      "v31NodeId": "127:142684",
+      "frame": "BZ-V3-090 · Услуги"
+    },
+    "BZ-HS-034": {
+      "app": "business",
+      "v31NodeId": "127:142721",
+      "frame": "BZ-V3-092 · Добавить услугу · категория"
+    },
+    "BZ-HS-035": {
+      "app": "business",
+      "v31NodeId": "127:142760",
+      "frame": "BZ-V3-093 · Добавить услугу · описание"
+    },
+    "BZ-HS-036": {
+      "app": "business",
+      "v31NodeId": "127:142773",
+      "frame": "BZ-V3-094 · Добавить услугу · цена"
+    },
+    "BZ-HS-037": {
+      "app": "business",
+      "v31NodeId": "127:142788",
+      "frame": "BZ-V3-095 · Добавить услугу · фото"
+    },
+    "BZ-HS-038": {
+      "app": "business",
+      "v31NodeId": "127:142807",
+      "frame": "BZ-V3-096 · Добавить услугу · проверка"
+    },
+    "BZ-HS-039": {
+      "app": "business",
+      "v31NodeId": "127:142822",
+      "frame": "BZ-V3-097 · Услуга отправлена"
+    },
+    "BZ-HS-040": {
+      "app": "business",
+      "v31NodeId": "127:142701",
+      "frame": "BZ-V3-091 · Услуга · детали"
+    },
+    "BZ-HS-041": {
+      "app": "business",
+      "v31NodeId": "127:142898",
+      "frame": "BZ-V3-102 · Статистика услуги"
+    },
+    "BZ-HS-042": {
+      "app": "business",
+      "v31NodeId": "127:142831",
+      "frame": "BZ-V3-098 · Услуга · редактирование"
+    },
+    "BZ-HS-043": {
+      "app": "business",
+      "v31NodeId": "127:142848",
+      "frame": "BZ-V3-099 · Услуга · статус"
+    },
+    "BZ-HS-044": {
+      "app": "business",
+      "v31NodeId": "127:142861",
+      "frame": "BZ-V3-100 · Услуга · деактивация"
+    },
+    "BZ-HS-045": {
+      "app": "business",
+      "v31NodeId": "127:142940",
+      "frame": "BZ-V3-103 · Категории услуг"
+    },
+    "BZ-HS-046": {
+      "app": "business",
+      "v31NodeId": "127:142953",
+      "frame": "BZ-V3-104 · Услуги категории"
+    },
+    "BZ-HS-047": {
+      "app": "business",
+      "v31NodeId": "127:142446",
+      "frame": "BZ-V3-070 · Команда"
+    },
+    "BZ-HS-048": {
+      "app": "business",
+      "v31NodeId": "127:142468",
+      "frame": "BZ-V3-071 · Добавить сотрудника"
+    },
+    "BZ-HS-049": {
+      "app": "business",
+      "v31NodeId": "127:142489",
+      "frame": "BZ-V3-072 · Сотрудник"
+    },
+    "BZ-HS-050": {
+      "app": "business",
+      "v31NodeId": "127:142513",
+      "frame": "BZ-V3-073 · Сотрудник · редактирование"
+    },
+    "BZ-HS-051": {
+      "app": "business",
+      "v31NodeId": "127:142186",
+      "frame": "BZ-V3-067 · График мастера"
+    },
+    "BZ-HS-052": {
+      "app": "business",
+      "v31NodeId": "127:142587",
+      "frame": "BZ-V3-078 · Статистика команды"
+    },
+    "BZ-HS-053": {
+      "app": "business",
+      "v31NodeId": "127:142668",
+      "frame": "BZ-V3-081 · Календарь занятости"
+    },
+    "BZ-HS-054": {
+      "app": "business",
+      "v31NodeId": "127:142645",
+      "frame": "BZ-V3-080 · Заказы сотрудника"
+    },
+    "BZ-HS-055": {
+      "app": "business",
+      "v31NodeId": "127:142631",
+      "frame": "BZ-V3-079 · Отзывы о сотруднике"
+    },
+    "BZ-HS-056": {
+      "app": "business",
+      "v31NodeId": "127:142531",
+      "frame": "BZ-V3-074 · Деактивация сотрудника"
+    },
+    "BZ-HS-063": {
+      "app": "business",
+      "v31NodeId": "127:143312",
+      "frame": "BZ-V3-131 · Редактировать компанию"
+    },
+    "BZ-HS-064": {
+      "app": "business",
+      "v31NodeId": "127:143026",
+      "frame": "BZ-V3-110 · Бизнес (хаб)"
+    },
+    "BZ-HS-065": {
+      "app": "business",
+      "v31NodeId": "127:142668",
+      "frame": "BZ-V3-081 · Календарь занятости"
+    },
+    "BZ-HS-066": {
+      "app": "business",
+      "v31NodeId": "127:142563",
+      "frame": "BZ-V3-076 · Подключение к ZANGAR Pro"
+    },
+    "BZ-HS-068": {
+      "app": "business",
+      "v31NodeId": "127:142576",
+      "frame": "BZ-V3-077 · Приглашение сотрудника"
+    },
+    "CL-BE-001": {
+      "app": "client",
+      "v31NodeId": "127:102912",
+      "frame": "Home · both directions (Beauty enabled, DEV only)"
+    },
+    "CL-BE-002": {
+      "app": "client",
+      "v31NodeId": "127:103172",
+      "frame": "Services · hub · both directions (Beauty enabled, DEV only)"
+    },
+    "CL-BE-003": {
+      "app": "client",
+      "v31NodeId": "127:104758",
+      "frame": "Beauty · catalog"
+    },
+    "CL-BE-005": {
+      "app": "client",
+      "v31NodeId": "127:104788",
+      "frame": "Beauty · filters"
+    },
+    "CL-BE-006": {
+      "app": "client",
+      "v31NodeId": "127:102740",
+      "frame": "City picker"
+    },
+    "CL-BE-007": {
+      "app": "client",
+      "v31NodeId": "127:104809",
+      "frame": "Beauty · salon · services"
+    },
+    "CL-BE-008": {
+      "app": "client",
+      "v31NodeId": "127:104809",
+      "frame": "Beauty · salon · services"
+    },
+    "CL-BE-009": {
+      "app": "client",
+      "v31NodeId": "127:104828",
+      "frame": "Beauty · salon · masters"
+    },
+    "CL-BE-010": {
+      "app": "client",
+      "v31NodeId": "127:104844",
+      "frame": "Beauty · salon · reviews"
+    },
+    "CL-BE-011": {
+      "app": "client",
+      "v31NodeId": "127:104861",
+      "frame": "Beauty · salon · about"
+    },
+    "CL-BE-012": {
+      "app": "client",
+      "v31NodeId": "127:104880",
+      "frame": "Beauty · booking · time inline"
+    },
+    "CL-BE-013": {
+      "app": "client",
+      "v31NodeId": "127:104880",
+      "frame": "Beauty · booking · time inline"
+    },
+    "CL-BE-014": {
+      "app": "client",
+      "v31NodeId": "127:104919",
+      "frame": "Beauty · slot taken / no time"
+    },
+    "CL-BE-015": {
+      "app": "client",
+      "v31NodeId": "127:104905",
+      "frame": "Beauty · booking · confirm"
+    },
+    "CL-BE-017": {
+      "app": "client",
+      "v31NodeId": "127:104919",
+      "frame": "Beauty · slot taken / no time"
+    },
+    "CL-BE-018": {
+      "app": "client",
+      "v31NodeId": "127:104938",
+      "frame": "Beauty · appointment · pending"
+    },
+    "CL-BE-019": {
+      "app": "client",
+      "v31NodeId": "1280:216029",
+      "frame": "Beauty · appointment · confirmed · ru"
+    },
+    "CL-BE-020": {
+      "app": "client",
+      "v31NodeId": "127:105031",
+      "frame": "Beauty · orders with appointments"
+    },
+    "CL-BE-022": {
+      "app": "client",
+      "v31NodeId": "127:104988",
+      "frame": "Beauty · reschedule"
+    },
+    "CL-BE-023": {
+      "app": "client",
+      "v31NodeId": "127:105008",
+      "frame": "Beauty · cancel dialog"
+    },
+    "CL-BE-024": {
+      "app": "client",
+      "v31NodeId": "171:306559",
+      "frame": "Beauty · appointment · cancelled"
+    },
+    "CL-BE-025": {
+      "app": "client",
+      "v31NodeId": "171:306382",
+      "frame": "Beauty · notifications (DEV)"
+    },
+    "CL-BE-026": {
+      "app": "client",
+      "v31NodeId": "127:104407",
+      "frame": "Notification settings"
+    },
+    "CL-BE-028": {
+      "app": "client",
+      "v31NodeId": "127:104955",
+      "frame": "Beauty · appointment · completed, confirm and pay"
+    },
+    "CL-BE-029": {
+      "app": "client",
+      "v31NodeId": "1486:525177",
+      "frame": "Beauty · payment awaiting salon · ru"
+    },
+    "CL-BE-030": {
+      "app": "client",
+      "v31NodeId": "1486:525253",
+      "frame": "Beauty · payment confirmed · ru"
+    },
+    "CL-BE-031": {
+      "app": "client",
+      "v31NodeId": "127:104976",
+      "frame": "Beauty · payment disputed"
+    },
+    "CL-BE-032": {
+      "app": "client",
+      "v31NodeId": "127:105018",
+      "frame": "Beauty · visit review"
+    },
+    "CL-BE-037": {
+      "app": "client",
+      "v31NodeId": "127:102767",
+      "frame": "Sign-in · phone"
+    },
+    "CL-BE-038": {
+      "app": "client",
+      "v31NodeId": "127:102778",
+      "frame": "Sign-in · OTP empty (6 digits)"
+    },
+    "CL-BE-042": {
+      "app": "client",
+      "v31NodeId": "127:104674",
+      "frame": "State · Offline full screen"
+    },
+    "CL-HS-001": {
+      "app": "client",
+      "v31NodeId": "127:102836",
+      "frame": "Home · returning · Light RU"
+    },
+    "CL-HS-002": {
+      "app": "client",
+      "v31NodeId": "127:102943",
+      "frame": "Services · hub · Light RU"
+    },
+    "CL-HS-003": {
+      "app": "client",
+      "v31NodeId": "127:103270",
+      "frame": "Service details · Light RU"
+    },
+    "CL-HS-004": {
+      "app": "client",
+      "v31NodeId": "127:103357",
+      "frame": "Checkout · one screen · Light RU"
+    },
+    "CL-HS-005": {
+      "app": "client",
+      "v31NodeId": "127:103507",
+      "frame": "Checkout · address · map and details"
+    },
+    "CL-HS-006": {
+      "app": "client",
+      "v31NodeId": "127:103554",
+      "frame": "Order placed"
+    },
+    "CL-HS-007": {
+      "app": "client",
+      "v31NodeId": "127:104109",
+      "frame": "Orders · active"
+    },
+    "CL-HS-008": {
+      "app": "client",
+      "v31NodeId": "127:104268",
+      "frame": "Profile · Light RU"
+    },
+    "CL-HS-009": {
+      "app": "client",
+      "v31NodeId": "127:103902",
+      "frame": "Payment · choose method"
+    },
+    "CL-HS-010": {
+      "app": "client",
+      "v31NodeId": "127:104226",
+      "frame": "Review · form"
+    },
+    "CL-HS-011": {
+      "app": "client",
+      "v31NodeId": "127:103985",
+      "frame": "Order · history"
+    },
+    "CL-HS-012": {
+      "app": "client",
+      "v31NodeId": "127:103853",
+      "frame": "Order · estimate"
+    },
+    "CL-HS-013": {
+      "app": "client",
+      "v31NodeId": "127:103878",
+      "frame": "Order · work result"
+    },
+    "CL-HS-014": {
+      "app": "client",
+      "v31NodeId": "127:103830",
+      "frame": "Order · reschedule"
+    },
+    "CL-HS-015": {
+      "app": "client",
+      "v31NodeId": "127:103813",
+      "frame": "Order · cancel"
+    },
+    "CL-HS-016": {
+      "app": "client",
+      "v31NodeId": "127:104005",
+      "frame": "Order · dispute form"
+    },
+    "CL-HS-017": {
+      "app": "client",
+      "v31NodeId": "127:104020",
+      "frame": "Order · dispute thread"
+    },
+    "CL-HS-018": {
+      "app": "client",
+      "v31NodeId": "127:104337",
+      "frame": "Notifications"
+    },
+    "CL-HS-019": {
+      "app": "client",
+      "v31NodeId": "127:104305",
+      "frame": "Addresses"
+    },
+    "CL-HS-020": {
+      "app": "client",
+      "v31NodeId": "127:104294",
+      "frame": "Profile · edit"
+    },
+    "CL-HS-021": {
+      "app": "client",
+      "v31NodeId": "127:104516",
+      "frame": "Payment methods and history"
+    },
+    "CL-HS-022": {
+      "app": "client",
+      "v31NodeId": "127:104328",
+      "frame": "Favorites"
+    },
+    "CL-HS-024": {
+      "app": "client",
+      "v31NodeId": "127:102718",
+      "frame": "Splash"
+    },
+    "CL-HS-025": {
+      "app": "client",
+      "v31NodeId": "127:102731",
+      "frame": "Welcome"
+    },
+    "CL-HS-026": {
+      "app": "client",
+      "v31NodeId": "127:102767",
+      "frame": "Sign-in · phone"
+    },
+    "CL-HS-027": {
+      "app": "client",
+      "v31NodeId": "127:102778",
+      "frame": "Sign-in · OTP empty (6 digits)"
+    },
+    "CL-HS-028": {
+      "app": "client",
+      "v31NodeId": "127:102812",
+      "frame": "Registration"
+    },
+    "CL-HS-030": {
+      "app": "client",
+      "v31NodeId": "127:102740",
+      "frame": "City picker"
+    },
+    "CL-HS-031": {
+      "app": "client",
+      "v31NodeId": "127:103001",
+      "frame": "Search · results · services"
+    },
+    "CL-HS-033": {
+      "app": "client",
+      "v31NodeId": "127:104315",
+      "frame": "Address · form"
+    },
+    "CL-HS-034": {
+      "app": "client",
+      "v31NodeId": "127:104349",
+      "frame": "Settings"
+    },
+    "CL-HS-035": {
+      "app": "client",
+      "v31NodeId": "127:104363",
+      "frame": "Settings · language"
+    },
+    "CL-HS-037": {
+      "app": "client",
+      "v31NodeId": "127:104384",
+      "frame": "Settings · theme"
+    },
+    "CL-HS-038": {
+      "app": "client",
+      "v31NodeId": "127:104502",
+      "frame": "Security · passkeys and sessions"
+    },
+    "CL-HS-039": {
+      "app": "client",
+      "v31NodeId": "171:305731",
+      "frame": "Security · passkeys list"
+    },
+    "CL-HS-040": {
+      "app": "client",
+      "v31NodeId": "127:104502",
+      "frame": "Security · passkeys and sessions"
+    },
+    "CL-HS-041": {
+      "app": "client",
+      "v31NodeId": "127:104528",
+      "frame": "Support · hub"
+    },
+    "CL-HS-042": {
+      "app": "client",
+      "v31NodeId": "171:305903",
+      "frame": "Support · create · attachments"
+    },
+    "CL-HS-043": {
+      "app": "client",
+      "v31NodeId": "127:104551",
+      "frame": "Support · my tickets"
+    },
+    "CL-HS-044": {
+      "app": "client",
+      "v31NodeId": "127:104559",
+      "frame": "Support · ticket thread"
+    },
+    "CL-HS-045": {
+      "app": "client",
+      "v31NodeId": "127:104602",
+      "frame": "Logout · confirm"
+    },
+    "CL-HS-046": {
+      "app": "client",
+      "v31NodeId": "127:102825",
+      "frame": "Logged out"
+    },
+    "CL-HS-047": {
+      "app": "client",
+      "v31NodeId": "127:104489",
+      "frame": "Delete account"
+    },
+    "CL-HS-048": {
+      "app": "client",
+      "v31NodeId": "127:104140",
+      "frame": "Orders · empty"
+    },
+    "CL-HS-049": {
+      "app": "client",
+      "v31NodeId": "127:104674",
+      "frame": "State · Offline full screen"
+    },
+    "CL-HS-051": {
+      "app": "client",
+      "v31NodeId": "127:104636",
+      "frame": "State · Home loading"
+    },
+    "CL-HS-052": {
+      "app": "client",
+      "v31NodeId": "670:657452",
+      "frame": "Guest · category · repair"
+    },
+    "CL-PF-001": {
+      "app": "client",
+      "v31NodeId": "127:102912",
+      "frame": "Home · both directions (Beauty enabled, DEV only)"
+    },
+    "CL-PF-002": {
+      "app": "client",
+      "v31NodeId": "127:103172",
+      "frame": "Services · hub · both directions (Beauty enabled, DEV only)"
+    },
+    "CL-PF-003": {
+      "app": "client",
+      "v31NodeId": "127:105031",
+      "frame": "Beauty · orders with appointments"
+    },
+    "CT-BE-003": {
+      "app": "control",
+      "v31NodeId": "127:247710",
+      "frame": "CT-V3-34 Красота · обзор · 1440"
+    },
+    "CT-BE-004": {
+      "app": "control",
+      "v31NodeId": "127:247763",
+      "frame": "CT-V3-35 Красота · салоны · 1440"
+    },
+    "CT-BE-005": {
+      "app": "control",
+      "v31NodeId": "127:247831",
+      "frame": "CT-V3-36 Красота · профиль салона · 1440"
+    },
+    "CT-BE-006": {
+      "app": "control",
+      "v31NodeId": "127:247870",
+      "frame": "CT-V3-37 Красота · подключить салон · 1440"
+    },
+    "CT-BE-008": {
+      "app": "control",
+      "v31NodeId": "127:247936",
+      "frame": "CT-V3-39 Красота · салон · специалисты · 1440"
+    },
+    "CT-BE-011": {
+      "app": "control",
+      "v31NodeId": "127:247980",
+      "frame": "CT-V3-40 Красота · салон · услуги · 1440"
+    },
+    "CT-BE-012": {
+      "app": "control",
+      "v31NodeId": "127:248224",
+      "frame": "CT-V3-45 Красота · категории · 1440"
+    },
+    "CT-BE-014": {
+      "app": "control",
+      "v31NodeId": "127:248080",
+      "frame": "CT-V3-42 Красота · записи · 1440"
+    },
+    "CT-BE-016": {
+      "app": "control",
+      "v31NodeId": "127:248158",
+      "frame": "CT-V3-43 Красота · запись B-0412 · 1440"
+    },
+    "CT-BE-017": {
+      "app": "control",
+      "v31NodeId": "127:248180",
+      "frame": "CT-V3-44 Красота · отзывы · 1440"
+    },
+    "CT-BE-021": {
+      "app": "control",
+      "v31NodeId": "127:247889",
+      "frame": "CT-V3-38 Красота · ограничить салон · 1440"
+    },
+    "CT-BE-022": {
+      "app": "control",
+      "v31NodeId": "127:248254",
+      "frame": "CT-V3-46 Красота · операторы и аудит · 1440"
+    },
+    "CT-BE-002": {
+      "app": "control",
+      "v31NodeId": "127:245600",
+      "frame": "CT-V3-02 Сегодня · 1440"
+    },
+    "CT-HS-001": {
+      "app": "control",
+      "v31NodeId": "127:245569",
+      "frame": "CT-V3-01 Вход · 1440"
+    },
+    "CT-HS-005": {
+      "app": "control",
+      "v31NodeId": "127:247663",
+      "frame": "CT-V3-30 Нет доступа · клиенты · 1440"
+    },
+    "CT-HS-006": {
+      "app": "control",
+      "v31NodeId": "127:245600",
+      "frame": "CT-V3-02 Сегодня · 1440"
+    },
+    "CT-HS-007": {
+      "app": "control",
+      "v31NodeId": "127:247625",
+      "frame": "CT-V3-28 Уведомления и события · 1440"
+    },
+    "CT-HS-009": {
+      "app": "control",
+      "v31NodeId": "127:246337",
+      "frame": "CT-V3-12 Клиенты · карточка · 1440"
+    },
+    "CT-HS-010": {
+      "app": "control",
+      "v31NodeId": "127:246337",
+      "frame": "CT-V3-12 Клиенты · карточка · 1440"
+    },
+    "CT-HS-011": {
+      "app": "control",
+      "v31NodeId": "127:248868",
+      "frame": "CT-V3-60 Клиент · заказы · 1440"
+    },
+    "CT-HS-012": {
+      "app": "control",
+      "v31NodeId": "127:248918",
+      "frame": "CT-V3-61 Клиент · адреса · 1440"
+    },
+    "CT-HS-013": {
+      "app": "control",
+      "v31NodeId": "127:248958",
+      "frame": "CT-V3-62 Клиент · отзывы · 1440"
+    },
+    "CT-HS-014": {
+      "app": "control",
+      "v31NodeId": "127:246438",
+      "frame": "CT-V3-13 Клиенты · блокировка · 1440"
+    },
+    "CT-HS-015": {
+      "app": "control",
+      "v31NodeId": "127:246471",
+      "frame": "CT-V3-14 Компании · 1440"
+    },
+    "CT-HS-016": {
+      "app": "control",
+      "v31NodeId": "127:246063",
+      "frame": "CT-V3-08 Модерация · заявка компании · 1440"
+    },
+    "CT-HS-017": {
+      "app": "control",
+      "v31NodeId": "127:246063",
+      "frame": "CT-V3-08 Модерация · заявка компании · 1440"
+    },
+    "CT-HS-018": {
+      "app": "control",
+      "v31NodeId": "127:249091",
+      "frame": "CT-V3-65 Компания · карточка и показатели · 1440"
+    },
+    "CT-HS-020": {
+      "app": "control",
+      "v31NodeId": "127:246568",
+      "frame": "CT-V3-15 Компании · специалисты · 1440"
+    },
+    "CT-HS-021": {
+      "app": "control",
+      "v31NodeId": "127:246568",
+      "frame": "CT-V3-15 Компании · специалисты · 1440"
+    },
+    "CT-HS-024": {
+      "app": "control",
+      "v31NodeId": "127:249091",
+      "frame": "CT-V3-65 Компания · карточка и показатели · 1440"
+    },
+    "CT-HS-025": {
+      "app": "control",
+      "v31NodeId": "127:249270",
+      "frame": "CT-V3-69 Подключение компании и специалиста · 1440"
+    },
+    "CT-HS-026": {
+      "app": "control",
+      "v31NodeId": "127:246568",
+      "frame": "CT-V3-15 Компании · специалисты · 1440"
+    },
+    "CT-HS-027": {
+      "app": "control",
+      "v31NodeId": "127:246117",
+      "frame": "CT-V3-09 Модерация · специалист · 1440"
+    },
+    "CT-HS-028": {
+      "app": "control",
+      "v31NodeId": "127:252221",
+      "frame": "CT-V3-133 Специалист · профиль · 1440"
+    },
+    "CT-HS-030": {
+      "app": "control",
+      "v31NodeId": "127:249188",
+      "frame": "CT-V3-67 Специалист · история заказов · 1440"
+    },
+    "CT-HS-032": {
+      "app": "control",
+      "v31NodeId": "127:249151",
+      "frame": "CT-V3-66 Специалист · услуги · 1440"
+    },
+    "CT-HS-033": {
+      "app": "control",
+      "v31NodeId": "127:249226",
+      "frame": "CT-V3-68 Привязать аккаунт специалиста · диалог · 1440"
+    },
+    "CT-HS-034": {
+      "app": "control",
+      "v31NodeId": "127:252300",
+      "frame": "CT-V3-135 Специалист · деактивировать · диалог · 1440"
+    },
+    "CT-HS-037": {
+      "app": "control",
+      "v31NodeId": "127:246210",
+      "frame": "CT-V3-11 Заказы · таблица и панель · 1440"
+    },
+    "CT-HS-038": {
+      "app": "control",
+      "v31NodeId": "127:246004",
+      "frame": "CT-V3-07 Проблемные заказы · 1440"
+    },
+    "CT-HS-039": {
+      "app": "control",
+      "v31NodeId": "127:248460",
+      "frame": "CT-V3-50 Заказ №1071 · обзор · 1440"
+    },
+    "CT-HS-040": {
+      "app": "control",
+      "v31NodeId": "127:248676",
+      "frame": "CT-V3-55 Заказ №1071 · статусы · 1440"
+    },
+    "CT-HS-041": {
+      "app": "control",
+      "v31NodeId": "127:248496",
+      "frame": "CT-V3-51 Заказ №1071 · смета · 1440"
+    },
+    "CT-HS-042": {
+      "app": "control",
+      "v31NodeId": "127:248576",
+      "frame": "CT-V3-52 Заказ №1071 · исполнитель · 1440"
+    },
+    "CT-HS-043": {
+      "app": "control",
+      "v31NodeId": "127:248620",
+      "frame": "CT-V3-53 Заказ №1071 · фотоотчёт · 1440"
+    },
+    "CT-HS-044": {
+      "app": "control",
+      "v31NodeId": "127:248646",
+      "frame": "CT-V3-54 Заказ №1071 · коммуникации · 1440"
+    },
+    "CT-HS-045": {
+      "app": "control",
+      "v31NodeId": "127:248784",
+      "frame": "CT-V3-58 Перенести заказ · диалог · 1440"
+    },
+    "CT-HS-046": {
+      "app": "control",
+      "v31NodeId": "127:248739",
+      "frame": "CT-V3-57 Отменить заказ · диалог · 1440"
+    },
+    "CT-HS-047": {
+      "app": "control",
+      "v31NodeId": "127:248411",
+      "frame": "CT-V3-49 Заказы · карта · 1440"
+    },
+    "CT-HS-048": {
+      "app": "control",
+      "v31NodeId": "127:248702",
+      "frame": "CT-V3-56 Заказ №1071 · оплата · 1440"
+    },
+    "CT-HS-049": {
+      "app": "control",
+      "v31NodeId": "127:246747",
+      "frame": "CT-V3-17 Каталог · категории · 1440"
+    },
+    "CT-HS-051": {
+      "app": "control",
+      "v31NodeId": "127:251871",
+      "frame": "CT-V3-118 Категория · форма · диалог · 1440"
+    },
+    "CT-HS-052": {
+      "app": "control",
+      "v31NodeId": "127:246747",
+      "frame": "CT-V3-17 Каталог · категории · 1440"
+    },
+    "CT-HS-053": {
+      "app": "control",
+      "v31NodeId": "127:246659",
+      "frame": "CT-V3-16 Каталог · услуги · 1440"
+    },
+    "CT-HS-055": {
+      "app": "control",
+      "v31NodeId": "127:250774",
+      "frame": "CT-V3-99 Услуга · форма · 1440"
+    },
+    "CT-HS-056": {
+      "app": "control",
+      "v31NodeId": "127:246659",
+      "frame": "CT-V3-16 Каталог · услуги · 1440"
+    },
+    "CT-HS-059": {
+      "app": "control",
+      "v31NodeId": "127:250814",
+      "frame": "CT-V3-100 Каталог · охват городов · 1440"
+    },
+    "CT-HS-060": {
+      "app": "control",
+      "v31NodeId": "127:250774",
+      "frame": "CT-V3-99 Услуга · форма · 1440"
+    },
+    "CT-HS-061": {
+      "app": "control",
+      "v31NodeId": "127:247052",
+      "frame": "CT-V3-21 Финансы · платежи · 1440"
+    },
+    "CT-HS-062": {
+      "app": "control",
+      "v31NodeId": "127:252950",
+      "frame": "CT-V3-144 Финансы · детали платежа · 1440"
+    },
+    "CT-HS-063": {
+      "app": "control",
+      "v31NodeId": "127:250413",
+      "frame": "CT-V3-91 Финансы · возвраты · 1440"
+    },
+    "CT-HS-064": {
+      "app": "control",
+      "v31NodeId": "127:253062",
+      "frame": "CT-V3-147 Финансы · выплаты партнёрам · прямая оплата · 1440"
+    },
+    "CT-HS-065": {
+      "app": "control",
+      "v31NodeId": "127:253122",
+      "frame": "CT-V3-149 Начисления партнёра · диалог · 1440"
+    },
+    "CT-HS-066": {
+      "app": "control",
+      "v31NodeId": "127:250529",
+      "frame": "CT-V3-93 Финансы · отчёты · 1440"
+    },
+    "CT-HS-067": {
+      "app": "control",
+      "v31NodeId": "127:245697",
+      "frame": "CT-V3-03 Споры · очередь и решение · 1440"
+    },
+    "CT-HS-068": {
+      "app": "control",
+      "v31NodeId": "127:245697",
+      "frame": "CT-V3-03 Споры · очередь и решение · 1440"
+    },
+    "CT-HS-069": {
+      "app": "control",
+      "v31NodeId": "127:245697",
+      "frame": "CT-V3-03 Споры · очередь и решение · 1440"
+    },
+    "CT-HS-070": {
+      "app": "control",
+      "v31NodeId": "127:245803",
+      "frame": "CT-V3-04 Споры · подтверждение решения · 1440"
+    },
+    "CT-HS-071": {
+      "app": "control",
+      "v31NodeId": "127:249290",
+      "frame": "CT-V3-70 Споры · решённые и отклонённые · 1440"
+    },
+    "CT-HS-072": {
+      "app": "control",
+      "v31NodeId": "127:245945",
+      "frame": "CT-V3-06 Поддержка · 1440"
+    },
+    "CT-HS-073": {
+      "app": "control",
+      "v31NodeId": "127:245945",
+      "frame": "CT-V3-06 Поддержка · 1440"
+    },
+    "CT-HS-075": {
+      "app": "control",
+      "v31NodeId": "127:254049",
+      "frame": "CT-V3-06a Поддержка · назначено мне · 1440"
+    },
+    "CT-HS-077": {
+      "app": "control",
+      "v31NodeId": "127:246153",
+      "frame": "CT-V3-10 Модерация · отзывы · 1440"
+    },
+    "CT-HS-078": {
+      "app": "control",
+      "v31NodeId": "127:246153",
+      "frame": "CT-V3-10 Модерация · отзывы · 1440"
+    },
+    "CT-HS-079": {
+      "app": "control",
+      "v31NodeId": "127:249390",
+      "frame": "CT-V3-72 Отзывы · жалобы · 1440"
+    },
+    "CT-HS-080": {
+      "app": "control",
+      "v31NodeId": "127:249337",
+      "frame": "CT-V3-71 Отзывы · аналитика · 1440"
+    },
+    "CT-HS-081": {
+      "app": "control",
+      "v31NodeId": "127:249481",
+      "frame": "CT-V3-74 Маркетинг · обзор · 1440"
+    },
+    "CT-HS-082": {
+      "app": "control",
+      "v31NodeId": "127:249545",
+      "frame": "CT-V3-75 Маркетинг · кампании · 1440"
+    },
+    "CT-HS-083": {
+      "app": "control",
+      "v31NodeId": "127:250624",
+      "frame": "CT-V3-95 Главный экран · баннеры · 1440"
+    },
+    "CT-HS-084": {
+      "app": "control",
+      "v31NodeId": "127:250338",
+      "frame": "CT-V3-88 Баннер · форма · 1440"
+    },
+    "CT-HS-085": {
+      "app": "control",
+      "v31NodeId": "127:246978",
+      "frame": "CT-V3-20 Главный экран · маркетинг · 1440"
+    },
+    "CT-HS-086": {
+      "app": "control",
+      "v31NodeId": "127:250301",
+      "frame": "CT-V3-87 Промокод · форма · 1440"
+    },
+    "CT-HS-087": {
+      "app": "control",
+      "v31NodeId": "127:249597",
+      "frame": "CT-V3-76 Маркетинг · рассылки · 1440"
+    },
+    "CT-HS-088": {
+      "app": "control",
+      "v31NodeId": "127:247142",
+      "frame": "CT-V3-22 Аналитика · 1440"
+    },
+    "CT-HS-090": {
+      "app": "control",
+      "v31NodeId": "127:250893",
+      "frame": "CT-V3-102 Аналитика · клиенты · 1440"
+    },
+    "CT-HS-091": {
+      "app": "control",
+      "v31NodeId": "127:250937",
+      "frame": "CT-V3-103 Аналитика · бизнес · 1440"
+    },
+    "CT-HS-092": {
+      "app": "control",
+      "v31NodeId": "127:250967",
+      "frame": "CT-V3-104 Аналитика · специалисты · 1440"
+    },
+    "CT-HS-093": {
+      "app": "control",
+      "v31NodeId": "127:250997",
+      "frame": "CT-V3-105 Аналитика · услуги · 1440"
+    },
+    "CT-HS-094": {
+      "app": "control",
+      "v31NodeId": "127:251027",
+      "frame": "CT-V3-106 Аналитика · финансы · 1440"
+    },
+    "CT-HS-095": {
+      "app": "control",
+      "v31NodeId": "127:251053",
+      "frame": "CT-V3-107 Аналитика · конверсия и удержание · 1440"
+    },
+    "CT-HS-096": {
+      "app": "control",
+      "v31NodeId": "127:251109",
+      "frame": "CT-V3-108 Аналитика · отчёты · 1440"
+    },
+    "CT-HS-097": {
+      "app": "control",
+      "v31NodeId": "127:246827",
+      "frame": "CT-V3-18 Каталог · география · 1440"
+    },
+    "CT-HS-098": {
+      "app": "control",
+      "v31NodeId": "127:246827",
+      "frame": "CT-V3-18 Каталог · география · 1440"
+    },
+    "CT-HS-100": {
+      "app": "control",
+      "v31NodeId": "127:250860",
+      "frame": "CT-V3-101 Зона обслуживания · редактор · 1440"
+    },
+    "CT-HS-102": {
+      "app": "control",
+      "v31NodeId": "127:247286",
+      "frame": "CT-V3-23 Настройки · администраторы и роли · 1440"
+    },
+    "CT-HS-103": {
+      "app": "control",
+      "v31NodeId": "127:251510",
+      "frame": "CT-V3-113 Администратор · добавить · диалог · 1440"
+    },
+    "CT-HS-104": {
+      "app": "control",
+      "v31NodeId": "127:247286",
+      "frame": "CT-V3-23 Настройки · администраторы и роли · 1440"
+    },
+    "CT-HS-105": {
+      "app": "control",
+      "v31NodeId": "365:228288",
+      "frame": "CT-V3.1-23r Роли и права · 1440"
+    },
+    "CT-HS-107": {
+      "app": "control",
+      "v31NodeId": "127:247364",
+      "frame": "CT-V3-24 Настройки · журнал аудита · 1440"
+    },
+    "CT-HS-109": {
+      "app": "control",
+      "v31NodeId": "127:247435",
+      "frame": "CT-V3-25 Настройки · система · 1440"
+    },
+    "CT-HS-111": {
+      "app": "control",
+      "v31NodeId": "127:250604",
+      "frame": "CT-V3-94 Финансы · режим оплаты · 1440"
+    },
+    "CT-HS-112": {
+      "app": "control",
+      "v31NodeId": "127:247435",
+      "frame": "CT-V3-25 Настройки · система · 1440"
+    },
+    "CT-HS-113": {
+      "app": "control",
+      "v31NodeId": "127:247516",
+      "frame": "CT-V3-26 Настройки · флаги и инфраструктура · 1440"
+    },
+    "CT-HS-115": {
+      "app": "control",
+      "v31NodeId": "127:247435",
+      "frame": "CT-V3-25 Настройки · система · 1440"
+    },
+    "CT-HS-117": {
+      "app": "control",
+      "v31NodeId": "127:247435",
+      "frame": "CT-V3-25 Настройки · система · 1440"
+    },
+    "CT-BE-026": {
+      "app": "control",
+      "v31NodeId": "127:247516",
+      "frame": "CT-V3-26 Настройки · флаги и инфраструктура · 1440"
+    },
+    "PR-BE-001": {
+      "app": "pro",
+      "v31NodeId": "127:204093",
+      "frame": "Pro / Beauty / today with next visit / RU"
+    },
+    "PR-BE-002": {
+      "app": "pro",
+      "v31NodeId": "127:204245",
+      "frame": "Pro / Beauty / calendar day / RU"
+    },
+    "PR-BE-003": {
+      "app": "pro",
+      "v31NodeId": "127:204261",
+      "frame": "Pro / Beauty / calendar week / RU"
+    },
+    "PR-BE-005": {
+      "app": "pro",
+      "v31NodeId": "127:204180",
+      "frame": "Pro / Beauty / appointment detail / RU"
+    },
+    "PR-BE-006": {
+      "app": "pro",
+      "v31NodeId": "167:292881",
+      "frame": "Pro / Beauty / accepted 15:00 / RU"
+    },
+    "PR-BE-008": {
+      "app": "pro",
+      "v31NodeId": "127:204202",
+      "frame": "Pro / Beauty / in progress / RU"
+    },
+    "PR-BE-010": {
+      "app": "pro",
+      "v31NodeId": "127:204213",
+      "frame": "Pro / Beauty / completed / RU"
+    },
+    "PR-BE-014": {
+      "app": "pro",
+      "v31NodeId": "171:365995",
+      "frame": "Pro / Confirm / Завершить услугу / RU"
+    },
+    "PR-BE-017": {
+      "app": "pro",
+      "v31NodeId": "127:204272",
+      "frame": "Pro / Beauty / income / RU"
+    },
+    "PR-BE-019": {
+      "app": "pro",
+      "v31NodeId": "127:204283",
+      "frame": "Pro / Beauty / profile / RU"
+    },
+    "PR-BE-023": {
+      "app": "pro",
+      "v31NodeId": "127:204304",
+      "frame": "Pro / Beauty / schedule read only / RU"
+    },
+    "PR-BE-024": {
+      "app": "pro",
+      "v31NodeId": "127:204314",
+      "frame": "Pro / Beauty / reviews / RU"
+    },
+    "PR-BE-025": {
+      "app": "pro",
+      "v31NodeId": "127:204322",
+      "frame": "Pro / Beauty / notifications / RU"
+    },
+    "PR-BE-026": {
+      "app": "pro",
+      "v31NodeId": "127:204295",
+      "frame": "Pro / Beauty / invite code / RU"
+    },
+    "PR-HS-001": {
+      "app": "pro",
+      "v31NodeId": "127:203712",
+      "frame": "Pro / Sign-in / splash / RU"
+    },
+    "PR-HS-002": {
+      "app": "pro",
+      "v31NodeId": "127:203725",
+      "frame": "Pro / Sign-in / phone / RU"
+    },
+    "PR-HS-003": {
+      "app": "pro",
+      "v31NodeId": "127:203734",
+      "frame": "Pro / Sign-in / SMS code empty / RU"
+    },
+    "PR-HS-005": {
+      "app": "pro",
+      "v31NodeId": "127:203775",
+      "frame": "Pro / Sign-in / waiting for company / RU"
+    },
+    "PR-HS-006": {
+      "app": "pro",
+      "v31NodeId": "127:203803",
+      "frame": "Pro / Sign-in / connected / RU"
+    },
+    "PR-HS-007": {
+      "app": "pro",
+      "v31NodeId": "127:203822",
+      "frame": "Pro / Account / not linked / RU"
+    },
+    "PR-HS-008": {
+      "app": "pro",
+      "v31NodeId": "127:203842",
+      "frame": "Pro / Account / restricted / RU"
+    },
+    "PR-HS-009": {
+      "app": "pro",
+      "v31NodeId": "127:203862",
+      "frame": "Pro / Account / deactivated by company / RU"
+    },
+    "PR-HS-010": {
+      "app": "pro",
+      "v31NodeId": "127:202325",
+      "frame": "Pro / Today / accepted / RU"
+    },
+    "PR-HS-012": {
+      "app": "pro",
+      "v31NodeId": "1359:512070",
+      "frame": "Pro / overlay / availability / RU"
+    },
+    "PR-HS-013": {
+      "app": "pro",
+      "v31NodeId": "127:203593",
+      "frame": "Pro / Today / unavailable / RU"
+    },
+    "PR-HS-014": {
+      "app": "pro",
+      "v31NodeId": "127:202559",
+      "frame": "Pro / Today / new assignment / RU"
+    },
+    "PR-HS-015": {
+      "app": "pro",
+      "v31NodeId": "127:204064",
+      "frame": "Pro / Profile / notifications / RU"
+    },
+    "PR-HS-016": {
+      "app": "pro",
+      "v31NodeId": "127:214632",
+      "frame": "Pro / Orders / all / RU 390x844"
+    },
+    "PR-HS-017": {
+      "app": "pro",
+      "v31NodeId": "127:214648",
+      "frame": "Pro / Orders / new / RU 390x844"
+    },
+    "PR-HS-018": {
+      "app": "pro",
+      "v31NodeId": "127:214660",
+      "frame": "Pro / Orders / active / RU 390x844"
+    },
+    "PR-HS-019": {
+      "app": "pro",
+      "v31NodeId": "127:214673",
+      "frame": "Pro / Orders / history / RU 390x844"
+    },
+    "PR-HS-020": {
+      "app": "pro",
+      "v31NodeId": "127:214687",
+      "frame": "Pro / Orders / filters / RU 390x844"
+    },
+    "PR-HS-021": {
+      "app": "pro",
+      "v31NodeId": "127:202765",
+      "frame": "Pro / Job / assigned (details before accept, main flow) / RU"
+    },
+    "PR-HS-023": {
+      "app": "pro",
+      "v31NodeId": "127:202659",
+      "frame": "Pro / Job / decline reason / RU"
+    },
+    "PR-HS-024": {
+      "app": "pro",
+      "v31NodeId": "127:202813",
+      "frame": "Pro / Job / details (accepted) / RU"
+    },
+    "PR-HS-025": {
+      "app": "pro",
+      "v31NodeId": "127:202736",
+      "frame": "Pro / Job / cancelled by client / RU"
+    },
+    "PR-HS-026": {
+      "app": "pro",
+      "v31NodeId": "127:202836",
+      "frame": "Pro / Job / route map / RU"
+    },
+    "PR-HS-027": {
+      "app": "pro",
+      "v31NodeId": "127:202836",
+      "frame": "Pro / Job / route map / RU"
+    },
+    "PR-HS-028": {
+      "app": "pro",
+      "v31NodeId": "171:365851",
+      "frame": "Pro / Confirm / Выезжаю / RU"
+    },
+    "PR-HS-029": {
+      "app": "pro",
+      "v31NodeId": "127:202365",
+      "frame": "Pro / Today / en route / RU"
+    },
+    "PR-HS-030": {
+      "app": "pro",
+      "v31NodeId": "171:365870",
+      "frame": "Pro / Confirm / Я на месте / RU"
+    },
+    "PR-HS-031": {
+      "app": "pro",
+      "v31NodeId": "127:202410",
+      "frame": "Pro / Today / arrived / RU"
+    },
+    "PR-HS-032": {
+      "app": "pro",
+      "v31NodeId": "171:365889",
+      "frame": "Pro / Confirm / Начать работу / RU"
+    },
+    "PR-HS-033": {
+      "app": "pro",
+      "v31NodeId": "127:202450",
+      "frame": "Pro / Today / in progress / RU"
+    },
+    "PR-HS-034": {
+      "app": "pro",
+      "v31NodeId": "127:202880",
+      "frame": "Pro / Job / call dialog / RU"
+    },
+    "PR-HS-035": {
+      "app": "pro",
+      "v31NodeId": "127:202993",
+      "frame": "Pro / Job / problem report / RU"
+    },
+    "PR-HS-036": {
+      "app": "pro",
+      "v31NodeId": "127:202982",
+      "frame": "Pro / Job / reschedule request / RU"
+    },
+    "PR-HS-038": {
+      "app": "pro",
+      "v31NodeId": "127:203055",
+      "frame": "Pro / Price / estimate editor / RU"
+    },
+    "PR-HS-039": {
+      "app": "pro",
+      "v31NodeId": "127:203071",
+      "frame": "Pro / Price / add line sheet / RU"
+    },
+    "PR-HS-040": {
+      "app": "pro",
+      "v31NodeId": "127:203097",
+      "frame": "Pro / Price / edit line sheet / RU"
+    },
+    "PR-HS-041": {
+      "app": "pro",
+      "v31NodeId": "127:203122",
+      "frame": "Pro / Price / preview before send / RU"
+    },
+    "PR-HS-043": {
+      "app": "pro",
+      "v31NodeId": "127:203136",
+      "frame": "Pro / Price / waiting for client / RU"
+    },
+    "PR-HS-044": {
+      "app": "pro",
+      "v31NodeId": "127:203148",
+      "frame": "Pro / Price / approved / RU"
+    },
+    "PR-HS-045": {
+      "app": "pro",
+      "v31NodeId": "127:203160",
+      "frame": "Pro / Price / rejected / RU"
+    },
+    "PR-HS-046": {
+      "app": "pro",
+      "v31NodeId": "127:203188",
+      "frame": "Pro / Finish / photos before and after / RU"
+    },
+    "PR-HS-049": {
+      "app": "pro",
+      "v31NodeId": "127:203272",
+      "frame": "Pro / Finish / photo preview / RU"
+    },
+    "PR-HS-050": {
+      "app": "pro",
+      "v31NodeId": "127:203207",
+      "frame": "Pro / Finish / photo uploading / RU"
+    },
+    "PR-HS-051": {
+      "app": "pro",
+      "v31NodeId": "127:203228",
+      "frame": "Pro / Finish / photo upload failed / RU"
+    },
+    "PR-HS-052": {
+      "app": "pro",
+      "v31NodeId": "127:203188",
+      "frame": "Pro / Finish / photos before and after / RU"
+    },
+    "PR-HS-053": {
+      "app": "pro",
+      "v31NodeId": "127:203412",
+      "frame": "Pro / Money / completed job report / RU"
+    },
+    "PR-HS-054": {
+      "app": "pro",
+      "v31NodeId": "127:203292",
+      "frame": "Pro / Finish / review before completing / RU"
+    },
+    "PR-HS-056": {
+      "app": "pro",
+      "v31NodeId": "127:203459",
+      "frame": "Pro / Schedule / month / RU"
+    },
+    "PR-HS-057": {
+      "app": "pro",
+      "v31NodeId": "127:203425",
+      "frame": "Pro / Schedule / day / RU"
+    },
+    "PR-HS-058": {
+      "app": "pro",
+      "v31NodeId": "127:203446",
+      "frame": "Pro / Schedule / week / RU"
+    },
+    "PR-HS-059": {
+      "app": "pro",
+      "v31NodeId": "127:203557",
+      "frame": "Pro / Schedule / company work hours / RU"
+    },
+    "PR-HS-060": {
+      "app": "pro",
+      "v31NodeId": "1359:512070",
+      "frame": "Pro / overlay / availability / RU"
+    },
+    "PR-HS-061": {
+      "app": "pro",
+      "v31NodeId": "127:203922",
+      "frame": "Pro / Profile / rating and reviews / RU"
+    },
+    "PR-HS-062": {
+      "app": "pro",
+      "v31NodeId": "127:203931",
+      "frame": "Pro / Profile / review detail / RU"
+    },
+    "PR-HS-064": {
+      "app": "pro",
+      "v31NodeId": "127:204048",
+      "frame": "Pro / Profile / disputes / RU"
+    },
+    "PR-HS-065": {
+      "app": "pro",
+      "v31NodeId": "127:204053",
+      "frame": "Pro / Profile / dispute detail / RU"
+    },
+    "PR-HS-066": {
+      "app": "pro",
+      "v31NodeId": "127:203883",
+      "frame": "Pro / Profile / profile / RU"
+    },
+    "PR-HS-068": {
+      "app": "pro",
+      "v31NodeId": "127:203907",
+      "frame": "Pro / Profile / company / RU"
+    },
+    "PR-HS-069": {
+      "app": "pro",
+      "v31NodeId": "127:203914",
+      "frame": "Pro / Profile / specialization / RU"
+    },
+    "PR-HS-070": {
+      "app": "pro",
+      "v31NodeId": "127:203942",
+      "frame": "Pro / Profile / settings / RU"
+    },
+    "PR-HS-071": {
+      "app": "pro",
+      "v31NodeId": "127:203951",
+      "frame": "Pro / Profile / language sheet / RU"
+    },
+    "PR-HS-072": {
+      "app": "pro",
+      "v31NodeId": "127:203968",
+      "frame": "Pro / Profile / theme sheet / RU"
+    },
+    "PR-HS-073": {
+      "app": "pro",
+      "v31NodeId": "127:203992",
+      "frame": "Pro / Profile / security / RU"
+    },
+    "PR-HS-074": {
+      "app": "pro",
+      "v31NodeId": "127:203998",
+      "frame": "Pro / Profile / passkey / RU"
+    },
+    "PR-HS-075": {
+      "app": "pro",
+      "v31NodeId": "127:204006",
+      "frame": "Pro / Profile / devices / RU"
+    },
+    "PR-HS-076": {
+      "app": "pro",
+      "v31NodeId": "127:204012",
+      "frame": "Pro / Profile / help and support / RU"
+    },
+    "PR-HS-077": {
+      "app": "pro",
+      "v31NodeId": "127:204029",
+      "frame": "Pro / Profile / create support request / RU"
+    },
+    "PR-HS-078": {
+      "app": "pro",
+      "v31NodeId": "127:204021",
+      "frame": "Pro / Profile / support requests / RU"
+    },
+    "PR-HS-079": {
+      "app": "pro",
+      "v31NodeId": "127:204038",
+      "frame": "Pro / Profile / support request detail / RU"
+    },
+    "PR-HS-080": {
+      "app": "pro",
+      "v31NodeId": "127:203985",
+      "frame": "Pro / Profile / sign-out dialog / RU"
+    },
+    "PR-HS-081": {
+      "app": "pro",
+      "v31NodeId": "127:204344",
+      "frame": "Pro / State / Today empty / RU"
+    },
+    "PR-HS-083": {
+      "app": "pro",
+      "v31NodeId": "127:204597",
+      "frame": "Pro / State / history empty / RU"
+    },
+    "PR-HS-084": {
+      "app": "pro",
+      "v31NodeId": "127:204074",
+      "frame": "Pro / Profile / notifications empty / RU"
+    },
+    "PR-HS-085": {
+      "app": "pro",
+      "v31NodeId": "127:204615",
+      "frame": "Pro / State / reviews empty / RU"
+    },
+    "PR-HS-086": {
+      "app": "pro",
+      "v31NodeId": "127:204440",
+      "frame": "Pro / State / offline no data / RU"
+    },
+    "PR-HS-087": {
+      "app": "pro",
+      "v31NodeId": "127:204415",
+      "frame": "Pro / State / server error / RU"
+    },
+    "PR-HS-088": {
+      "app": "pro",
+      "v31NodeId": "127:204332",
+      "frame": "Pro / State / Today loading / RU"
+    },
+    "PR-HS-089": {
+      "app": "pro",
+      "v31NodeId": "9613:84521",
+      "frame": "Pro / Days off / list / RU"
+    }
+  },
+  "unmapped": {
+    "BZ-BE-019": "Only salon gallery 127:144292 is drawn; no per-service photos frame",
+    "BZ-BE-020": "Not drawn on V3.1 (no API / no app screen)",
+    "BZ-BE-021": "Not drawn on V3.1 (no API / no app screen)",
+    "BZ-BE-028": "Not drawn on V3.1 (no API / no app screen)",
+    "BZ-BE-030": "Not drawn on V3.1 (no API / no app screen)",
+    "BZ-BE-031": "Not drawn on V3.1 (no API / no app screen)",
+    "BZ-BE-032": "Not drawn on V3.1 (no API / no app screen)",
+    "BZ-BE-033": "Not drawn on V3.1 (no API / no app screen)",
+    "BZ-BE-036": "Only the home-services period picker 127:143208 is drawn; no salon one",
+    "BZ-BE-039": "Not drawn on V3.1 (no API / no app screen)",
+    "BZ-BE-040": "Not drawn on V3.1 (no API / no app screen)",
+    "BZ-HS-012": "Obsolete dashboard variants; V3.1 comparison frames are different designs",
+    "BZ-HS-013": "Obsolete dashboard variants; V3.1 comparison frames are different designs",
+    "BZ-HS-014": "No separate today-summary frame; folded into Today 127:140625",
+    "BZ-HS-018": "Ambiguous: original mixes incoming and assigned states (candidates 127:141441, 127:141498)",
+    "BZ-HS-057": "Consumer catalog views; no Business frame",
+    "BZ-HS-058": "Consumer catalog views; no Business frame",
+    "BZ-HS-059": "Consumer catalog views; no Business frame",
+    "BZ-HS-060": "Consumer catalog views; no Business frame",
+    "BZ-HS-061": "Consumer catalog views; no Business frame",
+    "BZ-HS-062": "Consumer catalog views; no Business frame",
+    "BZ-HS-067": "No activate-employee confirmation frame",
+    "BZ-HS-069": "No company members (roles and removal) frame",
+    "BZ-BE-041": "No workspace sheet frame; V3.1 switches direction with a segmented control",
+    "CL-BE-004": "No separate Beauty search frame in V3.1 (search field only on the Beauty catalog)",
+    "CL-BE-016": "No repeat-booking frame on V3.1",
+    "CL-BE-021": "Beauty orders frame 127:105031 shows the Active tab only; no Beauty history drawn",
+    "CL-BE-027": "No Beauty chat frame; V3.1 says chat with salon is unavailable",
+    "CL-BE-033": "No Beauty review-sent frame; submit goes straight to orders 127:105031",
+    "CL-BE-034": "V3.1 Favorites has only services and masters tabs; no salon favorites frame",
+    "CL-BE-035": "V3.1 Favorites has only services and masters tabs; no salon favorites frame",
+    "CL-BE-036": "No Beauty guest-gate frame; guest gates are drawn for home services only",
+    "CL-BE-039": "No Beauty-specific loading/empty/error frame",
+    "CL-BE-040": "No Beauty-specific loading/empty/error frame",
+    "CL-BE-041": "No Beauty-specific loading/empty/error frame",
+    "CL-HS-023": "Variant rejected by the owner; not carried into V3.1",
+    "CL-HS-029": "Variant rejected by the owner; not carried into V3.1",
+    "CL-HS-032": "No separate order-confirmation screen; merged into one-screen checkout 127:103357",
+    "CL-HS-036": "Variant rejected by the owner; not carried into V3.1",
+    "CL-HS-050": "Collage sheet, not a screen",
+    "CL-PF-004": "No universal (cross-direction) search frame",
+    "CL-PF-005": "No unified notifications frame (171:306382 is Beauty only)",
+    "CT-BE-007": "No V3.1 frame (branches, specialist detail, portfolio, category edit)",
+    "CT-BE-009": "No V3.1 frame (branches, specialist detail, portfolio, category edit)",
+    "CT-BE-010": "No V3.1 frame (branches, specialist detail, portfolio, category edit)",
+    "CT-BE-013": "No V3.1 frame (branches, specialist detail, portfolio, category edit)",
+    "CT-BE-015": "No separate appointments-history frame (only the register 127:248080)",
+    "CT-BE-018": "No Beauty complaints, dispute or restrictions-list frame",
+    "CT-BE-019": "No Beauty complaints, dispute or restrictions-list frame",
+    "CT-BE-020": "No Beauty complaints, dispute or restrictions-list frame",
+    "CT-BE-029": "No Beauty-specific loading/empty/error/offline/partial frames",
+    "CT-BE-030": "No Beauty-specific loading/empty/error/offline/partial frames",
+    "CT-BE-031": "No Beauty-specific loading/empty/error/offline/partial frames",
+    "CT-BE-032": "No Beauty-specific loading/empty/error/offline/partial frames",
+    "CT-BE-033": "No Beauty-specific loading/empty/error/offline/partial frames",
+    "CT-HS-002": "Login code/MFA/recovery are identity-provider pages; not drawn",
+    "CT-HS-003": "Login code/MFA/recovery are identity-provider pages; not drawn",
+    "CT-HS-004": "Login code/MFA/recovery are identity-provider pages; not drawn",
+    "CT-HS-008": "No separate needs-attention screen (only a block on Today 127:245600)",
+    "CT-HS-019": "No company services/orders/finance frame",
+    "CT-HS-022": "No company services/orders/finance frame",
+    "CT-HS-023": "No company services/orders/finance frame",
+    "CT-HS-029": "No specialist document-review frame",
+    "CT-HS-031": "No specialist rating-analytics screen",
+    "CT-HS-035": "No availability-control frame",
+    "CT-HS-036": "No monitoring screen with KPIs; only orders table 127:246210",
+    "CT-HS-050": "No subcategories frame",
+    "CT-HS-054": "Service form drawn only in edit mode (127:250774); no create frame",
+    "CT-HS-057": "No image management frame (photos are uploaded by the company)",
+    "CT-HS-058": "No popular/recommended management screen",
+    "CT-HS-074": "No support SLA metrics screen",
+    "CT-HS-076": "No all-reviews screen; reviews tab draws the unpublished queue only",
+    "CT-HS-089": "No orders analytics tab",
+    "CT-HS-099": "No coverage map or districts screen (only zone editor 127:250860)",
+    "CT-HS-101": "No coverage map or districts screen (only zone editor 127:250860)",
+    "CT-HS-106": "Only own sessions drawn (127:247589); no all-sessions screen",
+    "CT-HS-108": "No admin security-events screen",
+    "CT-HS-110": "No order settings, reference books or service-health screen",
+    "CT-HS-114": "No order settings, reference books or service-health screen",
+    "CT-HS-116": "No order settings, reference books or service-health screen",
+    "CT-BE-001": "No all-directions dashboard frame",
+    "CT-BE-023": "No Domains administration frames",
+    "CT-BE-024": "No Domains administration frames",
+    "CT-BE-025": "No Domains administration frames",
+    "CT-BE-027": "No Domains administration frames",
+    "CT-BE-028": "No Domains administration frames",
+    "PR-BE-004": "Beauty calendar has day and week only; no month frame",
+    "PR-BE-007": "Not drawn for Beauty on V3.1 (no backend/app screen)",
+    "PR-BE-009": "Not drawn for Beauty on V3.1 (no backend/app screen)",
+    "PR-BE-011": "Not drawn for Beauty on V3.1 (no backend/app screen)",
+    "PR-BE-012": "No-show dialog not drawn; 127:204222 is only the read-only no-show record",
+    "PR-BE-013": "Not drawn for Beauty on V3.1 (no backend/app screen)",
+    "PR-BE-015": "No Beauty chat frames (order chat frames are home services)",
+    "PR-BE-016": "No Beauty chat frames (order chat frames are home services)",
+    "PR-BE-018": "Not drawn for Beauty on V3.1 (no backend/app screen)",
+    "PR-BE-020": "Not drawn for Beauty on V3.1 (no backend/app screen)",
+    "PR-BE-021": "Not drawn for Beauty on V3.1 (no backend/app screen)",
+    "PR-BE-022": "Not drawn for Beauty on V3.1 (no backend/app screen)",
+    "PR-HS-004": "No registration frame; account is created at first sign-in",
+    "PR-HS-011": "Old summary layout merged into dashboard; no own frame",
+    "PR-HS-022": "Ambiguous between new-assignment, job details and accepted frames",
+    "PR-HS-037": "No reschedule-result frame",
+    "PR-HS-042": "No send-to-client channel screen; send button lives on preview 127:203122",
+    "PR-HS-047": "System camera/gallery picker; not drawn",
+    "PR-HS-048": "System camera/gallery picker; not drawn",
+    "PR-HS-055": "No order-completed success frame",
+    "PR-HS-063": "No master rating screen with distribution/dynamics",
+    "PR-HS-067": "Personal data is read-only in V3.1 (127:203899); no edit screen",
+    "PR-HS-082": "No empty active-orders frame",
+    "PR-BE-027": "No workspace sheet frame"
+  }
+}
