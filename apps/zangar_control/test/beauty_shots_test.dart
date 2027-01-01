@@ -42,6 +42,11 @@ void main() {
           await t.tap(find.byKey(Key(key)));
           await t.pumpAndSettle();
         }
+        // A wide list only selects the salon; its card opens from the side panel.
+        if (path.contains('beauty-salon-s1') && find.byKey(const Key('beauty-salon-open')).evaluate().isNotEmpty) {
+          await t.tap(find.byKey(const Key('beauty-salon-open')));
+          await t.pumpAndSettle();
+        }
       },
     );
   }

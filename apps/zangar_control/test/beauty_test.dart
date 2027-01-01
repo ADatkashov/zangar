@@ -113,6 +113,7 @@ void main() {
     await beautyShell(t, fake);
     await openBeauty(t, 'tab-business');
     await tapKey(t, 'beauty-salon-s1');
+    await tapKey(t, 'beauty-salon-open');
     await tapKey(t, 'beauty-suspend-s1');
     await t.tap(find.byKey(const Key('beauty-reason-ok')));
     await t.pumpAndSettle();
@@ -133,6 +134,8 @@ void main() {
     await tapKey(t, 'tab-business');
     expect(find.byKey(const Key('beauty-salon-new')), findsNothing);
     await tapKey(t, 'beauty-salon-s1');
+    expect(find.byKey(const Key('beauty-suspend-s1')), findsNothing);
+    await tapKey(t, 'beauty-salon-open');
     expect(find.byKey(const Key('beauty-suspend-s1')), findsNothing);
     expect(find.byKey(const Key('beauty-tab-history')), findsNothing);
     Navigator.of(t.element(find.byKey(const Key('beauty-salon-appointments')))).pop();
