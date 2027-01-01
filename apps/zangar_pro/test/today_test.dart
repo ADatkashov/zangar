@@ -6,6 +6,7 @@ import 'package:zangar_pro/ui/dashboard_screen.dart';
 import 'package:zangar_pro/ui/dashboard_summary.dart';
 import 'package:zangar_pro/ui/job_decline_screen.dart';
 
+import 'support/job_steps.dart';
 import 'support/fake_jobs.dart';
 import 'workspace_test.dart' show pumpScreen;
 
@@ -96,7 +97,7 @@ void main() {
     await t.tap(find.byKey(const Key('slide-alternative')));
     await t.pumpAndSettle();
     expect(api.calls.where((c) => c.contains('start')), isEmpty);
-    await t.tap(find.byKey(const Key('slide-confirm')));
+    await t.tap(slideConfirm());
     await t.pumpAndSettle();
     expect(api.calls.where((c) => c.contains('start')), hasLength(1));
   });

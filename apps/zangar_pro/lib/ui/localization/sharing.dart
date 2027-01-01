@@ -3,8 +3,6 @@ const sharingRu = <String, String>{
   'shareTitle': 'Моё местоположение',
   'shareConsent':
       'Пока вы в пути по этому заказу, клиент, ваша компания и поддержка ZANGAR будут видеть, где вы. Только пока приложение открыто: в фоне (и в другом навигаторе) пауза.',
-  'shareStart': 'Передавать моё местоположение',
-  'shareStop': 'Остановить передачу',
   'shareStopShort': 'Остановить',
   'shareOn': 'Передача местоположения включена',
   'shareOnNotSent': 'Передача включена, точка не отправляется',
@@ -28,8 +26,6 @@ const sharingKk = <String, String>{
   'shareTitle': 'Менің орналасқан жерім',
   'shareConsent':
       'Осы тапсырысқа жолда болғаныңызда клиент, компанияңыз және ZANGAR қолдау қызметі қайда екеніңізді көреді. Тек қолданба ашық тұрғанда: фонда (басқа навигаторда да) тоқтап тұрады.',
-  'shareStart': 'Орналасқан жерімді тарату',
-  'shareStop': 'Таратуды тоқтату',
   'shareStopShort': 'Тоқтату',
   'shareOn': 'Орналасқан жерді тарату қосулы',
   'shareOnNotSent': 'Тарату қосулы, нүкте жіберілмей тұр',
@@ -53,8 +49,6 @@ const sharingEn = <String, String>{
   'shareTitle': 'My location',
   'shareConsent':
       'While you are on the way to this order, the client, your company and ZANGAR support will see where you are. Only while the app is open: it pauses in the background (also in another navigator).',
-  'shareStart': 'Share my location',
-  'shareStop': 'Stop sharing',
   'shareStopShort': 'Stop',
   'shareOn': 'Location sharing is on',
   'shareOnNotSent': 'Sharing is on, the point is not being sent',

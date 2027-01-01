@@ -217,7 +217,7 @@ void main() {
         await t.pumpAndSettle();
         // Accept is one press, as on «Today»; the later steps still ask.
         if (key != 'action-accept') {
-          final confirm = find.byKey(Key(slid ? 'slide-confirm' : 'action-confirm'));
+          final confirm = slid ? slideConfirm() : find.byKey(const Key('action-confirm'));
           expect(confirm, findsOneWidget, reason: 'confirmation for $key');
           await t.tap(confirm);
           await t.pumpAndSettle();
@@ -229,7 +229,7 @@ void main() {
       await openCompletion(t);
       await t.tap(find.byKey(const Key('slide-alternative')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('slide-confirm')));
+      await t.tap(slideConfirm());
       await t.pumpAndSettle();
       expect(api.calls, [
         'accept:j1',
@@ -397,7 +397,7 @@ void main() {
 
       await t.tap(find.byKey(const Key('slide-alternative')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('slide-confirm')));
+      await t.tap(slideConfirm());
       await t.pumpAndSettle();
       Future<void> tapKey(String key) async {
         await t.ensureVisible(find.byKey(Key(key)));
@@ -453,7 +453,8 @@ void main() {
       await t.pumpAndSettle();
       await openCompletion(t);
       await tapKey('slide-alternative');
-      await tapKey('slide-confirm');
+      await t.tap(slideConfirm());
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('job-done-title')), findsOneWidget);
     },
   );
