@@ -401,6 +401,23 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     );
   }
 
+  Widget _searchField(WireStrings w, {bool filtersButton = true}) => Builder(
+    builder: (context) => OrderSearch31(
+      controller: _search,
+      hint: w['ordSearchHint'],
+      maxLength: 120,
+      onChanged: _onSearch,
+      suffix: filtersButton && MediaQuery.sizeOf(context).width < 880
+          ? IconButton(
+              key: const Key('orders-filters-toggle'),
+              tooltip: Strings.of(context)['ordFilterStatus'],
+              onPressed: () => setState(() => _filtersOpen = !_filtersOpen),
+              icon: ZV31Icon(ZV31Glyph.filter, size: 22, color: ZV31.of(context).primary),
+            )
+          : null,
+    ),
+  );
+
   /// `setState` for the header part below, which cannot call the protected member itself.
   void _update(VoidCallback change) => setState(change);
 

@@ -1,6 +1,6 @@
 part of 'orders_paged_view.dart';
 
-/// The headers of the order list: the wide toolbar, the phone problem queue and the search field they share.
+/// The headers of the order list: the wide toolbar, the phone problem queue over the shared search field.
 extension _OrdersHead on _OrdersPagedViewState {
   Widget? _updated(BuildContext context) {
     final at = _updatedAt;
@@ -12,23 +12,6 @@ extension _OrdersHead on _OrdersPagedViewState {
       style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted),
     );
   }
-
-  Widget _searchField(WireStrings w, {bool filtersButton = true}) => Builder(
-    builder: (context) => OrderSearch31(
-      controller: _search,
-      hint: w['ordSearchHint'],
-      maxLength: 120,
-      onChanged: _onSearch,
-      suffix: filtersButton && MediaQuery.sizeOf(context).width < 880
-          ? IconButton(
-              key: const Key('orders-filters-toggle'),
-              tooltip: Strings.of(context)['ordFilterStatus'],
-              onPressed: () => _update(() => _filtersOpen = !_filtersOpen),
-              icon: ZV31Icon(ZV31Glyph.filter, size: 22, color: ZV31.of(context).primary),
-            )
-          : null,
-    ),
-  );
 
   List<Widget> _phoneHead(BuildContext context, Strings s, WireStrings w) => [
     if (!ShellTitle.above(context)) OrdersHeader(onRefresh: () => _load(reload: true), updatedAt: _updatedAt),
