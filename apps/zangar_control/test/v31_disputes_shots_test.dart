@@ -112,6 +112,7 @@ class _Cases implements DisputeCasesApi {
       ],
       clientDisputes: 1,
       partnerDisputes: 3,
+      openedBy: 'consumer',
     );
   }
 
@@ -122,6 +123,8 @@ class _Cases implements DisputeCasesApi {
     required String outcome,
     required String resolution,
     int? refundTenge,
+    String? orderAction,
+    int? amountTenge,
   }) async {
     decided.add(id);
     return (dispute: await detail(id), refundedTenge: refundTenge ?? 0, returnRequestedTenge: 0, replayed: false);

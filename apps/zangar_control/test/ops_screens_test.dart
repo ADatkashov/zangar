@@ -341,6 +341,7 @@ DisputeCaseDetail caseDetail({String status = 'open', String? resolution, String
   ],
   clientDisputes: 2,
   partnerDisputes: 5,
+  openedBy: 'consumer',
 );
 
 class FakeCases implements DisputeCasesApi {
@@ -406,6 +407,7 @@ class FakeCases implements DisputeCasesApi {
     required String outcome,
     required String resolution,
     int? refundTenge,
+    String? orderAction, int? amountTenge,
   }) async {
     decisions.add((idempotencyKey, outcome, refundTenge));
     if (decideError != null) throw decideError!;
