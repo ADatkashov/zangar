@@ -59,6 +59,13 @@ class ClientTourTest(unittest.TestCase):
         dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "services")
         self.assertEqual(ui.shots, ["client-services-hub.png", "client-category.png", "client-history.png"])
 
+    def test_renamed_rows_are_found_under_either_label(self):
+        ui = FakeUi(missing={"Способы оплаты", "Ожидает ответа", "Открыто"})
+        dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "profile")
+        dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "support")
+        self.assertIn("client-payment-methods.png", ui.shots)
+        self.assertIn("client-appeal-details.png", ui.shots)
+
     def test_home_is_captured_in_both_themes_until_the_list_ends(self):
         ui = FakeUi()
         dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "home")
