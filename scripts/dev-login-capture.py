@@ -1409,15 +1409,7 @@ def capture_client_new_screens(package, output):
     opened = False
     seen_orders = set()
     for _attempt in range(20):  # the disputed order sinks as newer orders are completed
-        target = None
-        tree = nodes(package)
-        for node in tree:
-            label = node.get("text", "") + node.get("content-desc", "")
-            found = re.search(r"Z-\d+", label)
-            # A sliver of a card under the header cannot be opened (run 53097337766): it comes back whole or not at all.
-            if found and found.group(0) not in seen_orders and _bounds_height(node.get("bounds", "")) >= 100:
-                target = (found.group(0), node)
-                break
+        target = _dispute_hunt_target(nodes(package), seen_orders)
         if target is None:
             adb("shell", "input", "swipe", "540", "1700", "540", "700", "400")
             time.sleep(2)
@@ -1866,6 +1858,20 @@ CHECKOUT_SERVICE = "Замена кухонного смесителя"
 def _bounds_height(bounds):
     numbers = [int(value) for value in re.findall(r"\d+", bounds or "")]
     return numbers[3] - numbers[1] if len(numbers) == 4 else 0
+
+
+def _dispute_hunt_target(tree, seen):
+    """The next unvisited order on screen that can be opened safely. A card cut by the header shows only its lower part, where
+    a tap lands on «Оценить мастера» (runs 53097337766, 53125702112): it comes back whole on a later scroll."""
+    for node in tree:
+        bounds = node.get("bounds", "")
+        found = re.search(r"Z-\d+", node.get("text", "") + node.get("content-desc", ""))
+        if not found or found.group(0) in seen:
+            continue
+        is_button = int(re.findall(r"\d+", bounds)[0]) > 70
+        if _bounds_height(bounds) >= (100 if is_button else 300):
+            return found.group(0), node
+    return None
 
 
 def open_completed_order(number, node):
