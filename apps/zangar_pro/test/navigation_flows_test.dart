@@ -221,7 +221,7 @@ void main() {
     await r.boot();
     await r.tap('tab-profile');
     await r.tap('profile-help');
-    await r.tap('help-write-support');
+    await r.tap('help-requests');
     await r.tap('support-new');
     await dirtyBack(r, t, 'support-message', 'не работает приложение');
     await r.back();

@@ -197,6 +197,22 @@ Not verified on DEV or a device. At 320 dp with text scale 2.0 some titles wrap 
 - Kept: date line on a job that is not today; no problem line under the client name (the customer note keeps its own
   block, so a long note is not cut); third profile tag; «★ 5 · услуга» in reviews (frame 127:203922).
 
+## Home Services screens against V3.1 (2027-01-01, host captures only)
+
+Owner: Home Services screens first. PR-HS-001..089 were compared with their frames in host captures (not on DEV or a
+device) and fixed in three batches: #1401 (001-027), then 028-054, then 055-089.
+
+Kept on purpose: no Z mark (not approved); working controls the frames do not draw (reschedule/problem on an assigned
+job, estimate description and kind, photo evidence link, retry/remove of a failed upload, week navigator, FAQ under
+support, review star filters, «128 заказов» chip); line icons instead of 3D art where the art was not exported; no
+problem row on a completed job (the server refuses it); dispute photos (no Pro API).
+
+Open: 003 foot button needs the shared `zangar_phone_signin`; 007 has no separate server state; 008 extra «Что делать?»
+card (asserted by a test, owner's call); `ZV31SlideAction` in `zangar_design` still opens the old dialog (Pro uses its
+own `SlideAction`); bottom bar labels break at 200% Kazakh text; price, payment and stages screens keep the old header
+(no frame). Native launch screens and white cold-start frames need a device check. Changed screens were not looked at
+in dark, KK, EN or large text beyond the automated tests.
+
 ## Next actions
 
 1. PR #1106 merged 2026-12-31 (`de512f2`).

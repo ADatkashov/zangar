@@ -12,6 +12,7 @@ import 'load_error_state.dart';
 import 'pro_chrome.dart';
 import 'pro_v31.dart';
 import 'restricted_state.dart';
+import 'pro_state_image.dart';
 import 'strings.dart';
 
 import '../jobs/job_filter.dart';
@@ -285,24 +286,17 @@ class _JobsScreenState extends State<JobsScreen> with WidgetsBindingObserver {
     final e = _error;
     if (e != null && _jobs == null) {
       if (e is JobsApiException && e.offline) {
+        // The same offline state as Today (frame 127:204440).
         return _state(
           header,
-          ProCenteredState(
+          ProRetryState(
             key: const Key('jobs-offline'),
-            titleSize: 24,
-            illustration: const ProOfflineStateIllustration(),
+            retryKey: const Key('jobs-offline-retry'),
+            icon: Icons.cloud_off_outlined,
+            art: const ProStateImage.offline(),
             title: s['offlineTitle'],
-            message: s['offlineBody'],
-            child: FilledButton.icon(
-              key: const Key('jobs-offline-retry'),
-              onPressed: _load,
-              icon: const Icon(Icons.refresh, size: 20),
-              label: Text(s['retry']),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(300, 52),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-            ),
+            body: s['offlineBody'],
+            onRetry: _load,
           ),
         );
       }
