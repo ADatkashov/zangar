@@ -19,7 +19,7 @@
   "CL-HS-002": {
    "status": "not_captured",
    "run": null,
-   "note": ""
+   "note": "Run 53180371484 shows the full catalog \"Дом и ремонт\" (chips, category search), not the mapped Services hub 127:102943 (\"Сервисы\"). Registry title \"Catalog with category chips\" suggests the mapping may need review."
   },
   "CL-HS-003": {
    "status": "not_captured",
@@ -66,7 +66,7 @@
   "CL-HS-011": {
    "status": "differs",
    "run": "53122696801",
-   "note": "Major: no standalone \"История заказа\" screen; history/photos/documents are sections of order details (status card, summary, master, address, map buttons, CTA). Documents not issued, no stage photos."
+   "note": "fixed in #1400, not recaptured. Last capture: history was a section of order details."
   },
   "CL-HS-012": {
    "status": "not_captured",
@@ -168,7 +168,7 @@
   "CL-HS-031": {
    "status": "match",
    "run": "53126938387",
-   "note": "Minor: spacing under \"Найдено\" on Masters/Companies. Bottom nav hidden by the keyboard, not verifiable."
+   "note": "Minor: spacing under \"Найдено\" on Masters/Companies. Bottom nav hidden by the keyboard, not verifiable. Run 53180371484 has only the in-catalog search, a different screen."
   },
   "CL-HS-032": {
    "status": "unmapped",
@@ -277,7 +277,7 @@
   "CL-HS-052": {
    "status": "not_captured",
    "run": null,
-   "note": ""
+   "note": "Run 53180371484 shows the chip-filtered full catalog, not the category screen 670:657452 (back, category title, no search or chips)."
   }
  },
  "totals": {
