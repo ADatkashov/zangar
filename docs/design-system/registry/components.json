@@ -1942,7 +1942,7 @@
      "file": "apps/zangar_business/lib/beauty/calendar/period_views.dart"
     },
     {
-     "symbol": "ScheduleMonthGrid",
+     "symbol": "ScheduleMonthView",
      "file": "apps/zangar_pro/lib/ui/schedule_month_view.dart"
     }
    ],
