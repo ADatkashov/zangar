@@ -10,8 +10,8 @@ import 'strings.dart';
 /// container for the platform map view (the Client `AddressMapBuilder` pattern, ADR-010).
 typedef OrderMapBuilder = Widget Function(BuildContext context, double latitude, double longitude);
 
-/// The embedded map of an order that has a stored point, with the maps actions under it. Frame BZ-V3-035 does not
-/// draw it; it stays under the address once the work is under way.
+/// The embedded map of an order that has a stored point, with the maps actions under it: finished and closed orders.
+/// The order under way opens the point from its address row (BZ-V3-035).
 class OrderMapPreview extends StatelessWidget {
   const OrderMapPreview({super.key, required this.order, this.builder});
   final Order order;

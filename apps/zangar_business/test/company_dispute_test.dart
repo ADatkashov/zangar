@@ -60,6 +60,13 @@ void main() {
   testWidgets('the company opens a dispute from an order in progress and lands in it', (t) async {
     final api = FakeApi([_order(OrderStatus.inProgress)])..estimateData = [_approved, _declined];
     await _pump(t, api);
+    // With a declined extra the entry is its row (BZ-V3-035 -> 160), not a button on the order.
+    expect(_key('action-dispute-open'), findsNothing);
+    await _tap(t, 'estimate-e2');
+    expect(_key('order-declined-banner'), findsOneWidget);
+    expect(find.textContaining('Клиент отклонил +'), findsOneWidget);
+    expect(find.textContaining('Завершить за'), findsNothing); // this fake does not offer completion
+    expect(_key('estimate-e2'), findsNothing);
     await _tap(t, 'action-dispute-open');
     expect(find.text('№Z-100042'), findsOneWidget);
     expect(_key('open-dispute-agreed'), findsOneWidget);
@@ -84,6 +91,17 @@ void main() {
     expect(find.text('Компания открыла спор'), findsOneWidget);
     expect(_key('action-dispute-view'), findsOneWidget);
     expect(_key('action-dispute-open'), findsNothing);
+  });
+
+  testWidgets('without a declined extra the order itself keeps the way to open a dispute', (t) async {
+    final api = FakeApi([_order(OrderStatus.inProgress)])..estimateData = [_approved];
+    await _pump(t, api);
+    expect(_key('action-dispute-open'), findsOneWidget);
+    expect(_key('order-declined-banner'), findsNothing);
+    expect(_key('action-reschedule'), findsNothing); // the server refuses to move an order in progress
+    expect(_key('order-map'), findsNothing);
+    expect(_key('order-photo-report'), findsOneWidget);
+    expect(_key('order-client-request'), findsNothing);
   });
 
   testWidgets('a dispute the customer opened is shown on the order and names the customer', (t) async {
@@ -180,6 +198,7 @@ void main() {
 
       await shot('160_order', plain());
       await shot('161_form', plain(), (t) async {
+        await _tap(t, 'estimate-e2');
         await _tap(t, 'action-dispute-open');
         await t.enterText(_key('open-dispute-description'), 'Клиент не согласует доп. позицию +2 500 ₸, хотя заменили ещё кран и подводку.');
         await t.pumpAndSettle();

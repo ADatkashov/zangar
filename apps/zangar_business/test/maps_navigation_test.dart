@@ -119,9 +119,19 @@ void main() {
     expect(find.byKey(const Key('map-route')), findsOneWidget);
   });
 
-  testWidgets('order screen offers both actions and keeps the in-app map', (t) async {
+  testWidgets('an order under way has no embedded map: the address row opens the point (BZ-V3-035)', (t) async {
     final links = _Links();
-    await _pumpOrder(t, _order(OrderStatus.arrived), links);
+    await _pumpOrder(t, _order(OrderStatus.inProgress), links);
+    expect(find.byKey(const Key('order-map')), findsNothing);
+    expect(find.byKey(const Key('map-route')), findsNothing);
+    await _tap(t, find.byKey(const Key('order-address')));
+    await _tap(t, find.byKey(const Key('maps-app-dgis')));
+    expect(links.opened.single.toString(), 'dgis://2gis.ru/geo/76.889709,43.238949');
+  });
+
+  testWidgets('a completed order offers both actions and keeps the in-app map', (t) async {
+    final links = _Links();
+    await _pumpOrder(t, _order(OrderStatus.completed), links);
     expect(find.byKey(const Key('order-map')), findsOneWidget);
     await _tap(t, find.byKey(const Key('map-show')));
     await _tap(t, find.byKey(const Key('maps-app-dgis')));
