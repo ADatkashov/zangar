@@ -206,13 +206,13 @@ Source of truth: `registry/screens.json` (475 records). Edit the JSON, then run
 | BZ-HS-001 | Splash (dark, briefcase) | VISUALLY_VERIFIED | splash.dart, biz_wordmark.dart | light | ru |
 | BZ-HS-002 | Business sign-in (phone + Passkey) | VISUALLY_VERIFIED | sign_in_screen.dart | light | ru |
 | BZ-HS-003 | Confirm number (4 boxes in mock) | VISUALLY_VERIFIED | sign_in_screen.dart | light | ru |
-| BZ-HS-004 | Representative registration | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |
-| BZ-HS-005 | Company registration (ТОО/ИП, БИН) | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |
-| BZ-HS-006 | Company information (logo, contacts, address) | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |
-| BZ-HS-007 | Data verification summary | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |
-| BZ-HS-008 | Application submitted (status timeline) | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |
-| BZ-HS-009 | Application rejected (correction list) | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |
-| BZ-HS-010 | Company connected (success) | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |
+| BZ-HS-004 | Representative registration | VISUALLY_VERIFIED | onboarding_flow.dart, onboarding_frame.dart + | light | ru |
+| BZ-HS-005 | Company registration (ТОО/ИП, БИН) | VISUALLY_VERIFIED | onboarding_flow.dart, onboarding_frame.dart + | light | ru |
+| BZ-HS-006 | Company information (logo, contacts, address) | VISUALLY_VERIFIED | onboarding_flow.dart, onboarding_frame.dart + | light | ru |
+| BZ-HS-007 | Data verification summary | VISUALLY_VERIFIED | onboarding_flow.dart, onboarding_frame.dart + | light | ru |
+| BZ-HS-008 | Application submitted (status timeline) | VISUALLY_VERIFIED | onboarding_flow.dart, onboarding_frame.dart + | light | ru |
+| BZ-HS-009 | Application rejected (correction list) | VISUALLY_VERIFIED | onboarding_flow.dart, onboarding_frame.dart + | light | ru |
+| BZ-HS-010 | Company connected (success) | VISUALLY_VERIFIED | onboarding_flow.dart, onboarding_frame.dart + | light | ru |
 | BZ-HS-011 | Home dashboard — variant A (first) | VISUALLY_VERIFIED | overview_screen.dart, home_shell.dart | light | ru |
 | BZ-HS-012 | Home dashboard — variant B | REFERENCE_IMPORTED | - | light | ru |
 | BZ-HS-013 | Home dashboard — variant C | REFERENCE_IMPORTED | - | light | ru |

@@ -24,6 +24,18 @@ BUSINESS = "kz.zangar.zangar_business"
 CONTROL = "kz.zangar.zangar_control"
 OUT = Path("business-onboarding-shots")
 COMPANY = "DEV Emulator " + secrets.token_hex(3)
+# Screen labels: V3.1 first, then the label of APKs built before it.
+TITLES = {
+    "representative": ("Представитель", "Регистрация представителя бизнеса"),
+    "company": ("Компания", "Регистрация компании"),
+    "profile": ("Профиль компании", "Информация о компании"),
+    "review": ("Проверьте данные", "Проверка данных"),
+    "pending": ("Заявка на проверке", "Заявка на подключение"),
+    "rejected": ("Нужно исправить данные", "Заявка отклонена"),
+    "active": ("Компания подключена", "Компания подключена!"),
+}
+OTP_TITLE = ("Введите код", "Подтвердите номер")
+SUBMIT = ("Отправить на проверку", "Отправить заявку")
 
 
 def launch(package):
@@ -31,17 +43,19 @@ def launch(package):
 
 
 def text_node(tree, text, *, partial=False, editable=False):
+    texts = (text,) if isinstance(text, str) else text
     for node in tree:
         if editable and node.get("class") != "android.widget.EditText":
             continue
         for label in (node.get("text", ""), node.get("content-desc", ""), node.get("hint", "")):
-            if text in label if partial else text in label.splitlines():
+            if any(t in label if partial else t in label.splitlines() for t in texts):
                 return node
     return None
 
 
 def wait_text(package, text, seconds=75):
-    return ui.wait_for(package, lambda tree: text_node(tree, text, partial=True), "expected screen", seconds)
+    # Alternative headings match whole lines: «Компания» is also a part of other titles.
+    return ui.wait_for(package, lambda tree: text_node(tree, text, partial=isinstance(text, str)), "expected screen", seconds)
 
 
 def seek(package, text, *, editable=False, scroll=True):
@@ -65,6 +79,9 @@ def seek(package, text, *, editable=False, scroll=True):
                 ("Регистрация представителя", ("Имя", "Фамилия")),
                 ("Регистрация компании", ("БИН", "Официальное название")),
                 ("Информация о компании", ("Коммерческое название", "Описание компании", "Адрес", "Контактный телефон")),
+                ("Представитель", ("Фамилия", "Имя")),
+                ("Компания", ("БИН", "Официальное название")),
+                ("Профиль компании", ("Название для клиентов", "Адрес", "Телефон", "WhatsApp", "Описание")),
                 ("Отклонить", ("Причина отклонения", "Исправления")),
             )
             if (node is None and package == BUSINESS and text == "Контактный телефон"
@@ -122,22 +139,22 @@ def login(package, phone, *, capture=False):
     time.sleep(2)
     if ui.form(ui.nodes(package), button_labels):
         ui.hide_keyboard()
-        tap_text(package, "Продолжить" if package == BUSINESS else "Получить код")
+        tap_text(package, ("Получить код", "Продолжить") if package == BUSINESS else "Получить код")
     # The persistent fixture operator is on the test-number allowlist: its code is the configured one (never printed).
     code = fixtures.render_var("ZANGAR_OTP_TEST_CODE") if phone == fixtures.CONTROL_PHONE else smoke.kc.sms_code(phone)
     if capture:
-        wait_text(package, "Подтвердите номер")
-        shot(3, "otp", "Подтвердите номер")
+        wait_text(package, OTP_TITLE)
+        shot(3, "otp", OTP_TITLE)
     field = ui.wait_for(package, ui.editable, "OTP input")
     ui.tap(field)
     ui.enter(code)
     ui.adb("shell", "input", "keyevent", "KEYCODE_ENTER")
     time.sleep(2)
     if ui.editable(ui.nodes(package)) is not None:
-        title = "Подтвердите номер" if package == BUSINESS else "Confirm"
+        title = OTP_TITLE if package == BUSINESS else "Confirm"
         if text_node(ui.nodes(package), title, partial=True) is not None:
             ui.hide_keyboard()
-            tap_text(package, "Подтвердить" if package == BUSINESS else "Confirm")
+            tap_text(package, ("Войти", "Подтвердить") if package == BUSINESS else "Confirm")
 
 
 def record_launch():
@@ -204,7 +221,7 @@ def add_logo():
     uri = f"{collection}/{match.group(1).decode()}"
     source = ROOT / "apps/zangar_business/assets/welcome_briefcase.png"
     ui.adb("shell", "-T", "content", "write", "--uri", uri, payload=source.read_bytes())
-    tap_text(BUSINESS, "Добавить логотип")
+    tap_text(BUSINESS, ("Добавить фото", "Добавить логотип"))
 
     def picker_entry():
         ui.adb("shell", "uiautomator", "dump", "/data/local/tmp/zangar-photo-picker.xml")
@@ -236,22 +253,23 @@ def list_select(label, value):
 
 
 def registration(phone):
-    wait_text(BUSINESS, "Регистрация представителя")
-    shot(4, "representative", "Регистрация представителя")
-    type_field(BUSINESS, "Имя", "DEV")
+    wait_text(BUSINESS, TITLES["representative"])
+    shot(4, "representative", TITLES["representative"])
     type_field(BUSINESS, "Фамилия", "Applicant")
+    type_field(BUSINESS, "Имя", "DEV")
     tap_text(BUSINESS, "Принимаю условия")
     tap_text(BUSINESS, "Продолжить")
 
-    wait_text(BUSINESS, "Регистрация компании")
-    shot(5, "company", "Регистрация компании")
+    wait_text(BUSINESS, TITLES["company"])
+    shot(5, "company", TITLES["company"])
     type_field(BUSINESS, "БИН", scenario.fixture_identifier())
     type_field(BUSINESS, "Официальное название", COMPANY)
     list_select("Сфера деятельности", "Домашние услуги")
     tap_text(BUSINESS, "Продолжить")
 
-    wait_text(BUSINESS, "Информация о компании")
-    shot(6, "company-profile", "Информация о компании")
+    wait_text(BUSINESS, TITLES["profile"])
+    redesigned = text_node(ui.nodes(BUSINESS), TITLES["profile"][0]) is not None
+    shot(6, "company-profile", TITLES["profile"])
     try:
         add_logo()
     except RuntimeError:
@@ -262,19 +280,24 @@ def registration(phone):
         scenario.upload_logo(token)
         ui.adb("shell", "am", "force-stop", BUSINESS)
         launch(BUSINESS)
-        wait_text(BUSINESS, "Информация о компании")
+        wait_text(BUSINESS, TITLES["profile"])
         wait_text(BUSINESS, "Удалить")
-    type_field(BUSINESS, "Коммерческое название", COMPANY)
-    type_field(BUSINESS, "Описание компании", "Household services for DEV testing")
+    # Top to bottom: the search only scrolls down. V3.1 moved the description under the contacts.
+    description = "Household services for DEV testing"
+    type_field(BUSINESS, "Название для клиентов" if redesigned else "Коммерческое название", COMPANY)
+    if not redesigned:
+        type_field(BUSINESS, "Описание компании", description)
     list_select("Город", "Алматы")
     type_field(BUSINESS, "Адрес", "Synthetic address")
-    type_field(BUSINESS, "Контактный телефон", phone)
+    type_field(BUSINESS, "Телефон" if redesigned else "Контактный телефон", phone)
+    if redesigned:
+        type_field(BUSINESS, "Описание", description)
     tap_text(BUSINESS, "Продолжить")
-    wait_text(BUSINESS, "Проверка данных")
-    shot(7, "review", "Проверка данных")
-    tap_text(BUSINESS, "Отправить заявку")
-    wait_text(BUSINESS, "Заявка на подключение")
-    shot(8, "submitted", "Заявка на подключение")
+    wait_text(BUSINESS, TITLES["review"])
+    shot(7, "review", TITLES["review"])
+    tap_text(BUSINESS, SUBMIT)
+    wait_text(BUSINESS, TITLES["pending"])
+    shot(8, "submitted", TITLES["pending"])
 
 
 def select_application():
@@ -359,21 +382,21 @@ def main():
         registration(phone)
         rejected_ui = moderate("reject")
 
-        wait_text(BUSINESS, "Заявка отклонена")
-        shot(9, "rejected", "Заявка отклонена")
+        wait_text(BUSINESS, TITLES["rejected"])
+        shot(9, "rejected", TITLES["rejected"])
         tap_text(BUSINESS, "Исправить данные")
         type_field(BUSINESS, "Адрес", "Corrected synthetic address", replace=True)
         tap_text(BUSINESS, "Продолжить")
-        tap_text(BUSINESS, "Отправить заявку")
-        wait_text(BUSINESS, "Заявка на подключение")
+        tap_text(BUSINESS, SUBMIT)
+        wait_text(BUSINESS, TITLES["pending"])
         approved_ui = moderate("approve")
-        wait_text(BUSINESS, "Компания подключена!")
-        shot(10, "active", "Компания подключена!")
-        tap_text(BUSINESS, "Перейти в кабинет")
+        wait_text(BUSINESS, TITLES["active"])
+        shot(10, "active", TITLES["active"])
+        tap_text(BUSINESS, ("Открыть кабинет", "Перейти в кабинет"))
         ui.wait_for(BUSINESS, lambda tree: ui.signed_in(tree, "business"), "existing Business cabinet")
         ui.adb("shell", "am", "force-stop", BUSINESS)
         launch(BUSINESS)
-        wait_text(BUSINESS, "Компания подключена!")
+        wait_text(BUSINESS, TITLES["active"])
         print("DEV emulator completed the Business onboarding flow, including restart", flush=True)
         missing = []
         if not welcome_captured:

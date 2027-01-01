@@ -128,13 +128,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       step = OnboardingStep.active;
-      final refresh = find.text('Refresh status');
+      final refresh = find.text('Refresh');
       await tester.ensureVisible(refresh);
       await tester.pumpAndSettle();
       await tester.tap(refresh);
       await tester.pumpAndSettle();
-      expect(find.text('Your company is connected!'), findsOneWidget);
-      final cabinet = find.text('Go to dashboard');
+      expect(find.text('Your company is connected'), findsOneWidget);
+      final cabinet = find.text('Open dashboard');
       await tester.ensureVisible(cabinet);
       await tester.pumpAndSettle();
       await tester.tap(cabinet);
@@ -142,6 +142,24 @@ void main() {
       expect(find.text('existing cabinet'), findsOneWidget);
     },
   );
+
+  testWidgets('«Изменить» on the review step opens the step that holds the values', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      app(OnboardingFlow(api: apiFor(() => applicationFor(OnboardingStep.review)), onSignOut: () async {}, cabinet: (_) => const SizedBox())),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('edit-company')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Профиль компании'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tradeName')), findsOneWidget);
+    // System Back goes one step back.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('officialName')), findsOneWidget);
+  });
 
   test('changed legal version reopens the representative stage', () {
     expect(
