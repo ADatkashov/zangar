@@ -140,6 +140,10 @@ def observation(component):
 APPS = {
     "apps/zangar_business/lib/beauty/booking_payment.dart": [
         beauty("payment/api/business/BusinessPaymentController.java", "RejectWrite.reason")],
+    "apps/zangar_business/lib/beauty/final_price.dart": [
+        beauty("payment/api/business/BusinessPaymentController.java", "FinalPriceWrite.amountTenge")],
+    "apps/zangar_business/lib/beauty/new_specialist_screen.dart": [
+        beauty("partner/application/SpecialistWrite.java", "SpecialistWrite.name")],
     "apps/zangar_business/lib/beauty/salon_form.dart": [
         beauty(BEAUTY_PARTNER, "PartnerProfileWrite.name"), beauty(BEAUTY_PARTNER, "PartnerProfileWrite.addressText")],
     "apps/zangar_business/lib/beauty/service_form.dart": [
@@ -159,6 +163,7 @@ APPS = {
         F(ONBOARDING, "Representative.position"), ui(12), F(ONBOARDING, "Company.officialName"),
         F(ONBOARDING, "Profile.tradeName"), F(ONBOARDING, "Profile.description"), F(ONBOARDING, "Profile.address")],
     "apps/zangar_business/lib/onboarding/support_message.dart": [support_message],
+    "apps/zangar_business/lib/shell/hub_figures.dart": [ui(1), ui(1)],  # one row is enough to read the total
     "apps/zangar_business/lib/shell/company_edit_screen.dart": [
         F(ONBOARDING, "Profile.tradeName"), F(ONBOARDING, "Profile.description"), F(ONBOARDING, "Profile.address")],
     "apps/zangar_business/lib/ui/complete_order_screen.dart": [
@@ -168,11 +173,14 @@ APPS = {
     "apps/zangar_business/lib/ui/dispute_detail_screen.dart": [thread_photos, F(BOOKING, "RequestThreadPhoto.sizeBytes")],
     "apps/zangar_business/lib/ui/estimate_edit_screen.dart": [
         F(JOB, "EstimateLineInput.title"), digits(F(JOB, "EstimateLineInput.qty")),
-        digits(F(JOB, "EstimateLineInput.unitPriceTenge")), F("jobs/application/WorkReportDtos.java", "ReviseEstimate.note")],
+        digits(F(JOB, "EstimateLineInput.unitPriceTenge")), F(JOB, "ProposeEstimate.title"),
+        F("jobs/application/WorkReportDtos.java", "ReviseEstimate.note")],
     "apps/zangar_business/lib/ui/master_comment_card.dart": [
         F("jobs/application/WorkReportDtos.java", "SetMasterComment.comment")],
     "apps/zangar_business/lib/ui/marketing_promo_screens.dart": [
         F("marketing/api/business/PartnerMarketingController.java", "PromoBody.perUserLimit")],
+    "apps/zangar_business/lib/ui/open_dispute_screen.dart": [F("disputes/application/DisputeViews.java", "OpenDispute.description")],
+    "apps/zangar_business/lib/ui/overview_screen.dart": [ui(1)],  # one row is enough to read the total
     "apps/zangar_business/lib/ui/payment_settings_screen.dart": [
         F("payments/api/business/BusinessPaymentSettingsController.java", "MethodInput.instructions")],
     "apps/zangar_business/lib/ui/payment_sheets.dart": [

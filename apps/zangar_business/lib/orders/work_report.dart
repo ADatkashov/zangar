@@ -49,13 +49,16 @@ class EstimateDraftLine {
   int get totalTenge => qty * unitPriceTenge;
 }
 
-/// The partner side of the order execution report (refs 24/25): work stages, master comment, estimate revision.
+/// The partner side of the order execution report (refs 24/25): work stages, master comment, estimate proposal and revision.
 /// Kept apart from [OrdersApi] so fakes and older call sites are unaffected; [forOrders] resolves an implementation or null.
 abstract class WorkReportApi {
   Future<WorkReport> report(String orderId);
   Future<WorkStage> addStage(String orderId, String title, {String? idempotencyKey});
   Future<WorkStage> moveStage(String orderId, String stageId, StageStatus to);
   Future<MasterNote> setComment(String orderId, String comment);
+
+  /// Proposes the price of an order on site; the customer decides. 409 `estimate_pending` while another one waits.
+  Future<void> proposeEstimate(String orderId, {required bool extra, required String title, required int amountTenge, String? note, required List<EstimateDraftLine> lines});
 
   /// Replaces an open estimate (the server recomputes nothing: it checks that [amountTenge] equals the sum of the lines).
   Future<void> reviseEstimate(String orderId, String estimateId, {required String title, required int amountTenge, String? note, required List<EstimateDraftLine> lines});
@@ -147,15 +150,23 @@ class HttpWorkReportApi implements WorkReportApi {
   Future<MasterNote> setComment(String orderId, String comment) async =>
       _note(await _call('PUT', '/api/v1/partner/booking-requests/$orderId/master-comment', body: {'comment': comment}));
 
+  static Map<String, dynamic> _estimateBody(String title, int amountTenge, String? note, List<EstimateDraftLine> lines) => {
+    'title': title,
+    'amountTenge': amountTenge,
+    if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    'lines': [
+      for (final l in lines) {'kind': l.kind, 'title': l.title, 'qty': l.qty, 'unit': l.unit, 'unitPriceTenge': l.unitPriceTenge},
+    ],
+  };
+
+  @override
+  Future<void> proposeEstimate(String orderId, {required bool extra, required String title, required int amountTenge, String? note, required List<EstimateDraftLine> lines}) async {
+    await _call('POST', '/api/v1/partner/booking-requests/$orderId/estimates',
+        body: {'kind': extra ? 'extra' : 'estimate', ..._estimateBody(title, amountTenge, note, lines)}, ok: const {201});
+  }
+
   @override
   Future<void> reviseEstimate(String orderId, String estimateId, {required String title, required int amountTenge, String? note, required List<EstimateDraftLine> lines}) async {
-    await _call('PUT', '/api/v1/partner/booking-requests/$orderId/estimates/$estimateId', body: {
-      'title': title,
-      'amountTenge': amountTenge,
-      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
-      'lines': [
-        for (final l in lines) {'kind': l.kind, 'title': l.title, 'qty': l.qty, 'unit': l.unit, 'unitPriceTenge': l.unitPriceTenge},
-      ],
-    });
+    await _call('PUT', '/api/v1/partner/booking-requests/$orderId/estimates/$estimateId', body: _estimateBody(title, amountTenge, note, lines));
   }
 }

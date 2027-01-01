@@ -49,6 +49,12 @@ class WorkFake extends FakeApi implements WorkReportApi {
   }
 
   @override
+  Future<void> proposeEstimate(String orderId, {required bool extra, required String title, required int amountTenge, String? note, required List<EstimateDraftLine> lines}) async {
+    _maybeFail();
+    calls.add('propose:$orderId');
+  }
+
+  @override
   Future<void> reviseEstimate(String orderId, String estimateId, {required String title, required int amountTenge, String? note, required List<EstimateDraftLine> lines}) async {
     _maybeFail();
     revisions.add({'id': estimateId, 'amount': amountTenge, 'lines': lines.length, 'note': note});

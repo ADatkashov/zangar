@@ -2,16 +2,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../orders/models.dart';
+import '../access/partner_access.dart';
 import '../orders/orders_api.dart';
+import '../orders/work_report.dart';
 import 'estimate_detail_screen.dart';
+import 'estimate_edit_screen.dart';
 import 'order_v31.dart';
 import 'strings.dart';
 import '../realtime/live_reload.dart';
 import 'price_format.dart';
 
-/// What the specialist proposed on site and what the customer decided. Read-only: the partner never changes a price here.
+/// The prices proposed on site and what the customer decided. While the order is on site and nothing waits for the
+/// customer, a role that may edit the job can propose one.
 class EstimatesSection extends StatefulWidget {
-  const EstimatesSection({super.key, required this.orderId, required this.api, this.order, this.showHeading = true});
+  const EstimatesSection({super.key, required this.orderId, required this.api, this.order, this.showHeading = true, this.onChanged});
+
+  /// Reloads the order after the proposal form: the server may have refused because its state moved.
+  final Future<void> Function()? onChanged;
 
   /// False where the screen already has its own heading over the estimate.
   final bool showHeading;
@@ -61,6 +68,19 @@ class _EstimatesSectionState extends State<EstimatesSection> with LiveReload<Est
     if (mounted) await _load();
   }
 
+  Future<void> _propose(WorkReportApi api, {required bool extra}) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<bool>(builder: (_) => EstimateEditScreen.propose(api: api, order: widget.order!, extra: extra)),
+    );
+    if (!mounted) return;
+    await _load();
+    try {
+      await widget.onChanged?.call();
+    } catch (_) {
+      // the order keeps what it shows; the next live update reads it again
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -74,6 +94,12 @@ class _EstimatesSectionState extends State<EstimatesSection> with LiveReload<Est
     }
     if (items == null) return const ZSkeleton(key: Key('estimates-loading'), height: 72);
     final approved = items.where((e) => e.status == EstimateStatus.approved).fold<int>(0, (a, e) => a + e.amountTenge);
+    final status = widget.order?.status;
+    final work = (status == OrderStatus.arrived || status == OrderStatus.inProgress) &&
+            !items.any((e) => e.status == EstimateStatus.proposed) &&
+            PartnerAccessScope.of(context).canWriteJob
+        ? WorkReportApi.forOrders(widget.api)
+        : null;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (widget.showHeading) OrderHeading(s['estimatesTitle']),
       if (items.isEmpty) Text(s['estimatesNone'], key: const Key('estimates-none'), style: ZV31Text.body.copyWith(color: z.inkMuted)),
@@ -95,6 +121,14 @@ class _EstimatesSectionState extends State<EstimatesSection> with LiveReload<Est
           onTap: widget.order == null ? null : () => _open(e),
         ),
       if (approved > 0) Text('${s['estimateTotal']}: $approved ₸', key: const Key('estimates-total'), style: ZV31Text.captionStrong.copyWith(color: z.inkMuted)),
+      if (work != null) ...[
+        const SizedBox(height: 8),
+        OutlinedButton(
+          key: const Key('estimate-propose'),
+          onPressed: () => _propose(work, extra: items.any((e) => e.status == EstimateStatus.approved)),
+          child: Text(s['estimateProposeAction']),
+        ),
+      ],
     ]);
   }
 }

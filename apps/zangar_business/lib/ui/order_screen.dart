@@ -339,6 +339,7 @@ class _OrderScreenState extends State<OrderScreen> with LiveReload<OrderScreen> 
         orderMapBuilder: widget.orderMapBuilder,
         message: _message,
         dispute: openDisputeOf(_order, _disputes),
+        onEstimatesChanged: liveReload,
         footer: OrderBottomBar(
           order: _order,
           api: widget.api,

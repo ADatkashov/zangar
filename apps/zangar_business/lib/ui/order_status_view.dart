@@ -42,6 +42,7 @@ class OrderStatusView extends StatelessWidget {
     required this.message,
     required this.footer,
     this.dispute,
+    this.onEstimatesChanged,
   });
 
   final Order order;
@@ -62,6 +63,8 @@ class OrderStatusView extends StatelessWidget {
 
   /// The actions the role may take now.
   final Widget footer;
+
+  final Future<void> Function()? onEstimatesChanged;
 
   /// The open dispute of an order in progress.
   final OrderDispute? dispute;
@@ -193,7 +196,7 @@ class OrderStatusView extends StatelessWidget {
         OrderRow(rowKey: const Key('order-reschedule-row'), leading: const OrderIconTile(Icons.calendar_today_outlined), title: s['rescheduleDateTime'], onTap: busy ? null : onReschedule),
       if (assigned) ...[
         OrderHeading(s['estimateAndReport']),
-        EstimatesSection(key: ValueKey('estimates-${order.id}-${order.status.name}'), orderId: order.id, api: api, order: order, showHeading: false),
+        EstimatesSection(key: ValueKey('estimates-${order.id}-${order.status.name}'), orderId: order.id, api: api, order: order, showHeading: false, onChanged: onEstimatesChanged),
         const SizedBox(height: 8),
         OrderInlinePhotos(key: ValueKey('photos-${order.id}'), api: api, order: order),
       ],
