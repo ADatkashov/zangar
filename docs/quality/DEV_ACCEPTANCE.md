@@ -41,7 +41,7 @@ same here.
 |---|---|---|---|---|---|---|
 | B01 | Service is up, direction enabled, public catalogue answers, private paths refuse | - | API | PASS | 53018166688 | BEAUTY |
 | B02 | Client books, salon confirms, client cancels | Client, Business | API | PASS | 53020416230 | BEAUTY |
-| B03 | Salon adds a walk-in, specialist performs it, salon sees it completed | Business, Pro | UI | NOT RUN | 52992504286 reached the choice of time; no slot was left that day | BEAUTY, BUSINESS, PRO |
+| B03 | Salon adds a walk-in, specialist performs it, salon sees it completed | Business, Pro | UI | PASS | 53086855955, 53088285083, 53088626283 (visit BK-100006, 2027-01-01); first Pro attempt 53087627447 timed out at sign-in, rerun once | BEAUTY, BUSINESS, PRO |
 | B04 | Client books a salon in the Client app | Client | UI | NOT RUN | The "beauty" vertical is on in Home Services DEV since 2026-12-31 18:40 UTC (run 53020259243 shows the tile); no walker step yet | CLIENT, BEAUTY |
 | B05 | Visit is rescheduled | Client, Business | - | NO CHECK | | BEAUTY |
 | B06 | Client reviews a completed visit | Client | - | NO CHECK | | BEAUTY |
