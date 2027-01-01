@@ -10,6 +10,7 @@ import 'package:zangar_client/booking/booking_transport.dart';
 
 import 'beauty_fakes.dart';
 import 'beauty_test.dart' show reveal, start, tapKey;
+import 'package:zangar_client/shell/offline_screen.dart';
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
 import 'support.dart' show Harness;
@@ -105,10 +106,19 @@ void main() {
     await shotOf(t, key, 'orders-guest');
   });
 
-  for (final (name, error) in [('home-error', const BookingApiException(500, 'internal')), ('home-offline', Exception('offline'))]) {
+  for (final name in ['home-error', 'home-offline']) {
     testWidgets(name, skip: !shotsEnabled, (t) async {
       final key = await prepare(t);
-      await signedIn(t, FakeBackend(services: [electrician])..homeError = error, openServices: false, size: _size, wrap: boundary(key));
+      final backend = FakeBackend(services: [electrician])..homeError = const BookingApiException(500, 'internal');
+      await signedIn(t, backend, openServices: false, size: _size, wrap: boundary(key));
+      if (name == 'home-offline') {
+        // The connection drops: the next read fails in transport and the screen is covered.
+        backend.homeError = Exception('offline');
+        await t.tap(find.byKey(const Key('home-retry')));
+        await pause(t);
+        await t.runAsync(() => precacheImage(const AssetImage('assets/offline/art.png'), t.element(find.byType(OfflineScreen))));
+        await t.pumpAndSettle();
+      }
       await shotOf(t, key, name);
     });
   }

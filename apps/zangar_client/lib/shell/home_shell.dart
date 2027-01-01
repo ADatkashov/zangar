@@ -18,6 +18,7 @@ import '../verticals/verticals_api.dart';
 import '../verticals/verticals_controller.dart';
 import 'catalog_tab.dart';
 import 'category_screen.dart';
+import 'offline_screen.dart';
 import 'profile_tab.dart';
 import 'scope.dart';
 import 'super_home.dart';
@@ -195,7 +196,7 @@ class _HomeShellState extends State<HomeShell> {
         _tab == 1 && _catalogOpen ? _closeCatalog() : _go(0);
       },
       child: AccountTheme(
-        builder: (context) => Scaffold(
+        builder: (context) => OfflineCover(home: home, active: _tab == 0, child: Scaffold(
         // Each tab owns its top inset (the profile wash runs under the status bar); the nav bar owns the bottom one.
         body: IndexedStack(
           index: _tab,
@@ -254,7 +255,7 @@ class _HomeShellState extends State<HomeShell> {
           onSelected: _onNav,
           items: clientNavItems(s),
         ),
-        ),
+        )),
       ),
     );
   }

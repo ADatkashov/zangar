@@ -6,7 +6,6 @@ import '../marketing/seen_probe.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
-import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
 import '../home/direction_cards.dart';
 import '../home/home_blocks.dart';
@@ -23,6 +22,7 @@ import '../verticals/verticals_controller.dart';
 import 'active_order_card.dart';
 import 'city_picker_screen.dart';
 import 'notifications_screen.dart';
+import 'offline_screen.dart';
 import 'scope.dart';
 
 /// ZANGAR Client home (the approved Home design). Everything shown comes from `GET /api/v1/me/home`; favourites are saved on the server.
@@ -175,7 +175,8 @@ class _SuperHomeState extends State<SuperHome> {
     final c = ZV31.of(context);
     if (data == null) {
       final cache = home.snapshot;
-      if (home.error != null) {
+      // With nothing to show, an unreachable server takes the whole screen ([OfflineScreen]).
+      if (home.error != null && !isOfflineBare(home)) {
         final format = MaterialLocalizations.of(context);
         return [
           _ErrorBlock(failure: home.error!, onRetry: home.refresh),
@@ -269,9 +270,8 @@ class _ErrorBlock extends StatelessWidget {
     final s = Strings.of(context);
     if (isDirectionClosed(failure)) return const DirectionClosedCard();
     final notConnected = failure is ContractUnavailable;
-    // A transport failure (no HTTP status, not the unprovisioned seam) is the offline state (V3.1 127:104674),
-    // anything else the load error (127:104643).
-    final offline = !notConnected && failure is! BookingApiException;
+    // Offline over data already shown keeps the inline block, anything else is the load error (127:104643).
+    final offline = isOfflineFailure(failure);
     return ActionState(
       key: const Key('home-error'),
       glyph: offline ? ZV31Glyph.wifiOff : ZV31Glyph.alert,
