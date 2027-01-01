@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53178627261",
   "53175983345",
   "53174239047",
   "53166436097",
@@ -92,7 +93,7 @@
   },
   "PR-HS-016": {
    "status": "match",
-   "run": "53166436097",
+   "run": "53178627261",
    "note": "Orders/all. Minor: extra Home/Beauty direction switch (dual-direction DEV master), not in frame."
   },
   "PR-HS-017": {
@@ -177,8 +178,8 @@
   },
   "PR-HS-033": {
    "status": "differs",
-   "run": "53175983345",
-   "note": "Major: today summary strip (payments/in work/assigned/done) not visible on first screen; it was visible in run 53157335240. Minor: Z logomark missing; extra direction dropdown. Still so in run 53175983345."
+   "run": "53178627261",
+   "note": "Major: today summary strip (payments/in work/assigned/done) not visible on first screen; it was visible in run 53157335240. Minor: Z logomark missing; extra direction dropdown. Still so in run 53175983345. Same in run 53178627261."
   },
   "PR-HS-034": {
    "status": "not_captured",
@@ -278,7 +279,7 @@
   "PR-HS-053": {
    "status": "not_captured",
    "run": null,
-   "note": "Only a pre-port capture of a completed order (run 53072765871, layout unlike the frame); treated as stale."
+   "note": "Only a pre-port capture of a completed order (run 53072765871, layout unlike the frame); treated as stale. Run 53178627261 does not show it either."
   },
   "PR-HS-054": {
    "status": "match",
@@ -297,7 +298,7 @@
   },
   "PR-HS-057": {
    "status": "match",
-   "run": "53166436097",
+   "run": "53178627261",
    "note": "Schedule/day. Minor: working-hours caption \"Рабочее время\" absent; extra direction switch."
   },
   "PR-HS-058": {
@@ -317,7 +318,7 @@
   },
   "PR-HS-061": {
    "status": "differs",
-   "run": "53166436097",
+   "run": "53178627261",
    "note": "Major: large rating headline absent; DEV has 0 published reviews, so possibly data only. Rows match."
   },
   "PR-HS-062": {
@@ -326,9 +327,9 @@
    "note": ""
   },
   "PR-HS-063": {
-   "status": "unmapped",
+   "status": "not_captured",
    "run": null,
-   "note": "No V3.1 node in screen-node-map.json."
+   "note": "Newly drawn frame 9645:248411 (gaps.json): rating screen (star distribution) not opened; run 53178627261 shows only the reviews list."
   },
   "PR-HS-064": {
    "status": "not_captured",
@@ -342,7 +343,7 @@
   },
   "PR-HS-066": {
    "status": "match",
-   "run": "53166436097",
+   "run": "53178627261",
    "note": "Profile. Minor: extra direction switch; verification/orders chips instead of verified/rating (data); no experience subtitle."
   },
   "PR-HS-067": {
@@ -418,12 +419,12 @@
   "PR-HS-081": {
    "status": "not_captured",
    "run": null,
-   "note": "Only pre-port captures (run 53072765871 and earlier: other illustration, old nav); treated as stale."
+   "note": "Only pre-port captures (run 53072765871 and earlier: other illustration, old nav); treated as stale. Run 53178627261 does not show it either."
   },
   "PR-HS-082": {
-   "status": "unmapped",
+   "status": "not_captured",
    "run": null,
-   "note": "No V3.1 node in screen-node-map.json."
+   "note": "Newly drawn frame 9645:248505 (gaps.json): Orders Active tab empty state not captured; run 53178627261 shows the All filter with 3 active orders."
   },
   "PR-HS-083": {
    "status": "not_captured",
@@ -465,7 +466,7 @@
   "screens": 89,
   "match": 6,
   "differs": 3,
-  "not_captured": 69,
-  "unmapped": 11
+  "not_captured": 71,
+  "unmapped": 9
  }
 }
