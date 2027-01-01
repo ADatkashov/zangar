@@ -10,6 +10,7 @@
 - With `zHomeFollowsV31` set, `ZHomeColors.of` returns the colours of a V3.1 theme; `zHomeFontFamily` sets the family of `zHomeText`.
 - `ZV31NavBar.work` (Business, Pro, Control tabs); icons calendar, team, store.
 - Checkout fields draw no inner fill or outline under a theme with filled inputs.
+- Fix: `ZV31OrderCard` moves a long price (or any price at large text) under the title instead of overflowing.
 - `ZV31Banner`, `ZV31TimelineItem` and `ZV31Kpi`.
 - `ZV31Rating`, `ZV31RatingInput` and the rest of the `V3/Icon/*` set in `ZV31Glyph`.
 - `ZV31Menu`, `ZV31SidePanel` with `showZV31SidePanel`, and `ZV31TableCell`.
