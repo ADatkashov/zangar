@@ -455,13 +455,13 @@ class ProSubScreenCaptureTest(unittest.TestCase):
         self.assertEqual(keys, ["KEYCODE_BACK"])
 
     def test_reviews_capture_waits_for_loaded_content_and_returns(self):
-        profile = '<node text="Мои данные"/><node text="Отзывы клиентов"/>' + self.TABS
+        profile = '<node text="Мои данные"/><node text="Отзывы"/>' + self.TABS
         # The rating header is one semantics label; the empty list shows its title.
         for body in ('<node content-desc="Оценка 4,8 из 5"/>', '<node content-desc="Отзывов пока нет"/>'):
             with self.subTest(body=body):
-                reviews = '<node text="Отзывы клиентов"/>' + body
+                reviews = '<node text="Отзывы"/>' + body
                 taps, shots, keys = self.run_capture("capture_pro_reviews", [profile, reviews, profile])
-                self.assertEqual(taps, ["Отзывы клиентов"])
+                self.assertEqual(taps, ["Отзывы"])
                 self.assertEqual(shots, ["reviews"])
                 self.assertEqual(keys, ["KEYCODE_BACK"])
 
