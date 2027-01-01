@@ -34,11 +34,11 @@ void main() {
     expect(_contrast(dark.colorScheme.primary, dark.scaffoldBackgroundColor), greaterThanOrEqualTo(4.5));
     expect(_contrast(dark.colorScheme.onPrimaryContainer, dark.colorScheme.primaryContainer), greaterThanOrEqualTo(4.5));
   });
-  testWidgets('shell: five tabs Сегодня/Заказы/Календарь/Команда/Профиль in order', (t) async {
+  testWidgets('shell: five tabs Сегодня/Заказы/График/Команда/Бизнес in order', (t) async {
     await pump(t, FakeApi([]), openQueue: false);
-    for (final label in ['Сегодня', 'Заказы', 'Календарь', 'Команда', 'Профиль']) {
+    for (final label in ['Сегодня', 'Заказы', 'График', 'Команда', 'Бизнес']) {
       expect(
-        find.descendant(of: find.byType(NavigationBar), matching: find.text(label)),
+        find.descendant(of: find.byType(ZV31NavBar), matching: find.text(label)),
         findsOneWidget,
         reason: label,
       );
@@ -46,7 +46,7 @@ void main() {
     for (final key in ['tab-overview', 'tab-queue', 'tab-calendar', 'tab-team', 'tab-profile']) {
       expect(find.byKey(Key(key)), findsOneWidget, reason: key);
     }
-    // Design V2 keeps services and prices under Profile.
+    // Design V2 keeps services and prices under the Business tab.
     await t.tap(find.byKey(const Key('tab-profile')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('open-services')));

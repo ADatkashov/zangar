@@ -284,7 +284,7 @@ void main() {
     testWidgets('an owner of both can switch to Beauty from the profile', (t) async {
       await signedIn(t, beauty: workspace(Membership.member, Membership.member));
       expect(find.byType(BeautyShell), findsNothing, reason: 'Home Services is the default');
-      await _tap(t, find.byType(NavigationDestination).last);
+      await _tap(t, find.byKey(const Key('tab-profile')));
       await t.scrollUntilVisible(find.byKey(const Key('switch-workspace')), 300, scrollable: find.byType(Scrollable).last);
       await _tap(t, find.byKey(const Key('switch-workspace')));
       await _tap(t, find.byKey(const Key('workspace-beauty')));
