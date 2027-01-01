@@ -653,6 +653,30 @@ def capture_pro_reviews(package, screen, dark):
         _pro_scroll_profile_top(package)
 
 
+PRO_TIME_OFF_ROW = {"Выходные дни", "Демалыс күндері", "Days off"}  # the schedule day row and the screen title
+
+
+def pro_time_off_loaded(tree):
+    """The days-off screen is pushed over the tab bar and carries the row's title."""
+    if labelled(tree, PRO_HOME_TAB) is not None:
+        return None
+    return labelled(tree, PRO_TIME_OFF_ROW)
+
+
+def capture_pro_time_off(package, screen, dark):
+    """Optional and READ ONLY: opens the days-off list; no period is added or deleted."""
+    try:
+        tap(_swipe_until_found(package, lambda tree: labelled(tree, PRO_TIME_OFF_ROW), "Pro days off row"))
+        time.sleep(2)
+        wait_for(package, pro_time_off_loaded, "Pro days off screen", 60)
+        time.sleep(3)
+        capture_png(screen("time-off", dark))
+    except PRO_OPTIONAL_ERRORS as error:
+        print(f"Pro days off capture skipped: {redact_log_line(str(error))}", flush=True)
+    finally:
+        _pro_back_to_tabs(package)
+
+
 def _pro_scroll_profile_top(package):
     for _ in range(6):
         if labelled(nodes(package), PRO_PROFILE_TOP) is not None:
@@ -713,6 +737,7 @@ def _capture_pro_extras(package, screen):
     # Job details in both themes first: the reviews step has twice taken the emulator down.
     steps = (
         ({"Заказы", "Orders", "Тапсырыстар"}, "Pro orders", capture_pro_job),
+        (PRO_SCHEDULE_TAB, "Pro schedule", capture_pro_time_off),
         ({"Профиль", "Profile"}, "Pro profile", capture_pro_reviews),
     )
     try:
