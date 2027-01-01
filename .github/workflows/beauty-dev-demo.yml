@@ -3,6 +3,11 @@ name: Beauty DEV Demo
 # one booking through it (create, repeat the same key, confirm, cancel). Through the public and Control APIs, no SQL.
 on:
   workflow_dispatch:
+    inputs:
+      block_check:
+        description: Also block the temporary client in Beauty, check what is refused, and unblock
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -16,6 +21,7 @@ jobs:
     environment: dev
     env:
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      BEAUTY_CHECK_BLOCK: ${{ inputs.block_check && '1' || '0' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

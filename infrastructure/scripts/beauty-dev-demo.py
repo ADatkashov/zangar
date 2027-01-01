@@ -203,6 +203,36 @@ def client_signin():
         kc.auth_url = plain
 
 
+def check_block(client, service, salon, booked):
+    """A blocked client starts nothing new but still reads and cancels. Always leaves the client unblocked."""
+    control = dev_curated.control_token(kc)
+    subject = kc.verify(client)["sub"]
+    slot = free_slot(salon, service)
+    body = {"serviceId": service, "slotStart": slot}
+
+    def refused(path, payload, key=None):
+        status, answer = call("POST", path, client, payload, key)
+        got = (status, (answer or {}).get("code"))
+        expect(got == (403, "account_blocked"), f"a blocked client got {got}")
+
+    ok("POST", f"/api/v1/control/clients/{subject}/block", control, {"reason": "DEV check"})
+    try:
+        refused("/api/v1/consumer/appointments", body, str(uuid.uuid4()))
+        refused(f"/api/v1/consumer/appointments/{booked}/reschedule", {"slotStart": slot})
+        ok("GET", f"/api/v1/consumer/appointments/{booked}", client)
+        listed = ok("GET", "/api/v1/control/clients/blocked?size=100", control)
+        expect(subject in [item["subject"] for item in listed["items"]], "the blocked list misses the client")
+        ok("POST", f"/api/v1/consumer/appointments/{booked}/cancel", client, {"reason": "DEV check"})
+    finally:
+        ok("POST", f"/api/v1/control/clients/{subject}/unblock", control, statuses=(204,))
+        # Best effort: a check that failed before its cancel must not leave the booking behind.
+        call("POST", f"/api/v1/consumer/appointments/{booked}/cancel", client, {"reason": "DEV check"})
+    again = ok("POST", "/api/v1/consumer/appointments", client, body, str(uuid.uuid4()), statuses=(201,))
+    ok("POST", f"/api/v1/consumer/appointments/{again['id']}/cancel", client, {"reason": "DEV check"})
+    print("DEMO_BLOCK", json.dumps({"refused": ["book", "reschedule"], "cancelWhileBlocked": True,
+                                    "bookedAfterUnblock": True}))
+
+
 def check_booking(salon, service, owner):
     phone, tokens = client_signin()
     client = tokens["access_token"]
@@ -217,6 +247,11 @@ def check_booking(salon, service, owner):
         confirmed = ok("POST", f"/api/v1/partner/appointments/{booked['id']}/confirm", owner)
         cancelled = ok("POST", f"/api/v1/consumer/appointments/{booked['id']}/cancel", client, {"reason": "DEV check"})
         expect(seen.get("clientPhoneMasked"), "the salon did not receive the client's masked phone")
+        if os.environ.get("BEAUTY_CHECK_BLOCK") == "1":
+            second = ok("POST", "/api/v1/consumer/appointments", client,
+                        {"serviceId": service, "slotStart": free_slot(salon, service)}, str(uuid.uuid4()),
+                        statuses=(201,))
+            check_block(client, service, salon, second["id"])
         return {"booking": booked["id"], "statuses": [booked["status"], confirmed["status"], cancelled["status"]],
                 "phoneMasked": True}
     finally:
