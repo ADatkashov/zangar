@@ -1363,6 +1363,7 @@ failed, 1 skipped) and Control tests pass locally; not DEV verified. Merge after
 ## ZANGAR-SECURITY: DEV security pass (2026-12-31)
 
 - Merged: #1182 (V131), #1199 (metrics client), #1222. Realm with `zangar-metrics` applied on DEV (run 53044983163).
-- Home Services DEV security checks: 76/76 passed (run 53047813727, `643132aa`).
+- Home Services DEV security checks: 95/95 passed (run 53075417835, `f931495f`, #1236 incident and risk-rule checks).
+- #1233 (per-IP SMS limit counted the client-written address) merged and verified on DEV on 2027-01-01.
 - Open: services on DEV need an image with #1199 before metrics can be scraped (Prometheus side: ZANGAR-SRE).
 - Next: see `docs/security/AGENT_STATE_ZANGAR-SECURITY.md`.
