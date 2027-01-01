@@ -148,6 +148,7 @@ class TodayView extends StatelessWidget {
     final s = Strings.of(context);
     final job = _current;
     final fresh = _fresh;
+    final working = job?.status == JobStatus.inProgress;
     // Off the line nothing may vanish: an unanswered assignment stays in the list.
     final later = [if (!me.available && job == null) ?focus.current, if (!me.available) ?focus.fresh, ...focus.later];
     return [
@@ -163,8 +164,10 @@ class TodayView extends StatelessWidget {
         ),
       if (job != null) ..._jobBlock(context, job),
       if (job == null && fresh == null && later.isEmpty && me.available) const _Empty(),
-      if (later.isNotEmpty) ..._next(context, later, underJob: job != null),
+      // In work (frame 127:202450) the day's figures close the first screen, so the next order follows them.
+      if (later.isNotEmpty && !working) ..._next(context, later, underJob: job != null),
       if (job != null) ...[const SizedBox(height: ZSpace.sm), _figures(s)],
+      if (later.isNotEmpty && working) ..._next(context, later, underJob: true),
     ];
   }
 

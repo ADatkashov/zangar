@@ -83,27 +83,32 @@ class ProRetryState extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => ProAccountPage(
-    icon: icon,
-    art: art,
-    title: title,
-    body: body,
-    extras: [
-      const SizedBox(height: ZSpace.md),
-      Center(
-        child: FilledButton(
-          key: retryKey,
-          onPressed: onRetry,
-          // Drawn outlined as in section 12; it stays the screen's one primary action.
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(148, 48),
-            backgroundColor: Colors.transparent,
-            foregroundColor: ZangarColors.of(context).ink,
-            side: BorderSide(color: ZangarColors.of(context).outline),
+  Widget build(BuildContext context) {
+    final v31 = Theme.of(context).extension<ZV31>() ??
+        (Theme.of(context).brightness == Brightness.dark ? ZV31.workDark : ZV31.workLight);
+    return ProAccountPage(
+      icon: icon,
+      art: art,
+      title: title,
+      body: body,
+      extras: [
+        const SizedBox(height: ZSpace.md),
+        Center(
+          child: FilledButton(
+            key: retryKey,
+            onPressed: onRetry,
+            // Drawn outlined as in section 12; it stays the screen's one primary action.
+            style: FilledButton.styleFrom(
+              // 220 wide with the control border, as V3/State/Offline (127:204463).
+              minimumSize: const Size(220, 48),
+              backgroundColor: Colors.transparent,
+              foregroundColor: ZangarColors.of(context).ink,
+              side: BorderSide(color: v31.controlBorder),
+            ),
+            child: Text(Strings.of(context)['retry']),
           ),
-          child: Text(Strings.of(context)['retry']),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }

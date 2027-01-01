@@ -39,7 +39,7 @@ const commonRu = <String, String>{
   'orderNumberLabel': 'Заказ',
   'orderNumberTitle': 'Заказ №{n}',
   'offlineTitle': 'Нет подключения к интернету',
-  'offlineBody': 'Проверьте соединение с сетью и попробуйте ещё раз.',
+  'offlineBody': 'Проверьте соединение и попробуйте ещё раз.',
 };
 
 const commonKk = <String, String>{
