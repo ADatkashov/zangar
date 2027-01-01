@@ -211,6 +211,7 @@ APPS = {
     "apps/zangar_client/lib/shell/active_order_card.dart": [ui(1)],  # Home shows one active order
     "apps/zangar_client/lib/shell/address_book.dart": [J("addresses/application/AddressService.java", r"MAX_PER_USER = (\d+)")],
     "apps/zangar_client/lib/shell/address_form_screen.dart": [
+        F("addresses/application/AddressModels.java", "AddressInput.label"),
         F("addresses/application/AddressModels.java", "AddressInput.street"),
         F("addresses/application/AddressModels.java", "AddressInput.apartment"),
         F("addresses/application/AddressModels.java", "AddressInput.entrance"),
