@@ -2,7 +2,7 @@
 /// KK texts are written by the team and are NOT yet reviewed by a native speaker.
 const homeStrings = <String, Map<String, String>>{
   'ru': {
-    'homeSearchHint': 'Найти услугу или мастера',
+    'homeSearchHint': 'Что нужно сделать?',
     'homeCategories': 'Категории',
     'homeAll': 'Все',
     'homePopular': 'Популярные услуги',
@@ -40,7 +40,7 @@ const homeStrings = <String, Map<String, String>>{
     'homeServicesBody': 'Услуги для дома в Алматы. Выберите услугу и время визита.',
   },
   'kk': {
-    'homeSearchHint': 'Қызметті немесе шебері іздеу',
+    'homeSearchHint': 'Не істеу керек?',
     'homeCategories': 'Санаттар',
     'homeAll': 'Барлығы',
     'homePopular': 'Танымал қызметтер',
@@ -78,7 +78,7 @@ const homeStrings = <String, Map<String, String>>{
     'homeServicesBody': 'Алматыдағы үй қызметтері. Қызмет пен келу уақытын таңдаңыз.',
   },
   'en': {
-    'homeSearchHint': 'Find a service or a master',
+    'homeSearchHint': 'What needs to be done?',
     'homeCategories': 'Categories',
     'homeAll': 'All',
     'homePopular': 'Popular services',

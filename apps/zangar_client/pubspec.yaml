@@ -99,6 +99,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/offline/art.png
+    - assets/directions/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

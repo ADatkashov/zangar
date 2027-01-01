@@ -16,9 +16,6 @@ const verticalStrings = <String, Map<String, String>>{
     'homeActiveOrder': '{status} · №{number}',
     'hubChooseCity': 'Выбрать город',
     'hubMasters': 'Мастера и компании',
-    'payBannerTitle': 'Оплата после работы',
-    'payBannerBody': 'Напрямую партнёру · 0% комиссии',
-    'payBannerAction': 'Выбрать услугу',
   },
   'kk': {
     'ordersAll': 'Барлығы',
@@ -36,9 +33,6 @@ const verticalStrings = <String, Map<String, String>>{
     'homeActiveOrder': '{status} · №{number}',
     'hubChooseCity': 'Қаланы таңдау',
     'hubMasters': 'Шеберлер мен компаниялар',
-    'payBannerTitle': 'Төлем жұмыстан кейін',
-    'payBannerBody': 'Серіктеске тікелей · 0% комиссия',
-    'payBannerAction': 'Қызметті таңдау',
   },
   'en': {
     'ordersAll': 'All',
@@ -56,8 +50,5 @@ const verticalStrings = <String, Map<String, String>>{
     'homeActiveOrder': '{status} · #{number}',
     'hubChooseCity': 'Choose a city',
     'hubMasters': 'Masters and companies',
-    'payBannerTitle': 'Pay after the work',
-    'payBannerBody': 'Directly to the partner · 0% commission',
-    'payBannerAction': 'Choose a service',
   },
 };

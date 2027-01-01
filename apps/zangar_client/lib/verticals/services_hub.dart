@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../checkout/scope.dart' show CheckoutScope;
+import '../home/direction_cards.dart';
 import '../home/home_cards.dart' show homePhoto;
 import '../home/home_categories.dart' show CategoryPhotos;
 import '../home/home_controller.dart';
@@ -9,10 +10,7 @@ import '../home/v31_widgets.dart';
 import '../search/search_api.dart';
 import '../search/search_controller.dart' show SearchTab;
 import '../search/search_screen.dart';
-import '../shell/city_picker_screen.dart';
 import '../ui/strings.dart';
-import 'pay_banner.dart';
-import 'vertical_cards.dart';
 import 'verticals_controller.dart';
 
 /// The "Services" tab of the super app: the directions available in the city and the popular categories.
@@ -50,7 +48,6 @@ class ServicesHub extends StatelessWidget {
                 listenable: home,
                 builder: (context, _) {
                   final categories = home.data?.categories ?? const [];
-                  final city = home.cityName;
                   return RefreshIndicator(
                     onRefresh: () async {
                       await home.refresh();
@@ -62,19 +59,7 @@ class ServicesHub extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                       children: [
                         Semantics(header: true, child: Text(s['tabCatalog'], style: ZV31Text.headline.copyWith(color: z.ink))),
-                        if (city != null)
-                          const SizedBox(height: 12)
-                        else
-                          Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: TextButton.icon(
-                            key: const Key('hub-city'),
-                            style: TextButton.styleFrom(foregroundColor: z.inkMuted, padding: EdgeInsets.zero, minimumSize: const Size(48, 48)),
-                            onPressed: () => openCityPicker(context),
-                            icon: ZV31Icon(ZV31Glyph.mapPin, size: 18, color: z.primary),
-                            label: Text(s['hubChooseCity'], style: ZV31Text.label.copyWith(color: z.ink)),
-                          ),
-                        ),
+                        const SizedBox(height: 12),
                         Material(
                           color: z.surfaceAlt,
                           borderRadius: BorderRadius.circular(z.radiusControl),
@@ -96,7 +81,7 @@ class ServicesHub extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        VerticalCards(controller: verticals, onOpen: onOpenVertical),
+                        HomeDirections(controller: verticals, onOpen: onOpenVertical, singleHeight: 80),
                         if (categories.isNotEmpty) ...[
                           const SizedBox(height: 16),
                           V31SectionHeader(title: s['homeCategories']),
@@ -132,8 +117,6 @@ class ServicesHub extends StatelessWidget {
                         ],
                         const SizedBox(height: 8),
                         ZV31ListRow(key: const Key('hub-masters'), icon: ZV31Glyph.user, title: s['hubMasters'], onTap: () => _openMasters(context)),
-                        const SizedBox(height: 8),
-                        PayAfterWorkBanner(onChoose: () => onOpenVertical('home_services')),
                       ],
                     ),
                   );
