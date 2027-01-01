@@ -21,5 +21,7 @@
 | Home DEV at V133 (#1242) | rehearsal 53075170754, migrate 53075407115, deploy 53075721514, smoke 53076046024; grants on `specialist_time_off` present; restore point: PITR 2027-01-01T02:23:18Z, LSN `0/5121458` (6 h) |
 | Home DEV at V134 (#1249) | rehearsal 53084998144, migrate 53085209777, deploy 53085342409, smoke 53085645195; restore point: PITR 2027-01-01T03:56:28Z, LSN `0/519D258` (6 h) |
 | Home DEV at V135 (#1272) | rehearsal 53090913400, migrate 53091117682, deploy 53091302280, smoke 53091671683; restore point: PITR 2027-01-01T04:54:23Z, LSN `0/52250B0` (6 h) |
+| Beauty DEV at V42 (#1299, rolled out by ZANGAR-BEAUTY) | rehearsal 53106260982, migrate 53106553671, deploy 53106730409, smoke 53107124373 |
+| Home DEV at V136 (#1310) | rehearsal 53112440280, migrate 53112758301, deploy 53112959928, smoke 53117094825; restore point: PITR 2027-01-01T08:24:23Z, LSN `0/533B8F8` (6 h) |
 | platform-core on DEV | pipelines and the Terraform switch exist; not deployed (the Apply is the owner's decision); no service uses `platform_db` |
 
