@@ -270,16 +270,15 @@ void main() {
       expect(find.descendant(of: find.byKey(const Key('catalog-favorite-el')), matching: find.byIcon(Icons.favorite_rounded)), findsOneWidget);
     });
 
-    testWidgets('guest orders tab: cancelling the sign-in returns to where the user was and nothing is resumed', (t) async {
+    testWidgets('guest orders tab: leaving the sign-in returns to the invitation and nothing is resumed', (t) async {
       final h = await bootGuest(t);
       await _tabTo(t, 'tab-requests');
-      await t.tap(find.byKey(const Key('auth-guard-login')));
+      await t.tap(find.byKey(const Key('guest-orders-login')));
       await pause(t);
       expect(await systemBack(t), isFalse);
       expect(h.controller.phase, isNot(SignInPhase.signedIn));
       expect(find.byKey(const Key('phone-field')), findsNothing);
-      expect(find.byKey(const Key('orders-title')), findsNothing);
-      expect(find.byKey(const Key('super-home')), findsOneWidget);
+      expect(find.byKey(const Key('guest-orders')), findsOneWidget);
     });
   });
 

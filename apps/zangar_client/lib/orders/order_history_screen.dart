@@ -266,7 +266,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
                 builder: (context, _) {
                   final d = ctl.detail;
                   return Column(children: [
-                    ZCheckoutHeader(title: d == null ? s['orHTitle'] : s['orNumber'].replaceAll('{n}', d.card.orderNumber), backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
+                    ZCheckoutHeader(title: d == null ? s['order'] : s['orNumber'].replaceAll('{n}', d.card.orderNumber), backLabel: s['detailsBack'], onBack: () => Navigator.of(context).maybePop()),
                     Expanded(
                       child: d == null
                           ? HistoryPlaceholder(ctl: ctl)

@@ -8,6 +8,7 @@ import '../booking/scope.dart';
 import '../catalog/catalog_repository.dart';
 import '../checkout/scope.dart' show HomeNavigation;
 import '../home/home_controller.dart';
+import '../orders/guest_orders.dart';
 import '../orders/orders_screen.dart';
 import '../service_details/service_details_screen.dart';
 import '../ui/strings.dart';
@@ -141,11 +142,6 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   void _go(int i) {
-    if (i == 2 && !AuthGuard.isSignedIn(context)) {
-      // Guest Mode: My Orders is personal — ask at the moment of need and resume into the tab after sign-in.
-      AuthGuard.require(context, reasonKey: 'authGuardOrders', action: () => _go(2));
-      return;
-    }
     if (_tab == i) return;
     // The photo link is short-lived: refresh it whenever the profile is opened.
     if (i == 3) ShellScope.of(context).profile.reloadDetails();
@@ -211,7 +207,13 @@ class _HomeShellState extends State<HomeShell> {
                 ],
               ),
             ),
-            SafeArea(bottom: false, child: OrdersScreen(active: _tab == 2, onChoose: () => _openCatalog())),
+            SafeArea(
+              bottom: false,
+              child: ListenableBuilder(
+                listenable: widget.controller,
+                builder: (context, _) => AuthGuard.isSignedIn(context) ? OrdersScreen(active: _tab == 2, onChoose: () => _openCatalog()) : const GuestOrders(),
+              ),
+            ),
             ProfileTab(controller: widget.controller, onOpenOrders: () => _go(2)),
           ],
         ),
