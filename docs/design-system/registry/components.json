@@ -840,6 +840,14 @@
     {
      "symbol": "ZServiceRating",
      "file": "packages/zangar_design/lib/src/service/details.dart"
+    },
+    {
+     "symbol": "ZV31Rating",
+     "file": "packages/zangar_design/lib/src/v31_rating.dart"
+    },
+    {
+     "symbol": "ZV31RatingInput",
+     "file": "packages/zangar_design/lib/src/v31_rating.dart"
     }
    ],
    "apps": [
