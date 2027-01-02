@@ -14,7 +14,7 @@ class JobGoneView extends StatelessWidget {
     final z = ZangarColors.of(context);
     return Scaffold(
       key: const Key('job-gone'),
-      appBar: proSubAppBar(context, s['orderWord']),
+      appBar: proV31BackAppBar(context, s['orderWord']),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(ZSpace.xl),

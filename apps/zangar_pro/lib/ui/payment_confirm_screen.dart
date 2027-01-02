@@ -75,7 +75,7 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
     final number = job.orderNumber;
     return DockedScaffold(
       key: const Key('payment-confirm-screen'),
-      appBar: proSubAppBar(context, s['payGetTitle']),
+      appBar: proV31BackAppBar(context, s['payGetTitle']),
       actions: [
         FilledButton(
           key: const Key('payment-confirm-next'),
@@ -132,7 +132,7 @@ class _PaymentConfirmScreenState extends State<PaymentConfirmScreen> {
     final z = ZV31.of(context);
     return DockedScaffold(
       key: const Key('payment-confirm-screen'),
-      appBar: proSubAppBar(context, s['payConfirmScreenTitle']),
+      appBar: proV31BackAppBar(context, s['payConfirmScreenTitle']),
       actions: [
         FilledButton(
           key: const Key('payment-confirm-submit'),

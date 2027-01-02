@@ -189,7 +189,7 @@ class _StagesScreenState extends State<StagesScreen> {
           isDirty: () => _dirty,
           onDiscard: () => _comment.text = _saved,
           child: Scaffold(
-            appBar: proSubAppBar(context, s['stagesTitle'], centered: true),
+            appBar: proV31BackAppBar(context, s['stagesTitle']),
             body: report == null
                 ? Center(
                     child: _loadFailed

@@ -19,7 +19,7 @@ class CompletedJobScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     return DockedScaffold(
-      appBar: proSubAppBar(context, s['payTitle'], backKey: const Key('job-back')),
+      appBar: proV31BackAppBar(context, s['payTitle'], backKey: const Key('job-back')),
       actions: [
         FilledButton(key: const Key('job-done-orders'), onPressed: () => Navigator.of(context).pop(), child: Text(s['toOrders'])),
         TextButton(
