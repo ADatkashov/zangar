@@ -330,7 +330,8 @@
   "BZ-HS-063": {
    "status": "differs",
    "run": "53262671882",
-   "note": "major: \"Логотип\" row missing. \"Вид деятельности\" is now present. Fields empty on DEV"
+   "note": "major: \"Логотип\" row missing. \"Вид деятельности\" is now present. Fields empty on DEV",
+   "deviation": "no \"Логотип\" row: the server has no company logo upload yet (ZANGAR-BUSINESS, 2027-01-02); no dead control"
   },
   "BZ-HS-064": {
    "status": "not_captured",
