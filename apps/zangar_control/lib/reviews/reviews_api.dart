@@ -9,7 +9,7 @@ import '../net/control_timeouts.dart';
 enum ReviewState { pending, hidden, published }
 
 /// One customer review in the Control moderation queue (slot 076-080).
-/// No consumer identity is exposed by the server contract.
+/// No consumer identity is exposed by the server contract; [specialistName] is the master of the order.
 class ControlReview {
   const ControlReview({
     required this.id,
@@ -25,6 +25,7 @@ class ControlReview {
     required this.published,
     required this.createdAt,
     this.state,
+    this.specialistName,
   });
 
   final String id;
@@ -43,6 +44,9 @@ class ControlReview {
   /// Null from a server that does not tell pending from hidden.
   final ReviewState? state;
 
+  /// Null from an older server and for an order without a specialist.
+  final String? specialistName;
+
   ControlReview copyWith({bool? published}) => ControlReview(
     id: id,
     bookingId: bookingId,
@@ -56,6 +60,7 @@ class ControlReview {
     tidy: tidy,
     published: published ?? this.published,
     createdAt: createdAt,
+    specialistName: specialistName,
     state: switch ((state, published)) {
       (null, _) || (_, null) => state,
       (_, true) => ReviewState.published,
@@ -230,5 +235,6 @@ class HttpReviewsApi implements ReviewsApi {
     published: (j['published'] as bool?) ?? false,
     createdAt: (j['createdAt'] as String?) ?? '',
     state: ReviewState.values.asNameMap()[j['state']],
+    specialistName: j['specialistName'] as String?,
   );
 }

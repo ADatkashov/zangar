@@ -95,7 +95,11 @@ class _AnalyticsRetentionTabState extends State<AnalyticsRetentionTab> {
   }
 
   Widget _cohortTable(BuildContext context, Strings s, List<Map<String, dynamic>> cohorts) {
-    const days = ['30', '60', '90'];
+    // Calendar months as drawn; a server without them still answers by days since the first order.
+    final byMonth = cohorts.any((c) => c['monthBps'] is Map);
+    final field = byMonth ? 'monthBps' : 'retentionBps';
+    final points = byMonth ? const ['1', '2', '3'] : const ['30', '60', '90'];
+    String heading(String point) => byMonth ? s['anaRetMonth'].replaceFirst('{n}', point) : '${s['anaRetDay']} $point';
     final z = ZV31.of(context);
     TableRow row(List<String> cells, {required double height, required TextStyle style, Color? color}) => TableRow(
       decoration: BoxDecoration(
@@ -123,7 +127,7 @@ class _AnalyticsRetentionTabState extends State<AnalyticsRetentionTab> {
             columnWidths: const {0: FlexColumnWidth(556), 1: FlexColumnWidth(160), 2: FlexColumnWidth(140), 3: FlexColumnWidth(140), 4: FlexColumnWidth(140)},
             children: [
               row(
-                [s['anaRetCohort'], s['anaRetCustomers'], for (final day in days) '${s['anaRetDay']} $day'],
+                [s['anaRetCohort'], s['anaRetCustomers'], for (final point in points) heading(point)],
                 height: 40,
                 style: ZV31Text.label.copyWith(color: z.inkMuted),
                 color: z.surfaceAlt,
@@ -133,7 +137,7 @@ class _AnalyticsRetentionTabState extends State<AnalyticsRetentionTab> {
                   [
                     _month(context, c['cohort']),
                     '${_int(c['customers']) ?? '—'}',
-                    for (final day in days) anaBps(_int(((c['retentionBps'] as Map?) ?? const {})[day]), separator: s.lang == 'en' ? '.' : ','),
+                    for (final point in points) anaBps(_int(((c[field] as Map?) ?? const {})[point]), separator: s.lang == 'en' ? '.' : ','),
                   ],
                   height: 52,
                   style: body,

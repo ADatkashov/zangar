@@ -16,8 +16,8 @@ import 'strings.dart';
 import 'wire_errors.dart';
 
 /// One review on a phone (Figma 127:252166): flat rows, the company's open complaint and the decision. The contract
-/// carries neither the client's name nor the specialist's, so neither row is drawn. Photos of the review are shown when
-/// there are any, so that nothing is published unseen.
+/// carries no client name (privacy), so that row is not drawn; the specialist stands beside the company. Photos of the
+/// review are shown when there are any, so that nothing is published unseen.
 class ReviewPhoneRecord extends StatefulWidget {
   const ReviewPhoneRecord({
     super.key,
@@ -100,7 +100,7 @@ class _ReviewPhoneRecordState extends State<ReviewPhoneRecord> {
           spacing: 12,
           runSpacing: 4,
           children: [
-            Text(r.partnerName, style: muted),
+            Text([r.partnerName, if ((r.specialistName ?? '').isNotEmpty) r.specialistName!].join(' · '), style: muted),
             complaint != null
                 ? PTag(tone: PTone.warning, label: pq(context, 'complaint'))
                 : PTag(tone: r.published ? PTone.success : PTone.neutral, label: l[r.published ? 'published' : 'notPublished']),

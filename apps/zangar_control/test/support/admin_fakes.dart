@@ -184,6 +184,7 @@ class FakeDirectory implements ClientDirectoryApi {
         priceType: 'from',
         priceFrom: 12000,
         currency: 'KZT',
+        city: 'almaty',
       ),
     ],
   );
@@ -200,7 +201,7 @@ class FakeDirectory implements ClientDirectoryApi {
   @override
   Future<DirectoryPage<ClientReview>> reviews(String subject, {int limit = 20, int offset = 0}) async => (
     total: 1,
-    items: [(id: 'r1', orderNumber: 'Z-100', rating: 4, comment: 'Хорошо', published: true, createdAt: DateTime.utc(2026, 12, 6))],
+    items: [(id: 'r1', orderNumber: 'Z-100', rating: 4, comment: 'Хорошо', published: true, createdAt: DateTime.utc(2026, 12, 6), partnerName: 'Мастер ТОО')],
   );
 
   @override

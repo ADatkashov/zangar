@@ -5,6 +5,7 @@ import '../partners/partners_api.dart';
 import '../realtime/live.dart';
 import '../shell/control_backends.dart';
 import '../specialists/specialist_requests_api.dart';
+import 'city_label.dart';
 import 'company_card_screen.dart';
 import 'localization/moderation_v31_loc.dart';
 import 'localization/phone_queue_loc.dart';
@@ -214,7 +215,7 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
     final city = r.city ?? '';
     return QueueRow(
       key: Key('spq-${r.id}'),
-      over: [r.partnerName, if (city.isNotEmpty) '${city[0].toUpperCase()}${city.substring(1)}'].join(' · '),
+      over: [r.partnerName, if (city.isNotEmpty) cityLabel(_cities, city)].join(' · '),
       tag: v31Age(context, r.createdAt),
       tone: QueueTagTone.primary,
       title: r.name,
@@ -241,10 +242,7 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
     };
     Widget row(ConnectionRequest r, bool selected, VoidCallback onTap) => V31QueueItem(
       key: Key('spq-${r.id}'),
-      overline: [
-        r.specialty(w.lang) ?? '',
-        if ((r.city ?? '').isNotEmpty) '${r.city![0].toUpperCase()}${r.city!.substring(1)}',
-      ].where((v) => v.isNotEmpty).join(' · '),
+      overline: [r.specialty(w.lang) ?? '', if ((r.city ?? '').isNotEmpty) cityLabel(_cities, r.city!)].where((v) => v.isNotEmpty).join(' · '),
       title: r.name,
       subtitle: r.partnerName,
       age: v31Age(context, r.createdAt),
@@ -310,6 +308,7 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
                         key: Key('spq-record-${selected.id}-${selected.status.wire}'),
                         api: widget.api,
                         request: selected,
+                        cities: _cities,
                         onDecided: _load,
                       ),
                       side: SingleChildScrollView(child: _company(context, selected)),
@@ -320,7 +319,11 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
                       Builder(
                         builder: (context) => (phone ? _phoneRow : row)(r, false, () {
                           final navigator = Navigator.of(context);
-                          v31OpenRecord(context, r.name, SpecialistRequestRecord(api: widget.api, request: r, onDecided: _load, onDone: navigator.pop));
+                          v31OpenRecord(
+                            context,
+                            r.name,
+                            SpecialistRequestRecord(api: widget.api, request: r, cities: _cities, onDecided: _load, onDone: navigator.pop),
+                          );
                         }),
                       ),
                     ?pager,
