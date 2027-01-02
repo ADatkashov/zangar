@@ -51,7 +51,9 @@ class ServiceDraft {
 }
 
 class ServiceForm extends StatefulWidget {
-  const ServiceForm({super.key, required this.draft, required this.save});
+  const ServiceForm({super.key, required this.draft, required this.save, this.photos});
+  /// The service's photo gallery row. Frame 168 draws none; without it salons could not add service photos.
+  final Widget? photos;
   final ServiceDraft draft;
   final Future<void> Function(Map<String, Object?> body) save;
 
@@ -181,6 +183,7 @@ class _ServiceFormState extends State<ServiceForm> {
                   ),
                 ),
               ),
+              ?widget.photos,
               const SizedBox(height: 8),
               SalonSwitchRow(
                 title: s['visible'],
