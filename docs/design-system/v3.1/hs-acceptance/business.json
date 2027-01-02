@@ -22,7 +22,8 @@
   "53277751725",
   "53280816307",
   "53285783098",
-  "53289316160"
+  "53289316160",
+  "53295337808"
  ],
  "screens": {
   "BZ-HS-001": {
@@ -107,18 +108,18 @@
   },
   "BZ-HS-017": {
    "status": "match",
-   "run": "53280816307",
+   "run": "53295337808",
    "note": "minor: no photo thumbnails (DEV order has none)"
   },
   "BZ-HS-018": {
    "status": "match",
-   "run": "53280816307",
+   "run": "53295337808",
    "note": "same capture as BZ-HS-017, judged against 127:141441 (title \"incoming\"; the node map calls the id ambiguous with 127:141498)"
   },
   "BZ-HS-019": {
    "status": "match",
-   "run": "53285783098",
-   "note": "\"Аккаунт не привязан\" line is gone. minor: sheet opens over the order, frame shows Today behind it"
+   "run": "53295337808",
+   "note": "minor: sheet opens over the order, frame shows Today behind it; more masters (DEV data)"
   },
   "BZ-HS-020": {
    "status": "not_captured",
@@ -136,9 +137,9 @@
    "note": "\"Аккаунт не привязан\" line is gone. minor: button \"Заменить мастера\", frame \"Заменить на Асхата\"; more masters (DEV data)"
   },
   "BZ-HS-023": {
-   "status": "differs",
-   "run": "53280816307",
-   "note": "Unmocked: comment field with 0/200 counter. minor: notice wording"
+   "status": "match",
+   "run": "53295337808",
+   "note": "comment field and counter are gone. minor: notice reads \"Клиент получит уведомление.\", frame also says the order goes to other companies"
   },
   "BZ-HS-024": {
    "status": "differs",
@@ -151,9 +152,9 @@
    "note": "\"Работы\" header present. minor: note wording. \"Материалы\" block not visible (no material on DEV)"
   },
   "BZ-HS-026": {
-   "status": "differs",
-   "run": "53280816307",
-   "note": "time grid now seen. Unavailable times are listed greyed out; the frame shows free times only"
+   "status": "not_captured",
+   "run": "53295337808",
+   "note": "captured on a day with no free time: date strip, reason and notice follow the frame, time grid and enabled button not seen"
   },
   "BZ-HS-027": {
    "status": "not_captured",
@@ -197,13 +198,13 @@
   },
   "BZ-HS-035": {
    "status": "differs",
-   "run": "53289316160",
-   "note": "\"Тип услуги\" and helper texts are gone. Unmocked: \"Имя мастера\" field"
+   "run": "53295337808",
+   "note": "Unmocked: \"Имя мастера\" field"
   },
   "BZ-HS-036": {
-   "status": "differs",
-   "run": "53285783098",
-   "note": "major: \"Цена «от» / Фиксированная\" selector missing. Unmocked: price helper text, \"Выезд мастера\" checkbox. minor: duration is a dropdown"
+   "status": "match",
+   "run": "53295337808",
+   "note": "price type selector present, helper text and visit checkbox gone. minor: duration is a dropdown; \"Город\" row has no chevron"
   },
   "BZ-HS-037": {
    "status": "match",
@@ -211,9 +212,9 @@
    "note": "captured with no photos added, so thumbnails not seen. minor: helper adds \"до 2 МБ\""
   },
   "BZ-HS-038": {
-   "status": "differs",
-   "run": "53285783098",
-   "note": "Unmocked: rows \"Описание\", \"Рабочие часы\", \"Имя мастера\", \"Тип услуги\", row chevrons and the publication notice"
+   "status": "match",
+   "run": "53295337808",
+   "note": "only the drawn rows; values are DEV data"
   },
   "BZ-HS-039": {
    "status": "not_captured",
@@ -374,9 +375,9 @@
  },
  "totals": {
   "denominator": 69,
-  "match": 42,
-  "differs": 12,
-  "not_captured": 6,
+  "match": 45,
+  "differs": 8,
+  "not_captured": 7,
   "unmapped": 8,
   "pending_frame_acceptance": 1
  }
