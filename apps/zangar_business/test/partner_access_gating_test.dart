@@ -64,19 +64,27 @@ void main() {
   });
 
   group('services', () {
-    testWidgets('VIEWER and STAFF get a read-only list: no add button, no card menu', (t) async {
+    testWidgets('VIEWER and STAFF get a read-only list: no add button, no status or edit actions', (t) async {
       for (final role in [_viewer, _staff]) {
         await _pump(t, PartnerPermissions('X', role.toSet()), ServicesScreen(key: UniqueKey(), api: FakeServices([offer()])));
         expect(find.text('Электрик'), findsOneWidget);
         expect(find.byKey(const Key('add-service')), findsNothing);
-        expect(find.byKey(const Key('service-menu-o1')), findsNothing);
+        await t.tap(find.byKey(const Key('service-o1')));
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('svc-details-edit')), findsNothing);
+        expect(find.byKey(const Key('svc-details-menu-status')), findsNothing);
+        await t.pumpWidget(const SizedBox()); // drops the pushed details before the next role
       }
     });
 
-    testWidgets('MANAGER keeps add and the card menu', (t) async {
+    testWidgets('MANAGER keeps add and the offer actions', (t) async {
       await _pump(t, PartnerPermissions('MANAGER', _manager.toSet()), ServicesScreen(key: UniqueKey(), api: FakeServices([offer()])));
       expect(find.byKey(const Key('add-service')), findsOneWidget);
-      expect(find.byKey(const Key('service-menu-o1')), findsOneWidget);
+      await t.tap(find.byKey(const Key('service-o1')));
+      await t.pumpAndSettle();
+      await t.scrollUntilVisible(find.byKey(const Key('svc-details-edit')), 200, scrollable: find.byType(Scrollable).last);
+      expect(find.byKey(const Key('svc-details-edit')), findsOneWidget);
+      expect(find.byKey(const Key('svc-details-menu-status')), findsOneWidget);
     });
 
     testWidgets('status screen: VIEWER gets a read-only switch and no actions; MANAGER keeps them', (t) async {

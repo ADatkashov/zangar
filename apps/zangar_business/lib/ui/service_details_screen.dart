@@ -215,7 +215,6 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> with LiveRe
   Widget _body(BuildContext context) {
     final s = Strings.of(context);
     final z = ZV31.of(context);
-    final category = _category?.title(s.lang);
     final canWrite = PartnerAccessScope.of(context).canWriteOffers;
     // The published state is told by the badge alone; the other states keep their explanation.
     final note = _offer.archived
@@ -225,11 +224,6 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> with LiveRe
         : _offer.rejected
         ? s['svcRejectedNote']
         : null;
-    final type = s[switch (_offer.serviceType) {
-      ServiceType.home => 'svcTypeHomeVisit',
-      ServiceType.office => 'svcTypeOffice',
-      ServiceType.both => 'svcTypeBoth',
-    }];
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       children: [
@@ -238,15 +232,6 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> with LiveRe
         ServiceStateBadge(key: const Key('svc-details-status'), offer: _offer),
         const SizedBox(height: 8),
         Text(_offer.title, key: const Key('svc-details-title'), style: ZV31Text.title.copyWith(color: z.ink)),
-        const SizedBox(height: 4),
-        // Category and type are not on the frame; one caption keeps both in view.
-        Wrap(children: [
-          if (category != null) ...[
-            Text(category, key: const Key('svc-details-category'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-            Text(' · ', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-          ],
-          Text(type, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-        ]),
         ServiceFactRow(label: s['svcPriceShort'], value: '${s['svcFrom']} ${formatPrice(_offer.priceFrom)}', valueKey: const Key('svc-details-price')),
         ServiceFactRow(label: s['svcDurationShort'], value: '${_offer.slotMinutes} ${s['svcMinutes']}'),
         if (note != null)

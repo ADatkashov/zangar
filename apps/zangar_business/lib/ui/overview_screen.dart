@@ -340,7 +340,6 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                 const SizedBox(height: ZSpace.sm),
               ],
               HomeStats(
-                onDetails: _openToday,
                 stats: [
                   HomeStat('${pending.length}', s['v2NewSub'], warn: pending.isNotEmpty, valueKey: const Key('kpi-new')),
                   HomeStat('${unassigned.length}', s['queueNoMaster'], warn: unassigned.isNotEmpty, valueKey: const Key('kpi-no-master')),

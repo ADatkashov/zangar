@@ -194,13 +194,10 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.sm),
         children: [
-          if (_order.decisionDeadline != null || _order.urgent)
+          if (_order.decisionDeadline != null)
             Padding(
               padding: const EdgeInsets.only(bottom: ZSpace.sm),
-              child: Wrap(spacing: ZSpace.xs, runSpacing: ZSpace.xs, children: [
-                if (_order.decisionDeadline != null) _countdown(s),
-                if (_order.urgent) ZStatusBadge(kind: ZStatusKind.danger, label: s['urgentOrder']),
-              ]),
+              child: Align(alignment: AlignmentDirectional.centerStart, child: _countdown(s)),
             ),
           // The full order (history, earlier messages) stays one tap away behind the title.
           Semantics(
@@ -209,16 +206,14 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
             child: InkWell(
             key: const Key('incoming-details'),
             onTap: _openDetails,
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (_order.orderNumber.isNotEmpty)
-                    Text('№${_order.orderNumber}', key: const Key('incoming-order-number'), style: t.bodyMedium?.copyWith(color: z.muted)),
-                  Text(_order.serviceTitle, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-                ]),
-              ),
-              Icon(Icons.chevron_right, color: z.muted),
-            ]),
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (_order.orderNumber.isNotEmpty)
+                  Text('№${_order.orderNumber}', key: const Key('incoming-order-number'), style: t.bodyMedium?.copyWith(color: z.muted)),
+                Text(_order.serviceTitle, style: t.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+              ]),
+            ),
           ),
           ),
           const SizedBox(height: ZSpace.xs),

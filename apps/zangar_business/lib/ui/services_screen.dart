@@ -8,7 +8,6 @@ import 'service_archive.dart';
 import 'service_categories_screen.dart';
 import 'service_details_screen.dart';
 import 'service_photos.dart';
-import 'service_deactivation.dart';
 import 'service_form_screen.dart';
 import 'service_publication.dart';
 import 'service_offer_card.dart';
@@ -43,14 +42,6 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
   bool _failed = false;
   bool _loading = false;
   String? _changingOffer;
-  final _orderCounts = <String, Future<int?>>{};
-
-  /// Asked once per visible card; a failure (or a role without access) stays an honest «—».
-  Future<int?> _ordersOf(String id) => _orderCounts[id] ??= widget.api
-      .serviceStats(id)
-      .then<int?>((stats) => stats.ordersTotal)
-      .catchError((Object _) => null);
-
   @override
   Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.membership, RealtimeTopics.application};
 
@@ -63,7 +54,6 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
     if (!mounted) return;
     if (_busy) return liveMissed();
     setState(() {
-      _orderCounts.clear();
       _list = offers;
       _failed = false;
     });
@@ -86,10 +76,7 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
     try {
       final offers = await widget.api.list();
       if (!mounted) return;
-      setState(() {
-        _orderCounts.clear();
-        _list = offers;
-      });
+      setState(() => _list = offers);
     } catch (_) {
       if (!mounted) return;
       setState(() => _failed = true);
@@ -98,8 +85,7 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
     }
   }
 
-  /// Ref 40: a card tap opens the read-only details first; editing starts
-  /// from there (the card menu still edits directly).
+  /// Ref 40: a card tap opens the read-only details; editing, visibility and archiving start from there.
   Future<void> _openDetails(OfferService offer) async {
     if (_busy) return;
     await Navigator.of(context).push(
@@ -110,13 +96,12 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
     if (mounted) await _load();
   }
 
-  Future<void> _edit([OfferService? offer]) async {
+  Future<void> _add() async {
     if (_busy) return;
     final created = await Navigator.of(context).push<OfferService?>(
       MaterialPageRoute<OfferService?>(
         builder: (_) => ServiceFormScreen(
           api: widget.api,
-          existing: offer,
           photoPicker: widget.photoPicker,
           photoUploader: widget.photoUploader,
         ),
@@ -128,40 +113,9 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
     if (mounted) await _load();
   }
 
-  Future<void> _changeVisibility(OfferService offer) async {
+  /// Restores an archived offer; it comes back paused.
+  Future<void> _restore(OfferService offer) async {
     if (_busy) return;
-    final s = Strings.of(context);
-    // Hiding an active service is confirmed first; returning it to the catalog is not.
-    if (offer.active && !await confirmDeactivateService(context, offer)) return;
-    if (!mounted) return;
-    setState(() => _changingOffer = offer.id);
-    try {
-      final updated = await widget.api.setActive(
-        offer.id,
-        active: !offer.active,
-      );
-      if (!mounted) return;
-      setState(
-        () => _list = [
-          for (final item in _list!) item.id == updated.id ? updated : item,
-        ],
-      );
-    } catch (e) {
-      if (!mounted) return;
-      final archived = e is ServicesApiException && e.serviceArchived;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(archived ? s['svcArchivedLocked'] : s['svcSaveFailed'])),
-      );
-    } finally {
-      if (mounted) setState(() => _changingOffer = null);
-    }
-  }
-
-  /// Archive (soft delete, confirmed first) or restore (returns the offer paused).
-  Future<void> _changeArchive(OfferService offer) async {
-    if (_busy) return;
-    if (!offer.archived && !await confirmArchiveService(context, offer)) return;
-    if (!mounted) return;
     setState(() => _changingOffer = offer.id);
     final updated = await runArchiveToggle(context, widget.api, offer);
     if (!mounted) return;
@@ -289,14 +243,9 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
               if (i > 0) const Divider(height: 1),
               ServiceOfferRow(
                 offer: offer,
-                orders: _ordersOf(offer.id),
                 busy: _busy,
                 busyHere: _changingOffer == offer.id,
                 onOpen: () => _openDetails(offer),
-                canWrite: canWrite,
-                onEdit: () => _edit(offer),
-                onChangeVisibility: () => _changeVisibility(offer),
-                onArchive: () => _changeArchive(offer),
               ),
               if (archive && i == shown.length - 1) _keptNote(s, z),
               if (archive && canWrite)
@@ -304,7 +253,7 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
                   padding: const EdgeInsets.only(bottom: 12),
                   child: OutlinedButton(
                     key: Key('service-restore-${offer.id}'),
-                    onPressed: _busy ? null : () => _changeArchive(offer),
+                    onPressed: _busy ? null : () => _restore(offer),
                     child: Text(s['svcRestore']),
                   ),
                 ),
@@ -314,7 +263,7 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
               padding: const EdgeInsets.only(top: 12),
               child: FilledButton.icon(
                 key: const Key('add-service'),
-                onPressed: _busy ? null : () => _edit(),
+                onPressed: _busy ? null : _add,
                 icon: const Icon(Icons.add),
                 label: Text(s['svcAdd']),
               ),
@@ -330,18 +279,14 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
 enum _SvcFilter {
   active('svcFilterActive'),
   inactive('svcFilterInactive'),
-  archive('svcFilterArchive'),
-  moderation('svcFilterModeration'),
-  all('svcFilterAll');
+  archive('svcFilterArchive');
 
   const _SvcFilter(this.labelKey);
   final String labelKey;
 
   bool matches(OfferService o) => switch (this) {
-    all => !o.archived,
     active => !o.archived && (o.awaitsModeration || (o.active && !o.rejected)),
     inactive => !o.archived && (!o.active || o.rejected) && !o.awaitsModeration,
-    moderation => !o.archived && o.awaitsModeration,
     archive => o.archived,
   };
 }

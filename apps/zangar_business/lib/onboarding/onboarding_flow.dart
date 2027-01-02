@@ -363,7 +363,6 @@ class _OnboardingFlowState extends State<OnboardingFlow>
         OnboardingDetails(
           application: application,
           options: options,
-          logoUrl: _logoUrl,
           onEditCompany: _busy ? null : () => _editCompany(context),
           onEditRepresentative: _busy ? null : () => _apply(application, OnboardingStep.representative),
         ),

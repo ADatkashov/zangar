@@ -28,13 +28,6 @@ Future<void> openPhotos(WidgetTester t) async {
   await t.pumpAndSettle();
 }
 
-Future<void> showAll(WidgetTester t) async {
-  await t.ensureVisible(find.byKey(const Key('svc-filter-all')));
-  await t.pumpAndSettle();
-  await t.tap(find.byKey(const Key('svc-filter-all')));
-  await t.pumpAndSettle();
-}
-
 Future<void> pump(WidgetTester t, FakeServices api, {Size size = const Size(400, 800), double textScale = 1}) async {
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
@@ -63,9 +56,13 @@ void main() {
     // V3.1 (BZ-V3-090): the list opens on «Активные»; a hidden offer sits under «Неактивные».
     expect(find.text('опубликована'), findsOneWidget);
     expect(find.byKey(const Key('service-o2')), findsNothing);
-    await showAll(t);
+    expect(find.textContaining('8 000 ₸'), findsOneWidget);
+    await t.tap(find.byKey(const Key('svc-filter-inactive')));
+    await t.pumpAndSettle();
     expect(find.text('неактивна'), findsOneWidget);
-    expect(find.textContaining('8 000 ₸'), findsNWidgets(2));
+    expect(find.textContaining('8 000 ₸'), findsOneWidget);
+    await t.tap(find.byKey(const Key('svc-filter-active')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('service-o1')));
     await t.pumpAndSettle();
     await t.ensureVisible(find.byKey(const Key('svc-details-edit')));
@@ -235,33 +232,37 @@ void main() {
     expect(find.text('Видна клиентам в каталоге'), findsOneWidget);
   });
 
-  testWidgets('catalog visibility changes from the card only after the server accepts it', (t) async {
+  testWidgets('catalog visibility changes from the details only after the server accepts it', (t) async {
     final api = FakeServices([offer()]);
     await pump(t, api);
-    await showAll(t);
+    await t.tap(find.byKey(const Key('service-o1')));
+    await t.pumpAndSettle();
     Future<void> action() async {
-      await t.tap(find.byKey(const Key('service-menu-o1')));
+      await t.ensureVisible(find.byKey(const Key('svc-details-toggle')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('service-visibility-o1')));
+      await t.tap(find.byKey(const Key('svc-details-toggle')));
       await t.pumpAndSettle();
     }
 
+    String state() => t.widget<ZStatusBadge>(find.descendant(of: find.byKey(const Key('svc-details-status')), matching: find.byType(ZStatusBadge))).label;
+
     api.saveError = const ServicesApiException(503, 'unavailable');
+    final published = state();
     await action();
     // Ref 44: the API is called only after the sheet is confirmed.
     expect(find.byKey(const Key('svc-deactivate-title')), findsOneWidget);
     expect(api.calls, isEmpty);
     await confirmDeactivate(t);
-    expect(find.text('опубликована'), findsOneWidget);
+    expect(state(), published);
     expect(find.textContaining('Не удалось сохранить'), findsOneWidget);
     expect(find.byKey(const Key('svc-save')), findsNothing);
 
     api.saveError = null;
     await action();
     await confirmDeactivate(t);
-    expect(find.text('неактивна'), findsOneWidget);
+    expect(state(), isNot(published));
     await action();
-    expect(find.text('опубликована'), findsOneWidget);
+    expect(state(), published);
     expect(api.calls, ['active:o1:false', 'active:o1:false', 'active:o1:true']);
   });
 

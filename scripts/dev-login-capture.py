@@ -1013,7 +1013,6 @@ CLIENT_SERVICES_TAB = {"Сервисы"}
 ORDER_BUTTON = {"Заказать услугу", "Выбрать время и заказать"}
 BUSINESS_HOME_TAB = {"Today", "Сегодня", "Бүгін"}
 # The home "Today" section link: drawn once the data is in, it opens the Today summary without scrolling.
-BUSINESS_TODAY_LINK = {"Details ›", "Подробнее ›", "Толығырақ ›"}
 BUSINESS_ACTIVITY_CALENDAR = {"Busy calendar", "Календарь занятости", "Жұмыс күнтізбесі"}
 BUSINESS_COMPANY_EDIT = {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}
 BUSINESS_COMPANY_ROW = {"Company profile", "Профиль компании", "Компания профилі"}
@@ -1031,7 +1030,7 @@ BUSINESS_EMPLOYEE_RATING = {"Rating", "Рейтинг"}
 BUSINESS_EMPLOYEE_SCHEDULE_ROW = {"Work schedule", "График работы", "Жұмыс кестесі"}
 BUSINESS_ACTIVITY_READY = {"Week", "Неделя", "Апта"}  # the week/month switch
 BUSINESS_HOME_ORDERS = {"Today's orders", "Заказы на сегодня", "Бүгінгі тапсырыстар тізімі"}
-BUSINESS_ANALYTICS_ROW = {"Analytics", "Аналитика", "Талдау"}  # the other way into the Today summary
+BUSINESS_ANALYTICS_ROW = {"Analytics", "Аналитика", "Талдау"}  # the way into the Today summary
 BUSINESS_TODAY_EMPTY = {"No orders today", "Сегодня заказов нет", "Бүгін тапсырыс жоқ"}
 PRO_SCHEDULE_TAB = {"Schedule", "Расписание", "Кесте"}
 PRO_SCHEDULE_READY = {"Week", "Неделя", "Апта"}  # the day/week/month switch is on the screen in every mode
@@ -1358,7 +1357,7 @@ def _business_flow(package, output):
         back()
     except RuntimeError as error:
         print(f"Business order history step skipped: {error}", flush=True)
-    # Today summary (ref 14): the overview section link pushes TodayScreen; best effort like the team steps.
+    # Today summary (ref 14): the Analytics row pushes TodayScreen; best effort like the team steps.
     # Last of all: opening it has killed the CI emulator (QA-0026), which must not cost the other screens.
     for _ in range(3):
         if labelled(nodes(package), BUSINESS_PROFILE) is not None:
@@ -1368,13 +1367,13 @@ def _business_flow(package, output):
         _tap_tab(
             package,
             BUSINESS_HOME_TAB,
-            lambda tree: first_found(labelled(tree, BUSINESS_TODAY_LINK), labelled(tree, BUSINESS_HOME_ORDERS)),
+            lambda tree: labelled(tree, BUSINESS_HOME_ORDERS),
             "Business home",
         )
         tap(_swipe_until_found(
             package,
-            lambda tree: first_found(labelled(tree, BUSINESS_TODAY_LINK), labelled(tree, BUSINESS_ANALYTICS_ROW)),
-            "Business today summary link",
+            lambda tree: labelled(tree, BUSINESS_ANALYTICS_ROW),
+            "Business analytics row",
         ))
         time.sleep(2)
         wait_for(

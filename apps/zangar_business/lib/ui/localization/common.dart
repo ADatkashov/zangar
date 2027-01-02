@@ -101,7 +101,6 @@ const commonRu = <String, String>{
   'homeGreeting': 'Здравствуйте',
   'homeWelcome': 'Добро пожаловать!',
   'homeTodayOverview': 'Обзор за сегодня',
-  'detailsMore': 'Подробнее',
   'promoTitle': 'Развивайте бизнес в ZANGAR',
   'promoBody': 'Добавляйте услуги, привлекайте клиентов и увеличивайте заказы',
   'homeLatestOrders': 'Последние заказы',
@@ -227,7 +226,6 @@ const commonKk = <String, String>{
   'homeGreeting': 'Сәлеметсіз бе',
   'homeWelcome': 'Қош келдіңіз!',
   'homeTodayOverview': 'Бүгінгі шолу',
-  'detailsMore': 'Толығырақ',
   'promoTitle': 'ZANGAR-да бизнесті дамытыңыз',
   'promoBody':
       'Қызметтер қосыңыз, клиенттерді тартыңыз және тапсырыстарды көбейтіңіз',
@@ -354,7 +352,6 @@ const commonEn = <String, String>{
   'homeGreeting': 'Hello',
   'homeWelcome': 'Welcome!',
   'homeTodayOverview': 'Today overview',
-  'detailsMore': 'Details',
   'promoTitle': 'Grow your business in ZANGAR',
   'promoBody': 'Add services, attract customers and get more orders',
   'homeLatestOrders': 'Latest orders',
