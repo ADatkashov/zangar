@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_control/shell/nested_body.dart';
 import 'package:zangar_control/shell/section_stack.dart';
 
 class _Counter extends StatefulWidget {
@@ -58,4 +59,39 @@ void main() {
     await tester.pumpWidget(host(0, () => t));
     expect(find.text('s0:0'), findsOneWidget);
   });
+
+  testWidgets('a rebuilt section still reports the pages pushed over it', (
+    tester,
+  ) async {
+    var t = DateTime(2026, 1, 1);
+    final keys = <int, GlobalKey<NavigatorState>>{};
+    final detail = ValueNotifier(NestedPage.none);
+    final hidden = ValueNotifier(NestedPage.none);
+    addTearDown(detail.dispose);
+    addTearDown(hidden.dispose);
+    Widget host(int current) => MaterialApp(
+      home: SectionStack(
+        current: current,
+        count: 2,
+        now: () => t,
+        navigatorKey: (i) => keys.putIfAbsent(i, GlobalKey<NavigatorState>.new),
+        detail: (i) => i == 0 ? detail : hidden,
+        onExpired: keys.remove,
+        build: (i) => _Counter('s$i'),
+      ),
+    );
+    await tester.pumpWidget(host(0));
+    await tester.pumpWidget(host(1));
+    t = t.add(const Duration(minutes: 5));
+    await tester.pumpWidget(host(0));
+    keys[0]!.currentState!.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: ownTabsRoute),
+        builder: (_) => const Text('page'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(detail.value, NestedPage.ownTabs);
+  });
 }
+
