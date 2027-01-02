@@ -15,7 +15,19 @@ Start every report with the identifier. Subagents use it as a prefix.
 ## Current task
 Figma V3.1: closing the remaining frame differences, then DEV captures.
 
-## 2027-01-01, 09:40 UTC (current)
+## 2027-01-02, 00:10 UTC (current)
+- Merged since the entry below: #1409, #1421, #1424, #1440, #1460 (`f4b59b40`). #1448 closed: main was fixed by #1451.
+- #1460 removed what the V3.1 frames do not draw (owner, 2027-01-01: remove it, do not ask). This replaces the earlier
+  "no frame, unchanged" list. The referral screen is deleted; the master invite screen has no entry.
+- Tests at #1460: 613 passed, about 104 opt-in skipped, repository tests passed. Host captures only, RU Light; not
+  every screen had two compare rounds.
+- Kept against a frame: the biometric lock switch (without it an enabled lock cannot be turned off); the "Салоны" tab
+  of Favorites (`127:104861` draws "В избранное" on a salon, and this is the only list of saved salons; `127:104328`
+  draws "Услуги | Мастера"); the navigator row while a choice is remembered; salon contact removal under Privacy.
+- DEV captures of the client are run by ZANGAR-QA, from an APK of `f4b59b40` or later.
+- Left: second compare rounds, dark/KK/EN comparison, fixes from the ZANGAR-FIGMA results on the new captures.
+
+## 2027-01-01, 09:40 UTC
 - Merged since `13dee840`: #1263, #1269, #1275 (Home), #1288 (order chat), #1295 (tokens), #1301, #1304 (dispute,
   cancel), #1306 (blocked account reason), #1312 (shared rating and banner), #1320 (shared order card),
   #1330 (payment, estimate, closed direction). No open pull request.
