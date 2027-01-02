@@ -116,9 +116,6 @@ void main() {
           }
           if (step == 2) {
             await t.enterText(find.byKey(const Key('svc-price')), '8000');
-            await t.tap(find.byKey(const Key('svc-visit-check')));
-            await t.pumpAndSettle();
-            await t.enterText(find.byKey(const Key('svc-visit-fee')), '1000');
           }
           await t.pumpAndSettle();
         });

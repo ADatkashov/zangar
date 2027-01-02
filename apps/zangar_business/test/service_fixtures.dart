@@ -40,12 +40,18 @@ class FakeServices implements ServicesApi {
   OfferInput? lastInput;
   Object? saveError;
   Object? galleryError;
+  List<String>? fixedWorks;
   final calls = <String>[];
   final galleryRequests = <String>[];
   final galleryConfirmed = <String>[];
   List<GalleryImage> galleryData = const [];
   Object? galleryListError;
   final galleryDeleted = <String>[];
+
+  @override
+  Future<void> setFixedPrice(String serviceId, List<String> works) async {
+    fixedWorks = works;
+  }
 
   @override
   Future<List<ServiceCategory>> categories() async => const [

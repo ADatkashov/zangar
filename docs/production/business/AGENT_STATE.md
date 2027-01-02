@@ -8,6 +8,11 @@ ZANGAR-ORCHESTRATOR.
 
 ## Current work
 
+2027-01-02 (fourth batch): BZ-V3-094/096 follow the frames: «от»/«Фиксированная» choice (fixed is written with
+`PUT /partner/services/{id}/content` after the create, carrying the included lines), no price hint, no visit-fee row
+in the wizard (still editable on the service), review shows only the drawn rows. DEV recapture pending. Open: BZ-V3
+027 needs a DEV order with work photos for its capture.
+
 2027-01-02 (third batch): run 53280816307 (27 frames) compared by ZANGAR-FIGMA; team, service, decline, reschedule and
 hub differences fixed (recapture pending). Kept although not drawn: «Имя мастера» (server requires it), the ZANGAR Pro
 invite switch on add-employee (only way to invite), the other edit-service fields (no other screen changes them). The

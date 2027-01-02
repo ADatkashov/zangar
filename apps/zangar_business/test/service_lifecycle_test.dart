@@ -316,8 +316,8 @@ void main() {
     expect(find.byKey(const Key('svc-addon-0')), findsOneWidget);
     await tapKey(t, 'wiz-next');
     await t.enterText(find.byKey(const Key('svc-price')), '3000');
-    await tapKey(t, 'svc-visit-check');
-    await t.enterText(find.byKey(const Key('svc-visit-fee')), '1000');
+    expect(find.byKey(const Key('svc-visit-check')), findsNothing); // not on BZ-V3-094
+    await tapKey(t, 'svc-price-fixed');
     await tapKey(t, 'wiz-next'); // photos
     await tapKey(t, 'wiz-next'); // review
     expect(find.byKey(const Key('wiz-review-type')), findsNothing);
@@ -325,12 +325,13 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('wiz-review-extras')), matching: find.text('1')), findsOneWidget);
     await tapKey(t, 'svc-publish');
     expect(api.lastInput!.serviceType, isNull); // the server applies its default
-    expect(api.lastInput!.visitFee, 1000);
+    expect(api.lastInput!.visitFee, 0);
+    expect(api.fixedWorks, isEmpty); // «Фиксированная» is written after the create
     expect(api.addonsSaved!.single.title, 'Срочный вызов');
     expect(api.addonsSaved!.single.price, 2000);
   });
 
-  testWidgets('wizard: an invalid visit fee blocks the price step; an add-on without a price is refused', (t) async {
+  testWidgets('wizard: an add-on without a price is refused', (t) async {
     final api = FakeServices();
     await pumpWidgetUnder(t, ServiceWizardScreen(api: api));
     await tapKey(t, 'wiz-category-c1');
@@ -344,13 +345,6 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Укажите название и цену от 0'), findsOneWidget);
     await tapKey(t, 'svc-addon-cancel');
-    await tapKey(t, 'wiz-next');
-    await t.enterText(find.byKey(const Key('svc-price')), '3000');
-    await tapKey(t, 'svc-visit-check');
-    await t.enterText(find.byKey(const Key('svc-visit-fee')), '999999999999');
-    await tapKey(t, 'wiz-next');
-    expect(find.text('Укажите сумму от 0 до 100 000 000'), findsOneWidget);
-    expect(find.byKey(const Key('svc-visit-fee')), findsOneWidget); // still on the price step
   });
 
   testWidgets('edit: type, visit fee and add-ons prefill from the server row and save together', (t) async {

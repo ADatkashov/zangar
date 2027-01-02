@@ -103,8 +103,6 @@ void main() {
       await _tapKey(t, 'svc-addon-confirm');
       await _tapKey(t, 'wiz-next');
       await t.enterText(find.byKey(const Key('svc-price')), '8000');
-      await _tapKey(t, 'svc-visit-check');
-      await t.enterText(find.byKey(const Key('svc-visit-fee')), '1000');
       FocusManager.instance.primaryFocus?.unfocus();
       await t.pumpAndSettle();
       if (step == 2) return;
