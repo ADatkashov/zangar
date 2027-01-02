@@ -17,11 +17,16 @@ EMPTY_SPECIALIST = "Новый Мастер DEV"
 CLOSED = ("completed", "cancelled", "declined")
 TODAY_MARK = "[pro-demo:today:{}]"
 ESTIMATE_MARK = "[pro-demo:estimate-pending]"
+CANCELLED_MARK = "[pro-demo:cancelled]"
 
 
 def open_order(rows, mark):
     """The order of an earlier run that can still be used; a closed one is never reused."""
     return next((r for r in rows if mark in (r.get("note") or "") and r["status"] not in CLOSED), None)
+
+
+def marked(rows, mark):
+    return next((r for r in rows if mark in (r.get("note") or "")), None)
 
 
 def ensure_numbers():
@@ -103,13 +108,28 @@ def main():
         out["today"] = {"number": order.get("orderNumber"), "status": advance(order, ("assigned",))}
     else:
         out["today"] = "no free slot left today"
-    order = open_order(rows, ESTIMATE_MARK) or assigned_order(ESTIMATE_MARK, today + dt.timedelta(days=8))
-    assert order, "no free slot for the estimate order"
-    status = advance(order, ("assigned", "accepted", "en_route", "arrived"))
-    estimates = call("GET", f"/booking-requests/{order['id']}/estimates", client)
-    if not any(e.get("status") == "proposed" for e in estimates):
+    # Made once: a later run must not put another job «in progress» in front of today's one.
+    if not marked(rows, ESTIMATE_MARK):
+        order = assigned_order(ESTIMATE_MARK, today + dt.timedelta(days=8))
+        assert order, "no free slot for the estimate order"
+        status = advance(order, ("assigned", "accepted", "en_route", "arrived"))
         call("POST", f"/pro/jobs/{order['id']}/estimates", pro, {"kind": "estimate", "title": title, "amountTenge": price}, statuses=(200, 201))
-    out["estimatePending"] = {"number": order.get("orderNumber"), "status": status}
+        out["estimatePending"] = {"number": order.get("orderNumber"), "status": status}
+    # A cancelled order the master was assigned to: one cancelled before assignment never shows in Pro.
+    order = marked(rows, CANCELLED_MARK)
+    if not order:
+        order = assigned_order(CANCELLED_MARK, today + dt.timedelta(days=9))
+        assert order, "no free slot for the cancelled order"
+    if order["status"] != "cancelled":
+        call("POST", f"/booking-requests/{order['id']}/cancel", client, {"reason": "Тестовая отмена: планы изменились"}, statuses=(200, 204))
+    out["cancelled"] = order.get("orderNumber")
+
+    photos = {}
+    for job in call("GET", "/pro/jobs", pro):
+        if any(r["id"] == job["id"] for r in rows):
+            kinds = [p.get("kind") for p in call("GET", f"/booking-requests/{job['id']}/photos", client)]
+            photos[job["id"]] = len(kinds)
+        print("DEV_PRO_JOB", job.get("orderNumber"), job["status"], job["slot"][:10], "photos=%s" % photos.get(job["id"], "?"))
     print("DEV_PRO_DATA " + json.dumps(out, ensure_ascii=False))
 
 
