@@ -24,7 +24,7 @@ void main() {
     for (final (key, count) in [('kpi-new', '1'), ('kpi-no-master', '1'), ('kpi-in-work', '0')]) {
       expect(t.widget<Text>(find.byKey(Key(key))).data, count, reason: key);
     }
-    expect(find.text('Выручка'), findsOneWidget);
+    expect(find.text('Оплачено'), findsOneWidget);
     expect(find.text('156\u00A0000 ₸'), findsOneWidget); // formatPrice groups with NBSP
     final pendingOrder = find.byKey(const Key('overview-order-new'));
     await t.scrollUntilVisible(pendingOrder, 100);
