@@ -111,7 +111,7 @@ void main() {
         await _cta(t, 'checkout-time', 'checkout details $w');
         _clean(t, 'time sheet $w');
         await _cta(t, 'slot-14:00', 'time sheet $w');
-        await _cta(t, 'checkout-next', 'checkout details $w');
+        await _cta(t, 'checkout-address-row', 'checkout details $w');
 
         expect(find.byKey(const Key('checkout-address')), findsOneWidget, reason: 'address $w');
         await _cta(t, 'checkout-address-field', 'address $w');
@@ -122,11 +122,14 @@ void main() {
         await _cta(t, 'use-manual', 'address search $w');
         await _cta(t, 'checkout-next', 'address $w');
 
-        expect(find.byKey(const Key('checkout-confirm')), findsOneWidget, reason: 'confirm $w');
-        await t.drag(find.byKey(const Key('checkout-confirm')), const Offset(0, -3000));
+        await _cta(t, 'checkout-description-row', 'checkout details $w');
+        _clean(t, 'description $w');
+        await _cta(t, 'checkout-next', 'description $w');
+
+        await t.drag(find.byKey(const Key('checkout-details')), const Offset(0, -3000));
         await t.pumpAndSettle();
-        _clean(t, 'confirm scrolled $w');
-        await _cta(t, 'checkout-next', 'confirm $w');
+        _clean(t, 'checkout scrolled $w');
+        await _cta(t, 'checkout-next', 'checkout details $w');
 
         expect(find.byKey(const Key('order-placed')), findsOneWidget, reason: 'placed $w');
         await _cta(t, 'checkout-next', 'placed $w', tap: false);

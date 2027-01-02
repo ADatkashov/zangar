@@ -8,14 +8,12 @@ import '../ui/strings.dart';
 import 'address_map.dart';
 import 'checkout_api.dart';
 import 'checkout_controller.dart';
-import 'checkout_routes.dart';
 import 'checkout_widgets.dart';
-import 'confirm_screen.dart' show CheckoutConfirmScreen;
 import 'scope.dart';
 
 export 'checkout_routes.dart' show checkoutAddressRoute;
 
-/// Step 3: where the work is done. A real map (the pin stays in the centre, the user pans), search, saved addresses, manual entry.
+/// Where the work is done (V3.1 127:103507), opened from the checkout and closed back to it. A real map (the pin stays in the centre, the user pans), search, saved addresses, manual entry.
 class CheckoutAddressScreen extends StatefulWidget {
   const CheckoutAddressScreen({super.key, required this.controller});
   final CheckoutController controller;
@@ -75,8 +73,7 @@ class _CheckoutAddressScreenState extends State<CheckoutAddressScreen> {
       ZHaptics.error();
       return;
     }
-    _c.clearSubmitError();
-    Navigator.of(context).push(MaterialPageRoute<void>(settings: const RouteSettings(name: checkoutConfirmRoute), builder: (_) => CheckoutConfirmScreen(controller: _c)));
+    Navigator.of(context).pop();
   }
 
   Widget _mapArea(Strings s, ZV31 z) {

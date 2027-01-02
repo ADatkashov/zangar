@@ -106,14 +106,16 @@ void main() {
       expect(find.byKey(const Key('checkout-details')), findsOneWidget);
       await tapKey(t, 'checkout-time');
       await tapKey(t, 'slot-14:00');
+      await tapKey(t, 'checkout-description-row');
       await t.enterText(find.byKey(const Key('checkout-description')).first, 'Не работает розетка');
       await tapKey(t, 'checkout-next');
+      await tapKey(t, 'checkout-address-row');
       expect(find.byKey(const Key('checkout-address')), findsOneWidget);
 
       expect(await systemBack(t), isFalse);
       expect(find.byKey(const Key('checkout-details')), findsOneWidget);
-      // The draft is kept by the shared checkout controller: nothing typed on the step is lost by going back.
-      expect(find.text('Не работает розетка'), findsOneWidget);
+      // The draft is kept by the shared checkout controller: nothing typed on a page is lost by going back.
+      expect(find.textContaining('Не работает розетка'), findsOneWidget);
       expect(await systemBack(t), isFalse);
       expect(find.byKey(const Key('service-details')), findsOneWidget);
       expect(await systemBack(t), isFalse);
@@ -242,8 +244,11 @@ void main() {
       await pause(t);
       await tapKey(t, 'service-el');
       await tapKey(t, 'order-button');
+      await tapKey(t, 'checkout-description-row');
       await t.enterText(find.byKey(const Key('checkout-description')).first, 'Черновик');
       await t.pump();
+      expect(await systemBack(t), isFalse);
+      expect(find.textContaining('Черновик'), findsOneWidget);
       expect(await systemBack(t), isFalse);
       expect(find.byKey(const Key('unsaved-dialog')), findsNothing);
       expect(find.byKey(const Key('service-details')), findsOneWidget);
@@ -334,7 +339,7 @@ void main() {
       await step('order-button');
       await step('checkout-time');
       await step('slot-14:00');
-      await step('checkout-next');
+      await step('checkout-address-row');
       await step('checkout-address-field');
       await t.enterText(find.byKey(const Key('address-search')), 'ул. Абая 1');
       await t.pump(const Duration(milliseconds: 600));
@@ -345,7 +350,7 @@ void main() {
       await step('checkout-next'); // "Отслеживать заказ"
       expect(find.byKey(const Key('order-history')), findsOneWidget);
       expect(await systemBack(t), isFalse);
-      for (final k in ['checkout-details', 'checkout-address', 'checkout-confirm']) {
+      for (final k in ['checkout-details', 'checkout-address', 'checkout-description']) {
         expect(find.byKey(Key(k)), findsNothing, reason: '$k must not be re-entered by Back');
       }
     });
