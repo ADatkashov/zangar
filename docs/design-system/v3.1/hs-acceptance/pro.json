@@ -55,9 +55,9 @@
    "note": "Layout only (capture is English, emulator locale): button now at the bottom, language switcher gone. Kept deviation: \"Sign in with Passkey\" link (ADR-009). Minor: Z logomark missing."
   },
   "PR-HS-003": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "harness@dabd57276",
+   "note": "harness shot, not DEV (test/support/shot.dart, ru-light 390x844, empty code). Major: Подтвердить sits under the cells and looks enabled on an empty code (frame: disabled, pinned to bottom); extra 'Изменить номер' link not in the frame. Minor: resend line centred and larger, copy 'снова через 42 с' vs 'повторно через 0:42'; cell borders lighter; no status bar in harness."
   },
   "PR-HS-004": {
    "status": "unmapped",
@@ -494,9 +494,9 @@
  "totals": {
   "screens": 89,
   "match": 67,
-  "differs": 8,
+  "differs": 9,
   "pending_frame_acceptance": 0,
-  "not_captured": 5,
+  "not_captured": 4,
   "unmapped": 9
  }
 }
