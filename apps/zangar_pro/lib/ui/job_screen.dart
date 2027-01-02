@@ -7,6 +7,7 @@ import '../jobs/models.dart';
 import '../jobs/photo_io.dart';
 import 'estimate_editor_screen.dart';
 import 'pro_chrome.dart';
+import 'job_map_screen.dart';
 import 'job_problem_screen.dart';
 import 'job_reschedule_screen.dart';
 import 'photo_kind_screen.dart';
@@ -453,7 +454,7 @@ class _JobScreenState extends State<JobScreen> {
               busy: _busy,
               onClient: _openClient,
               onCall: _callCustomer,
-              onDirections: _openDirections,
+              onDirections: () => openRouteScreen(context, _job),
               onReschedule: _requestReschedule,
               onProblem: _reportProblem,
               sharing: _job.status == JobStatus.enRoute ? LocationSharingCard(job: _job) : null,

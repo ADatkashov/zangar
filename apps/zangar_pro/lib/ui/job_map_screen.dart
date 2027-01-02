@@ -24,6 +24,11 @@ typedef MapBuilder = Widget Function(
   void Function(KundeMapController controller) onReady,
 );
 
+/// «Маршрут» (frame 127:202836): the map screen first, an external navigator from its button.
+Future<void> openRouteScreen(BuildContext context, Job job) => Navigator.of(context).push(
+  MaterialPageRoute<void>(builder: (_) => JobMapScreen(job: job, onDirections: () => openJobMap(context, job))),
+);
+
 /// V3.1 «Маршрут» (`127:202836`): the customer point and the road route on the KUNDE Maps map (ADR-010), then whose
 /// order it is, the address and the button to the navigator. Without a customer point it says so; without a device
 /// position or routing there is no route line and no distance. Not in the frame: the map controls (zoom must not need a

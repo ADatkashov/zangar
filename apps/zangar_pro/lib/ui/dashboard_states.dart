@@ -137,8 +137,9 @@ class DashboardDeactivatedState extends StatelessWidget {
   }
 }
 
-/// V3.1 «waiting for company» (frame 127:203775): check again or sign out. «Check again» also accepts a pending company
-/// invitation for the verified phone (B13, idempotent). A Beauty build keeps «I have a salon code» here: it is this
+/// V3.1 «waiting for company» (frame 127:203775) and, once «check again» has found no company, «account not linked»
+/// (frame 127:203822): check again or sign out. «Check again» also accepts a pending company invitation for the verified
+/// phone (B13, idempotent). A Beauty build keeps «I have a salon code» here: it is this
 /// account's only way to that screen (frame 127:204295).
 class DashboardWaitingState extends StatelessWidget {
   const DashboardWaitingState({
@@ -146,9 +147,13 @@ class DashboardWaitingState extends StatelessWidget {
     required this.api,
     required this.onCheckAgain,
     this.onSignOut,
+    this.checked = false,
   });
 
   final JobsApi api;
+
+  /// The specialist already asked again and the company is still not there.
+  final bool checked;
   final VoidCallback onCheckAgain;
   final VoidCallback? onSignOut;
 
@@ -159,8 +164,8 @@ class DashboardWaitingState extends StatelessWidget {
       key: const Key('account-waiting'),
       icon: Icons.lock_outline,
       art: const ProStateImage.lock(),
-      title: s['waitingLinkTitle'],
-      body: s['waitingLinkBody'],
+      title: s[checked ? 'notLinkedTitle' : 'waitingLinkTitle'],
+      body: s[checked ? 'notLinkedBody' : 'waitingLinkBody'],
       bottom: [
         FilledButton(
           key: const Key('account-waiting-check'),

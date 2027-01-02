@@ -104,6 +104,17 @@ void main() {
     expect(find.byKey(const Key('linked-success')), findsOneWidget);
     expect(find.byKey(const Key('tab-orders')), findsNothing);
   });
+
+  testWidgets('«check again» that finds no company says the account is not linked', (t) async {
+    final api = FakeApi([])..meError = const JobsApiException(403, 'not_a_specialist');
+    await _boot(t, api);
+    expect(find.text('Ожидание подключения'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('account-waiting-check')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('account-waiting-check')));
+    await t.pumpAndSettle();
+    expect(find.text('Аккаунт мастера не привязан'), findsOneWidget);
+  });
 }
 
 Object? tester(WidgetTester t) => t.takeException();
