@@ -5,6 +5,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../partners/partners_api.dart';
 import '../realtime/live.dart';
+import '../shell/control_backends.dart';
 import '../specialists/specialist_requests_api.dart';
 import 'company_card_screen.dart';
 import 'localization/moderation_v31_loc.dart';
@@ -12,6 +13,7 @@ import 'localization/phone_queue_loc.dart';
 import 'localization/wire_strings.dart';
 import 'moderation_queue_states.dart';
 import 'moderation_specialist_record.dart';
+import 'moderation_specialist_filters.dart';
 import 'phone_queue.dart';
 import 'review_pager.dart';
 import 'review_v31_parts.dart';
@@ -44,6 +46,14 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
   String _view = 'pending';
   bool? _phone;
 
+  /// Company and city filters.
+  String? _partner;
+  String? _city;
+
+  /// City slug to name; stays empty, and the filter hidden, when the list cannot be read.
+  Map<String, String> _cities = const {};
+  String? _citiesLang;
+
   /// Most pending requests of one status the phone list holds.
   static const _pendingCap = 100;
 
@@ -63,6 +73,37 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
       if (mounted) setState(() => _companies = {for (final p in items) p.id: p});
     });
   }
+
+  Future<void> _loadCities(String lang) async {
+    final catalog = ControlBackends.maybeOf(context)?.catalog;
+    if (catalog == null || lang == _citiesLang) return;
+    _citiesLang = lang;
+    await silently(() => catalog.cities(lang), (items) {
+      if (mounted) setState(() => _cities = {for (final c in items) c.slug: c.name});
+    });
+  }
+
+  List<Widget> _filters([VoidCallback? chosen]) => specialistFilterChips(
+    context,
+    companies: {for (final p in _companies.values) p.id: p.tradeName ?? p.name},
+    cities: _cities,
+    company: _partner,
+    city: _city,
+    onCompany: (v) {
+      _show(() {
+        _partner = v;
+        _offset = 0;
+      });
+      chosen?.call();
+    },
+    onCity: (v) {
+      _show(() {
+        _city = v;
+        _offset = 0;
+      });
+      chosen?.call();
+    },
+  );
 
   Widget _company(BuildContext context, ConnectionRequest r) {
     final l = ModStrings.of(context);
@@ -98,6 +139,7 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _loadCities(Localizations.localeOf(context).languageCode);
     final phone = phoneQueue(context);
     if (phone == _phone) return;
     _phone = phone;
@@ -114,16 +156,16 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
 
   Future<ConnectionRequestPage> _read() async {
     if (_phone != true) {
-      return widget.api.requests(status: _status, query: _query, limit: _size, offset: _offset);
+      return widget.api.requests(status: _status, query: _query, partnerId: _partner, city: _city, limit: _size, offset: _offset);
     }
     if (_view != 'pending') {
       final status = _view == 'all' ? null : RequestStatus.parse(_view);
-      return widget.api.requests(status: status, query: _query, limit: _size, offset: _offset);
+      return widget.api.requests(status: status, query: _query, partnerId: _partner, city: _city, limit: _size, offset: _offset);
     }
     // The server takes one status at a time: waiting means new or in review, oldest first.
     final pages = await Future.wait([
       for (final s in [RequestStatus.newRequest, RequestStatus.inReview])
-        widget.api.requests(status: s, query: _query, limit: _pendingCap),
+        widget.api.requests(status: s, query: _query, partnerId: _partner, city: _city, limit: _pendingCap),
     ]);
     final items = [for (final p in pages) ...p.items]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return (total: pages[0].total + pages[1].total, counts: pages[0].counts, items: items);
@@ -158,8 +200,7 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.business, onRefresh: _load, child: _screen(context));
+  Widget build(BuildContext context) => RealtimeRefresh(topics: LiveTopics.business, onRefresh: _load, child: _screen(context));
 
   /// `Ждут решения · N` and `Все`; the search and the single statuses sit in the sheet.
   Widget _phoneChips(BuildContext context, RequestCounts? counts, Map<RequestStatus, String> statuses) {
@@ -168,7 +209,7 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
     return QueueChips(
       end: [
         QueueMoreChip(
-          active: _query.isNotEmpty,
+          active: _query.isNotEmpty || _partner != null || _city != null,
           onTap: () => showQueueSheet(
             context,
             (sheet, rebuild) => [
@@ -188,6 +229,7 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
                   },
                 ),
               ),
+              Wrap(spacing: 8, children: _filters(() => Navigator.of(sheet).pop())),
             ],
           ),
         ),
@@ -199,14 +241,8 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
           selected: _view == 'pending',
           onTap: () => _showView('pending'),
         ),
-        QueueChip(
-          key: const Key('spq-all'),
-          label: pq(context, 'all'),
-          selected: _view == 'all',
-          onTap: () => _showView('all'),
-        ),
-        if (single != null)
-          QueueChip(label: single, selected: true, onTap: () => _showView('pending'), onClear: () => _showView('pending')),
+        QueueChip(key: const Key('spq-all'), label: pq(context, 'all'), selected: _view == 'all', onTap: () => _showView('all')),
+        if (single != null) QueueChip(label: single, selected: true, onTap: () => _showView('pending'), onClear: () => _showView('pending')),
       ],
     );
   }
@@ -230,12 +266,7 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
         });
       });
     },
-    decoration: InputDecoration(
-      hintText: WireStrings.of(context)['spqSearch'],
-      prefixIcon: const Icon(Icons.search, size: 18),
-      isDense: true,
-      counterText: '',
-    ),
+    decoration: InputDecoration(hintText: WireStrings.of(context)['spqSearch'], prefixIcon: const Icon(Icons.search, size: 18), isDense: true, counterText: ''),
   );
 
   /// Company and city, the age, the name and what is asked for; the status is named when it is not a new request.
@@ -316,52 +347,47 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
                   _offset = 0;
                 }),
               ),
+              ..._filters(),
             ],
           ),
         Expanded(
-          child: ModerationQueueBody(
-            loaded: page != null,
-            error: _error,
-            empty: items.isEmpty,
-            onReload: _load,
-            capped: pending && total > items.length ? items.length : null,
-            wide: (context) {
-              final selected = items.firstWhere((r) => r.id == _selected, orElse: () => items.first);
-              return V31Workspace(
-                queue: Column(
-                  children: [
-                    Expanded(
-                      child: ListView(
-                        children: [for (final r in items) row(r, r.id == selected.id, () => setState(() => _selected = r.id))],
+          child: page != null && ignoredRequestFilter(items, company: _partner, city: _city)
+              ? const SpecialistFilterIgnored()
+              : ModerationQueueBody(
+                  loaded: page != null,
+                  error: _error,
+                  empty: items.isEmpty,
+                  onReload: _load,
+                  capped: pending && total > items.length ? items.length : null,
+                  wide: (context) {
+                    final selected = items.firstWhere((r) => r.id == _selected, orElse: () => items.first);
+                    return V31Workspace(
+                      queue: Column(
+                        children: [
+                          Expanded(child: ListView(children: [for (final r in items) row(r, r.id == selected.id, () => setState(() => _selected = r.id))])),
+                          ?pager,
+                        ],
                       ),
-                    ),
+                      detail: SpecialistRequestRecord(
+                        key: Key('spq-record-${selected.id}-${selected.status.wire}'),
+                        api: widget.api,
+                        request: selected,
+                        onDecided: _load,
+                      ),
+                      side: SingleChildScrollView(child: _company(context, selected)),
+                    );
+                  },
+                  rows: [
+                    for (final r in items)
+                      Builder(
+                        builder: (context) => (phone ? _phoneRow : row)(r, false, () {
+                          final navigator = Navigator.of(context);
+                          v31OpenRecord(context, r.name, SpecialistRequestRecord(api: widget.api, request: r, onDecided: _load, onDone: navigator.pop));
+                        }),
+                      ),
                     ?pager,
                   ],
                 ),
-                detail: SpecialistRequestRecord(
-                  key: Key('spq-record-${selected.id}-${selected.status.wire}'),
-                  api: widget.api,
-                  request: selected,
-                  onDecided: _load,
-                ),
-                side: SingleChildScrollView(child: _company(context, selected)),
-              );
-            },
-            rows: [
-              for (final r in items)
-                Builder(
-                  builder: (context) => (phone ? _phoneRow : row)(r, false, () {
-                    final navigator = Navigator.of(context);
-                    v31OpenRecord(
-                      context,
-                      r.name,
-                      SpecialistRequestRecord(api: widget.api, request: r, onDecided: _load, onDone: navigator.pop),
-                    );
-                  }),
-                ),
-              ?pager,
-            ],
-          ),
         ),
       ],
     );

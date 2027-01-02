@@ -15,10 +15,7 @@ enum RequestStatus {
   const RequestStatus(this.wire);
   final String wire;
 
-  static RequestStatus parse(String wire) => RequestStatus.values.firstWhere(
-    (s) => s.wire == wire,
-    orElse: () => RequestStatus.newRequest,
-  );
+  static RequestStatus parse(String wire) => RequestStatus.values.firstWhere((s) => s.wire == wire, orElse: () => RequestStatus.newRequest);
 }
 
 class ConnectionRequest {
@@ -39,25 +36,22 @@ class ConnectionRequest {
     this.decidedAt,
   });
 
-  factory ConnectionRequest.fromJson(Map<String, dynamic> j) =>
-      ConnectionRequest(
-        id: j['id'] as String,
-        specialistId: j['specialistId'] as String,
-        name: j['name'] as String,
-        phone: j['phone'] as String?,
-        specialtyRu: j['specialtyRu'] as String?,
-        specialtyKk: j['specialtyKk'] as String?,
-        specialtyEn: j['specialtyEn'] as String?,
-        partnerId: j['partnerId'] as String,
-        partnerName: j['partnerName'] as String,
-        city: j['city'] as String?,
-        status: RequestStatus.parse(j['status'] as String),
-        reason: j['reason'] as String?,
-        createdAt: DateTime.parse(j['createdAt'] as String),
-        decidedAt: j['decidedAt'] == null
-            ? null
-            : DateTime.parse(j['decidedAt'] as String),
-      );
+  factory ConnectionRequest.fromJson(Map<String, dynamic> j) => ConnectionRequest(
+    id: j['id'] as String,
+    specialistId: j['specialistId'] as String,
+    name: j['name'] as String,
+    phone: j['phone'] as String?,
+    specialtyRu: j['specialtyRu'] as String?,
+    specialtyKk: j['specialtyKk'] as String?,
+    specialtyEn: j['specialtyEn'] as String?,
+    partnerId: j['partnerId'] as String,
+    partnerName: j['partnerName'] as String,
+    city: j['city'] as String?,
+    status: RequestStatus.parse(j['status'] as String),
+    reason: j['reason'] as String?,
+    createdAt: DateTime.parse(j['createdAt'] as String),
+    decidedAt: j['decidedAt'] == null ? null : DateTime.parse(j['decidedAt'] as String),
+  );
 
   final String id;
   final String specialistId;
@@ -84,11 +78,7 @@ class ConnectionRequest {
 /// Tab counters of the queue; they ignore the search and status filter.
 typedef RequestCounts = ({int created, int inReview, int approved, int rejected});
 
-typedef ConnectionRequestPage = ({
-  int total,
-  RequestCounts counts,
-  List<ConnectionRequest> items,
-});
+typedef ConnectionRequestPage = ({int total, RequestCounts counts, List<ConnectionRequest> items});
 
 /// A service performed by a specialist (slot 032). [rating] is null without published reviews.
 class SpecialistService {
@@ -110,24 +100,23 @@ class SpecialistService {
     this.rating,
   });
 
-  factory SpecialistService.fromJson(Map<String, dynamic> j) =>
-      SpecialistService(
-        offerId: j['offerId'] as String,
-        title: j['title'] as String,
-        categoryId: j['categoryId'] as String?,
-        categoryTitleRu: j['categoryTitleRu'] as String?,
-        categoryTitleKk: j['categoryTitleKk'] as String?,
-        categoryTitleEn: j['categoryTitleEn'] as String?,
-        specialistId: j['specialistId'] as String,
-        specialistName: j['specialistName'] as String,
-        specialistVerified: j['specialistVerified'] as bool,
-        rating: (j['rating'] as num?)?.toDouble(),
-        reviews: j['reviews'] as int,
-        priceFrom: j['priceFrom'] as int,
-        currency: j['currency'] as String,
-        durationMinutes: j['durationMinutes'] as int,
-        active: j['status'] == 'active',
-      );
+  factory SpecialistService.fromJson(Map<String, dynamic> j) => SpecialistService(
+    offerId: j['offerId'] as String,
+    title: j['title'] as String,
+    categoryId: j['categoryId'] as String?,
+    categoryTitleRu: j['categoryTitleRu'] as String?,
+    categoryTitleKk: j['categoryTitleKk'] as String?,
+    categoryTitleEn: j['categoryTitleEn'] as String?,
+    specialistId: j['specialistId'] as String,
+    specialistName: j['specialistName'] as String,
+    specialistVerified: j['specialistVerified'] as bool,
+    rating: (j['rating'] as num?)?.toDouble(),
+    reviews: j['reviews'] as int,
+    priceFrom: j['priceFrom'] as int,
+    currency: j['currency'] as String,
+    durationMinutes: j['durationMinutes'] as int,
+    active: j['status'] == 'active',
+  );
 
   final String offerId;
   final String title;
@@ -149,20 +138,11 @@ class SpecialistService {
 typedef SpecialistServicePage = ({int total, List<SpecialistService> items});
 
 abstract interface class SpecialistRequestsApi {
-  /// [status] null lists every status.
-  Future<ConnectionRequestPage> requests({
-    RequestStatus? status,
-    String query = '',
-    int limit = 20,
-    int offset = 0,
-  });
+  /// [status] null lists every status. [city] keeps the companies that have a service in that city.
+  Future<ConnectionRequestPage> requests({RequestStatus? status, String query = '', String? partnerId, String? city, int limit = 20, int offset = 0});
 
   /// Takes into review (`in_review`), approves or rejects. Reject needs a [reason]. 409 `request_decided` after a final decision.
-  Future<ConnectionRequest> decide(
-    String id,
-    RequestStatus decision, {
-    String? reason,
-  });
+  Future<ConnectionRequest> decide(String id, RequestStatus decision, {String? reason});
 
   /// [sort] is one of title, specialist, price, duration, rating.
   Future<SpecialistServicePage> services({
@@ -177,30 +157,17 @@ abstract interface class SpecialistRequestsApi {
   });
 
   /// Links or unlinks (history kept). 422 `partner_mismatch` across partners.
-  Future<void> setServiceLink(
-    String specialistId,
-    String offerId, {
-    required bool active,
-  });
+  Future<void> setServiceLink(String specialistId, String offerId, {required bool active});
 }
 
 class HttpSpecialistRequestsApi implements SpecialistRequestsApi {
-  HttpSpecialistRequestsApi({
-    required this.baseUrl,
-    required this.send,
-    this.timeout = ControlTimeouts.standard,
-  });
+  HttpSpecialistRequestsApi({required this.baseUrl, required this.send, this.timeout = ControlTimeouts.standard});
 
   final String baseUrl;
   final AuthorizedSend send;
   final Duration timeout;
 
-  Future<Object?> _call(
-    String method,
-    String path, {
-    Map<String, String>? query,
-    Object? body,
-  }) => controlJson(send, timeout, () {
+  Future<Object?> _call(String method, String path, {Map<String, String>? query, Object? body}) => controlJson(send, timeout, () {
     final uri = Uri.parse('$baseUrl$path').replace(queryParameters: query);
     final r = http.Request(method, uri)..headers['Accept'] = 'application/json';
     if (body != null) {
@@ -211,56 +178,34 @@ class HttpSpecialistRequestsApi implements SpecialistRequestsApi {
   });
 
   @override
-  Future<ConnectionRequestPage> requests({
-    RequestStatus? status,
-    String query = '',
-    int limit = 20,
-    int offset = 0,
-  }) async {
-    final j =
-        await _call(
-              'GET',
-              '/api/v1/control/specialist-requests',
-              query: {
-                if (status != null) 'status': status.wire,
-                if (query.trim().isNotEmpty) 'q': query.trim(),
-                'limit': '$limit',
-                'offset': '$offset',
-              },
-            )
-            as Map<String, dynamic>;
+  Future<ConnectionRequestPage> requests({RequestStatus? status, String query = '', String? partnerId, String? city, int limit = 20, int offset = 0}) async {
+    final j = await _call(
+      'GET',
+      '/api/v1/control/specialist-requests',
+      query: {
+        if (status != null) 'status': status.wire,
+        if (query.trim().isNotEmpty) 'q': query.trim(),
+        'partnerId': ?partnerId,
+        'city': ?city,
+        'limit': '$limit',
+        'offset': '$offset',
+      },
+    ) as Map<String, dynamic>;
     final c = j['counts'] as Map<String, dynamic>;
     return (
       total: j['total'] as int,
-      counts: (
-        created: c['created'] as int,
-        inReview: c['inReview'] as int,
-        approved: c['approved'] as int,
-        rejected: c['rejected'] as int,
-      ),
-      items: [
-        for (final r in (j['items'] as List<dynamic>).cast<Map<String, dynamic>>())
-          ConnectionRequest.fromJson(r),
-      ],
+      counts: (created: c['created'] as int, inReview: c['inReview'] as int, approved: c['approved'] as int, rejected: c['rejected'] as int),
+      items: [for (final r in (j['items'] as List<dynamic>).cast<Map<String, dynamic>>()) ConnectionRequest.fromJson(r)],
     );
   }
 
   @override
-  Future<ConnectionRequest> decide(
-    String id,
-    RequestStatus decision, {
-    String? reason,
-  }) async => ConnectionRequest.fromJson(
+  Future<ConnectionRequest> decide(String id, RequestStatus decision, {String? reason}) async => ConnectionRequest.fromJson(
     await _call(
-          'POST',
-          '/api/v1/control/specialist-requests/$id/decision',
-          body: {
-            'decision': decision.wire,
-            if (reason != null && reason.trim().isNotEmpty)
-              'reason': reason.trim(),
-          },
-        )
-        as Map<String, dynamic>,
+      'POST',
+      '/api/v1/control/specialist-requests/$id/decision',
+      body: {'decision': decision.wire, if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim()},
+    ) as Map<String, dynamic>,
   );
 
   @override
@@ -274,41 +219,25 @@ class HttpSpecialistRequestsApi implements SpecialistRequestsApi {
     int limit = 20,
     int offset = 0,
   }) async {
-    final j =
-        await _call(
-              'GET',
-              '/api/v1/control/specialist-services',
-              query: {
-                if (query.trim().isNotEmpty) 'q': query.trim(),
-                'specialistId': ?specialistId,
-                'categoryId': ?categoryId,
-                if (active != null) 'status': active ? 'active' : 'inactive',
-                'sort': sort,
-                'descending': '$descending',
-                'limit': '$limit',
-                'offset': '$offset',
-              },
-            )
-            as Map<String, dynamic>;
-    return (
-      total: j['total'] as int,
-      items: [
-        for (final r in (j['items'] as List<dynamic>).cast<Map<String, dynamic>>())
-          SpecialistService.fromJson(r),
-      ],
-    );
+    final j = await _call(
+      'GET',
+      '/api/v1/control/specialist-services',
+      query: {
+        if (query.trim().isNotEmpty) 'q': query.trim(),
+        'specialistId': ?specialistId,
+        'categoryId': ?categoryId,
+        if (active != null) 'status': active ? 'active' : 'inactive',
+        'sort': sort,
+        'descending': '$descending',
+        'limit': '$limit',
+        'offset': '$offset',
+      },
+    ) as Map<String, dynamic>;
+    return (total: j['total'] as int, items: [for (final r in (j['items'] as List<dynamic>).cast<Map<String, dynamic>>()) SpecialistService.fromJson(r)]);
   }
 
   @override
-  Future<void> setServiceLink(
-    String specialistId,
-    String offerId, {
-    required bool active,
-  }) async {
-    await _call(
-      'PUT',
-      '/api/v1/control/specialists/$specialistId/services/$offerId',
-      body: {'active': active},
-    );
+  Future<void> setServiceLink(String specialistId, String offerId, {required bool active}) async {
+    await _call('PUT', '/api/v1/control/specialists/$specialistId/services/$offerId', body: {'active': active});
   }
 }

@@ -177,9 +177,9 @@ class FakeFinance implements FinanceApi {
   );
 
   @override
-  Future<PaymentReturnPage> paymentReturns({String? state, int limit = 20, int offset = 0}) async {
+  Future<PaymentReturnPage> paymentReturns({String? state, DateTime? from, DateTime? to, int limit = 20, int offset = 0}) async {
     final items = [for (final r in returns) if (state == null || r.state == state) r];
-    return (total: items.length, items: items);
+    return (total: items.length, totalAmountTenge: items.fold<int>(0, (a, r) => a + r.amountTenge), items: items);
   }
 
   Future<FinancePaymentDetail> _close(String id, String action, String reason) async {

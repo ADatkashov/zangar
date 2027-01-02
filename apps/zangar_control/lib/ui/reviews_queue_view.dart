@@ -37,6 +37,7 @@ import '../shell/phone_sub_page.dart';
 
 part 'reviews_queue_data.dart';
 part 'reviews_queue_phone.dart';
+part 'reviews_queue_states.dart';
 
 /// Reviews moderation queue (slots 076-080): filter by publication state, read the
 /// review with its order context, publish or revoke public inclusion.
@@ -88,7 +89,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
 
   bool? _phone;
 
-  /// Reviews not published, for the count of the queue chip.
+  /// Reviews waiting for a decision, for the count of the queue chip.
   int? _pending;
 
   /// The queue opens on the reviews waiting for a decision (Figma 127:246153, 127:252123).
@@ -110,19 +111,19 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
       _offset = 0;
     }
     if (first) {
-      _filter = false;
+      _filter = ReviewState.pending;
       _loadSummary();
       _load();
       _loadCompanies();
     } else if (narrowed) {
-      _filter ??= false;
+      _filter ??= ReviewState.pending;
       _load();
     }
     _loadPending();
   }
 
   Future<void> _loadPending() async {
-    await silently(() => widget.api.list(published: false), (items) {
+    await silently(() => widget.api.list(published: false, state: ReviewState.pending), (items) {
       if (mounted) setState(() => _pending = items.length);
     });
   }
@@ -189,13 +190,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
     );
   }
 
-  List<(bool?, String, String)> get _filters => [
-    (null, 'reviews-filter-all', 'reviewsAll'),
-    (false, 'reviews-filter-pending', 'reviewsPending'),
-    (true, 'reviews-filter-published', 'reviewsPublishedFilter'),
-  ];
-
-  void _setFilter(bool? value) {
+  void _setFilter(ReviewState? value) {
     _offset = 0;
     _filter = value;
     _load();
@@ -257,12 +252,12 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: ZSpace.md, vertical: ZSpace.xs),
             children: [
-              for (final (value, key, labelKey) in _filters)
+              for (final (value, key, label) in _filters(s))
                 Padding(
                   padding: const EdgeInsets.only(right: ZSpace.xs),
                   child: ChoiceChip(
                     key: Key(key),
-                    label: Text(s[labelKey]),
+                    label: Text(label),
                     selected: _filter == value,
                     onSelected: _busyId != null ? null : (_) => _setFilter(value),
                   ),
@@ -273,6 +268,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
         ),
       ),
       _toolbar(),
+      ..._stateNote(),
       Expanded(child: _content(s)),
       ?_pager(),
     ],
@@ -284,19 +280,8 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
       key: const Key('reviews-body'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _toolbar(
-          wide: true,
-          periodLabel: ModStrings.of(context)['period'],
-          leading: [
-            V31Chip(
-              key: const Key('reviews-filter-pending'),
-              label: [ModStrings.of(context)['notPublishedFilter'], if (_filter == false && _pending != null) '$_pending'].join(' · '),
-              active: _filter == false,
-              trailing: _filter == false ? Icons.close : null,
-              onTap: _busyId != null ? null : () => _setFilter(_filter == false ? null : false),
-            ),
-          ],
-        ),
+        _toolbar(wide: true, periodLabel: ModStrings.of(context)['period'], leading: _wideChips()),
+        ..._stateNote(),
         Expanded(child: _loading || _error != null || items.isEmpty ? _emptyWorkspace(s) : _workspace(items)),
       ],
     );
@@ -315,12 +300,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
       publishKey: Key('review-${review.published ? 'unpublish' : 'publish'}-${review.id}'),
       onToggle: (r) => _setPublished(r, !r.published),
       onNext: current + 1 < items.length ? () => setState(() => _pick = items[current + 1].id) : null,
-      queue: ReviewTable(
-        items: items,
-        selected: review.id,
-        onSelect: (r) => setState(() => _pick = r.id),
-        footer: _pager(),
-      ),
+      queue: ReviewTable(items: items, selected: review.id, onSelect: (r) => setState(() => _pick = r.id), footer: _pager()),
     );
   }
 
@@ -340,21 +320,12 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
     if (_loading) {
       return ListView(
         padding: const EdgeInsets.all(ZSpace.md),
-        children: [
-          for (var i = 0; i < 4; i++)
-            const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 120)),
-        ],
+        children: [for (var i = 0; i < 4; i++) const Padding(padding: EdgeInsets.only(bottom: 10), child: ZSkeleton(height: 120))],
       );
     }
     final error = _error;
     if (error != null) {
-      return ZErrorState(
-        key: const Key('reviews-error'),
-        title: s['dirFailed'],
-        message: s['dirFailed'],
-        retryLabel: s['retry'],
-        onRetry: _load,
-      );
+      return ZErrorState(key: const Key('reviews-error'), title: s['dirFailed'], message: s['dirFailed'], retryLabel: s['retry'], onRetry: _load);
     }
     final items = _items ?? const <ControlReview>[];
     if (items.isEmpty) {
@@ -369,9 +340,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
               context,
               r,
               key: Key('review-${r.id}'),
-              state: _filter == false
-                  ? null
-                  : (r.published ? ModStrings.of(context)['published'] : ModStrings.of(context)['notPublished']),
+              state: _unpublishedOnly ? null : (r.published ? ModStrings.of(context)['published'] : ModStrings.of(context)['notPublished']),
               onTap: () => _open(r),
             ),
         ],
@@ -426,9 +395,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
       child: FutureBuilder<ControlReviewDetail>(
         future: _detail ??= widget.api.review(id),
         builder: (context, snapshot) {
-          final loaded = snapshot.connectionState == ConnectionState.done && snapshot.hasData
-              ? snapshot.requireData
-              : null;
+          final loaded = snapshot.connectionState == ConnectionState.done && snapshot.hasData ? snapshot.requireData : null;
           final error = snapshot.error;
           final phone = _phone == true;
           final mayToggle = loaded != null && AccessScope.can(context, Perm.disputesResolve);
@@ -483,9 +450,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
                 busy: busy,
                 onBack: _back,
                 onPrevious: items.length > 1 && index > 0 ? () => _open(items[index - 1]) : null,
-                onNext: items.length > 1 && index >= 0 && index + 1 < items.length
-                    ? () => _open(items[index + 1])
-                    : null,
+                onNext: items.length > 1 && index >= 0 && index + 1 < items.length ? () => _open(items[index + 1]) : null,
               ),
               const SizedBox(height: ZSpace.md),
               body,

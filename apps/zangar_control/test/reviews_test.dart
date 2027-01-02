@@ -25,6 +25,7 @@ class FakeReviews implements ReviewsApi {
   @override
   Future<List<ControlReview>> list({
     bool? published,
+    ReviewState? state,
     String q = '',
     int? rating,
     DateTime? from,

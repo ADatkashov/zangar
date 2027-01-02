@@ -9,7 +9,10 @@ String pq(BuildContext context, String key) {
 const _t = <String, Map<String, String>>{
   'ru': {
     'ratingTitle': 'Оценка {n} из 5',
-    'unpublished': 'Не опубликованы · {n}',
+    'onModeration': 'На модерации · {n}',
+    'hidden': 'Скрытые',
+    'hiddenUnknown': 'Сервер ещё не отличает скрытые отзывы от ожидающих решения.',
+    'pendingUnknown': 'Сервер ещё не отличает скрытые отзывы: показаны все неопубликованные.',
     'waiting': 'Ждут решения',
     'more': 'Фильтры и действия',
     'toSupport': 'Вопросы',
@@ -39,7 +42,10 @@ const _t = <String, Map<String, String>>{
   },
   'kk': {
     'ratingTitle': 'Баға: 5-тен {n}',
-    'unpublished': 'Жарияланбаған · {n}',
+    'onModeration': 'Модерацияда · {n}',
+    'hidden': 'Жасырылған',
+    'hiddenUnknown': 'Сервер жасырылған пікірлерді шешім күтіп тұрғандардан әлі ажыратпайды.',
+    'pendingUnknown': 'Сервер жасырылған пікірлерді әлі ажыратпайды: барлық жарияланбағаны көрсетілген.',
     'waiting': 'Шешімін күтуде',
     'more': 'Сүзгілер мен әрекеттер',
     'toSupport': 'Сұрақтар',
@@ -69,7 +75,10 @@ const _t = <String, Map<String, String>>{
   },
   'en': {
     'ratingTitle': 'Rating {n} of 5',
-    'unpublished': 'Not published · {n}',
+    'onModeration': 'In moderation · {n}',
+    'hidden': 'Hidden',
+    'hiddenUnknown': 'The server does not tell hidden reviews from pending ones yet.',
+    'pendingUnknown': 'The server does not tell hidden reviews apart yet: every unpublished one is shown.',
     'waiting': 'Waiting',
     'more': 'Filters and actions',
     'toSupport': 'Questions',

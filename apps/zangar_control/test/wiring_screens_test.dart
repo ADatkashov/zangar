@@ -59,7 +59,7 @@ class FakeRequests implements SpecialistRequestsApi {
   final decisions = <String>[];
   var status = RequestStatus.newRequest;
   @override
-  Future<ConnectionRequestPage> requests({RequestStatus? status, String query = '', int limit = 20, int offset = 0}) async => (
+  Future<ConnectionRequestPage> requests({RequestStatus? status, String query = '', String? partnerId, String? city, int limit = 20, int offset = 0}) async => (
     total: 1,
     counts: (created: 4, inReview: 2, approved: 7, rejected: 1),
     items: [
