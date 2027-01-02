@@ -7,7 +7,7 @@ import '../ui/slide_action.dart';
 import '../ui/strings.dart' show Strings, formatDayLong;
 import 'kit.dart';
 import 'strings.dart';
-import 'visit_card.dart';
+import 'visit_tag.dart';
 import 'workspaces.dart';
 
 typedef _Detail = ({Appointment visit, ProClient? client, String salon, String? address});

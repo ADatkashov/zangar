@@ -13,6 +13,7 @@ import 'domain_switch.dart';
 import 'kit.dart';
 import 'strings.dart';
 import 'visit_card.dart';
+import 'visit_tag.dart';
 import 'workspaces.dart';
 
 typedef _Home = ({ProProfile me, List<Appointment> visits, bool moved});
