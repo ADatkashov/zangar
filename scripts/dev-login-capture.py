@@ -329,6 +329,8 @@ def wait_for_challenge():
 def signed_in(tree, role):
     if role == "pro" and labelled(tree, dev_pro_accounts.UNLINKED_TITLES) is not None:
         return True  # an account state without tabs
+    if role == "client" and labelled(tree, dev_client_states.REGISTRATION) is not None:
+        return True  # a client without a name gets the registration form over the tabs right after sign-in
     profile = BUSINESS_PROFILE if role == "business" else PROFILE | (CONTROL_MORE if role == "control" else set())
     return (
         labelled(tree, HOME_LABELS[role]) is not None
@@ -2444,7 +2446,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             home = {"Главная"} if role == "client" else PRO_HOME_TAB - {"Today", "Бүгін"}
             wait_for(
                 package,
-                lambda tree: labelled(tree, dev_pro_accounts.UNLINKED_TITLES) is not None
+                lambda tree: labelled(tree, dev_pro_accounts.UNLINKED_TITLES | dev_client_states.REGISTRATION) is not None
                 or (labelled(tree, home) is not None and labelled(tree, {"Профиль"}) is not None),
                 "Russian navigation",
             )

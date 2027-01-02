@@ -22,6 +22,11 @@ class ClientStatesTest(unittest.TestCase):
         rows = [row for _name, _order, row, _title in dev_client_states.ORDERS]
         self.assertEqual(rows, ["Оплатить заказ", "Согласовать смету"])  # both open a screen; nothing is pressed on it
 
+    def test_the_registration_labels_are_the_app_strings(self):
+        strings = (ROOT / "apps/zangar_client/lib/legal/strings_legal.dart").read_text(encoding="utf-8")
+        for label in dev_client_states.REGISTRATION:
+            self.assertIn(f"'regCreate': '{label}'", strings)
+
 
 if __name__ == "__main__":
     unittest.main()
