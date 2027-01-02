@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53292783025",
   "53287280690",
   "53286324708",
   "53286652649",
@@ -168,14 +169,14 @@
    "note": "Cancelled job matches 127:202736. Minor: banner has an extra sentence."
   },
   "PR-HS-026": {
-   "status": "differs",
-   "run": "53287280690",
-   "note": "Full \"Маршрут\" screen now matches the composition of 127:202836. Differs: extra \"Открыть на карте\" button, copy icon and order comment, plus map zoom and compass controls, none drawn; no route line."
+   "status": "match",
+   "run": "53292783025",
+   "note": "\"Маршрут\" layout matches 127:202836. Capture limits: map tiles not loaded and no route line (emulator has no position, per ZANGAR-FIGMA). Minor: red dot instead of the purple pin marker."
   },
   "PR-HS-027": {
-   "status": "differs",
-   "run": "53287280690",
-   "note": "Full \"Маршрут\" screen now matches the composition of 127:202836. Differs: extra \"Открыть на карте\" button, copy icon and order comment, plus map zoom and compass controls, none drawn; no route line."
+   "status": "match",
+   "run": "53292783025",
+   "note": "\"Маршрут\" layout matches 127:202836. Capture limits: map tiles not loaded and no route line (emulator has no position, per ZANGAR-FIGMA). Minor: red dot instead of the purple pin marker."
   },
   "PR-HS-028": {
    "status": "match",
@@ -289,13 +290,13 @@
   },
   "PR-HS-050": {
    "status": "not_captured",
-   "run": null,
-   "note": ""
+   "run": "53292783025",
+   "note": "Run 53292783025: the \"uploading\" shot shows the failure dialog, not the uploading state of 127:203207. The photo source sheet in that run is a different state."
   },
   "PR-HS-051": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53292783025",
+   "note": "Upload failure: app shows a \"Не удалось загрузить фото\" dialog over the photos screen; frame 127:203228 draws only the \"Ошибка\" badge and inline banner."
   },
   "PR-HS-052": {
    "status": "match",
@@ -491,10 +492,10 @@
  },
  "totals": {
   "screens": 89,
-  "match": 61,
-  "differs": 12,
+  "match": 63,
+  "differs": 11,
   "pending_frame_acceptance": 0,
-  "not_captured": 7,
+  "not_captured": 6,
   "unmapped": 9
  }
 }
