@@ -44,7 +44,11 @@
   "53277172318",
   "53278163869",
   "53278680826",
-  "53280651630"
+  "53280651630",
+  "53283857757",
+  "53284651351",
+  "53285181649",
+  "53284206403"
  ],
  "screens": {
   "CL-HS-001": {
@@ -84,7 +88,7 @@
   },
   "CL-HS-008": {
    "status": "match",
-   "run": "53243257058",
+   "run": "53284206403",
    "note": "Invite-code card gone (#1460). Minor: photo avatar."
   },
   "CL-HS-009": {
@@ -156,7 +160,7 @@
   },
   "CL-HS-022": {
    "status": "differs",
-   "run": "53243257058",
+   "run": "53284206403",
    "note": "Second tab «Салоны · 0» instead of «Мастера». Empty block now sits under the tabs (#1494); minor: gap slightly tighter than 171:305687."
   },
   "CL-HS-023": {
@@ -165,9 +169,9 @@
    "note": "No V3.1 node in screen-node-map.json."
   },
   "CL-HS-024": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Splash shots in runs 53175880616 / 53174239572 are white or the saved previous screen; not counted. Run 53270355676 splash frames are blank white; not counted."
+   "status": "differs",
+   "run": "53283857757",
+   "note": "Flutter splash (frames 5–6) as 127:102718 (#1578); which dot is lit is animation. Frames 2–4 are the native violet launch screen without the mark, not judged as this frame. The logo mark itself is an open owner decision (V3/Logo is a proposal). Kept as differs: the logo mark is not the frame's V3/Logo, which is an open owner decision (logo-proposal.md). Everything else matches."
   },
   "CL-HS-025": {
    "status": "match",
@@ -210,9 +214,9 @@
    "note": "No V3.1 node in screen-node-map.json."
   },
   "CL-HS-033": {
-   "status": "differs",
-   "run": "53271653113",
-   "note": "Extra «Комментарий к адресу (необязательно)» field (not in 127:104315); label «Квартира» instead of «Кв. / офис». Add state: title «Добавить адрес» and no «Удалить» are expected; edit state not seen."
+   "status": "match",
+   "run": "53284651351",
+   "note": "Comment field gone and «Кв. / офис» as 127:104315 (#1578). Add state; edit state and «Удалить» not seen."
   },
   "CL-HS-034": {
    "status": "match",
@@ -282,8 +286,8 @@
   },
   "CL-HS-046": {
    "status": "differs",
-   "run": "53278680826",
-   "note": "ZANGAR logo mark is a different shape and colour from the one in 127:102825; texts and buttons match. The mark is an open owner decision (V3/Logo is a proposal, logo-proposal.md)."
+   "run": "53285181649",
+   "note": "Logo mark now as in 127:102825 (#1578); texts and buttons match. The mark itself is an open owner decision (V3/Logo is a proposal). Kept as differs: the logo mark is not the frame's V3/Logo, which is an open owner decision (logo-proposal.md). Everything else matches."
   },
   "CL-HS-047": {
    "status": "match",
@@ -297,7 +301,7 @@
   },
   "CL-HS-049": {
    "status": "match",
-   "run": "53270355676",
+   "run": "53283857757",
    "note": "Fixed by #1409: full screen with the cloud-and-plug illustration, text and Повторить button match. No visible difference beyond spacing of a few pixels."
   },
   "CL-HS-050": {
@@ -317,9 +321,9 @@
   }
  },
  "totals": {
-  "match": 36,
+  "match": 37,
   "differs": 8,
-  "not_captured": 3,
+  "not_captured": 2,
   "unmapped": 5,
   "pending_frame_acceptance": 0,
   "total": 52
