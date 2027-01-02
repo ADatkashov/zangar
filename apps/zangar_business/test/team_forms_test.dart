@@ -21,10 +21,12 @@ Future<void> _pump(WidgetTester t, Widget screen, {Size size = const Size(400, 1
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: businessLightTheme(),
-      home: Builder(
-        builder: (c) => TextButton(
-          onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => screen)),
-          child: const Text('open'),
+      home: Scaffold(
+        body: Builder(
+          builder: (c) => TextButton(
+            onPressed: () => Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => screen)),
+            child: const Text('open'),
+          ),
         ),
       ),
     ),
@@ -65,6 +67,49 @@ void main() {
     await t.enterText(find.byKey(const Key('specialist-phone')), '+7 (701) 123-45-67');
     await _save(t);
     expect(api.calls, contains('inviteSpecialist:+77011234567'));
+  });
+
+  testWidgets('add: the employment and shift switches are written right after the specialist', (t) async {
+    final api = FakeApi([]);
+    await _pump(t, SpecialistFormScreen(api: api, services: FakeServices(const [])));
+    expect(find.text('Сотрудник компании'), findsOneWidget);
+    expect(find.text('Можно назначать заказы'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('specialist-name')), 'Нурлан');
+    await t.tap(find.byKey(const Key('specialist-available')));
+    await t.pumpAndSettle();
+    await _save(t);
+    final added = api.team.last;
+    expect(api.calls, containsAllInOrder(['addSpecialist:Нурлан', 'updateSpecialist:${added.id}:Нурлан:true:false']));
+    expect(added.available, isFalse);
+  });
+
+  testWidgets('add: untouched switches need no second write', (t) async {
+    final api = FakeApi([]);
+    await _pump(t, SpecialistFormScreen(api: api, services: FakeServices(const [])));
+    await t.enterText(find.byKey(const Key('specialist-name')), 'Нурлан');
+    await _save(t);
+    expect(api.calls.where((call) => call.startsWith('updateSpecialist')), isEmpty);
+  });
+
+  testWidgets('add: a failed status write is reported and the form closes, so nobody is added twice', (t) async {
+    final api = FakeApi([])..updateError = Exception('down');
+    await _pump(t, SpecialistFormScreen(api: api, services: FakeServices(const [])));
+    await t.enterText(find.byKey(const Key('specialist-name')), 'Нурлан');
+    await t.tap(find.byKey(const Key('specialist-active')));
+    await t.pumpAndSettle();
+    expect(t.widget<SwitchListTile>(find.byKey(const Key('specialist-available'))).onChanged, isNull);
+    await _save(t);
+    expect(find.byType(SpecialistFormScreen), findsNothing);
+    expect(find.textContaining('статус не сохранён'), findsOneWidget);
+    expect(api.calls.where((call) => call.startsWith('addSpecialist')), hasLength(1));
+  });
+
+  testWidgets('add: an invitation takes no employment or shift switches', (t) async {
+    await _pump(t, SpecialistFormScreen(api: FakeApi([]), services: FakeServices(const [])));
+    await t.tap(find.byKey(const Key('specialist-invite-toggle')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('specialist-active')), findsNothing);
+    expect(find.byKey(const Key('specialist-available')), findsNothing);
   });
 
   testWidgets('add: an untouched +7 is no phone; a picked category fills the specialization', (t) async {
@@ -119,7 +164,17 @@ void main() {
     expect(find.byKey(const Key('employee-order-price-a')), findsOneWidget);
     expect(find.byKey(const Key('employee-order-price-b')), findsNothing);
     expect(find.text('Мастер назначен'), findsNWidgets(2));
-    expect(find.textContaining('15:00 – 17:00'), findsNWidgets(2));
+    // The row is one line: the day and the price; no address, slot range, counts or refresh button.
+    expect(find.text('16 дек, ср'), findsOneWidget);
+    expect(find.textContaining('16 дек, ср · '), findsOneWidget);
+    expect(find.textContaining('Розыбакиева'), findsNothing);
+    expect(find.textContaining('17:00'), findsNothing);
+    expect(find.text('Все'), findsOneWidget);
+    expect(find.byIcon(Icons.refresh), findsNothing);
+    final reads = api.listCalls;
+    await t.fling(find.byType(RefreshIndicator), const Offset(0, 400), 1000);
+    await t.pumpAndSettle();
+    expect(api.listCalls, reads + 1);
     expect(t.takeException(), isNull);
   });
 }

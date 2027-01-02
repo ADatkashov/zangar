@@ -76,7 +76,7 @@ Future<void> pumpScreen(WidgetTester t, Widget child, {Size size = const Size(40
 
 void main() {
 
-  testWidgets('employee: profile, the specialist orders with real tab counts, and deactivate/activate through the server', (t) async {
+  testWidgets('employee: profile, the specialist orders by tab, and deactivate/activate through the server', (t) async {
     final api = FakeApi([
       job(OrderStatus.confirmed, id: 'active', slot: DateTime(2026, 12, 8, 10), specialist: 'sp1', number: 'Z-100002', priceFrom: 35000, priceType: 'fixed'),
       job(OrderStatus.completed, id: 'done', slot: DateTime(2026, 12, 7, 10), specialist: 'sp1'),
@@ -93,7 +93,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('employee-stats-open')));
     await t.pumpAndSettle();
-    for (final label in ['Все (2)', 'Активные (1)', 'Выполненные (1)', 'Отменённые (0)']) {
+    for (final label in ['Все', 'Активные', 'Выполненные', 'Отменённые']) {
       expect(find.text(label), findsOneWidget);
     }
     expect(find.byKey(const Key('employee-order-active')), findsOneWidget);
@@ -102,7 +102,7 @@ void main() {
     expect(find.text('Заказы: Ерлан'), findsOneWidget);
     expect(find.byKey(const Key('employee-order-price-active')), findsOneWidget);
     final priceData = (t.widget(find.byKey(const Key('employee-order-price-active'))) as Text).data!;
-    expect(priceData.replaceAll(' ', ' '), '35 000 ₸'); // formatPrice groups with a non-breaking space
+    expect(priceData.replaceAll(' ', ' '), '8 дек, вт · 35 000 ₸'); // formatPrice groups with a non-breaking space
     await t.ensureVisible(find.byKey(const Key('employee-orders-tab-completed')));
     await t.tap(find.byKey(const Key('employee-orders-tab-completed')));
     await t.pumpAndSettle();
@@ -135,7 +135,7 @@ void main() {
     expect(find.text('Не работает'), findsNothing);
   });
 
-  testWidgets('employee reviews: star breakdown and service filter come from the returned reviews only', (t) async {
+  testWidgets('employee reviews: the average, count and service filter come from the returned reviews only', (t) async {
     OrderReview review(int rating, DateTime at, [String comment = '']) => OrderReview(rating: rating, comment: comment, createdAt: at);
     final api = FakeApi([
       job(OrderStatus.completed, id: 'r1', slot: DateTime(2026, 12, 8, 10), specialist: 'sp1', title: 'Сантехник'),
@@ -154,15 +154,16 @@ void main() {
       'live': OrderFeedback(review: review(5, DateTime(2026, 12, 13, 12))),
     });
     await pumpScreen(t, EmployeeReviewsScreen(api: api, specialist: erlan));
-    expect(find.byKey(const Key('employee-reviews-average')), findsOneWidget);
-    expect(find.text('4,0'), findsWidgets); // breakdown + identity pill
-    expect(find.text('Все (4)'), findsOneWidget);
+    expect(find.text('4,0'), findsOneWidget);
+    expect(find.text('Все'), findsOneWidget);
     expect(find.text('4 отзыва'), findsOneWidget);
-    expect((t.widget(find.byKey(const Key('employee-reviews-pct-5'))) as Text).data, '50%');
-    expect((t.widget(find.byKey(const Key('employee-reviews-pct-4'))) as Text).data, '25%');
-    expect((t.widget(find.byKey(const Key('employee-reviews-pct-3'))) as Text).data, '0%');
-    expect((t.widget(find.byKey(const Key('employee-reviews-pct-2'))) as Text).data, '25%');
-    expect((t.widget(find.byKey(const Key('employee-reviews-pct-1'))) as Text).data, '0%');
+    // No refresh button and no star distribution: pull to refresh reads the server again.
+    expect(find.byIcon(Icons.refresh), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    final reads = api.calls.where((call) => call.startsWith('feedback')).length;
+    await t.fling(find.byType(RefreshIndicator), const Offset(0, 400), 1000);
+    await t.pumpAndSettle();
+    expect(api.calls.where((call) => call.startsWith('feedback')).length, greaterThan(reads));
     for (final id in ['r1', 'r2', 'r3', 'r4']) {
       expect(find.byKey(Key('employee-review-$id')), findsOneWidget);
     }
@@ -178,8 +179,8 @@ void main() {
     expect(find.byKey(const Key('employee-review-r1')), findsNothing);
     expect(find.byKey(const Key('employee-review-r3')), findsOneWidget);
     expect(find.byKey(const Key('employee-review-r4')), findsOneWidget);
-    expect(find.text('3,0'), findsWidgets);
-    expect((t.widget(find.byKey(const Key('employee-reviews-pct-4'))) as Text).data, '50%');
+    expect(find.text('3,0'), findsOneWidget);
+    expect(find.text('2 отзыва'), findsOneWidget);
   });
 
   testWidgets('employee: profile fields from the server render in the header', (t) async {

@@ -47,11 +47,11 @@ Future<void> _refresh(WidgetTester t) async {
 }
 
 void main() {
-  testWidgets('unlinked specialist: status and no company binding', (t) async {
+  testWidgets('unlinked specialist: status and phone, no company binding row', (t) async {
     await _pump(t, _Api());
     expect(_text(t, 'pro-link-phone'), '+7 701 000 00 01');
     expect(_text(t, 'pro-link-status'), _s['notLinked']);
-    expect(_text(t, 'pro-link-bind'), '—');
+    expect(find.byKey(const Key('pro-link-bind')), findsNothing);
   });
 
   testWidgets('refresh shows the link accepted in the Pro app', (t) async {
@@ -60,7 +60,6 @@ void main() {
     api.team = const [_linked];
     await _refresh(t);
     expect(_text(t, 'pro-link-status'), _s['proActive']);
-    expect(_text(t, 'pro-link-bind'), _s['proBindHere']);
   });
 
   testWidgets('a failed refresh keeps the latest record and the retry reads again', (t) async {
@@ -70,7 +69,6 @@ void main() {
     api.offline = true;
     await _refresh(t);
     expect(_text(t, 'pro-link-status'), _s['proActive']);
-    expect(_text(t, 'pro-link-bind'), _s['proBindHere']);
     api
       ..offline = false
       ..team = const [_unlinked];

@@ -90,7 +90,19 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
     return (ru: lang == 'ru' ? text : null, kk: lang == 'kk' ? text : null, en: lang == 'en' ? text : null);
   }
 
-  Future<void> _submit(String lang) async {
+  /// The add contract takes no employment or shift flags, so they are written right after it.
+  /// False when the specialist was added but that write failed.
+  Future<bool> _applyState(Specialist added) async {
+    if (_active && _available) return true;
+    try {
+      await widget.api.updateSpecialist(added.id, name: added.name, active: _active, available: _available);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _submit(String lang) async {
     final specialty = _specialtyValues(lang);
     final experience = int.tryParse(_experience.text.trim());
     // A locked number is not resent: the server keeps the stored one.
@@ -118,7 +130,7 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
         experienceYears: experience,
       );
     } else {
-      await widget.api.addSpecialist(
+      final added = await widget.api.addSpecialist(
         _name.text,
         phone: phone,
         specialtyRu: specialty.ru,
@@ -126,7 +138,9 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
         specialtyEn: specialty.en,
         experienceYears: experience,
       );
+      return _applyState(added);
     }
+    return true;
   }
 
   String _failureText(Strings s, Object error) {
@@ -148,8 +162,11 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
       _error = null;
     });
     try {
-      await _submit(s.lang);
-      if (mounted) Navigator.pop(context, true);
+      final complete = await _submit(s.lang);
+      if (!mounted) return;
+      // Closing anyway: saving the form again would add a second specialist.
+      if (!complete) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['specialistStateNotSaved'])));
+      Navigator.pop(context, true);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -191,14 +208,32 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
   Widget _toggle(Key key, String title, String? hint, bool value, ValueChanged<bool>? onChanged) => SwitchListTile(
     key: key,
     contentPadding: EdgeInsets.zero,
-    title: Text(title),
-    subtitle: hint == null ? null : Text(hint),
+    title: Text(title, style: hint == null ? null : ZV31Text.bodyStrong),
+    subtitle: hint == null ? null : Text(hint, style: ZV31Text.caption),
     value: value,
     onChanged: onChanged,
   );
 
-  /// Adding also offers the invitation by phone: the add contract takes no shift or employment
-  /// flags, so those switches exist on edit only.
+  /// The employment and shift switches; the shift one needs an employed specialist.
+  List<Widget> _stateToggles(Strings s, {required bool hints}) => [
+    _toggle(
+      const Key('specialist-active'),
+      s['employedShort'],
+      hints ? s['addEmployedHint'] : null,
+      _active,
+      _busy ? null : (v) => setState(() => _active = v),
+    ),
+    _toggle(
+      const Key('specialist-available'),
+      s['onShift'],
+      hints ? s['addOnShiftHint'] : null,
+      _available,
+      _active && !_busy ? (v) => setState(() => _available = v) : null,
+    ),
+  ];
+
+  /// Adding also offers the invitation by phone, the only way to send one; an invited specialist
+  /// is off shift until they accept, so it takes no switches.
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -220,17 +255,9 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
         children: [
           ..._fields(s),
-          if (editing) ...[
-            _toggle(const Key('specialist-active'), s['employedShort'], null, _active, (v) => setState(() => _active = v)),
-            _toggle(
-              const Key('specialist-available'),
-              s['onShift'],
-              null,
-              _available,
-              _active ? (v) => setState(() => _available = v) : null,
-            ),
-          ],
+          if (editing) ..._stateToggles(s, hints: false),
           if (!editing) ...[
+            if (!_inviteMode) ...[..._stateToggles(s, hints: true), Text(s['linkHint'], style: caption)],
             _toggle(
               const Key('specialist-invite-toggle'),
               s['proConnectionTitle'],
@@ -238,7 +265,6 @@ class _SpecialistFormState extends State<SpecialistFormScreen> {
               _inviteMode,
               _busy ? null : (v) => setState(() => _inviteMode = v),
             ),
-            if (!_inviteMode) Text(s['linkHint'], style: caption),
           ],
           if (_inviteMode) ...[const SizedBox(height: 8), Text(s['inviteSmsNote'], key: const Key('invite-sms-note'), style: caption)],
           if (_error != null) ...[

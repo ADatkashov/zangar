@@ -7,9 +7,8 @@ import '../orders/members_api.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../realtime/live_reload.dart';
-import 'biz_chrome.dart';
-import 'biz_colors.dart';
 import 'strings.dart';
+import 'team_v31.dart';
 
 /// The company's accounts and their roles, with removal for the roles the server allows (`MEMBERS_MANAGE`).
 class MembersScreen extends StatefulWidget {
@@ -162,25 +161,25 @@ class _MembersScreenState extends State<MembersScreen> with LiveReload<MembersSc
     }
   }
 
+  /// A plain bar and plain rows; pull to refresh.
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Scaffold(
-      body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          BizHeader(
-            title: s['membersTitle'],
-            trailing: [IconButton(key: const Key('members-refresh'), tooltip: s['refresh'], onPressed: _load, icon: const Icon(Icons.refresh))],
-          ),
-          ..._body(s),
-          const SizedBox(height: ZSpace.lg),
-        ],
+    return TeamPage(
+      title: s['membersTitle'],
+      builder: (context) => RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+          children: _body(context),
+        ),
       ),
     );
   }
 
-  List<Widget> _body(Strings s) {
+  List<Widget> _body(BuildContext context) {
+    final s = Strings.of(context);
     final error = _error;
     if (error != null) {
       final denied = error is OrdersApiException && error.status == 403;
@@ -196,9 +195,7 @@ class _MembersScreenState extends State<MembersScreen> with LiveReload<MembersSc
     }
     final list = _list;
     if (list == null) {
-      return [
-        const BizLoading(padding: EdgeInsets.zero),
-      ];
+      return [const BizLoading(padding: EdgeInsets.zero)];
     }
     if (list.isEmpty) {
       return [BizEmptyState(key: const Key('members-empty'), title: s['membersEmpty'])];
@@ -207,47 +204,46 @@ class _MembersScreenState extends State<MembersScreen> with LiveReload<MembersSc
     // Removal is destructive: offered only once the server has said the role holds the permission.
     final canRemove = access.known && access.allows('MEMBERS_MANAGE');
     final self = widget.members.selfId;
-    return [for (final m in list) _card(s, m, own: m.id == self, removable: canRemove && m.id != self)];
+    return [for (final m in list) _row(context, m, own: m.id == self, removable: canRemove && m.id != self)];
   }
 
-  Widget _card(Strings s, PartnerMember m, {required bool own, required bool removable}) {
-    final theme = Theme.of(context);
-    final z = ZangarColors.of(context);
+  Widget _row(BuildContext context, PartnerMember m, {required bool own, required bool removable}) {
+    final s = Strings.of(context);
+    final z = ZV31.of(context);
     String two(int n) => n.toString().padLeft(2, '0');
     final joined = '${two(m.joinedAt.day)}.${two(m.joinedAt.month)}.${m.joinedAt.year}';
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.xs, ZSpace.md, ZSpace.xs),
-      child: ZCard(
-        key: Key('member-${m.id}'),
-        child: Row(
-          children: [
-            CircleAvatar(backgroundColor: z.primaryContainer, foregroundColor: z.primary, child: const Icon(Icons.person_outline)),
-            const SizedBox(width: ZSpace.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(own ? '${_title(s, m)} (${s['memberYou']})' : _title(s, m), style: theme.textTheme.titleMedium?.copyWith(color: z.ink)),
-                  Text(_role(s, m.role), style: theme.textTheme.bodyMedium?.copyWith(color: z.ink)),
-                  Text('${s['memberSince']} $joined · ID ${_shortId(m.id)}', style: theme.textTheme.bodySmall?.copyWith(color: z.muted)),
-                ],
-              ),
+      key: Key('member-${m.id}'),
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          const TeamIconTile(Icons.person_outline),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(own ? '${_title(s, m)} (${s['memberYou']})' : _title(s, m), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                Text(_role(s, m.role), style: muted),
+                Text('${s['memberSince']} $joined · ID ${_shortId(m.id)}', style: muted),
+              ],
             ),
-            if (removable)
-              _sending && _removing == m.id
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2)),
-                    )
-                  : IconButton(
-                      key: Key('member-remove-${m.id}'),
-                      tooltip: s['memberRemove'],
-                      color: BizColors.danger,
-                      onPressed: _removing == null ? () => _remove(m) : null,
-                      icon: const Icon(Icons.person_remove_outlined),
-                    ),
-          ],
-        ),
+          ),
+          if (removable)
+            _sending && _removing == m.id
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2)),
+                  )
+                : IconButton(
+                    key: Key('member-remove-${m.id}'),
+                    tooltip: s['memberRemove'],
+                    color: z.primary,
+                    onPressed: _removing == null ? () => _remove(m) : null,
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+        ],
       ),
     );
   }

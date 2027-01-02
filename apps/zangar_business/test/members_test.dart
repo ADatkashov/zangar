@@ -37,6 +37,16 @@ void main() {
     expect(find.text('Ерлан'), findsOneWidget);
   });
 
+  testWidgets('no refresh button: pulling the list reads the members again', (t) async {
+    final api = FakeMembersApi();
+    await pumpScreen(t, _screen(api));
+    expect(find.byIcon(Icons.refresh), findsNothing);
+    expect(find.byIcon(Icons.delete_outline), findsNWidgets(2));
+    await t.fling(find.byType(RefreshIndicator), const Offset(0, 400), 1000);
+    await t.pumpAndSettle();
+    expect(api.loads, 2);
+  });
+
   testWidgets('no remove action without MEMBERS_MANAGE or with unknown permissions', (t) async {
     for (final permissions in const [
       PartnerPermissions('MANAGER', {'MEMBERS_INVITE_LOW'}),
@@ -44,7 +54,7 @@ void main() {
     ]) {
       await pumpScreen(t, _screen(FakeMembersApi(), permissions: permissions));
       expect(find.byKey(const Key('member-staff-1')), findsOneWidget);
-      expect(find.byIcon(Icons.person_remove_outlined), findsNothing);
+      expect(find.byIcon(Icons.delete_outline), findsNothing);
     }
   });
 

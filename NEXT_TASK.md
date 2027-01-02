@@ -1,5 +1,10 @@
 # Next task
 
+## ZANGAR-BUSINESS: team screens follow their V3.1 frames (2027-01-02, local commit, not yet in a PR)
+Add employee (127:142468), employee orders (127:142645) and reviews (127:142631), Pro connection (127:142563),
+company members (9645:156143). Kept although not drawn: the Pro invitation switch on the add form (the only way to send
+an invitation). Compared on host captures only; no DEV capture yet and no screen status raised.
+
 ## ZANGAR-PRO: V3.1 screens against DEV captures (2027-01-02)
 Merged: #1512, #1533, #1545 (sign-in, estimate editor, photos, waiting for company, headers) and the Pro capture steps
 (#1516, #1530, #1540, #1548, #1553). Latest runs: 53262175935, 53266738555. Next: ZANGAR-FIGMA's verdicts, Today with an

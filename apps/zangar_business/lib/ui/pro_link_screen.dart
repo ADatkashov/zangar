@@ -8,8 +8,7 @@ import 'strings.dart';
 import 'team_v31.dart';
 
 /// BZ-V3-076: the specialist's ZANGAR Pro linking: the state and phone from the real specialist
-/// record, how linking works and a refresh that re-reads the specialists list. The company name
-/// behind the binding is not in the partner contract, so the row says «this company».
+/// record, how linking works and a refresh that re-reads the specialists list.
 class ProLinkScreen extends StatefulWidget {
   const ProLinkScreen({super.key, required this.api, required this.specialist});
   final OrdersApi api;
@@ -94,7 +93,6 @@ class _ProLinkScreenState extends State<ProLinkScreen> with LiveReload<ProLinkSc
             ),
             const SizedBox(height: 12),
             _fact(z, s['proEmployeePhone'], _specialist.phone ?? '—', const Key('pro-link-phone')),
-            _fact(z, s['proBindLabel'], linked ? s['proBindHere'] : '—', const Key('pro-link-bind')),
             const SizedBox(height: 16),
             Semantics(header: true, child: Text(s['proStepsTitle'], style: ZV31Text.section.copyWith(color: z.ink))),
             const SizedBox(height: 8),

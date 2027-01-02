@@ -12,8 +12,9 @@ import 'team_v31.dart';
 
 enum _OrdersTab { all, active, completed, cancelled }
 
-/// The orders of one specialist (BZ-V3-080): tab chips with counts and the orders with their
-/// partner-contract price when present. Read from the partner list and filtered by `specialistId`.
+/// The orders of one specialist (BZ-V3-080): tab chips and the orders with their day and the
+/// partner-contract price when present. Read from the partner list and filtered by `specialistId`;
+/// pull to refresh.
 class EmployeeOrdersScreen extends StatefulWidget {
   const EmployeeOrdersScreen({super.key, required this.api, required this.specialist});
 
@@ -88,12 +89,6 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> with LiveRe
     final s = Strings.of(context);
     return TeamPage(
       title: s['employeeOrdersOf'].replaceAll('{name}', widget.specialist.name),
-      trailing: IconButton(
-        key: const Key('employee-orders-refresh'),
-        tooltip: s['refresh'],
-        onPressed: _loading ? null : _load,
-        icon: const Icon(Icons.refresh),
-      ),
       builder: _body,
     );
   }
@@ -117,7 +112,7 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> with LiveRe
               for (final tab in _OrdersTab.values)
                 TeamChip(
                   key: Key('employee-orders-tab-${tab.name}'),
-                  label: '${_tabLabel(s, tab)} (${all.where((order) => _in(tab, order)).length})',
+                  label: _tabLabel(s, tab),
                   selected: _tab == tab,
                   onTap: () => setState(() => _tab = tab),
                 ),
@@ -165,6 +160,7 @@ class _EmployeeOrdersScreenState extends State<EmployeeOrdersScreen> with LiveRe
         itemBuilder: (_, i) => EmployeeOrderCard(
           key: Key('employee-order-${shown[i].id}'),
           order: shown[i],
+          brief: true,
           onTap: () => _open(shown[i]),
         ),
       ),
