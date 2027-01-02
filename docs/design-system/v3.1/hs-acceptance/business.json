@@ -16,7 +16,8 @@
   "53261715745",
   "53262671882",
   "53266625276",
-  "53267376921"
+  "53267376921",
+  "53268148670"
  ],
  "screens": {
   "BZ-HS-001": {
@@ -86,8 +87,8 @@
   },
   "BZ-HS-014": {
    "status": "differs",
-   "run": "53254035552",
-   "note": "the separate \"Сводка за сегодня\" screen (gradient header, status tiles, key figures) is not drawn; covered frame 127:140625 is Today itself. APK predates #1522/#1524/#1528, none of which is about this screen; #1477 removal of the \"Details\" entry not recaptured on Today"
+   "run": "53268148670",
+   "note": "#1536 removals confirmed (no summary screen, quick actions or \"Дальше\"). major: \"Нужен мастер\" row is not in 127:140625 (unmocked); 4th counter reads \"Выручка\", frame \"Оплачено\". minor: no city under the logo. New-request card and payment-check row not visible (no such data on DEV): not verified"
   },
   "BZ-HS-015": {
    "status": "match",
