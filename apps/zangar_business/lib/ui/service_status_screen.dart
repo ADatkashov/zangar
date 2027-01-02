@@ -142,10 +142,8 @@ class _ServiceStatusScreenState extends State<ServiceStatusScreen> with LiveRelo
           alignment: Alignment.centerLeft,
           child: KeyedSubtree(key: const Key('svc-status-pill'), child: ServiceStateBadge(offer: _offer)),
         ),
-        const SizedBox(height: 8),
-        Text(_offer.title, key: const Key('svc-status-title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
         if (note != null) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Text(note, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
         ],
         const SizedBox(height: 12),

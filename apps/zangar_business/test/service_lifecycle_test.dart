@@ -138,6 +138,8 @@ void main() {
     expect(seen[2], 'PUT /api/v1/partner/services/o1/addons {"items":[{"title":"Срочно","price":2000}]}');
     expect(seen[3], startsWith('GET /api/v1/partner/services/o1/analytics?days=7'));
     expect(seen[4], contains('"serviceType":"office"'));
+    await api.create(const OfferInput(title: 't', summary: 's', priceFrom: 1, masterName: 'm', included: [], workStart: '09:00', workEnd: '10:00', slotMinutes: 60));
+    expect(seen.last, contains('"serviceType":null'));
     expect(seen[4], contains('"visitFee":500'));
   });
 
@@ -296,7 +298,7 @@ void main() {
     expect(find.text('Услуга проверяется модератором и пока не видна клиентам.'), findsOneWidget);
   });
 
-  testWidgets('wizard: type, visit fee and add-ons are sent on publish; add-ons go through the add-ons endpoint', (t) async {
+  testWidgets('wizard: visit fee and add-ons are sent on publish, no service type is chosen; add-ons go through the add-ons endpoint', (t) async {
     final api = FakeServices();
     await pumpWidgetUnder(t, ServiceWizardScreen(api: api));
     await tapKey(t, 'wiz-category-c1');
@@ -304,7 +306,7 @@ void main() {
     await t.enterText(find.byKey(const Key('svc-title')), 'Розетка');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Замена');
     await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
-    await tapKey(t, 'svc-type-office');
+    expect(find.byKey(const Key('svc-type')), findsNothing); // not on BZ-V3-093
     // V3.1 (BZ-V3-093): add-ons are part of the details step.
     await tapKey(t, 'svc-addon-add');
     await t.enterText(find.byKey(const Key('svc-addon-title')), 'Срочный вызов');
@@ -318,11 +320,11 @@ void main() {
     await t.enterText(find.byKey(const Key('svc-visit-fee')), '1000');
     await tapKey(t, 'wiz-next'); // photos
     await tapKey(t, 'wiz-next'); // review
-    expect(find.byKey(const Key('wiz-review-type')), findsOneWidget);
+    expect(find.byKey(const Key('wiz-review-type')), findsNothing);
     // V3.1 (BZ-V3-096): the review counts the add-ons.
     expect(find.descendant(of: find.byKey(const Key('wiz-review-extras')), matching: find.text('1')), findsOneWidget);
     await tapKey(t, 'svc-publish');
-    expect(api.lastInput!.serviceType, ServiceType.office);
+    expect(api.lastInput!.serviceType, isNull); // the server applies its default
     expect(api.lastInput!.visitFee, 1000);
     expect(api.addonsSaved!.single.title, 'Срочный вызов');
     expect(api.addonsSaved!.single.price, 2000);

@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../services/services_api.dart';
-import 'service_v31.dart';
 import 'service_wizard_layout.dart';
 import 'strings.dart';
 
@@ -11,39 +10,28 @@ import 'strings.dart';
 class ServiceCategoryStep extends StatelessWidget {
   const ServiceCategoryStep({
     super.key,
-    required this.search,
     required this.categories,
     required this.categoriesLoaded,
     required this.onRetry,
     required this.category,
     required this.invalid,
-    required this.onSearch,
     required this.onSelect,
   });
-  final TextEditingController search;
   final List<ServiceCategory> categories;
   final bool categoriesLoaded;
   final VoidCallback onRetry;
   final String? category;
   final Set<String> invalid;
-  final VoidCallback onSearch;
   final ValueChanged<String> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZV31.of(context);
-    final q = search.text.trim().toLowerCase();
-    final shown = [
-      for (final c in categories)
-        if (q.isEmpty || c.title(s.lang).toLowerCase().contains(q)) c,
-    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         wizardHeading(context, s['wizSCategory']),
-        ServiceSearchField(key: const Key('wiz-category-search'), controller: search, hint: s['svcCategorySearch'], onChanged: (_) => onSearch()),
-        const SizedBox(height: 12),
         if (invalid.contains('category'))
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -62,7 +50,7 @@ class ServiceCategoryStep extends StatelessWidget {
               return Wrap(
                 spacing: 10,
                 runSpacing: 10,
-                children: [for (final c in shown) SizedBox(width: width, child: _card(context, c, s, z))],
+                children: [for (final c in categories) SizedBox(width: width, child: _card(context, c, s, z))],
               );
             },
           ),

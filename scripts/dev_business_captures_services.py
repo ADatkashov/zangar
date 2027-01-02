@@ -68,11 +68,12 @@ def _scroll_top(ui):
 
 
 def first_card(ui, tree):
-    """The top-left clickable multi-part or named tile under the search field: a category card or row."""
+    """The top-left named clickable tile, under the search field where there is one: a category card or row.
+
+    The wizard's category step has no search field; the category list has one.
+    """
     field = next((node for node in tree if node.get("class") == "android.widget.EditText"), None)
-    if field is None:
-        return None
-    floor = _box(field)[3]
+    floor = 0 if field is None else _box(field)[3]
     cards = [
         node
         for node in tree
