@@ -6,6 +6,7 @@ import 'package:zangar_control/shell/control_destination.dart';
 import 'package:zangar_control/shell/destination_router.dart';
 import 'package:zangar_control/ui/business_screen.dart';
 import 'package:zangar_control/ui/clients_screen.dart';
+import 'package:zangar_control/ui/people_v31.dart' show PLine;
 import 'package:zangar_design/zangar_design.dart';
 
 import 'clients_test.dart' show FakeClients;
@@ -49,6 +50,15 @@ void main() {
     expect(find.byKey(const Key('company-card')), findsOneWidget);
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.byType(BackButton), findsOneWidget);
+  });
+
+  testWidgets('phone company card keeps the phone row, with a dash when there is none (127:252077)', (t) async {
+    final api = FakeCompanies()..items = [const Partner(id: 'p1', name: 'Master', servicesCount: 1)];
+    await _pump(t, BusinessScreen(partners: api));
+    await t.tap(find.byKey(const Key('company-p1')));
+    await t.pumpAndSettle();
+    final row = find.ancestor(of: find.text('Phone'), matching: find.byType(PLine));
+    expect(t.widget<PLine>(row).value, '—');
   });
 
   test('order route name matches the deep-link destination used for dedupe', () {
