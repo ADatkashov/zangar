@@ -13,6 +13,7 @@ class ProAccountPage extends StatelessWidget {
     required this.body,
     this.extras = const [],
     this.bottom = const [],
+    this.onRefresh,
   });
 
   final IconData icon;
@@ -28,6 +29,14 @@ class ProAccountPage extends StatelessWidget {
   /// The actions at the foot of the screen.
   final List<Widget> bottom;
 
+  /// Pull to re-read the state, where the frame draws no button for it.
+  final RefreshCallback? onRefresh;
+
+  Widget _refreshable(Widget page) => switch (onRefresh) {
+    final refresh? => RefreshIndicator(onRefresh: refresh, child: page),
+    null => page,
+  };
+
   @override
   Widget build(BuildContext context) {
     final z = ZangarColors.of(context);
@@ -35,7 +44,8 @@ class ProAccountPage extends StatelessWidget {
       color: Theme.of(context).scaffoldBackgroundColor,
       child: SafeArea(
         child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
+          builder: (context, box) => _refreshable(SingleChildScrollView(
+            physics: onRefresh == null ? null : const AlwaysScrollableScrollPhysics(),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: box.maxHeight),
               child: IntrinsicHeight(
@@ -65,7 +75,7 @@ class ProAccountPage extends StatelessWidget {
                 ),
               ),
             ),
-          ),
+          )),
         ),
       ),
     );

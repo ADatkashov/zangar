@@ -120,6 +120,7 @@ class DashboardDeactivatedState extends StatelessWidget {
     return ProAccountPage(
       key: const Key('account-deactivated'),
       icon: Icons.apartment_outlined,
+      art: const ProStateImage.lock(),
       title: s['deactivatedTitle'],
       body: s['deactivatedBody'],
       bottom: [
@@ -190,6 +191,7 @@ class DashboardLinkedSuccess extends StatelessWidget {
     return ProAccountPage(
       key: const Key('linked-success'),
       icon: Icons.check_circle_outline,
+      art: const ProStateImage.connected(),
       title: s['linkedTitle'],
       body: s['linkedBody'].replaceAll('{name}', me.partnerName),
       bottom: [
