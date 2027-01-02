@@ -11,6 +11,9 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 import dev_beauty_chain
+import dev_business_captures_orders
+import dev_business_captures_services
+import dev_business_captures_team
 import dev_control_tour
 import dev_estimate_chain
 import dev_pro_accounts
@@ -1382,6 +1385,9 @@ def _business_flow(package, output):
         _tap_tab(package, BUSINESS_HOME_TAB, lambda tree: labelled(tree, BUSINESS_HOME_ORDERS), "Business home")
         time.sleep(3)
         capture_png(screen("today"))
+    # Further V3.1 screens, read only; each screenshot is optional on its own.
+    for extra in (dev_business_captures_orders, dev_business_captures_team, dev_business_captures_services):
+        extra.capture(globals(), package, screen)
     print("Business screens captured (orders, order detail with history, company edit, disputes, services, service photos)", flush=True)
 
 
