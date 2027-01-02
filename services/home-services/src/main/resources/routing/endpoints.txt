@@ -164,6 +164,7 @@ GET /api/v1/pro/disputes pro
 GET /api/v1/pro/disputes/{id}/messages pro
 POST /api/v1/pro/disputes/{id}/messages pro
 GET /api/v1/control/cities primary
+POST /api/v1/control/cities primary
 PUT /api/v1/control/cities/{slug} primary
 GET /api/v1/control/geo/districts city
 POST /api/v1/control/geo/districts bodycity:city

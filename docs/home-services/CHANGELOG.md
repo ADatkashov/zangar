@@ -1,5 +1,10 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2027-01-02, Control can add a city; city and banner writes work under the runtime role
+
+- `POST /api/v1/control/cities` (CATALOG_WRITE, audited `city.create`): slug, names RU/KK/EN, centre, box; 409 `city_exists`; hidden unless `active` is true (Figma 127:246827, asked by ZANGAR-CONTROL). A city cannot be deleted and its slug cannot change. The platform city directory is loaded by import, so a new city shows as missing in the global reconciliation until it is imported there.
+- Fix: the runtime role had only read access to `city` and could only set banner images, so `PUT /control/cities/{slug}` and `POST`/`PUT /control/banners` were refused by the database where the app runs under that role (DEV does). `runtime-grants.sql` now gives INSERT and UPDATE on both (no DELETE); `MigrationRoleIsolationTest` checks every table the code writes against the grants. DEV needs the Home Services DB workflow (mode migrate) to apply them.
+
 ## 2027-01-02, «Запланированы» in Control orders
 
 - `GET /api/v1/control/orders?group=scheduled` lists orders not started yet (pending, confirmed, assigned, accepted), for the tab of Figma frame 127:246210 (asked by ZANGAR-CONTROL); `summary.scheduled` counts them. The older groups are unchanged.

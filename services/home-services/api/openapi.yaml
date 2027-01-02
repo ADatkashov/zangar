@@ -3917,6 +3917,17 @@ paths:
       summary: Control - every city row with names, visibility and geo box (role control AND audience zangar-control-api)
       responses:
         '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/ControlCity'}}}}}
+    post:
+      operationId: controlCreateCity
+      summary: Add a city; hidden from clients unless active is true (role control AND audience zangar-control-api)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ControlCityCreate'}}}
+      responses:
+        '201': {description: Created, content: {application/json: {schema: {$ref: '#/components/schemas/ControlCity'}}}}
+        '400': {description: invalid slug or names}
+        '409': {description: city_exists}
+        '422': {description: invalid_geo_box}
   /api/v1/control/cities/{slug}:
     put:
       operationId: controlUpdateCity
@@ -8329,6 +8340,21 @@ components:
       type: object
       required: [nameRu, nameKk, nameEn]
       properties:
+        nameRu: {type: string, maxLength: 120}
+        nameKk: {type: string, maxLength: 120}
+        nameEn: {type: string, maxLength: 120}
+        active: {type: [boolean, 'null']}
+        centerLat: {type: [number, 'null'], minimum: -90, maximum: 90}
+        centerLon: {type: [number, 'null'], minimum: -180, maximum: 180}
+        south: {type: [number, 'null'], minimum: -90, maximum: 90}
+        west: {type: [number, 'null'], minimum: -180, maximum: 180}
+        north: {type: [number, 'null'], minimum: -90, maximum: 90}
+        east: {type: [number, 'null'], minimum: -180, maximum: 180}
+    ControlCityCreate:
+      type: object
+      required: [slug, nameRu, nameKk, nameEn]
+      properties:
+        slug: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}
         nameRu: {type: string, maxLength: 120}
         nameKk: {type: string, maxLength: 120}
         nameEn: {type: string, maxLength: 120}

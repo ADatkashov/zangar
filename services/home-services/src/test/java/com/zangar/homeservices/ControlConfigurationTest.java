@@ -21,6 +21,25 @@ class ControlConfigurationTest extends IntegrationBase {
 
     @Autowired MockMvc mvc;
 
+    @Test void addsAHiddenCityOnce(@Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc) throws Exception {
+        String path = "/api/v1/control/cities";
+        String body = """
+                {"slug":"testopolis","nameRu":"Тест","nameKk":"Тест","nameEn":"Testopolis"}
+                """;
+        mvc.perform(post(path).contentType("application/json").content(body).with(BookingApiTest.as("partner", "business")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post(path).contentType("application/json").content(body.replace("testopolis", "No Slug")).with(BookingApiTest.control()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post(path).contentType("application/json").content(body).with(BookingApiTest.control()))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.slug").value("testopolis")).andExpect(jsonPath("$.active").value(false));
+        mvc.perform(post(path).contentType("application/json").content(body).with(BookingApiTest.control()))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("city_exists"));
+        org.assertj.core.api.Assertions.assertThat(jdbc.sql("""
+                SELECT action FROM control_configuration_event
+                WHERE actor_subject = 'ctl' AND xmin = pg_current_xact_id()::xid
+                """).query(String.class).list()).containsExactly("city.create");
+    }
+
     @Test void checkBoundsAndRecordOnlySuccessfulChanges(@Autowired org.springframework.jdbc.core.simple.JdbcClient jdbc) throws Exception {
         String city = "/api/v1/control/cities/almaty";
         String names = """
