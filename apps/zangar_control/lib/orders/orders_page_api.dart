@@ -91,6 +91,7 @@ class OrderSummaryCounts {
     required this.problems,
     required this.completedToday,
     required this.cancelledToday,
+    this.scheduled,
   });
 
   factory OrderSummaryCounts.fromJson(Map<String, dynamic> j) {
@@ -105,6 +106,7 @@ class OrderSummaryCounts {
       problems: n('problems'),
       completedToday: n('completedToday'),
       cancelledToday: n('cancelledToday'),
+      scheduled: (j['scheduled'] as num?)?.toInt(),
     );
   }
 
@@ -117,6 +119,9 @@ class OrderSummaryCounts {
   final int problems;
   final int completedToday;
   final int cancelledToday;
+
+  /// Not started yet; null on a server without the `scheduled` group.
+  final int? scheduled;
 }
 
 /// What only the order details show (`GET /control/orders/{id}/details`, audited, needs ORDERS_READ).
