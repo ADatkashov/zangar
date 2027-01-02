@@ -12,10 +12,11 @@ from dev_pro_tour import ORDERS, _back_to_tabs
 ESTIMATE = (tour.PRICE, "Открыть смету")
 # screenshot name, order number, labels tapped on the job
 SCREENS = (
-    ("job-cancelled", "Z-100042", ()),
+    ("job-cancelled", "Z-100253", ()),
     ("estimate-waiting", "Z-100243", ESTIMATE),
     ("estimate-rejected", "Z-100228", ESTIMATE),
     ("job-photos", "Z-100160", (("Фото до и после", "Фото работ"),)),
+    ("photo-preview", "Z-100160", (("Фото до и после", "Фото работ"), "До: фото 1")),
 )
 
 
