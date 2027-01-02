@@ -67,13 +67,16 @@ class QueueSectionTitle extends StatelessWidget {
 
 /// Time, what and where, and one tag. The whole row opens the order, where it is decided and assigned.
 class QueueRow extends StatelessWidget {
-  const QueueRow({super.key, required this.order, required this.today, required this.onTap, this.dated = false});
+  const QueueRow({super.key, required this.order, required this.today, required this.onTap, this.dated = false, this.priced = true});
   final Order order;
   final bool today;
   final VoidCallback onTap;
 
   /// No section names the day above the row, so the row does (unless it is today).
   final bool dated;
+
+  /// The Today frame names the master and the street; the price stays on the Orders list.
+  final bool priced;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +85,7 @@ class QueueRow extends StatelessWidget {
     final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     String two(int n) => n.toString().padLeft(2, '0');
     final grouped = order.status != OrderStatus.pending && order.isOpen;
-    final price = priceText(s, order);
+    final price = priced ? priceText(s, order) : null;
     final details = [
       if ((dated || !grouped) && !today) formatDay(s.lang, order.slot),
       order.specialistName ?? orderAddress(s, order),

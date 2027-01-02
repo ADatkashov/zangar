@@ -370,7 +370,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                 Text(s['v2NoOrdersDay'], key: const Key('overview-no-today'), style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted)),
             ])),
             for (final order in today)
-              KeyedSubtree(key: Key('overview-order-${order.id}'), child: QueueRow(order: order, today: true, onTap: () => _openOrder(order))),
+              KeyedSubtree(key: Key('overview-order-${order.id}'), child: QueueRow(order: order, today: true, priced: false, onTap: () => _openOrder(order))),
           ]),
         ),
       ),
