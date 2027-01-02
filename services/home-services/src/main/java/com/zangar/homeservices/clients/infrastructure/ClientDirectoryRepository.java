@@ -64,12 +64,13 @@ public class ClientDirectoryRepository {
 
     public List<ClientOrder> orders(String subject, int limit, int offset) {
         return db.sql("""
-                SELECT b.id, b.order_number, b.status, o.title, p.name, b.slot_start, b.created_at, b.price_type, b.price_from, b.currency
+                SELECT b.id, b.order_number, b.status, o.title, p.name, b.slot_start, b.created_at, b.price_type, b.price_from, b.currency,
+                       (SELECT c.slug FROM city c WHERE c.id = b.city_id)
                 FROM booking_request b JOIN service_offer o ON o.id = b.offer_id JOIN partner p ON p.id = b.partner_id
                 WHERE b.consumer_subject = :s ORDER BY b.created_at DESC, b.id LIMIT :n OFFSET :o""")
                 .param("s", subject).param("n", limit).param("o", offset)
                 .query((rs, i) -> new ClientOrder(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
-                        ClientRows.iso(rs, 6), ClientRows.iso(rs, 7), rs.getString(8), rs.getObject(9, Integer.class), rs.getString(10))).list();
+                        ClientRows.iso(rs, 6), ClientRows.iso(rs, 7), rs.getString(8), rs.getObject(9, Integer.class), rs.getString(10), rs.getString(11))).list();
     }
 
     private static final String ADDRESS_GROUPS = """
@@ -106,10 +107,11 @@ public class ClientDirectoryRepository {
 
     public List<ClientReview> reviews(String subject, int limit, int offset) {
         return db.sql("""
-                SELECT r.id, b.order_number, r.rating, r.comment, r.published, r.created_at FROM review r JOIN booking_request b ON b.id = r.booking_id
+                SELECT r.id, b.order_number, r.rating, r.comment, r.published, r.created_at, p.name
+                FROM review r JOIN booking_request b ON b.id = r.booking_id JOIN partner p ON p.id = b.partner_id
                 WHERE r.consumer_subject = :s ORDER BY r.created_at DESC, r.id LIMIT :n OFFSET :o""")
                 .param("s", subject).param("n", limit).param("o", offset)
-                .query((rs, i) -> new ClientReview(rs.getString(1), rs.getString(2), rs.getInt(3), rs.getString(4), rs.getBoolean(5), ClientRows.iso(rs, 6))).list();
+                .query((rs, i) -> new ClientReview(rs.getString(1), rs.getString(2), rs.getInt(3), rs.getString(4), rs.getBoolean(5), ClientRows.iso(rs, 6), rs.getString(7))).list();
     }
 
     public List<List<Object>> exportRows(int limit) {

@@ -57,7 +57,8 @@ class ControlClientsApiTest extends IntegrationBase {
         assertThat(audits("client.viewed", client)).isEqualTo(1);
         mvc.perform(get(base + "/orders").with(as(support))).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.items[0].id").value(job.id().toString())).andExpect(jsonPath("$.items[0].orderNumber").isNotEmpty())
-                .andExpect(jsonPath("$.items[0].street").doesNotExist()).andExpect(jsonPath("$.items[0].note").doesNotExist());
+                .andExpect(jsonPath("$.items[0].street").doesNotExist()).andExpect(jsonPath("$.items[0].note").doesNotExist())
+                .andExpect(jsonPath("$.items[0].city").value("jobflow-city"));
         mvc.perform(get(base + "/addresses").with(as(support))).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.items[0].street").value("ул. Абая 10")).andExpect(jsonPath("$.items[0].apartment").value("25"))
                 .andExpect(jsonPath("$.items[0].orders").value(1)).andExpect(jsonPath("$.items[0].latitude").doesNotExist());
