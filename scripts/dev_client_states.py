@@ -88,7 +88,12 @@ def _open_master(h, package):
     h.tap(h.wait_for(package, lambda tree: h.labelled(tree, h.CLIENT_SERVICES_TAB), "Services tab", 90))
     h.open_client_catalog(package)
     h.tap(h.wait_for(package, h.editable, "catalog search field"))
-    h.adb("shell", "input", "keyevent", "KEYCODE_ENTER")  # an empty query lists every seeded master
+    h.enter("faucet")  # an empty query is not submitted; ASCII only through adb
+    time.sleep(1)
+    h.adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+    h.wait_for(package, lambda tree: h.containing(tree, "Найдено"), "search results", 90)
+    h.tap(h.wait_for(package, lambda tree: h.labelled(tree, {"Очистить поиск"}), "clear search query", 60))  # the cleared query lists every master
+    time.sleep(3)
     h.tap(h.wait_for(package, lambda tree: h.tightest(tree, "Мастера"), "Masters tab", 60))
     h.hide_keyboard()
     h.tap(h.wait_for(package, lambda tree: h.containing(tree, "Ерлан"), "demo master", 60))
