@@ -20,7 +20,7 @@ def labelled(tree, labels):
 class Device:
     """A scripted app: the tab root, and a screen behind every control that may be opened."""
 
-    ROOT = ["Business", "Name or specialty", "Ерлан Омаров\nPlumber\nAvailable", "Add employee", "Company members"]
+    ROOT = ["Business", "Name or specialty", "Inactive", "Ерлан Омаров\nPlumber\nAvailable", "Add employee", "Company members"]
     PROFILE = ["Specialist", "Edit profile", "Specialist orders", "Reviews", "Connect to ZANGAR Pro", "Deactivate"]
     OPENS = {
         "Add employee": ["New specialist"],
@@ -110,7 +110,7 @@ class TeamCapturesTest(unittest.TestCase):
     def test_captures_the_activation_and_invitation_states_when_present(self):
         inactive, invited = "Old\nPlumber\nInactive", "New\nInvitation sent"
         device = self.run_capture(Device(
-            root=Device.ROOT + ["Inactive", inactive, invited],
+            root=Device.ROOT + [inactive, invited],
             opens={
                 inactive: ["Specialist", "Activate specialist"],
                 "Activate specialist": ["Activate this specialist?"],

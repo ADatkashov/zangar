@@ -1137,7 +1137,7 @@ def _optional_step(package, step, failure_shot):
             time.sleep(2)
 
 
-def capture_business_extra(package, output, minutes=18):
+def capture_business_extra(package, output, minutes=26):
     """The V3.1 screens beyond the main Business sweep, read only; each screenshot is optional on its own."""
     global SWEEP_DEADLINE
 
@@ -1146,7 +1146,7 @@ def capture_business_extra(package, output, minutes=18):
 
     SWEEP_DEADLINE = time.monotonic() + minutes * 60
     try:
-        for extra in (dev_business_captures_orders, dev_business_captures_team, dev_business_captures_services):
+        for extra in (dev_business_captures_services, dev_business_captures_team, dev_business_captures_orders):
             extra.capture(globals(), package, screen)
     finally:
         SWEEP_DEADLINE = None
