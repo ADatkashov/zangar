@@ -193,11 +193,11 @@ void main() {
     expect(cat.calls.last, 'save:new:Окна:true');
     expect(find.byKey(const Key('category-c2')), findsOneWidget);
 
-    // Cities availability (slot 059): dictionary city with live counts.
+    // Cities availability (slot 059): categories against dictionary cities.
     await t.tap(find.byKey(const Key('cat-seg-cities')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('cat-city-almaty')), findsOneWidget);
-    expect(find.textContaining('Партнёров: 1'), findsOneWidget);
+    expect(find.byKey(const Key('cat-coverage-c1')), findsOneWidget);
+    expect(find.text('Алматы'), findsOneWidget);
 
     // Clients is in the «Ещё» menu (Figma 127:253928).
     await t.tap(find.byKey(const Key('tab-more')));
