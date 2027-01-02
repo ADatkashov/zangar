@@ -19,7 +19,8 @@
   "53267376921",
   "53268148670",
   "53269832669",
-  "53277751725"
+  "53277751725",
+  "53280816307"
  ],
  "screens": {
   "BZ-HS-001": {
@@ -104,18 +105,18 @@
   },
   "BZ-HS-017": {
    "status": "match",
-   "run": "53269832669",
-   "note": "\"Срочный\" chip and title chevron are gone. minor: no photo thumbnails (DEV order has none). EN locale capture"
+   "run": "53280816307",
+   "note": "minor: no photo thumbnails (DEV order has none)"
   },
   "BZ-HS-018": {
    "status": "match",
-   "run": "53269832669",
-   "note": "same capture as BZ-HS-017, judged against 127:141441 (title \"incoming\"; the node map calls the id ambiguous with 127:141498). EN locale capture"
+   "run": "53280816307",
+   "note": "same capture as BZ-HS-017, judged against 127:141441 (title \"incoming\"; the node map calls the id ambiguous with 127:141498)"
   },
   "BZ-HS-019": {
-   "status": "match",
-   "run": "53269832669",
-   "note": "minor: sheet opens over the order, frame shows Today behind it; no per-master order count (DEV data). EN locale capture"
+   "status": "differs",
+   "run": "53280816307",
+   "note": "Unmocked: \"Аккаунт не привязан\" line on a master (captured before #1584). minor: sheet opens over the order, frame shows Today behind it"
   },
   "BZ-HS-020": {
    "status": "not_captured",
@@ -129,13 +130,13 @@
   },
   "BZ-HS-022": {
    "status": "differs",
-   "run": "53277751725",
-   "note": "Unmocked: \"Аккаунт не привязан\" line on some masters. minor: button \"Заменить мастера\", frame \"Заменить на Асхата\"; more masters (DEV data)"
+   "run": "53280816307",
+   "note": "Unmocked: \"Аккаунт не привязан\" line (captured before #1584). minor: button \"Заменить мастера\", frame \"Заменить на Асхата\""
   },
   "BZ-HS-023": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53280816307",
+   "note": "Unmocked: comment field with 0/200 counter. minor: notice wording"
   },
   "BZ-HS-024": {
    "status": "differs",
@@ -144,22 +145,22 @@
   },
   "BZ-HS-025": {
    "status": "differs",
-   "run": "53277751725",
+   "run": "53280816307",
    "note": "major: no \"Работы\" section header over the work line. \"Материалы\" not visible (no material on DEV). minor: note wording"
   },
   "BZ-HS-026": {
-   "status": "not_captured",
-   "run": "53277751725",
-   "note": "reschedule screen captured on a day with no free time: date strip, reason and disabled button follow the frame, but the time grid and enabled button were not seen"
+   "status": "differs",
+   "run": "53280816307",
+   "note": "time grid now seen. Unavailable times are listed greyed out; the frame shows free times only"
   },
   "BZ-HS-027": {
    "status": "differs",
-   "run": "53277751725",
-   "note": "empty state captured (no photos on DEV). Unmocked: \"История фотоотчёта\" row. Photo thumbnails and \"Комментарий мастера\" not visible"
+   "run": "53280816307",
+   "note": "empty state (no photos on DEV). Unmocked: \"История фотоотчёта\" row. Thumbnails and \"Комментарий мастера\" not visible"
   },
   "BZ-HS-028": {
    "status": "differs",
-   "run": "53277751725",
+   "run": "53280816307",
    "note": "state without photos. Unmocked: reason helper line and 0/240 counter; field label \"Причина завершения\", frame \"Причина (без фото или сметы)\". State with photos not seen"
   },
   "BZ-HS-029": {
@@ -169,7 +170,7 @@
   },
   "BZ-HS-030": {
    "status": "differs",
-   "run": "53277751725",
+   "run": "53280816307",
    "note": "major: unmocked \"Детали заказа\" and \"Комментарии\" rows; reason box adds \"Инициатор\" and date fields; actor lines under the steps. minor: red badge, frame grey"
   },
   "BZ-HS-031": {
@@ -179,7 +180,7 @@
   },
   "BZ-HS-032": {
    "status": "differs",
-   "run": "53277751725",
+   "run": "53280816307",
    "note": "major: unmocked \"Открыл\", \"Причина\", \"Дата обращения\" rows and the \"Решение примет ZANGAR\" notice; \"Сумма\" row missing; button \"Фото\", frame \"Файл\". Message bubbles not visible (no messages on DEV)"
   },
   "BZ-HS-033": {
@@ -188,14 +189,14 @@
    "note": "minor: category icon tile where a service has no photo"
   },
   "BZ-HS-034": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53280816307",
+   "note": "Unmocked: category search field. minor: icon tiles instead of photos"
   },
   "BZ-HS-035": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53280816307",
+   "note": "major: unmocked \"Имя мастера\" field, \"Тип услуги\" selector and helper texts"
   },
   "BZ-HS-036": {
    "status": "not_captured",
@@ -223,34 +224,34 @@
    "note": "minor: \"Добавить фото\" placeholder in the photo slot (no photo on DEV)"
   },
   "BZ-HS-041": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53280816307",
+   "note": "Unmocked: \"Последние заказы\" card"
   },
   "BZ-HS-042": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53280816307",
+   "note": "Unmocked: \"Дополнительно\" section with \"Что входит\"; duration is a dropdown"
   },
   "BZ-HS-043": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53280816307",
+   "note": "Unmocked: service name line under the status badge"
   },
   "BZ-HS-044": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "match",
+   "run": "53280816307",
+   "note": "minor: page behind the sheet has no service photo (DEV data)"
   },
   "BZ-HS-045": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "match",
+   "run": "53280816307",
+   "note": "minor: icon tiles instead of photos; categories with 0 services are listed"
   },
   "BZ-HS-046": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "match",
+   "run": "53280816307",
+   "note": "minor: icon tiles instead of photos"
   },
   "BZ-HS-047": {
    "status": "match",
@@ -258,9 +259,9 @@
    "note": "matches the current frame, including \"Участники компании\". Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
   },
   "BZ-HS-048": {
-   "status": "not_captured",
-   "run": null,
-   "note": "\"Новый сотрудник\" form not captured (team-invite capture is the separate invite form)"
+   "status": "differs",
+   "run": "53280816307",
+   "note": "major: \"В штате\" and \"На смене\" toggles missing; unmocked \"Подключение к ZANGAR Pro\" toggle. Specialty is a dropdown"
   },
   "BZ-HS-049": {
    "status": "match",
@@ -268,9 +269,9 @@
    "note": "recaptured, visible part matches. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR). The days-off section lies below the fold (the body scrolls under the pinned footer) and was not seen in the capture."
   },
   "BZ-HS-050": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "match",
+   "run": "53280816307",
+   "note": "minor: specialty field has a dropdown arrow; empty phone is DEV data; toggle labels lighter"
   },
   "BZ-HS-051": {
    "status": "match",
@@ -288,19 +289,19 @@
    "note": "follows the frame"
   },
   "BZ-HS-054": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53280816307",
+   "note": "Unmocked: refresh button, date and address lines in rows, chip counts. Title \"Заказы: Ерлан Омаров\", frame \"Заказы Ерлана\""
   },
   "BZ-HS-055": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53280816307",
+   "note": "Unmocked: refresh button and \"Распределение оценок\" block. DEV reviews have no author or text"
   },
   "BZ-HS-056": {
-   "status": "not_captured",
-   "run": null,
-   "note": "deactivate sheet not visible (only old pre-V3.1 tabbed profile button)"
+   "status": "match",
+   "run": "53280816307",
+   "note": "minor: sheet title has no name (\"сотрудника\", frame \"Ерлана\")"
   },
   "BZ-HS-057": {
    "status": "unmapped",
@@ -339,9 +340,9 @@
    "deviation": "no \"Логотип\" row: the server has no company logo upload yet (ZANGAR-BUSINESS, 2027-01-02); no dead control"
   },
   "BZ-HS-064": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53280816307",
+   "note": "subtitles of \"Услуги\" and \"Отзывы\" rows missing"
   },
   "BZ-HS-065": {
    "status": "match",
@@ -349,14 +350,14 @@
    "note": "same frame 127:142668 and capture as BZ-HS-053"
   },
   "BZ-HS-066": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no DEV capture of this state"
+   "status": "differs",
+   "run": "53280816307",
+   "note": "Unmocked: \"Привязка к компании\" row. \"Активен\" state, frame shows \"Не подключён\" (DEV data)"
   },
   "BZ-HS-067": {
-   "status": "not_captured",
-   "run": null,
-   "note": "now mapped to drawn frame 9645:156020 (not yet owner-accepted); no DEV capture"
+   "status": "pending_frame_acceptance",
+   "run": "53280816307",
+   "note": "sheet matches 9645:156020, a ZANGAR-FIGMA frame not owner-accepted. Not counted as match"
   },
   "BZ-HS-068": {
    "status": "not_captured",
@@ -364,17 +365,17 @@
    "note": "frame shows resending an expired invitation; capture is the new-invite form, which is a different state"
   },
   "BZ-HS-069": {
-   "status": "not_captured",
-   "run": null,
-   "note": "now mapped to drawn frame 9645:156143 (not yet owner-accepted); no DEV capture"
+   "status": "differs",
+   "run": "53280816307",
+   "note": "boxed back and refresh buttons, left-aligned title and a bordered card, frame has a plain header and rows. DEV has one member, so the remove control was not seen. Frame 9645:156143 is not owner-accepted"
   }
  },
  "totals": {
   "denominator": 69,
-  "match": 23,
-  "differs": 11,
-  "not_captured": 27,
+  "match": 27,
+  "differs": 25,
+  "not_captured": 8,
   "unmapped": 8,
-  "pending_frame_acceptance": 0
+  "pending_frame_acceptance": 1
  }
 }
