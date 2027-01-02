@@ -309,6 +309,12 @@ class HomeManagementApiTest extends IntegrationBase {
         JsonNode mine = home(next, consumer(me)).get("masters");
         assertThat(mine.get(0).get("id").asString()).isEqualTo(second);
         assertThat(mine.get(0).get("favorite").asBoolean()).isTrue();
+        JsonNode marked = json(mvc.perform(get("/api/v1/me/favorite-masters").param("city", next).with(consumer(me)))
+                .andExpect(status().isOk()));
+        assertThat(marked).hasSize(1);
+        assertThat(marked.get(0).get("id").asString()).isEqualTo(second);
+        assertThat(marked.get(0).get("favorite").asBoolean()).isTrue();
+        mvc.perform(get("/api/v1/me/favorite-masters").param("city", next)).andExpect(status().isUnauthorized());
         assertThat(home(next, null).get("masters").get(0).get("favorite").asBoolean()).isFalse();
         mvc.perform(delete("/api/v1/me/catalog/masters/" + second + "/favorite").with(consumer(me))).andExpect(status().isNoContent());
         assertThat(home(next, consumer(me)).get("masters").get(0).get("favorite").asBoolean()).isFalse();

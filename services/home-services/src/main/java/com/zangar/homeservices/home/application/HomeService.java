@@ -96,6 +96,18 @@ public class HomeService {
                 cards.cards(masters.services(m.id(), m.partnerId(), slug, l), favorites));
     }
 
+    /**
+     * The customer's marked masters, newest mark first, narrowed like a master's profile: the city, and only masters
+     * who can be booked there. One who cannot stays marked and is left out.
+     */
+    public List<Master> favoriteMasters(String me, String lang, String cityParam) {
+        String l = CatalogLanguage.of(lang);
+        List<UUID> order = viewer.markedMastersNewestFirst(me);
+        Map<UUID, MasterRow> found = masters.marked(new java.util.HashSet<>(order), city(me, cityParam), l, Math.max(1, order.size()))
+                .stream().collect(Collectors.toMap(MasterRow::id, m -> m));
+        return order.stream().filter(found::containsKey).map(id -> cards.master(found.get(id), true)).toList();
+    }
+
     @Transactional
     public void viewed(String me, UUID serviceId) {
         if (!viewer.serviceVisible(serviceId)) throw new ApiException(HttpStatus.NOT_FOUND, "service_not_found", "Service not found");

@@ -91,6 +91,7 @@ POST /api/v1/partner/services/{id}/restore company
 PUT /api/v1/partner/services/{id}/addons company
 GET /api/v1/partner/services/{id}/analytics company
 GET /api/v1/me/favorites fan
+GET /api/v1/me/favorite-masters fan
 PUT /api/v1/me/favorites/{serviceId} id:offer:serviceId
 DELETE /api/v1/me/favorites/{serviceId} id:offer:serviceId
 GET /api/v1/control/banners primary
