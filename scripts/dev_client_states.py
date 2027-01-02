@@ -1,12 +1,16 @@
-"""Client screens that need particular DEV data (ZANGAR-HOME-SERVICES fixtures, 2027-01-02). Screens are only opened.
+"""Client screens that need particular DEV data or a step of their own (ZANGAR-HOME-SERVICES fixtures, 2027-01-02). Screens are only opened.
 
 «client-order-states» opens the order waiting for payment and the one with an estimate to answer: nothing is paid,
 approved or rejected. «client-empty» signs in the client without orders: its empty order tabs, and the registration form
-a client without a name is offered (after sign-in or on the first Profile visit), which is captured and never submitted.
+a client without a name is offered (after sign-in or on the first Profile visit), which is captured and never submitted; then it signs out. «client-support-attach» attaches a generated picture to a support
+request that is not sent.
 """
+import tempfile
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
+import dev_client_photo
 import dev_client_tour
 
 ACCOUNTS = {"client-empty": "+77019990008"}
@@ -53,6 +57,42 @@ def order_states(ui, package, number, shot):
     print(f"Client order states: captured {len(tour.seen)} ({', '.join(tour.seen)})", flush=True)
 
 
+def support_attachment(ui, package, number, shot):
+    """The new request form with a photo attached (52:47010). «Отправить» is never pressed."""
+    time.sleep(8)
+    tour = _tour(ui, package)
+    h = tour.h
+    with tempfile.TemporaryDirectory() as folder:
+        local = Path(folder) / "zangar-avatar.png"
+        local.write_bytes(dev_client_photo.picture())
+        h.adb("push", str(local), dev_client_photo.PICTURE)
+    h.adb("shell", "content", "call", "--uri", "content://media", "--method", "scan_file", "--arg", dev_client_photo.PICTURE)
+
+    def attach():
+        tour.tab("Профиль")
+        for row in ("Поддержка", "Создать обращение", "Прикрепить файлы", "алере"):  # the last one: «из галереи»
+            tour.open(row)
+        dev_client_photo._pick(h)
+        time.sleep(10)
+        tour.shot("support-create-attached")
+
+    try:
+        tour.step("support-attachment", attach)
+    finally:
+        h.adb("shell", "rm", "-f", dev_client_photo.PICTURE)
+    print(f"Client support attachment: captured {len(tour.seen)}", flush=True)
+
+
+def _sign_out(tour):
+    """The synthetic account without orders leaves the emulator's session: the signed-out screen (52:53749)."""
+    tour.tab("Профиль")
+    tour.open("Настройки")
+    tour.open("Выйти из аккаунта")
+    tour.h.tap(tour.h.wait_for(tour.package, lambda tree: tour.h.labelled(tree, {"Выйти"}), "sign-out confirmation", 30))
+    time.sleep(8)
+    tour.shot("signed-out")
+
+
 def empty(ui, package, number, shot):
     time.sleep(8)
     tour = _tour(ui, package)
@@ -76,7 +116,8 @@ def empty(ui, package, number, shot):
     tour.step("empty-orders", orders)
     if not offered:
         tour.step("registration", registration)
+    tour.step("signed-out", lambda: _sign_out(tour))
     print(f"Client without orders: captured {len(tour.seen)} ({', '.join(tour.seen)})", flush=True)
 
 
-STEPS = {"client-empty": ("client", empty, False), "client-order-states": ("client", order_states, False)}
+STEPS = {"client-support-attach": ("client", support_attachment, False), "client-empty": ("client", empty, False), "client-order-states": ("client", order_states, False)}
