@@ -17,7 +17,8 @@
   "53262671882",
   "53266625276",
   "53267376921",
-  "53268148670"
+  "53268148670",
+  "53269832669"
  ],
  "screens": {
   "BZ-HS-001": {
@@ -101,19 +102,19 @@
    "note": "\"Срочный\" label and switch icons are gone. minor: date group headers, row subtitle content (data)"
   },
   "BZ-HS-017": {
-   "status": "differs",
-   "run": "53167425138",
-   "note": "Unmocked (owner rule): extra \"Срочный\" chip and title chevron #1477 merged for this item, not recaptured on DEV.. Tour 53266625276 (after #1549) has only an in-progress order detail (BZ-HS-024), not this state: not recaptured"
+   "status": "match",
+   "run": "53269832669",
+   "note": "\"Срочный\" chip and title chevron are gone. minor: no photo thumbnails (DEV order has none). EN locale capture"
   },
   "BZ-HS-018": {
-   "status": "differs",
-   "run": "53167425138",
-   "note": "Unmocked (owner rule): same capture as BZ-HS-017: extra \"Срочный\" chip and title chevron #1477 merged for this item, not recaptured on DEV.. Tour 53266625276 (after #1549) has only an in-progress order detail (BZ-HS-024), not this state: not recaptured"
+   "status": "match",
+   "run": "53269832669",
+   "note": "same capture as BZ-HS-017, judged against 127:141441 (title \"incoming\"; the node map calls the id ambiguous with 127:141498). EN locale capture"
   },
   "BZ-HS-019": {
    "status": "match",
-   "run": "53167425138",
-   "note": "minor: sheet opens over the order, frame shows Today behind it; 2 masters (DEV data); English locale capture"
+   "run": "53269832669",
+   "note": "minor: sheet opens over the order, frame shows Today behind it; no per-master order count (DEV data). EN locale capture"
   },
   "BZ-HS-020": {
    "status": "not_captured",
@@ -369,10 +370,10 @@
  },
  "totals": {
   "denominator": 69,
-  "match": 18,
-  "differs": 7,
+  "match": 23,
+  "differs": 5,
   "not_captured": 33,
   "unmapped": 8,
-  "pending_frame_acceptance": 3
+  "pending_frame_acceptance": 0
  }
 }
