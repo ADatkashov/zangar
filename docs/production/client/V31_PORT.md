@@ -361,3 +361,6 @@ Host tests only; not captured on DEV, and not every screen had two comparison ro
   60 days, so the calendar link is gone. Address `127:103507`: the frame's title and button, no chevron.
 - Reschedule `127:103830` and cancel `127:103813`: the frame's button, hint and warning texts; no character counter
   (the 500-character limit stays).
+- Direct payment `127:103902`: no history link (history stays in the profile) and no partner text before a method is
+  chosen; the frame's one-paragraph note. The promo code card stays although the frame does not draw it: the owner
+  decided on 2026-12-30 that promo codes work in Direct Payment Mode.
