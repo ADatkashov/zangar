@@ -1,5 +1,9 @@
 {
  "runs_used": [
+  "53277055586",
+  "53278062334",
+  "53278341587",
+  "53278651698",
   "53273135953",
   "53267804007",
   "53266738555",
@@ -60,9 +64,9 @@
    "note": "3D lock art and buttons now match 127:203775. One extra action remains, \"У меня есть код салона\", not drawn in the frame (Beauty build only, per ZANGAR-FIGMA)."
   },
   "PR-HS-006": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53278062334",
+   "note": "Connected: check icon instead of the 3D art, and app header and bottom bar that frame 127:203803 does not draw."
   },
   "PR-HS-007": {
    "status": "not_captured",
@@ -70,19 +74,19 @@
    "note": "Run 53254135882 shows the \"waiting for connection\" state (PR-HS-005), not \"account not linked\"."
   },
   "PR-HS-008": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53278341587",
+   "note": "Restricted: lock icon instead of the 3D art; extra \"Что делать?\" box and \"Повторить\" not in frame 127:203842."
   },
   "PR-HS-009": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53278651698",
+   "note": "Deactivated: building icon instead of the 3D art of frame 127:203862."
   },
   "PR-HS-010": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Frame is the accepted state; Today captured only in progress (see PR-HS-033)."
+   "status": "differs",
+   "run": "53277055586",
+   "note": "Today accepted composition matches 127:202325 (photo count and customer note are data). Minor: Z logomark missing. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame."
   },
   "PR-HS-011": {
    "status": "unmapped",
@@ -160,14 +164,14 @@
    "note": "Cancelled job matches 127:202736. Minor: banner has an extra sentence."
   },
   "PR-HS-026": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53277055586",
+   "note": "App shows an \"Открыть на карте\" bottom sheet over the job screen; frame 127:202836 is a full \"Маршрут\" screen with map, address and \"Открыть в навигаторе\"."
   },
   "PR-HS-027": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53277055586",
+   "note": "App shows an \"Открыть на карте\" bottom sheet over the job screen; frame 127:202836 is a full \"Маршрут\" screen with map, address and \"Открыть в навигаторе\"."
   },
   "PR-HS-028": {
    "status": "match",
@@ -175,9 +179,9 @@
    "note": "Depart confirmation."
   },
   "PR-HS-029": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Frame is the Today dashboard state; run 53203200526 captures only the order screen in that state."
+   "status": "differs",
+   "run": "53277055586",
+   "note": "Today en route: location card has a longer text and the toggle off, which pushes the summary strip under the button. Minor: Z logomark missing. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame."
   },
   "PR-HS-030": {
    "status": "match",
@@ -185,9 +189,9 @@
    "note": "Arrival confirmation."
   },
   "PR-HS-031": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Frame is the Today dashboard state; run 53203200526 captures only the order screen in that state."
+   "status": "differs",
+   "run": "53277055586",
+   "note": "Today arrived matches 127:202410 otherwise. Minor: Z logomark missing. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame."
   },
   "PR-HS-032": {
    "status": "match",
@@ -195,9 +199,9 @@
    "note": "Start-work confirmation."
   },
   "PR-HS-033": {
-   "status": "match",
+   "status": "differs",
    "run": "53246833748",
-   "note": "Today in progress matches 127:202450. Minor: Z logomark missing; next-order row partly under the swipe button. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
+   "note": "Today in progress matches 127:202450. Minor: Z logomark missing; next-order row partly under the swipe button. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR). Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame. Same rule now applied to every Today row that shows it."
   },
   "PR-HS-034": {
    "status": "match",
@@ -230,9 +234,9 @@
    "note": "Add-line sheet matches. Minor: unit field is a dropdown."
   },
   "PR-HS-040": {
-   "status": "differs",
-   "run": "53273135953",
-   "note": "Edit-line sheet matches 127:203097 except one extra field, \"Ед. измерения\" (with \"Количество\" at half width), which this frame does not draw; the add-line frame 127:203071 does. The garbled estimate title behind the sheet is capture input."
+   "status": "match",
+   "run": "53277055586",
+   "note": "Edit-line sheet matches 127:203097 (unit field removed)."
   },
   "PR-HS-041": {
    "status": "not_captured",
@@ -315,9 +319,9 @@
    "note": "Schedule/month. Minor: extra Home/Beauty direction switch."
   },
   "PR-HS-057": {
-   "status": "differs",
-   "run": "53267804007",
-   "note": "Schedule/day. Differs only by the direction switch, not drawn in 127:203425 (its removal, #1560, is not in this build, per ZANGAR-FIGMA). \"Рабочее время\" caption absent because the DEV company set no days (data, per ZANGAR-FIGMA). Frame accepted by the owner on 2027-01-02 (frame-edits.md)."
+   "status": "match",
+   "run": "53277055586",
+   "note": "Schedule/day matches 127:203425 (switcher removed). \"Выходной\" for Saturday is data, per ZANGAR-FIGMA."
   },
   "PR-HS-058": {
    "status": "match",
@@ -461,9 +465,9 @@
    "note": "Empty reviews matches."
   },
   "PR-HS-086": {
-   "status": "match",
+   "status": "differs",
    "run": "53250074975",
-   "note": "Offline state with the 3D cloud/plug art matches. Minor: extra direction dropdown; Z logomark missing."
+   "note": "Offline art and text match 127:204440. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame."
   },
   "PR-HS-087": {
    "status": "not_captured",
@@ -484,9 +488,9 @@
  "totals": {
   "screens": 89,
   "match": 57,
-  "differs": 5,
+  "differs": 13,
   "pending_frame_acceptance": 0,
-  "not_captured": 18,
+  "not_captured": 10,
   "unmapped": 9
  }
 }
