@@ -8,7 +8,7 @@ import time
 from dataclasses import dataclass
 
 BACKS = 4
-BUDGET_SECONDS = 900
+BUDGET_SECONDS = 1100
 
 
 @dataclass(frozen=True)
@@ -17,6 +17,7 @@ class Route:
     section: str  # a CONTROL_SECTIONS name, or "orders" for the bottom tab
     steps: tuple = ()  # a label to tap, or a pattern that finds the first row of a list
     tabs: tuple = ()  # chips of the opened screen, each captured after the route's own picture
+    backs: int = 0  # Back presses after the route: a detail that keeps the bottom bar would stay in its section
 
 
 def row(pattern):
@@ -34,14 +35,14 @@ ROUTES = (
     Route("specialist-requests", "specialists", ("Connection requests",)),
     Route("order", "orders", (ORDER_ROW,),
           ("Estimate & extra work", "Specialist", "Photo report", "Communications", "Statuses", "Payment")),
+    Route("catalog-service", "catalog", (row(r"^from [\d\s]+₸"),), backs=1),
     Route("catalog-categories", "catalog", ("Categories",)),
     Route("catalog-cities", "catalog", ("Cities",)),
-    Route("catalog-service", "catalog", (row(r"^from [\d ]+ ?₸"),)),
     Route("finance-payment", "finance", (ORDER_ROW,)),
     Route("finance-refunds", "finance", ("Refunds",)),
     Route("finance-reconciliation", "finance", ("Reconciliation",)),
     Route("dispute", "disputes", (ORDER_ROW,)),
-    Route("review", "reviews", (ORDER_ROW,)),
+    Route("review", "reviews", (ORDER_ROW,), backs=1),
     Route("review-complaints", "reviews", ("Complaints",)),
     Route("home-banners", "home-screen", ("Banners",)),
     Route("home-collections", "home-screen", ("Collections",)),
@@ -49,9 +50,9 @@ ROUTES = (
     Route("audit-log", "admins", ("Audit log",)),
     Route("order-rules", "settings", ("Order rules",)),
     Route("system-monitoring", "settings", ("System monitoring",)),
+    Route("geo-city", "geography", (row(r"^Almaty"),), backs=1),
     Route("geo-zones", "geography", ("Service zones",)),
     Route("geo-coverage", "geography", ("Service coverage",)),
-    Route("geo-city", "geography", (row(r"^Almaty"),)),
 )
 
 
@@ -125,8 +126,11 @@ class Tour:
             self.tap(step)
         self.shot(route.name)
         for label in route.tabs:
-            row_y = self.tap(label, row_y)
+            tapped_y = self.tap(label, row_y)
+            row_y = row_y or tapped_y  # the chip row; a later label may also name an app bar button
             self.shot(route.name + "-" + re.sub(r"\W+", "-", label.lower()).strip("-"))
+        for _ in range(route.backs):
+            self.back()
 
 
 def run(host, package, output):
