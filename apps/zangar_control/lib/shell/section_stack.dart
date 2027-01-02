@@ -13,6 +13,7 @@ class SectionStack extends StatefulWidget {
     required this.build,
     this.navigatorKey,
     this.detail,
+    this.onExpired,
     this.maxAge = const Duration(minutes: 2),
     this.now = DateTime.now,
   });
@@ -24,6 +25,10 @@ class SectionStack extends StatefulWidget {
   /// Each section lives in its own Navigator so pushed details keep the shell chrome.
   final GlobalKey<NavigatorState> Function(int index)? navigatorKey;
   final ValueNotifier<NestedPage> Function(int index)? detail;
+
+  /// A section about to be rebuilt: its owner must hand out a new [navigatorKey], or the old navigator moves into the
+  /// rebuilt section with its stale pages and stops reporting them.
+  final ValueChanged<int>? onExpired;
   final Duration maxAge;
   final DateTime Function() now;
 
@@ -51,6 +56,7 @@ class _SectionStackState extends State<SectionStack> {
     if (left != null && widget.now().difference(left) > widget.maxAge) {
       _built.remove(index);
       _generation[index] = (_generation[index] ?? 0) + 1;
+      widget.onExpired?.call(index);
     }
     _shown = index;
   }
