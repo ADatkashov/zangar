@@ -74,13 +74,14 @@ void main() {
       expect(find.byKey(Key(key)), findsNothing, reason: key);
     }
     // New = pending, active = open not pending, revenue = the settlement-ledger sum.
-    for (final label in ['Ждут решения', 'Без мастера', 'В работе', 'Выручка', 'Заказы на сегодня']) {
+    for (final label in ['Ждут решения', 'Без мастера', 'В работе', 'Оплачено', 'Заказы на сегодня']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(find.text('156\u00A0000 ₸'), findsOneWidget); // formatPrice groups with NBSP
     // The pending and the unassigned confirmed order both need attention.
     expect(find.byKey(const Key('overview-order-new')), findsOneWidget);
-    expect(find.byKey(const Key('overview-order-unassigned')), findsOneWidget);
+    // Frame 127:140625 counts orders without a master and draws no row for them.
+    expect(find.byKey(const Key('overview-order-unassigned')), findsNothing);
     expect(find.byKey(const Key('overview-order-done')), findsNothing);
   });
 

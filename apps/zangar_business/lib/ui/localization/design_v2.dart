@@ -1,7 +1,6 @@
 /// Strings of the Design V2 dashboard and calendar.
 const designV2Ru = <String, String>{
   'v31OneMore': 'Ещё одна заявка',
-  'v31NeedsMaster': 'Нужен мастер',
   'v31PaymentCheck': 'Оплата ждёт проверки',
   'v31TodayOrders': 'Заказы на сегодня',
   'v31Schedule': 'График',
@@ -9,7 +8,7 @@ const designV2Ru = <String, String>{
   'v2Today': 'Сегодня',
   'navSchedule': 'График',
   'navBusiness': 'Бизнес',
-  'v2Revenue': 'Выручка',
+  'v2Revenue': 'Оплачено',
   'v2NewSub': 'Ждут решения',
   'v2OnDay': 'Заказы на {date}',
   'v2NoOrdersDay': 'На этот день заказов нет',
@@ -44,7 +43,6 @@ const designV2Ru = <String, String>{
 
 const designV2Kk = <String, String>{
   'v31OneMore': 'Тағы бір өтінім',
-  'v31NeedsMaster': 'Шебер қажет',
   'v31PaymentCheck': 'Төлем тексеруді күтуде',
   'v31TodayOrders': 'Бүгінгі тапсырыстар тізімі',
   'v31Schedule': 'Кесте',
@@ -52,7 +50,7 @@ const designV2Kk = <String, String>{
   'v2Today': 'Бүгін',
   'navSchedule': 'Кесте',
   'navBusiness': 'Бизнес',
-  'v2Revenue': 'Түсім',
+  'v2Revenue': 'Төленді',
   'v2NewSub': 'Шешім күтуде',
   'v2OnDay': '{date} тапсырыстары',
   'v2NoOrdersDay': 'Бұл күнге тапсырыс жоқ',
@@ -87,7 +85,6 @@ const designV2Kk = <String, String>{
 
 const designV2En = <String, String>{
   'v31OneMore': 'One more request',
-  'v31NeedsMaster': 'Specialist needed',
   'v31PaymentCheck': 'Payment awaits review',
   'v31TodayOrders': 'Today\'s orders',
   'v31Schedule': 'Schedule',
@@ -95,7 +92,7 @@ const designV2En = <String, String>{
   'v2Today': 'Today',
   'navSchedule': 'Schedule',
   'navBusiness': 'Business',
-  'v2Revenue': 'Revenue',
+  'v2Revenue': 'Paid',
   'v2NewSub': 'Awaiting decision',
   'v2OnDay': 'Orders on {date}',
   'v2NoOrdersDay': 'No orders on this day',

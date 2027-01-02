@@ -345,14 +345,6 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
                   semanticsLabel: order.orderNumber.isEmpty ? null : order.orderNumber,
                   onTap: () => _openOrder(order),
                 ),
-              for (final order in unassigned.take(3))
-                HomeAttentionRow(
-                  key: Key('overview-order-${order.id}'),
-                  title: s['v31NeedsMaster'],
-                  subtitle: '${order.serviceTitle} · ${formatDayTime(s, order.slot)}',
-                  semanticsLabel: order.orderNumber.isEmpty ? null : order.orderNumber,
-                  onTap: () => _openOrder(order),
-                ),
               if (claims != null && claims.total > 0)
                 HomeAttentionRow(
                   key: const Key('overview-payment-claim'),
