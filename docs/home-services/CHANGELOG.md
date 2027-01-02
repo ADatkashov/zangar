@@ -1,5 +1,9 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2027-01-02, «Запланированы» in Control orders
+
+- `GET /api/v1/control/orders?group=scheduled` lists orders not started yet (pending, confirmed, assigned, accepted), for the tab of Figma frame 127:246210 (asked by ZANGAR-CONTROL); `summary.scheduled` counts them. The older groups are unchanged.
+
 ## 2027-01-01, category required
 
 - A service category is required: `POST /api/v1/partner/services` without `categoryId` is 422 `category_required` (owner decision 2027-01-01, relayed by ZANGAR-ORCHESTRATOR). Existing services without a category stay editable; an edit without `categoryId` keeps the stored one. No migration.
