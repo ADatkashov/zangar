@@ -22,11 +22,7 @@ class LoggedOutScreen extends StatelessWidget {
         final z = ZV31.of(context);
         return [
           SizedBox(height: MediaQuery.sizeOf(context).height * 0.18),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const ZangarGemMark(size: 32),
-            const SizedBox(width: 6),
-            Text('ZANGAR', textScaler: TextScaler.noScaling, style: ZV31Text.section.copyWith(color: z.ink)),
-          ]),
+          const Center(child: ZangarLogo(height: 22)),
           const SizedBox(height: 12),
           Semantics(header: true, child: Text(s['loggedOutTitle'], key: const Key('logged-out-title'), textAlign: TextAlign.center, style: ZV31Text.headline.copyWith(color: z.ink))),
           const SizedBox(height: 8),

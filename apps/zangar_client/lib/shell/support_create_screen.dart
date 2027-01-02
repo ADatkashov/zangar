@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../account/account_widgets.dart';
+import '../checkout/checkout_widgets.dart' show CheckoutPhotoSource;
+import '../checkout/photo_io.dart' show PhotoSource;
 import '../checkout/scope.dart' show CheckoutScope;
 import '../disputes/scope.dart' show ThreadsScope;
 import '../disputes/thread_controller.dart';
@@ -13,7 +15,6 @@ import 'address_book.dart';
 import 'scope.dart';
 import 'support_center.dart';
 import 'support_layout.dart';
-import 'support_pickers.dart';
 
 /// Create an appeal (ref 42): topic dropdown, description, photo attach
 /// (images only — the storage contract has no PDF), send.
@@ -28,6 +29,7 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
   final _text = TextEditingController();
   SupportCategory _category = SupportCategory.order;
   bool _sending = false;
+  bool _picking = false;
   String? _error;
 
   // Attachments at creation: photos are reserved/uploaded against the client-generated request
@@ -53,6 +55,7 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
     _drafts?.dispose();
     _drafts = null;
     _pendingId = null;
+    _picking = false;
   }
 
   @override
@@ -100,10 +103,7 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
     }
   }
 
-  Future<void> _addPhoto() async {
-    final source = await chooseSupportPhotoSource(context);
-    if (source != null && mounted) await _draftController().addPhoto(source);
-  }
+  Future<void> _addPhoto(PhotoSource source) => _draftController().addPhoto(source);
 
   @override
   Widget build(BuildContext context) {
@@ -130,18 +130,42 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
                     ZV31Chip(key: Key('support-cat-${c.name}'), label: supportCategoryLabel(s, c), selected: c == _category, onTap: () => setState(() => _category = c)),
                 ]),
                 const SizedBox(height: 16),
-                ZV31Input(
+                // A local field: 171:305903 starts at one line and grows, which ZV31Input (three lines) cannot.
+                ExcludeSemantics(child: Text(s['supportDescriptionLabel'], style: ZV31Text.captionStrong.copyWith(color: z.inkMuted))),
+                const SizedBox(height: 8),
+                Semantics(
                   label: s['supportDescriptionLabel'],
-                  fieldKey: const Key('support-message'),
-                  controller: _text,
-                  hint: s['supportMessageHint'],
-                  maxLines: 8,
-                  maxLength: SupportCenter.maxLength,
-                  onChanged: (_) => _error != null ? setState(() => _error = null) : null,
+                  child: TextField(
+                    key: const Key('support-message'),
+                    controller: _text,
+                    minLines: 1,
+                    maxLines: 8,
+                    maxLength: SupportCenter.maxLength,
+                    onChanged: (_) => _error != null ? setState(() => _error = null) : null,
+                    style: ZV31Text.bodyStrong.copyWith(color: z.ink),
+                    decoration: InputDecoration(
+                      hintText: s['supportMessageHint'],
+                      hintStyle: ZV31Text.body.copyWith(color: z.inkMuted),
+                      hintMaxLines: 3,
+                      fillColor: z.surface,
+                      counterText: '',
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+                    ),
+                  ),
                 ),
                 if (_error != null) Text(_error!, key: const Key('support-error'), style: ZV31Text.body.copyWith(color: z.dangerFg)),
                 const SizedBox(height: 16),
-                if ((drafts?.photos.isNotEmpty ?? false))
+                // 171:305903: the attach row, what is attached below it, then the two sources.
+                if ((drafts?.photos.length ?? 0) < maxThreadPhotos)
+                  ZV31ListRow(
+                    key: const Key('support-add-photo'),
+                    title: s['supportAttachFiles'],
+                    subtitle: s['supportFilesHint'],
+                    leading: AccountGlyph(icon: Icons.upload_rounded, color: z.ink),
+                    onTap: _sending ? null : () => setState(() => _picking = true),
+                  ),
+                if (drafts?.photos.isNotEmpty ?? false) ...[
+                  const SizedBox(height: 8),
                   Wrap(spacing: 12, runSpacing: 12, children: [
                     for (final (i, p) in drafts!.photos.indexed)
                       DraftPhotoThumb(
@@ -153,14 +177,15 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
                         onRemove: _sending ? null : () => drafts.removePhoto(p),
                       ),
                   ]),
-                if ((drafts?.photos.length ?? 0) < maxThreadPhotos)
-                  ZV31ListRow(
-                    key: const Key('support-add-photo'),
-                    title: s['supportAttachFiles'],
-                    subtitle: s['supportFilesHint'],
-                    leading: AccountGlyph(icon: Icons.upload_rounded, color: z.ink),
-                    onTap: _sending ? null : _addPhoto,
-                  ),
+                ],
+                if ((_picking || (drafts?.photos.isNotEmpty ?? false)) && (drafts?.photos.length ?? 0) < maxThreadPhotos) ...[
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    Expanded(child: CheckoutPhotoSource(key: const Key('support-photo-camera'), label: s['coCamera'], onTap: () => _addPhoto(PhotoSource.camera))),
+                    const SizedBox(width: 12),
+                    Expanded(child: CheckoutPhotoSource(key: const Key('support-photo-gallery'), label: s['coGallery'], onTap: () => _addPhoto(PhotoSource.gallery))),
+                  ]),
+                ],
                 if (drafts?.notice != null) Text(s[drafts!.notice!], style: muted),
               ]);
             },
