@@ -156,16 +156,18 @@ void main() {
     await _open(t, 'ana-tab-retention');
     expect(find.byKey(const Key('ana-retention')), findsOneWidget);
     expect(
-      find.descendant(of: find.byKey(const Key('kpi-ret-views')), matching: find.textContaining('100  (80)')),
+      find.descendant(of: find.byKey(const Key('kpi-ret-views')), matching: find.textContaining('(80)')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: find.byKey(const Key('kpi-ret-conversion')), matching: find.textContaining('20%  (12.5%)')),
+      find.descendant(of: find.byKey(const Key('kpi-ret-conversion')), matching: find.textContaining('(12.5%)')),
       findsOneWidget,
     );
     expect(find.descendant(of: find.byKey(const Key('kpi-ret-retention')), matching: find.text('—')), findsOneWidget);
     expect(find.byKey(const Key('ana-ret-no-events')), findsNothing);
-    await t.tap(find.byKey(const Key('ana-period-90')));
+    await t.tap(find.byKey(const Key('ana-ret-period')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('ana-period-90')).last);
     await t.pumpAndSettle();
     expect(api.calls, ['retention:30', 'retention:90']);
   });

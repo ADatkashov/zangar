@@ -111,10 +111,13 @@ class V31Chips extends StatelessWidget {
 
 /// `V3/KPI`: muted caption over a headline number.
 class V31Kpi extends StatelessWidget {
-  const V31Kpi({super.key, required this.label, required this.value, this.danger = false});
+  const V31Kpi({super.key, required this.label, required this.value, this.danger = false, this.hint});
   final String label;
   final String value;
   final bool danger;
+
+  /// A second, muted line under the value.
+  final String? hint;
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +142,7 @@ class V31Kpi extends StatelessWidget {
               alignment: AlignmentDirectional.centerStart,
               child: Text(value, maxLines: 1, style: ZV31Text.headline.copyWith(color: danger ? z.dangerFg : z.ink)),
             ),
+            if (hint != null) Text(hint!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
           ],
         ),
       ),
