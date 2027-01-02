@@ -25,10 +25,6 @@ abstract class OrdersApi {
   /// Adds a specialist by name (the login account is linked by ZANGAR). Profile fields are optional.
   Future<Specialist> addSpecialist(String name, {String? phone, String? specialtyRu, String? specialtyKk, String? specialtyEn, int? experienceYears});
 
-  /// B13: invites a master by phone; pending until the master confirms in ZANGAR Pro.
-  Future<Specialist> inviteSpecialist(String name,
-      {required String phone, String? specialtyRu, String? specialtyKk, String? specialtyEn, int? experienceYears});
-
   /// Refreshes an outstanding invitation (new 7-day window).
   Future<Specialist> resendInvite(String specialistId);
   Future<Specialist> updateSpecialist(String id,
@@ -198,15 +194,6 @@ class HttpOrdersApi extends _HttpParts implements OrdersApi {
   @override
   Future<Specialist> addSpecialist(String name, {String? phone, String? specialtyRu, String? specialtyKk, String? specialtyEn, int? experienceYears}) async {
     final body = await _json(() => _req('POST', '/api/v1/partner/specialists')
-      ..headers['Content-Type'] = 'application/json'
-      ..body = jsonEncode(_specialistBody(name, phone: phone, specialtyRu: specialtyRu, specialtyKk: specialtyKk, specialtyEn: specialtyEn, experienceYears: experienceYears)), ok: const {200, 201});
-    return _specialist(body as Map<String, dynamic>);
-  }
-
-  @override
-  Future<Specialist> inviteSpecialist(String name,
-      {required String phone, String? specialtyRu, String? specialtyKk, String? specialtyEn, int? experienceYears}) async {
-    final body = await _json(() => _req('POST', '/api/v1/partner/specialists/invite')
       ..headers['Content-Type'] = 'application/json'
       ..body = jsonEncode(_specialistBody(name, phone: phone, specialtyRu: specialtyRu, specialtyKk: specialtyKk, specialtyEn: specialtyEn, experienceYears: experienceYears)), ok: const {200, 201});
     return _specialist(body as Map<String, dynamic>);
