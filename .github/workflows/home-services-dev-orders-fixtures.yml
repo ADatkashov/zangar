@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       set:
-        description: "orders: all order states for the Client screens; pro / client: the extra accounts and orders for the Pro / Client captures; accounts / clean / new: see ops/dev_states.py"
+        description: "orders: all order states for the Client screens; pro / client: the extra accounts and orders for the Pro / Client captures; accounts / clean / new / solo / control: see ops/dev_states.py"
         type: choice
-        options: [orders, pro, client, accounts, clean, new, solo]
+        options: [orders, pro, client, accounts, clean, new, solo, control]
         default: orders
 permissions:
   contents: read

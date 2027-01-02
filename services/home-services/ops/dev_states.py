@@ -7,12 +7,16 @@ STATE=clean     closes the fixture master's other unfinished jobs, so an accepte
 STATE=new       one new, not yet accepted assignment of today for the fixture master.
 STATE=solo      one accepted assignment of today for a master of Home Services only (+77019990009, after
                 STATE=accounts and his invitation was accepted in Pro).
+STATE=control   an open dispute with a photo from the customer, and a fixture service with attributes (Control frames
+                CT-HS-069 and CT-HS-060).
 Prints no secrets."""
 import datetime as dt
 import json
 import os
 import secrets
 import subprocess
+import uuid
+from pathlib import Path
 
 import dev_device_fixtures as df
 import dev_smoke as sm
@@ -24,6 +28,8 @@ PARTNER_NAME = "Мастерская «Дом в порядке» · DEV"
 NAMES = {"invited": "Приглашённый Мастер DEV", "deactivated": "Отключённый Мастер DEV", "no_app": "Мастер без приложения DEV"}
 NEW_MARK = "[pro-demo:new:{}]"
 SOLO_MARK = "[pro-demo:solo:{}]"
+DISPUTE_PHOTO = Path(__file__).resolve().parent / "seed" / "category-plumbing.jpg"
+ATTRIBUTES = [{"code": "warranty_days", "value": "30"}, {"code": "materials_included", "value": "нет"}]
 OPEN = ("assigned", "accepted", "en_route", "arrived", "in_progress")
 
 
@@ -45,7 +51,7 @@ def ensure_numbers():
 
 def main():
     state = os.environ["STATE"]
-    assert state in ("accounts", "clean", "new", "solo"), state
+    assert state in ("accounts", "clean", "new", "solo", "control"), state
     assert sm.kc.REALM == "zangar-dev" and sm.HS == "https://zangar-dev-home-services.onrender.com"
     sm.ds._install_header_and_tolerant_admin()
     assert sm.call("GET", "/actuator/health/readiness", timeout=120)[0] == 200, "Home Services DEV not ready"
@@ -62,6 +68,10 @@ def main():
         assert status in statuses, f"{method} {path}: HTTP {status}"
         return response
 
+    if state == "control":  # needs no Business sign-in
+        control_data(call, tok("zangar-client", "zangar-demo-client", df.CLIENT_PHONE),
+                     tok("zangar-control", df.OPERATOR, df.CONTROL_PHONE))
+        return
     business = tok("zangar-business", "zangar-demo-business", df.BUSINESS_PHONE)
     team = {r["name"]: r for r in call("GET", "/partner/specialists", business)}
     assert df.SPECIALIST_NAME in team, "run home-services-dev-device-fixtures first"
@@ -122,6 +132,28 @@ def main():
         assert status == 409, f"assign: HTTP {status}"
         call("POST", f"/booking-requests/{order['id']}/cancel", client, {"reason": "Тестовые данные: мастер занят"}, statuses=(200, 204))
     raise AssertionError("no free slot left today")
+
+
+def control_data(call, client, control):
+    mine = {r["id"]: r for r in call("GET", "/booking-requests", client)}
+    open_ones = [d for d in call("GET", "/control/disputes", control) if d["status"] == "open" and d["bookingId"] in mine]
+    assert open_ones, "no open dispute of the fixture client: run home-services-dev-device-fixtures first"
+    dispute = open_ones[0]
+    thread = f"/booking-requests/{dispute['bookingId']}/disputes/{dispute['id']}"
+    if not any(p["status"] == "uploaded" for m in call("GET", thread + "/messages", client) for p in m["photos"]):
+        jpeg = DISPUTE_PHOTO.read_bytes()
+        upload = call("POST", thread + "/photos", client, {"contentType": "image/jpeg", "sizeBytes": len(jpeg)}, statuses=(201,))
+        assert sm.put_object(upload["uploadUrl"], jpeg, "image/jpeg") in (200, 201, 204), "photo upload failed"
+        call("POST", f"{thread}/photos/{upload['photo']['id']}/confirm", client)
+        call("POST", thread + "/messages", client, {"id": str(uuid.uuid4()), "body": "Тестовое фото: капля под мойкой.",
+                                                    "photoIds": [upload["photo"]["id"]]}, statuses=(200, 201))
+    title = df.OFFERS[0][0] + " · DEV"
+    service = [s for s in call("GET", "/control/services", control) if s["title"] == title]
+    assert service, "fixture service not found"
+    if not call("GET", f"/control/services/{service[0]['id']}/attributes", control):  # a replace would hide other codes
+        call("PUT", f"/control/services/{service[0]['id']}/attributes", control, {"items": ATTRIBUTES})
+    print("DEV_STATE " + json.dumps({"disputeOrder": mine[dispute["bookingId"]].get("orderNumber"), "dispute": dispute["id"],
+                                     "service": title}, ensure_ascii=False))
 
 
 def agree(call, job, pro, client):
