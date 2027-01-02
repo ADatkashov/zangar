@@ -16,7 +16,8 @@
   "53289723807",
   "53291587013",
   "53294988265",
-  "53297150659"
+  "53297150659",
+  "53299085353"
  ],
  "screens": {
   "CT-BE-002": {
@@ -129,8 +130,8 @@
   },
   "CT-HS-018": {
    "status": "differs",
-   "run": "53291587013",
-   "note": "phone row missing; double header (\"Companies\" above back/name). Light only.",
+   "run": "53299085353",
+   "note": "phone row missing; double header (\"Companies\" above back/name) still there (fix in open PR #1629, per ZANGAR-CONTROL). Light only.",
    "frame": "127:252077"
   },
   "CT-HS-019": {
@@ -171,7 +172,7 @@
   },
   "CT-HS-025": {
    "status": "match",
-   "run": "53291587013",
+   "run": "53299085353",
    "note": "both cards as framed, \"Specialist accounts\" button gone. Minor: company number is a dropdown; second button partly below the fold. Light only.",
    "frame": "127:249270"
   },
@@ -183,7 +184,7 @@
   },
   "CT-HS-027": {
    "status": "differs",
-   "run": "53297150659",
+   "run": "53299085353",
    "note": "1440 only; no specialization, phone or company panel on the application record; the queue list no longer has the filter icon. Light only.",
    "frame": "127:246117"
   },
@@ -279,13 +280,13 @@
   },
   "CT-HS-043": {
    "status": "match",
-   "run": "53291587013",
+   "run": "53299085353",
    "note": "1440 only; tabs and before/after cards match. Minor: order number in the title bar, later tabs behind overflow, no photos in the data, no actions on a declined order. Light only.",
    "frame": "127:248620"
   },
   "CT-HS-044": {
    "status": "match",
-   "run": "53291587013",
+   "run": "53299085353",
    "note": "1440 only; note card and communications list match, stacked for width. Minor: note card first, some events without status text, no actions on a declined order. Light only.",
    "frame": "127:248646"
   },
@@ -351,8 +352,8 @@
   },
   "CT-HS-055": {
    "status": "differs",
-   "run": "53291587013",
-   "note": "service opened from the list shows a double header (\"Catalog\" title and bell above \"Edit service\"). Light only.",
+   "run": "53299085353",
+   "note": "service opened from the list still shows a double header (\"Catalog\" above \"Edit service\"); fix in open PR #1629. Light only.",
    "frame": "127:250774"
   },
   "CT-HS-056": {
@@ -399,7 +400,7 @@
   },
   "CT-HS-063": {
    "status": "differs",
-   "run": "53291587013",
+   "run": "53299085353",
    "note": "1440 only; Period filter now there; \"Payment refunds\" section and its two notes missing. Light only.",
    "frame": "127:250413"
   },
@@ -429,7 +430,7 @@
   },
   "CT-HS-068": {
    "status": "match",
-   "run": "53291587013",
+   "run": "53299085353",
    "note": "vs 03n: content matches and no bottom nav. Minor: no photos/messages in data, amount \"—\". Light only.",
    "frame": "127:245781"
   },
@@ -489,13 +490,13 @@
   },
   "CT-HS-078": {
    "status": "differs",
-   "run": "53291587013",
+   "run": "53299085353",
    "note": "back header, rows and Publish now follow the frame; Client row and specialist name missing, no Hide button on an unpublished review. Light only.",
    "frame": "127:252166"
   },
   "CT-HS-079": {
    "status": "match",
-   "run": "53291587013",
+   "run": "53299085353",
    "note": "1440 only; search, Priority, Reason and tabs match. Empty list (data). Light only.",
    "frame": "127:249390"
   },
@@ -537,7 +538,7 @@
   },
   "CT-HS-086": {
    "status": "differs",
-   "run": "53291587013",
+   "run": "53299085353",
    "note": "fields follow the frame and \"Unlimited\" is gone; the frame draws no bottom nav. Frame not owner-accepted. Light only.",
    "frame": "9630:427172"
   },
@@ -614,9 +615,9 @@
    "frame": "127:246827"
   },
   "CT-HS-099": {
-   "status": "not_captured",
-   "run": "53278126972",
-   "note": "controls, tabs, search and chips match the frame; the drawn zone rows were never seen (every capture has an empty list). Light only. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
+   "status": "match",
+   "run": "53299085353",
+   "note": "zone rows now captured: title, tabs, city, Create zone, search, chips and rows as framed. Minor: data. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR). Light only.",
    "frame": "9649:442352"
   },
   "CT-HS-100": {
@@ -681,8 +682,8 @@
   },
   "CT-HS-110": {
    "status": "differs",
-   "run": "53291587013",
-   "note": "bottom nav drawn twice and a \"Settings\" title above the back header. Frame not owner-accepted. Light only.",
+   "run": "53299085353",
+   "note": "bottom nav still drawn twice and \"Settings\" title above the back header; fix in open PR #1629. Frame not owner-accepted. Light only.",
    "frame": "9647:596998"
   },
   "CT-HS-111": {
@@ -717,8 +718,8 @@
   },
   "CT-HS-116": {
    "status": "differs",
-   "run": "53291587013",
-   "note": "flat list now; bottom nav drawn twice and a \"Settings\" title above the back header. Frame not owner-accepted. Light only.",
+   "run": "53299085353",
+   "note": "flat list; bottom nav still drawn twice and \"Settings\" title above the back header; fix in open PR #1629. Frame not owner-accepted. Light only.",
    "frame": "9647:597301"
   },
   "CT-HS-117": {
@@ -730,9 +731,9 @@
  },
  "totals": {
   "total": 118,
-  "match": 27,
+  "match": 28,
   "differs": 44,
-  "not_captured": 33,
+  "not_captured": 32,
   "unmapped": 9,
   "pending_frame_acceptance": 5
  }
