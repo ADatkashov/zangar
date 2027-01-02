@@ -40,11 +40,13 @@ class _Backend extends FakeBackend implements GrowthApi {
       growth.reportEvent(name, dedupeKey: dedupeKey, props: props, service: service);
 }
 
-Future<void> _toConfirm(WidgetTester t) async {
+Future<void> _toReadyToSend(WidgetTester t) async {
   await openCheckout(t);
   await pickSlot(t);
+  await openDescription(t);
   await t.enterText(find.byKey(const Key('checkout-description')), 'Не работает розетка');
   await tapKey(t, 'checkout-next');
+  await openAddress(t);
   await typeAddress(t, 'Абая 1');
   await tapKey(t, 'result-0');
   await tapKey(t, 'checkout-next');
@@ -86,7 +88,7 @@ void main() {
     testWidgets('checkout events carry identifiers only', (t) async {
       final b = await _start(t);
       expect(b.growth.events.where((e) => e.startsWith('app_open')), hasLength(1));
-      await _toConfirm(t);
+      await _toReadyToSend(t);
       expect(b.growth.events, containsAll(['service_viewed {service: el}', 'booking_started {service: el}']));
       expect(b.submits, 0);
     });

@@ -220,7 +220,7 @@ void main() {
       await pause(t);
       await t.tap(find.byKey(const Key('slot-14:00')));
       await pause(t);
-      await t.tap(find.byKey(const Key('checkout-next')));
+      await t.tap(find.byKey(const Key('checkout-address-row')));
       await pause(t);
       await t.tap(find.byKey(const Key('checkout-address-field')));
       await pause(t);

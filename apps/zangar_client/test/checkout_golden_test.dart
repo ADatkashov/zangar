@@ -50,17 +50,19 @@ void main() {
       await tapKey('order-button');
       await tapKey('checkout-time');
       await tapKey('slot-14:00');
+      await tapKey('checkout-description-row');
       await t.enterText(find.byKey(const Key('checkout-description')), 'Не работает розетка на кухне, нужна замена.');
       await tapKey('add-photo');
       await tapKey('photo-gallery');
       await tapKey('add-photo');
       await tapKey('photo-camera');
+      await tapKey('checkout-next');
       await t.tap(find.descendant(of: find.byKey(const Key('urgent-row')), matching: find.byType(InkWell)).first);
       await t.pump();
       FocusManager.instance.primaryFocus?.unfocus();
       await shot('details');
 
-      await tapKey('checkout-next');
+      await tapKey('checkout-address-row');
       map.pan(43.2389, 76.8897);
       await t.pump(const Duration(milliseconds: 700));
       await pause(t);
@@ -71,7 +73,7 @@ void main() {
       await shot('address');
 
       await tapKey('checkout-next');
-      await shot('confirm');
+      await shot('filled');
 
       await tapKey('checkout-next');
       await shot('placed');

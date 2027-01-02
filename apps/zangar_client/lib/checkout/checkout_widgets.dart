@@ -121,7 +121,14 @@ class CheckoutPriceBar extends StatelessWidget {
                   if (info != null) ...[info, const SizedBox(height: 8)],
                   button,
                 ])
-              : Row(children: [Expanded(child: info!), const SizedBox(width: 12), button]),
+              // The price keeps 120 px (V3/PriceBar); a long button label wraps in what is left.
+              : LayoutBuilder(
+                  builder: (context, box) => Row(children: [
+                    Expanded(child: info!),
+                    const SizedBox(width: 12),
+                    ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth - 132), child: button),
+                  ]),
+                ),
         ),
       ),
     );
@@ -159,7 +166,7 @@ class CheckoutSection extends StatelessWidget {
               ),
             ),
           ),
-          if (action != null) Flexible(child: TextButton(key: actionKey, onPressed: onAction, child: Text(action!, textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: z.primary)))),
+          if (action != null) ConstrainedBox(constraints: const BoxConstraints(maxWidth: 160), child: TextButton(key: actionKey, onPressed: onAction, child: Text(action!, textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: z.primary)))),
         ]),
       ),
     );

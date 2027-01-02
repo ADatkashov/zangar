@@ -440,12 +440,12 @@ Future<void> placeOrder(WidgetTester t, {String street = 'ул. Абая 1', Str
   await tapKey('order-button');
   await tapKey('checkout-time');
   await tapKey('slot-$slot');
-  await tapKey('checkout-next'); // -> address
+  await tapKey('checkout-address-row');
   await tapKey('checkout-address-field');
   await t.enterText(find.byKey(const Key('address-search')), street);
   await t.pump(const Duration(milliseconds: 600));
   await tapKey('use-manual');
-  await tapKey('checkout-next'); // -> confirmation
+  await tapKey('checkout-next'); // "Сохранить адрес": back to the checkout
   await tapKey('checkout-next'); // create the order
   await tapKey('checkout-next'); // "Отслеживать заказ"
 }

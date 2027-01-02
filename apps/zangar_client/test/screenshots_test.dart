@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_client/booking/models.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, signedIn, lastOrders;
-import 'checkout_steps.dart' show tapKey, pickSlot, typeAddress;
+import 'checkout_steps.dart' show openAddress, tapKey, pickSlot, typeAddress;
 import 'orders_fakes.dart' show FakeOrder;
 
 /// Screenshot generator for design review. NOT part of the normal run:
@@ -68,14 +68,14 @@ void main() {
       await shot('3-service');
       await tapKey(t, 'order-button');
       await pickSlot(t);
-      await tapKey(t, 'checkout-next');
+      await openAddress(t);
       const street = 'ул. Достык 89';
       await typeAddress(t, street);
       await tapKey(t, 'use-manual');
       await t.enterText(find.widgetWithText(TextField, 'Кв. / офис'), '12');
       await shot('4-schedule');
       await tapKey(t, 'checkout-next');
-      expect(find.byKey(const Key('checkout-confirm')), findsOneWidget);
+      expect(find.byKey(const Key('checkout-details')), findsOneWidget);
       await shot('5-review');
       await tapKey(t, 'checkout-next');
       expect(find.byKey(const Key('order-placed')), findsOneWidget);
