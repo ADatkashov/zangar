@@ -302,4 +302,6 @@ Owner rule: blocks that a screen's V3.1 frame does not show are removed without 
 - 005/007: the salon code link is in Beauty builds only (DEV builds are); an unlinked specialist joins a salon with it.
 - 053 (127:203412): stages and chat rows show when the order has them; the problem row is absent (server takes it on active orders only).
 - 127:203734: code page «Подтвердить» at the foot, no edit link (#1621).
-- Open: 050 (uploading, on a slowed network) and 051 after this change; 014 (new assignment on «Сегодня»); 013.
+- 050 (127:203207): the notice says to keep the screen open, not «в фоне»: there is no background upload. The tile cross and the count line are removed.
+- 051: «Повторить»/«Убрать» stay and nothing promises a later send: there is no offline upload queue.
+- 050/051 captured: run 53299694234. and 051 after this change; 014 (new assignment on «Сегодня»); 013.

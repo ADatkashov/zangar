@@ -295,27 +295,19 @@ void main() {
       await t.pump();
       await t.pump();
       expect(find.byKey(const Key('upload-queue')), findsOneWidget);
-      expect(
-        t.widget<Text>(find.byKey(const Key('upload-queue-count'))).data,
-        matches(r'0 \D+ 1$'),
-      );
-      expect(
-        t.widget<Text>(find.byKey(const Key('upload-queue-percent'))).data,
-        '50%',
-      );
+      // Frame 127:203207 draws the tag and the notice only: no cross, no count.
+      expect(find.byKey(const Key('upload-cancel-0')), findsNothing);
+      expect(find.byKey(const Key('photo-uploading-hint')), findsOneWidget);
+      expect(find.textContaining('%'), findsNothing);
       // With a photo still on its way, system Back asks before leaving.
       await t.binding.handlePopRoute();
       await t.pump();
       expect(find.byKey(const Key('discard-dialog')), findsOneWidget);
       await t.tap(find.byKey(const Key('discard-stay')));
       await t.pump(const Duration(seconds: 1));
-      await t.tap(find.byKey(const Key('upload-cancel-0')));
-      await t.pump();
-      expect(find.byKey(const Key('upload-queue')), findsNothing);
       gate.complete();
       await t.pumpAndSettle();
-      // The bytes were on their way: the dropped photo must still never be confirmed into the order.
-      expect(api.calls.where((c) => c.startsWith('confirm:')), isEmpty);
+      expect(api.calls.where((c) => c.startsWith('confirm:')), isNotEmpty);
     },
   );
 
