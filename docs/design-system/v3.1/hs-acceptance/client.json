@@ -51,7 +51,10 @@
   "53284206403",
   "53286546194",
   "53287726201",
-  "53291922269"
+  "53291922269",
+  "53293506739",
+  "53293975822",
+  "53294345029"
  ],
  "screens": {
   "CL-HS-001": {
@@ -162,11 +165,9 @@
    "note": "Amount is now a right column (#1478). Minor: it aligns with the title line, frame centres it on the row; «№ Z-» has a space."
   },
   "CL-HS-022": {
-   "status": "differs",
-   "run": "53287726201",
-   "note": "«Мастера» tab now present (#1586) and the master row follows the service row. Only difference: a third tab «Салоны · 0» that 127:104328 does not draw. Minor: person glyph instead of a photo.",
-   "deviation": "recorded",
-   "evidence": "CLIENT kept deviation, relayed by ZANGAR-FIGMA: the Beauty «Салоны» tab stays third."
+   "status": "match",
+   "run": "53293506739",
+   "note": "Two tabs and the master row as 127:104328 (#1603). Minor: person glyph instead of a photo. Empty state and Beauty tab with Beauty on not seen in this run."
   },
   "CL-HS-023": {
    "status": "unmapped",
@@ -189,12 +190,10 @@
    "note": "Plain field with phone glyph and lock glyph on Passkey (#1567). Minor: button disabled and field unfocused (empty state)."
   },
   "CL-HS-027": {
-   "status": "differs",
+   "status": "match",
    "run": null,
    "evidence_kind": "harness shot, not DEV",
-   "note": "Test-harness shot (apps/zangar_client/test/v31_entry_shots_test.dart, code-empty.png, origin/main e7e73643, run locally), not DEV. «Продолжить» is enabled with empty cells (frame: disabled). Minor: masked number, timer format.",
-   "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md: the light Continue on the code screen stays enabled with empty cells (DEV capture script)."
+   "note": "Test-harness shot (apps/zangar_client/test/v31_entry_shots_test.dart, code-empty.png, origin/main d02403d1d with #1608, run locally), not DEV. Disabled «Продолжить» as 127:102778. Minor: masked number, timer format."
   },
   "CL-HS-028": {
    "status": "match",
@@ -267,11 +266,9 @@
    "note": "Minor: heading fits one line, longer row subtitles."
   },
   "CL-HS-042": {
-   "status": "differs",
-   "run": "53286546194",
-   "note": "Only difference: × on the attached thumbnail (127 frame 171:305903 has none). Order, Камера/Галерея tiles and texts now as the frame. Upload and failed rows are transient, not seen.",
-   "deviation": "recorded",
-   "evidence": "CLIENT kept deviation, relayed by ZANGAR-FIGMA: a wrong photo must be removable."
+   "status": "match",
+   "run": "53293975822",
+   "note": "Attached state as 171:305903 (#1603), the × is gone. Minor: taller description field. Upload and failed rows are transient, not seen."
   },
   "CL-HS-043": {
    "status": "match",
@@ -314,9 +311,9 @@
    "note": "No V3.1 node in screen-node-map.json."
   },
   "CL-HS-051": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53294345029",
+   "note": "Skeleton layout and tab bar as 127:104636. Header has the old gradient mark, not the approved V3.1/Logo (same rule as 024/046). Minor: no city name before the server sends it (recorded in V31_PORT.md), no bell dot. Counted as match: the small header mark follows the logo rule in README.md (minor)."
   },
   "CL-HS-052": {
    "status": "match",
@@ -325,9 +322,9 @@
   }
  },
  "totals": {
-  "match": 38,
-  "differs": 8,
-  "not_captured": 1,
+  "match": 42,
+  "differs": 5,
+  "not_captured": 0,
   "unmapped": 5,
   "pending_frame_acceptance": 0,
   "total": 52
