@@ -9,7 +9,8 @@
   "53247827849",
   "53254060263",
   "53270781196",
-  "53276410403"
+  "53276410403",
+  "53278126972"
  ],
  "screens": {
   "CT-BE-002": {
@@ -74,31 +75,31 @@
   },
   "CT-HS-010": {
    "status": "differs",
-   "run": "53254060263",
-   "note": "content matches the frame; only the bottom nav is still missing. Light only.",
+   "run": "53278126972",
+   "note": "content matches; bottom nav is back; new: double header (\"Clients\" title and bell above the back/name header). Light only.",
    "frame": "127:252051"
   },
   "CT-HS-011": {
    "status": "differs",
-   "run": "53254060263",
-   "note": "1440 only; city missing under the order, extra pager. Light only.",
+   "run": "53278126972",
+   "note": "1440 only; city missing under the order, extra pager; bottom nav is back; new: double header (\"Clients\" title and bell above the back/name header). Light only.",
    "frame": "127:248868"
   },
   "CT-HS-012": {
    "status": "differs",
-   "run": "53254060263",
-   "note": "1440 only; entrance and floor not shown, pager. Light only.",
+   "run": "53278126972",
+   "note": "1440 only; entrance and floor not shown, pager; bottom nav is back; new: double header (\"Clients\" title and bell above the back/name header). Light only.",
    "frame": "127:248918"
   },
   "CT-HS-013": {
    "status": "differs",
-   "run": "53247827849",
-   "note": "1440 only; company name missing in review rows (comments empty and hidden: data). Light only.",
+   "run": "53278126972",
+   "note": "1440 only; company name missing in review rows; bottom nav is back; new: double header (\"Clients\" title and bell above the back/name header). Light only.",
    "frame": "127:248958"
   },
   "CT-HS-014": {
    "status": "differs",
-   "run": "53239346056",
+   "run": "53278126972",
    "note": "dialog matches except two extra fields (Duration, Explanation for the person) with no mock. Light only.",
    "frame": "127:246438"
   },
@@ -122,8 +123,8 @@
   },
   "CT-HS-018": {
    "status": "differs",
-   "run": "53254060263",
-   "note": "phone row missing, no bottom nav. Light only.",
+   "run": "53278126972",
+   "note": "bottom nav is back; phone row still missing; new double header (\"Companies\" above back/name). Light only.",
    "frame": "127:252077"
   },
   "CT-HS-019": {
@@ -163,9 +164,9 @@
    "frame": null
   },
   "CT-HS-025": {
-   "status": "differs",
-   "run": "53239346056",
-   "note": "extra \"Specialist accounts\" button; add-specialist form is a dialog on the company card instead of the second card on this page. Light only.",
+   "status": "match",
+   "run": "53278126972",
+   "note": "both cards as framed, \"Specialist accounts\" button gone. Minor: company number is a dropdown; second button partly below the fold. Light only.",
    "frame": "127:249270"
   },
   "CT-HS-026": {
@@ -176,8 +177,8 @@
   },
   "CT-HS-027": {
    "status": "differs",
-   "run": "53276410403",
-   "note": "application record (run 53254060263): no specialization, phone or company panel, extra \"Take into review\", no bottom nav. Queue list in this run vs 127:252000: extra filter icon. Light only.",
+   "run": "53278126972",
+   "note": "1440 only; bottom nav and company row present; no specialization, phone or company panel; extra \"Take into review\". Queue list (run 53276410403): extra filter icon. Light only.",
    "frame": "127:246117"
   },
   "CT-HS-028": {
@@ -247,9 +248,9 @@
    "frame": "127:251964"
   },
   "CT-HS-039": {
-   "status": "differs",
-   "run": "53254060263",
-   "note": "header, tabs, rows, progress match; bottom nav missing. Light only.",
+   "status": "not_captured",
+   "run": "53278126972",
+   "note": "bottom nav, rows and progress are right; the drawn Cancel/Reschedule buttons are not visible (below the fold, declined order). Light only.",
    "frame": "127:252021"
   },
   "CT-HS-040": {
@@ -261,7 +262,7 @@
   "CT-HS-041": {
    "status": "differs",
    "run": "53254060263",
-   "note": "1440 only; estimate lines have no qty/unit/price, no additional-works or materials blocks (may be data); no bottom nav on the phone card. Light only.",
+   "note": "1440 only; estimate lines have no qty/unit/price, no additional-works or materials blocks (may be data). Light only. Bottom nav present in run 53278126972 (that order has no estimate).",
    "frame": "127:248496"
   },
   "CT-HS-042": {
@@ -271,15 +272,15 @@
    "frame": "127:248576"
   },
   "CT-HS-043": {
-   "status": "differs",
-   "run": "53254060263",
-   "note": "1440 only; before/after cards match; no bottom nav on the phone card. Light only.",
+   "status": "match",
+   "run": "53278126972",
+   "note": "1440 only; tabs and before/after cards match. Minor: order number in the title bar, later tabs behind overflow, no photos in the data, no actions on a declined order. Light only.",
    "frame": "127:248620"
   },
   "CT-HS-044": {
-   "status": "differs",
-   "run": "53254060263",
-   "note": "1440 only; chat card and raw event codes are gone; no bottom nav on the phone card. Light only.",
+   "status": "match",
+   "run": "53278126972",
+   "note": "1440 only; note card and communications list match, stacked for width. Minor: note card first, some events without status text, no actions on a declined order. Light only.",
    "frame": "127:248646"
   },
   "CT-HS-045": {
@@ -338,8 +339,8 @@
   },
   "CT-HS-054": {
    "status": "differs",
-   "run": "53239346056",
-   "note": "fields match but are boxed in a card and there is no bottom nav. Frame not owner-accepted. Light only.",
+   "run": "53278126972",
+   "note": "fields match and bottom nav is back; fields still boxed in a card. Frame not owner-accepted. Light only.",
    "frame": "9646:433978"
   },
   "CT-HS-055": {
@@ -421,9 +422,9 @@
    "frame": "127:245769"
   },
   "CT-HS-068": {
-   "status": "match",
-   "run": "53239346056",
-   "note": "vs 03n: order, chips, explanation and pinned button match. Minor: \"No photos\"/\"No messages\" lines (no data), amount shown as \"—\", no divider over the button. Light only.",
+   "status": "differs",
+   "run": "53278126972",
+   "note": "vs 03n: content matches, but the bottom nav is now shown and this frame draws none. Light only.",
    "frame": "127:245781"
   },
   "CT-HS-069": {
@@ -482,8 +483,8 @@
   },
   "CT-HS-078": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "\"Reviews\" page header plus subheader instead of \"Review No\" app bar, extra prev/next arrows, card layout instead of rows; complaint block not applicable. Light only.",
+   "run": "53278126972",
+   "note": "\"Reviews\" page header above \"Review details\", extra prev/next arrows, card layout instead of rows; bottom nav present. Light only.",
    "frame": "127:252166"
   },
   "CT-HS-079": {
@@ -517,9 +518,9 @@
    "frame": "127:250624"
   },
   "CT-HS-084": {
-   "status": "differs",
-   "run": "53239346056",
-   "note": "1440 only; RU/KK/EN switch missing (all nine language fields stacked); lower part of the form not seen. Light only.",
+   "status": "not_captured",
+   "run": "53278126972",
+   "note": "RU/KK/EN switch now there and the visible top matches; the lower \"Showing\" card (active, image, Save) is not captured. Light only.",
    "frame": "127:250338"
   },
   "CT-HS-085": {
@@ -554,44 +555,44 @@
   },
   "CT-HS-090": {
    "status": "differs",
-   "run": "53239346056",
-   "note": "1440 only; \"Clients by number of orders\" chart missing, extra description line and dates in the top list. Light only.",
+   "run": "53278126972",
+   "note": "1440 only; chart now present. Only gap: description line under the title (drawn only on the unaccepted phone overview frame). Light only.",
    "frame": "127:250893"
   },
   "CT-HS-091": {
    "status": "differs",
-   "run": "53239346056",
-   "note": "1440 only; extra description line, percentage bars instead of plain value lists. Light only.",
+   "run": "53278126972",
+   "note": "1440 only; value lists match. Only gap: description line under the title. Light only.",
    "frame": "127:250937"
   },
   "CT-HS-092": {
    "status": "differs",
-   "run": "53239346056",
-   "note": "1440 only; \"Top specialists by orders\" block not shown, extra description line. Light only.",
+   "run": "53278126972",
+   "note": "1440 only; top specialists block now present. Only gap: description line under the title. Light only.",
    "frame": "127:250967"
   },
   "CT-HS-093": {
    "status": "differs",
-   "run": "53239346056",
-   "note": "1440 only; extra description line, percentage bars instead of value lists. Light only.",
+   "run": "53278126972",
+   "note": "1440 only; value lists match. Only gap: description line under the title. Light only.",
    "frame": "127:250997"
   },
   "CT-HS-094": {
    "status": "differs",
-   "run": "53239346056",
-   "note": "1440 only; two KPIs instead of four (after refunds and average payment missing), extra description. Light only.",
+   "run": "53278126972",
+   "note": "1440 only; four KPIs now, but the second is \"Confirmed by businesses\", not \"After refunds\"; extra description line and statement note. Light only.",
    "frame": "127:251027"
   },
   "CT-HS-095": {
    "status": "differs",
-   "run": "53239346056",
-   "note": "1440 only; cohort table not shown (may be data), period chips instead of one dropdown, extra description. Light only.",
+   "run": "53278126972",
+   "note": "1440 only; period dropdown now matches; extra description line; cohort table below the fold, unverified. Conversion reads 4120% (data or formula). Light only.",
    "frame": "127:251053"
   },
   "CT-HS-096": {
    "status": "differs",
-   "run": "53239346056",
-   "note": "1440 only; no From/To, City, Category or Company fields; chips instead of dropdowns; summary tiles not in the frame. Light only.",
+   "run": "53278126972",
+   "note": "1440 only; form fields now match; extra description line; save-template, chart and saved templates below the fold, unverified. Light only.",
    "frame": "127:251109"
   },
   "CT-HS-097": {
@@ -607,9 +608,9 @@
    "frame": "127:246827"
   },
   "CT-HS-099": {
-   "status": "differs",
-   "run": "53247827849",
-   "note": "refresh gone; still extra rows-per-page pager and outline-scheme card, Create zone beside city instead of full width, description line. Frame not owner-accepted. Light only.",
+   "status": "pending_frame_acceptance",
+   "run": "53278126972",
+   "note": "full-width Create zone, search and chips match; pager, outline card and description gone. Empty list, row layout not seen. Frame not owner-accepted. Light only.",
    "frame": "9649:442352"
   },
   "CT-HS-100": {
@@ -674,8 +675,8 @@
   },
   "CT-HS-110": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "page title with bell instead of back + centred title; fields boxed in a card; Save inside card instead of pinned bottom. Frame not owner-accepted. Light only.",
+   "run": "53278126972",
+   "note": "bottom navigation drawn twice and two titles (Settings, Order rules); fields boxed in a card, Save inside it. Frame not owner-accepted. Light only.",
    "frame": "9647:596998"
   },
   "CT-HS-111": {
@@ -723,10 +724,10 @@
  },
  "totals": {
   "total": 118,
-  "match": 8,
-  "differs": 67,
-  "not_captured": 32,
+  "match": 10,
+  "differs": 62,
+  "not_captured": 34,
   "unmapped": 9,
-  "pending_frame_acceptance": 2
+  "pending_frame_acceptance": 3
  }
 }
