@@ -78,17 +78,26 @@ public class RetentionRepository {
     }
 
     /** One monthly cohort: size and, per window, how many ordered again in it. */
-    public record CohortRow(LocalDate month, long customers, long[] returned) {}
+    public record CohortRow(LocalDate month, long customers, long[] returned, long[] returnedMonth) {}
+
+    /** Calendar months after the first-order month that the monthly cohorts report. */
+    public static final int COHORT_MONTHS = 3;
 
     public List<CohortRow> cohorts(OffsetDateTime since, int[] cohortDays) {
         String windows = java.util.Arrays.stream(cohortDays).mapToObj(d -> "count(*) FILTER (WHERE EXISTS (SELECT 1 FROM o WHERE o.s = c.s AND o.t >= c.ft + interval '%d days' AND o.t < c.ft + interval '%d days'))"
                 .formatted(d, d + 7)).collect(java.util.stream.Collectors.joining(", "));
+        String months = java.util.stream.IntStream.rangeClosed(1, COHORT_MONTHS).mapToObj(m ->
+                        ("count(*) FILTER (WHERE EXISTS (SELECT 1 FROM o WHERE o.s = c.s AND date_trunc('month', o.t AT TIME ZONE 'Asia/Almaty') = c.cohort + interval '%d months'))")
+                                .formatted(m))
+                .collect(java.util.stream.Collectors.joining(", "));
         return jdbc.sql(ORDERS + ", c AS (SELECT s, ft, date_trunc('month', ft AT TIME ZONE 'Asia/Almaty')::date AS cohort FROM f WHERE ft >= :since) "
-                        + "SELECT cohort, count(*), " + windows + " FROM c GROUP BY cohort ORDER BY cohort DESC")
+                        + "SELECT cohort, count(*), " + windows + ", " + months + " FROM c GROUP BY cohort ORDER BY cohort DESC")
                 .param("since", since).query((rs, n) -> {
                     long[] returned = new long[cohortDays.length];
                     for (int i = 0; i < cohortDays.length; i++) returned[i] = rs.getLong(3 + i);
-                    return new CohortRow(rs.getObject(1, LocalDate.class), rs.getLong(2), returned);
+                    long[] returnedMonth = new long[COHORT_MONTHS];
+                    for (int i = 0; i < COHORT_MONTHS; i++) returnedMonth[i] = rs.getLong(3 + cohortDays.length + i);
+                    return new CohortRow(rs.getObject(1, LocalDate.class), rs.getLong(2), returned, returnedMonth);
                 }).list();
     }
 }

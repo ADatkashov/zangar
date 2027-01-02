@@ -14,7 +14,7 @@ public final class ReviewModerationDtos {
      */
     public record ControlReview(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String partnerName,
                          int rating, String comment, boolean punctual, boolean quality, boolean tidy,
-                         boolean published, String createdAt, String state) {}
+                         boolean published, String createdAt, String state, String specialistName) {}
 
     public record ReviewSummary(long total, BigDecimal average, long positive, long neutral, long negative) {}
 
@@ -26,5 +26,6 @@ public final class ReviewModerationDtos {
     public record ControlReviewDetail(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String partnerName,
                                int rating, String comment, boolean punctual, boolean quality, boolean tidy,
                                boolean published, String createdAt, String orderStatus, String slot,
-                               String street, String apartment, List<ModerationEvent> moderationHistory, List<ControlReviewPhoto> photos) {}
+                               String street, String apartment, List<ModerationEvent> moderationHistory, List<ControlReviewPhoto> photos,
+                               String specialistName) {}
 }
