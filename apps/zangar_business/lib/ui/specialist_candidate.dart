@@ -77,7 +77,6 @@ class SpecialistCandidate extends StatelessWidget {
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(person.name, style: ZV31Text.subtitle.copyWith(color: z.ink)),
                         Text(state, style: ZV31Text.body.copyWith(color: stateColor)),
-                        if (!person.linked) Text(s['notLinked'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
                       ]),
                     ),
                     const SizedBox(width: ZSpace.xs),

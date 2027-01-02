@@ -72,8 +72,10 @@ class ControlFinanceController {
     @GetMapping("/payment-returns")
     @PreAuthorize(READ)
     DirectPaymentViews.Page paymentReturns(@RequestParam(required = false) String state, @RequestParam(defaultValue = "20") int limit,
-                                           @RequestParam(defaultValue = "0") int offset) {
-        return actions.paymentReturns(state, limit, offset);
+                                           @RequestParam(defaultValue = "0") int offset,
+                                           @RequestParam(required = false) java.time.OffsetDateTime from,
+                                           @RequestParam(required = false) java.time.OffsetDateTime to) {
+        return actions.paymentReturns(state, from, to, limit, offset);
     }
 
     @PostMapping("/payment-returns/{returnId}/confirm")

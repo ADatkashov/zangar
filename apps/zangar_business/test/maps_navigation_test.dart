@@ -157,8 +157,7 @@ void main() {
 
   testWidgets('a cancelled order offers no route', (t) async {
     await _pumpOrder(t, _order(OrderStatus.cancelled), _Links());
-    await _tap(t, find.byKey(const Key('closed-row-details')));
-    expect(find.byKey(const Key('map-show')), findsOneWidget);
+    expect(find.byKey(const Key('map-show')), findsNothing);
     expect(find.byKey(const Key('map-route')), findsNothing);
   });
 

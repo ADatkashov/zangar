@@ -2,6 +2,9 @@
 const favoritesStrings = <String, Map<String, String>>{
   'ru': {
     'favServicesTab': 'Услуги',
+    'favMastersTab': 'Мастера',
+    'favMastersEmptySub': 'Нажмите на сердце в профиле мастера.',
+    'favRemoveMasterFailed': 'Не удалось убрать мастера из избранного. Проверьте соединение и повторите.',
     'favRemove': 'Убрать',
     'favTitle': 'Избранное',
     'favServices': 'Услуги ({n})',
@@ -13,6 +16,9 @@ const favoritesStrings = <String, Map<String, String>>{
   },
   'kk': {
     'favServicesTab': 'Қызметтер',
+    'favMastersTab': 'Шеберлер',
+    'favMastersEmptySub': 'Шебер профиліндегі жүрекшені басыңыз.',
+    'favRemoveMasterFailed': 'Шебер таңдаулылардан алынбады. Байланысты тексеріп, қайталап көріңіз.',
     'favRemove': 'Алып тастау',
     'favTitle': 'Таңдаулылар',
     'favServices': 'Қызметтер ({n})',
@@ -24,6 +30,9 @@ const favoritesStrings = <String, Map<String, String>>{
   },
   'en': {
     'favServicesTab': 'Services',
+    'favMastersTab': 'Masters',
+    'favMastersEmptySub': "Tap the heart on a master's profile.",
+    'favRemoveMasterFailed': 'Could not remove the master from favorites. Check your connection and try again.',
     'favRemove': 'Remove',
     'favTitle': 'Favorites',
     'favServices': 'Services ({n})',

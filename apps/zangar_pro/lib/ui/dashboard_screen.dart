@@ -12,11 +12,11 @@ import 'availability_card.dart';
 import 'availability_screen.dart';
 import 'dashboard_states.dart';
 import 'dashboard_summary.dart';
+import 'job_map_screen.dart';
 import 'job_call_dialog.dart';
 import 'job_chat.dart';
 import 'job_work_rows.dart';
 import 'job_decline_screen.dart';
-import 'job_maps.dart';
 import 'job_screen.dart';
 import 'load_error_state.dart';
 import 'location_sharing_scope.dart';
@@ -70,6 +70,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
   /// Ref 6: shown once when a waiting (not-linked) dashboard first loads successfully,
   /// i.e. the company link just became effective in this session.
   bool _justLinked = false;
+  bool _checkedLink = false;
   bool _reportedRestricted = false;
   bool _reportedFullScreen = false;
 
@@ -155,13 +156,14 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       _incomeToday = income;
       _photos = photos;
       _reportRestricted(false);
-      _reportFullScreen(wasWaiting); // the just-linked success page is full screen too
+      // The just-linked success page is full screen too, and a second reload must not bring the navigation back under it.
+      if (wasWaiting) _justLinked = true;
+      _reportFullScreen(_justLinked);
       setState(() {
         _me = me;
         _jobs = jobs;
         _loading = false;
         _error = null;
-        if (wasWaiting) _justLinked = true;
       });
     } catch (e) {
       if (!mounted || silent) return;
@@ -190,8 +192,9 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
     try {
       await widget.api.acceptInvite();
     } catch (_) {
-      // no invitation (or identity unavailable): stay on the waiting state after reload
+      // no invitation (or identity unavailable): the reload lands on «account not linked»
     }
+    _checkedLink = true;
     if (mounted) _load();
   }
 
@@ -317,6 +320,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
       if (e is JobsApiException && e.notLinked) {
         return DashboardWaitingState(
           api: widget.api,
+          checked: _checkedLink,
           onCheckAgain: _checkLink,
           onSignOut: widget.onSignOut,
         );
@@ -356,7 +360,7 @@ class _DashboardScreenState extends State<DashboardScreen> with WidgetsBindingOb
         decline: _decline,
         call: _call,
         chat: chat == null ? null : (job) => _chat(chat, job),
-        route: (job) => openJobMap(context, job),
+        route: (job) => openRouteScreen(context, job),
         becomeAvailable: _setAvailable,
         openOrders: widget.openJobs,
         stages: (job, reread) => StagesRow(key: ValueKey('today-stages-${job.id}'), api: widget.api, job: job, reread: reread),

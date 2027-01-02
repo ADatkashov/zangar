@@ -179,13 +179,12 @@ void main() {
       expect(find.byKey(const Key('account-deactivated')), findsOneWidget);
       expect(find.text('Ваш аккаунт деактивирован компанией'), findsOneWidget);
 
-      // ref 8: restricted is its own full state with a working support CTA and retry
+      // ref 8: restricted is its own full state with a working support CTA; pull to re-read
       final restricted = FakeApi([])
         ..meError = const JobsApiException(403, 'account_restricted');
       await pumpScreen(t, restricted, DashboardScreen(api: restricted));
       expect(find.byKey(const Key('account-restricted')), findsOneWidget);
       expect(find.text('Доступ к аккаунту ограничен'), findsOneWidget);
-      expect(find.text('Что делать?'), findsOneWidget);
       expect(find.textContaining('проверкой данных'), findsOneWidget);
       await t.ensureVisible(find.byKey(const Key('account-restricted-support')));
       await t.pumpAndSettle();
@@ -195,8 +194,7 @@ void main() {
       await t.tap(find.byType(BackButton));
       await t.pumpAndSettle();
       restricted.meError = null;
-      await t.scrollUntilVisible(find.byKey(const Key('account-restricted-retry')), 120);
-      await t.tap(find.byKey(const Key('account-restricted-retry')));
+      await t.fling(find.byKey(const Key('account-restricted')), const Offset(0, 400), 1200);
       await t.pumpAndSettle();
       expect(find.byKey(const Key('account-restricted')), findsNothing);
 

@@ -4,7 +4,10 @@ import '../account/account_widgets.dart';
 import '../ui/strings.dart';
 import '../verticals/vertical_module.dart';
 
-/// Services and each other direction's favourites, as the V3.1 segmented control (127:104328).
+/// The value of the «Мастера» segment; a direction's code can never equal it.
+const favoritesMasters = '#masters';
+
+/// Services, masters and each other direction's favourites, as the V3.1 segmented control (127:104328).
 class FavoritesTabs extends StatelessWidget {
   const FavoritesTabs({super.key, required this.registry, required this.homeLabel, required this.selected, required this.onSelected});
   final VerticalRegistry registry;
@@ -21,6 +24,7 @@ class FavoritesTabs extends StatelessWidget {
         builder: (context, _) {
           final entries = [
             (const Key('favorites-tab-services'), homeLabel, null),
+            (const Key('favorites-tab-masters'), s['favMastersTab'], favoritesMasters),
             for (final m in registry.modules) (Key('favorites-tab-${m.code}'), m.favoritesLabel(s), m.code),
           ];
           return Padding(

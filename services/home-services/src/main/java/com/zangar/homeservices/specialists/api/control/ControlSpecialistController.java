@@ -49,8 +49,10 @@ class ControlSpecialistController {
     @PreAuthorize(ORDERS_READ)
     ConnectionRequestPage requests(@RequestParam(required = false) String status,
                                    @RequestParam(defaultValue = "") String q,
+                                   @RequestParam(required = false) UUID partnerId,
+                                   @RequestParam(required = false) String city,
                                    @RequestParam(defaultValue = "20") int limit, @RequestParam(defaultValue = "0") int offset) {
-        return service.requests(status, q, limit, offset);
+        return service.requests(status, q, partnerId, city, limit, offset);
     }
 
     @PostMapping("/api/v1/control/specialist-requests/{id}/decision")

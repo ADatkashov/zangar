@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_control/shell/control_phone_nav.dart';
 
 import 'support/admin_fakes.dart' show setView;
 import 'support/phone_pages.dart';
@@ -39,6 +40,7 @@ void main() {
     ]) {
       await _open(t, screen);
       expect(_title(t), title);
+      expect(find.byType(ControlPhoneNav), findsOneWidget);
       expect(find.byType(BackButton), findsNothing);
       expect(find.byKey(const Key('header-bell')), findsOneWidget);
       // A tab leaves the screen for its section.

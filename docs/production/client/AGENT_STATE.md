@@ -123,3 +123,11 @@ Checked with `test/support/shot.dart` captures and `test/large_text_rows_test.da
 - Open, client: very large headlines can break a long word at 200% ("тапсырыстарым"); the welcome slides get a
   small scroll area at 200%.
 - Open, server data: service, category, banner and direction names arrive in Russian for KK and EN.
+
+## 2027-01-02, 10:00 UTC
+
+- Merged: #1567, #1572 (one-screen checkout), #1578 (splash, signed out, address form, appeal attachments).
+- In this change: the «Мастера» tab of favorites (`GET /api/v1/me/favorite-masters`, #1571).
+- Not verified: the native Android splash of #1578 on a device; the masters tab against DEV (needs the Home deploy).
+- Waiting for the owner: the new logo and the biometry frame proposed by ZANGAR-FIGMA.
+- Next: QA captures of 024, 033, 042, 046 and of favorites; send FIGMA the run ids.

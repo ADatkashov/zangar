@@ -5,12 +5,13 @@
 import time
 from types import SimpleNamespace
 
+import dev_pro_today
 import dev_pro_tour
 from dev_pro_tour import HOME, ORDERS, PROFILE
 
 ACCOUNTS = {
     "pro-empty": "+77019990006", "pro-unlinked": "+77019990007", "pro-restricted": "+77019990005",
-    "pro-invited": "+77019990009", "pro-deactivated": "+77019990010",
+    "pro-invited": "+77019990009", "pro-deactivated": "+77019990010", "pro-solo": "+77019990009",
 }
 # The account-state titles (apps/zangar_pro strings waitingLinkTitle, notLinkedTitle): these screens have no tabs.
 UNLINKED_TITLES = {
@@ -44,18 +45,18 @@ def unlinked(ui, package, number, shot):
 
 
 def invited(ui, package, number, shot):
-    """The invitation is accepted at sign-in; «connected» shows once, possibly after «Проверить снова»."""
+    """«Проверить снова» where the state has it: «connected» for the invited number, «not linked» for a number no company knows."""
     time.sleep(8)
     shot("account")
     button = ui["labelled"](ui["nodes"](package), {"Проверить снова"})
     if button is not None:
         ui["tap"](button)
         time.sleep(8)
-        shot("connected")
+        shot("checked")
 
 
 STEPS = {
-    "pro-empty": ("pro", empty, False), "pro-unlinked": ("pro", unlinked, False),
+    "pro-empty": ("pro", empty, False), "pro-unlinked": ("pro", invited, False),
     "pro-restricted": ("pro", unlinked, False), "pro-deactivated": ("pro", unlinked, False),
-    "pro-invited": ("pro", invited, False),
+    "pro-invited": ("pro", invited, False), "pro-solo": ("pro", dev_pro_today.solo, False),
 }

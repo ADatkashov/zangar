@@ -265,10 +265,9 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     return [
       _field(const Key('address-label'), s['addressLabel'], _label, LengthLimitingTextInputFormatter(40)),
       _field(const Key('address-street'), s['addressStreetLabel'], _street, LengthLimitingTextInputFormatter(200), errorText: _streetMissing ? s['streetRequired'] : null, onChanged: _onStreetTyped, suffix: const Icon(Icons.location_on_outlined)),
-      _field(const Key('address-apartment'), s['apartment'], _apt, LengthLimitingTextInputFormatter(20)),
+      _field(const Key('address-apartment'), s['coApartment'], _apt, LengthLimitingTextInputFormatter(20)),
       _field(const Key('address-entrance'), s['coEntrance'], _entrance, LengthLimitingTextInputFormatter(20)),
       _field(const Key('address-floor'), s['coFloor'], _floor, LengthLimitingTextInputFormatter(20)),
-      _field(const Key('address-comment'), '${s['coAddressComment']} ${s['coOptional']}', _comment, LengthLimitingTextInputFormatter(300)),
       ZV31ListRow(key: const Key('address-map-open'), title: s['addressPickOnMap'], icon: ZV31Glyph.mapPin, onTap: () => setState(() => _mapOpen = !_mapOpen)),
       if (_mapOpen)
         LayoutBuilder(

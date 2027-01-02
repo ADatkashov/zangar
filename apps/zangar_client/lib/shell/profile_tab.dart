@@ -108,7 +108,7 @@ class _ProfileTabState extends State<ProfileTab> {
     final s = Strings.of(context);
     return AccountCard(children: [
       if (widget.onOpenOrders != null) AccountRow(key: const Key('menu-orders'), icon: Icons.inbox_outlined, label: s['orTitle'], onTap: widget.onOpenOrders!),
-      AccountRow(key: const Key('menu-favorites'), icon: Icons.favorite_border_rounded, label: s['favTitle'], onTap: () => _push(context, FavoritesScreen(api: _favoritesApi(context)))),
+      AccountRow(key: const Key('menu-favorites'), icon: Icons.favorite_border_rounded, label: s['favTitle'], onTap: () => _push(context, FavoritesScreen(api: _favoritesApi(context), city: ShellScope.of(context).home.citySlug))),
       AccountRow(key: const Key('menu-addresses'), icon: Icons.location_on_outlined, label: s['myAddresses'], onTap: () => _push(context, const AddressesScreen())),
       // Saved cards exist only in online mode; direct mode keeps the history of what was paid.
       PaymentConfigBuilder(

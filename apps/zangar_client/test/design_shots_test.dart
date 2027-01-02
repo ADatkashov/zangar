@@ -340,7 +340,6 @@ void main() {
     await t.enterText(find.byKey(const Key('address-apartment')), '12');
     await t.enterText(find.byKey(const Key('address-entrance')), '2');
     await t.enterText(find.byKey(const Key('address-floor')), '5');
-    await t.enterText(find.byKey(const Key('address-comment')), 'Домофон 12, серая дверь');
     await t.tap(find.byKey(const Key('address-save')));
     await pause(t);
     await shotOf(t, key, '19-addresses');

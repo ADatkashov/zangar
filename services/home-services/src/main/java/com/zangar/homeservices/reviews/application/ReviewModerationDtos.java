@@ -14,7 +14,7 @@ public final class ReviewModerationDtos {
      */
     public record ControlReview(UUID id, UUID bookingId, String orderNumber, String serviceTitle, String partnerName,
                          int rating, String comment, boolean punctual, boolean quality, boolean tidy,
-                         boolean published, String createdAt) {}
+                         boolean published, String createdAt, String state) {}
 
     public record ReviewSummary(long total, BigDecimal average, long positive, long neutral, long negative) {}
 

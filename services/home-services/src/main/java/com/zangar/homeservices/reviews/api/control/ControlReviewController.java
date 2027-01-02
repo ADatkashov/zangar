@@ -44,8 +44,9 @@ class ControlReviewController {
                                        @RequestParam(required = false) UUID specialistId,
                                        @RequestParam(required = false) UUID partnerId,
                                        @RequestParam(defaultValue = "200") int limit,
-                                       @RequestParam(defaultValue = "0") int offset) {
-        return service.list(published, rating, q, from, to, offerId, specialistId, partnerId, limit, offset);
+                                       @RequestParam(defaultValue = "0") int offset,
+                                       @RequestParam(required = false) String state) {
+        return service.list(published, rating, q, from, to, offerId, specialistId, partnerId, limit, offset, state);
     }
 
     @GetMapping("/control/reviews/{id}")

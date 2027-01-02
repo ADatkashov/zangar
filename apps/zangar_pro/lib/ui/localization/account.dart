@@ -41,9 +41,6 @@ const accountRu = <String, String>{
   'deactivatedBody': 'Доступ к заказам закрыт. Свяжитесь с компанией или поддержкой ZANGAR.',
   'restrictedTitle': 'Доступ к аккаунту ограничен',
   'restrictedBody': 'Это может быть связано с проверкой данных или нарушением правил платформы.',
-  'restrictedHelpTitle': 'Что делать?',
-  'restrictedHelpBody':
-      'Обратитесь в поддержку, чтобы узнать подробности и решить вопрос.',
   'forSpecialists': 'Для мастеров',
   'checkLinkAgain': 'Проверить снова',
   'companyRow': 'Компания',
@@ -147,8 +144,6 @@ const accountKk = <String, String>{
   'deactivatedBody': 'Тапсырыстарға қолжетімділік жабық. Компаниямен немесе ZANGAR қолдауымен байланысыңыз.',
   'restrictedTitle': 'Аккаунт қолжетімділігі шектелген',
   'restrictedBody': 'Бұл деректерді тексеруге немесе платформа ережелерін бұзуға байланысты болуы мүмкін.',
-  'restrictedHelpTitle': 'Не істеу керек?',
-  'restrictedHelpBody': 'Толық ақпарат алу және мәселені шешу үшін қолдау қызметіне хабарласыңыз.',
   'forSpecialists': 'Шеберлер үшін',
   'checkLinkAgain': 'Қайта тексеру',
   'companyRow': 'Компаниям',
@@ -251,9 +246,6 @@ const accountEn = <String, String>{
   'deactivatedBody': 'Access to jobs is closed. Contact your company or ZANGAR support.',
   'restrictedTitle': 'Account access is limited',
   'restrictedBody': 'This may be related to data verification or a breach of platform rules.',
-  'restrictedHelpTitle': 'What to do?',
-  'restrictedHelpBody':
-      'Contact support to learn the details and resolve the issue.',
   'forSpecialists': 'For specialists',
   'checkLinkAgain': 'Check again',
   'companyRow': 'Company',

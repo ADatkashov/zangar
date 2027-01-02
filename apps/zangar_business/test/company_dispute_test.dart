@@ -80,10 +80,9 @@ void main() {
     await t.enterText(_key('open-dispute-description'), '  Клиент не согласует сумму  ');
     await _tap(t, 'open-dispute-send');
     expect(api.calls, contains('openDispute:o1:no_show:Клиент не согласует сумму'));
-    // The dispute itself: who opened it, the short reason, and that the company cannot decide it.
-    expect(t.widget<Text>(_key('dispute-opened-by')).data, 'Компания');
-    expect(find.text('Неявка'), findsOneWidget);
-    expect(_key('dispute-decides'), findsOneWidget);
+    // The dispute itself: who opened it and what it is about.
+    expect(t.widget<Text>(_key('dispute-opened-by')).data, startsWith('Компания · '));
+    expect(t.widget<Text>(_key('dispute-description')).data, 'Клиент не согласует сумму');
 
     await t.tap(find.byTooltip('Назад').last);
     await t.pumpAndSettle();
@@ -113,7 +112,7 @@ void main() {
     expect(find.text('Клиент открыл спор'), findsOneWidget);
     expect(_key('action-dispute-open'), findsNothing);
     await _tap(t, 'action-dispute-view');
-    expect(t.widget<Text>(_key('dispute-opened-by')).data, 'Клиент');
+    expect(t.widget<Text>(_key('dispute-opened-by')).data, startsWith('Клиент · '));
   });
 
   testWidgets('a decided dispute leaves the way to open another one', (t) async {
