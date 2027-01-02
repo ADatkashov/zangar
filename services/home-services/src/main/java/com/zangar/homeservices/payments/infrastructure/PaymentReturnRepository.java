@@ -1,8 +1,10 @@
 package com.zangar.homeservices.payments.infrastructure;
 
+import com.zangar.homeservices.payments.application.DirectPaymentViews.ControlReturn;
 import com.zangar.homeservices.payments.application.DirectPaymentViews.ReturnView;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -47,13 +49,34 @@ public class PaymentReturnRepository {
         return jdbc.sql(SELECT + "WHERE pi.order_id = :o ORDER BY r.created_at, r.id").param("o", orderId).query(PaymentReturnRepository::view).list();
     }
 
-    public List<ReturnView> page(String state, int limit, int offset) {
-        return jdbc.sql(SELECT + BY_STATE + "ORDER BY r.created_at DESC, r.id LIMIT :limit OFFSET :offset")
-                .param("s", state).param("limit", limit).param("offset", offset).query(PaymentReturnRepository::view).list();
+    private static final String CREATED = "AND (CAST(:from AS timestamptz) IS NULL OR r.created_at >= :from) "
+            + "AND (CAST(:to AS timestamptz) IS NULL OR r.created_at < :to) ";
+
+    public List<ControlReturn> page(String state, OffsetDateTime from, OffsetDateTime to, int limit, int offset) {
+        return jdbc.sql("""
+                SELECT r.id, r.intent_id, pi.order_id, b.order_number, r.amount_tenge, r.reason, r.state, r.method, r.requested_by_role,
+                       r.created_at, r.sent_at, r.closed_at, r.closed_by_role, r.close_note, r.dispute_id,
+                       p.name AS partner_name, o.title AS service_title, op.display_name AS requested_by_name
+                FROM payment_return r JOIN payment_intent pi ON pi.id = r.intent_id JOIN booking_request b ON b.id = pi.order_id
+                JOIN service_offer o ON o.id = b.offer_id
+                JOIN partner p ON p.id = o.partner_id
+                LEFT JOIN control_operator op ON r.requested_by_role = 'control' AND op.subject = r.requested_by
+                """ + BY_STATE + CREATED + "ORDER BY r.created_at DESC, r.id LIMIT :limit OFFSET :offset")
+                .param("s", state).param("from", from).param("to", to).param("limit", limit).param("offset", offset)
+                .query((rs, n) -> {
+                    ReturnView r = view(rs, n);
+                    return new ControlReturn(r.id(), r.intentId(), r.orderId(), r.orderNumber(), r.amountTenge(), r.reason(), r.state(),
+                            r.method(), r.requestedByRole(), r.createdAt(), r.sentAt(), r.closedAt(), r.closedByRole(), r.closeNote(),
+                            r.disputeId(), rs.getString("partner_name"), rs.getString("service_title"), rs.getString("requested_by_name"));
+                }).list();
     }
 
-    public long count(String state) {
-        return jdbc.sql("SELECT count(*) FROM payment_return r " + BY_STATE).param("s", state).query(Long.class).single();
+    public record Totals(long count, long amountTenge) {}
+
+    public Totals totals(String state, OffsetDateTime from, OffsetDateTime to) {
+        return jdbc.sql("SELECT count(*), coalesce(sum(r.amount_tenge), 0) FROM payment_return r " + BY_STATE + CREATED)
+                .param("s", state).param("from", from).param("to", to)
+                .query((rs, n) -> new Totals(rs.getLong(1), rs.getLong(2))).single();
     }
 
     public Optional<ReturnView> find(UUID returnId) {

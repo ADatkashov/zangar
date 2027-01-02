@@ -41,13 +41,17 @@ public class ControlSpecialistService {
     }
 
     @Transactional(readOnly = true)
-    public ConnectionRequestPage requests(String status, String q, int limit, int offset) {
+    public ConnectionRequestPage requests(String status, String q, UUID partnerId, String city, int limit, int offset) {
         ControlQuery.page(limit, offset, 100);
         if (status != null && !status.isEmpty() && !Set.of("new", "in_review", "approved", "rejected").contains(status)) {
             throw ControlQuery.invalid("Unknown status");
         }
         status = status == null || status.isEmpty() ? null : status;
-        var page = repo.requests(status, ControlQuery.text(q), limit, offset);
+        city = city == null || city.isEmpty() ? null : city;
+        if (city != null && !city.matches("[a-z][a-z-]{1,39}")) {
+            throw ControlQuery.invalid("Unknown city");
+        }
+        var page = repo.requests(status, ControlQuery.text(q), partnerId, city, limit, offset);
         return new ConnectionRequestPage(page.total(), page.counts(), page.items());
     }
 

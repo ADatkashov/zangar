@@ -64,6 +64,16 @@ class ControlSpecialistApiTest extends IntegrationBase {
         mvc.perform(get("/api/v1/control/specialist-requests").with(BookingApiTest.control()).param("status", "new").param("q", uid))
                 .andExpect(jsonPath("$.items[0].specialistId").value(spec)).andExpect(jsonPath("$.items[0].partnerName").isNotEmpty())
                 .andExpect(jsonPath("$.counts.created").isNumber());
+        String company = json(mvc.perform(get("/api/v1/control/specialist-requests").with(BookingApiTest.control()).param("q", uid)).andReturn())
+                .get("items").get(0).get("partnerId").asString();
+        mvc.perform(get("/api/v1/control/specialist-requests").with(BookingApiTest.control()).param("partnerId", company).param("q", uid))
+                .andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get("/api/v1/control/specialist-requests").with(BookingApiTest.control()).param("partnerId", UUID.randomUUID().toString()))
+                .andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/v1/control/specialist-requests").with(BookingApiTest.control()).param("city", "nowhere").param("q", uid))
+                .andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/v1/control/specialist-requests").with(BookingApiTest.control()).param("city", "Bad City"))
+                .andExpect(status().isBadRequest());
         decide(id, "{\"decision\":\"in_review\"}", 200);
         decide(id, "{\"decision\":\"in_review\"}", 200);
         decide(id, "{\"decision\":\"rejected\"}", 422);
@@ -103,6 +113,8 @@ class ControlSpecialistApiTest extends IntegrationBase {
                 .content("{\"partnerId\":\"" + partner + "\",\"city\":\"almaty\",\"title\":\"Услуга " + uid + "\",\"summary\":\"S\","
                         + "\"categoryId\":\"" + ControlCatalogEditorApiTest.CATEGORY + "\",\"priceFrom\":15000,\"durationMinutes\":90}"))
                 .andExpect(status().isCreated()).andReturn()).get("id").asString();
+        mvc.perform(get("/api/v1/control/specialist-requests").with(BookingApiTest.control()).param("city", "almaty").param("partnerId", partner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1));
         String link = "/api/v1/control/specialists/" + spec + "/services/" + offer;
         mvc.perform(put(link).with(BookingApiTest.control()).contentType("application/json").content("{\"active\":true}")).andExpect(status().isNoContent());
         mvc.perform(put(link).with(BookingApiTest.control()).contentType("application/json").content("{\"active\":true}")).andExpect(status().isNoContent());
