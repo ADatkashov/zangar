@@ -2,26 +2,29 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/biz_wordmark.dart';
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
 import 'booking_row.dart';
 import 'calendar/calendar_model.dart';
-import 'salon_screen.dart';
-import 'today_cards.dart';
-import 'hours_screen.dart';
+import 'calendar/free_windows.dart';
 import 'money/finance_screen.dart';
 import 'money/money_model.dart';
-import 'services_screen.dart';
+import 'today_cards.dart';
 
 const _active = {'confirmed', 'assigned', 'accepted', 'in_progress'};
 
 class _Home {
-  const _Home(this.salon, this.visits);
+  const _Home(this.salon, this.visits, this.freeMaster);
   final Salon salon;
   final AppointmentList visits;
+  final String? freeMaster;
 }
 
-/// Today: the salon, its real counts, what needs a decision and what comes next.
+List<Appointment> _waiting(Iterable<Appointment> visits) =>
+    visits.where((v) => v.status == 'pending').toList()..sort((a, b) => a.start.compareTo(b.start));
+
+/// Today, as BZ-V3-140: the next request to decide, the day's real counts and what comes later today.
 class BeautyHomeTab extends StatelessWidget {
   const BeautyHomeTab({super.key, required this.api, required this.openBookings, this.actions = const []});
   final BeautyApi api;
@@ -35,7 +38,32 @@ class BeautyHomeTab extends StatelessWidget {
       api.salon(),
       api.appointmentList(from: DateUtils.addDaysToDate(today, -7), to: DateUtils.addDaysToDate(today, 90)),
     ]);
-    return _Home(both[0] as Salon, both[1] as AppointmentList);
+    final visits = both[1] as AppointmentList;
+    return _Home(both[0] as Salon, visits, await _freeMaster(visits));
+  }
+
+  /// The first name of the first request's specialist, only when every source says they are free then.
+  Future<String?> _freeMaster(AppointmentList visits) async {
+    final request = _waiting(visits.items).firstOrNull;
+    final id = request?.specialistId;
+    if (request == null || id == null || visits.truncated || !request.start.isAfter(CityTime.now())) return null;
+    try {
+      final results = await Future.wait<Object>(
+          [api.specialists(), api.schedule(), api.specialistSchedule(id), api.timeOffs(id)]);
+      final masters = results[0] as List<Specialist>;
+      final master = masters.where((m) => m.id == id && m.active && m.available && !m.restricted).firstOrNull;
+      if (master == null) return null;
+      final free = isFreeFor(
+          visit: request,
+          salonHours: results[1] as List<WorkingDay>,
+          own: results[2] as SpecialistSchedule,
+          visits: visits.items,
+          away: results[3] as List<TimeOff>);
+      return free ? shortName(master.name, [for (final m in masters) if (m.active) m.name]) : null;
+    } on Object {
+      // The card then says nothing about the time.
+      return null;
+    }
   }
 
   @override
@@ -50,21 +78,22 @@ class BeautyHomeTab extends StatelessWidget {
           final visits = data.visits.items;
           final now = CityTime.now();
           bool isToday(Appointment v) => DateUtils.isSameDay(v.start, now);
-          final waiting = visits.where((v) => v.status == 'pending').toList()..sort((a, b) => a.start.compareTo(b.start));
+          final waiting = _waiting(visits);
           final upcoming = visits.where((v) => _active.contains(v.status) && v.end.isAfter(now)).toList()
             ..sort((a, b) => a.start.compareTo(b.start));
           final later = upcoming.where(isToday).toList();
-          final next = later.isEmpty ? upcoming.take(5).toList() : later;
           final booked = visits.where((v) => isToday(v) && occupies(v)).toList();
-          void push(Widget screen) =>
-              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)).then((_) => reload());
+          final unassigned = [...upcoming, ...waiting].where((v) => v.specialistId == null).length;
           return Column(children: [
             BeautyHeader(
-              titleWidget: Text.rich(TextSpan(children: [
-                TextSpan(text: 'ZANGAR ', style: ZV31Text.title.copyWith(color: z.ink)),
-                TextSpan(text: 'BUSINESS', style: ZV31Text.microStrong.copyWith(color: z.primary)),
-              ])),
-              subtitle: '${capitalized(MaterialLocalizations.of(context).formatShortMonthDay(now))} · ${cityName(s, salon.city)}',
+              titleWidget: Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 2),
+                  child: BizWordmark(markHeight: 22, color: z.ink, mark: z.primary, badge: z.primary, badgeText: z.onPrimary),
+                ),
+              ),
+              subtitle: '${zDayMonth(now, Localizations.localeOf(context).languageCode)} · ${cityName(s, salon.city)}',
               actions: actions,
             ),
             Expanded(
@@ -75,51 +104,28 @@ class BeautyHomeTab extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
                   if (salon.suspended) BizNote(s['suspended'], warning: true),
                   if (data.visits.truncated) BizNote(s['truncated'], warning: true),
-                  for (final v in waiting.take(3)) WaitingCard(key: ValueKey('waiting-${v.id}'), api: api, visit: v, reload: reload),
+                  if (waiting.firstOrNull case final v?)
+                    WaitingCard(
+                        key: ValueKey('waiting-${v.id}'), api: api, visit: v, reload: reload, freeMaster: data.freeMaster),
                   DayFigures(
-                    onPaid: () => push(FinanceScreen(api: api)),
+                    onPaid: () => Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => FinanceScreen(api: api)))
+                        .then((_) => reload()),
                     figures: [
                       ('${booked.length}', s['records'], false),
                       ('${waiting.length}', s['waitingShort'], waiting.isNotEmpty),
-                      ('${_unassigned(upcoming, waiting)}', s['unassigned'], _unassigned(upcoming, waiting) > 0),
+                      ('$unassigned', s['unassigned'], unassigned > 0),
                       (money(MoneyStats(visits, periodRange(Period.today, now)).paid), s['paidShort'], false),
                     ],
                   ),
-                  SalonSection(later.isEmpty ? s['upcoming'] : s['laterToday'],
-                      link: s['allBookings'], linkKey: const Key('hero-bookings'), onLink: openBookings),
-                  if (next.isEmpty)
+                  SalonSection(s['laterToday'], link: s['allBookings'], linkKey: const Key('hero-bookings'), onLink: openBookings),
+                  if (later.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(s['noBookings'], key: const Key('home-empty'), textAlign: TextAlign.center),
+                      child: Text(s['noMoreToday'], key: const Key('home-empty'), textAlign: TextAlign.center),
                     )
                   else
-                    SalonDivided([
-                      for (final v in next) BookingRow(api: api, visit: v, reload: reload, showDate: !isToday(v)),
-                    ]),
-                  SalonSection(s['quickActions']),
-                  SalonDivided([
-                    ZV31ListRow(
-                        key: const Key('quick-salon'),
-                        icon: ZV31Glyph.mapPin,
-                        title: salon.name,
-                        subtitle: [cityName(s, salon.city), ?salon.address].join(' · '),
-                        onTap: () => push(SalonScreen(api: api))),
-                    ZV31ListRow(
-                        key: const Key('quick-services'),
-                        icon: ZV31Glyph.list,
-                        title: s['services'],
-                        onTap: () => push(ServicesScreen(api: api))),
-                    ZV31ListRow(
-                        key: const Key('quick-hours'),
-                        icon: ZV31Glyph.clock,
-                        title: s['hours'],
-                        onTap: () => push(HoursScreen(api: api))),
-                    ZV31ListRow(
-                        key: const Key('quick-finance'),
-                        icon: ZV31Glyph.info,
-                        title: s['finance'],
-                        onTap: () => push(FinanceScreen(api: api))),
-                  ]),
+                    SalonDivided([for (final v in later) BookingRow(api: api, visit: v, reload: reload)]),
                 ]),
               ),
             ),
@@ -128,8 +134,4 @@ class BeautyHomeTab extends StatelessWidget {
       ),
     );
   }
-
-  /// Standing bookings nobody is assigned to yet.
-  int _unassigned(List<Appointment> upcoming, List<Appointment> waiting) =>
-      [...upcoming, ...waiting].where((v) => v.specialistId == null).length;
 }

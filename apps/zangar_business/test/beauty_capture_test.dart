@@ -21,8 +21,13 @@ import 'support/shot.dart';
 
 const _phone = Size(390, 844);
 
-/// The fake bookings start tomorrow; on a Sunday the strip has no tomorrow and the selected day stays.
-final _tomorrow = 'week-day-${CityTime.now().weekday % 7}';
+String _day(int ahead) {
+  final d = DateUtils.addDaysToDate(CityTime.now(), ahead);
+  return 'day-${d.month}-${d.day}';
+}
+
+/// The fake bookings start tomorrow.
+final _tomorrow = _day(1);
 
 /// Client fields are filled so the captures show the layout of a server that sends them.
 FakeBeauty _fake() => FakeBeauty()..withClient = true;
@@ -54,7 +59,8 @@ void main() {
       };
 
   final shots = <String, (Widget Function(FakeBeauty), List<String>)>{
-    'home': (shell, []),
+    // Seven working days, so the first request's time is inside working hours and the card can say so.
+    'home': ((f) => shell(f..weekdays = 7), []),
     'home-today': ((f) => shell(f..firstDay = 0), []),
     'bookings': (shell, ['beauty-tab-bookings']),
     'booking-new': ((f) => BookingScreen(api: f.api, id: '1'), []),
@@ -80,9 +86,9 @@ void main() {
     'calendar-today': ((f) => shell(f..firstDay = 0), ['beauty-tab-calendar']),
     'calendar-week': (shell, ['beauty-tab-calendar', 'view-week']),
     'calendar-month': (shell, ['beauty-tab-calendar', 'view-month']),
-    'block-time': (shell, ['beauty-tab-calendar', 'block-time']),
+    'block-time': ((f) => shell(f..weekdays = 7), ['beauty-tab-calendar', _day(7), 'free-first', 'free-block']),
     // Next week: late in the day or on a Sunday there is no free window left today.
-    'free-window': ((f) => shell(f..weekdays = 7), ['beauty-tab-calendar', 'calendar-next', 'free-first']),
+    'free-window': ((f) => shell(f..weekdays = 7), ['beauty-tab-calendar', _day(7), 'free-first']),
     'filters': (shell, ['beauty-tab-bookings', 'calendar-filters']),
     'finance': (shell, ['beauty-tab-more', 'more-finance']),
     'analytics': (shell, ['beauty-tab-more', 'more-analytics']),
@@ -90,7 +96,7 @@ void main() {
     'hub': (shell, ['beauty-tab-more']),
     'gallery': ((f) => ServicesScreen(api: f.api), ['service-s1', 'service-photos']),
     'more': (shell, ['beauty-tab-more']),
-    'walk-in': ((f) => WalkInScreen(api: f.api), ['visit-service-s1', 'slot-16:00']),
+    'walk-in': ((f) => WalkInScreen(api: f.api), ['visit-services', 'visit-service-s1', 'visit-services-done', 'slot-16:00']),
     'master-schedule': ((f) => SpecialistScheduleScreen(api: f.api, specialist: _master), ['own-day-2', 'add-break-2']),
     'salon': ((f) => SalonScreen(api: f.api), []),
     'hours': ((f) => HoursScreen(api: f.api), []),

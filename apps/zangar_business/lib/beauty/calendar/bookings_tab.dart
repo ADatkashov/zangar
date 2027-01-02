@@ -73,7 +73,7 @@ class _BookingsTabState extends State<BookingsTab> {
   /// Rows under their day, in the order of [found].
   List<Widget> _byDay(BuildContext context, BeautyStrings s, List<Appointment> found, Future<void> Function() reload) {
     final z = ZV31.of(context);
-    final material = MaterialLocalizations.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
     final groups = <(DateTime, List<Appointment>)>[];
     for (final v in found) {
       final date = DateUtils.dateOnly(v.start);
@@ -83,9 +83,8 @@ class _BookingsTabState extends State<BookingsTab> {
     return [
       for (final (date, visits) in groups) ...[
         Text(
-          DateUtils.isSameDay(date, CityTime.now())
-              ? '${s['today']}, ${material.formatShortMonthDay(date)}'
-              : capitalized(material.formatMediumDate(date)),
+          '${DateUtils.isSameDay(date, CityTime.now()) ? s['today'] : zWeekdayShort(date, lang, capitalized: true)}, '
+          '${zDayMonth(date, lang)}',
           style: ZV31Text.captionStrong.copyWith(color: z.inkMuted),
         ),
         SalonDivided([for (final v in visits) BookingRow(api: widget.api, visit: v, reload: reload)]),

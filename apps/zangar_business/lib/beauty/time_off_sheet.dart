@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'beauty_kit.dart';
 import 'beauty_strings.dart';
+import 'calendar/calendar_model.dart';
 
 /// Time the specialist takes no bookings: an absence, or a few hours blocked from the calendar ([masters], [day]).
 class TimeOffSheet extends StatefulWidget {
@@ -49,7 +50,12 @@ class _TimeOffSheetState extends State<TimeOffSheet> {
     super.dispose();
   }
 
+  /// A block from the calendar keeps its day and asks the time only; an absence asks both.
   Future<DateTime?> _pick(DateTime initial) async {
+    if (widget.day != null) {
+      final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
+      return time == null ? null : DateTime(initial.year, initial.month, initial.day, time.hour, time.minute);
+    }
     final today = DateUtils.dateOnly(CityTime.now());
     final date = await showDatePicker(
       context: context,
@@ -77,6 +83,7 @@ class _TimeOffSheetState extends State<TimeOffSheet> {
 
   Widget _when(String key, String label, DateTime value, ValueChanged<DateTime> set) {
     final date = MaterialLocalizations.of(context).formatShortMonthDay(value);
+    final timeOnly = widget.day != null && DateUtils.isSameDay(value, _from);
     return SalonLabeled(
       label,
       OutlinedButton(
@@ -86,7 +93,7 @@ class _TimeOffSheetState extends State<TimeOffSheet> {
           final picked = await _pick(value);
           if (picked != null && mounted) setState(() => set(picked));
         },
-        child: Text('$date, ${clock(value)}'),
+        child: Text(timeOnly ? clock(value) : '$date, ${clock(value)}'),
       ),
     );
   }
@@ -96,14 +103,16 @@ class _TimeOffSheetState extends State<TimeOffSheet> {
     final s = BeautyStrings.of(context);
     final block = widget.day != null;
     final valid = _to.isAfter(_from);
-    final chosen = widget.masters.where((m) => m.id == _master).firstOrNull?.name ?? widget.specialistName;
-    final date = MaterialLocalizations.of(context).formatShortMonthDay(_from);
+    final master = widget.masters.where((m) => m.id == _master).firstOrNull;
+    final chosen = master == null ? widget.specialistName : shortName(master.name, [for (final m in widget.masters) m.name]);
+    final date = zDayMonth(_from, Localizations.localeOf(context).languageCode);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
         SalonSheetTitle(s[block ? 'blockTime' : 'addTimeOff'],
             subtitle: [?chosen, if (block) date].join(' · ')),
-        if (widget.masters.length > 1)
+        // A free window already names the specialist.
+        if (widget.specialistId == null && widget.masters.length > 1)
           SalonChips(
             key: const Key('time-off-master'),
             keys: [for (final m in widget.masters) Key('time-off-master-${m.id}')],
