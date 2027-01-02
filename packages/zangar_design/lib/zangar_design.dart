@@ -36,6 +36,7 @@ export 'src/v31_desktop.dart';
 export 'src/v31_feedback.dart';
 export 'src/v31_icons.dart';
 export 'src/v31_input.dart';
+export 'src/v31_logo.dart';
 export 'src/v31_lines.dart';
 export 'src/v31_rating.dart';
 export 'src/v31_slide_action.dart';
