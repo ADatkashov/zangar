@@ -26,6 +26,8 @@ GRANT SELECT, INSERT, DELETE ON specialist_time_off TO :runtime_role;
 -- booking_call_session: append-only call requests (no UPDATE/DELETE in the domain yet).
 GRANT SELECT, INSERT ON booking_call_session TO :runtime_role;
 -- Client Home: cities and banners are configuration that Control creates and edits (audited), never deletes; favourites are really deleted by their owner.
+-- The REVOKE drops the column grant a database upgraded from the earlier file still holds, so it matches a clean install.
+REVOKE UPDATE ON home_banner FROM :runtime_role;
 GRANT SELECT, INSERT, UPDATE ON city, home_banner TO :runtime_role;
 GRANT SELECT, INSERT, DELETE ON user_favorite TO :runtime_role;
 GRANT USAGE ON SEQUENCE booking_event_id_seq TO :runtime_role;
