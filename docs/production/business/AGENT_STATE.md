@@ -1,12 +1,22 @@
 # ZANGAR-BUSINESS — agent state
 
-Updated 2027-01-01. Scope: ZANGAR Business app (`apps/zangar_business`) and the backend it needs. On 2026-12-31 the
+Updated 2027-01-02. Scope: ZANGAR Business app (`apps/zangar_business`) and the backend it needs. On 2026-12-31 the
 owner told this session to port the Figma V3.1 screens now, without waiting for acceptance (replaces the earlier
 condition). Frames may still change. No own design system (tokens, fonts and shared components: ZANGAR-FLUTTER-DS);
 not the new logo. Beauty stays off in PROD; no PROD operations without permission. Merge slots come from
 ZANGAR-ORCHESTRATOR.
 
 ## Current work
+
+2027-01-02, Home Services V3.1: merged #1477, #1485 (DEV capture fixes), #1519, #1522, #1528, #1531, #1536, #1544.
+Screens, elements and lists without a frame are removed (owner rule): the today summary screen, quick actions, the
+«Дальше» list, the team «…» menu and the unread dot (the list is now read only by «Прочитать все»). DEV captures sent
+to ZANGAR-FIGMA: 53252723935 and 53262671882 (tour), 53253922267 and 53261715745 (registration), 53259968595
+(notifications). ZANGAR-FIGMA counted 15 of 69 matching before the 53262671882 tour was compared. The onboarding
+capture run reports failure on the transient welcome frames and Control moderation on the emulator; the other frames
+are captured. Open: compare results for 53262671882; uncaptured frames; logo change has no endpoint; the DEV company
+profile looks empty on capture (cause not checked); «Открыть спор» stays on an order in work although frame 035 does not draw it
+(a company could not open a dispute otherwise).
 
 2027-01-01, priority (owner, through ZANGAR-ORCHESTRATOR): finish the Home Services V3.1 port; Beauty screens wait.
 Until the port ends the owner lets this session merge its own PRs that change only the Business app, when checks are
