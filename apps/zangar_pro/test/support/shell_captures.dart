@@ -632,7 +632,6 @@ void registerShellCaptures() {
       JobMapScreen(
         job: mapJob,
         onDirections: () {},
-        onCall: () {},
         routeLoader: (d, l) async =>
             RouteLeg(origin: const GeoPoint(43.23, 76.88), route: route),
         mapBuilder: (c, center, dark, lang, ready) =>
