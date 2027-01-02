@@ -83,6 +83,10 @@ Part of [matrix.md](matrix.md), which explains the columns. Figma file `7kPoFF8g
 |---|---|---|---|---|---|---|
 | Home loading 81:36869, error 81:36954, offline 81:37016/37122, stale 81:37146, direction closed 81:37211, session expired 81:37244, unsaved 81:37300 | Loading, error, offline, expired session, closed direction, leave guard | home/offline_categories.dart<br>verticals/direction_closed.dart<br>ui/async_view.dart<br>ui/unsaved_guard.dart | none (no REST call) | n/a<br>Note: 403 feature_disabled from server | none | offline_categories_test.dart, direction_closed_test.dart, unsaved_guard_test.dart, recovery_test.dart |
 
+## V3.1 gaps and proposed frames
+
+- Biometric sign-in setting on Security (CL-HS-038/040): the accepted frame `127:104502` does not draw it. The app keeps the row (without it an enabled lock cannot be turned off). Proposed by ZANGAR-FIGMA at ZANGAR-ORCHESTRATOR's request; **RU light accepted by the owner 2027-01-02** (relayed by ZANGAR-ORCHESTRATOR; other variants not shown to the owner): RU `9664:179063`, RU Dark `9664:179130`, KK `9664:179197`, KK Dark `9664:179264`, EN `9664:179331`, EN Dark `9664:179398` (texts from `packages/zangar_app_lock`, not wired into the prototype).
+
 ## Beauty booking (not active in Production)
 
 | Figma screen | Scenario | Flutter | API | Role (server) | Flag / build switch | Tests |

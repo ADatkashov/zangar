@@ -1,0 +1,385 @@
+{
+ "runs_used": [
+  "53160023031",
+  "53167425138",
+  "53162937744",
+  "53175928089",
+  "53185843289",
+  "53196773001",
+  "53220873816",
+  "53215894487",
+  "53252723935",
+  "53252372178",
+  "53253922267",
+  "53254035552",
+  "53259968595",
+  "53261715745",
+  "53262671882",
+  "53266625276",
+  "53267376921",
+  "53268148670",
+  "53269832669",
+  "53277751725",
+  "53280816307",
+  "53285783098",
+  "53289316160",
+  "53295337808",
+  "53298869223",
+  "53306775002"
+ ],
+ "screens": {
+  "BZ-HS-001": {
+   "status": "match",
+   "run": "53253922267",
+   "note": "welcome screen, dark capture against the frame (a single dark design). Lockup, tagline, dots and glows follow it"
+  },
+  "BZ-HS-002": {
+   "status": "differs",
+   "run": "53261715745",
+   "note": "light+dark. Unmocked (owner rule): \"Войти с Passkey\" link and country-code selector. Kept by ZANGAR-BUSINESS: Passkey, country code and the DEV test-consent line (sign-in and consent). ZANGAR-BUSINESS records as deviations: Passkey link (without it there is no passkey sign-in) and the country code selector (shared component)."
+  },
+  "BZ-HS-003": {
+   "status": "not_captured",
+   "run": null,
+   "note": "no DEV capture of this state"
+  },
+  "BZ-HS-004": {
+   "status": "differs",
+   "run": "53261715745",
+   "note": "light+dark. Unmocked DEV test-consent line; \"Условия\"/\"Конфиденциальность\" links hidden for test consent, unverified. Kept by ZANGAR-BUSINESS: Passkey, country code and the DEV test-consent line (sign-in and consent).. #1628 drops the DEV consent line; registration not captured in run 53306775002: not re-verified"
+  },
+  "BZ-HS-005": {
+   "status": "match",
+   "run": "53261715745",
+   "note": "light+dark (empty form). minor: tighter vertical spacing"
+  },
+  "BZ-HS-006": {
+   "status": "match",
+   "run": "53261715745",
+   "note": "light+dark (empty form). minor: tighter vertical spacing"
+  },
+  "BZ-HS-007": {
+   "status": "match",
+   "run": "53261715745",
+   "note": "light+dark. The unmocked image and extra rows are gone. minor: no \"Должность\" line (the DEV fixture leaves it empty, so not verified)"
+  },
+  "BZ-HS-008": {
+   "status": "match",
+   "run": "53261715745",
+   "note": "light+dark. Current step is now marked. minor: tighter row spacing"
+  },
+  "BZ-HS-009": {
+   "status": "match",
+   "run": "53261715745",
+   "note": "light+dark. One reason block as the frame; the correction bullet sits inside it (data)"
+  },
+  "BZ-HS-010": {
+   "status": "match",
+   "run": "53261715745",
+   "note": "light+dark"
+  },
+  "BZ-HS-011": {
+   "status": "not_captured",
+   "run": null,
+   "note": "frame state has a new incoming request card; DEV had none in run 53215894487 (light+dark) either. Visible rest: unmocked \"Details\" link"
+  },
+  "BZ-HS-012": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Obsolete dashboard variants; V3.1 comparison frames are different designs"
+  },
+  "BZ-HS-013": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Obsolete dashboard variants; V3.1 comparison frames are different designs"
+  },
+  "BZ-HS-014": {
+   "status": "differs",
+   "run": "53306775002",
+   "note": "«Нужен мастер» gone, «Оплачено» and city under the logo now follow 127:140625. major: assigned order rows read «мастер · цена», frame «мастер · улица» (address absent, price unmocked). minor: date format «сб, 2 янв.». New-request card and payment-check row not visible (no such data on DEV)"
+  },
+  "BZ-HS-015": {
+   "status": "match",
+   "run": "53267376921",
+   "note": "unread dot is gone. Captured in EN (RU strings not seen in this run). minor: generic bell icon for some event types"
+  },
+  "BZ-HS-016": {
+   "status": "match",
+   "run": "53262671882",
+   "note": "\"Срочный\" label and switch icons are gone. minor: date group headers, row subtitle content (data)"
+  },
+  "BZ-HS-017": {
+   "status": "match",
+   "run": "53295337808",
+   "note": "minor: no photo thumbnails (DEV order has none)"
+  },
+  "BZ-HS-018": {
+   "status": "match",
+   "run": "53295337808",
+   "note": "same capture as BZ-HS-017, judged against 127:141441 (title \"incoming\"; the node map calls the id ambiguous with 127:141498)"
+  },
+  "BZ-HS-019": {
+   "status": "match",
+   "run": "53295337808",
+   "note": "minor: sheet opens over the order, frame shows Today behind it; more masters (DEV data)"
+  },
+  "BZ-HS-020": {
+   "status": "match",
+   "run": "harness 63e9c73a0",
+   "note": "harness shot, not DEV (origin/main 63e9c73a0, v31_044): toast only, Today behind it not rendered; minor: action reads «Назначить мастера» (frame «Назначить») and wraps to a second line"
+  },
+  "BZ-HS-021": {
+   "status": "match",
+   "run": "53162937744",
+   "note": "minor: button \"Назначить мастера\", frame \"Назначить Ерлана\"; 2 masters (DEV data)"
+  },
+  "BZ-HS-022": {
+   "status": "match",
+   "run": "53285783098",
+   "note": "\"Аккаунт не привязан\" line is gone. minor: button \"Заменить мастера\", frame \"Заменить на Асхата\"; more masters (DEV data)"
+  },
+  "BZ-HS-023": {
+   "status": "match",
+   "run": "53295337808",
+   "note": "comment field and counter are gone. minor: notice reads \"Клиент получит уведомление.\", frame also says the order goes to other companies"
+  },
+  "BZ-HS-024": {
+   "status": "differs",
+   "run": "53266625276",
+   "note": "\"Срочный\" chip is gone. Remaining: \"Перенести\" missing, a deviation BUSINESS will not add (server cannot reschedule an order in progress). \"Открыть спор\" and \"Предложить цену\" belong to the ZANGAR-FIGMA change of 127:141527 (not owner-accepted). Estimate row differs by data ZANGAR-BUSINESS records as deviation: reschedule exists only before work starts (server rule)."
+  },
+  "BZ-HS-025": {
+   "status": "match",
+   "run": "53285783098",
+   "note": "\"Работы\" header present. minor: note wording. \"Материалы\" block not visible (no material on DEV)"
+  },
+  "BZ-HS-026": {
+   "status": "match",
+   "run": "53306775002",
+   "note": "free time grid, selected slot and «Перенести на …» button follow the frame; minor: DEV dates and reason text differ"
+  },
+  "BZ-HS-027": {
+   "status": "not_captured",
+   "run": "53285783098",
+   "note": "\"История фотоотчёта\" row is gone; only the empty state was captured: thumbnails and \"Комментарий мастера\" of the frame not seen"
+  },
+  "BZ-HS-028": {
+   "status": "match",
+   "run": "53285783098",
+   "note": "counter and helper are gone. Captured without photos. minor: field label \"Причина завершения\", frame \"Причина (без фото или сметы)\""
+  },
+  "BZ-HS-029": {
+   "status": "match",
+   "run": "53262671882",
+   "note": "actor lines gone, \"Комментарии\" label. No \"Изменения\" row: the DEV order has no reschedule, so that row is not verified"
+  },
+  "BZ-HS-030": {
+   "status": "match",
+   "run": "53285783098",
+   "note": "extra rows, fields and actor lines are gone. minor: badge icon; reason has no detail text"
+  },
+  "BZ-HS-031": {
+   "status": "match",
+   "run": "53262671882",
+   "note": "recaptured, composition matches. minor: filter chips scroll instead of wrapping; who opened is omitted. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
+  },
+  "BZ-HS-032": {
+   "status": "match",
+   "run": "53285783098",
+   "note": "extra rows and notice are gone, \"Сумма\" and \"Файл\" present. minor: no company message or photo (DEV data)"
+  },
+  "BZ-HS-033": {
+   "status": "match",
+   "run": "53262671882",
+   "note": "minor: category icon tile where a service has no photo"
+  },
+  "BZ-HS-034": {
+   "status": "match",
+   "run": "53289316160",
+   "note": "search field is gone. minor: icon tiles instead of photos"
+  },
+  "BZ-HS-035": {
+   "status": "match",
+   "run": "53306775002",
+   "note": "«Имя мастера» gone (#1628); minor: no add-on added on DEV so the add-on row is not shown, test input text"
+  },
+  "BZ-HS-036": {
+   "status": "match",
+   "run": "53295337808",
+   "note": "price type selector present, helper text and visit checkbox gone. minor: duration is a dropdown; \"Город\" row has no chevron"
+  },
+  "BZ-HS-037": {
+   "status": "match",
+   "run": "53285783098",
+   "note": "captured with no photos added, so thumbnails not seen. minor: helper adds \"до 2 МБ\""
+  },
+  "BZ-HS-038": {
+   "status": "match",
+   "run": "53295337808",
+   "note": "only the drawn rows; values are DEV data"
+  },
+  "BZ-HS-039": {
+   "status": "match",
+   "run": "harness 63e9c73a0",
+   "note": "harness shot, not DEV (origin/main 63e9c73a0, bz097); minor: extra service name and price under the text"
+  },
+  "BZ-HS-040": {
+   "status": "match",
+   "run": "53262671882",
+   "note": "minor: \"Добавить фото\" placeholder in the photo slot (no photo on DEV)"
+  },
+  "BZ-HS-041": {
+   "status": "match",
+   "run": "53289316160",
+   "note": "\"Последние заказы\" card is gone. minor: 30-day chart has date labels only, frame shows values over bars"
+  },
+  "BZ-HS-042": {
+   "status": "match",
+   "run": "53298869223",
+   "note": "minor: no «Что входит» on this screen now; DEV data differs"
+  },
+  "BZ-HS-043": {
+   "status": "match",
+   "run": "53289316160",
+   "note": "service name line is gone"
+  },
+  "BZ-HS-044": {
+   "status": "match",
+   "run": "53280816307",
+   "note": "minor: page behind the sheet has no service photo (DEV data)"
+  },
+  "BZ-HS-045": {
+   "status": "match",
+   "run": "53280816307",
+   "note": "minor: icon tiles instead of photos; categories with 0 services are listed"
+  },
+  "BZ-HS-046": {
+   "status": "match",
+   "run": "53280816307",
+   "note": "minor: icon tiles instead of photos"
+  },
+  "BZ-HS-047": {
+   "status": "match",
+   "run": "53262671882",
+   "note": "matches the current frame, including \"Участники компании\". Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
+  },
+  "BZ-HS-048": {
+   "status": "match",
+   "run": "53298869223",
+   "note": "ZANGAR Pro switch gone (#1616); minor: specialty is a picker with placeholder, phone prefilled +7"
+  },
+  "BZ-HS-049": {
+   "status": "match",
+   "run": "53262671882",
+   "note": "recaptured, visible part matches. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR). The days-off section lies below the fold (the body scrolls under the pinned footer) and was not seen in the capture."
+  },
+  "BZ-HS-050": {
+   "status": "match",
+   "run": "53280816307",
+   "note": "minor: specialty field has a dropdown arrow; empty phone is DEV data; toggle labels lighter"
+  },
+  "BZ-HS-051": {
+   "status": "match",
+   "run": "53262671882",
+   "note": "all days off is DEV data"
+  },
+  "BZ-HS-052": {
+   "status": "match",
+   "run": "53262671882",
+   "note": "follows the frame; values are DEV data"
+  },
+  "BZ-HS-053": {
+   "status": "match",
+   "run": "53262671882",
+   "note": "follows the frame"
+  },
+  "BZ-HS-054": {
+   "status": "match",
+   "run": "53289316160",
+   "note": "minor: title \"Заказы: Ерлан Омаров\", frame \"Заказы Ерлана\"; \"Все\" selected instead of \"Активные\""
+  },
+  "BZ-HS-055": {
+   "status": "match",
+   "run": "53289316160",
+   "note": "refresh button and rating block are gone. minor: DEV reviews have no author, most have no text"
+  },
+  "BZ-HS-056": {
+   "status": "match",
+   "run": "53280816307",
+   "note": "minor: sheet title has no name (\"сотрудника\", frame \"Ерлана\")"
+  },
+  "BZ-HS-057": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Consumer catalog views; no Business frame"
+  },
+  "BZ-HS-058": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Consumer catalog views; no Business frame"
+  },
+  "BZ-HS-059": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Consumer catalog views; no Business frame"
+  },
+  "BZ-HS-060": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Consumer catalog views; no Business frame"
+  },
+  "BZ-HS-061": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Consumer catalog views; no Business frame"
+  },
+  "BZ-HS-062": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Consumer catalog views; no Business frame"
+  },
+  "BZ-HS-063": {
+   "status": "differs",
+   "run": "53262671882",
+   "note": "major: \"Логотип\" row missing. \"Вид деятельности\" is now present. Fields empty on DEV. #1628 adds the «Логотип» row and upload endpoint; no company edit capture in run 53306775002: not re-verified"
+  },
+  "BZ-HS-064": {
+   "status": "match",
+   "run": "53289316160",
+   "note": "row subtitles present; values are DEV data"
+  },
+  "BZ-HS-065": {
+   "status": "match",
+   "run": "53262671882",
+   "note": "same frame 127:142668 and capture as BZ-HS-053"
+  },
+  "BZ-HS-066": {
+   "status": "match",
+   "run": "53289316160",
+   "note": "\"Привязка к компании\" row is gone. \"Активен\" state, frame shows \"Не подключён\" (DEV data)"
+  },
+  "BZ-HS-067": {
+   "status": "match",
+   "run": "53280816307",
+   "note": "sheet matches 9645:156020; frame accepted by the owner 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)"
+  },
+  "BZ-HS-068": {
+   "status": "not_captured",
+   "run": null,
+   "note": "frame shows resending an expired invitation; capture is the new-invite form, which is a different state"
+  },
+  "BZ-HS-069": {
+   "status": "pending_frame_acceptance",
+   "run": "53289316160",
+   "note": "header and rows now follow 9645:156143, a ZANGAR-FIGMA frame not listed as owner-accepted. One member on DEV, so the remove control was not seen. Not counted as match"
+  }
+ },
+ "totals": {
+  "denominator": 69,
+  "match": 51,
+  "differs": 5,
+  "not_captured": 4,
+  "unmapped": 8,
+  "pending_frame_acceptance": 1
+ }
+}

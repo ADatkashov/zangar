@@ -1,0 +1,218 @@
+{
+ "runs_used": [],
+ "totals": {
+  "total": 41,
+  "match": 0,
+  "differs": 0,
+  "not_captured": 29,
+  "unmapped": 12,
+  "pending_frame_acceptance": 0
+ },
+ "screens": {
+  "BZ-BE-001": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:143364. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-002": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:143495. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-003": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:143597. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-004": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144414. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-005": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:143466. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-006": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:143971. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-007": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:143902. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-008": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:143947. Есть снимок завершённой записи (53088626283) в другом состоянии и до переписывания booking_screen.dart (#1234): нужен новый снимок."
+  },
+  "BZ-BE-009": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:143971. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-010": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144019. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-011": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:143861. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-012": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:143861. Есть снимок визита без записи (53086855955), но walk_in_screen.dart переписан позже (#1234): нужен новый снимок."
+  },
+  "BZ-BE-013": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144075. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-014": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:143751. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-015": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144194. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-016": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144222. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-017": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144244. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-018": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144262. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-019": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: Only salon gallery 127:144292 is drawn; no per-service photos frame"
+  },
+  "BZ-BE-020": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: Not drawn on V3.1 (no API / no app screen)"
+  },
+  "BZ-BE-021": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: Not drawn on V3.1 (no API / no app screen)"
+  },
+  "BZ-BE-022": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144095. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-023": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144141. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-024": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144122. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-025": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144194. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-026": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144309. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-027": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144281. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-028": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: Not drawn on V3.1 (no API / no app screen)"
+  },
+  "BZ-BE-029": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144153. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-030": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: Not drawn on V3.1 (no API / no app screen)"
+  },
+  "BZ-BE-031": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: Not drawn on V3.1 (no API / no app screen)"
+  },
+  "BZ-BE-032": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: Not drawn on V3.1 (no API / no app screen)"
+  },
+  "BZ-BE-033": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: Not drawn on V3.1 (no API / no app screen)"
+  },
+  "BZ-BE-034": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144335. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-035": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144372. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-036": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: Only the home-services period picker 127:143208 is drawn; no salon one"
+  },
+  "BZ-BE-037": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144392. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-038": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:144405. Проверенного DEV-снимка этого экрана нет."
+  },
+  "BZ-BE-039": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: Not drawn on V3.1 (no API / no app screen)"
+  },
+  "BZ-BE-040": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: Not drawn on V3.1 (no API / no app screen)"
+  },
+  "BZ-BE-041": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No workspace sheet frame; V3.1 switches direction with a segmented control"
+  }
+ }
+}

@@ -1,0 +1,178 @@
+{
+ "runs_used": [],
+ "totals": {
+  "total": 33,
+  "match": 0,
+  "differs": 0,
+  "not_captured": 14,
+  "unmapped": 19,
+  "pending_frame_acceptance": 0
+ },
+ "screens": {
+  "CT-BE-001": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No all-directions dashboard frame"
+  },
+  "CT-BE-002": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:245600. Кадр 127:245600 (1440) на DEV не снят; телефонный 02m принят в hs-acceptance."
+  },
+  "CT-BE-003": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:247710. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CT-BE-004": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:247763. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CT-BE-005": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:247831. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CT-BE-006": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:247870. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CT-BE-007": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No V3.1 frame (branches, specialist detail, portfolio, category edit)"
+  },
+  "CT-BE-008": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:247936. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CT-BE-009": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No V3.1 frame (branches, specialist detail, portfolio, category edit)"
+  },
+  "CT-BE-010": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No V3.1 frame (branches, specialist detail, portfolio, category edit)"
+  },
+  "CT-BE-011": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:247980. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CT-BE-012": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:248224. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CT-BE-013": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No V3.1 frame (branches, specialist detail, portfolio, category edit)"
+  },
+  "CT-BE-014": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:248080. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CT-BE-015": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No separate appointments-history frame (only the register 127:248080)"
+  },
+  "CT-BE-016": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:248158. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CT-BE-017": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:248180. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CT-BE-018": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Beauty complaints, dispute or restrictions-list frame"
+  },
+  "CT-BE-019": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Beauty complaints, dispute or restrictions-list frame"
+  },
+  "CT-BE-020": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Beauty complaints, dispute or restrictions-list frame"
+  },
+  "CT-BE-021": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:247889. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CT-BE-022": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:248254. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CT-BE-023": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Domains administration frames"
+  },
+  "CT-BE-024": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Domains administration frames"
+  },
+  "CT-BE-025": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Domains administration frames"
+  },
+  "CT-BE-026": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:247516. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CT-BE-027": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Domains administration frames"
+  },
+  "CT-BE-028": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Domains administration frames"
+  },
+  "CT-BE-029": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Beauty-specific loading/empty/error/offline/partial frames"
+  },
+  "CT-BE-030": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Beauty-specific loading/empty/error/offline/partial frames"
+  },
+  "CT-BE-031": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Beauty-specific loading/empty/error/offline/partial frames"
+  },
+  "CT-BE-032": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Beauty-specific loading/empty/error/offline/partial frames"
+  },
+  "CT-BE-033": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Beauty-specific loading/empty/error/offline/partial frames"
+  }
+ }
+}

@@ -1,0 +1,230 @@
+{
+ "runs_used": [
+  "53118288241",
+  "53181771541",
+  "53216812276",
+  "53278163869",
+  "53283857757",
+  "53284651351"
+ ],
+ "totals": {
+  "total": 42,
+  "match": 5,
+  "differs": 7,
+  "not_captured": 19,
+  "unmapped": 11,
+  "pending_frame_acceptance": 0
+ },
+ "screens": {
+  "CL-BE-001": {
+   "status": "match",
+   "run": "53284651351",
+   "note": "Сравнено с 127:102912 (тот же кадр и вердикт, что CL-HS-001). Мелкое: набор категорий и баннер заказа — данные."
+  },
+  "CL-BE-002": {
+   "status": "match",
+   "run": "53216812276",
+   "note": "Сравнено с 127:103172 (как CL-HS-002). Мелкое: набор категорий — данные; «Мастера и компании» ниже первого экрана."
+  },
+  "CL-BE-003": {
+   "status": "differs",
+   "run": "53118288241",
+   "note": "С 127:104758: убрать «Алматы» в шапке, сердца на карточках и сноску про «от» (в кадре их нет; сноска может быть бизнес-правилом, тогда записать отклонение). Фото нет из-за данных. Снимок DEV от 2027-01-01."
+  },
+  "CL-BE-004": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No separate Beauty search frame in V3.1 (search field only on the Beauty catalog)"
+  },
+  "CL-BE-005": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:104788. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-006": {
+   "status": "match",
+   "run": "53181771541",
+   "note": "Перенесено из hs-acceptance CL-HS-030 (тот же кадр 127:102740), повторно не смотрел."
+  },
+  "CL-BE-007": {
+   "status": "differs",
+   "run": "53118288241",
+   "note": "С 127:104809: убрать лишняя сноска про цену «от» и плашку «Оплата в салоне»; остальное совпадает (обложка пустая из-за данных, нижняя панель появляется после выбора). Снимок DEV от 2027-01-01."
+  },
+  "CL-BE-008": {
+   "status": "differs",
+   "run": "53118288241",
+   "note": "С 127:104809: выбранная услуга и нижняя панель совпадают; убрать лишняя сноска про цену «от» и плашку «Оплата в салоне». Снимок DEV от 2027-01-01."
+  },
+  "CL-BE-009": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:104828. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-010": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:104844. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-011": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:104861. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-012": {
+   "status": "differs",
+   "run": "53118288241",
+   "note": "С 127:104880: мастера, даты, слоты и плашка оплаты совпадают; убрать лишняя сноска про цену «от». Кнопка неактивна, пока не выбрано время. Снимок DEV от 2027-01-01."
+  },
+  "CL-BE-013": {
+   "status": "differs",
+   "run": "53118288241",
+   "note": "С 127:104880: убрать лишняя сноска про цену «от»; остальное совпадает (шаг слотов и фото услуги — данные). Снимок DEV от 2027-01-01."
+  },
+  "CL-BE-014": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:104919. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-015": {
+   "status": "differs",
+   "run": "53118288241",
+   "note": "С 127:104905: убрать строки «Длительность» и адрес, лишняя сноска про цену «от»; текст плашки «Оплата после визита». Строки «Промокод» нет (возможно, выключен флаг). Снимок DEV от 2027-01-01."
+  },
+  "CL-BE-016": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No repeat-booking frame on V3.1"
+  },
+  "CL-BE-017": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:104919. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-018": {
+   "status": "differs",
+   "run": "53118288241",
+   "note": "С 127:104938: «Запись №BK-…»; заголовок «Запись отправлена в салон» без повторной строки; убрать «Длительность», лишняя сноска про цену «от», блок карты/календаря и «Оплата напрямую салону»; в первом экране нет «Чат с салоном пока недоступен» и срока отмены/переноса. Снимок DEV от 2027-01-01."
+  },
+  "CL-BE-019": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 1280:216029. Карточка подтверждённой записи 1280:216029 не снималась: на снимке 53118288241 только состояние «ожидает» (сравнено как CL-BE-018)."
+  },
+  "CL-BE-020": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:105031. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-021": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: Beauty orders frame 127:105031 shows the Active tab only; no Beauty history drawn"
+  },
+  "CL-BE-022": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:104988. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-023": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:105008. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-024": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 171:306559. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-025": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 171:306382. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-026": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:104407. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-027": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Beauty chat frame; V3.1 says chat with salon is unavailable"
+  },
+  "CL-BE-028": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:104955. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-029": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 1486:525177. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-030": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 1486:525253. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-031": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:104976. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-032": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:105018. Проверенного DEV-снимка этого экрана нет."
+  },
+  "CL-BE-033": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Beauty review-sent frame; submit goes straight to orders 127:105031"
+  },
+  "CL-BE-034": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: V3.1 Favorites has only services and masters tabs; no salon favorites frame"
+  },
+  "CL-BE-035": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: V3.1 Favorites has only services and masters tabs; no salon favorites frame"
+  },
+  "CL-BE-036": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Beauty guest-gate frame; guest gates are drawn for home services only"
+  },
+  "CL-BE-037": {
+   "status": "match",
+   "run": "53278163869",
+   "note": "Перенесено из hs-acceptance CL-HS-026 (тот же кадр 127:102767), повторно не смотрел."
+  },
+  "CL-BE-038": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 127:102778. CL-HS-027 принят по тестовому снимку, не DEV; здесь не засчитан."
+  },
+  "CL-BE-039": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Beauty-specific loading/empty/error frame"
+  },
+  "CL-BE-040": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Beauty-specific loading/empty/error frame"
+  },
+  "CL-BE-041": {
+   "status": "unmapped",
+   "run": null,
+   "note": "Нет кадра V3.1: No Beauty-specific loading/empty/error frame"
+  },
+  "CL-BE-042": {
+   "status": "match",
+   "run": "53283857757",
+   "note": "Перенесено из hs-acceptance CL-HS-049 (тот же кадр 127:104674), повторно не смотрел."
+  }
+ }
+}

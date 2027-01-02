@@ -1,0 +1,506 @@
+{
+ "runs_used": [
+  "53303647641",
+  "53302649419",
+  "53300878487",
+  "53299694234",
+  "53293775414",
+  "53292783025",
+  "53287280690",
+  "53286324708",
+  "53286652649",
+  "53286918030",
+  "53277055586",
+  "53278062334",
+  "53278341587",
+  "53278651698",
+  "53273135953",
+  "53267804007",
+  "53266738555",
+  "53262175935",
+  "53261822161",
+  "53260015310",
+  "53258053093",
+  "53254432004",
+  "53253662340",
+  "53254135882",
+  "53250074975",
+  "53246833748",
+  "53237618724",
+  "53219845936",
+  "53210186583",
+  "53203200526",
+  "53195660336",
+  "53189315635",
+  "53178627261",
+  "53175983345",
+  "53174239047",
+  "53166436097",
+  "53169185201",
+  "53161037584",
+  "53157335240",
+  "53154534773",
+  "53122720373",
+  "53103773216",
+  "53101396142",
+  "53072765871",
+  "53068249933",
+  "53067602293"
+ ],
+ "screens": {
+  "PR-HS-001": {
+   "status": "not_captured",
+   "run": "53303647641",
+   "note": "Run 53303647641 (APK 2245ffceb, with the new logo #1609): all splash shots are a plain violet ground or the screen already loaded; the logo/tagline splash of frame 001 is in none of them. The earlier 'no Z logomark' finding predates #1609."
+  },
+  "PR-HS-002": {
+   "status": "match",
+   "run": "53254432004",
+   "note": "Layout only (capture is English, emulator locale): button now at the bottom, language switcher gone. Kept deviation: \"Sign in with Passkey\" link (ADR-009). Minor: Z logomark missing."
+  },
+  "PR-HS-003": {
+   "status": "match",
+   "run": "harness@968f685e6",
+   "note": "harness shot, not DEV (ru-light 390x844, empty code; #1621): disabled Подтвердить at the foot, no edit link. Minor: resend line larger and greyer, copy 'снова через 42 с' vs 'повторно через 0:42'; cell borders lighter."
+  },
+  "PR-HS-004": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-005": {
+   "status": "differs",
+   "run": "53286918030",
+   "note": "3D lock art and buttons now match 127:203775. One extra action remains, \"У меня есть код салона\", not drawn in the frame (Beauty build only, per ZANGAR-FIGMA). PRO records this as a deviation: the salon-code link is only in the Beauty build."
+  },
+  "PR-HS-006": {
+   "status": "match",
+   "run": "harness@968f685e6",
+   "note": "harness shot, not DEV (DEV cannot re-invite the fixture; #1580): art, title, body, 'К заказам', no header or tab bar match 127:203803. Minor: company name is harness data."
+  },
+  "PR-HS-007": {
+   "status": "differs",
+   "run": "53286918030",
+   "note": "Not linked (after \"Проверить снова\") matches 127:203822 except the extra \"У меня есть код салона\" action, not drawn in the frame (Beauty build only, per ZANGAR-FIGMA). PRO records this as a deviation: the salon-code link is only in the Beauty build."
+  },
+  "PR-HS-008": {
+   "status": "match",
+   "run": "53286324708",
+   "note": "Restricted matches 127:203842 (3D art; extra box and retry removed)."
+  },
+  "PR-HS-009": {
+   "status": "match",
+   "run": "53286652649",
+   "note": "Deactivated matches 127:203862 (3D art)."
+  },
+  "PR-HS-010": {
+   "status": "match",
+   "run": "53293775414",
+   "note": "Today accepted matches 127:202325 (photo count, customer note and next order are data). Captured on an HS-only master (no direction chip). Minor: Z logomark missing from the header."
+  },
+  "PR-HS-011": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-012": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Availability sheet matches (same frame as 060)."
+  },
+  "PR-HS-013": {
+   "status": "match",
+   "run": "53302649419",
+   "note": "Break state matches 127:203593: toggle off, banner, 'Стать доступным', 'Дальше' (accepted orders), summary. Minor: extra direction chip (dual-direction DEV master)."
+  },
+  "PR-HS-014": {
+   "status": "match",
+   "run": "53302649419",
+   "note": "pro-today-new: matches 127:202559 (order card, 'Дальше', summary, 'Отклонить' / 'Принять'). Minor: extra direction chip; card text smaller."
+  },
+  "PR-HS-015": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Notifications list and mark-read button match."
+  },
+  "PR-HS-016": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Orders/all. Minor: extra Home/Beauty direction switch (dual-direction DEV master), not in frame."
+  },
+  "PR-HS-017": {
+   "status": "match",
+   "run": "53253662340",
+   "note": "Empty new-orders list matches frame 127:214648."
+  },
+  "PR-HS-018": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Orders/active. Minor: extra Home/Beauty direction switch."
+  },
+  "PR-HS-019": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Orders/history. Minor: extra Home/Beauty direction switch."
+  },
+  "PR-HS-020": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Filter sheet. Minor: other options preselected (all period, by status)."
+  },
+  "PR-HS-021": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Extra card and links removed. Minor: phone icon in address row. No client photos/materials note (data)."
+  },
+  "PR-HS-022": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-023": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Decline reason. Minor: button grey until a reason is chosen; placeholder wording."
+  },
+  "PR-HS-024": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Extra card and calendar link removed; chat button in order card. No client photos (data)."
+  },
+  "PR-HS-025": {
+   "status": "match",
+   "run": "53266738555",
+   "note": "Cancelled job matches 127:202736. Minor: banner has an extra sentence."
+  },
+  "PR-HS-026": {
+   "status": "match",
+   "run": "53292783025",
+   "note": "\"Маршрут\" layout matches 127:202836. Capture limits: map tiles not loaded and no route line (emulator has no position, per ZANGAR-FIGMA). Minor: red dot instead of the purple pin marker."
+  },
+  "PR-HS-027": {
+   "status": "match",
+   "run": "53292783025",
+   "note": "\"Маршрут\" layout matches 127:202836. Capture limits: map tiles not loaded and no route line (emulator has no position, per ZANGAR-FIGMA). Minor: red dot instead of the purple pin marker."
+  },
+  "PR-HS-028": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Depart confirmation."
+  },
+  "PR-HS-029": {
+   "status": "differs",
+   "run": "53293775414",
+   "note": "Today en route, sharing on: card text and toggle now match 127:202365, but a top banner \"Передача местоположения включена / Остановить\" not drawn in the frame pushes the location card and summary under the button. With sharing off the card has a longer text and toggle off. Minor: Z logomark missing. PRO records this as a deviation: the banner is kept for privacy (location sharing must be visible)."
+  },
+  "PR-HS-030": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Arrival confirmation."
+  },
+  "PR-HS-031": {
+   "status": "match",
+   "run": "53293775414",
+   "note": "Today arrived matches 127:202410. Captured on an HS-only master (no direction chip). Minor: Z logomark missing from the header."
+  },
+  "PR-HS-032": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Start-work confirmation."
+  },
+  "PR-HS-033": {
+   "status": "match",
+   "run": "53293775414",
+   "note": "Today in progress matches 127:202450 (frame accepted by the owner on 2027-01-02, per frame-edits.md). Captured on an HS-only master (no direction chip). Minor: Z logomark missing from the header."
+  },
+  "PR-HS-034": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Call dialog over client screen."
+  },
+  "PR-HS-035": {
+   "status": "match",
+   "run": "53246833748",
+   "note": "Problem report matches frame."
+  },
+  "PR-HS-036": {
+   "status": "match",
+   "run": "53246833748",
+   "note": "Reschedule request matches frame (data differs, reason empty)."
+  },
+  "PR-HS-037": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-038": {
+   "status": "match",
+   "run": "53254432004",
+   "note": "Estimate editor matches; tabs and description field removed. Captured with no lines, so line rows and subtotals are not seen."
+  },
+  "PR-HS-039": {
+   "status": "match",
+   "run": "53246833748",
+   "note": "Add-line sheet matches. Minor: unit field is a dropdown."
+  },
+  "PR-HS-040": {
+   "status": "match",
+   "run": "53287280690",
+   "note": "Edit-line sheet matches 127:203097 (unit field removed)."
+  },
+  "PR-HS-041": {
+   "status": "match",
+   "run": "53287280690",
+   "note": "Estimate preview matches 127:203122 (one line in this estimate)."
+  },
+  "PR-HS-042": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-043": {
+   "status": "match",
+   "run": "53266738555",
+   "note": "Waiting-for-client estimate matches 127:203136. No Работы/Материалы rows and the composition row shows the title instead of a line count (likely an estimate without lines; not verified). Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR). The Работы/Материалы rows were not seen (the app draws them; this estimate likely has no lines)."
+  },
+  "PR-HS-044": {
+   "status": "match",
+   "run": "53246833748",
+   "note": "Approved estimate matches 127:203148 (no materials on this order). Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
+  },
+  "PR-HS-045": {
+   "status": "match",
+   "run": "53266738555",
+   "note": "Declined estimate matches 127:203160. Minor: banner second line wording differs. No Работы/Материалы rows and the composition row shows the title instead of a line count (likely an estimate without lines; not verified). Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR). The Работы/Материалы rows were not seen (the app draws them; this estimate likely has no lines)."
+  },
+  "PR-HS-046": {
+   "status": "match",
+   "run": "53266738555",
+   "note": "Photos screen matches, including the thumbnail and the add tile (1 before photo)."
+  },
+  "PR-HS-047": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-048": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json."
+  },
+  "PR-HS-049": {
+   "status": "match",
+   "run": "53266738555",
+   "note": "Pre-send preview matches 127:203272. Capture uses a two-colour test image; gallery variant of the second button (\"Выбрать другое\")."
+  },
+  "PR-HS-050": {
+   "status": "differs",
+   "run": "53299694234",
+   "note": "Layout matches 127:203207 (tiles, 'Загрузка' badge, banner, 'Готово'). Differs: banner says 'Не закрывайте экран' with an 'Загружено 0 из 1 100%' line, frame says uploads run in the background and work can continue; a cancel 'x' on the uploading tile is not drawn. Minor: photos and counts are fixture data. PRO records a deviation: the app has no background upload. #1633 removed the tile cross and count line; not captured since."
+  },
+  "PR-HS-051": {
+   "status": "differs",
+   "run": "53299694234",
+   "note": "Dialog gone; 'Ошибка' badge and inline banner match 127:203228. Differs: banner carries 'Повторить' / 'Убрать' actions not drawn, and its text asks to try again where the frame says the photo is saved and will be resent. Minor: fixture photo and counts. PRO records a deviation: the app has no automatic resend."
+  },
+  "PR-HS-052": {
+   "status": "match",
+   "run": "53254432004",
+   "note": "Photos screen matches; extra link removed. Captured with 0 photos, so thumbnails are not seen."
+  },
+  "PR-HS-053": {
+   "status": "differs",
+   "run": "53254432004",
+   "note": "Completed job: \"Возникла проблема\" row of frame 127:203412 is missing (per ZANGAR-FIGMA it shows only on active orders; not verified). \"Чат с клиентом\" (only with messages, per ZANGAR-FIGMA) and \"Этапы\" rows absent. PRO records this as a deviation: rows follow business rules."
+  },
+  "PR-HS-054": {
+   "status": "match",
+   "run": "53169185201",
+   "note": "Review before completing. Minor: no stages row and no materials line (none on this order); photo row icon differs."
+  },
+  "PR-HS-055": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json. Run 53169185201 captures an \"order completed / payment\" screen; registry has node 42:7536."
+  },
+  "PR-HS-056": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Schedule/month. Minor: extra Home/Beauty direction switch."
+  },
+  "PR-HS-057": {
+   "status": "match",
+   "run": "53287280690",
+   "note": "Schedule/day matches 127:203425, working-hours caption shown."
+  },
+  "PR-HS-058": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Schedule/week. Minor: extra week-range navigation row; \"Нет заказов\" where frame shows \"Выходной\" (data). Minor: extra Home/Beauty direction switch."
+  },
+  "PR-HS-059": {
+   "status": "match",
+   "run": "53287280690",
+   "note": "Company hours matches 127:203557 (hours and days off are data)."
+  },
+  "PR-HS-060": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Availability sheet matches (same frame as 012)."
+  },
+  "PR-HS-061": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Matches the current frame 127:203922. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
+  },
+  "PR-HS-062": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Review detail. Minor: no comment, status \"on review\" (data)."
+  },
+  "PR-HS-063": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "\"Мой рейтинг\" matches newly drawn frame 9645:248411 (1 published review). Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
+  },
+  "PR-HS-064": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Disputes list."
+  },
+  "PR-HS-065": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Dispute detail. Minor: extra date line under status; no photo row (data)."
+  },
+  "PR-HS-066": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Profile. Minor: extra direction switch; verification/orders chips instead of verified/rating (data); no experience subtitle. Specialization subtitle now shown (run 53203200526)."
+  },
+  "PR-HS-067": {
+   "status": "unmapped",
+   "run": null,
+   "note": "No V3.1 node in screen-node-map.json. Run 53195660336 captures a read-only \"Мои данные\" screen (gaps.json points to 127:203899)."
+  },
+  "PR-HS-068": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Company. Minor: icon differences only."
+  },
+  "PR-HS-069": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Specialization: all three rows and note. Minor: none of note."
+  },
+  "PR-HS-070": {
+   "status": "match",
+   "run": "53237618724",
+   "note": "\"Акции и новости\" and invite-code rows removed. Minor: notifications row wording (\"Уведомления\") and no \"Включены\" value.",
+   "deviation": "recorded"
+  },
+  "PR-HS-071": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Language sheet."
+  },
+  "PR-HS-072": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Theme sheet."
+  },
+  "PR-HS-073": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Security: biometric card removed. Minor: row icons."
+  },
+  "PR-HS-074": {
+   "status": "match",
+   "run": "53237618724",
+   "note": "\"Добавить Passkey\" button shown. Minor: longer intro text; device model as row title with a delete icon."
+  },
+  "PR-HS-075": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Active devices. Minor: device icon, note wording."
+  },
+  "PR-HS-076": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Help: FAQ and info box removed; three rows and create button."
+  },
+  "PR-HS-077": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "New support request. Minor: category and order are dropdowns with chevrons; empty message field."
+  },
+  "PR-HS-078": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Support requests list."
+  },
+  "PR-HS-079": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Support request detail. No support reply yet (data)."
+  },
+  "PR-HS-080": {
+   "status": "match",
+   "run": "53219845936",
+   "note": "Sign-out dialog."
+  },
+  "PR-HS-081": {
+   "status": "match",
+   "run": "53253662340",
+   "note": "Today empty matches. Minor: Z logomark missing."
+  },
+  "PR-HS-082": {
+   "status": "match",
+   "run": "53253662340",
+   "note": "Empty active orders matches 9645:248505. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
+  },
+  "PR-HS-083": {
+   "status": "differs",
+   "run": "53253662340",
+   "note": "Art and text match, but frame 127:204597 is a back-header screen without search or filter chips; the app shows it inside the Orders tab (as frames 127:214648 and 9645:248505 do)."
+  },
+  "PR-HS-084": {
+   "status": "match",
+   "run": "53253662340",
+   "note": "Empty notifications matches."
+  },
+  "PR-HS-085": {
+   "status": "match",
+   "run": "53253662340",
+   "note": "Empty reviews matches."
+  },
+  "PR-HS-086": {
+   "status": "match",
+   "run": "53293775414",
+   "note": "Offline state matches 127:204440. Captured on an HS-only master (no direction chip). Minor: Z logomark missing from the header."
+  },
+  "PR-HS-087": {
+   "status": "match",
+   "run": "harness@968f685e6",
+   "note": "harness shot, not DEV (HTTP 500 on home cannot be produced on DEV): header, art, title, 'Повторить', tab bar match 127:204415. Minor: body text is longer than the frame's; no unread dot (data)."
+  },
+  "PR-HS-088": {
+   "status": "match",
+   "run": "53175983345",
+   "note": "Skeleton (chain-splash-5) matches. Minor: Z logomark missing."
+  },
+  "PR-HS-089": {
+   "status": "match",
+   "run": "53161037584",
+   "note": "Days off list with one period matches frame. Empty, confirm-delete and new-period states have no frame under this id. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
+  }
+ },
+ "totals": {
+  "screens": 89,
+  "match": 72,
+  "differs": 7,
+  "pending_frame_acceptance": 0,
+  "not_captured": 1,
+  "unmapped": 9
+ }
+}

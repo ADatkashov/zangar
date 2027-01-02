@@ -1,6 +1,6 @@
-# ZANGAR logo proposal (not approved)
+# ZANGAR logo (approved)
 
-**Status: proposal awaiting owner approval.** Figma `V3.1 — Components` (`127:99208`), section `149:980606`, set
+**Status: approved by the owner on 2027-01-02**, as relayed by ZANGAR-ORCHESTRATOR (the owner's answer «Да, все» in the ORCHESTRATOR chat; RU light shown): the flat Z, the four app icons and colours, the lockup with Control. Figma `V3.1 — Components` (`127:99208`), section `149:980606`, set
 `V3.1/Logo` `149:980605` (properties `App`, `Form`). The V3.1 lockup `V3/Logo` `127:99296` uses the new mark so that
 screens show it; V3 is unchanged.
 

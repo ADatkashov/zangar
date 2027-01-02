@@ -1,0 +1,400 @@
+{
+ "BZ-HS-012": {
+  "app": "business",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Dashboard variant merged into BZ-HS-011; only comparison frames (127:144892, 127:144954)"
+ },
+ "BZ-HS-013": {
+  "app": "business",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Dashboard variant merged into BZ-HS-011; only comparison frames (127:144892, 127:144954)"
+ },
+ "BZ-HS-014": {
+  "app": "business",
+  "class": "covered",
+  "node": "127:140625",
+  "reason": "Today summary and attention items are part of Today"
+ },
+ "BZ-HS-018": {
+  "app": "business",
+  "class": "covered",
+  "node": "127:141441",
+  "reason": "Incoming order = new order frame; assigned state is 127:141498"
+ },
+ "BZ-HS-057": {
+  "app": "business",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Consumer catalog view; the Business app has no such screen"
+ },
+ "BZ-HS-058": {
+  "app": "business",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Consumer catalog view; the Business app has no such screen"
+ },
+ "BZ-HS-059": {
+  "app": "business",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Consumer catalog view; the Business app has no such screen"
+ },
+ "BZ-HS-060": {
+  "app": "business",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Consumer catalog view; the Business app has no such screen"
+ },
+ "BZ-HS-061": {
+  "app": "business",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Consumer catalog view; the Business app has no such screen"
+ },
+ "BZ-HS-062": {
+  "app": "business",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Consumer catalog view; the Business app has no such screen"
+ },
+ "BZ-HS-067": {
+  "app": "business",
+  "class": "needs_frame",
+  "node": null,
+  "reason": "employee_toggle_sheet.dart has an activate confirmation; only deactivation (127:142531) is drawn",
+  "drawn": {
+   "ru": "9645:156020",
+   "dark": "9645:156743",
+   "kk": "9645:157459",
+   "en": "9645:158175",
+   "kkd": "9645:158891",
+   "end": "9645:159607"
+  }
+ },
+ "BZ-HS-069": {
+  "app": "business",
+  "class": "needs_frame",
+  "node": null,
+  "reason": "members_screen.dart is reachable from Team; no members frame on the Business page",
+  "drawn": {
+   "ru": "9645:156143",
+   "dark": "9645:156865",
+   "kk": "9645:157581",
+   "en": "9645:158297",
+   "kkd": "9645:159013",
+   "end": "9645:159729"
+  }
+ },
+ "CL-HS-023": {
+  "app": "client",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Variant rejected by the owner, not built in the app"
+ },
+ "CL-HS-029": {
+  "app": "client",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Variant rejected by the owner, not built in the app"
+ },
+ "CL-HS-032": {
+  "app": "client",
+  "class": "covered",
+  "node": "127:103357",
+  "reason": "One-screen checkout frame merges confirmation; app still splits it into details_screen and confirm_screen"
+ },
+ "CL-HS-036": {
+  "app": "client",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Alternative theme layout not implemented; the list variant is the app screen"
+ },
+ "CL-HS-050": {
+  "app": "client",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Reference is a collage sheet, not a screen"
+ },
+ "CT-HS-002": {
+  "app": "control",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Keycloak page, not rendered by the Control app (ADR-009)"
+ },
+ "CT-HS-003": {
+  "app": "control",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Keycloak page, not rendered by the Control app (ADR-009)"
+ },
+ "CT-HS-004": {
+  "app": "control",
+  "class": "not_needed",
+  "node": null,
+  "reason": "Keycloak page, not rendered by the Control app (ADR-009)"
+ },
+ "CT-HS-008": {
+  "app": "control",
+  "class": "covered",
+  "node": "127:245600",
+  "reason": "Needs-attention block on Today"
+ },
+ "CT-HS-019": {
+  "app": "control",
+  "class": "not_needed",
+  "node": null,
+  "reason": "directory_screen.dart is not instantiated; services are in the catalog (127:246659) and counted on the company card (127:249091)"
+ },
+ "CT-HS-022": {
+  "app": "control",
+  "class": "covered",
+  "node": "127:249188",
+  "reason": "SpecialistHistory.company reuses the order-history layout"
+ },
+ "CT-HS-023": {
+  "app": "control",
+  "class": "covered",
+  "node": "127:253122",
+  "reason": "Company finance action opens the partner accrual dialog"
+ },
+ "CT-HS-029": {
+  "app": "control",
+  "class": "covered",
+  "node": "127:252221",
+  "reason": "Documents block on the specialist profile (drawn in its empty state only)"
+ },
+ "CT-HS-031": {
+  "app": "control",
+  "class": "covered",
+  "node": "127:249091",
+  "reason": "Metrics and rating distribution on the company card; PerformanceScreen for a specialist reuses the layout (facts also on 127:252221)"
+ },
+ "CT-HS-035": {
+  "app": "control",
+  "class": "covered",
+  "node": "127:252221",
+  "reason": "Availability and schedule on the specialist profile"
+ },
+ "CT-HS-036": {
+  "app": "control",
+  "class": "covered",
+  "node": "127:246210",
+  "reason": "Orders table is the monitoring list; the KPI strip inside the filters panel is not drawn"
+ },
+ "CT-HS-050": {
+  "app": "control",
+  "class": "not_needed",
+  "node": null,
+  "reason": "No subcategories in the app or backend contract"
+ },
+ "CT-HS-054": {
+  "app": "control",
+  "class": "needs_frame",
+  "node": null,
+  "reason": "App creates services (service_editor_screen.dart, serviceId == null); only edit mode 127:250774 is drawn",
+  "drawn": {
+   "ru": "9646:433978",
+   "dark": "9646:435201",
+   "kk": "9646:436422",
+   "en": "9646:437643",
+   "kkd": "9646:438864",
+   "end": "9646:440085"
+  }
+ },
+ "CT-HS-057": {
+  "app": "control",
+  "class": "not_needed",
+  "node": null,
+  "reason": "No image management in Control; photos are uploaded by the company (noted on 127:250774)"
+ },
+ "CT-HS-058": {
+  "app": "control",
+  "class": "covered",
+  "node": "127:246659",
+  "reason": "Featured flag and switch in the catalog services panel"
+ },
+ "CT-HS-074": {
+  "app": "control",
+  "class": "needs_frame",
+  "node": null,
+  "reason": "support_sla_stats.dart figures (open, overdue, average, within SLA, by priority) not drawn; 127:245945 has only a one-line SLA note",
+  "drawn": {
+   "ru": "9647:596858",
+   "dark": "9647:597709",
+   "kk": "9647:598557",
+   "en": "9647:599405",
+   "kkd": "9647:600253",
+   "end": "9647:601101"
+  }
+ },
+ "CT-HS-076": {
+  "app": "control",
+  "class": "covered",
+  "node": "645:447796",
+  "reason": "Published filter of the reviews queue (127:246153)"
+ },
+ "CT-HS-089": {
+  "app": "control",
+  "class": "covered",
+  "node": "127:247142",
+  "reason": "Order counts, daily trend and categories on the analytics overview"
+ },
+ "CT-HS-099": {
+  "app": "control",
+  "class": "needs_frame",
+  "node": null,
+  "reason": "geography_screen.dart zones tab (GeoZonesView list) has no frame; only the zone editor 127:250860",
+  "drawn": {
+   "ru": "9649:442352",
+   "dark": "9649:444300",
+   "kk": "9649:446244",
+   "en": "9649:448188",
+   "kkd": "9649:450132",
+   "end": "9649:452076"
+  }
+ },
+ "CT-HS-101": {
+  "app": "control",
+  "class": "needs_frame",
+  "node": null,
+  "reason": "geography_screen.dart coverage tab (GeoCoverageView, district coverage and availability) has no frame; 127:250814 is category by city",
+  "drawn": {
+   "ru": "9649:443643",
+   "dark": "9649:445587",
+   "kk": "9649:447531",
+   "en": "9649:449475",
+   "kkd": "9649:451419",
+   "end": "9649:453363"
+  }
+ },
+ "CT-HS-106": {
+  "app": "control",
+  "class": "not_needed",
+  "node": null,
+  "reason": "No all-sessions API; app tab is an honest-absence placeholder; own sessions are 127:247589"
+ },
+ "CT-HS-108": {
+  "app": "control",
+  "class": "not_needed",
+  "node": null,
+  "reason": "No admin security-events API; app tab is a placeholder; trust events are 127:253351"
+ },
+ "CT-HS-110": {
+  "app": "control",
+  "class": "needs_frame",
+  "node": null,
+  "reason": "order_policy_screen.dart (decision window, minimum lead) has no frame",
+  "drawn": {
+   "ru": "9647:596998",
+   "dark": "9647:597848",
+   "kk": "9647:598696",
+   "en": "9647:599544",
+   "kkd": "9647:600392",
+   "end": "9647:601240"
+  }
+ },
+ "CT-HS-114": {
+  "app": "control",
+  "class": "not_needed",
+  "node": null,
+  "reason": "No reference-book settings screen in the app or backend"
+ },
+ "CT-HS-116": {
+  "app": "control",
+  "class": "needs_frame",
+  "node": null,
+  "reason": "monitoring.dart (source health, SLO) opened from the profile screen has no frame; 127:247516 shows database shards and flags only",
+  "drawn": {
+   "ru": "9647:597301",
+   "dark": "9647:598149",
+   "kk": "9647:598997",
+   "en": "9647:599845",
+   "kkd": "9647:600693",
+   "end": "9647:601541"
+  }
+ },
+ "PR-HS-004": {
+  "app": "pro",
+  "class": "not_needed",
+  "node": null,
+  "reason": "No registration screen; account is created by Keycloak at first sign-in"
+ },
+ "PR-HS-011": {
+  "app": "pro",
+  "class": "covered",
+  "node": "127:202325",
+  "reason": "Day summary (payments, counts) is part of Today"
+ },
+ "PR-HS-022": {
+  "app": "pro",
+  "class": "covered",
+  "node": "127:202684",
+  "reason": "Accepted confirmation frame (main flow 127:202785)"
+ },
+ "PR-HS-037": {
+  "app": "pro",
+  "class": "not_needed",
+  "node": null,
+  "reason": "No reschedule-result screen or API field in the app; request history is the support request detail 127:204038"
+ },
+ "PR-HS-042": {
+  "app": "pro",
+  "class": "covered",
+  "node": "127:203122",
+  "reason": "Send-to-client action is on the estimate preview; app has no separate send screen"
+ },
+ "PR-HS-047": {
+  "app": "pro",
+  "class": "not_needed",
+  "node": null,
+  "reason": "System camera; app side is the photo source sheet 127:203249"
+ },
+ "PR-HS-048": {
+  "app": "pro",
+  "class": "not_needed",
+  "node": null,
+  "reason": "System gallery picker; app side is the photo source sheet 127:203249"
+ },
+ "PR-HS-055": {
+  "app": "pro",
+  "class": "covered",
+  "node": "127:203325",
+  "reason": "CompletedJobScreen is the V3.1 payment screen; its heading «Заказ успешно завершён» is not drawn"
+ },
+ "PR-HS-063": {
+  "app": "pro",
+  "class": "needs_frame",
+  "node": null,
+  "reason": "rating_screen.dart (star distribution) is live and states that V3.1 has no frame",
+  "drawn": {
+   "ru": "9645:248411",
+   "dark": "9645:248628",
+   "kk": "9645:248844",
+   "en": "9645:249060",
+   "kkd": "9645:249276",
+   "end": "9645:249492"
+  }
+ },
+ "PR-HS-067": {
+  "app": "pro",
+  "class": "not_needed",
+  "node": null,
+  "reason": "No edit screen or profile-edit API; read-only data is 127:203899"
+ },
+ "PR-HS-082": {
+  "app": "pro",
+  "class": "needs_frame",
+  "node": null,
+  "reason": "jobs_empty_state.dart «Нет активных заказов» on the Orders Active tab; section 7b has no empty frame (Today empty 127:204344 is another screen)",
+  "drawn": {
+   "ru": "9645:248505",
+   "dark": "9645:248722",
+   "kk": "9645:248938",
+   "en": "9645:249154",
+   "kkd": "9645:249370",
+   "end": "9645:249586"
+  }
+ }
+}
