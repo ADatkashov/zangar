@@ -113,9 +113,11 @@ class ControlShell extends StatefulWidget implements HomeServicesBackends {
 class _ControlShellState extends State<ControlShell> {
   final GlobalKey<ScaffoldState> _compactScaffoldKey =
       GlobalKey<ScaffoldState>();
-  /// Navigator of each section's content area (wide layout); one key per direction and section so state is never shared.
+  /// Navigator of each section's content area; one key per direction and section so state is never shared.
   final Map<(ControlDomain?, ControlSection), GlobalKey<NavigatorState>> _nestedKeys = {};
   GlobalKey<NavigatorState> _nestedKey(ControlSection section) => _nestedKeys.putIfAbsent((_domain, section), GlobalKey<NavigatorState>.new);
+  final Map<(ControlDomain?, ControlSection), ValueNotifier<bool>> _details = {};
+  ValueNotifier<bool> _detail(ControlSection section) => _details.putIfAbsent((_domain, section), () => ValueNotifier(false));
   final _subPages = PhoneSubPages();
   ControlSection _section = ControlSection.overview;
   ControlDomain? _domain; // null = Home Services
@@ -136,6 +138,16 @@ class _ControlShellState extends State<ControlShell> {
     setState(() => _section = section);
   }
 
+  /// The tab of the open section returns to its root, asking an unsaved editor first.
+  Future<void> _tap(ControlSection section) async {
+    if (section != _section) return _select(section);
+    final navigator = _nestedKey(section).currentState;
+    while (navigator != null && _detail(section).value) {
+      if (!await navigator.maybePop()) return;
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
+
   Future<void> _selectDomain(ControlDomain? domain) async {
     if (domain == _domain || !await _mayLeave(true)) return;
     setState(() => _domain = domain);
@@ -144,6 +156,9 @@ class _ControlShellState extends State<ControlShell> {
   @override
   void dispose() {
     _subPages.dispose();
+    for (final detail in _details.values) {
+      detail.dispose();
+    }
     super.dispose();
   }
 
@@ -366,11 +381,14 @@ class _ControlShellState extends State<ControlShell> {
         final tabs = _tabs(s);
         final active = tabs.indexWhere((t) => t.$2.active);
         final drawerWidth = math.min(300.0, MediaQuery.sizeOf(context).width * 0.85);
-        return ValueListenableBuilder(
-          valueListenable: _subPages.of(_section),
-          builder: (context, sub, _) => Scaffold(
+        return ListenableBuilder(
+          listenable: Listenable.merge([_subPages.of(_section), _detail(_section)]),
+          builder: (context, _) => Scaffold(
           key: _compactScaffoldKey,
-          appBar: phoneShellBar(context, sub, controlPhoneBar(context, title: _title(s), subtitle: _dateLine(), bell: _bell())),
+          // A pushed page brings its own bar and keeps the bottom tabs.
+          appBar: _detail(_section).value
+              ? null
+              : phoneShellBar(context, _subPages.of(_section).value, controlPhoneBar(context, title: _title(s), subtitle: _dateLine(), bell: _bell())),
           drawer: Drawer(
             width: drawerWidth,
             child: _sidebar(
@@ -390,7 +408,7 @@ class _ControlShellState extends State<ControlShell> {
                     ),
             ),
           ),
-          body: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, build: (i) => PhoneSubPageSlot(page: _subPages.of(ControlSection.values[i]), child: ShellTitle(child: _body(s, ControlSection.values[i]))))),
+          body: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), detail: (i) => _detail(ControlSection.values[i]), build: (i) => PhoneSubPageSlot(page: _subPages.of(ControlSection.values[i]), child: ShellTitle(child: _body(s, ControlSection.values[i]))))),
           bottomNavigationBar: ControlPhoneNav(
             tabs: [
               for (final (_, tab) in tabs) tab,
@@ -398,7 +416,7 @@ class _ControlShellState extends State<ControlShell> {
             ],
             onSelected: (index) {
               if (index < tabs.length) {
-                _select(tabs[index].$1);
+                _tap(tabs[index].$1);
               } else {
                 _compactScaffoldKey.currentState?.openDrawer();
               }
