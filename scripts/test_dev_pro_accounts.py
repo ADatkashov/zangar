@@ -13,8 +13,8 @@ class ProAccountsTest(unittest.TestCase):
         for number in accounts.ACCOUNTS.values():
             self.assertRegex(number, r"^\+7701999\d{4}$")
 
-    def test_the_unlinked_titles_are_the_app_strings(self):
-        shown = set(re.findall(r"'(?:waitingLinkTitle|notLinkedTitle)': '([^']+)'", APP.read_text(encoding="utf-8")))
+    def test_the_account_state_titles_are_the_app_strings(self):
+        shown = set(re.findall(r"'(?:waitingLinkTitle|notLinkedTitle|linkedTitle|deactivatedTitle|restrictedTitle)': '([^']+)'", APP.read_text(encoding="utf-8")))
         self.assertEqual(shown, accounts.UNLINKED_TITLES)
 
 
