@@ -128,12 +128,12 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
     if (widget.priceLabel == null) _loadPrice().ignore();
   }
 
-  Order? _order;
+  String? _price;
 
   /// The partner-wide list carries no amount; the order itself does.
   Future<void> _loadPrice() async {
     final order = (await widget.api.list()).where((o) => o.id == widget.bookingId).firstOrNull;
-    if (mounted && order != null) setState(() => _order = order);
+    if (mounted && order != null) setState(() => _price = priceText(Strings.of(context), order));
   }
 
   @override
@@ -422,7 +422,7 @@ class _DisputeDetailScreenState extends State<DisputeDetailScreen> with LiveRelo
           DisputeSummary(
             status: _status,
             serviceTitle: widget.serviceTitle,
-            priceLabel: widget.priceLabel ?? (_order == null ? null : priceText(s, _order!)),
+            priceLabel: widget.priceLabel ?? _price,
             reason: widget.reason,
             description: widget.description,
             createdAt: widget.createdAt,
