@@ -111,7 +111,7 @@ def _managed_order(t):
     pending = t.h.containing(t.h.nodes(t.package), "Ожидает подтверждения")  # only it can still be moved or cancelled
     t.open("Ожидает подтверждения" if pending is not None else "Z-")
     t.expect("История заказа", "order-history")
-    for name, option, title in (("reschedule", "Изменить дату и время", "Новая дата"), ("cancel", "Отменить заказ", "Вернуться к заказу")):
+    for name, option, title in (("reschedule", "Изменить дату и время", "Новая дата"), ("cancel", "Отменить заказ", ("Вернуться к заказу", "Оставить заказ"))):
         def action(option=option, title=title, name=name):
             t.open("Изменить или отменить заказ")
             t.visit(name, option, title)

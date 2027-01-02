@@ -157,7 +157,8 @@ class _GeographyScreenState extends State<GeographyScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SectionHeader(title: s['tabGeography'], subtitle: s['geoSubtitle']),
+              // The zones frame has no description under the title.
+              if (_tab != 1) SectionHeader(title: s['tabGeography'], subtitle: s['geoSubtitle']),
               if (tabs != null) Padding(padding: const EdgeInsets.symmetric(horizontal: ZSpace.md), child: tabs),
               Expanded(child: body),
             ],
