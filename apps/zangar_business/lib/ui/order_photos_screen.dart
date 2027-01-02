@@ -5,13 +5,11 @@ import 'biz_states.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
 import '../realtime/live_reload.dart';
-import 'order_presentation.dart' show actorLabel, eventActionLabel;
 import 'order_v31.dart';
 import 'strings.dart';
-import 'v31_work_theme.dart';
 import 'work_report_controller.dart';
 
-/// The order photo report (BZ-V3-055) with fresh view URLs and the report history.
+/// The order photo report (BZ-V3-055) with fresh view URLs.
 class OrderPhotosScreen extends StatefulWidget {
   const OrderPhotosScreen({super.key, required this.api, required this.order});
   final OrdersApi api;
@@ -94,34 +92,6 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> with LiveReload<O
                 ),
               ),
         actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(s['close']))],
-      ),
-    );
-  }
-
-  Future<void> _history(Strings s) async {
-    List<OrderEvent> events = const [];
-    try {
-      events = [
-        for (final e in await widget.api.events(widget.order.id))
-          if (e.action.contains('photo') || e.action == 'complete') e,
-      ];
-    } catch (_) {
-      events = const [];
-    }
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => V31WorkTheme(
-        child: Builder(
-          builder: (dialog) => OrderDialog(
-            key: const Key('report-history-dialog'),
-            title: s['photoHistoryRow'],
-            body: events.isEmpty
-                ? s['historyEmpty']
-                : [for (final e in events) '${eventActionLabel(s, e.action)} · ${actorLabel(s, e.actorRole)} · ${formatDayTime(s, e.at)}'].join('\n'),
-            actions: [TextButton(onPressed: () => Navigator.pop(dialog), child: Text(s['close']))],
-          ),
-        ),
       ),
     );
   }
@@ -220,13 +190,6 @@ class _OrderPhotosScreenState extends State<OrderPhotosScreen> with LiveReload<O
               ]);
             },
           ),
-        const SizedBox(height: 8),
-        ZV31ListRow(
-          key: const Key('report-history-row'),
-          title: s['photoHistoryRow'],
-          leading: const OrderIconTile(Icons.schedule_outlined),
-          onTap: photos == null ? null : () => _history(s),
-        ),
       ],
     );
   }

@@ -36,7 +36,6 @@ class DisputeSummary extends StatelessWidget {
     final s = Strings.of(context);
     final z = ZV31.of(context);
     final decision = resolution?.trim() ?? '';
-    final opener = disputeOpenerLabel(s, openedBy);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -45,17 +44,26 @@ class DisputeSummary extends StatelessWidget {
           child: ZStatusBadge(key: const Key('dispute-status-banner'), kind: disputeStatusKind(status), label: disputeStatusLabel(s, status)),
         ),
         const SizedBox(height: 6),
-        if (opener != null) V31Fact(s['disputeOpenedBy'], opener, valueKey: const Key('dispute-opened-by')),
         if (serviceTitle.isNotEmpty) V31Fact(s['disputeService'], serviceTitle, valueKey: const Key('dispute-service-title')),
         if (priceLabel != null) V31Fact(s['payAmount'], priceLabel!, valueKey: const Key('dispute-price')),
-        // The frame omits these; the company needs them to answer, so they follow its two rows.
-        V31Fact(s['payReason'], openedBy == 'business' ? disputeChipLabel(s, reason) : disputeReasonLabel(s, reason), valueKey: const Key('dispute-reason')),
-        V31Fact(s['disputeDate'], formatDayTime(s, createdAt)),
-        if (description.isNotEmpty) V31Note(description),
-        if (status == DisputeStatus.open) ...[
-          const SizedBox(height: 12),
-          Text(s['disputeDecides'], key: const Key('dispute-decides'), style: ZV31Text.captionStrong.copyWith(color: z.ink)),
-        ],
+        const SizedBox(height: 12),
+        // What the dispute is about opens the thread, as the opener's first message.
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: openedBy == 'business' ? z.primarySoft : z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusControl)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                [?disputeOpenerLabel(s, openedBy), formatDayTime(s, createdAt)].join(' · '),
+                key: const Key('dispute-opened-by'),
+                style: ZV31Text.captionStrong.copyWith(color: z.inkMuted),
+              ),
+              const SizedBox(height: 4),
+              Text(description.trim().isEmpty ? reason : description.trim(), key: const Key('dispute-description'), style: ZV31Text.body.copyWith(color: z.ink)),
+            ],
+          ),
+        ),
         if (status != DisputeStatus.open) ...[
           const SizedBox(height: 12),
           Text(s['disputeTabResolution'], style: ZV31Text.captionStrong.copyWith(color: z.inkMuted)),

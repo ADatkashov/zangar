@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -140,7 +141,7 @@ class _CompleteOrderScreenState extends State<CompleteOrderScreen> with LiveRelo
         TextField(
           key: const Key('complete-reason'),
           controller: _reason,
-          maxLength: 240,
+          inputFormatters: [LengthLimitingTextInputFormatter(240)],
           minLines: 1,
           maxLines: 4,
           onChanged: (_) => setState(() {
@@ -148,8 +149,6 @@ class _CompleteOrderScreenState extends State<CompleteOrderScreen> with LiveRelo
           }),
           decoration: InputDecoration(
             hintText: s['completeReasonHint'],
-            helperText: s['completeAuditNote'],
-            helperMaxLines: 2,
             errorText: _reasonError ? s['completeReasonRequired'] : null,
           ),
         ),

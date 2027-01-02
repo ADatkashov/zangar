@@ -73,7 +73,7 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, containsAll(<String>['specialistSchedule:sp1', 'specialistSchedule:sp2']));
     expect(api.calls.where((c) => c == 'assign:o1:sp2'), isEmpty);
-    expect(find.text('Аккаунт не привязан'), findsOneWidget);
+    expect(find.text('Аккаунт не привязан'), findsNothing); // BZ-V3-047 draws no account line
     await t.tap(find.byKey(const Key('pick-confirm')));
     await t.pumpAndSettle();
     expect(api.calls, contains('assign:o1:sp2'));
@@ -123,7 +123,7 @@ void main() {
     // BZ-V3-040: one sheet takes the request and picks the master.
     expect(find.byKey(const Key('confirm-sheet-title')), findsOneWidget);
     expect(find.byKey(const Key('accept-without')), findsOneWidget);
-    expect(find.text('Аккаунт не привязан'), findsOneWidget); // unlinked specialist is visibly marked
+    expect(find.text('Аккаунт не привязан'), findsNothing); // BZ-V3-047 draws no account line
     await t.tap(find.byKey(const Key('pick-sp1')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('pick-confirm')));

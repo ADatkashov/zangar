@@ -52,7 +52,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('dispute-card-d1')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('dispute-reason')), findsOneWidget); // the dispute detail opened
+    expect(find.byKey(const Key('dispute-description')), findsOneWidget); // the dispute detail opened
     expect(find.text('Розетка не работает'), findsOneWidget);
   });
 
@@ -100,7 +100,7 @@ void main() {
 
     // BZ-V3-119: one page with the facts, the thread and its photos; no tabs.
     await open(DisputeStatus.open);
-    expect(find.byKey(const Key('dispute-reason')), findsOneWidget);
+    expect(find.byKey(const Key('dispute-description')), findsOneWidget);
     expect(find.text('Просьба устранить протечку'), findsOneWidget);
     expect(find.text('Готовы выехать повторно'), findsOneWidget);
     expect(find.byKey(const Key('dispute-photo-tp-open')), findsOneWidget);

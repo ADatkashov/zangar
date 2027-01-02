@@ -139,7 +139,7 @@ class OrderStatusView extends StatelessWidget {
         ? ZV31StatusTag(statusLabel(s, order.status), key: const Key('order-status'), tone: ZV31Tone.info)
         : ZStatusBadge(
       key: const Key('order-status'),
-      kind: kindOf(order.status),
+      kind: order.status == OrderStatus.cancelled ? ZStatusKind.neutral : kindOf(order.status),
       label: switch (order.status) {
         OrderStatus.cancelled => s['closedPillCancelled'],
         OrderStatus.declined => s['closedPillDeclined'],
@@ -299,13 +299,6 @@ class OrderStatusView extends StatelessWidget {
         contact: [
           ?customer,
           OrderAddressRow(order: order, route: false),
-        ],
-        details: [
-          if (order.specialistId != null) _specialistRow(s),
-          OrderMapPreview(order: order, builder: orderMapBuilder),
-          OrderProblemPhotos(key: ValueKey('problem-${order.id}'), api: api, order: order),
-          OrderWorkRow(controller: work, writable: false),
-          if (order.specialistId != null) OrderInlinePhotos(key: ValueKey('photos-${order.id}'), api: api, order: order),
         ],
       ),
     ];

@@ -73,11 +73,10 @@ void main() {
     await t.tap(find.text('Электрик'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-price')), findsOneWidget);
-    expect(find.byKey(const Key('order-cancelled-by')), findsOneWidget);
+    expect(find.byKey(const Key('order-cancelled-card')), findsOneWidget);
     expect(find.text('Отменён клиентом'), findsWidgets);
     expect(find.text('Ход заказа'), findsOneWidget); // BZ-V3-058: inline on a cancelled order
     expect(find.byKey(const Key('history-timeline-0')), findsOneWidget);
-    expect(find.textContaining('Клиент'), findsWidgets);
     expect(api.calls, contains('events:cx'));
   });
 
@@ -117,9 +116,9 @@ void main() {
     await t.tap(find.text('Сантехник'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('order-cancel-category')), findsOneWidget);
-    // ref-30 card: the title and the structured category value are separate rows
-    expect(find.text('Причина отмены'), findsOneWidget);
-    expect(find.text('Изменились планы'), findsOneWidget);
+    // BZ-V3-058 card: one «Причина» label over who cancelled and the category.
+    expect(find.text('Причина'), findsOneWidget);
+    expect(find.text('Отменён клиентом: Изменились планы'), findsOneWidget);
   });
 
   testWidgets('order detail shows the masked customer name and honest mock call dialog', (t) async {
