@@ -48,7 +48,8 @@
   "53283857757",
   "53284651351",
   "53285181649",
-  "53284206403"
+  "53284206403",
+  "53286546194"
  ],
  "screens": {
   "CL-HS-001": {
@@ -266,8 +267,10 @@
   },
   "CL-HS-042": {
    "status": "differs",
-   "run": "53268396548",
-   "note": "Attached thumbnail sits above the attach row (frame: below) with a × button; no inline Камера/Галерея tiles; taller description field. Upload and failed rows are transient, not seen."
+   "run": "53286546194",
+   "note": "Only difference: × on the attached thumbnail (127 frame 171:305903 has none). Order, Камера/Галерея tiles and texts now as the frame. Upload and failed rows are transient, not seen.",
+   "deviation": "recorded",
+   "evidence": "CLIENT kept deviation, relayed by ZANGAR-FIGMA: a wrong photo must be removable."
   },
   "CL-HS-043": {
    "status": "match",
