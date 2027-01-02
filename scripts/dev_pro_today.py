@@ -10,7 +10,7 @@ import dev_offline
 import dev_pro_finish as finish
 import dev_pro_job_tour as tour
 import dev_pro_order_states as states
-from dev_pro_tour import SCHEDULE, _back_to_tabs
+from dev_pro_tour import PROFILE, SCHEDULE, _back_to_tabs
 
 MAP_ORDER = "Z-100227"
 STAGES = (("Выезжаю", "today-enroute"), ("Я на месте", "today-arrived"))
@@ -45,10 +45,14 @@ def _accept(walker, package, screen):
     walker.dismiss_notification_permission()
 
 
-def _share(walker, package, screen):
-    """Frame 127:202365 draws the sharing switched on."""
+def _allow_location(walker, package):
     for permission in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
         walker.adb("shell", "pm", "grant", package, f"android.permission.{permission}")
+
+
+def _share(walker, package, screen):
+    """Frame 127:202365 draws the sharing switched on."""
+    _allow_location(walker, package)
     card = walker.wait_for(
         package, lambda tree: walker._any_node_contains(tree, "Моё местоположение"), "the location card", 30)
     walker.tap_at(card, 0.9, 0.5)  # the switch stands at the right of the card
@@ -88,20 +92,18 @@ def schedule(walker, package, screen):
     walker._tap_tab(package, {SCHEDULE}, None, "Pro schedule", 60)
     time.sleep(5)
     walker.capture_png(screen("schedule-day"))
-    def notice(tree):
-        return walker._any_node_contains(tree, "График задаёт компания")
-
-    walker._swipe_until_found(package, notice, "the company hours notice")
-    time.sleep(3)  # a tap while the list still moves lands on a row above
-    walker.tap(walker.wait_for(package, notice, "the company hours notice", 30))
-    time.sleep(5)
+    walker._tap_tab(package, {PROFILE}, None, "Pro profile", 60)  # the frame's table is the company's page
+    for step in ("Компания", "Рабочий график компании"):
+        tour._step(walker, package, step)
     walker.capture_png(screen("company-hours"))
     _back_to_tabs(walker, package)
 
 
 def route_map(walker, package, screen):
+    _allow_location(walker, package)
     states._open(walker, package, MAP_ORDER)
     tour._step(walker, package, "Маршрут")
+    time.sleep(8)  # the route and the map tiles
     walker.capture_png(screen("job-map"))
 
 
