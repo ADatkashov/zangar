@@ -39,7 +39,8 @@
   "53267932310",
   "53268396548",
   "53268772602",
-  "53270355676"
+  "53270355676",
+  "53271653113"
  ],
  "screens": {
   "CL-HS-001": {
@@ -211,9 +212,9 @@
    "note": "No V3.1 node in screen-node-map.json."
   },
   "CL-HS-033": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53271653113",
+   "note": "Extra «Комментарий к адресу (необязательно)» field (not in 127:104315); label «Квартира» instead of «Кв. / офис». Add state: title «Добавить адрес» and no «Удалить» are expected; edit state not seen."
   },
   "CL-HS-034": {
    "status": "match",
@@ -321,8 +322,8 @@
  },
  "totals": {
   "match": 32,
-  "differs": 11,
-  "not_captured": 4,
+  "differs": 12,
+  "not_captured": 3,
   "unmapped": 5,
   "pending_frame_acceptance": 0,
   "total": 52
