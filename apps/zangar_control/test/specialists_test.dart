@@ -108,8 +108,7 @@ void main() {
 
     await t.tap(find.byKey(const Key('specialist-sp2')));
     await t.pumpAndSettle();
-    expect(find.text('Специалист'), findsOneWidget);
-    expect(find.byKey(const Key('sp-history-order-o2')), findsOneWidget);
+    expect(find.byKey(const Key('sp-hero')), findsOneWidget);
     expect(find.byKey(const Key('sp-schedule-day-1')), findsOneWidget);
     expect(find.textContaining('09:00–18:00'), findsOneWidget);
 
@@ -122,10 +121,11 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('sp-link-subject')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('sp-link-subject')), 'pro-subject-1');
-    t.widget<FilledButton>(find.byKey(const Key('sp-link-btn'))).onPressed!();
+    t.widget<OutlinedButton>(find.byKey(const Key('sp-link-btn'))).onPressed!();
     await t.pumpAndSettle();
     expect(api.calls, ['link:p1:sp2:pro-subject-1']);
-    expect(orders.calls, ['specialist:sp2']);
+    // The history is read only when its tab is opened (frame 127:249188).
+    expect(orders.calls, isEmpty);
   });
 
   testWidgets('empty global list shows the empty state', (t) async {

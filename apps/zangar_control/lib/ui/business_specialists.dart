@@ -7,7 +7,6 @@ import '../admin/access_scope.dart';
 import '../disputes/models.dart' show ControlApiException;
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
-import '../partners/performance.dart';
 import '../realtime/live.dart';
 import '../shell/control_backends.dart';
 import 'company_parts.dart';
@@ -15,7 +14,6 @@ import 'localization/people_loc.dart';
 import 'paged_view.dart';
 import 'people_table.dart';
 import 'people_v31.dart';
-import 'performance_screen.dart';
 import 'restrictions/restrict_dialog.dart';
 import 'specialist_history.dart';
 import 'specialist_profile.dart';
@@ -55,7 +53,6 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
   String _check = '';
   String? _selected;
   GlobalSpecialist? _historyFor;
-  GlobalSpecialist? _ratingFor;
 
   @override
   void initState() {
@@ -99,8 +96,7 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
     );
     if (!mounted) return;
     setState(() {
-      _historyFor = result?.rating == false ? result?.person : null;
-      _ratingFor = result?.rating == true ? result?.person : null;
+      _historyFor = result;
     });
     await _load();
   }
@@ -113,18 +109,6 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
     final history = _historyFor;
     if (history != null && widget.orders != null) {
       return SpecialistHistory(specialist: history, api: widget.orders!, onBack: () => setState(() => _historyFor = null));
-    }
-    final rating = _ratingFor;
-    if (rating != null && widget.partners is PerformanceApi) {
-      return PerformanceScreen(
-        api: widget.partners as PerformanceApi,
-        id: rating.id,
-        specialist: true,
-        name: rating.name,
-        subtitle: rating.partnerName,
-        onBack: () => setState(() => _ratingFor = null),
-        onProfile: () => _open(rating),
-      );
     }
     final all = _items;
     if (all == null) {

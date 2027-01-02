@@ -64,8 +64,10 @@ void main() {
         await _pump(t, Size(width, 900), mode: mode, lang: lang);
         await _openProfile(t);
         expect(find.byKey(const Key('sp-hero')), findsOneWidget);
-        expect(find.text('Жумабеков Айдос'), findsOneWidget);
-        expect(find.byKey(const Key('sp-verify-sp1')), findsOneWidget);
+        expect(find.text('Жумабеков Айдос'), findsWidgets);
+        // sp1 is checked already: the profile offers no verification.
+        expect(find.byKey(const Key('sp-verify-sp1')), findsNothing);
+        expect(find.byKey(const Key('sp-restrict-sp1')), findsOneWidget);
         // sp1 is already linked: no link form is offered.
         expect(find.byKey(const Key('sp-link-subject')), findsNothing);
         expect(t.takeException(), isNull);

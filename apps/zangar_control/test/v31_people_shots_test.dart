@@ -160,6 +160,7 @@ void main() {
     'specialists-selected': ['tab-specialists', 'specialist-sp1'],
     'companies-specialists': ['tab-business', 'biz-seg-specialists', 'biz-specialist-sp1'],
     'company-card': ['tab-business', 'company-p1', 'biz-open-card'],
+    'specialist-profile': ['tab-specialists', 'specialist-sp1', 'specialist-open'],
   };
   for (final e in screens.entries) {
     for (final (suffix, size, mode) in [('', _desk, ThemeMode.light), ('-phone', _phone, ThemeMode.light), ('-dark', _desk, ThemeMode.dark)]) {
