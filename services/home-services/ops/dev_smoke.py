@@ -182,6 +182,13 @@ def main():
         expect(s == 200 and any(x["id"] == sid for x in cat), "offer must be in the Almaty catalog")
         step("catalog", almaty_offers=len(cat), offer=sid)
 
+        # Control saves a city under the runtime database role. The values are sent back unchanged.
+        s, cities = call("GET", "/api/v1/control/cities", c); expect(s == 200, f"control cities {s} {cities}")
+        almaty = next(x for x in cities if x["slug"] == "almaty")
+        s, saved = call("PUT", "/api/v1/control/cities/almaty", c, {k: v for k, v in almaty.items() if k != "slug"})
+        expect(s == 200 and saved == almaty, f"control city save {s} {saved}")
+        step("control_city_save", city="almaty")
+
         # Availability requires an active specialist before the first slot query.
         pt = kc.tokens("zangar-pro", pro)["access_token"]; pc = kc.verify(pt)
         s, _e = call("GET", "/api/v1/pro/jobs", a); expect(s == 403, f"consumer on Pro API must be 403, got {s}")
