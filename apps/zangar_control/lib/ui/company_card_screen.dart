@@ -8,11 +8,13 @@ import '../admin/access_scope.dart';
 import '../partners/partners_api.dart';
 import '../partners/performance.dart';
 import 'company_add_specialist.dart';
+import 'company_card_phone.dart';
 import 'company_member_audit.dart';
 import 'company_parts.dart';
 import 'localization/people_loc.dart';
 import 'paged_view.dart';
 import 'people_v31.dart';
+import 'specialist_open.dart';
 import 'strings.dart';
 import '../realtime/live.dart';
 
@@ -55,6 +57,28 @@ class _CompanyCardScreenState extends State<CompanyCardScreen> {
     });
   }
 
+  void _reload() => setState(() {
+    _team = widget.partners.specialists(widget.partner.id);
+    _metrics = _fetchMetrics();
+  });
+
+  /// The team row knows a name and an id; the profile needs the specialist's record.
+  Future<void> _openMember(Specialist member) async {
+    final strings = Strings.of(context);
+    GlobalSpecialist? person;
+    try {
+      person = (await widget.partners.controlSpecialists()).where((g) => g.id == member.id).firstOrNull;
+    } on Object {
+      person = null;
+    }
+    if (!mounted) return;
+    if (person == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(strings['dirFailed'])));
+      return;
+    }
+    await openSpecialistProfile(context, widget.partners, null, person);
+  }
+
   @override
   Widget build(BuildContext context) => RealtimeRefresh(
     topics: LiveTopics.business,
@@ -65,6 +89,19 @@ class _CompanyCardScreenState extends State<CompanyCardScreen> {
   Widget _screen(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 700;
     final side = compact ? 16.0 : 24.0;
+    if (MediaQuery.sizeOf(context).width < 600) {
+      return Scaffold(
+        appBar: AppBar(centerTitle: true, title: Text(widget.partner.name)),
+        body: CompanyCardPhone(
+          partner: widget.partner,
+          team: _team,
+          metrics: _metrics,
+          onOpen: _openMember,
+          onAdd: AccessScope.can(context, Perm.partnersManage) ? _add : null,
+          onRetry: _reload,
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(),
       body: LayoutBuilder(

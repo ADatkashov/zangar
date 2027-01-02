@@ -9,17 +9,14 @@ import '../catalog/catalog_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
 import '../partners/partners_api.dart';
-import '../partners/performance.dart';
 import '../ui/client_card/client_card_screen.dart';
 import '../ui/company_card_screen.dart';
 import '../ui/order_detail_screen.dart';
 import '../ui/order_presentation.dart';
 import '../ui/orders_rows_views.dart';
 import '../ui/orders_segments.dart';
+import '../ui/specialist_open.dart';
 
-import '../ui/performance_screen.dart';
-import '../ui/specialist_history.dart';
-import '../ui/specialist_profile.dart';
 import '../ui/strings.dart';
 import 'control_backends.dart';
 import 'control_destination.dart';
@@ -202,43 +199,7 @@ class _SearchScreenState extends State<SearchScreen> {
     MaterialPageRoute<void>(builder: (_) => CompanyCardScreen(partner: p, partners: widget.partners, actions: const {})),
   );
 
-  /// The profile leaves with «history» or «rating»; both open here as they do from the directory.
-  Future<void> _openSpecialist(GlobalSpecialist g) async {
-    final exit = await Navigator.of(context).push<SpecialistProfileExit>(
-      MaterialPageRoute<SpecialistProfileExit>(
-        settings: RouteSettings(name: 'dest:specialist:${g.id}'),
-        builder: (_) => SpecialistProfileScreen(
-          api: widget.partners,
-          orders: widget.orders,
-          profileApi: ControlBackends.maybeOf(context)?.specialistProfile,
-          initial: g,
-        ),
-      ),
-    );
-    if (!mounted || exit == null) return;
-    final person = exit.person;
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (route) {
-          void back() => Navigator.of(route).pop();
-          return Scaffold(
-            appBar: AppBar(title: Text(person.name)),
-            body: exit.rating
-                ? PerformanceScreen(
-                    api: widget.partners as PerformanceApi,
-                    id: person.id,
-                    specialist: true,
-                    name: person.name,
-                    subtitle: person.partnerName,
-                    onBack: back,
-                    onProfile: back,
-                  )
-                : SpecialistHistory(specialist: person, api: widget.orders!, onBack: back),
-          );
-        },
-      ),
-    );
-  }
+  Future<void> _openSpecialist(GlobalSpecialist g) => openSpecialistProfile(context, widget.partners, widget.orders, g);
 
   @override
   Widget build(BuildContext context) => Theme(

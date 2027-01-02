@@ -31,6 +31,31 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('phone (127:252051): rows, last orders, reviews behind More, block after the content', (t) async {
+    await openList(t, size: const Size(390, 900));
+    await openCard(t);
+    expect(find.byKey(const Key('cd-by-status')), findsNothing);
+    expect(find.byKey(const Key('client-block')), findsOneWidget);
+    expect(find.byKey(const Key('card-tab-reviews')), findsNothing);
+    await t.ensureVisible(find.byKey(const Key('card-tab-more')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('card-tab-more')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('card-tab-reviews')));
+    await t.pumpAndSettle();
+    expect(find.text('Хорошо'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('card-tab-overview')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('card-tab-overview')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.textContaining('№Z-100'));
+    await t.pumpAndSettle();
+    await t.tap(find.textContaining('№Z-100'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('client-overview')), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('tabs: orders, addresses, reviews, disputes show service data', (t) async {
     await openList(t);
     await openCard(t);

@@ -79,7 +79,9 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('company-p1')));
     await t.pumpAndSettle();
-    expect(find.text('О компании'), findsOneWidget);
+    // Phone (127:252077): rows and the team, no «about» card or charts.
+    expect(find.text('О компании'), findsNothing);
+    expect(find.byKey(const Key('company-member-s1')), findsOneWidget);
     expect(find.text('Ерлан'), findsOneWidget);
   });
 
