@@ -86,7 +86,7 @@
   "PR-HS-010": {
    "status": "differs",
    "run": "53277055586",
-   "note": "Today accepted composition matches 127:202325 (photo count and customer note are data). Minor: Z logomark missing. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame."
+   "note": "Today accepted composition matches 127:202325 (photo count and customer note are data). Minor: Z logomark missing. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame. The chip shows only for a two-direction account (drawn in the Beauty Today frame 127:204093, not in this one): recapture with a Home Services only account."
   },
   "PR-HS-011": {
    "status": "unmapped",
@@ -181,7 +181,7 @@
   "PR-HS-029": {
    "status": "differs",
    "run": "53277055586",
-   "note": "Today en route: location card has a longer text and the toggle off, which pushes the summary strip under the button. Minor: Z logomark missing. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame."
+   "note": "Today en route: location card has a longer text and the toggle off, which pushes the summary strip under the button. Minor: Z logomark missing. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame. The chip shows only for a two-direction account (drawn in the Beauty Today frame 127:204093, not in this one): recapture with a Home Services only account."
   },
   "PR-HS-030": {
    "status": "match",
@@ -191,7 +191,7 @@
   "PR-HS-031": {
    "status": "differs",
    "run": "53277055586",
-   "note": "Today arrived matches 127:202410 otherwise. Minor: Z logomark missing. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame."
+   "note": "Today arrived matches 127:202410 otherwise. Minor: Z logomark missing. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame. The chip shows only for a two-direction account (drawn in the Beauty Today frame 127:204093, not in this one): recapture with a Home Services only account."
   },
   "PR-HS-032": {
    "status": "match",
@@ -201,7 +201,7 @@
   "PR-HS-033": {
    "status": "differs",
    "run": "53246833748",
-   "note": "Today in progress matches 127:202450. Minor: Z logomark missing; next-order row partly under the swipe button. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR). Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame. Same rule now applied to every Today row that shows it."
+   "note": "Today in progress matches 127:202450. Minor: Z logomark missing; next-order row partly under the swipe button. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR). Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame. Same rule now applied to every Today row that shows it. The chip shows only for a two-direction account (drawn in the Beauty Today frame 127:204093, not in this one): recapture with a Home Services only account."
   },
   "PR-HS-034": {
    "status": "match",
@@ -467,7 +467,7 @@
   "PR-HS-086": {
    "status": "differs",
    "run": "53250074975",
-   "note": "Offline art and text match 127:204440. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame."
+   "note": "Offline art and text match 127:204440. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame. The chip shows only for a two-direction account (drawn in the Beauty Today frame 127:204093, not in this one): recapture with a Home Services only account."
   },
   "PR-HS-087": {
    "status": "not_captured",
