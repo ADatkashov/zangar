@@ -150,3 +150,10 @@ Checked with `test/support/shot.dart` captures and `test/large_text_rows_test.da
 - Owner accepted `9664:179063` and the V3.1 logo (relayed by ORCHESTRATOR and FIGMA); the logo itself is ZANGAR-FLUTTER-DS's PR.
 - Next: QA recapture of 027, 038, 040, 022, 042; of 024 and 046 after the logo PR.
 - Known: shot-mode tests P10 and P13 of `design_shots_test.dart` fail on main (captures only, skipped in CI).
+
+## 2027-01-02, 12:10 UTC
+
+- Merged: #1613 (CL-HS-038/040).
+- In this change: four stale shot-mode tests of `design_shots_test.dart` (P4, P8, P10, P13) fixed, all 18 captures run. The
+  entry above named only P10 and P13.
+- FIGMA: Client 42 of 52; 038/040 await recapture, 024/046 the shared logo, 009 waits on the owner's promo decision.
