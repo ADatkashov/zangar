@@ -18,19 +18,13 @@ import 'specialist_open.dart';
 import 'strings.dart';
 import '../realtime/live.dart';
 
-/// Where the operator wants to go from the company card.
-enum CompanyAction { accrual, orders, rating }
-
-/// Company card (018; ref 039 header and team list): a full page with Back, popping with the chosen [CompanyAction].
+/// Company card (018; ref 039 header and team list): a full page with Back.
 /// Company ID, employee phones and dates are not in the Control contract, so they are not shown. Role and invitation
 /// history comes from the membership audit and needs AUDIT_READ.
 class CompanyCardScreen extends StatefulWidget {
-  const CompanyCardScreen({super.key, required this.partner, required this.partners, required this.actions});
+  const CompanyCardScreen({super.key, required this.partner, required this.partners});
   final Partner partner;
   final PartnersApi partners;
-
-  /// Destinations the current backends can actually serve.
-  final Set<CompanyAction> actions;
 
   @override
   State<CompanyCardScreen> createState() => _CompanyCardScreenState();
@@ -224,9 +218,7 @@ class _CompanyCardScreenState extends State<CompanyCardScreen> {
           PLine(s['bizThCity'], p.city ?? '—'),
           if ((p.phone ?? '').isNotEmpty) PLine(s['bizPhone'], p.phone!),
           PLine(s['bizThServices'], '${p.servicesCount}'),
-          PLine(s['bizThOrders'], '${p.ordersCount}'),
           PLine(s['bizThSpecialists'], '${p.specialistsCount}'),
-          if (p.createdAt != null) PLine(s['bizThCreated'], shortDate(s.lang, p.createdAt)),
           const SizedBox(height: 12),
           Text(s['bizThSpecialists'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
           FutureBuilder<List<Specialist>>(
@@ -244,25 +236,9 @@ class _CompanyCardScreenState extends State<CompanyCardScreen> {
                 );
               }
               final team = snapshot.data ?? const <Specialist>[];
-              return team.isEmpty ? Text(s['specialistNoTeam'], style: muted) : CompanyTeam(team: team);
+              return team.isEmpty ? Text(s['specialistNoTeam'], style: muted) : CompanyTeam(team: team, onOpen: _openMember);
             },
           ),
-          for (final (action, key, icon, label) in [
-            (CompanyAction.accrual, 'biz-accrual', Icons.payments_outlined, s['finPayoutDetails']),
-            (CompanyAction.orders, 'biz-orders', Icons.history, s['spOrdersHistory']),
-            (CompanyAction.rating, 'biz-performance', Icons.star_outline, s['perfTitle']),
-          ])
-            if (widget.actions.contains(action))
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: OutlinedButton.icon(
-                  key: Key(key),
-                  style: outlineButton(context),
-                  onPressed: () => Navigator.of(context).pop(action),
-                  icon: Icon(icon),
-                  label: Text(label),
-                ),
-              ),
         ],
       ),
     );

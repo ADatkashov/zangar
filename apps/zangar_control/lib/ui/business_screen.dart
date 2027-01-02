@@ -8,14 +8,7 @@ import '../applications/applications_api.dart';
 import '../applications/applications_screen.dart';
 import '../disputes/models.dart';
 import '../partners/partners_api.dart';
-import '../partners/performance.dart';
-import 'performance_screen.dart';
 import '../orders/orders_api.dart';
-import 'specialist_history.dart';
-import '../finance/finance_api.dart';
-import 'finance_display.dart';
-import 'finance_screen.dart';
-import 'wired/derive.dart';
 import 'access_denied_screen.dart';
 import 'onboarding_screen.dart';
 import '../shell/shell_layout.dart';
@@ -41,11 +34,7 @@ class BusinessScreen extends StatefulWidget {
     this.applications,
     this.onGoHome,
     this.onGoSettings,
-    this.finance,
   });
-
-  /// Overrides the client derived from [orders] (tests).
-  final FinanceApi? finance;
   final PartnersApi partners;
   final ControlOrdersApi? orders;
   final ApplicationsApi? applications;
@@ -69,16 +58,6 @@ class _BusinessScreenState extends State<BusinessScreen> {
   void initState() {
     super.initState();
     _load();
-    _loadMode();
-  }
-
-  /// Direct mode has no partner accruals.
-  bool _direct = false;
-
-  Future<void> _loadMode() async {
-    final orders = widget.orders;
-    final direct = await isDirectPlatform(widget.finance ?? (orders == null ? null : deriveFinance(orders)));
-    if (mounted) setState(() => _direct = direct);
   }
 
   @override
@@ -117,35 +96,9 @@ class _BusinessScreenState extends State<BusinessScreen> {
     );
   }
 
-  Partner? _performanceFor;
-  Partner? _historyFor;
-
-  Future<void> _showFacts(Partner p) async {
-    final action = await Navigator.of(context).push<CompanyAction>(
-      MaterialPageRoute<CompanyAction>(
-        builder: (_) => CompanyCardScreen(
-          partner: p,
-          partners: widget.partners,
-          actions: {
-            if (widget.orders is PartnerAccrualApi && !_direct && AccessScope.can(context, Perm.financeRead))
-              CompanyAction.accrual,
-            if (widget.orders is OrderHistoryApi) CompanyAction.orders,
-            if (widget.partners is PerformanceApi) CompanyAction.rating,
-          },
-        ),
-      ),
-    );
-    if (!mounted) return;
-    if (action == CompanyAction.accrual &&
-        widget.orders is PartnerAccrualApi) {
-      await showPartnerAccrual(context, widget.orders!, p.id);
-      return;
-    }
-    setState(() {
-      _performanceFor = action == CompanyAction.rating ? p : null;
-      _historyFor = action == CompanyAction.orders ? p : null;
-    });
-  }
+  Future<void> _showFacts(Partner p) => Navigator.of(context).push<void>(
+    MaterialPageRoute<void>(builder: (_) => CompanyCardScreen(partner: p, partners: widget.partners)),
+  );
 
   bool _isNew(Partner p, DateTime now) =>
       p.createdAt != null &&
@@ -170,26 +123,6 @@ class _BusinessScreenState extends State<BusinessScreen> {
   );
 
   Widget _screen(BuildContext context, double width) {
-    final partner = _historyFor;
-    if (partner != null && widget.orders != null) {
-      return SpecialistHistory.company(
-        company: partner,
-        api: widget.orders!,
-        onBack: () => setState(() => _historyFor = null),
-      );
-    }
-    final company = _performanceFor;
-    if (company != null) {
-      return PerformanceScreen(
-        api: widget.partners as PerformanceApi,
-        id: company.id,
-        specialist: false,
-        name: company.tradeName ?? company.name,
-        subtitle: company.city ?? company.name,
-        onBack: () => setState(() => _performanceFor = null),
-        onProfile: () => _showFacts(company),
-      );
-    }
     final s = Strings.of(context);
     final z = ZV31.of(context);
     final framed = isFramed(context, width);
