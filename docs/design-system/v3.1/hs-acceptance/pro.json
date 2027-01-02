@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53246833748",
   "53237618724",
   "53219845936",
   "53210186583",
@@ -28,9 +29,9 @@
    "note": "Run 53175983345 chain-splash-2..4 show a blank white launch screen, not the dark branded splash of the frame; check on device."
   },
   "PR-HS-002": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53246833748",
+   "note": "Layout only (capture is English, emulator locale): \"Get code\" sits under the field instead of at the bottom; extra \"Sign in with Passkey\" link and language switcher; Z logomark missing."
   },
   "PR-HS-003": {
    "status": "not_captured",
@@ -183,9 +184,9 @@
    "note": "Start-work confirmation."
   },
   "PR-HS-033": {
-   "status": "match",
-   "run": "53219845936",
-   "note": "Today in progress; summary strip now visible. Minor: Z logomark missing; direction dropdown; next-order row partly under the swipe button."
+   "status": "pending_frame_acceptance",
+   "run": "53246833748",
+   "note": "Today in progress matches 127:202450. Minor: Z logomark missing; next-order row partly under the swipe button. Not counted as match: its frame was changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
   },
   "PR-HS-034": {
    "status": "match",
@@ -193,14 +194,14 @@
    "note": "Call dialog over client screen."
   },
   "PR-HS-035": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53246833748",
+   "note": "Problem report matches frame."
   },
   "PR-HS-036": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53246833748",
+   "note": "Reschedule request matches frame (data differs, reason empty)."
   },
   "PR-HS-037": {
    "status": "unmapped",
@@ -208,14 +209,14 @@
    "note": "No V3.1 node in screen-node-map.json."
   },
   "PR-HS-038": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53246833748",
+   "note": "Extra \"Оценка / Доп. работа\" tabs and \"Описание\" field not in frame 127:203055. Captured with no lines, so line rows and subtotals are not seen."
   },
   "PR-HS-039": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53246833748",
+   "note": "Add-line sheet matches. Minor: unit field is a dropdown."
   },
   "PR-HS-040": {
    "status": "not_captured",
@@ -238,9 +239,9 @@
    "note": ""
   },
   "PR-HS-044": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "pending_frame_acceptance",
+   "run": "53246833748",
+   "note": "Approved estimate matches 127:203148 (no materials on this order). Not counted as match: its frame was changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
   },
   "PR-HS-045": {
    "status": "not_captured",
@@ -248,9 +249,9 @@
    "note": ""
   },
   "PR-HS-046": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53246833748",
+   "note": "Extra \"Фото-подтверждение\" link not in frame 127:203188. Captured with 0 photos, so thumbnails are not seen."
   },
   "PR-HS-047": {
    "status": "unmapped",
@@ -278,14 +279,14 @@
    "note": ""
   },
   "PR-HS-052": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53246833748",
+   "note": "Extra \"Фото-подтверждение\" link not in frame 127:203188. Captured with 0 photos, so thumbnails are not seen."
   },
   "PR-HS-053": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Only a pre-port capture of a completed order (run 53072765871, layout unlike the frame); treated as stale. Run 53178627261 does not show it either."
+   "status": "differs",
+   "run": "53246833748",
+   "note": "Completed job: \"Чат с клиентом\" and \"Возникла проблема\" rows of frame 127:203412 are missing (\"Этапы\" row may be absent for lack of data)."
   },
   "PR-HS-054": {
    "status": "match",
@@ -315,7 +316,7 @@
   "PR-HS-059": {
    "status": "not_captured",
    "run": null,
-   "note": "Run 53203200526 shows only the \"no separate days set\" text; framed weekly-hours list and read-only note not visible."
+   "note": "Captured only with no company days set (text only); the frame state (weekly table and info banner) is not seen."
   },
   "PR-HS-060": {
    "status": "match",
@@ -471,10 +472,10 @@
  },
  "totals": {
   "screens": 89,
-  "match": 36,
-  "differs": 1,
-  "pending_frame_acceptance": 4,
-  "not_captured": 39,
+  "match": 38,
+  "differs": 6,
+  "pending_frame_acceptance": 6,
+  "not_captured": 30,
   "unmapped": 9
  }
 }
