@@ -257,7 +257,6 @@ void main() {
     await next();
     await t.enterText(find.byKey(const Key('svc-title')), 'Розетки');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Замена розетки');
-    await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
     await next();
     await t.enterText(find.byKey(const Key('svc-price')), '7000');
     await next();

@@ -171,3 +171,14 @@ approved company. The company description can no longer be edited after onboardi
 
 - DEV capture of the rebuilt screens and of registration 007-010 (the capture stops on the company profile step).
 - Remaining frames that are not captured yet.
+
+## V3.1: no master name, no DEV consent line
+
+The new-service wizard no longer asks for a master name (BZ-V3-093 draws none). The server now accepts a new service
+without one and shows the company's name; editing keeps the stored name. The «Тестовое согласие DEV…» line is gone from
+registration (BZ-V3-004).
+
+Recorded deviations: «Войти с Passkey» on sign-in (not on BZ-V3-002; passkeys are on the design's security screen and
+could not be used without it); the country selector of the shared phone field; «Перенести» on an order in progress
+(BZ-V3-024; the server reschedules only before work starts); «Условия»/«Конфиденциальность» links show only where policy
+URLs are configured (none on DEV).

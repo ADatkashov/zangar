@@ -91,6 +91,14 @@ class HomeApiTest extends IntegrationBase {
                 .andExpect(status().isCreated()).andReturn()).get("id").asString();
     }
 
+    @Test void aServiceWithoutANamedMasterShowsTheCompanyName() throws Exception {
+        String biz = partner();
+        JsonNode created = body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType("application/json")
+                .content("{\"city\":\"almaty\",\"title\":\"No master\",\"summary\":\"S\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":1000}"))
+                .andExpect(status().isCreated()).andReturn());
+        org.junit.jupiter.api.Assertions.assertEquals("Home " + biz, created.get("master").get("name").asString());
+    }
+
     @Test void homeReturnsSeededCategoriesBannerAndDefaultCity() throws Exception {
         mvc.perform(get("/api/v1/me/home").with(BookingApiTest.as("h-" + BookingApiTest.uid(), "consumer")))
                 .andExpect(status().isOk())

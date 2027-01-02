@@ -36,7 +36,7 @@ Future<void> tapKey(WidgetTester t, String key) async {
 Future<void> fillDetails(WidgetTester t) async {
   await tapKey(t, 'wiz-category-c1');
   await tapKey(t, 'wiz-next');
-  for (final (key, value) in const [('svc-title', 'Сантехник'), ('svc-summary', 'Устраним протечку'), ('svc-master', 'Айдос')]) {
+  for (final (key, value) in const [('svc-title', 'Сантехник'), ('svc-summary', 'Устраним протечку')]) {
     await show(t, key);
     await t.enterText(find.byKey(Key(key)), value);
   }

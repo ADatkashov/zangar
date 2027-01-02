@@ -9185,13 +9185,13 @@ components:
         at: {type: string, format: date-time}
     CreateService:
       type: object
-      required: [city, title, summary, priceFrom, masterName]
+      required: [city, title, summary, priceFrom]
       properties:
         city: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}
         title: {type: string}
         summary: "{type: string}"
         priceFrom: {type: integer, minimum: 0}
-        masterName: {type: string}
+        masterName: {type: string, maxLength: 120, description: "Blank or absent: the service shows the company's name"}
         masterPhotoUrl: {type: [string, 'null'], pattern: '^https://'}
         rating: {type: [number, 'null'], minimum: 0, maximum: 5, description: "Ignored: ratings come only from published reviews of completed orders"}
         reviews: {type: [integer, 'null'], minimum: 0, description: "Ignored, like rating"}

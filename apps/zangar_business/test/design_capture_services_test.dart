@@ -111,7 +111,6 @@ void main() {
           if (step == 2) {
             await t.enterText(find.byKey(const Key('svc-title')), 'Замена смесителя');
             await t.enterText(find.byKey(const Key('svc-summary')), 'Демонтаж старого смесителя.');
-            await t.enterText(find.byKey(const Key('svc-master')), 'Ерлан');
             await next(); // details -> price
           }
           if (step == 2) {

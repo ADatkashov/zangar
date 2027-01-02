@@ -152,7 +152,6 @@ void main() {
     expect(find.text('Обязательное поле'), findsWidgets);
     await t.enterText(find.byKey(const Key('svc-title')), 'Сантехник');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Устраним протечку');
-    await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
     await next();
     // Step 3: price and working hours.
     await t.ensureVisible(find.byKey(const Key('svc-start')));
