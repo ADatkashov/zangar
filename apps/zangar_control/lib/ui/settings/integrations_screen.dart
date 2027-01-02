@@ -17,6 +17,9 @@ class IntegrationsScreen extends StatefulWidget {
 }
 
 class _IntegrationsScreenState extends State<IntegrationsScreen> {
+  /// The rows the phone frame 9615:422295 draws; the server reports more, which the wide table still lists.
+  static const _phoneFrame = {'maps', 'payments', 'push', 'photo_storage'};
+
   Map<String, dynamic>? _data;
   Object? _error;
 
@@ -74,10 +77,10 @@ class _IntegrationsScreenState extends State<IntegrationsScreen> {
         title: p['integrations'],
         children: [
           SettingsCaption(own['intCaption']),
-          for (final i in items)
+          for (final i in items.where((i) => _phoneFrame.contains(i['key'])))
             SettingsRow(
               key: Key('int-${i['key']}'),
-              title: name(i),
+              title: i['key'] == 'photo_storage' ? purpose(i) : name(i),
               // The frame 9615:422295 shows the provider alone.
               lines: [if (i['provider'] != null) '${i['provider']}'],
               value: p.wire('st', '${i['status']}'),
