@@ -25,6 +25,7 @@ class FakeReviews implements ReviewsApi {
   @override
   Future<List<ControlReview>> list({
     bool? published,
+    ReviewState? state,
     String q = '',
     int? rating,
     DateTime? from,
@@ -151,14 +152,6 @@ void main() {
     expect(find.byKey(const Key('review-r1')), findsNothing);
     expect(find.byKey(const Key('reviews-empty')), findsOneWidget);
 
-    await t.ensureVisible(find.byKey(const Key('reviews-filter-published')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('reviews-filter-published')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('review-unpublish-r1')), findsOneWidget);
-    await t.tap(find.byKey(const Key('review-unpublish-r1')));
-    await t.pumpAndSettle();
-    expect(api.publishCalls, ['r1:true', 'r1:false']);
   });
 
   testWidgets('card tap opens the review detail with order context', (t) async {

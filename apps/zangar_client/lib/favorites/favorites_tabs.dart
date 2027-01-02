@@ -25,7 +25,9 @@ class FavoritesTabs extends StatelessWidget {
           final entries = [
             (const Key('favorites-tab-services'), homeLabel, null),
             (const Key('favorites-tab-masters'), s['favMastersTab'], favoritesMasters),
-            for (final m in registry.modules) (Key('favorites-tab-${m.code}'), m.favoritesLabel(s), m.code),
+            // A selected tab stays while it is open, even when its last item is removed.
+            for (final m in registry.modules)
+              if (m.hasFavorites || selected == m.code) (Key('favorites-tab-${m.code}'), m.favoritesLabel(s), m.code),
           ];
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),

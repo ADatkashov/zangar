@@ -169,7 +169,6 @@ APPS = {
         F(ONBOARDING, "Profile.tradeName"), F(ONBOARDING, "Profile.address")],
     "apps/zangar_business/lib/ui/complete_order_screen.dart": [
         F("booking/api/business/BusinessCompleteController.java", "BusinessComplete.reason")],
-    "apps/zangar_business/lib/ui/decline_screen.dart": [at_most(F(BOOKING, "DeclineRequest.comment"))],
     "apps/zangar_business/lib/ui/dispute_composer.dart": [thread_body],
     "apps/zangar_business/lib/ui/dispute_detail_screen.dart": [thread_photos, F(BOOKING, "RequestThreadPhoto.sizeBytes")],
     "apps/zangar_business/lib/ui/estimate_edit_screen.dart": [
@@ -187,7 +186,7 @@ APPS = {
     "apps/zangar_business/lib/ui/payment_sheets.dart": [
         payment_reason, ui(9), F("payments/api/business/BusinessPaymentController.java", "ReturnInput.reason")],
     "apps/zangar_business/lib/ui/service_details_step.dart": [service_title, service_summary, master_name],
-    "apps/zangar_business/lib/ui/service_edit_screen.dart": [service_title, service_summary, master_name],
+    "apps/zangar_business/lib/ui/service_edit_screen.dart": [service_title, service_summary],
     "apps/zangar_business/lib/ui/service_extras_card.dart": [F(OFFER, "AddonsInput.items"), F(OFFER, "AddonInput.title")],
     "apps/zangar_business/lib/ui/service_photos.dart": [F("catalog/application/ImageUploads.java", "ImageSpec.sizeBytes")],
     "apps/zangar_business/lib/ui/service_wizard.dart": [ui(10)],
@@ -268,19 +267,17 @@ APPS = {
         at_most(J("analytics/application/ReportTemplateService.java", r"n\.length\(\) > (\d+)"))],
     "apps/zangar_control/lib/ui/catalog_category_form.dart": [category_title] * 3,
     "apps/zangar_control/lib/ui/client_card/client_dialogs.dart": [
-        F("clients/api/control/ControlClientsController.java", "BlockRequest.reason"),
-        F("clients/api/control/ControlClientsController.java", "BlockRequest.partyNote")],
-    "apps/zangar_control/lib/ui/company_add_specialist.dart": [
-        F("specialists/application/SpecialistDtos.java", "CreateSpecialist.name"),
-        F("specialists/application/SpecialistDtos.java", "CreateSpecialist.memberSubject")],
+        F("clients/api/control/ControlClientsController.java", "BlockRequest.reason")],
     "apps/zangar_control/lib/ui/clients_screen.dart": [
         J("clients/api/control/ControlClientsController.java", r"raw\.length\(\) > (\d+)")],
     "apps/zangar_control/lib/ui/complaint_decision_dialog.dart": [
         F("reviews/application/ControlReviewDtos.java", "ComplaintDecision.resolution")],
     "apps/zangar_control/lib/ui/directory_screen.dart": [category_title] * 3,
     "apps/zangar_control/lib/ui/dispute_screen.dart": [dispute_resolution],
+    "apps/zangar_control/lib/ui/geo/city_sheet.dart": [
+        F("geo/application/control/CityAdminModels.java", "CityCreate.nameRu"),
+        lambda: java("geo/application/control/CityAdminModels.java", r"\[a-z-\]\{1,(\d+)\}") + 1],
     "apps/zangar_control/lib/ui/geo/zone_editor_screen.dart": [F("geo/application/control/ControlGeoDtos.java", "ZoneInput.name"), ui(7)],
-    "apps/zangar_control/lib/ui/geography_screen.dart": [F("geo/application/control/CityAdminModels.java", "CityInput.nameRu")],
     "apps/zangar_control/lib/ui/marketing/banner_form.dart": [
         F("catalog/application/ImageUploads.java", "ImageSpec.sizeBytes"),
         F(BANNER, "BannerInput.ctaRu"), F(BANNER, "BannerInput.titleRu"), F(BANNER, "BannerInput.subtitleRu")],
@@ -333,7 +330,6 @@ APPS = {
     "apps/zangar_control/lib/ui/moderation_return_dialog.dart": [F(ONBOARDING, "Decision.reason")],
     "apps/zangar_control/lib/ui/moderation_specialist_record.dart": [
         F("specialists/application/ControlSpecialistDtos.java", "DecisionInput.reason")],
-    "apps/zangar_control/lib/ui/moderation_specialist_view.dart": [query],
     "apps/zangar_control/lib/ui/review_complaints_view.dart": [query],
     "apps/zangar_control/lib/ui/restrictions/restrict_dialog.dart": [
         F("clients/api/control/ControlClientsController.java", "BlockRequest.partyNote")],

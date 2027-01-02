@@ -138,6 +138,8 @@ void main() {
     expect(seen[2], 'PUT /api/v1/partner/services/o1/addons {"items":[{"title":"Срочно","price":2000}]}');
     expect(seen[3], startsWith('GET /api/v1/partner/services/o1/analytics?days=7'));
     expect(seen[4], contains('"serviceType":"office"'));
+    await api.create(const OfferInput(title: 't', summary: 's', priceFrom: 1, masterName: 'm', included: [], workStart: '09:00', workEnd: '10:00', slotMinutes: 60));
+    expect(seen.last, contains('"serviceType":null'));
     expect(seen[4], contains('"visitFee":500'));
   });
 
@@ -296,7 +298,7 @@ void main() {
     expect(find.text('Услуга проверяется модератором и пока не видна клиентам.'), findsOneWidget);
   });
 
-  testWidgets('wizard: type, visit fee and add-ons are sent on publish; add-ons go through the add-ons endpoint', (t) async {
+  testWidgets('wizard: visit fee and add-ons are sent on publish, no service type is chosen; add-ons go through the add-ons endpoint', (t) async {
     final api = FakeServices();
     await pumpWidgetUnder(t, ServiceWizardScreen(api: api));
     await tapKey(t, 'wiz-category-c1');
@@ -304,7 +306,7 @@ void main() {
     await t.enterText(find.byKey(const Key('svc-title')), 'Розетка');
     await t.enterText(find.byKey(const Key('svc-summary')), 'Замена');
     await t.enterText(find.byKey(const Key('svc-master')), 'Айдос');
-    await tapKey(t, 'svc-type-office');
+    expect(find.byKey(const Key('svc-type')), findsNothing); // not on BZ-V3-093
     // V3.1 (BZ-V3-093): add-ons are part of the details step.
     await tapKey(t, 'svc-addon-add');
     await t.enterText(find.byKey(const Key('svc-addon-title')), 'Срочный вызов');
@@ -314,21 +316,22 @@ void main() {
     expect(find.byKey(const Key('svc-addon-0')), findsOneWidget);
     await tapKey(t, 'wiz-next');
     await t.enterText(find.byKey(const Key('svc-price')), '3000');
-    await tapKey(t, 'svc-visit-check');
-    await t.enterText(find.byKey(const Key('svc-visit-fee')), '1000');
+    expect(find.byKey(const Key('svc-visit-check')), findsNothing); // not on BZ-V3-094
+    await tapKey(t, 'svc-price-fixed');
     await tapKey(t, 'wiz-next'); // photos
     await tapKey(t, 'wiz-next'); // review
-    expect(find.byKey(const Key('wiz-review-type')), findsOneWidget);
+    expect(find.byKey(const Key('wiz-review-type')), findsNothing);
     // V3.1 (BZ-V3-096): the review counts the add-ons.
     expect(find.descendant(of: find.byKey(const Key('wiz-review-extras')), matching: find.text('1')), findsOneWidget);
     await tapKey(t, 'svc-publish');
-    expect(api.lastInput!.serviceType, ServiceType.office);
-    expect(api.lastInput!.visitFee, 1000);
+    expect(api.lastInput!.serviceType, isNull); // the server applies its default
+    expect(api.lastInput!.visitFee, 0);
+    expect(api.fixedWorks, isEmpty); // «Фиксированная» is written after the create
     expect(api.addonsSaved!.single.title, 'Срочный вызов');
     expect(api.addonsSaved!.single.price, 2000);
   });
 
-  testWidgets('wizard: an invalid visit fee blocks the price step; an add-on without a price is refused', (t) async {
+  testWidgets('wizard: an add-on without a price is refused', (t) async {
     final api = FakeServices();
     await pumpWidgetUnder(t, ServiceWizardScreen(api: api));
     await tapKey(t, 'wiz-category-c1');
@@ -342,29 +345,19 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Укажите название и цену от 0'), findsOneWidget);
     await tapKey(t, 'svc-addon-cancel');
-    await tapKey(t, 'wiz-next');
-    await t.enterText(find.byKey(const Key('svc-price')), '3000');
-    await tapKey(t, 'svc-visit-check');
-    await t.enterText(find.byKey(const Key('svc-visit-fee')), '999999999999');
-    await tapKey(t, 'wiz-next');
-    expect(find.text('Укажите сумму от 0 до 100 000 000'), findsOneWidget);
-    expect(find.byKey(const Key('svc-visit-fee')), findsOneWidget); // still on the price step
   });
 
-  testWidgets('edit: type, visit fee and add-ons prefill from the server row and save together', (t) async {
+  testWidgets('edit: nothing below the switch (BZ-V3-098); saving keeps the stored type, fee and add-ons', (t) async {
     final existing = offer(type: ServiceType.both, visitFee: 700, addons: const [ServiceAddon(title: 'Срочно', price: 1500)]);
     final api = FakeServices([existing]);
     await pumpWidgetUnder(t, ServiceFormScreen(api: api, existing: existing), size: const Size(400, 1800));
-    expect(t.widget<TextField>(find.byKey(const Key('svc-visit-fee'))).controller!.text, '700');
-    expect(find.byKey(const Key('svc-addon-0')), findsOneWidget);
-    await tapKey(t, 'svc-type');
-    await t.tap(find.byKey(const Key('svc-type-home')).last);
-    await t.pumpAndSettle();
-    await tapKey(t, 'svc-addon-remove-0');
+    for (final key in ['svc-included', 'svc-start', 'svc-end', 'svc-type', 'svc-master', 'svc-visit-fee', 'svc-addon-0']) {
+      expect(find.byKey(Key(key)), findsNothing, reason: key);
+    }
     await tapKey(t, 'svc-save');
-    expect(api.lastInput!.serviceType, ServiceType.home);
+    expect(api.lastInput!.serviceType, ServiceType.both);
     expect(api.lastInput!.visitFee, 700);
-    expect(api.addonsSaved, isEmpty); // the removal is written as an empty replacement
+    expect(api.addonsSaved, isNull); // the add-ons are not rewritten
   });
 
   testWidgets('edit: 409 service_archived explains the archive instead of a generic failure', (t) async {

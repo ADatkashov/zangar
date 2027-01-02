@@ -2,20 +2,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
-import '../admin/access.dart';
-import '../admin/access_scope.dart';
 import '../disputes/models.dart' show ControlApiException;
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../realtime/live.dart';
-import '../shell/control_backends.dart';
-import 'company_parts.dart';
 import 'localization/people_loc.dart';
 import 'paged_view.dart';
 import 'people_table.dart';
 import 'people_v31.dart';
-import 'restrictions/restrict_dialog.dart';
-import 'specialist_history.dart';
+import 'specialist_open.dart';
+import 'specialist_panel.dart';
 import 'specialist_profile.dart';
 import 'strings.dart';
 
@@ -28,6 +24,7 @@ class BusinessSpecialists extends StatefulWidget {
     this.rowKey = 'biz-specialist',
     this.topics = LiveTopics.business,
     this.header,
+    this.leading,
     this.error,
   });
   final PartnersApi partners;
@@ -36,8 +33,12 @@ class BusinessSpecialists extends StatefulWidget {
   final String rowKey;
   final Set<String> topics;
 
-  /// Section controls above the list. Hidden while a full-screen view is open.
+  /// Section controls above the list.
   final WidgetBuilder? header;
+
+  /// The business section's switch (127:246568): it shares one row with the filters above the list and the panel,
+  /// and the first specialist starts selected.
+  final Widget? leading;
 
   /// Replaces the generic load failure.
   final Widget Function(Object error, VoidCallback retry)? error;
@@ -52,7 +53,6 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
   String _company = '';
   String _check = '';
   String? _selected;
-  GlobalSpecialist? _historyFor;
 
   @override
   void initState() {
@@ -82,40 +82,22 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
     _items = [for (final x in _items!) x.id == g.id ? g : x];
   });
 
-  Future<void> _open(GlobalSpecialist g) async {
-    final result = await Navigator.of(context).push<SpecialistProfileExit>(
-      MaterialPageRoute(
-        settings: RouteSettings(name: 'dest:specialist:${g.id}'),
-        builder: (_) => SpecialistProfileScreen(
-          api: widget.partners,
-          orders: widget.orders,
-          profileApi: ControlBackends.maybeOf(context)?.specialistProfile,
-          initial: g,
-        ),
-      ),
-    );
-    if (!mounted) return;
-    setState(() {
-      _historyFor = result;
-    });
-    await _load();
+  Future<void> _open(GlobalSpecialist g, [SpecialistTab tab = SpecialistTab.profile]) async {
+    await openSpecialistProfile(context, widget.partners, widget.orders, g, tab: tab);
+    if (mounted) await _load();
   }
 
   @override
-  Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: widget.topics, onRefresh: _refreshLive, child: _screen(context));
+  Widget build(BuildContext context) => RealtimeRefresh(topics: widget.topics, onRefresh: _refreshLive, child: _screen(context));
 
   Widget _screen(BuildContext context) {
-    final history = _historyFor;
-    if (history != null && widget.orders != null) {
-      return SpecialistHistory(specialist: history, api: widget.orders!, onBack: () => setState(() => _historyFor = null));
-    }
     final all = _items;
     if (all == null) {
       final body = _error == null
           ? const Padding(padding: EdgeInsets.all(24), child: ZSkeleton(height: 160))
           : widget.error?.call(_error!, _load) ?? LoadFailure(error: _error!, onRetry: _load);
-      final header = widget.header;
+      final leading = widget.leading;
+      final header = widget.header ?? (leading == null ? null : (_) => Padding(padding: const EdgeInsets.fromLTRB(24, 24, 24, 12), child: leading));
       if (header == null) return body;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -132,52 +114,46 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
     final s = Strings.of(context);
     final p = PeopleStrings.of(context);
     final z = ZV31.of(context);
+    final leading = widget.leading;
     final companies = {for (final x in all) x.partnerId: x.partnerName};
     final visible = [
       for (final x in all)
         if ((_company.isEmpty || x.partnerId == _company) &&
-            (_check.isEmpty ||
-                (_check == 'verified' && x.verified) ||
-                (_check == 'unverified' && !x.verified) ||
-                (_check == 'restricted' && x.restricted)))
+            (_check.isEmpty || (_check == 'verified' && x.verified) || (_check == 'unverified' && !x.verified) || (_check == 'restricted' && x.restricted)))
           x,
     ];
     final panel = width >= sidePanelFrom;
-    final selected = panel ? visible.where((x) => x.id == _selected).firstOrNull : null;
+    final chosen = panel ? visible.where((x) => x.id == _selected).firstOrNull : null;
+    final selected = chosen ?? (panel && leading != null ? visible.firstOrNull : null);
     final side = width >= 860 ? 24.0 : 12.0;
+    final filters = Wrap(
+      alignment: WrapAlignment.end,
+      spacing: 8,
+      children: [
+        PFilterChip(
+          key: const Key('biz-specialists-company'),
+          label: p['company'],
+          value: _company,
+          neutral: '',
+          options: {'': p['all'], ...companies},
+          onSelected: (v) => setState(() => _company = v),
+        ),
+        PFilterChip(
+          key: const Key('biz-specialists-check'),
+          label: p['check'],
+          value: _check,
+          neutral: '',
+          options: {'': p['all'], 'verified': s['spVerifiedYes'], 'unverified': s['spVerifiedNo'], 'restricted': s['spRestrictedYes']},
+          onSelected: (v) => setState(() => _check = v),
+        ),
+      ],
+    );
     final list = ListView(
       key: const Key('biz-specialists'),
       padding: EdgeInsets.fromLTRB(side, 0, selected == null ? side : 0, side),
       children: [
         if (widget.header != null) widget.header!(context),
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: 8,
-          children: [
-            PFilterChip(
-              key: const Key('biz-specialists-company'),
-              label: p['company'],
-              value: _company,
-              neutral: '',
-              options: {'': p['all'], ...companies},
-              onSelected: (v) => setState(() => _company = v),
-            ),
-            PFilterChip(
-              key: const Key('biz-specialists-check'),
-              label: p['check'],
-              value: _check,
-              neutral: '',
-              options: {
-                '': p['all'],
-                'verified': s['spVerifiedYes'],
-                'unverified': s['spVerifiedNo'],
-                'restricted': s['spRestrictedYes'],
-              },
-              onSelected: (v) => setState(() => _check = v),
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
+        if (leading == null) ...[filters, const SizedBox(height: 4)],
         PKpiRow(
           tiles: [
             PKpi(key: const Key('kpi-sp-total'), label: p['total'], value: '${all.length}'),
@@ -192,21 +168,12 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
         else
           PTable(
             minWidth: 720,
-            columns: [
-              pFlex(p['colSpecialist'], 3),
-              pFlex(p['colCompany'], 2),
-              pFlex(p['colCity'], 2),
-              pFixed(p['colLink'], 140),
-              pFixed(p['colCheck'], 160),
-            ],
+            columns: [pFlex(p['colSpecialist'], 3), pFlex(p['colCompany'], 2), pFlex(p['colCity'], 2), pFixed(p['colLink'], 140), pFixed(p['colCheck'], 160)],
             rows: [
               for (final x in visible)
                 () {
                   final specialty = x.specialty(s.lang) ?? '';
-                  final link = PTag(
-                    tone: x.linked ? PTone.success : PTone.neutral,
-                    label: x.linked ? s['spLinkedYes'] : s['spLinkedNo'],
-                  );
+                  final link = PTag(tone: x.linked ? PTone.success : PTone.neutral, label: x.linked ? s['spLinkedYes'] : s['spLinkedNo']);
                   final check = PTag(
                     tone: x.restricted
                         ? PTone.danger
@@ -246,173 +213,40 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
           ),
       ],
     );
-    if (selected == null) return list;
-    return Row(
+    final body = selected == null
+        ? list
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: list),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 24, 24),
+                child: SpecialistSidePanel(
+                  key: ValueKey(selected.id),
+                  api: widget.partners,
+                  specialist: selected,
+                  onChanged: _replace,
+                  onOpen: () => _open(selected),
+                  onHistory: widget.orders == null ? null : () => _open(selected, SpecialistTab.history),
+                ),
+              ),
+            ],
+          );
+    if (leading == null) return body;
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: list),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 24, 24),
-          child: _SpecialistPanel(
-            key: ValueKey(selected.id),
-            api: widget.partners,
-            specialist: selected,
-            onChanged: _replace,
-            onOpen: () => _open(selected),
-            onHistory: widget.orders == null ? null : () => setState(() => _historyFor = selected),
+          // The filters end with the list, not over the panel.
+          padding: EdgeInsets.fromLTRB(side, 24, selected == null ? side : 400, 12),
+          child: Row(
+            children: [
+              Expanded(child: leading),
+              filters,
+            ],
           ),
         ),
-      ],
-    );
-  }
-}
-
-class _SpecialistPanel extends StatefulWidget {
-  const _SpecialistPanel({
-    super.key,
-    required this.api,
-    required this.specialist,
-    required this.onChanged,
-    required this.onOpen,
-    this.onHistory,
-  });
-  final VoidCallback? onHistory;
-  final PartnersApi api;
-  final GlobalSpecialist specialist;
-  final ValueChanged<GlobalSpecialist> onChanged;
-  final VoidCallback onOpen;
-
-  @override
-  State<_SpecialistPanel> createState() => _SpecialistPanelState();
-}
-
-class _SpecialistPanelState extends State<_SpecialistPanel> {
-  late Future<List<ScheduleDay>> _schedule = widget.api.specialistSchedule(widget.specialist.id);
-  bool _busy = false;
-
-  Future<void> _run(Future<void> Function() action, GlobalSpecialist next) async {
-    final s = Strings.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _busy = true);
-    try {
-      await action();
-      if (mounted) widget.onChanged(next);
-    } on Object {
-      messenger.showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _verify(bool v) => _run(
-    () => widget.api.setSpecialistVerified(widget.specialist.id, v),
-    widget.specialist.copyWith(verified: v),
-  );
-
-  Future<void> _restrict(bool v) async {
-    final s = Strings.of(context);
-    final terms = await askSpecialistRestriction(
-      context,
-      restrict: v,
-      title: s['specialistRestrict'],
-      body: s['specialistRestrictBody'],
-    );
-    if (terms == null || !mounted) return;
-    await _run(
-      () => widget.api.setSpecialistRestricted(widget.specialist.id, v, terms),
-      widget.specialist.copyWith(restricted: v),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZV31.of(context);
-    final s = Strings.of(context);
-    final p = PeopleStrings.of(context);
-    final g = widget.specialist;
-    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
-    final specialty = g.specialty(s.lang) ?? '';
-    final writable = !_busy && AccessScope.can(context, Perm.catalogWrite);
-    const days = ['wdMon', 'wdTue', 'wdWed', 'wdThu', 'wdFri', 'wdSat', 'wdSun'];
-    Widget toggle(Key key, String title, bool value, ValueChanged<bool> onChanged) => SwitchListTile(
-      key: key,
-      contentPadding: EdgeInsets.zero,
-      title: Text(title, style: ZV31Text.body.copyWith(color: z.ink)),
-      value: value,
-      onChanged: writable ? onChanged : null,
-    );
-    return PSidePanel(
-      key: const Key('specialist-panel'),
-      footer: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (widget.onHistory != null) ...[
-            OutlinedButton.icon(
-              key: const Key('specialist-history'),
-              style: outlineButton(context),
-              onPressed: widget.onHistory,
-              icon: const Icon(Icons.history, size: 20),
-              label: Text(s['spOrdersHistory']),
-            ),
-            const SizedBox(height: 4),
-          ],
-          TextButton(
-            key: const Key('specialist-open'),
-            style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
-            onPressed: widget.onOpen,
-            child: Text(p['openProfile']),
-          ),
-        ],
-      ),
-      children: [
-        Row(
-          children: [
-            PAvatar(name: g.name),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(g.name, style: ZV31Text.title.copyWith(color: z.ink)),
-                  Text([g.partnerName, if (specialty.isNotEmpty) specialty].join(' · '), style: muted),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        if ((g.phone ?? '').isNotEmpty) PLine(p['phone'], g.phone!),
-        if (g.rating != null)
-          PLine(p['ratingLabel'], '${ratingText(s.lang, g.rating!)} · ${p['reviews']}: ${g.reviews}'),
-        PLine(p['availability'], g.available ? p['available'] : p['unavailable']),
-        const SizedBox(height: 8),
-        Text(s['spSchedule'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
-        const SizedBox(height: 4),
-        FutureBuilder<List<ScheduleDay>>(
-          future: _schedule,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) return const ZSkeleton(height: 40);
-            if (snapshot.hasError) {
-              return LoadFailure(
-                error: snapshot.error!,
-                onRetry: () => setState(() {
-                  _schedule = widget.api.specialistSchedule(g.id);
-                }),
-              );
-            }
-            final list = snapshot.data ?? const <ScheduleDay>[];
-            if (list.isEmpty) return Text('—', style: muted);
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [for (final d in list) PLine(s[days[(d.weekday - 1).clamp(0, 6)]], '${d.start}–${d.end}')],
-            );
-          },
-        ),
-        const SizedBox(height: 8),
-        Text(p['checkSection'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
-        toggle(const Key('panel-verified'), s['spVerify'], g.verified, _verify),
-        toggle(const Key('panel-restricted'), s['spRestrict'], g.restricted, _restrict),
-        Text(s['specialistRestrictBody'], style: muted),
+        Expanded(child: body),
       ],
     );
   }

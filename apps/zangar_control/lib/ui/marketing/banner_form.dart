@@ -7,6 +7,7 @@ import '../../config.dart';
 import '../../home/home_models.dart' show homePeriodValid;
 import '../../marketing/banners_api.dart';
 import '../../marketing/ops/options_api.dart';
+import '../../shell/shell_layout.dart';
 import '../catalog/catalog_v31.dart' show V31Labelled;
 import '../finance_v31.dart';
 import '../home/publication_window.dart';
@@ -295,7 +296,9 @@ class BannerFormState extends State<BannerForm> {
     return TextField(
       key: Key(key),
       controller: c,
+      // dart format off
       maxLength: key.startsWith('mkt-f-cta-') ? 40 : key.startsWith('mkt-f-title-') ? 120 : c == _cities ? null : 240,
+      // dart format on
       onChanged: (_) => setState(() {}),
       decoration: InputDecoration(isDense: true, counterText: '', errorText: error, errorMaxLines: 3),
     );
@@ -369,16 +372,18 @@ class BannerFormState extends State<BannerForm> {
       title: s['mktShowing'],
       child: Material(type: MaterialType.transparency, child: _showing(s)),
     );
+    // 127:250338: the desktop top bar carries the heading.
+    final inShell = ShellTitle.above(context);
+    final side = inShell ? ZSpace.lg : ZSpace.md;
     return V31Surface(
       child: Padding(
-        padding: EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, MediaQuery.viewInsetsOf(context).bottom + ZSpace.md),
+        padding: EdgeInsets.fromLTRB(side, inShell ? ZSpace.lg : 0, side, MediaQuery.viewInsetsOf(context).bottom + ZSpace.md),
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(widget.banner == null ? s['mktCreate'] : s['mktEdit'], style: t.titleLarge),
-              const SizedBox(height: ZSpace.sm),
+              if (!inShell) ...[Text(widget.banner == null ? s['mktCreate'] : s['mktEdit'], style: t.titleLarge), const SizedBox(height: ZSpace.sm)],
               LayoutBuilder(
                 builder: (context, box) => box.maxWidth >= 700
                     ? Row(
@@ -386,7 +391,7 @@ class BannerFormState extends State<BannerForm> {
                         children: [
                           Expanded(child: texts),
                           const SizedBox(width: ZSpace.md),
-                          SizedBox(width: 300, child: showing),
+                          SizedBox(width: box.maxWidth >= 1000 ? 440 : 300, child: showing),
                         ],
                       )
                     : Column(

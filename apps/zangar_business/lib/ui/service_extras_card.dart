@@ -68,63 +68,6 @@ class ServiceAddonsSection extends StatelessWidget {
   }
 }
 
-/// The specialist visit and its fee (`visitFee`).
-class ServiceVisitFee extends StatefulWidget {
-  const ServiceVisitFee({super.key, required this.visitFee, required this.invalid});
-  final TextEditingController visitFee;
-  final bool invalid;
-
-  @override
-  State<ServiceVisitFee> createState() => _ServiceVisitFeeState();
-}
-
-class _ServiceVisitFeeState extends State<ServiceVisitFee> {
-  late bool _visit = (parseVisitFee(widget.visitFee.text) ?? 1) > 0;
-
-  void _setVisit(bool on) => setState(() {
-    _visit = on;
-    if (!on) widget.visitFee.clear();
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final z = ZV31.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InkWell(
-          key: const Key('svc-visit-check'),
-          onTap: () => _setVisit(!_visit),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
-            child: Row(
-              children: [
-                Expanded(child: Text(s['svcVisit'], style: ZV31Text.subtitle.copyWith(color: z.ink))),
-                Checkbox(value: _visit, onChanged: (v) => _setVisit(v ?? false)),
-              ],
-            ),
-          ),
-        ),
-        if (_visit)
-          TextField(
-            key: const Key('svc-visit-fee'),
-            controller: widget.visitFee,
-            keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(
-              hintText: s['svcVisitFee'],
-              prefixText: '+ ',
-              suffixText: '₸',
-              errorText: widget.invalid ? s['svcVisitInvalid'] : null,
-              errorMaxLines: 2,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 class _AddonDialog extends StatefulWidget {
   const _AddonDialog();
   @override

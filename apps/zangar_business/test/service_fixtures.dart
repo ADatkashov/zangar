@@ -40,12 +40,18 @@ class FakeServices implements ServicesApi {
   OfferInput? lastInput;
   Object? saveError;
   Object? galleryError;
+  List<String>? fixedWorks;
   final calls = <String>[];
   final galleryRequests = <String>[];
   final galleryConfirmed = <String>[];
   List<GalleryImage> galleryData = const [];
   Object? galleryListError;
   final galleryDeleted = <String>[];
+
+  @override
+  Future<void> setFixedPrice(String serviceId, List<String> works) async {
+    fixedWorks = works;
+  }
 
   @override
   Future<List<ServiceCategory>> categories() async => const [
@@ -86,7 +92,7 @@ class FakeServices implements ServicesApi {
     slotMinutes: i.slotMinutes,
     active: active,
     categoryId: i.categoryId,
-    serviceType: i.serviceType,
+    serviceType: i.serviceType ?? ServiceType.home,
     visitFee: i.visitFee,
   );
 
@@ -142,23 +148,6 @@ class FakeServices implements ServicesApi {
       for (final g in galleryData)
         if (g.id != imageId) g,
     ];
-  }
-
-  ServiceStats? statsData;
-  Object? statsError;
-
-  @override
-  Future<ServiceStats> serviceStats(String serviceId) async {
-    if (statsError != null) throw statsError!;
-    return statsData ??
-        ServiceStats(
-          serviceId: serviceId,
-          ordersTotal: 0,
-          completedOrders: 0,
-          activeOrders: 0,
-          cancelledOrders: 0,
-          declinedOrders: 0,
-        );
   }
 
   @override

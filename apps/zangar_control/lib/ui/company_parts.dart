@@ -14,13 +14,21 @@ import 'strings.dart';
     ? (PTone.success, s['spVerifiedYes'])
     : (PTone.warning, p['waitsCheck']);
 
-/// Team rows of a company (initials, name, account line, check tag).
+/// Team rows of a company: a mark, the name, one line about the account and a way into the profile. The card
+/// (127:249091) marks with a person, the side panel (127:246471) with initials and says who still waits for a check.
 class CompanyTeam extends StatelessWidget {
-  const CompanyTeam({super.key, required this.team, this.onOpen});
+  const CompanyTeam({super.key, required this.team, required this.onOpen, this.panel = false});
   final List<Specialist> team;
+  final ValueChanged<Specialist> onOpen;
+  final bool panel;
 
-  /// The card opens the profile from a row (127:249091); the side panel only lists the team.
-  final ValueChanged<Specialist>? onOpen;
+  String _line(Strings s, PeopleStrings p, Specialist sp) => panel && sp.restricted
+      ? s['spRestrictedYes']
+      : panel && !sp.verified
+      ? p['waitsCheck']
+      : sp.linked
+      ? s['onbLinked']
+      : s['onbNotLinked'];
 
   @override
   Widget build(BuildContext context) {
@@ -31,40 +39,22 @@ class CompanyTeam extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final sp in team)
-          if (onOpen != null)
-            ListTile(
-              key: Key('team-${sp.id}'),
-              contentPadding: EdgeInsets.zero,
-              onTap: () => onOpen!(sp),
-              leading: PAvatar(name: sp.name, size: 40),
-              title: Text(sp.name, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-              subtitle: Text(sp.linked ? s['onbLinked'] : s['onbNotLinked'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-              trailing: Icon(Icons.chevron_right, color: z.inkMuted),
-            )
-          else
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: [
-                  PAvatar(name: sp.name, size: 40),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(sp.name, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-                        Text(sp.linked ? s['onbLinked'] : s['onbNotLinked'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-                        const SizedBox(height: 4),
-                        () {
-                          final (tone, label) = specialistCheck(s, p, verified: sp.verified, restricted: sp.restricted);
-                          return PTag(tone: tone, label: label);
-                        }(),
-                      ],
-                    ),
+          ListTile(
+            key: Key('team-${sp.id}'),
+            contentPadding: EdgeInsets.zero,
+            onTap: () => onOpen(sp),
+            leading: panel
+                ? PAvatar(name: sp.name, size: 40)
+                : Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusTag)),
+                    child: Icon(Icons.person_outline, size: 20, color: z.ink),
                   ),
-                ],
-              ),
-            ),
+            title: Text(sp.name, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+            subtitle: Text(_line(s, p, sp), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            trailing: Icon(Icons.chevron_right, color: z.inkMuted),
+          ),
       ],
     );
   }
@@ -112,7 +102,7 @@ class MonthBars extends StatelessWidget {
                     Text('${m.completed}', style: ZV31Text.captionStrong.copyWith(color: z.ink)),
                     const SizedBox(height: 4),
                     Container(
-                      height: 4 + 96 * m.completed / top,
+                      height: 4 + 172 * m.completed / top,
                       constraints: const BoxConstraints(maxWidth: 56),
                       decoration: BoxDecoration(color: z.primary, borderRadius: BorderRadius.circular(z.radiusTag)),
                     ),

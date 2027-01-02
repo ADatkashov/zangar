@@ -24,13 +24,16 @@ export 'dispute_presentation.dart' show disputeBadge, reasonLabel;
 /// Disputes queue (ref 181). With the dispute-case backend the queue is server-paged ([DisputeCasesView]); without it
 /// (fakes) it filters the fetched list, where counts are lower bounds at the server cap (200).
 class QueueScreen extends StatefulWidget {
-  const QueueScreen({super.key, required this.api, this.onSignOut, this.partners, this.onGoHome, this.onGoSettings, this.cases});
+  const QueueScreen({super.key, required this.api, this.onSignOut, this.partners, this.onGoHome, this.onGoSettings, this.cases, this.companies});
 
   final DisputesApi api;
 
   /// Overrides the dispute-case client derived from [api] (tests).
   final DisputeCasesApi? cases;
   final PartnersApi? partners;
+
+  /// Names the companies of the dispute history filter.
+  final PartnersApi? companies;
 
   /// Exits offered by the access-denied state (slot 005); null hides the button.
   final VoidCallback? onGoHome;
@@ -105,7 +108,8 @@ class _QueueScreenState extends State<QueueScreen> {
     });
   }
 
-  Future<void> _push(Dispute d) => Navigator.of(context).push<void>(
+  /// On a phone the record covers the shell: the frame (127:245781) draws no bottom tabs under its pinned decision.
+  Future<void> _push(Dispute d) => Navigator.of(context, rootNavigator: isShellCompact(context)).push<void>(
     MaterialPageRoute<void>(
       builder: (_) => DisputeScreen(dispute: d, api: widget.api, cases: _cases),
     ),
@@ -188,7 +192,9 @@ class _QueueScreenState extends State<QueueScreen> {
               ),
             ),
           Expanded(
-            child: _cases != null ? DisputeCasesView(key: ValueKey(_reload), api: _cases, disputes: widget.api, onOpen: _push) : _body(s),
+            child: _cases != null
+                ? DisputeCasesView(key: ValueKey(_reload), api: _cases, disputes: widget.api, companies: widget.companies, onOpen: _push)
+                : _body(s),
           ),
         ],
       ),

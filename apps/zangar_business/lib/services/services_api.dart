@@ -60,6 +60,9 @@ class OfferService {
   bool get awaitsModeration => moderationState == 'pending';
   bool get rejected => moderationState == 'rejected';
 
+  /// «Активные»: in the catalog or on its way there (the frame lists an offer under moderation among them).
+  bool get listedAsActive => !archived && (awaitsModeration || (active && !rejected));
+
   OfferService copyWith({bool? active, bool? archived, List<ServiceAddon>? addons}) => OfferService(
     id: id,
     title: title,
@@ -100,7 +103,7 @@ class CityOption {
 
 /// What the owner types in the form. Rating, reviews and city are never sent for an edit.
 class OfferInput {
-  const OfferInput({required this.title, required this.summary, required this.priceFrom, required this.masterName, required this.included, required this.workStart, required this.workEnd, required this.slotMinutes, this.categoryId, this.serviceType = ServiceType.home, this.visitFee = 0, this.city});
+  const OfferInput({required this.title, required this.summary, required this.priceFrom, required this.masterName, required this.included, required this.workStart, required this.workEnd, required this.slotMinutes, this.categoryId, this.serviceType, this.visitFee = 0, this.city});
   final String title;
   final String summary;
   final int priceFrom;
@@ -110,7 +113,8 @@ class OfferInput {
   final String workEnd;
   final int slotMinutes;
   final String? categoryId;
-  final ServiceType serviceType;
+  /// Null for a new service: the wizard does not ask, and the server applies its default.
+  final ServiceType? serviceType;
   final int visitFee;
 
   /// City slug the owner picked for a new service, needed only when the company profile names none.
@@ -150,18 +154,6 @@ class GalleryImage {
   final String? revision;
   final int order;
   final bool available;
-}
-
-/// Order counters of one own service computed by the server from stored bookings (`ServiceStats`).
-/// Views/conversion do not exist server-side and are never reported.
-class ServiceStats {
-  const ServiceStats({required this.serviceId, required this.ordersTotal, required this.completedOrders, required this.activeOrders, required this.cancelledOrders, required this.declinedOrders});
-  final String serviceId;
-  final int ordersTotal;
-  final int completedOrders;
-  final int activeOrders;
-  final int cancelledOrders;
-  final int declinedOrders;
 }
 
 /// A presigned upload target for one gallery image (`ImageUpload` in the contract).
@@ -205,10 +197,9 @@ abstract class ServicesApi {
   Future<GalleryUpload> requestGalleryUpload(String serviceId, {required String contentType, required int sizeBytes});
 
   /// Confirms one uploaded gallery image by its revision.
+  /// Marks the price of a new service as fixed; the content write replaces the work list, so [works] go with it.
+  Future<void> setFixedPrice(String serviceId, List<String> works);
   Future<void> confirmGalleryUpload(String serviceId, {required String contentType, required int sizeBytes, required String revision});
-
-  /// Order counters of an own service; another tenant's service is a 404 server-side.
-  Future<ServiceStats> serviceStats(String serviceId);
 
   /// The own gallery rows in display order, including hidden ones (read side of the upload flow).
   Future<List<GalleryImage>> gallery(String serviceId);
@@ -264,7 +255,7 @@ class HttpServicesApi implements ServicesApi {
         'workEnd': i.workEnd,
         'slotMinutes': i.slotMinutes,
         'categoryId': i.categoryId,
-        'serviceType': i.serviceType.name,
+        'serviceType': i.serviceType?.name,
         'visitFee': i.visitFee,
       };
 
@@ -364,19 +355,6 @@ class HttpServicesApi implements ServicesApi {
   }
 
   @override
-  Future<ServiceStats> serviceStats(String serviceId) async {
-    final j = await _json(() => _req('GET', '/api/v1/partner/services/$serviceId/stats')) as Map<String, dynamic>;
-    return ServiceStats(
-      serviceId: j['serviceId'] as String,
-      ordersTotal: (j['ordersTotal'] as num).toInt(),
-      completedOrders: (j['completedOrders'] as num).toInt(),
-      activeOrders: (j['activeOrders'] as num).toInt(),
-      cancelledOrders: (j['cancelledOrders'] as num).toInt(),
-      declinedOrders: (j['declinedOrders'] as num).toInt(),
-    );
-  }
-
-  @override
   Future<List<GalleryImage>> gallery(String serviceId) async {
     final body = await _json(() => _req('GET', '/api/v1/partner/services/$serviceId/gallery'));
     return [
@@ -417,5 +395,14 @@ class HttpServicesApi implements ServicesApi {
       // not a problem body: keep the status-based code
     }
     throw ServicesApiException(res.statusCode, code);
+  }
+
+  @override
+  Future<void> setFixedPrice(String serviceId, List<String> works) async {
+    final res = await send(() => _req('PUT', '/api/v1/partner/services/$serviceId/content', {
+      'priceType': 'fixed',
+      'works': [for (final w in works) {'titleRu': w}],
+    })).timeout(timeout);
+    if (res.statusCode != 204 && res.statusCode != 200) throw ServicesApiException(res.statusCode, 'http_${res.statusCode}');
   }
 }

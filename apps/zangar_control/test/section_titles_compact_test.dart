@@ -30,7 +30,7 @@ Future<void> _pump(WidgetTester t, Widget home, Size size) async {
 
 void main() {
   testWidgets(
-    'compact: Business page has no duplicate title and its subtitle wraps instead of ellipsizing',
+    'compact: Business page has no duplicate title and no description line; the create button is labelled',
     (t) async {
       await _pump(
         t,
@@ -38,12 +38,8 @@ void main() {
         const Size(360, 780),
       );
       expect(find.text('Companies'), findsOneWidget); // the segment chip only; a page title would make it two
-      final sub = t.widget<Text>(find.byKey(const Key('biz-subtitle')));
-      expect(sub.maxLines, 2);
-      expect(
-        find.text('Partner companies and onboarding applications'),
-        findsOneWidget,
-      );
+      expect(find.text('Partner companies and onboarding applications'), findsNothing);
+      expect(find.text('Create company'), findsOneWidget);
     },
   );
 

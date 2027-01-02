@@ -152,8 +152,7 @@ const accountKk = <String, String>{
   'themeDark': 'Қараңғы',
   'language': 'Тіл',
   'account': 'Қызметтік аккаунт',
-  'signedInBody':
-      'Сіз оператор ретінде кірдіңіз. Қолжетімділік серверде шектелген.',
+  'signedInBody': 'Сіз оператор ретінде кірдіңіз. Қолжетімділік серверде шектелген.',
   'signInTitle': 'ZANGAR Control жүйесіне кіру',
   'secureLogin': 'Қауіпсіз кіру',
   'signInBody': 'Клиент өтініштерін қарау үшін құпиясөзі мен растау коды бар қызметтік аккаунтпен кіріңіз.',
@@ -236,8 +235,7 @@ const accountEn = <String, String>{
   'themeDark': 'Dark',
   'language': 'Language',
   'account': 'Operator account',
-  'signedInBody':
-      'You are signed in as an operator. Access is limited on the server.',
+  'signedInBody': 'You are signed in as an operator. Access is limited on the server.',
   'signInTitle': 'Sign in to ZANGAR Control',
   'secureLogin': 'Secure sign-in',
   'signInBody': 'Sign in with your staff account (password and verification code) to review customer reports.',

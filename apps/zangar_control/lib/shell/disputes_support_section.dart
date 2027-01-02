@@ -5,6 +5,7 @@ import '../admin/access.dart';
 import '../admin/access_scope.dart';
 import '../disputes/dispute_cases_api.dart';
 import '../disputes/disputes_api.dart';
+import '../partners/partners_api.dart';
 import '../support/support_api.dart';
 import '../support/support_sla_api.dart';
 import '../ui/dispute_v31.dart';
@@ -26,11 +27,15 @@ class DisputesSupportSection extends StatelessWidget {
     required this.onGoHome,
     required this.onGoSettings,
     this.cases,
+    this.partners,
   });
   final DisputesApi disputes;
 
   /// Overrides the dispute-case client derived from [disputes] (tests).
   final DisputeCasesApi? cases;
+
+  /// Names the companies of the history filter.
+  final PartnersApi? partners;
   final SupportApi support;
 
   /// 0 = disputes, 1 = support.
@@ -84,7 +89,7 @@ class DisputesSupportSection extends StatelessWidget {
           ),
         Expanded(
           child: !showSupport
-              ? QueueScreen(key: const Key('tab-body-queue'), api: disputes, cases: cases, onGoHome: onGoHome, onGoSettings: onGoSettings)
+              ? QueueScreen(key: const Key('tab-body-queue'), api: disputes, cases: cases, companies: partners, onGoHome: onGoHome, onGoSettings: onGoSettings)
               : SupportQueueScreen(key: const Key('tab-body-support'), api: support, switcher: switcher, onGoHome: onGoHome, onGoSettings: onGoSettings),
         ),
       ],

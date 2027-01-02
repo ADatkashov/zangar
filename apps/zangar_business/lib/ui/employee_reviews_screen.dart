@@ -14,8 +14,8 @@ import 'team_v31.dart';
 typedef _ReviewRow = ({Order order, OrderReview review});
 
 /// Ratings and reviews of one specialist (BZ-V3-079): the average over the reviews the partner
-/// contract actually returns for that specialist's completed orders, a service filter, the reviews
-/// and the star distribution of exactly those rows. Nothing is invented.
+/// contract actually returns for that specialist's completed orders, a service filter and the
+/// reviews; pull to refresh. Nothing is invented.
 class EmployeeReviewsScreen extends StatefulWidget {
   const EmployeeReviewsScreen({super.key, required this.api, required this.specialist});
 
@@ -94,12 +94,6 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
     final s = Strings.of(context);
     return TeamPage(
       title: s['employeeReviewsTitle'],
-      trailing: IconButton(
-        key: const Key('employee-reviews-refresh'),
-        tooltip: s['refresh'],
-        onPressed: _loading ? null : _load,
-        icon: const Icon(Icons.refresh),
-      ),
       builder: _body,
     );
   }
@@ -144,8 +138,6 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
             _filterRow(s, all),
             const SizedBox(height: 4),
             for (final row in shown) ...[_reviewRow(s, z, row), const Divider(height: 1)],
-            const SizedBox(height: 20),
-            _breakdown(s, z, shown),
           ],
         ],
       ),
@@ -156,12 +148,6 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
     if (rows.isEmpty) return 0;
     final total = rows.fold<int>(0, (sum, row) => sum + row.review.rating);
     return (total / rows.length * 10).round() / 10;
-  }
-
-  /// Review dates in the mock carry no time («18 дек 2026»).
-  String _dateLabel(Strings s, DateTime d) {
-    final months = switch (s.lang) { 'kk' => monthsKk, 'en' => monthsEn, _ => monthsRu };
-    return '${d.day} ${months[d.month - 1]} ${d.year}';
   }
 
   Widget _header(Strings s, List<_ReviewRow> shown) {
@@ -189,7 +175,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
       children: [
         TeamChip(
           key: const Key('employee-reviews-chip-all'),
-          label: '${s['employeeReviewsAll']} (${all.length})',
+          label: s['employeeReviewsAll'],
           selected: _service == null,
           onTap: () => setState(() => _service = null),
         ),
@@ -210,7 +196,7 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
     );
   }
 
-  /// The partner review carries no customer identity, so a row names the score, the service and the date.
+  /// The partner review carries no customer identity, so a row names the score and the service.
   Widget _reviewRow(Strings s, ZV31 z, _ReviewRow row) {
     final review = row.review;
     final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
@@ -227,57 +213,9 @@ class _EmployeeReviewsScreenState extends State<EmployeeReviewsScreen> with Live
               style: ZV31Text.subtitle.copyWith(color: z.ink),
             ),
             if (review.comment.isNotEmpty) Text(review.comment, style: muted),
-            Text(_dateLabel(s, review.createdAt), style: ZV31Text.micro.copyWith(color: z.inkMuted)),
           ],
         ),
       ),
-    );
-  }
-
-  /// Star distribution of exactly the rows shown above.
-  Widget _breakdown(Strings s, ZV31 z, List<_ReviewRow> shown) {
-    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
-    int percent(int star) => shown.isEmpty ? 0 : (shown.where((row) => row.review.rating == star).length * 100 / shown.length).round();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          spacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(s['employeeReviewsBreakdown'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
-            Text(ratingText(s.lang, _average(shown)), key: const Key('employee-reviews-average'), style: muted),
-          ],
-        ),
-        for (var star = 5; star >= 1; star--)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(
-              children: [
-                Text('$star', style: muted),
-                const SizedBox(width: 2),
-                Icon(Icons.star, size: 14, color: z.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(z.radiusFull),
-                    child: LinearProgressIndicator(
-                      value: percent(star) / 100,
-                      minHeight: 8,
-                      backgroundColor: z.surfaceAlt,
-                      valueColor: AlwaysStoppedAnimation(z.primary),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 44),
-                  child: Text('${percent(star)}%', key: Key('employee-reviews-pct-$star'), textAlign: TextAlign.right, style: muted),
-                ),
-              ],
-            ),
-          ),
-      ],
     );
   }
 }

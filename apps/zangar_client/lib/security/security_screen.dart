@@ -122,10 +122,9 @@ class _SecurityScreenState extends State<SecurityScreen> {
               builder: (context) => switch (section) {
                 SecuritySection.hub => _list(context, const Key('security-hub'), [
                     _title(context, s['secSignInMethodsShort']),
-                    AccountCard(children: [..._phoneRow(context), _passkeysRow(context)]),
+                    AccountCard(children: [..._phoneRow(context), _passkeysRow(context), _appLock(context)]),
                     const SizedBox(height: 10),
                     const DiagnosticsSetting(),
-                    _appLock(context),
                     _title(context, s['secDevices']),
                     ..._devices(context),
                   ], onRefresh: ctl.load),
@@ -217,13 +216,10 @@ class _SecurityScreenState extends State<SecurityScreen> {
     );
   }
 
-  /// The local biometric lock, a row with a switch. Not on the V3.1 frame.
+  /// The local biometric lock, the last row of the sign-in card (9664:179063).
   Widget _appLock(BuildContext context) => AppLockSetting(
-        padding: const EdgeInsets.only(bottom: 10),
-        layout: (context, title, subtitle, toggle) => Card(
-          key: const Key('security-row-biometrics'),
-          child: _Row(icon: Icons.fingerprint_rounded, title: title, subtitle: subtitle, trailing: toggle),
-        ),
+        layout: (context, title, subtitle, toggle) =>
+            _Row(key: const Key('security-row-biometrics'), icon: Icons.verified_user_outlined, title: title, subtitle: subtitle, trailing: toggle),
       );
 
   List<Widget> _signIn(BuildContext context) {

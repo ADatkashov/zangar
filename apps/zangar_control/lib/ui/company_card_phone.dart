@@ -32,15 +32,16 @@ class CompanyCardPhone extends StatelessWidget {
     final s = Strings.of(context);
     final p = PeopleStrings.of(context);
     final z = ZV31.of(context);
-    final active = partner.servicesCount > 0;
     return ListView(
       key: const Key('company-card'),
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
         Row(
           children: [
-            Expanded(child: Text(partner.city ?? '—', style: ZV31Text.body.copyWith(color: z.inkMuted))),
-            PTag(tone: active ? PTone.success : PTone.neutral, label: active ? s['bizStActive'] : s['bizStEmpty']),
+            Expanded(
+              child: Text(partner.city ?? '—', style: ZV31Text.body.copyWith(color: z.inkMuted)),
+            ),
+            PTag(tone: PTone.success, label: s['bizStActive']),
           ],
         ),
         if (metrics != null)
@@ -79,10 +80,7 @@ class CompanyCardPhone extends StatelessWidget {
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(Icons.person_outline, color: z.inkMuted),
                     title: Text(sp.name, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-                    subtitle: Text(
-                      sp.linked ? s['onbLinked'] : s['onbNotLinked'],
-                      style: ZV31Text.caption.copyWith(color: z.inkMuted),
-                    ),
+                    subtitle: Text(sp.linked ? s['onbLinked'] : s['onbNotLinked'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
                     trailing: Icon(Icons.chevron_right, color: z.inkMuted),
                     onTap: () => onOpen(sp),
                   ),
@@ -92,12 +90,7 @@ class CompanyCardPhone extends StatelessWidget {
         ),
         if (onAdd != null) ...[
           const SizedBox(height: ZSpace.sm),
-          OutlinedButton(
-            key: const Key('company-add-specialist'),
-            style: outlineButton(context),
-            onPressed: onAdd,
-            child: Text(p['addSpecialist']),
-          ),
+          OutlinedButton(key: const Key('company-add-specialist'), style: outlineButton(context), onPressed: onAdd, child: Text(p['addSpecialist'])),
         ],
       ],
     );

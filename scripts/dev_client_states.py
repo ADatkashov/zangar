@@ -99,25 +99,88 @@ def _open_master(h, package):
     h.tap(h.wait_for(package, lambda tree: h.containing(tree, "Ерлан"), "demo master", 60))
 
 
+def _open_favorite_masters(tour):
+    """Profile → «Избранное» → «Мастера»."""
+    h = tour.h
+    for _ in range(4):  # the search screen keeps the tab bar, so one tap on «Профиль» may not leave it
+        if h.labelled(h.nodes(tour.package), {"Главная"}) is not None and h.containing(h.nodes(tour.package), "Найдено") is None:
+            break
+        tour.back()
+    h._tap_tab(tour.package, {"Профиль"}, lambda tree: h.labelled(tree, {"Избранное"}), "Client profile")
+    tour.open("Избранное")
+    tour.open("Мастера")
+
+
 def favorite_master(ui, package, number, shot):
-    """The «Мастера» tab of favorites (022): the demo master is marked, captured there and removed again."""
+    """The «Мастера» tab of favorites (022): the demo master is marked if needed, captured there and removed again.
+
+    The heart is a toggle, so the tab is read first: a mark left by an earlier run is captured, not switched off.
+    """
     time.sleep(8)
     tour = _tour(ui, package)
     h = tour.h
 
     def action():
-        _open_master(h, package)
-        h.tap(h.wait_for(package, lambda tree: h.labelled(tree, {"Избранное"}), "master heart", 60))
+        _open_favorite_masters(tour)
         time.sleep(3)
-        tour.tab("Профиль")
-        tour.open("Избранное")
-        tour.open("Мастера")
+        if h.containing(h.nodes(package), "Ерлан") is None:
+            tour.back()
+            _open_master(h, package)
+            h.tap(h.wait_for(package, lambda tree: h.labelled(tree, {"Избранное"}), "master heart", 60))
+            time.sleep(3)
+            _open_favorite_masters(tour)
         tour.expect("Ерлан", "favorite-masters")
         tour.open("Убрать")
         time.sleep(3)
 
     tour.step("favorite-masters", action)
     print(f"Client favorite master: captured {len(tour.seen)}", flush=True)
+
+
+def passkeys(ui, package, number, shot):
+    """Security with the passkey list (CL-HS-039): «Добавить Passkey» is offered only with a screen lock, so the
+    throwaway emulator gets one. Nothing is registered."""
+    time.sleep(8)
+    tour = _tour(ui, package)
+    tour.h.enable_screen_lock()
+
+    def action():
+        tour.tab("Профиль")
+        tour.open("Настройки")
+        tour.open("Безопасность")
+        time.sleep(5)
+        tour.shot("security-passkeys")
+        tour.open("Мои Passkey")
+        time.sleep(5)
+        tour.shot("passkey-list")
+
+    tour.step("passkeys", action)
+    print(f"Client passkeys: captured {len(tour.seen)}", flush=True)
+
+
+SKELETON_FRAMES = 8
+
+
+def skeleton(ui, package, number, shot):
+    """Home while its data is still loading (CL-HS-051): the emulator's network is slowed, never cut, then restored."""
+    time.sleep(8)
+    adb, output = ui["adb"], ui["splash_output"]
+    try:
+        # The console throttles only the mobile network, so Wi-Fi is off for the measurement.
+        adb("shell", "svc", "wifi", "disable")
+        adb("emu", "network", "speed", "gsm")
+        adb("emu", "network", "delay", "gprs")
+        time.sleep(5)
+        adb("shell", "am", "force-stop", package)
+        adb("shell", "am", "start", "-n", f"{package}/.MainActivity", "--activity-clear-task")
+        for frame in range(1, SKELETON_FRAMES + 1):
+            ui["capture_png"](output.with_name(f"{output.stem}-skeleton-{frame}{output.suffix}"))
+            time.sleep(2)
+    finally:
+        adb("emu", "network", "speed", "full")
+        adb("emu", "network", "delay", "none")
+        adb("shell", "svc", "wifi", "enable")
+    print(f"Client skeleton: {SKELETON_FRAMES} frames", flush=True)
 
 
 def _sign_out(tour):
@@ -157,4 +220,4 @@ def empty(ui, package, number, shot):
     print(f"Client without orders: captured {len(tour.seen)} ({', '.join(tour.seen)})", flush=True)
 
 
-STEPS = {"client-favorite-master": ("client", favorite_master, False), "client-support-attach": ("client", support_attachment, False), "client-empty": ("client", empty, False), "client-order-states": ("client", order_states, False)}
+STEPS = {"client-passkeys": ("client", passkeys, False), "client-skeleton": ("client", skeleton, False), "client-favorite-master": ("client", favorite_master, False), "client-support-attach": ("client", support_attachment, False), "client-empty": ("client", empty, False), "client-order-states": ("client", order_states, False)}

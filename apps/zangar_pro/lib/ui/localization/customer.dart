@@ -5,7 +5,6 @@ const customerRu = <String, String>{
   'openDetails': 'Открыть детали',
   'openJob': 'Открыть заказ',
   'clientComment': 'Комментарий клиента',
-  'addressCopied': 'Адрес скопирован',
   'distanceAndTime': 'Расстояние и время в пути',
   'openRoute': 'Открыть маршрут',
   'clientAddressLabel': 'Адрес клиента',
@@ -21,8 +20,6 @@ const customerRu = <String, String>{
   'clientAddress': 'Адрес клиента',
   'routeLabel': 'Маршрут',
   'openInMaps': 'Открыть в картах',
-  'routeKm': 'км',
-  'routeMin': 'мин',
   'routeUnavailable': 'Маршрут недоступен',
   'customer': 'Клиент',
   'callCustomer': 'Позвонить клиенту',
@@ -34,7 +31,6 @@ const customerRu = <String, String>{
   'writeAction': 'Написать',
   'callConfirmTitle': 'Позвонить клиенту?',
   'mapClientPoint': 'Точка, отмеченная клиентом',
-  'copyAddress': 'Скопировать адрес',
 };
 
 const customerKk = <String, String>{
@@ -44,7 +40,6 @@ const customerKk = <String, String>{
   'openDetails': 'Мәліметтерді ашу',
   'openJob': 'Тапсырысты ашу',
   'clientComment': 'Клиент түсініктемесі',
-  'addressCopied': 'Мекенжай көшірілді',
   'distanceAndTime': 'Қашықтық және жол уақыты',
   'openRoute': 'Маршрутты ашу',
   'clientAddressLabel': 'Клиент мекенжайы',
@@ -60,8 +55,6 @@ const customerKk = <String, String>{
   'clientAddress': 'Клиент мекенжайы',
   'routeLabel': 'Маршрут',
   'openInMaps': 'Карталарда ашу',
-  'routeKm': 'км',
-  'routeMin': 'мин',
   'routeUnavailable': 'Маршрут қолжетімсіз',
   'customer': 'Клиент',
   'callCustomer': 'Клиентке қоңырау шалу',
@@ -73,7 +66,6 @@ const customerKk = <String, String>{
   'writeAction': 'Жазу',
   'callConfirmTitle': 'Клиентке қоңырау шалу керек пе?',
   'mapClientPoint': 'Клиент белгілеген нүкте',
-  'copyAddress': 'Мекенжайды көшіру',
 };
 
 const customerEn = <String, String>{
@@ -83,7 +75,6 @@ const customerEn = <String, String>{
   'openDetails': 'Open details',
   'openJob': 'Open job',
   'clientComment': 'Customer comment',
-  'addressCopied': 'Address copied',
   'distanceAndTime': 'Distance and travel time',
   'openRoute': 'Open route',
   'clientAddressLabel': 'Customer address',
@@ -99,8 +90,6 @@ const customerEn = <String, String>{
   'clientAddress': 'Customer address',
   'routeLabel': 'Route',
   'openInMaps': 'Open in Maps',
-  'routeKm': 'km',
-  'routeMin': 'min',
   'routeUnavailable': 'Route unavailable',
   'customer': 'Customer',
   'callCustomer': 'Call customer',
@@ -112,5 +101,4 @@ const customerEn = <String, String>{
   'writeAction': 'Write',
   'callConfirmTitle': 'Call the customer?',
   'mapClientPoint': 'Point marked by the customer',
-  'copyAddress': 'Copy the address',
 };

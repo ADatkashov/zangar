@@ -16,10 +16,9 @@ const anaPalette = <Color>[controlViolet, Color(0xFF3B82F6), Color(0xFF14B8A6), 
 const anaOtherColor = Color(0xFF9AA1AD);
 
 /// A V3.1 KPI tile; the icon and tint of the earlier design are not drawn.
-Widget anaKpi(BuildContext context, String key, String label, String value, IconData icon, Color tint) =>
-    V31Surface(
-      child: V31Kpi(key: Key(key), label: label, value: value),
-    );
+Widget anaKpi(BuildContext context, String key, String label, String value, IconData icon, Color tint) => V31Surface(
+  child: V31Kpi(key: Key(key), label: label, value: value),
+);
 
 List<MapEntry<String, int>> anaTop(Map<String, int> m, int n) {
   final entries = m.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
@@ -62,7 +61,12 @@ class AnaGroupCard extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(label(e.key), style: ZV31Text.body.copyWith(color: z.inkMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        label(e.key),
+                        style: ZV31Text.body.copyWith(color: z.inkMuted),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     const SizedBox(width: 12),
                     Text('${e.value}', style: ZV31Text.label.copyWith(color: z.ink)),
@@ -91,9 +95,12 @@ Widget anaPair(Widget first, Widget second, {int firstFlex = 1, int secondFlex =
 
 /// Upright bars with the value above and the label below. A long series scrolls and opens on its end.
 class AnaColumns extends StatelessWidget {
-  const AnaColumns({super.key, required this.values, required this.labels});
+  const AnaColumns({super.key, required this.values, required this.labels, this.height = 196});
   final List<num> values;
   final List<String> labels;
+
+  /// The tallest bar: 196 on the clients card (frame 127:250893), 156 on the report preview (127:251109).
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +126,7 @@ class AnaColumns extends StatelessWidget {
                       const SizedBox(height: 4),
                       Container(
                         width: 28,
-                        height: v <= 0 ? 2 : 120 * v / top,
+                        height: v <= 0 ? 2 : height * v / top,
                         decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(12)),
                       ),
                       const SizedBox(height: 4),
@@ -227,10 +234,7 @@ class AnaDonut extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                CustomPaint(
-                  size: const Size(132, 132),
-                  painter: DonutPainter([for (final e in slices) (e.color, e.value)]),
-                ),
+                CustomPaint(size: const Size(132, 132), painter: DonutPainter([for (final e in slices) (e.color, e.value)])),
                 Padding(
                   padding: const EdgeInsets.all(30),
                   child: Column(
@@ -309,10 +313,7 @@ class AreaPainter extends CustomPainter {
     if (values.isEmpty || size.width <= 0 || size.height <= 0) return;
     final maxV = math.max(1, values.reduce(math.max));
     final stepX = values.length == 1 ? size.width : size.width / (values.length - 1);
-    final points = [
-      for (var i = 0; i < values.length; i++)
-        Offset(i * stepX, size.height - (values[i] / maxV) * (size.height - 8) - 4),
-    ];
+    final points = [for (var i = 0; i < values.length; i++) Offset(i * stepX, size.height - (values[i] / maxV) * (size.height - 8) - 4)];
     final line = Path()..moveTo(points.first.dx, points.first.dy);
     for (final p in points.skip(1)) {
       line.lineTo(p.dx, p.dy);

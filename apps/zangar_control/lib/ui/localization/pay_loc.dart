@@ -2,7 +2,10 @@
 /// business or specialist and is never worded as a bank verification.
 library;
 
+import 'package:zangar_control/ui/localization/pay_order_loc.dart';
+
 const payRu = <String, String>{
+  ...payOrderRu,
   'pay.v31.bannerTitle': 'Прямая оплата: комиссия 0%',
   'pay.v31.bannerBody': 'Клиент платит компании напрямую. ZANGAR не принимает и не переводит деньги клиентов.',
   'pay.v31.direct': 'Напрямую',
@@ -12,6 +15,8 @@ const payRu = <String, String>{
   'pay.v31.errors': 'Ошибки оплаты',
   'pay.v31.countersNote': 'Счётчики — по всем платежам, подходящим под фильтры.',
   'pay.v31.order': 'Заказ',
+  'pay.v31.company': 'Компания',
+  'pay.v31.periodIgnored': 'Сервер ещё не умеет отбирать возвраты по периоду. Уберите период, чтобы увидеть список.',
   'pay.v31.date': 'Дата',
   'pay.v31.paymentOf': 'Платёж по заказу',
   'pay.v31.amount': 'Сумма платежа',
@@ -159,6 +164,7 @@ const payRu = <String, String>{
 };
 
 const payKk = <String, String>{
+  ...payOrderKk,
   'pay.v31.bannerTitle': 'Тікелей төлем: комиссия 0%',
   'pay.v31.bannerBody': 'Клиент компанияға тікелей төлейді. ZANGAR клиенттердің ақшасын қабылдамайды және аудармайды.',
   'pay.v31.direct': 'Тікелей',
@@ -168,6 +174,8 @@ const payKk = <String, String>{
   'pay.v31.errors': 'Төлем қателері',
   'pay.v31.countersNote': 'Есептегіштер — сүзгіге сай барлық төлем бойынша.',
   'pay.v31.order': 'Тапсырыс',
+  'pay.v31.company': 'Компания',
+  'pay.v31.periodIgnored': 'Сервер қайтарымдарды кезең бойынша әлі сүзбейді. Тізімді көру үшін кезеңді алып тастаңыз.',
   'pay.v31.date': 'Күні',
   'pay.v31.paymentOf': 'Тапсырыс төлемі',
   'pay.v31.amount': 'Төлем сомасы',
@@ -315,6 +323,7 @@ const payKk = <String, String>{
 };
 
 const payEn = <String, String>{
+  ...payOrderEn,
   'pay.v31.bannerTitle': 'Direct payment: 0% commission',
   'pay.v31.bannerBody': 'The client pays the company directly. ZANGAR does not receive or transfer client money.',
   'pay.v31.direct': 'Direct',
@@ -324,6 +333,8 @@ const payEn = <String, String>{
   'pay.v31.errors': 'Payment failures',
   'pay.v31.countersNote': 'Counters cover every payment that matches the filters.',
   'pay.v31.order': 'Order',
+  'pay.v31.company': 'Company',
+  'pay.v31.periodIgnored': 'The server cannot filter returns by period yet. Clear the period to see the list.',
   'pay.v31.date': 'Date',
   'pay.v31.paymentOf': 'Payment for order',
   'pay.v31.amount': 'Payment amount',

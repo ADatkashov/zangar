@@ -194,9 +194,6 @@ void main() {
     await t.tap(find.byKey(const Key('svc-details-edit')));
     await t.pumpAndSettle();
     api.saveError = const ServicesApiException(409, 'schedule_locked');
-    await t.scrollUntilVisible(find.byKey(const Key('svc-end')), 100, scrollable: find.byType(Scrollable).first);
-    await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('svc-end')), '14:00');
     await t.ensureVisible(find.byKey(const Key('svc-save')));
     await t.tap(find.byKey(const Key('svc-save')));
     await t.pumpAndSettle();
@@ -358,16 +355,9 @@ void main() {
     expect(find.byKey(const Key('svc-gallery-g1')), findsNothing);
   });
 
-  testWidgets('service form shows server order counters; a failure retries without blocking the form', (t) async {
-    final api = FakeServices([offer()])
-      ..statsData = const ServiceStats(
-        serviceId: 'o1',
-        ordersTotal: 14,
-        completedOrders: 9,
-        activeOrders: 3,
-        cancelledOrders: 1,
-        declinedOrders: 1,
-      );
+  testWidgets('edit: no extra heading or counters; saving keeps the stored values the frame does not draw', (t) async {
+    final existing = offer(type: ServiceType.office, visitFee: 700);
+    final api = FakeServices([existing]);
     t.view.physicalSize = const Size(400, 1900) * 2;
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
@@ -378,49 +368,19 @@ void main() {
         theme: zangarLightTheme(),
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: ServiceFormScreen(
-          api: api,
-          existing: offer(),
-          photoPicker: FakePhotoPicker(_pngBytes),
-          photoUploader: FakePhotoUploader(),
-        ),
+        home: ServiceFormScreen(api: api, existing: existing),
       ),
     );
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('service-stats')), 100, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Статистика услуги'), findsOneWidget);
-    expect(find.text('14'), findsOneWidget);
-    expect(find.text('9'), findsOneWidget);
-  });
-
-  testWidgets('service form: a failed statistics load retries without blocking the form', (t) async {
-    final failing = FakeServices([offer()])..statsError = const ServicesApiException(502, 'http_502');
-    t.view.physicalSize = const Size(400, 1900) * 2;
-    t.view.devicePixelRatio = 2;
-    addTearDown(t.view.reset);
-    t.platformDispatcher.localesTestValue = [const Locale('ru')];
-    addTearDown(t.platformDispatcher.clearLocalesTestValue);
-    await t.pumpWidget(
-      MaterialApp(
-        theme: zangarLightTheme(),
-        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: ServiceFormScreen(
-          api: failing,
-          existing: offer(),
-          photoPicker: FakePhotoPicker(_pngBytes),
-          photoUploader: FakePhotoUploader(),
-        ),
-      ),
-    );
+    expect(find.text('Дополнительно'), findsNothing);
+    expect(find.text('Статистика услуги'), findsNothing);
+    await t.tap(find.byKey(const Key('svc-save')));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('service-stats')), 100, scrollable: find.byType(Scrollable).first);
-    expect(find.byKey(const Key('service-stats-failed')), findsOneWidget);
-    failing.statsError = null;
-    await t.tap(find.byKey(const Key('service-stats-retry')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('service-stats')), findsOneWidget);
-    expect(find.byKey(const Key('svc-save')), findsOneWidget); // the form itself was never blocked
+    final sent = api.lastInput!;
+    expect(sent.masterName, existing.masterName);
+    expect(sent.included, existing.included);
+    expect((sent.workStart, sent.workEnd, sent.slotMinutes), (existing.workStart, existing.workEnd, existing.slotMinutes));
+    expect((sent.serviceType, sent.visitFee), (ServiceType.office, 700));
   });
 
   testWidgets('photos: an invalid pick is rejected locally and a failed PUT explains itself', (t) async {

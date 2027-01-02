@@ -22,7 +22,9 @@ void main() {
     final dir = await openList(t);
     await openCard(t);
     expect(dir.calls, contains('overview:u1'));
-    expect(find.byKey(const Key('card-name')), findsOneWidget);
+    // 127:248958: the top bar names the client and the page draws no second heading.
+    expect(t.widget<Text>(find.byKey(const Key('shell-title'))).data, isNot('Клиенты'));
+    expect(find.byKey(const Key('card-name')), findsNothing);
     expect(find.byKey(const Key('cd-orders')), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('cd-orders')), matching: find.text('3')), findsOneWidget);
     expect(find.text('Завершён'), findsOneWidget); // orders by status

@@ -76,6 +76,7 @@ class _HomeShellState extends State<HomeShell> {
         _ => ProfileScreen(
             settings: _settings,
             onSignOut: widget.onSignOut,
+            services: widget.services,
             onOpenServices: _openServices,
             onOpenReviews: _openReviews,
             onOpenDisputes: _openDisputes,

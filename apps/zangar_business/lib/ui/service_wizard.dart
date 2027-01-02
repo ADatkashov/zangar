@@ -40,9 +40,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
   final _included = TextEditingController();
   final _start = TextEditingController(text: '09:00');
   final _end = TextEditingController(text: '20:00');
-  final _search = TextEditingController();
-  final _visit = TextEditingController();
-  ServiceType _type = ServiceType.home;
+  bool _fixed = false;
   List<ServiceAddon> _addons = const [];
   int _slot = 60;
   int _step = 0;
@@ -112,7 +110,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
 
   @override
   void dispose() {
-    for (final c in [_title, _summary, _price, _master, _included, _start, _end, _search, _visit]) {
+    for (final c in [_title, _summary, _price, _master, _included, _start, _end]) {
       c.dispose();
     }
     super.dispose();
@@ -140,7 +138,6 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
       case 2:
         final price = int.tryParse(_price.text.trim());
         if (price == null || price < 0 || price > 100000000) bad.add('price');
-        if (parseVisitFee(_visit.text) == null) bad.add('visit');
         if (_askCity && _city == null) bad.add('city');
         if (!_hhmmRe.hasMatch(_start.text.trim())) bad.add('start');
         if (!_hhmmRe.hasMatch(_end.text.trim())) bad.add('end');
@@ -220,11 +217,16 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
           workEnd: _end.text.trim(),
           slotMinutes: _slot,
           categoryId: _category,
-          serviceType: _type,
-          visitFee: parseVisitFee(_visit.text) ?? 0,
           city: _askCity ? _city?.slug : null,
         ),
       );
+      if (_fixed) {
+        try {
+          await widget.api.setFixedPrice(created.id, _includedLines);
+        } catch (_) {
+          messenger.showSnackBar(SnackBar(content: Text(s['svcPriceTypeFailed'])));
+        }
+      }
       if (_addons.isNotEmpty) {
         try {
           await widget.api.replaceAddons(created.id, _addons);
@@ -298,13 +300,11 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
 
   Widget _stepBody(Strings s) => switch (_step) {
     0 => ServiceCategoryStep(
-      search: _search,
       categories: _categories,
       categoriesLoaded: _categoriesLoaded,
       onRetry: () => setState(_loadCategories),
       category: _category,
       invalid: _invalid,
-      onSearch: () => setState(() {}),
       onSelect: (id) => setState(() {
         _category = id;
         _invalid = {};
@@ -315,11 +315,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
       summary: _summary,
       master: _master,
       included: _included,
-      categories: _categories,
-      category: _category,
       invalid: _invalid,
-      type: _type,
-      onType: (t) => setState(() => _type = t),
       addons: ServiceAddonsSection(addons: _addons, onAddons: (a) => setState(() => _addons = a)),
     ),
     2 => ServicePriceStep(
@@ -330,7 +326,8 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
       onSlot: (v) => setState(() => _slot = v),
       invalid: _invalid,
       city: _cityRow(s),
-      visit: ServiceVisitFee(visitFee: _visit, invalid: _invalid.contains('visit')),
+      fixed: _fixed,
+      onFixed: (v) => setState(() => _fixed = v),
     ),
     3 => ServicePhotoStep(
       photos: _photos,
@@ -343,16 +340,11 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
       categories: _categories,
       category: _category,
       title: _title.text,
-      summary: _summary.text,
       price: _price.text,
+      fixed: _fixed,
       slot: _slot,
-      start: _start.text,
-      end: _end.text,
-      master: _master.text,
       photos: _photos,
       onEdit: (step) => setState(() => _step = step),
-      type: _type,
-      visitFee: parseVisitFee(_visit.text) ?? 0,
       addons: _addons,
       city: _askCity ? _city?.name : _companyCity,
     ),

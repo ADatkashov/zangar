@@ -4,11 +4,11 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../events/events_api.dart';
 import '../events/events_screen.dart';
-import 'settings/settings_common.dart';
 import '../notifications/control_notifications_api.dart';
 import '../orders/orders_api.dart';
 import '../realtime/live.dart';
 import '../shell/control_destination.dart';
+import 'feed_when.dart';
 import 'paged_view.dart' show LoadFailure;
 import 'localization/settings_v31_loc.dart';
 import 'order_detail_screen.dart';
@@ -30,6 +30,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   ControlNoticeFeed? _feed;
   Object? _error;
   bool _busy = false;
+
+  /// The «platform events» tab is open instead of the operator's own alerts.
+  bool _events = false;
 
   @override
   void initState() {
@@ -77,49 +80,32 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _fail(StateError('order not listed'));
         return;
       }
-      await Navigator.of(context).push(MaterialPageRoute<void>(
-        settings: ControlDestination.orderRoute(found.id),
-        builder: (_) => OrderDetailScreen(order: found, api: widget.orders),
-      ));
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          settings: ControlDestination.orderRoute(found.id),
+          builder: (_) => OrderDetailScreen(order: found, api: widget.orders),
+        ),
+      );
     } on Object catch (e) {
       _fail(e);
     }
   }
 
-  String _title(Strings s, ControlNotice n) {
-    final kind = s[switch (n.action) {
-      'dispute_opened' => 'ntfDispute',
-      'problem_reported' => 'ntfProblem',
-      _ => 'ntfOther',
-    }];
-    return n.orderNumber == null ? kind : '$kind · ${n.orderNumber}';
-  }
-
-  /// `09:41` today, `вчера, 14:50`, otherwise the date.
-  String _when(DateTime at) {
-    final t = at.toLocal();
-    final now = DateTime.now();
-    String two(int v) => v.toString().padLeft(2, '0');
-    final time = '${two(t.hour)}:${two(t.minute)}';
-    final days = DateTime(now.year, now.month, now.day).difference(DateTime(t.year, t.month, t.day)).inDays;
-    return switch (days) {
-      0 => time,
-      1 => '${SettingsV31Strings.of(context)['yesterday']}, $time',
-      _ => formatWhen(Strings.of(context).lang, t),
-    };
-  }
+  String _title(Strings s, ControlNotice n) =>
+      s[switch (n.action) {
+        'dispute_opened' => 'ntfDispute',
+        'problem_reported' => 'ntfProblem',
+        _ => 'ntfOther',
+      }];
 
   @override
-  Widget build(BuildContext context) => RealtimeRefresh(
-    topics: LiveTopics.everything,
-    onRefresh: _load,
-    child: v31Scope(_screen),
-  );
+  Widget build(BuildContext context) => RealtimeRefresh(topics: LiveTopics.everything, onRefresh: _load, child: v31Scope(_screen));
 
   Widget _row(BuildContext context, ControlNotice n, bool compact) {
     final s = Strings.of(context);
     final z = ZV31.of(context);
-    final when = [_when(n.at), if (!n.read) SettingsV31Strings.of(context)['unread']].join(' · ');
+    final when = [feedWhen(context, n.at), if (!n.read) SettingsV31Strings.of(context)['unread']].join(' · ');
+    final subject = [if (n.orderNumber != null) '${s['orderDetails']} №${n.orderNumber}', n.serviceTitle].join(' · ');
     return V31ListRow(
       key: Key('ntf-${n.id}'),
       leading: V31IconTile(switch (n.action) {
@@ -128,7 +114,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _ => Icons.notifications_none,
       }),
       title: _title(s, n),
-      subtitle: compact ? '${n.serviceTitle}\n$when' : n.serviceTitle,
+      subtitle: compact ? '$subject\n$when' : subject,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 12,
@@ -138,6 +124,50 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ],
       ),
       onTap: () => _open(n),
+    );
+  }
+
+  Widget _tabs(ControlNoticeFeed feed) {
+    // As tall as with «mark read», so the list does not move between the tabs.
+    return ConstrainedBox(constraints: const BoxConstraints(minHeight: 48), child: _tabRow(feed));
+  }
+
+  Widget _tabRow(ControlNoticeFeed feed) {
+    final s = Strings.of(context);
+    final own = SettingsV31Strings.of(context);
+    final orders = widget.orders;
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      runAlignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            V31TabChip(
+              key: const Key('ntf-own'),
+              label: feed.unread > 0 ? '${own['tabNotices']} · ${feed.unread}' : own['tabNotices'],
+              selected: !_events,
+              onTap: () {
+                setState(() => _events = false);
+                _load();
+              },
+            ),
+            if (orders is EventsApi)
+              V31TabChip(key: const Key('ntf-events'), label: own['tabEvents'], selected: _events, onTap: () => setState(() => _events = true)),
+          ],
+        ),
+        if (!_events && feed.unread > 0)
+          TextButton.icon(
+            key: const Key('ntf-read-all'),
+            onPressed: _busy ? null : _markAll,
+            icon: const Icon(Icons.check, size: 18),
+            label: Text(s['ntfMarkRead']),
+          ),
+      ],
     );
   }
 
@@ -151,9 +181,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final error = _error;
       return Scaffold(
         backgroundColor: z.bg,
-        body: error == null
-            ? ZV31Skeleton(label: own['tabNotices'], hero: false)
-            : LoadFailure(key: const Key('ntf-failed'), error: error, onRetry: _load),
+        body: error == null ? ZV31Skeleton(label: own['tabNotices'], hero: false) : LoadFailure(key: const Key('ntf-failed'), error: error, onRetry: _load),
+      );
+    }
+    if (_events) {
+      return Scaffold(
+        backgroundColor: z.bg,
+        body: EventsList(api: orders as EventsApi, header: _tabs(feed)),
       );
     }
     return Scaffold(
@@ -167,41 +201,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               key: const Key('ntf-list'),
               padding: EdgeInsets.all(compact ? ZSpace.md : ZSpace.lg),
               children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        V31TabChip(
-                          label: feed.unread > 0 ? '${own['tabNotices']} · ${feed.unread}' : own['tabNotices'],
-                          selected: true,
-                          onTap: _load,
-                        ),
-                        if (orders is EventsApi)
-                          V31TabChip(
-                            key: const Key('ntf-events'),
-                            label: own['tabEvents'],
-                            selected: false,
-                            onTap: () {
-                              SettingsChrome.push(context, EventsScreen(api: orders as EventsApi));
-                            },
-                          ),
-                      ],
-                    ),
-                    if (feed.unread > 0)
-                      TextButton.icon(
-                        key: const Key('ntf-read-all'),
-                        onPressed: _busy ? null : _markAll,
-                        icon: const Icon(Icons.check, size: 18),
-                        label: Text(s['ntfMarkRead']),
-                      ),
-                  ],
-                ),
+                _tabs(feed),
                 const SizedBox(height: 16),
                 if (feed.items.isEmpty)
                   ZV31State.empty(key: const Key('ntf-empty'), title: s['ntfEmpty'], body: s['ntfEmptyBody'])
@@ -210,10 +210,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: Column(
                       children: [
-                        for (final (i, n) in feed.items.indexed) ...[
-                          if (i > 0) Divider(height: 1, color: z.divider),
-                          _row(context, n, compact),
-                        ],
+                        for (final (i, n) in feed.items.indexed) ...[if (i > 0) Divider(height: 1, color: z.divider), _row(context, n, compact)],
                       ],
                     ),
                   ),

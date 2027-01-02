@@ -15,8 +15,17 @@ extension _SupportSlaPhone on _SupportSlaQueueState {
       _ => null,
     };
     final chips = QueueChips(
+      // Frame 127:251977 draws the sheet as a labelled chip under the segments.
       end: [
-        QueueMoreChip(active: _priority != null || _query.isNotEmpty, onTap: () => _openSheet(context, s)),
+        v31Scope(
+          (_) => ZV31Chip(
+            key: const Key('queue-more'),
+            label: pq(context, 'filters'),
+            icon: ZV31Glyph.filter,
+            selected: _priority != null || _query.isNotEmpty,
+            onTap: () => _openSheet(context, s),
+          ),
+        ),
       ],
       children: [
         QueueChip(
@@ -99,6 +108,16 @@ extension _SupportSlaPhone on _SupportSlaQueueState {
       if (_moreOpen) ...[const SizedBox(height: 8), _priorityPanel(s, onChanged: rebuild)],
     ];
   });
+
+  /// The count under the rows; the phone frame draws none under a complete list.
+  Widget _shownLine(BuildContext context, Strings s) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+    child: Text(
+      '${s['supShown']}: ${_items.length} / $_total',
+      key: const Key('support-shown'),
+      style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted),
+    ),
+  );
 
   Widget _searchField(Strings s) => TextField(
     key: const Key('support-search'),

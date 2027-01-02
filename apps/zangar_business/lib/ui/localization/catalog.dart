@@ -14,7 +14,6 @@ const catalogRu = <String, String>{
   'svcPrice': 'Цена от',
   'svcMaster': 'Имя мастера',
   'svcIncluded': 'Что входит',
-  'svcIncludedHelp': 'По одному пункту в строке, не больше 12',
   'svcIncludedInvalid': 'Не больше 12 пунктов по 120 символов',
   'svcFromTime': 'Начало работы',
   'svcToTime': 'Конец работы',
@@ -99,9 +98,6 @@ const catalogRu = <String, String>{
   'svcCategoriesFailed': 'Не удалось загрузить категории',
   'svcCategoryEmptyTitle': 'В этой категории пока нет услуг',
   'svcCategoryEmptyBody': 'Добавьте услугу, и клиенты увидят её в категории.',
-  'serviceStatsTitle': 'Статистика услуги',
-  'svcStatsTotal': 'Всего заказов',
-  'serviceStatsFailed': 'Не удалось загрузить статистику услуги',
 };
 
 const catalogKk = <String, String>{
@@ -120,7 +116,6 @@ const catalogKk = <String, String>{
   'svcPrice': 'Бағасы бастап',
   'svcMaster': 'Шебердің аты',
   'svcIncluded': 'Не кіреді',
-  'svcIncludedHelp': 'Әр жолға бір тармақ, ең көбі 12',
   'svcIncludedInvalid': 'Ең көбі 12 тармақ, әрқайсысы 120 таңба',
   'svcFromTime': 'Жұмыс басы',
   'svcToTime': 'Жұмыс соңы',
@@ -208,9 +203,6 @@ const catalogKk = <String, String>{
   'svcCategoriesFailed': 'Санаттарды жүктеу мүмкін болмады',
   'svcCategoryEmptyTitle': 'Бұл санатта әзірге қызмет жоқ',
   'svcCategoryEmptyBody': 'Қызмет қосыңыз, клиенттер оны санатта көреді.',
-  'serviceStatsTitle': 'Қызмет статистикасы',
-  'svcStatsTotal': 'Барлық тапсырыстар',
-  'serviceStatsFailed': 'Қызмет статистикасын жүктеу мүмкін болмады',
 };
 
 const catalogEn = <String, String>{
@@ -230,7 +222,6 @@ const catalogEn = <String, String>{
   'svcPrice': 'Price from',
   'svcMaster': 'Master name',
   'svcIncluded': 'What is included',
-  'svcIncludedHelp': 'One item per line, at most 12',
   'svcIncludedInvalid': 'At most 12 items of 120 characters',
   'svcFromTime': 'Work starts',
   'svcToTime': 'Work ends',
@@ -318,7 +309,4 @@ const catalogEn = <String, String>{
   'svcCategoryEmptyTitle': 'No services in this category yet',
   'svcCategoryEmptyBody':
       'Add a service and customers will see it in the category.',
-  'serviceStatsTitle': 'Service statistics',
-  'svcStatsTotal': 'Total orders',
-  'serviceStatsFailed': 'Could not load service statistics',
 };

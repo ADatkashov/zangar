@@ -66,6 +66,7 @@ void main() {
       await t.tap(find.byKey(const Key('sign-in')));
       await settle(t);
       await t.enterText(find.byKey(const Key('code-field')), '4829');
+      await t.pump();
       await shot('sms');
 
       // Unmount the signed-out app before using the independent shell harness.

@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'service_v31.dart';
+import 'v31_company_kit.dart';
 import 'service_wizard_layout.dart';
 import 'strings.dart';
 
-/// Step 3 (BZ-V3-094, 106): price, visit duration, working hours and the city. The frame's «Фиксированная»
-/// switch is left out: the app has no client for the price type, so every price is «от».
+/// Step 3 (BZ-V3-094, 106): «от» or fixed price, visit duration, working hours and the city.
 class ServicePriceStep extends StatelessWidget {
   const ServicePriceStep({
     super.key,
@@ -16,7 +16,8 @@ class ServicePriceStep extends StatelessWidget {
     required this.onSlot,
     required this.invalid,
     required this.city,
-    required this.visit,
+    required this.fixed,
+    required this.onFixed,
   });
   final TextEditingController price;
   final TextEditingController start;
@@ -25,7 +26,8 @@ class ServicePriceStep extends StatelessWidget {
   final ValueChanged<int> onSlot;
   final Set<String> invalid;
   final Widget city;
-  final Widget visit;
+  final bool fixed;
+  final ValueChanged<bool> onFixed;
 
   static const slotChoices = [15, 30, 45, 60, 90, 120, 180];
 
@@ -45,6 +47,13 @@ class ServicePriceStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         wizardHeading(context, s['wizPriceTitle']),
+        V31Segments(
+          labels: [s['wizPriceFrom'], s['wizPriceFixed']],
+          keys: const [Key('svc-price-from'), Key('svc-price-fixed')],
+          selected: fixed ? 1 : 0,
+          onSelected: (i) => onFixed(i == 1),
+        ),
+        const SizedBox(height: 12),
         ServiceField(
           label: s['svcPriceTenge'],
           child: TextField(
@@ -54,7 +63,6 @@ class ServicePriceStep extends StatelessWidget {
             decoration: InputDecoration(errorText: invalid.contains('price') ? s['svcPriceInvalid'] : null),
           ),
         ),
-        wizardInfo(context, s['wizPriceInfo']),
         ServiceField(
           label: s['svcDurationMin'],
           child: DropdownButtonFormField<int>(
@@ -74,7 +82,6 @@ class ServicePriceStep extends StatelessWidget {
           ],
         ),
         city,
-        visit,
       ],
     );
   }

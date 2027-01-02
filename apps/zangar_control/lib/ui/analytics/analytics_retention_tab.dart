@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../../analytics/analytics_reports_api.dart';
+import '../amount_format.dart';
 import '../finance_v31.dart';
 import '../people_v31.dart' show PCard;
 import '../strings.dart';
@@ -24,7 +25,7 @@ Widget anaPeriodChips(BuildContext context, Strings s, int days, ValueChanged<in
 );
 
 /// Share in basis points as a percent; null stays an honest dash.
-String anaBps(num? bps) => bps == null ? '—' : '${(bps / 100).toStringAsFixed(1).replaceAll('.0', '')}%';
+String anaBps(num? bps, {String separator = '.'}) => bps == null ? '—' : '${(bps / 100).toStringAsFixed(1).replaceAll('.0', '').replaceAll('.', separator)}%';
 
 int? _int(Object? v) => v is num ? v.toInt() : null;
 
@@ -65,11 +66,15 @@ class _AnalyticsRetentionTabState extends State<AnalyticsRetentionTab> {
           return Container(
             constraints: const BoxConstraints(minHeight: 36),
             padding: const EdgeInsets.fromLTRB(12, 6, 10, 6),
-            decoration: BoxDecoration(border: Border.all(color: colors.outline), borderRadius: BorderRadius.circular(999)),
+            decoration: BoxDecoration(
+              border: Border.all(color: colors.outline),
+              borderRadius: BorderRadius.circular(999),
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Flexible(child: Text('${s['anaRetPeriod']}: ${s['anaPeriod$_days']}', style: Theme.of(context).textTheme.labelLarge)),
+                const SizedBox(width: 8),
                 const Icon(Icons.expand_more, size: 16),
               ],
             ),
@@ -84,33 +89,54 @@ class _AnalyticsRetentionTabState extends State<AnalyticsRetentionTab> {
     final text = '$cohort';
     final date = RegExp(r'^\d{4}-\d{2}(-\d{2})?$').hasMatch(text) ? DateTime.tryParse(text.length == 7 ? '$text-01' : text) : null;
     if (date == null) return text;
-    final month = MaterialLocalizations.of(context).formatMonthYear(date);
+    // The server sends the last six cohorts, so the month alone names each (frame 127:251053).
+    final month = MaterialLocalizations.of(context).formatMonthYear(date).split(' ').first;
     return month.isEmpty ? text : '${month[0].toUpperCase()}${month.substring(1)}';
   }
 
   Widget _cohortTable(BuildContext context, Strings s, List<Map<String, dynamic>> cohorts) {
     const days = ['30', '60', '90'];
+    final z = ZV31.of(context);
+    TableRow row(List<String> cells, {required double height, required TextStyle style, Color? color}) => TableRow(
+      decoration: BoxDecoration(
+        color: color,
+        border: Border(bottom: BorderSide(color: z.divider)),
+      ),
+      children: [
+        for (final text in cells)
+          Container(
+            height: height,
+            alignment: AlignmentDirectional.centerStart,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(text, style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+    );
+    final body = ZV31Text.body.copyWith(color: z.ink);
     return LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minWidth: box.maxWidth),
-          child: DataTable(
-            columnSpacing: ZSpace.md,
-            headingRowColor: WidgetStatePropertyAll(Theme.of(context).colorScheme.surfaceContainerHighest),
-            columns: [
-              DataColumn(label: Text(s['anaRetCohort'])),
-              DataColumn(label: Text(s['anaRetCustomers']), numeric: true),
-              for (final day in days) DataColumn(label: Text('${s['anaRetDay']} $day'), numeric: true),
-            ],
-            rows: [
+        child: SizedBox(
+          width: box.maxWidth < 600 ? 600 : box.maxWidth,
+          child: Table(
+            // Column shares of frame 127:251053.
+            columnWidths: const {0: FlexColumnWidth(556), 1: FlexColumnWidth(160), 2: FlexColumnWidth(140), 3: FlexColumnWidth(140), 4: FlexColumnWidth(140)},
+            children: [
+              row(
+                [s['anaRetCohort'], s['anaRetCustomers'], for (final day in days) '${s['anaRetDay']} $day'],
+                height: 40,
+                style: ZV31Text.label.copyWith(color: z.inkMuted),
+                color: z.surfaceAlt,
+              ),
               for (final c in cohorts)
-                DataRow(
-                  cells: [
-                    DataCell(Text(_month(context, c['cohort']))),
-                    DataCell(Text('${_int(c['customers']) ?? '—'}')),
-                    for (final day in days) DataCell(Text(anaBps(_int(((c['retentionBps'] as Map?) ?? const {})[day])))),
+                row(
+                  [
+                    _month(context, c['cohort']),
+                    '${_int(c['customers']) ?? '—'}',
+                    for (final day in days) anaBps(_int(((c['retentionBps'] as Map?) ?? const {})[day]), separator: s.lang == 'en' ? '.' : ','),
                   ],
+                  height: 52,
+                  style: body,
                 ),
             ],
           ),
@@ -146,22 +172,17 @@ class _AnalyticsRetentionTabState extends State<AnalyticsRetentionTab> {
             }
             final d = snap.data!;
             final f = (d['funnel'] as Map?)?.cast<String, dynamic>() ?? const {};
-            final pf = (d['previousFunnel'] as Map?)?.cast<String, dynamic>() ?? const {};
             final r = (d['rates'] as Map?)?.cast<String, dynamic>() ?? const {};
             final pr = (d['previousRates'] as Map?)?.cast<String, dynamic>() ?? const {};
             final cohorts = [for (final e in (d['cohorts'] as List? ?? const [])) (e as Map).cast<String, dynamic>()];
             final hasEvents = d['hasClientEvents'] == true;
 
+            String percent(Object? bps) => anaBps(_int(bps), separator: s.lang == 'en' ? '.' : ',');
             Widget funnelKpi(String key, String label, String field) => V31Surface(
-              child: V31Kpi(
-                key: Key(key),
-                label: label,
-                value: '${_int(f[field]) ?? '—'}',
-                hint: _int(pf[field]) == null ? null : '(${_int(pf[field])})',
-              ),
+              child: V31Kpi(key: Key(key), label: label, value: _int(f[field]) == null ? '—' : groupAmount(_int(f[field])!)),
             );
             Widget rateKpi(String key, String label, String field) => V31Surface(
-              child: V31Kpi(key: Key(key), label: label, value: anaBps(_int(r[field])), hint: '(${anaBps(_int(pr[field]))})'),
+              child: V31Kpi(key: Key(key), label: label, value: percent(r[field]), hint: '(${percent(pr[field])})'),
             );
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -196,12 +217,19 @@ class _AnalyticsRetentionTabState extends State<AnalyticsRetentionTab> {
                     padding: EdgeInsets.zero,
                     clip: true,
                     child: cohorts.isEmpty
-                        ? Padding(padding: const EdgeInsets.all(ZSpace.md), child: Text(s['dashNoOrders'], style: t.bodyMedium))
+                        ? Padding(
+                            padding: const EdgeInsets.all(ZSpace.md),
+                            child: Text(s['dashNoOrders'], style: t.bodyMedium),
+                          )
                         : _cohortTable(context, s, cohorts),
                   ),
                 ),
                 const SizedBox(height: ZSpace.sm),
-                Text(s['anaRetPrevHint'], key: const Key('ana-ret-note'), style: t.bodySmall?.copyWith(color: z.muted)),
+                Text(
+                  s['anaRetPrevHint'],
+                  key: const Key('ana-ret-note'),
+                  style: t.bodySmall?.copyWith(color: z.muted),
+                ),
               ],
             );
           },

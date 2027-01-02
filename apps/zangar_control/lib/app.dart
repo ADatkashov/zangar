@@ -26,7 +26,10 @@ import 'partners/partners_api.dart';
 import 'registry/shard_registry_api.dart';
 import 'realtime/control_realtime.dart';
 import 'support/support_api.dart';
+import 'ui/company_card_screen.dart';
 import 'ui/control_theme.dart';
+import 'ui/order_party_links.dart';
+import 'ui/specialist_open.dart';
 import 'shell/app_settings.dart';
 import 'shell/control_destination.dart';
 import 'shell/control_domain.dart';
@@ -226,7 +229,7 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
         listenable: Listenable.merge([auth, ?widget.access]),
         builder: (context, _) => switch (auth.phase) {
           ControlAuthPhase.restoring => const SplashScreen(),
-          ControlAuthPhase.signedIn => ControlBackends(restrictions: widget.restrictions, trust: widget.trust, verification: widget.verification, ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, home: widget.home, registry: widget.registry, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut, domains: widget.domains, flags: widget.flags)),
+          ControlAuthPhase.signedIn => _partyLinks(ControlBackends(restrictions: widget.restrictions, trust: widget.trust, verification: widget.verification, ordersPage: widget.ordersPage, specialistRequests: widget.specialistRequests, specialistProfile: widget.specialistProfile, reviewInsights: widget.reviewInsights, catalog: widget.catalog, child: ControlShell(api: widget.api, partners: widget.partners, support: widget.support, orders: widget.orders, catalog: widget.catalog, applications: widget.applications, reviews: widget.reviews, banners: widget.banners, home: widget.home, registry: widget.registry, accountSecurity: widget.accountSecurity, access: widget.access, settings: _settings, onSignOut: auth.signOut, domains: widget.domains, flags: widget.flags))),
           _ => SignInScreen(auth: auth, onLanguage: _settings.setLanguage),
         },
       ),
@@ -234,3 +237,11 @@ class _ControlAppState extends State<ControlApp> with WidgetsBindingObserver {
     );
   }
 }
+
+/// The company and specialist rows of an order card open these screens.
+Widget _partyLinks(Widget child) => OrderPartyLinks(
+  company: (context, company, partners) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CompanyCardScreen(partner: company, partners: partners))),
+  specialist: openSpecialistProfile,
+  child: child,
+);

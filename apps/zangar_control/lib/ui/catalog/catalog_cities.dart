@@ -9,6 +9,21 @@ import '../people_v31.dart';
 import '../section_layout.dart' show isCompactWidth;
 import 'catalog_v31.dart';
 
+/// By city, the frame (127:250814) draws two chips instead of the section ones; by category leads back to them.
+class CoverageChips extends StatelessWidget {
+  const CoverageChips({super.key, required this.onByCategory});
+  final VoidCallback onByCategory;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    children: [
+      V31Chip(key: const Key('cat-seg-categories'), label: catText(context, 'byCategory'), selected: false, onTap: onByCategory),
+      V31Chip(key: const Key('cat-seg-cities'), label: catText(context, 'byCity'), selected: true, onTap: () {}),
+    ],
+  );
+}
+
 /// Availability by city (frame 127:250814): a matrix of categories against active cities. A cell is the number of published offers, so the view is read-only: a city is served when a
 /// partner publishes an offer there and the platform has no per-city service switch. Counts come from the loaded list
 /// (server cap), so they are a lower bound.

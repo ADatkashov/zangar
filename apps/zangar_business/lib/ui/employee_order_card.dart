@@ -8,10 +8,12 @@ import 'team_v31.dart';
 
 /// One order of a specialist (BZ-V3-075/080): the start time, the service, the slot with the address or the
 /// server price, and the status. No price when the server sent none. The map is on the order screen.
+/// [brief] is the BZ-V3-080 row: one line with the day and the price.
 class EmployeeOrderCard extends StatelessWidget {
-  const EmployeeOrderCard({super.key, required this.order, required this.onTap});
+  const EmployeeOrderCard({super.key, required this.order, required this.onTap, this.brief = false});
   final Order order;
   final VoidCallback onTap;
+  final bool brief;
 
   TeamTone get _tone => switch (order.status) {
     OrderStatus.completed => TeamTone.success,
@@ -19,6 +21,20 @@ class EmployeeOrderCard extends StatelessWidget {
     OrderStatus.pending => TeamTone.warning,
     _ => TeamTone.info,
   };
+
+  List<Widget> _details(Strings s, ZV31 z, String? price, TextStyle muted) {
+    final priceKey = Key('employee-order-price-${order.id}');
+    if (brief) {
+      final day = DateUtils.isSameDay(order.slot, CityTime.now()) ? s['todayWord'] : formatDay(s.lang, order.slot);
+      return [Text(price == null ? day : '$day · $price', key: price == null ? null : priceKey, style: muted)];
+    }
+    return [
+      Text(formatSlotRange(s, order.slot, order.slotMinutes), style: muted),
+      Text(order.address, style: muted),
+      if (price != null) Text(price, key: priceKey, style: muted),
+      if (order.urgent) Text(s['urgentOrder'], style: ZV31Text.captionStrong.copyWith(color: z.dangerFg)),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,10 +62,7 @@ class EmployeeOrderCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(order.serviceTitle, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-                  Text(formatSlotRange(s, order.slot, order.slotMinutes), style: muted),
-                  Text(order.address, style: muted),
-                  if (price != null) Text(price, key: Key('employee-order-price-${order.id}'), style: muted),
-                  if (order.urgent) Text(s['urgentOrder'], style: ZV31Text.captionStrong.copyWith(color: z.dangerFg)),
+                  ..._details(s, z, price, muted),
                   if (!roomy) ...[const SizedBox(height: 4), tag],
                 ],
               ),

@@ -31,14 +31,7 @@ class OrderQuote31 extends StatelessWidget {
 
 /// One line of a vertical order history: a filled check (done), a ring with a dot (current) or an empty ring.
 class OrderHistoryLine31 extends StatelessWidget {
-  const OrderHistoryLine31({
-    super.key,
-    required this.done,
-    required this.current,
-    required this.title,
-    this.time,
-    this.note,
-  });
+  const OrderHistoryLine31({super.key, required this.done, required this.current, required this.title, this.time, this.note});
 
   final bool done;
   final bool current;
@@ -83,20 +76,12 @@ class OrderHistoryLine31 extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: (current ? ZV31Text.bodyStrong : ZV31Text.body).copyWith(
-                    color: done || current ? z.ink : z.inkMuted,
-                  ),
-                ),
+                Text(title, style: (current ? ZV31Text.bodyStrong : ZV31Text.body).copyWith(color: done || current ? z.ink : z.inkMuted)),
                 if (note != null) Text(note!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
               ],
             ),
           ),
-          if (time != null) ...[
-            const SizedBox(width: 8),
-            Text(time!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-          ],
+          if (time != null) ...[const SizedBox(width: 8), Text(time!, style: ZV31Text.caption.copyWith(color: z.inkMuted))],
         ],
       ),
     );
@@ -114,27 +99,27 @@ ZV31Tone orderTone(String status) => switch (status) {
 
 /// Two columns on a wide screen, one under another otherwise. Both sides are always built.
 class OrderColumns31 extends StatelessWidget {
-  const OrderColumns31({super.key, required this.start, required this.end, this.endWidth, this.breakpoint = 900});
+  const OrderColumns31({super.key, required this.start, required this.end, this.startWidth, this.endWidth, this.breakpoint = 900});
 
   final List<Widget> start;
   final List<Widget> end;
 
-  /// Fixed width of the right column; without it the columns share the row.
+  /// Fixed width of one column; without either the columns share the row.
+  final double? startWidth;
   final double? endWidth;
   final double breakpoint;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
-      Widget column(List<Widget> children) =>
-          Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: children);
+      Widget column(List<Widget> children) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 16, children: children);
       final wide = bounds.maxWidth >= breakpoint && MediaQuery.textScalerOf(context).scale(16) <= 20;
       if (!wide || start.isEmpty || end.isEmpty) return column([...start, ...end]);
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 16,
         children: [
-          Expanded(child: column(start)),
+          if (startWidth != null) SizedBox(width: startWidth, child: column(start)) else Expanded(child: column(start)),
           if (endWidth != null) SizedBox(width: endWidth, child: column(end)) else Expanded(child: column(end)),
         ],
       );
@@ -158,7 +143,10 @@ class OrderTabBody31 extends StatelessWidget {
 
 /// A square glyph tile with a title and a muted line (`V3/ListRow` inside a card).
 class OrderTileRow31 extends StatelessWidget {
-  const OrderTileRow31({super.key, required this.glyph, required this.title, this.subtitle, this.body, this.trailing});
+  const OrderTileRow31({super.key, required this.glyph, required this.title, this.subtitle, this.body, this.trailing, this.onTap});
+
+  /// The row opens something: it is then drawn with a chevron.
+  final VoidCallback? onTap;
 
   /// A further line in the ink colour.
   final String? body;
@@ -171,7 +159,7 @@ class OrderTileRow31 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final z = ZV31.of(context);
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
@@ -194,9 +182,16 @@ class OrderTileRow31 extends StatelessWidget {
             ),
           ),
           if (trailing != null) ...[const SizedBox(width: 8), Text(trailing!, style: ZV31Text.bodyStrong.copyWith(color: z.ink))],
+          if (onTap != null) ...[const SizedBox(width: 8), ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted)],
         ],
       ),
     );
+    return onTap == null
+        ? row
+        : Semantics(
+            button: true,
+            child: InkWell(onTap: onTap, child: row),
+          );
   }
 }
 

@@ -71,11 +71,7 @@ class OrderRowStatus extends StatelessWidget {
             message: reason,
             child: Semantics(
               label: reason,
-              child: ZV31StatusTag(
-                orderV31Text(context, 'problem'),
-                key: Key('order-problem-${row.id}'),
-                tone: ZV31Tone.warning,
-              ),
+              child: ZV31StatusTag(orderV31Text(context, 'problem'), key: Key('order-problem-${row.id}'), tone: ZV31Tone.warning),
             ),
           ),
         if (reason == null) ZV31StatusTag(orderStatusLabel(s, row.status), tone: orderTone(row.status)),
@@ -96,7 +92,10 @@ String _when(DateTime slot) {
 
 /// Narrow layout (Figma 127:246322): one grouped card, a row per order with the price and a chevron.
 class OrderRowsCards extends StatelessWidget {
-  const OrderRowsCards({super.key, required this.rows, required this.onOpen});
+  const OrderRowsCards({super.key, required this.rows, required this.onOpen, this.footer});
+
+  /// Scrolls after the rows.
+  final Widget? footer;
   final List<OrderRowDto> rows;
   final void Function(OrderRowDto row) onOpen;
 
@@ -124,10 +123,7 @@ class OrderRowsCards extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(o.serviceTitle, style: ZV31Text.subtitle.copyWith(color: z.ink)),
-                            Text(
-                              '${(o.orderNumber ?? '').isEmpty ? '' : '№${o.orderNumber} · '}${o.partnerName} · ${_when(o.slot)}',
-                              style: muted,
-                            ),
+                            Text('${(o.orderNumber ?? '').isEmpty ? '' : '№${o.orderNumber} · '}${o.partnerName} · ${_when(o.slot)}', style: muted),
                           ],
                         ),
                       ),
@@ -140,6 +136,7 @@ class OrderRowsCards extends StatelessWidget {
               ),
           ],
         ),
+        ?footer,
       ],
     );
   }
@@ -208,22 +205,10 @@ class OrderRowsTable extends StatelessWidget {
                         children: [
                           cell(30, [
                             line(o.serviceTitle, ZV31Text.bodyStrong.copyWith(color: z.ink)),
-                            line(
-                              '${(o.orderNumber ?? '').isEmpty ? '' : '№${o.orderNumber} · '}${o.partnerName}',
-                              muted,
-                            ),
+                            line('${(o.orderNumber ?? '').isEmpty ? '' : '№${o.orderNumber} · '}${o.partnerName}', muted),
                           ]),
-                          cell(19, [
-                            line(
-                              orderClientLabel(w, o),
-                              ZV31Text.body.copyWith(color: z.ink),
-                              key: Key('order-client-${o.id}'),
-                            ),
-                          ]),
-                          cell(16, [
-                            line(_visitDay(o.slot), ZV31Text.bodyStrong.copyWith(color: z.ink)),
-                            line(_visitTime(o.slot), muted),
-                          ]),
+                          cell(19, [line(orderClientLabel(w, o), ZV31Text.body.copyWith(color: z.ink), key: Key('order-client-${o.id}'))]),
+                          cell(16, [line(_visitDay(o.slot), ZV31Text.bodyStrong.copyWith(color: z.ink)), line(_visitTime(o.slot), muted)]),
                           cell(23, [OrderRowStatus(row: o)]),
                           cell(15, [line(o.priceLabel, ZV31Text.body.copyWith(color: z.ink))]),
                         ],

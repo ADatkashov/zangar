@@ -274,8 +274,8 @@ class _ServicesScreenState extends State<ServicesScreen> with LiveReload<Service
   }
 }
 
-/// Archived offers live only under [archive]. [active] is everything in the catalog or on its way there
-/// (the frame lists an offer under moderation among them); [inactive] is hidden or rejected.
+/// Archived offers live only under [archive]. [active] is everything in the catalog or on its way there;
+/// [inactive] is hidden or rejected.
 enum _SvcFilter {
   active('svcFilterActive'),
   inactive('svcFilterInactive'),
@@ -285,7 +285,7 @@ enum _SvcFilter {
   final String labelKey;
 
   bool matches(OfferService o) => switch (this) {
-    active => !o.archived && (o.awaitsModeration || (o.active && !o.rejected)),
+    active => o.listedAsActive,
     inactive => !o.archived && (!o.active || o.rejected) && !o.awaitsModeration,
     archive => o.archived,
   };

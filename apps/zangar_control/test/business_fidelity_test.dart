@@ -2,18 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/partners/partners_api.dart';
 import 'package:zangar_control/ui/business_screen.dart';
+import 'package:zangar_control/ui/people_v31.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'companies_test.dart' as c show FakeCompanies;
 
-/// Business list on a phone (no owner reference exists for slot 015): all KPI tiles inside the viewport, badge inline
-/// and honestly worded («with services», not «active»), RU/KK/EN, dark theme, large text.
+/// Business list on a phone: all KPI tiles inside the viewport and no status badge (the list of frame 127:246471 has
+/// no status), RU/KK/EN, dark theme.
 void main() {
-  for (final (lang, badge) in [
-    ('ru', 'С услугами'),
-    ('kk', 'Қызметтері бар'),
-    ('en', 'With services'),
-  ]) {
+  for (final lang in ['ru', 'kk', 'en']) {
     testWidgets('business list phone ($lang, dark)', (t) async {
       t.view.physicalSize = const Size(720, 1560);
       t.view.devicePixelRatio = 2;
@@ -49,13 +46,7 @@ void main() {
         expect(r.left, greaterThanOrEqualTo(0), reason: k);
         expect(r.right, lessThanOrEqualTo(360), reason: k);
       }
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('company-p1')),
-          matching: find.text(badge),
-        ),
-        findsOneWidget,
-      );
+      expect(find.descendant(of: find.byKey(const Key('company-p1')), matching: find.byType(PTag)), findsNothing);
       expect(t.takeException(), isNull);
     });
   }

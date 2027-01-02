@@ -104,7 +104,7 @@ class _IncomingOrderScreenState extends State<IncomingOrderScreen> with LiveRelo
       _error = null;
     });
     try {
-      await widget.api.act(_order.id, OrderAction.decline, declineReason: choice.reason, declineComment: choice.comment);
+      await widget.api.act(_order.id, OrderAction.decline, declineReason: choice);
       if (!mounted) return;
       ZHaptics.success();
       Navigator.pop(context, true);

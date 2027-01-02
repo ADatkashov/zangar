@@ -12,15 +12,10 @@ String companyInitials(Partner p) {
   if (name.isEmpty) return '?';
   final parts = name.split(RegExp(r'\s+')).where((x) => x.isNotEmpty).toList();
   if (parts.isEmpty) return '?';
-  return (parts.first.substring(0, 1) +
-          (parts.length > 1 ? parts[1].substring(0, 1) : ''))
-      .toUpperCase();
+  return (parts.first.substring(0, 1) + (parts.length > 1 ? parts[1].substring(0, 1) : '')).toUpperCase();
 }
 
-(PTone, String) _status(Strings s, Partner p) =>
-    p.servicesCount > 0 ? (PTone.success, s['bizStActive']) : (PTone.neutral, s['bizStEmpty']);
-
-/// Phone/narrow list of companies. The badge is derived from the services count (the contract has no partner status).
+/// Phone/narrow list of companies.
 class CompanyCards extends StatelessWidget {
   const CompanyCards({super.key, required this.items, required this.onOpen, this.header = const []});
   final List<Partner> items;
@@ -40,44 +35,37 @@ class CompanyCards extends StatelessWidget {
       children: [
         ...header,
         for (final p in items) ...[
-          Builder(
-            builder: (context) {
-              final (tone, label) = _status(s, p);
-              return PCard(
-                key: Key('company-${p.id}'),
-                padding: EdgeInsets.zero,
-                clip: true,
-                child: InkWell(
-                  onTap: () => onOpen(p),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          p.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: ZV31Text.bodyStrong.copyWith(color: z.ink),
-                        ),
-                        Text(
-                          [
-                            if ((p.city ?? '').isNotEmpty) p.city!,
-                            '${s['bizThOrders']}: ${p.ordersCount}',
-                            '${s['bizThServices']}: ${p.servicesCount}',
-                          ].join(' · '),
-                          style: muted,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 6),
-                        PTag(tone: tone, label: label),
-                      ],
+          PCard(
+            key: Key('company-${p.id}'),
+            padding: EdgeInsets.zero,
+            clip: true,
+            child: InkWell(
+              onTap: () => onOpen(p),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      p.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ZV31Text.bodyStrong.copyWith(color: z.ink),
                     ),
-                  ),
+                    Text(
+                      [
+                        if ((p.city ?? '').isNotEmpty) p.city!,
+                        '${s['bizThOrders']}: ${p.ordersCount}',
+                        '${s['bizThServices']}: ${p.servicesCount}',
+                      ].join(' · '),
+                      style: muted,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
-              );
-            },
+              ),
+            ),
           ),
           const SizedBox(height: 12),
         ],
@@ -106,7 +94,6 @@ class CompanyTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZV31.of(context);
     return ListView(
       key: const Key('companies-table'),
       padding: padding,
@@ -142,14 +129,6 @@ class CompanyTable extends StatelessWidget {
               ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: Text(
-            '${s['ordersShown']}: ${items.length}',
-            key: const Key('companies-shown'),
-            style: ZV31Text.caption.copyWith(color: z.inkMuted),
-          ),
-        ),
       ],
     );
   }
@@ -157,12 +136,8 @@ class CompanyTable extends StatelessWidget {
 
 /// Companies / specialists / applications switch of the Business section.
 class BusinessSegments extends StatelessWidget {
-  const BusinessSegments({
-    super.key,
-    required this.segment,
-    required this.showApplications,
-    required this.onChanged,
-  });
+  const BusinessSegments({super.key, required this.segment, required this.showApplications, required this.onChanged, this.waiting});
+  final int? waiting;
 
   /// 0 companies, 1 applications, 2 specialists.
   final int segment;
@@ -183,7 +158,7 @@ class BusinessSegments extends StatelessWidget {
         children: [
           chip('biz-seg-companies', p['segCompanies'], 0),
           chip('biz-seg-specialists', p['segSpecialists'], 2),
-          if (showApplications) chip('biz-seg-applications', p['segApplications'], 1),
+          if (showApplications) chip('biz-seg-applications', (waiting ?? 0) > 0 ? '${p['segApplications']} · $waiting' : p['segApplications'], 1),
         ],
       ),
     );

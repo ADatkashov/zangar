@@ -91,7 +91,8 @@ void main() {
     final orders = FakeNoticeOrders();
     await _pump(t, orders: orders);
     await _go(t, 'tab-notifications');
-    expect(find.text('Открыт спор · Z-100500'), findsOneWidget);
+    expect(find.text('Открыт спор'), findsOneWidget);
+    expect(find.text('Заказ №Z-100500 · Сантехник'), findsOneWidget);
     await t.tap(find.byKey(const Key('ntf-read-all')));
     await t.pumpAndSettle();
     expect(orders.read, isTrue);

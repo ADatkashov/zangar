@@ -21,8 +21,9 @@ ORDERS_ROW = {"Заказы сотрудника", "Қызметкердің т�
 ORDERS_EMPTY = {"Заказов пока нет", "Әзірге тапсырыс жоқ", "No orders yet"}
 REVIEWS_ROW = {"Отзывы", "Пікірлер", "Reviews"}
 REVIEWS_EMPTY = {"Отзывов пока нет", "Пікірлер әлі жоқ", "No reviews yet"}
-# The «all» chip counts what was read: a number above zero means the list has arrived.
-LOADED_CHIP = re.compile(r"^(Все|Барлығы|All) \(?[1-9]\d*\)?$", re.MULTILINE)
+# A row means the list has arrived: an order starts with its time, a review with its score.
+ORDER_ROW = re.compile(r"^\d{2}:\d{2}$", re.MULTILINE)
+REVIEW_ROW = re.compile(r"^(?:[1-5] из 5|5-тен [1-5]|[1-5] of 5) · ", re.MULTILINE)
 PRO_ROW = {"Подключение к ZANGAR Pro", "ZANGAR Pro-ға қосу", "Connect to ZANGAR Pro"}
 PRO_READY = {"Обновить статус", "Статусты жаңарту", "Refresh status"}
 DEACTIVATE_BUTTON = {"Деактивировать", "Өшіру", "Deactivate"}
@@ -80,12 +81,12 @@ def _open_specialist(ui, package):
     _open_profile(ui, package, lambda tree: ui["containing"](tree, SPECIALIST), "the DEV specialist")
 
 
-def _loaded(ui, tree, empty_labels):
-    """The node that shows a list has arrived: its empty state, or the «all» chip with a count."""
+def _loaded(ui, tree, empty_labels, row):
+    """The node that shows a list has arrived: its empty state, or a row of it."""
     empty = ui["labelled"](tree, empty_labels)
     if empty is not None:
         return empty
-    return next((n for n in tree if LOADED_CHIP.search(n.get("content-desc", "") or n.get("text", ""))), None)
+    return next((n for n in tree if row.search(n.get("content-desc", "") or n.get("text", ""))), None)
 
 
 def add_form(ui, package, screen):
@@ -102,19 +103,19 @@ def edit_form(ui, package, screen):
     _shot(ui, screen, "employee-edit")
 
 
-def _specialist_list(ui, package, screen, row, empty_labels, name):
+def _specialist_list(ui, package, screen, row, empty_labels, item, name):
     _open_specialist(ui, package)
     _press(ui, package, row, f"the {name} row")
-    ui["wait_for"](package, lambda tree: _loaded(ui, tree, empty_labels), f"the {name} list", 120)
+    ui["wait_for"](package, lambda tree: _loaded(ui, tree, empty_labels, item), f"the {name} list", 120)
     _shot(ui, screen, name)
 
 
 def orders(ui, package, screen):
-    _specialist_list(ui, package, screen, ORDERS_ROW, ORDERS_EMPTY, "employee-orders")
+    _specialist_list(ui, package, screen, ORDERS_ROW, ORDERS_EMPTY, ORDER_ROW, "employee-orders")
 
 
 def reviews(ui, package, screen):
-    _specialist_list(ui, package, screen, REVIEWS_ROW, REVIEWS_EMPTY, "employee-reviews")
+    _specialist_list(ui, package, screen, REVIEWS_ROW, REVIEWS_EMPTY, REVIEW_ROW, "employee-reviews")
 
 
 def pro_link(ui, package, screen):

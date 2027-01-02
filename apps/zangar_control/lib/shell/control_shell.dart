@@ -34,6 +34,7 @@ import 'overview_stats.dart' show almatyWallNow;
 import 'control_backends.dart';
 import '../notifications/control_notifications_api.dart';
 import 'shell_layout.dart';
+import 'shell_page.dart';
 import 'header_brand.dart';
 import 'home_services_backends.dart';
 import 'home_services_router.dart';
@@ -120,6 +121,9 @@ class _ControlShellState extends State<ControlShell> {
   final Map<(ControlDomain?, ControlSection), ValueNotifier<NestedPage>> _details = {};
   ValueNotifier<NestedPage> _detail(ControlSection section) => _details.putIfAbsent((_domain, section), () => ValueNotifier(NestedPage.none));
   final _subPages = PhoneSubPages();
+
+  /// What each section's open page puts into the desktop top bar.
+  final _pages = ShellPages();
   ControlSection _section = ControlSection.overview;
   ControlDomain? _domain; // null = Home Services
   bool _collapsed = false;
@@ -157,6 +161,7 @@ class _ControlShellState extends State<ControlShell> {
   @override
   void dispose() {
     _subPages.dispose();
+    _pages.dispose();
     for (final detail in _details.values) {
       detail.dispose();
     }
@@ -303,7 +308,11 @@ class _ControlShellState extends State<ControlShell> {
     );
   }
 
-  Widget _header(Strings s, List<ControlDomain> domains) => ControlTopBar(
+  Widget _header(Strings s, List<ControlDomain> domains) =>
+      ValueListenableBuilder(valueListenable: _pages.of(_nestedKey(_section)), builder: (context, page, _) => _topBar(s, domains, page));
+
+  Widget _topBar(Strings s, List<ControlDomain> domains, ShellPageEntry? page) => ControlTopBar(
+    page: page,
     title: _title(s),
     subtitle: _dateLine(),
     domains: domains,
@@ -371,7 +380,7 @@ class _ControlShellState extends State<ControlShell> {
                   child: Column(
                     children: [
                       _header(s, domains),
-                      Expanded(child: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => ShellTitle(child: _body(s, ControlSection.values[i]))))),
+                      Expanded(child: _withAccessState(s, ShellPageSlot(pages: _pages, child: SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => ShellTitle(child: _body(s, ControlSection.values[i])))))),
                     ],
                   ),
                 ),
@@ -389,7 +398,18 @@ class _ControlShellState extends State<ControlShell> {
           // A pushed page brings its own bar and keeps the bottom tabs.
           appBar: _detail(_section).value != NestedPage.none
               ? null
-              : phoneShellBar(context, _subPages.of(_section).value, controlPhoneBar(context, title: _title(s), subtitle: _dateLine(), bell: _bell())),
+              : phoneShellBar(
+                  context,
+                  phoneSectionPage(
+                    context,
+                    _subPages.of(_section).value,
+                    domain: _domain,
+                    section: _section,
+                    title: _title(s),
+                    onBack: () => _onBack(false, null),
+                  ),
+                  controlPhoneBar(context, title: _title(s), subtitle: _dateLine(), bell: _bell()),
+                ),
           drawer: Drawer(
             width: drawerWidth,
             child: _sidebar(

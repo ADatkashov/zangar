@@ -438,7 +438,6 @@ final _extraScreens = <_Screen>[
     () => JobMapScreen(
       job: _job(JobStatus.inProgress),
       onDirections: () {},
-      onCall: () {},
       routeLoader: (d, l) async => RouteLeg(
         origin: const GeoPoint(43.23, 76.88),
         route: MapRoute({

@@ -3,17 +3,14 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'biz_states.dart';
 import '../services/services_api.dart';
-import 'orders_scope.dart';
 import 'price_format.dart';
-import 'service_recent_orders.dart';
 import 'service_v31.dart';
 import 'service_views_chart.dart';
 import 'strings.dart';
 import '../realtime/live_reload.dart';
 
 /// Service statistics (BZ-V3-102): views, orders, completed, revenue and the daily views
-/// series for 7/30/90 days from `GET /partner/services/{id}/analytics`, then the latest
-/// partner bookings of this service.
+/// series for 7/30/90 days from `GET /partner/services/{id}/analytics`.
 class ServiceStatsScreen extends StatefulWidget {
   const ServiceStatsScreen({super.key, required this.api, required this.offer, this.categoryName});
   final ServicesApi api;
@@ -126,10 +123,8 @@ class _ServiceStatsScreenState extends State<ServiceStatsScreen> with LiveReload
   Widget _body(BuildContext context) {
     final s = Strings.of(context);
     final z = ZV31.of(context);
-    final o = widget.offer;
     final d = _data;
     String? num(int? v) => v == null ? null : formatCount(v);
-    final orders = OrdersScope.maybeOf(context);
     return ListView(
       key: const Key('service-stats-screen'),
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
@@ -174,10 +169,6 @@ class _ServiceStatsScreenState extends State<ServiceStatsScreen> with LiveReload
           ),
           const SizedBox(height: 12),
           Text(s['svcStatsNote'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-        ],
-        if (orders != null) ...[
-          const SizedBox(height: 16),
-          ServiceRecentOrders(api: orders, serviceId: o.id),
         ],
       ],
     );

@@ -96,6 +96,13 @@ class BeautyModule extends VerticalModule {
   @override
   Widget favorites(BuildContext context) => BeautyFavoritesView(store: store);
 
+  // A failed load keeps the tab: its retry is the only way to the saved salons then.
+  @override
+  bool get hasFavorites => (store.favoriteSalons?.isNotEmpty ?? false) || store.favoritesFailed;
+
+  @override
+  Future<void> loadFavorites() => store.loadFavorites();
+
   @override
   List<Widget> privacyRows(BuildContext context) => [HideContactRow(store: store)];
 

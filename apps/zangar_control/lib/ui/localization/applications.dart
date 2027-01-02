@@ -2,8 +2,7 @@ const applicationsRu = <String, String>{
   'applicationPrevious': 'Предыдущая страница',
   'applicationNext': 'Следующая страница',
   'applicationReasonRequired': 'Укажите причину до 500 символов.',
-  'applicationCorrectionsLimit':
-      'Укажите от 1 до 10 исправлений, до 240 символов каждое.',
+  'applicationCorrectionsLimit': 'Укажите от 1 до 10 исправлений, до 240 символов каждое.',
   'applicationStage_representative': 'Данные представителя',
   'applicationStage_company': 'Регистрация компании',
   'applicationStage_profile': 'Профиль компании',
@@ -65,8 +64,7 @@ const applicationsKk = <String, String>{
   'applicationPrevious': 'Алдыңғы бет',
   'applicationNext': 'Келесі бет',
   'applicationReasonRequired': 'Себепті 500 таңбаға дейін жазыңыз.',
-  'applicationCorrectionsLimit':
-      'Әрқайсысы 240 таңбаға дейін, 1–10 түзету жазыңыз.',
+  'applicationCorrectionsLimit': 'Әрқайсысы 240 таңбаға дейін, 1–10 түзету жазыңыз.',
   'applicationStage_representative': 'Өкіл деректері',
   'applicationStage_company': 'Компанияны тіркеу',
   'applicationStage_profile': 'Компания профилі',
@@ -128,8 +126,7 @@ const applicationsEn = <String, String>{
   'applicationPrevious': 'Previous page',
   'applicationNext': 'Next page',
   'applicationReasonRequired': 'Enter a reason of up to 500 characters.',
-  'applicationCorrectionsLimit':
-      'Enter 1–10 corrections of up to 240 characters each.',
+  'applicationCorrectionsLimit': 'Enter 1–10 corrections of up to 240 characters each.',
   'applicationStage_representative': 'Representative details',
   'applicationStage_company': 'Company registration',
   'applicationStage_profile': 'Company profile',
@@ -173,8 +170,7 @@ const applicationsEn = <String, String>{
   'onbPartnerName': 'Company name',
   'onbSubject': 'User identifier (subject)',
   'onbSubjectOptional': 'User identifier (optional)',
-  'onbSubjectHelp':
-      'The account identifier in Identity. Copy it from the user\'s page.',
+  'onbSubjectHelp': 'The account identifier in Identity. Copy it from the user\'s page.',
   'onbCreatePartner': 'Create company',
   'onbPartnerId': 'Company number',
   'onbSpecialistName': 'Specialist name',
