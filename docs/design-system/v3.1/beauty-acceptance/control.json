@@ -1,0 +1,178 @@
+{
+ "runs_used": [],
+ "totals": {
+  "total": 33,
+  "match": 0,
+  "differs": 0,
+  "not_captured": 33,
+  "unmapped": 0,
+  "pending_frame_acceptance": 0
+ },
+ "screens": {
+  "CT-BE-001": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 42:21142: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-002": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 42:2488 настольный (1440); на DEV снят только телефонный Control, сравнить нельзя."
+  },
+  "CT-BE-003": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 42:18907: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-004": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 42:19216: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-005": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:9631: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-006": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:9809: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-007": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:10027: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-008": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:10300: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-009": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:10473: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-010": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:14961: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-011": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:15238: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-012": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:15544: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-013": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:15708: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-014": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 42:19516: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-015": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:15998: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-016": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:16192: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-017": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:16411: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-018": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:20749: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-019": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:20930: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-020": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:21155: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-021": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:21380: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-022": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:21697: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-023": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 42:21320: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-024": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 55:18569: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-025": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 55:18853: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-026": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 42:21505: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-027": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 55:19007: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-028": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 55:19332: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-029": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:21880: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-030": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:22023: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-031": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:22145: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-032": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:22261: на DEV-снимках с 2027-01-01 экран не найден."
+  },
+  "CT-BE-033": {
+   "status": "not_captured",
+   "run": null,
+   "note": "Кадр 52:22455: на DEV-снимках с 2027-01-01 экран не найден."
+  }
+ }
+}
