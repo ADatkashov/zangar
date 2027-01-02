@@ -11,6 +11,7 @@ import '../ui/strings_booking.dart' show formatDayShort, formatTime;
 import '../verticals/vertical_module.dart';
 import 'appointment_card.dart';
 import 'appointment_screen.dart';
+import 'salon_screen.dart';
 import 'beauty_store.dart';
 import 'beauty_text.dart';
 import 'catalog_screen.dart';
@@ -21,6 +22,8 @@ import 'hide_contact_row.dart';
 class BeautyModule extends VerticalModule {
   BeautyModule(ClientBeautyApi api, {LocationSource location = const SystemLocationSource()}) : store = BeautyStore(api, location: location) {
     store.addListener(notifyListeners);
+    // Set here so the visit screen can offer the salon again without importing it (an import cycle).
+    store.salonPage = (salonId) => SalonScreen(store: store, salonId: salonId);
     unawaited(store.loadStatus());
   }
 

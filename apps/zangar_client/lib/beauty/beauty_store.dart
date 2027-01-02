@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 
 import '../checkout/location.dart';
@@ -25,6 +25,9 @@ class BeautyStore extends ChangeNotifier {
   String _lang = 'ru';
 
   bool _enabled = true;
+
+  /// Opens a salon from a visit; the module provides it.
+  Widget Function(String salonId)? salonPage;
 
   /// The server's switch for the direction; kept as last answered when it cannot be asked.
   bool get enabled => _enabled;

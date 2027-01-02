@@ -10,7 +10,6 @@ import 'beauty_text.dart';
 import 'own_review.dart';
 import 'reschedule_screen.dart';
 import 'review_screen.dart';
-import 'salon_screen.dart';
 
 /// Only the transitions the server allows from the current status.
 class AppointmentActions extends StatefulWidget {
@@ -109,8 +108,8 @@ class _AppointmentActionsState extends State<AppointmentActions> {
     final buttons = <Widget>[
       if (reschedulable) _button('appointment-reschedule', s['beReschedule'], _busy ? null : () => _push(RescheduleScreen(store: widget.store, item: item)), outlined: true),
       if (cancellable) _button('appointment-cancel', s['beCancel'], _busy ? null : _cancel),
-      if (a.status == 'cancelled')
-        _button('appointment-rebook', s['beBookAgain'], () => _push(SalonScreen(store: widget.store, salonId: item.partnerId)), outlined: true),
+      if (a.status == 'cancelled' && widget.store.salonPage != null)
+        _button('appointment-rebook', s['beBookAgain'], () => _push(widget.store.salonPage!(item.partnerId)), outlined: true),
       if (done && !a.reviewed) _button('appointment-review', s['beRate'], () => _push(BeautyReviewScreen(store: widget.store, item: item))),
     ];
     final notes = <Widget>[
