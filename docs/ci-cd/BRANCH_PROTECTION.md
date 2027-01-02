@@ -1,10 +1,14 @@
 # Protection of `main`
 
-**State on 2026-12-30: not applied.** `GET /repos/ADatkashov/zangar/rulesets` returns `[]`, and writing a ruleset from an
-agent session is refused (403, "Write access to this GitHub API path is not permitted through this proxy"). Only the
-owner can apply it.
+**State on 2027-01-02: applied by the owner** (ruleset `31093027`, created 13:04 UTC, enforcement active, bypass list
+empty). Checked the same day with `GET /repos/ADatkashov/zangar/rules/branches/main`: deletion, non-fast-forward, pull
+request and the five required checks are in force. A direct or force push was not attempted. Writing a ruleset from an
+agent session is refused, so only the owner can change it.
 
-## Apply it (owner, about a minute, free on a public repository)
+GitHub also reports `require_extra_approval_for_unattributed_changes: true` in the live pull request rule, which the
+file does not set; its effect on agent pull requests has not been verified.
+
+## Apply it again (owner, about a minute, free on a public repository)
 1. Open <https://github.com/ADatkashov/zangar/settings/rules>.
 2. **New ruleset** → **Import a ruleset** → choose [`.github/rulesets/main.json`](../../.github/rulesets/main.json)
    (download it from `main`).
