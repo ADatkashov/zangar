@@ -5,7 +5,8 @@
   "53216725255",
   "53221338173",
   "53223810001",
-  "53239346056"
+  "53239346056",
+  "53247827849"
  ],
  "screens": {
   "CT-BE-002": {
@@ -70,26 +71,26 @@
   },
   "CT-HS-010": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "client card: tabs wrap on two rows (frame: one row with \"More\"), KPI tiles and status table instead of rows plus recent orders, Block at top instead of pinned after content, no bottom nav. Light only.",
+   "run": "53247827849",
+   "note": "header, rows, recent orders, note and Block match the frame; only the bottom nav is missing. Light only.",
    "frame": "127:252051"
   },
   "CT-HS-011": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "1440 only; columns reflowed (not counted). City missing under the order, extra pager, tabs wrap. Light only.",
+   "run": "53247827849",
+   "note": "1440 only; tabs now follow the phone card. City missing under the order, extra pager. Light only.",
    "frame": "127:248868"
   },
   "CT-HS-012": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "1440 only; entrance and floor not shown (apartment only), tabs wrap. Light only.",
+   "run": "53247827849",
+   "note": "1440 only; entrance and floor not shown (apartment only). Light only.",
    "frame": "127:248918"
   },
   "CT-HS-013": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "1440 only; company name missing in review rows, tabs wrap; comments empty and all hidden (data). Light only.",
+   "run": "53247827849",
+   "note": "1440 only; company name missing in review rows (comments empty and hidden: data). Light only.",
    "frame": "127:248958"
   },
   "CT-HS-014": {
@@ -118,8 +119,8 @@
   },
   "CT-HS-018": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "no title in app bar, KPI tiles instead of rows, phone row missing, specialists with extra \"Order history\" buttons, Add specialist at top, no bottom nav. Light only.",
+   "run": "53247827849",
+   "note": "rows and specialist list follow the frame; phone row missing, no bottom nav. History/rating buttons are gone and the frame draws none. Light only.",
    "frame": "127:252077"
   },
   "CT-HS-019": {
@@ -178,8 +179,8 @@
   },
   "CT-HS-028": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "\"Specialist\" title instead of name, no Profile/Services/History tabs, no schedule or link-account button, extra company, verification toggle and indicator cards, no bottom nav. Light only.",
+   "run": "53247827849",
+   "note": "Services tab missing, no bottom nav, \"Mark verified\" not drawn (frame shows a verified profile). Rating button is gone and the frame draws none; history is a tab. Light only.",
    "frame": "127:252098"
   },
   "CT-HS-029": {
@@ -244,8 +245,8 @@
   },
   "CT-HS-039": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "three extra header icons, different tab set, extra duration/comment/address blocks; no bottom nav; cancel/reschedule not visible. Light only.",
+   "run": "53247827849",
+   "note": "header, tabs, rows, progress and Cancel/Move follow the frame; bottom nav missing. Light only.",
    "frame": "127:252021"
   },
   "CT-HS-040": {
@@ -405,10 +406,10 @@
    "frame": null
   },
   "CT-HS-066": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53247827849",
+   "note": "1440 only; extra description line, CSV as an icon instead of \"Export (CSV)\"; KPIs and chart present, table below the fold. Light only.",
+   "frame": "127:250529"
   },
   "CT-HS-067": {
    "status": "differs",
@@ -483,9 +484,9 @@
    "frame": "127:252166"
   },
   "CT-HS-079": {
-   "status": "differs",
-   "run": "53223810001",
-   "note": "1440 only; extra Period filter and status chips with counts, tab labels differ; empty list (data). Light only.",
+   "status": "match",
+   "run": "53247827849",
+   "note": "1440 only; search, Priority, Reason and tabs match. Empty list (data). Light only.",
    "frame": "127:249390"
   },
   "CT-HS-080": {
@@ -508,8 +509,8 @@
   },
   "CT-HS-083": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "1440 only; extra KPI tiles, search, count line and refresh; \"+\" circle instead of \"Create banner\". Light only.",
+   "run": "53247827849",
+   "note": "1440 only; \"Create banner\" is a \"+\" over the tab row; sort order and image line missing from the row. Light only.",
    "frame": "127:250624"
   },
   "CT-HS-084": {
@@ -525,10 +526,10 @@
    "frame": "9630:426787"
   },
   "CT-HS-086": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53247827849",
+   "note": "fields follow the frame; extra \"Unlimited\" checkbox. Frame not owner-accepted. Light only.",
+   "frame": "9630:427172"
   },
   "CT-HS-087": {
    "status": "not_captured",
@@ -604,8 +605,8 @@
   },
   "CT-HS-099": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "extra description, refresh, rows-per-page pager and outline-scheme card; Create zone beside city instead of full width; 0 zones (data). Frame not owner-accepted. Light only.",
+   "run": "53247827849",
+   "note": "refresh gone; still extra rows-per-page pager and outline-scheme card, Create zone beside city instead of full width, description line. Frame not owner-accepted. Light only.",
    "frame": "9649:442352"
   },
   "CT-HS-100": {
@@ -616,8 +617,8 @@
   },
   "CT-HS-101": {
    "status": "differs",
-   "run": "53223810001",
-   "note": "extra description, refresh and tile icons; period chips wrap instead of one row of three under City; 0 values (data). Frame not owner-accepted. Light only.",
+   "run": "53247827849",
+   "note": "refresh gone; still extra description line and tile icons, period chips wrap under City. Frame not owner-accepted. Light only.",
    "frame": "9649:443643"
   },
   "CT-HS-102": {
@@ -719,9 +720,9 @@
  },
  "totals": {
   "total": 118,
-  "match": 6,
-  "differs": 65,
-  "not_captured": 37,
+  "match": 7,
+  "differs": 66,
+  "not_captured": 35,
   "unmapped": 9,
   "pending_frame_acceptance": 1
  }
