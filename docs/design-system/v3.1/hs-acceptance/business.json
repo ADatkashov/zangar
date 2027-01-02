@@ -171,9 +171,9 @@
    "note": "no DEV capture of this state"
   },
   "BZ-HS-031": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53262671882",
-   "note": "recaptured, composition matches; frame 127:143233 changed by ZANGAR-FIGMA. minor: filter chips scroll instead of wrapping; who opened is omitted. Not counted as match"
+   "note": "recaptured, composition matches. minor: filter chips scroll instead of wrapping; who opened is omitted. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
   },
   "BZ-HS-032": {
    "status": "not_captured",
@@ -251,9 +251,9 @@
    "note": "no DEV capture of this state"
   },
   "BZ-HS-047": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53262671882",
-   "note": "matches the current frame, including \"Участники компании\", a row ZANGAR-FIGMA added to 127:142446 (not owner-accepted). Not counted as match"
+   "note": "matches the current frame, including \"Участники компании\". Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
   },
   "BZ-HS-048": {
    "status": "not_captured",
@@ -261,9 +261,9 @@
    "note": "\"Новый сотрудник\" form not captured (team-invite capture is the separate invite form)"
   },
   "BZ-HS-049": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53262671882",
-   "note": "recaptured, visible part matches; frame 127:142489 changed by ZANGAR-FIGMA (days off). Not counted as match"
+   "note": "recaptured, visible part matches. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR). The days-off section lies below the fold (the body scrolls under the pinned footer) and was not seen in the capture."
   },
   "BZ-HS-050": {
    "status": "not_captured",

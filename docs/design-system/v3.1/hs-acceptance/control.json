@@ -497,9 +497,9 @@
    "frame": null
   },
   "CT-HS-081": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53216725255",
-   "note": "minor: a further tab is partly visible (drawn on 1440 frame 74). Phone frame is not owner-accepted. Not counted as match: its frame was added or changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md).",
+   "note": "minor: a further tab is partly visible (drawn on 1440 frame 74). Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR).",
    "frame": "9615:422269"
   },
   "CT-HS-082": {

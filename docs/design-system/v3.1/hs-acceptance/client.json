@@ -97,14 +97,14 @@
    "note": "Standalone screen. Minor: dates in times, highlighted current step, document glyphs. No stage photos uploaded."
   },
   "CL-HS-012": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53259347533",
-   "note": "Matches 127:103853; minor: order/service line, «Ждёт вашего решения», time. ZANGAR-FIGMA changed the frame text (client.md, смета) (listed in frame-edits.md)."
+   "note": "Matches 127:103853; minor: order/service line, «Ждёт вашего решения», time. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
   },
   "CL-HS-013": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53248929425",
-   "note": "Matches 127:103878 in the empty-report state. Photos and the master comment block (implemented, shown when present) not seen. Frame 127:103878 text was changed by ZANGAR-FIGMA («Согласованная сумма», client.md) (listed in frame-edits.md)."
+   "note": "Matches 127:103878 in the empty-report state. Photos and the master comment block (implemented, shown when present) not seen. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
   },
   "CL-HS-014": {
    "status": "match",

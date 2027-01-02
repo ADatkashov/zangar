@@ -193,9 +193,9 @@
    "note": "Start-work confirmation."
   },
   "PR-HS-033": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53246833748",
-   "note": "Today in progress matches 127:202450. Minor: Z logomark missing; next-order row partly under the swipe button. Not counted as match: its frame was changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
+   "note": "Today in progress matches 127:202450. Minor: Z logomark missing; next-order row partly under the swipe button. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
   },
   "PR-HS-034": {
    "status": "match",
@@ -243,19 +243,19 @@
    "note": "No V3.1 node in screen-node-map.json."
   },
   "PR-HS-043": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53266738555",
-   "note": "Waiting-for-client estimate matches 127:203136. No Работы/Материалы rows and the composition row shows the title instead of a line count (likely an estimate without lines; not verified). Not counted as match: its frame was changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
+   "note": "Waiting-for-client estimate matches 127:203136. No Работы/Материалы rows and the composition row shows the title instead of a line count (likely an estimate without lines; not verified). Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR). The Работы/Материалы rows were not seen (the app draws them; this estimate likely has no lines)."
   },
   "PR-HS-044": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53246833748",
-   "note": "Approved estimate matches 127:203148 (no materials on this order). Not counted as match: its frame was changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
+   "note": "Approved estimate matches 127:203148 (no materials on this order). Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
   },
   "PR-HS-045": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53266738555",
-   "note": "Declined estimate matches 127:203160. Minor: banner second line wording differs. No Работы/Материалы rows and the composition row shows the title instead of a line count (likely an estimate without lines; not verified). Not counted as match: its frame was changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
+   "note": "Declined estimate matches 127:203160. Minor: banner second line wording differs. No Работы/Материалы rows and the composition row shows the title instead of a line count (likely an estimate without lines; not verified). Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR). The Работы/Материалы rows were not seen (the app draws them; this estimate likely has no lines)."
   },
   "PR-HS-046": {
    "status": "match",
@@ -313,9 +313,9 @@
    "note": "Schedule/month. Minor: extra Home/Beauty direction switch."
   },
   "PR-HS-057": {
-   "status": "pending_frame_acceptance",
+   "status": "differs",
    "run": "53219845936",
-   "note": "Schedule/day. Minor: working-hours caption \"Рабочее время\" absent; extra direction switch. Not counted as match: its frame was added or changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
+   "note": "Schedule/day. Minor: working-hours caption \"Рабочее время\" absent; extra direction switch. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR). Differs: the direction switch is not drawn in the frame; «Рабочее время» caption absent."
   },
   "PR-HS-058": {
    "status": "match",
@@ -333,9 +333,9 @@
    "note": "Availability sheet matches (same frame as 012)."
   },
   "PR-HS-061": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53219845936",
-   "note": "Matches the current frame 127:203922. Its \"Мой рейтинг\" button was added by ZANGAR-FIGMA on 2027-01-01 as the entry to the new frame 9645:248411 (pro.md); that addition is not owner-accepted. Not counted as match: its frame was added or changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
+   "note": "Matches the current frame 127:203922. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
   },
   "PR-HS-062": {
    "status": "match",
@@ -343,9 +343,9 @@
    "note": "Review detail. Minor: no comment, status \"on review\" (data)."
   },
   "PR-HS-063": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53219845936",
-   "note": "\"Мой рейтинг\" matches newly drawn frame 9645:248411 (1 published review). Not counted as match: its frame was added or changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
+   "note": "\"Мой рейтинг\" matches newly drawn frame 9645:248411 (1 published review). Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
   },
   "PR-HS-064": {
    "status": "match",
@@ -439,9 +439,9 @@
    "note": "Today empty matches. Minor: Z logomark missing."
   },
   "PR-HS-082": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53253662340",
-   "note": "Empty active orders matches 9645:248505. Not counted as match: its frame was added by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
+   "note": "Empty active orders matches 9645:248505. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
   },
   "PR-HS-083": {
    "status": "differs",
@@ -474,9 +474,9 @@
    "note": "Skeleton (chain-splash-5) matches. Minor: Z logomark missing."
   },
   "PR-HS-089": {
-   "status": "pending_frame_acceptance",
+   "status": "match",
    "run": "53161037584",
-   "note": "Days off list with one period matches frame. Empty, confirm-delete and new-period states have no frame under this id. Not counted as match: its frame was added or changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
+   "note": "Days off list with one period matches frame. Empty, confirm-delete and new-period states have no frame under this id. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR)."
   }
  },
  "totals": {

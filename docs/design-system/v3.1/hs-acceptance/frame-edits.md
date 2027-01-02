@@ -1,6 +1,30 @@
 # ZANGAR-FIGMA: V3.1 frames added or changed since the port started (2026-12-31)
 
-Asked for by ZANGAR-ORCHESTRATOR on 2027-01-02. None of these additions or changes is owner-accepted.
+Asked for by ZANGAR-ORCHESTRATOR on 2027-01-02.
+
+## Owner acceptance, 2027-01-02 (UTC)
+
+Relayed by ZANGAR-ORCHESTRATOR (not typed to ZANGAR-FIGMA): the owner, after looking at pictures of 15 screens in the ORCHESTRATOR chat, wrote «да, принимаю все 15 макетов». Accepted are the frames of these screens only:
+
+| Screen | Frame |
+|---|---|
+| CL-HS-012 | `127:103853` |
+| CL-HS-013 | `127:103878` |
+| BZ-HS-031 | `127:143233` |
+| BZ-HS-047 | `127:142446` |
+| BZ-HS-049 | `127:142489` |
+| PR-HS-033 | `127:202450` |
+| PR-HS-043 | `127:203136` |
+| PR-HS-044 | `127:203148` |
+| PR-HS-045 | `127:203160` |
+| PR-HS-057 | `127:203425` |
+| PR-HS-061 | `127:203922` |
+| PR-HS-063 | `9645:248411` |
+| PR-HS-082 | `9645:248505` |
+| PR-HS-089 | `9613:84521` |
+| CT-HS-081 | `9615:422269` |
+
+No other frame or change listed below is accepted, and V3.1 as a whole is not accepted.
 Source: the per-app records in `../client.md`, `../business.md`, `../pro.md`, `../control.md`.
 Ids are RU light; the other five variants were changed the same way and their ids are in those records.
 Fixes made during the earlier V3.1 QA rounds are not listed here.
