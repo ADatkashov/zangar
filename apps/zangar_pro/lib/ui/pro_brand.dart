@@ -3,7 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import 'pro_palette.dart';
 
-/// The Pro brand mark of the references: four rounded squares in a diamond, emerald gradient.
+/// The ZANGAR mark (Figma `V3.1/Logo` 149:980605) in a square box.
 class ProBrandMark extends StatelessWidget {
   const ProBrandMark({super.key, this.size = 36});
   final double size;
@@ -13,42 +13,15 @@ class ProBrandMark extends StatelessWidget {
     label: 'ZANGAR',
     child: SizedBox.square(
       dimension: size,
-      child: CustomPaint(painter: _MarkPainter()),
+      child: Center(
+        child: SizedBox(
+          width: size,
+          height: size / 1.18,
+          child: CustomPaint(painter: ZangarMarkPainter(ZangarColors.of(context).primary)),
+        ),
+      ),
     ),
   );
-}
-
-class _MarkPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width;
-    final cell = s * 0.36;
-    final r = Radius.circular(cell * 0.38);
-    final paint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFF6244C9), Color(0xFF4C32BF)],
-      ).createShader(Offset.zero & size);
-    final c = s / 2;
-    for (final o in [
-      Offset(c, cell / 2),
-      Offset(c, s - cell / 2),
-      Offset(cell / 2, c),
-      Offset(s - cell / 2, c),
-    ]) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: o, width: cell, height: cell),
-          r,
-        ),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_) => false;
 }
 
 /// ZANGAR wordmark + PRO pill next to the mark (header of every tab).

@@ -249,6 +249,8 @@ class _HomeBrand extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  SizedBox(width: 26, height: 22, child: CustomPaint(painter: ZangarMarkPainter(z.primary))),
+                  const SizedBox(width: 7),
                   Text(
                     'ZANGAR',
                     style: TextStyle(

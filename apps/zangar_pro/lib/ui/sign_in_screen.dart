@@ -226,7 +226,7 @@ class _Heading extends StatelessWidget {
   );
 }
 
-/// «ZANGAR PRO» as on the home header; the product has no new logo yet.
+/// The «ZANGAR PRO» lockup (`V3/Logo` 127:99296).
 class _Wordmark extends StatelessWidget {
   const _Wordmark();
 
@@ -239,6 +239,8 @@ class _Wordmark extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            SizedBox(width: 26, height: 22, child: CustomPaint(painter: ZangarMarkPainter(z.primary))),
+            const SizedBox(width: 7),
             Text(
               'ZANGAR',
               textScaler: TextScaler.noScaling,
