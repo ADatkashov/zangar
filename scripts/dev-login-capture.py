@@ -21,6 +21,7 @@ import dev_pro_time_off
 import dev_pro_tour
 import dev_cross_app
 import dev_dispute_chain
+import dev_client_states
 
 FIXTURE_NUMBERS = {
     "client": "+77019990001",
@@ -2295,7 +2296,9 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (whole home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
-CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS, **dev_pro_time_off.STEPS, **dev_dispute_chain.STEPS, **dev_offline.STEPS, **dev_pro_accounts.STEPS, **dev_pro_order_states.STEPS}
+CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS, **dev_pro_time_off.STEPS, **dev_dispute_chain.STEPS, **dev_offline.STEPS, **dev_pro_accounts.STEPS, **dev_pro_order_states.STEPS, **dev_client_states.STEPS}
+# Steps that sign in another synthetic account than the role's fixture.
+STEP_ACCOUNTS = {**dev_pro_accounts.ACCOUNTS, **dev_client_states.ACCOUNTS}
 
 
 def run_chain_step(step, package, output, number):
@@ -2384,7 +2387,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             capture_png(output.with_name(output.stem.replace("-home", "-phone") + output.suffix))
         tap(field)
         time.sleep(1)
-        phone = dev_pro_accounts.ACCOUNTS.get(chain_step) or FIXTURE_NUMBERS[role]
+        phone = STEP_ACCOUNTS.get(chain_step) or FIXTURE_NUMBERS[role]
         # The shared field already shows +7; typed digits (unlike a paste) are not stripped of a leading country code,
         # so a full number would overflow its 10 national digits. Type the national part only.
         enter(phone.removeprefix("+7"))
