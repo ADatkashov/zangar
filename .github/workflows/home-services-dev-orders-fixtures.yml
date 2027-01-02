@@ -2,6 +2,12 @@ name: Home Services DEV Orders Fixtures
 # Explicitly dispatched DEV-only synthetic orders (all states) for the Client orders screens. Run after home-services-dev-device-fixtures.
 on:
   workflow_dispatch:
+    inputs:
+      set:
+        description: "orders: all order states for the Client screens; pro: the extra master accounts and orders for the Pro captures"
+        type: choice
+        options: [orders, pro]
+        default: orders
 permissions:
   contents: read
 concurrency:
@@ -36,4 +42,6 @@ jobs:
             python3 platform/identity/scripts/render_env.py envfile KC_BOOTSTRAP_ADMIN_PASSWORD KC_ADMIN_PASSWORD; } >> "$GITHUB_ENV"
           echo "identity=$kc home-services=$hs"
       - name: Seed the synthetic client orders
-        run: python -u services/home-services/ops/dev_orders_fixtures.py
+        env:
+          FIXTURE_SET: ${{ inputs.set == 'pro' && 'pro_data' || 'orders_fixtures' }}
+        run: python -u "services/home-services/ops/dev_${FIXTURE_SET}.py"
