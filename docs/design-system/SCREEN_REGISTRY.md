@@ -450,16 +450,16 @@ Source of truth: `registry/screens.json` (475 records). Edit the JSON, then run
 | CT-HS-023 | Бизнес: финансы компании | FLUTTER_IMPLEMENTED | business_screen.dart | light | ru |
 | CT-HS-024 | Бизнес: рейтинг компании | BACKEND_INTEGRATED | performance_screen.dart | light | ru |
 | CT-HS-025 | Бизнес: создание партнёра | BACKEND_INTEGRATED | onboarding_screen.dart | light | ru |
-| CT-HS-026 | Специалисты: список | BACKEND_INTEGRATED | specialists_screen.dart | light | ru |
-| CT-HS-027 | Специалисты: заявки на подключение | BACKEND_INTEGRATED | specialists_screen.dart | light | ru |
-| CT-HS-028 | Специалисты: профиль | FLUTTER_IMPLEMENTED | specialists_screen.dart | light | ru |
-| CT-HS-029 | Специалисты: проверка документов | BACKEND_INTEGRATED | specialists_screen.dart | light | ru |
-| CT-HS-030 | Специалисты: история заказов | FLUTTER_IMPLEMENTED | specialists_screen.dart | light | ru |
+| CT-HS-026 | Специалисты: список | BACKEND_INTEGRATED | business_specialists.dart | light | ru |
+| CT-HS-027 | Специалисты: заявки на подключение | BACKEND_INTEGRATED | moderation_specialist_view.dart | light | ru |
+| CT-HS-028 | Специалисты: профиль | FLUTTER_IMPLEMENTED | specialist_profile.dart | light | ru |
+| CT-HS-029 | Специалисты: проверка документов | BACKEND_INTEGRATED | specialist_profile.dart | light | ru |
+| CT-HS-030 | Специалисты: история заказов | FLUTTER_IMPLEMENTED | specialist_history.dart | light | ru |
 | CT-HS-031 | Специалисты: рейтинг и показатели | BACKEND_INTEGRATED | performance_screen.dart | light | ru |
-| CT-HS-032 | Специалисты: услуги специалиста | BACKEND_INTEGRATED | specialists_screen.dart | light | ru |
-| CT-HS-033 | Специалисты: привязка аккаунта Pro | BACKEND_INTEGRATED | specialists_screen.dart | light | ru |
-| CT-HS-034 | Специалисты: блокировка и деактивация | BACKEND_INTEGRATED | specialists_screen.dart | light | ru |
-| CT-HS-035 | Специалисты: контроль доступности | BACKEND_INTEGRATED | specialists_screen.dart | light | ru |
+| CT-HS-032 | Специалисты: услуги специалиста | BACKEND_INTEGRATED | specialist_services_view.dart | light | ru |
+| CT-HS-033 | Специалисты: привязка аккаунта Pro | BACKEND_INTEGRATED | specialist_profile.dart | light | ru |
+| CT-HS-034 | Специалисты: блокировка и деактивация | BACKEND_INTEGRATED | specialist_profile.dart | light | ru |
+| CT-HS-035 | Специалисты: контроль доступности | BACKEND_INTEGRATED | business_specialists.dart | light | ru |
 | CT-HS-036 | Заказы: мониторинг | BACKEND_INTEGRATED | orders_screen.dart | light | ru |
 | CT-HS-037 | Заказы: все заказы | BACKEND_INTEGRATED | orders_screen.dart | light | ru |
 | CT-HS-038 | Заказы: проблемные и просроченные | BACKEND_INTEGRATED | orders_screen.dart | light | ru |
