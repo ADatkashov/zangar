@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53219845936",
   "53210186583",
   "53203200526",
   "53195660336",
@@ -77,7 +78,7 @@
   },
   "PR-HS-012": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Availability sheet matches (same frame as 060)."
   },
   "PR-HS-013": {
@@ -92,13 +93,13 @@
   },
   "PR-HS-015": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Notifications list and mark-read button match."
   },
   "PR-HS-016": {
    "status": "match",
-   "run": "53210186583",
-   "note": "Orders/all. Minor: extra Home/Beauty direction switch (dual-direction DEV master), not in frame. Direction switch no longer shown in run 53210186583."
+   "run": "53219845936",
+   "note": "Orders/all. Minor: extra Home/Beauty direction switch (dual-direction DEV master), not in frame."
   },
   "PR-HS-017": {
    "status": "not_captured",
@@ -107,22 +108,22 @@
   },
   "PR-HS-018": {
    "status": "match",
-   "run": "53210186583",
-   "note": "Orders/active. Minor: extra Home/Beauty direction switch. Direction switch no longer shown in run 53210186583."
+   "run": "53219845936",
+   "note": "Orders/active. Minor: extra Home/Beauty direction switch."
   },
   "PR-HS-019": {
    "status": "match",
-   "run": "53210186583",
-   "note": "Orders/history. Minor: extra Home/Beauty direction switch. Direction switch no longer shown in run 53210186583."
+   "run": "53219845936",
+   "note": "Orders/history. Minor: extra Home/Beauty direction switch."
   },
   "PR-HS-020": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Filter sheet. Minor: other options preselected (all period, by status)."
   },
   "PR-HS-021": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Extra card and links removed. Minor: phone icon in address row. No client photos/materials note (data)."
   },
   "PR-HS-022": {
@@ -132,12 +133,12 @@
   },
   "PR-HS-023": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Decline reason. Minor: button grey until a reason is chosen; placeholder wording."
   },
   "PR-HS-024": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Extra card and calendar link removed; chat button in order card. No client photos (data)."
   },
   "PR-HS-025": {
@@ -157,7 +158,7 @@
   },
   "PR-HS-028": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Depart confirmation."
   },
   "PR-HS-029": {
@@ -167,7 +168,7 @@
   },
   "PR-HS-030": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Arrival confirmation."
   },
   "PR-HS-031": {
@@ -177,17 +178,17 @@
   },
   "PR-HS-032": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Start-work confirmation."
   },
   "PR-HS-033": {
    "status": "match",
-   "run": "53210186583",
-   "note": "Today in progress; summary strip now visible. Minor: Z logomark missing; direction dropdown; next-order row partly under the swipe button. Direction switch no longer shown in run 53210186583."
+   "run": "53219845936",
+   "note": "Today in progress; summary strip now visible. Minor: Z logomark missing; direction dropdown; next-order row partly under the swipe button."
   },
   "PR-HS-034": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Call dialog over client screen."
   },
   "PR-HS-035": {
@@ -297,18 +298,18 @@
   },
   "PR-HS-056": {
    "status": "match",
-   "run": "53210186583",
-   "note": "Schedule/month. Minor: extra Home/Beauty direction switch. Direction switch no longer shown in run 53210186583."
+   "run": "53219845936",
+   "note": "Schedule/month. Minor: extra Home/Beauty direction switch."
   },
   "PR-HS-057": {
    "status": "match",
-   "run": "53210186583",
-   "note": "Schedule/day. Minor: working-hours caption \"Рабочее время\" absent; extra direction switch. Direction switch no longer shown in run 53210186583."
+   "run": "53219845936",
+   "note": "Schedule/day. Minor: working-hours caption \"Рабочее время\" absent; extra direction switch."
   },
   "PR-HS-058": {
    "status": "match",
-   "run": "53210186583",
-   "note": "Schedule/week. Minor: extra week-range navigation row; \"Нет заказов\" where frame shows \"Выходной\" (data). Minor: extra Home/Beauty direction switch. Direction switch no longer shown in run 53210186583."
+   "run": "53219845936",
+   "note": "Schedule/week. Minor: extra week-range navigation row; \"Нет заказов\" where frame shows \"Выходной\" (data). Minor: extra Home/Beauty direction switch."
   },
   "PR-HS-059": {
    "status": "not_captured",
@@ -317,38 +318,38 @@
   },
   "PR-HS-060": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Availability sheet matches (same frame as 012)."
   },
   "PR-HS-061": {
-   "status": "differs",
-   "run": "53210186583",
-   "note": "Frame 127:203922 does have the \"Мой рейтинг ›\" link (an earlier note said otherwise, wrong). Extra star filter chips; removed in #1463, not recaptured."
+   "status": "match",
+   "run": "53219845936",
+   "note": "Matches the current frame 127:203922. Its \"Мой рейтинг\" button was added by ZANGAR-FIGMA on 2027-01-01 as the entry to the new frame 9645:248411 (pro.md); that addition is not owner-accepted."
   },
   "PR-HS-062": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Review detail. Minor: no comment, status \"on review\" (data)."
   },
   "PR-HS-063": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "\"Мой рейтинг\" matches newly drawn frame 9645:248411 (1 published review)."
   },
   "PR-HS-064": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Disputes list."
   },
   "PR-HS-065": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Dispute detail. Minor: extra date line under status; no photo row (data)."
   },
   "PR-HS-066": {
    "status": "match",
-   "run": "53210186583",
-   "note": "Profile. Minor: extra direction switch; verification/orders chips instead of verified/rating (data); no experience subtitle. Specialization subtitle now shown (run 53203200526). Direction switch no longer shown in run 53210186583."
+   "run": "53219845936",
+   "note": "Profile. Minor: extra direction switch; verification/orders chips instead of verified/rating (data); no experience subtitle. Specialization subtitle now shown (run 53203200526)."
   },
   "PR-HS-067": {
    "status": "unmapped",
@@ -357,68 +358,68 @@
   },
   "PR-HS-068": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Company. Minor: icon differences only."
   },
   "PR-HS-069": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Specialization: all three rows and note. Minor: none of note."
   },
   "PR-HS-070": {
    "status": "differs",
-   "run": "53210186583",
-   "note": "Major: rows \"Акции и новости\" and \"У меня есть код салона\" are in no V3.1 settings variant. Minor: notifications row wording and no value. The \"У меня есть код салона\" row is in none of the six settings frames; kept by ZANGAR-PRO as the only entry for an HS specialist to the invite-code screen 127:204295.",
+   "run": "53219845936",
+   "note": "Invite-code row removed. Recorded deviation: \"Акции и новости\" row (separate marketing consent) stays though no V3.1 settings variant has it. Minor: notifications row wording and no value.",
    "deviation": "recorded"
   },
   "PR-HS-071": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Language sheet."
   },
   "PR-HS-072": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Theme sheet."
   },
   "PR-HS-073": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Security: biometric card removed. Minor: row icons."
   },
   "PR-HS-074": {
    "status": "differs",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Major: bottom \"Добавить Passkey\" button absent, replaced by text (emulator has no screen lock, so possibly device only); delete action added."
   },
   "PR-HS-075": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Active devices. Minor: device icon, note wording."
   },
   "PR-HS-076": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Help: FAQ and info box removed; three rows and create button."
   },
   "PR-HS-077": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "New support request. Minor: category and order are dropdowns with chevrons; empty message field."
   },
   "PR-HS-078": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Support requests list."
   },
   "PR-HS-079": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Support request detail. No support reply yet (data)."
   },
   "PR-HS-080": {
    "status": "match",
-   "run": "53210186583",
+   "run": "53219845936",
    "note": "Sign-out dialog."
   },
   "PR-HS-081": {
@@ -469,8 +470,8 @@
  },
  "totals": {
   "screens": 89,
-  "match": 37,
-  "differs": 4,
+  "match": 38,
+  "differs": 3,
   "not_captured": 39,
   "unmapped": 9
  }
