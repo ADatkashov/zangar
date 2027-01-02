@@ -21,6 +21,7 @@ Fixes made during the earlier V3.1 QA rounds are not listed here.
 | Client `127:103664` estimate pending | button «Итоговая сумма после работ» | owner decision (final amount); entry added by me |
 | Control phone catalog, support queue, geography, settings | add-service button, filter chip, geography chips, two rows | ORCHESTRATOR (missing HS frames) |
 | Control «Ещё» menu and marketing list `9615:422269` | entries and chips | ORCHESTRATOR |
+| Client `127:103853` estimate, `127:103878` work results (also `127:104084`, `171:414733`) | text: a changed amount must be approved again; «Итоговая стоимость» to «Согласованная сумма» | follows the owner's final-amount decision 2026-12-31; texts are mine |
 | Component `127:100835` chat bubble | property Solid/Soft; screens unchanged | my own decision |
 
 ## New frames

@@ -32,7 +32,8 @@
   "53248929425",
   "53251456652",
   "53253479538",
-  "53257211236"
+  "53257211236",
+  "53259347533"
  ],
  "screens": {
   "CL-HS-001": {
@@ -78,9 +79,9 @@
    "note": "Invite-code card gone (#1460). Minor: photo avatar."
   },
   "CL-HS-009": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53259347533",
+   "note": "Extra «У меня есть промокод» card and «История платежей» link (no mock); longer disclaimer. Only «Наличные» offered (partner data)."
   },
   "CL-HS-010": {
    "status": "match",
@@ -93,14 +94,14 @@
    "note": "Standalone screen. Minor: dates in times, highlighted current step, document glyphs. No stage photos uploaded."
   },
   "CL-HS-012": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Estimate capture exists only in failed run 53168546020; not counted."
+   "status": "pending_frame_acceptance",
+   "run": "53259347533",
+   "note": "Matches 127:103853; minor: order/service line, «Ждёт вашего решения», time. ZANGAR-FIGMA changed the frame text (client.md, смета); not listed in frame-edits.md."
   },
   "CL-HS-013": {
-   "status": "match",
+   "status": "pending_frame_acceptance",
    "run": "53248929425",
-   "note": "Matches 127:103878 in the empty-report state. Photos and the master comment block (implemented, shown when present) not seen."
+   "note": "Matches 127:103878 in the empty-report state. Photos and the master comment block (implemented, shown when present) not seen. Frame 127:103878 text was changed by ZANGAR-FIGMA («Согласованная сумма», client.md); not listed in frame-edits.md."
   },
   "CL-HS-014": {
    "status": "match",
@@ -311,11 +312,11 @@
   }
  },
  "totals": {
-  "match": 29,
-  "differs": 8,
-  "not_captured": 10,
+  "match": 28,
+  "differs": 9,
+  "not_captured": 8,
   "unmapped": 5,
-  "pending_frame_acceptance": 0,
+  "pending_frame_acceptance": 2,
   "total": 52
  },
  "rule": "Elements with no V3.1 mock are to be removed (owner instruction to CLIENT); \"deviation\": recorded/feature does not make a screen pass."
