@@ -5073,6 +5073,8 @@ components:
       - finalPriceTenge
       - finalPriceStatus
       - agreedPriceTenge
+      - confirmedAt
+      - assignedAt
       properties:
         promoCode:
           type:
@@ -5238,6 +5240,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AppointmentItem'
+        confirmedAt:
+          description: When the salon confirmed the request; null if that was never a step.
+          type:
+          - string
+          - 'null'
+          format: date-time
+        assignedAt:
+          description: When a specialist was last assigned; null if never.
+          type:
+          - string
+          - 'null'
+          format: date-time
     AppointmentHistoryEntry:
       type: object
       required:

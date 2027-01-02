@@ -22,7 +22,11 @@ final class AppointmentRows {
             pay.status AS payment_status, pay.method AS payment_method,
             a.client_name, a.client_phone_masked, a.client_contact_source, a.source,
             promo.code AS promo_code, coalesce(used.discount_tenge, 0) AS discount_tenge,
-            EXISTS (SELECT 1 FROM review r WHERE r.appointment_id = a.id) AS reviewed
+            EXISTS (SELECT 1 FROM review r WHERE r.appointment_id = a.id) AS reviewed,
+            (SELECT max(e.created_at) FROM appointment_event e WHERE e.appointment_id = a.id
+               AND e.from_status = 'pending' AND e.to_status IN ('confirmed', 'assigned')) AS confirmed_at,
+            (SELECT max(e.created_at) FROM appointment_event e WHERE e.appointment_id = a.id
+               AND e.to_status = 'assigned' AND e.from_status <> 'assigned') AS assigned_at
             """;
 
     static final String FROM = """
@@ -84,6 +88,8 @@ final class AppointmentRows {
                         ? rs.getInt("agreed_price_tenge") : rs.getInt("price_from_tenge")) - rs.getInt("discount_tenge"),
                 rs.getObject("final_price_tenge", Integer.class),
                 rs.getString("final_price_status"),
-                rs.getObject("agreed_price_tenge", Integer.class));
+                rs.getObject("agreed_price_tenge", Integer.class),
+                rs.getObject("confirmed_at", OffsetDateTime.class),
+                rs.getObject("assigned_at", OffsetDateTime.class));
     }
 }

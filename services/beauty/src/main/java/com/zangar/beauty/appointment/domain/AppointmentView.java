@@ -49,7 +49,10 @@ public record AppointmentView(
         /** The salon's final amount for a "from" price and the client's answer to it; null until proposed. */
         Integer finalPriceTenge,
         String finalPriceStatus,
-        Integer agreedPriceTenge) {
+        Integer agreedPriceTenge,
+        /** When the salon confirmed the request, and when a specialist was assigned; null if it never happened as a step. */
+        OffsetDateTime confirmedAt,
+        OffsetDateTime assignedAt) {
 
     public AppointmentView withItems(List<AppointmentItem> added) {
         return new AppointmentView(id, appointmentNumber, status, serviceId, serviceTitle, partnerId, partnerName, city,
@@ -57,7 +60,7 @@ public record AppointmentView(
                 slotStart, slotEnd, version, createdAt, updatedAt, completionConfirmedAt, consumerCancelReason,
                 addressText, latitude, longitude, paymentStatus, paymentMethod, reviewed, added,
                 clientName, clientPhoneMasked, clientContactSource, source,
-                promoCode, discountTenge, payableTenge, finalPriceTenge, finalPriceStatus, agreedPriceTenge);
+                promoCode, discountTenge, payableTenge, finalPriceTenge, finalPriceStatus, agreedPriceTenge, confirmedAt, assignedAt);
     }
 
     public AppointmentView withoutClientContact() {
@@ -66,6 +69,6 @@ public record AppointmentView(
                 slotStart, slotEnd, version, createdAt, updatedAt, completionConfirmedAt, consumerCancelReason,
                 addressText, latitude, longitude, paymentStatus, paymentMethod, reviewed, items,
                 null, null, null, source,
-                promoCode, discountTenge, payableTenge, finalPriceTenge, finalPriceStatus, agreedPriceTenge);
+                promoCode, discountTenge, payableTenge, finalPriceTenge, finalPriceStatus, agreedPriceTenge, confirmedAt, assignedAt);
     }
 }
