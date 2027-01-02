@@ -125,6 +125,7 @@ class ControlPermissionMatrixTest extends IntegrationBase {
                     POST /services/{id}/activate
                     POST /services/{id}/deactivate
                     POST /services/{id}/moderation
+                    POST /cities
                     PUT /cities/{slug}
                     POST /geo/districts
                     PUT /geo/districts/{id}
@@ -479,6 +480,8 @@ class ControlPermissionMatrixTest extends IntegrationBase {
         b.put("POST /dispute-cases/{id}/decision", "{\"outcome\":\"resolved\",\"resolution\":\"matrix check\"}");
         b.put("POST /disputes/{id}/resolve", "{\"outcome\":\"resolved\",\"resolution\":\"matrix check\"}");
         b.put("POST /disputes/{id}/messages", "{\"id\":\"00000000-0000-4000-8000-000000000001\",\"body\":\"matrix\"}");
+        // A box with one side: an allowed operator gets 422 and no city is created.
+        b.put("POST /cities", "{\"slug\":\"matrix-city\",\"nameRu\":\"a\",\"nameKk\":\"a\",\"nameEn\":\"a\",\"north\":1}");
         b.put("PUT /cities/{slug}", "{\"nameRu\":\"a\",\"nameKk\":\"a\",\"nameEn\":\"a\"}");
         b.put("POST /geo/districts", "{\"city\":\"nowhere\",\"nameRu\":\"a\",\"nameKk\":\"a\",\"nameEn\":\"a\"}");
         b.put("PUT /geo/districts/{id}", "{\"city\":\"nowhere\",\"nameRu\":\"a\",\"nameKk\":\"a\",\"nameEn\":\"a\"}");

@@ -139,6 +139,42 @@ class MigrationRoleIsolationTest {
         }
     }
 
+    /** A write the code performs without the grant passes every superuser test and answers 500 when deployed. */
+    @Test void everyTableTheCodeWritesIsWritableByTheRuntimeRole() throws Exception {
+        var writes = java.util.Map.of(
+                "INSERT", java.util.regex.Pattern.compile("\\bINSERT INTO\\s+([a-z_0-9]+)"),
+                "UPDATE", java.util.regex.Pattern.compile("\\bUPDATE\\s+([a-z_0-9]+)\\s+(?:[a-z]{1,3}\\s+)?SET\\b"),
+                "DELETE", java.util.regex.Pattern.compile("\\bDELETE FROM\\s+([a-z_0-9]+)"));
+        var needed = new java.util.TreeSet<String>();
+        try (var files = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java"))) {
+            for (var file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
+                String source = java.nio.file.Files.readString(file);
+                writes.forEach((privilege, pattern) -> pattern.matcher(source).results()
+                        .forEach(m -> needed.add(m.group(1) + " " + privilege)));
+            }
+        }
+        assertThat(needed).contains("city UPDATE", "home_banner UPDATE");
+        var missing = new java.util.ArrayList<String>();
+        try (Connection c = as("svc_migrator", "mig"); var q = c.prepareStatement("SELECT to_regclass(?) IS NOT NULL "
+                + "AND NOT (has_table_privilege('svc_app', to_regclass(?), ?) OR (? <> 'DELETE' "
+                + "AND has_any_column_privilege('svc_app', to_regclass(?), ?)))")) {
+            for (String write : needed) {
+                String table = write.split(" ")[0], privilege = write.split(" ")[1];
+                q.setString(1, table);
+                q.setString(2, table);
+                q.setString(3, privilege);
+                q.setString(4, privilege);
+                q.setString(5, table);
+                q.setString(6, privilege);
+                try (var rs = q.executeQuery()) {
+                    rs.next();
+                    if (rs.getBoolean(1)) missing.add(write);
+                }
+            }
+        }
+        assertThat(missing).as("writes without a grant in ops/runtime-grants.sql").isEmpty();
+    }
+
     @Test void everySerialColumnOfAnInsertableTableHasSequenceUsage() throws Exception {
         try (Connection c = as("svc_migrator", "mig"); Statement s = c.createStatement();
              var rs = s.executeQuery("SELECT d.refobjid::regclass::text || ' -> ' || seq.relname FROM pg_depend d "
