@@ -83,6 +83,38 @@ def support_attachment(ui, package, number, shot):
     print(f"Client support attachment: captured {len(tour.seen)}", flush=True)
 
 
+def _open_master(h, package):
+    """A seeded master's screen, through the catalog search (the way the new-screens capture takes)."""
+    h.tap(h.wait_for(package, lambda tree: h.labelled(tree, h.CLIENT_SERVICES_TAB), "Services tab", 90))
+    h.open_client_catalog(package)
+    h.tap(h.wait_for(package, h.editable, "catalog search field"))
+    h.adb("shell", "input", "keyevent", "KEYCODE_ENTER")  # an empty query lists every seeded master
+    h.tap(h.wait_for(package, lambda tree: h.tightest(tree, "Мастера"), "Masters tab", 60))
+    h.hide_keyboard()
+    h.tap(h.wait_for(package, lambda tree: h.containing(tree, "Ерлан"), "demo master", 60))
+
+
+def favorite_master(ui, package, number, shot):
+    """The «Мастера» tab of favorites (022): the demo master is marked, captured there and removed again."""
+    time.sleep(8)
+    tour = _tour(ui, package)
+    h = tour.h
+
+    def action():
+        _open_master(h, package)
+        h.tap(h.wait_for(package, lambda tree: h.labelled(tree, {"Избранное"}), "master heart", 60))
+        time.sleep(3)
+        tour.tab("Профиль")
+        tour.open("Избранное")
+        tour.open("Мастера")
+        tour.expect("Ерлан", "favorite-masters")
+        tour.open("Убрать")
+        time.sleep(3)
+
+    tour.step("favorite-masters", action)
+    print(f"Client favorite master: captured {len(tour.seen)}", flush=True)
+
+
 def _sign_out(tour):
     """The synthetic account without orders leaves the emulator's session: the signed-out screen (52:53749)."""
     tour.tab("Профиль")
@@ -120,4 +152,4 @@ def empty(ui, package, number, shot):
     print(f"Client without orders: captured {len(tour.seen)} ({', '.join(tour.seen)})", flush=True)
 
 
-STEPS = {"client-support-attach": ("client", support_attachment, False), "client-empty": ("client", empty, False), "client-order-states": ("client", order_states, False)}
+STEPS = {"client-favorite-master": ("client", favorite_master, False), "client-support-attach": ("client", support_attachment, False), "client-empty": ("client", empty, False), "client-order-states": ("client", order_states, False)}
