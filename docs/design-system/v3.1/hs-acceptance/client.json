@@ -130,8 +130,8 @@
   "CL-HS-022": {
    "status": "differs",
    "run": "53105420161",
-   "note": "Second tab is «Салоны · 0»; V3.1 draws «Услуги | Мастера» only (127:104328, 171:305640, 171:305687, 1280:216086, 1280:216132). No V3.1 Client frame draws a «Салоны» tab; 171:305687 has the line «Салоны показываются, только когда направление «Красота» включено.», also missing in the app, and different empty copy («В избранном пусто»). Capture is run 53105420161.",
-   "deviation": "data",
+   "note": "Second tab is «Салоны · 0»; V3.1 draws «Услуги | Мастера» only (127:104328, 171:305640, 171:305687, 1280:216086, 1280:216132). No V3.1 Client frame draws a «Салоны» tab; 171:305687 has the line «Салоны показываются, только когда направление «Красота» включено.», also missing in the app, and different empty copy («В избранном пусто»). Capture is run 53105420161. Kept by ZANGAR-CLIENT: frame 127:104861 draws «В избранное» on a salon, and without the «Салоны» tab saved salons could not be opened. No V3.1 frame draws the tab (RU light search).",
+   "deviation": "recorded",
    "evidence": "FavoriteController has GET /me/favorites (services only); masters have only PUT/DELETE /me/catalog/masters/{id}/favorite, no favourite-masters list."
   },
   "CL-HS-023": {
