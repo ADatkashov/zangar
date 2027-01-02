@@ -21,20 +21,35 @@ ROUTES = (
     Route("order-reschedule", "orders", (OPEN_ORDER, "Reschedule visit"), backs=2),
     Route("order-cancel", "orders", (OPEN_ORDER, "Cancel order"), backs=2),
     Route("service-edit", "catalog", (SERVICE_ROW,), scroll=3, backs=1),
+    # Z-100159 has an open dispute with a client photo; the named service has filled attributes (both DEV data).
+    Route("dispute-evidence", "disputes", (row(r"№Z-100159\b"),), scroll=2, backs=1),
     Route("disputes-resolved", "disputes", (row(r"^Open · "), row(r"^Resolved"))),
+    Route("service-attributes", "catalog", (row(r"Замена кухонного смесителя"),), scroll=3, backs=1),
     Route("support", "today", (row(r"^Support$"),), scroll=1),  # on a phone support opens from Today
     Route("support-ticket", "today", (row(r"^Support$"), row(r"^Order №Z-\d+")), scroll=1, backs=1),
     Route("reviews-published", "reviews", (row(r"^Published"),)),
+    Route("review-analytics", "reviews", ("Complaints", "Analytics"), scroll=1),
     Route("finance-partner-payouts", "finance", (), ("Refunds", "Partner payouts")),
     Route("admin-profile", "admins", (row(r"Super administrator"),), backs=1),
     Route("settings-all", "settings", (), scroll=3),
 )
 
 
+MAP_ROUTE = Route("orders-map", "orders", ("Map",))
+MAP_DENSITY = "250"  # about 690 dp wide: the list/map toggle is drawn from 600 dp
+
+
 def run(ui, package, number, shot):
     time.sleep(8)
     folder = ui["splash_output"].parent
-    tour.run(SimpleNamespace(**ui), package, folder / "control-home.png", ROUTES)
+    host = SimpleNamespace(**ui)
+    tour.run(host, package, folder / "control-home.png", ROUTES)
+    try:
+        host.adb("shell", "wm", "density", MAP_DENSITY)
+        time.sleep(5)
+        tour.run(host, package, folder / "control-home.png", (MAP_ROUTE,))
+    finally:
+        host.adb("shell", "wm", "density", "reset")
 
 
 STEPS = {"control-states": ("control", run, False)}
