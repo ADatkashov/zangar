@@ -5,38 +5,70 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../beauty_strings.dart';
 
-/// Seven day boxes; the chosen one is filled.
-class WeekStrip extends StatelessWidget {
-  const WeekStrip({super.key, required this.from, required this.selected, required this.onSelect});
-  final DateTime from;
+/// A scrolling strip of days that opens on the day before the chosen one, as in BZ-V3-144.
+class DayScroller extends StatefulWidget {
+  const DayScroller({super.key, required this.selected, required this.onSelect});
   final DateTime selected;
   final ValueChanged<DateTime> onSelect;
+
+  static const back = 14, ahead = 45;
+
+  @override
+  State<DayScroller> createState() => _DayScrollerState();
+}
+
+class _DayScrollerState extends State<DayScroller> {
+  final _controller = ScrollController();
+  final _first = GlobalKey();
+  late final DateTime _from = DateUtils.addDaysToDate(widget.selected, -DayScroller.back);
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final box = _first.currentContext?.findRenderObject();
+      // Only the strip's own position: the page must not scroll.
+      if (mounted && box != null) _controller.position.ensureVisible(box);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final names = BeautyStrings.of(context)['weekdays'].split(' ');
-    return Row(children: [
-      for (var i = 0; i < 7; i++)
-        Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(left: i == 0 ? 0 : 4),
-            child: _Cell(
-              key: Key('week-day-$i'),
-              top: names[i],
-              day: DateUtils.addDaysToDate(from, i),
-              selected: DateUtils.isSameDay(selected, DateUtils.addDaysToDate(from, i)),
-              onSelect: onSelect,
-              bordered: true,
-            ),
-          ),
-        ),
-    ]);
+    return SingleChildScrollView(
+      key: const Key('day-strip'),
+      controller: _controller,
+      scrollDirection: Axis.horizontal,
+      child: Row(spacing: 8, children: [
+        for (var i = 0; i <= DayScroller.back + DayScroller.ahead; i++)
+          Builder(builder: (context) {
+            final date = DateUtils.addDaysToDate(_from, i);
+            return KeyedSubtree(
+              key: i == DayScroller.back - 1 ? _first : null,
+              child: ZV31DayChip(
+                key: Key('day-${date.month}-${date.day}'),
+                weekday: names[date.weekday - 1],
+                day: '${date.day}',
+                selected: DateUtils.isSameDay(widget.selected, date),
+                onTap: () => widget.onSelect(date),
+              ),
+            );
+          }),
+      ]),
+    );
   }
 }
 
 /// Bars of the bookings of each day of a week.
 class WeekBars extends StatelessWidget {
-  const WeekBars({super.key, required this.from, required this.count});
+  const WeekBars({super.key, required this.from, required this.count, required this.onSelect});
+  final ValueChanged<DateTime> onSelect;
   final DateTime from;
   final int Function(DateTime) count;
 
@@ -47,29 +79,36 @@ class WeekBars extends StatelessWidget {
     final values = [for (var i = 0; i < 7; i++) count(DateUtils.addDaysToDate(from, i))];
     final top = values.fold(1, math.max);
     final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
-    return MergeSemantics(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-        for (final (i, value) in values.indexed)
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(left: i == 0 ? 0 : 20),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Text('$value', style: muted),
-                const SizedBox(height: 4),
-                Container(
-                  height: math.max(4, 100 * value / top),
-                  decoration: BoxDecoration(
-                    color: value == 0 ? z.divider : z.primary,
-                    borderRadius: BorderRadius.circular(z.radiusTag),
-                  ),
+    return Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      for (final (i, value) in values.indexed)
+        Expanded(
+          child: MergeSemantics(
+            child: Semantics(
+              button: true,
+              child: InkWell(
+                key: Key('week-bar-${i + 1}'),
+                onTap: () => onSelect(DateUtils.addDaysToDate(from, i)),
+                child: Padding(
+                  padding: EdgeInsets.only(left: i == 0 ? 0 : 20),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text('$value', style: muted),
+                    const SizedBox(height: 4),
+                    Container(
+                      height: math.max(4, 100 * value / top),
+                      decoration: BoxDecoration(
+                        color: value == 0 ? z.divider : z.primary,
+                        borderRadius: BorderRadius.circular(z.radiusTag),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(names[i], style: muted),
+                  ]),
                 ),
-                const SizedBox(height: 4),
-                Text(names[i], style: muted),
-              ]),
+              ),
             ),
           ),
-      ]),
-    );
+        ),
+    ]);
   }
 }
 
@@ -114,14 +153,11 @@ class MonthGrid extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell({super.key, required this.day, required this.selected, required this.onSelect, this.top, this.dot = false,
-      this.faded = false, this.bordered = false});
+  const _Cell({super.key, required this.day, required this.selected, required this.onSelect, this.dot = false, this.faded = false});
   final DateTime day;
-  final String? top;
   final bool dot;
   final bool selected;
   final bool faded;
-  final bool bordered;
   final ValueChanged<DateTime> onSelect;
 
   @override
@@ -136,18 +172,15 @@ class _Cell extends StatelessWidget {
         borderRadius: radius,
         onTap: () => onSelect(day),
         child: Container(
-          constraints: BoxConstraints(minHeight: bordered ? 68 : 48),
+          constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(vertical: 4),
           decoration: BoxDecoration(
             color: selected ? z.primary : null,
-            border: bordered && !selected ? Border.all(color: z.controlBorder) : null,
             borderRadius: radius,
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            if (top != null) Text(top!, style: ZV31Text.micro.copyWith(color: selected ? fg : z.inkMuted)),
-            Text('${day.day}', style: (bordered ? ZV31Text.section : ZV31Text.body).copyWith(color: fg)),
-            if (!bordered)
-              Container(
+            Text('${day.day}', style: ZV31Text.body.copyWith(color: fg)),
+            Container(
                 width: 4,
                 height: 4,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: dot ? (selected ? z.onPrimary : z.primary) : null),

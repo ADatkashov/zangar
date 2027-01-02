@@ -5,13 +5,14 @@ import '../beauty_kit.dart';
 import '../beauty_strings.dart';
 import 'calendar_model.dart';
 
-const _statuses = ['pending', 'confirmed', 'assigned', 'accepted', 'in_progress', 'completed', 'cancelled', 'declined', 'no_show'];
+/// The chips of BZ-V3-143; the other statuses are behind the group chips of the list.
+const _statuses = ['pending', 'confirmed', 'assigned'];
 
 Future<BookingFilter?> showFilters(BuildContext context,
         {required BookingFilter current, required List<Specialist> masters, required List<SalonService> services}) =>
     showSalonSheet<BookingFilter>(
       context,
-      builder: (_) => FractionallySizedBox(heightFactor: .8, child: _Filters(current, masters, services)),
+      builder: (_) => FractionallySizedBox(heightFactor: .67, child: _Filters(current, masters, services)),
     );
 
 class _Filters extends StatefulWidget {
@@ -35,7 +36,7 @@ class _FiltersState extends State<_Filters> {
     Widget group(String title, List<Widget> chips) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const SizedBox(height: 16),
           SalonSection(title),
-          const SizedBox(height: 10),
+          const SizedBox(height: 20),
           Wrap(spacing: 8, runSpacing: 8, children: chips),
         ]);
     return [
@@ -48,7 +49,7 @@ class _FiltersState extends State<_Filters> {
         group(s['masters'], [
           chip('filter-master-all', s['fAll'], _masters.isEmpty, () => _masters = {}),
           for (final m in widget.masters)
-            chip('filter-master-${m.id}', m.name, _masters.contains(m.id),
+            chip('filter-master-${m.id}', shortName(m.name, [for (final x in widget.masters) x.name]), _masters.contains(m.id),
                 () => _masters.contains(m.id) ? _masters.remove(m.id) : _masters.add(m.id)),
         ]),
       group(s['services'], [

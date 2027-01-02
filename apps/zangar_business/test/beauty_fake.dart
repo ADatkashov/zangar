@@ -25,6 +25,9 @@ class FakeBeauty {
   /// Days from today of the first two visits; captures put them on today.
   int firstDay = 1;
 
+  /// Start hour of the second visit; a test puts it at 23 today so it is still ahead at any time of day.
+  int secondHour = 14;
+
   /// Working days from Monday; a capture that needs Sunday open raises it to 7.
   int weekdays = 6;
   String? contactSource;
@@ -80,7 +83,7 @@ class FakeBeauty {
             ...?finalPrice,
             if (withClient) ...{'clientName': 'Алия Т.', 'clientPhoneMasked': '+7 7** *** 12 34', 'clientContactSource': contactSource},
           },
-          visit('2', 'confirmed', firstDay, 14, 'Маникюр с покрытием', 'Дана К.', 7000),
+          visit('2', 'confirmed', firstDay, secondHour, 'Маникюр с покрытием', 'Дана К.', 7000),
           visit('3', 'pending', 2, 10, 'Окрашивание волос', null, 18000),
           visit('4', 'completed', -1, 15, 'Уход за лицом', 'Айгерим С.', 12000, payment: paymentStatus, method: 'transfer'),
         ];

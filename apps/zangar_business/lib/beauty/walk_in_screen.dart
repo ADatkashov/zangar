@@ -103,27 +103,16 @@ class _WalkInScreenState extends State<WalkInScreen> {
         _slot = null;
       });
 
-  /// The chosen services as one row; before the first choice the services themselves.
+  /// The services as one row; it opens the choice.
   Widget _serviceChoice(BeautyStrings s, List<SalonService> all) {
     final chosen = [for (final x in all) if (_services.contains(x.id)) x];
-    if (chosen.isEmpty) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-        SalonSection(s['services']),
-        SalonChips(
-          keys: [for (final x in all) Key('visit-service-${x.id}')],
-          labels: [for (final x in all) '${x.title} · ${money(x.price)}'],
-          selected: const {},
-          onSelected: (i) => _toggle(all[i].id),
-        ),
-      ]);
-    }
     final minutes = chosen.fold(0, (n, x) => n + x.minutes);
     final price = chosen.fold(0, (n, x) => n + x.price);
     return ZV31ListRow(
       key: const Key('visit-services'),
-      icon: ZV31Glyph.list,
-      title: chosen.map((x) => x.title).join(' + '),
-      subtitle: '$minutes ${s['min']} · ${visitPrice(s, chosen.any((x) => x.priceFrom), price)}',
+      icon: ZV31Glyph.scissors,
+      title: chosen.isEmpty ? s['services'] : chosen.map((x) => x.title).join(' + '),
+      subtitle: chosen.isEmpty ? null : '$minutes ${s['min']} · ${visitPrice(s, chosen.any((x) => x.priceFrom), price)}',
       onTap: () => showVisitServices(context, all: all, chosen: _services, toggle: _toggle),
     );
   }
@@ -150,7 +139,7 @@ class _WalkInScreenState extends State<WalkInScreen> {
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
-    final material = MaterialLocalizations.of(context);
+    final lang = Localizations.localeOf(context).languageCode;
     final ready = _slot != null && _services.isNotEmpty && _name.text.trim().isNotEmpty && !_busy;
     return BeautyPage(
       title: s['newVisit'],
@@ -165,10 +154,9 @@ class _WalkInScreenState extends State<WalkInScreen> {
             _masterRow(s, masters),
             ZV31ListRow(
               key: const Key('visit-date'),
-              icon: ZV31Glyph.clock,
-              title: DateUtils.isSameDay(_date, CityTime.now())
-                  ? '${s['today']}, ${material.formatShortMonthDay(_date)}'
-                  : capitalized(material.formatMediumDate(_date)),
+              icon: ZV31Glyph.calendar,
+              title: '${DateUtils.isSameDay(_date, CityTime.now()) ? s['today'] : zWeekdayShort(_date, lang, capitalized: true)}, '
+                  '${zDayMonth(_date, lang)}',
               onTap: _pickDay,
             ),
             if (_services.isNotEmpty) ...[
@@ -199,7 +187,7 @@ class _WalkInScreenState extends State<WalkInScreen> {
                 controller: _phone,
                 maxLength: 32,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(counterText: ''),
+                decoration: const InputDecoration(counterText: '', hintText: '+7 700 000 00 00'),
                 onChanged: (_) => _change(() {}),
               ),
             ),

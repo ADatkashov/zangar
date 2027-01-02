@@ -62,16 +62,26 @@ class _Memory implements WorkspaceStore {
 }
 
 void main() {
-  testWidgets('home shows real counts and the upcoming bookings in all three languages', (t) async {
-    for (final (lang, title) in [('ru', 'Ближайшие записи'), ('kk', 'Жақын жазбалар'), ('en', 'Upcoming')]) {
-      final f = FakeBeauty();
+  testWidgets('home shows the next request, the counts and what comes later today in all three languages', (t) async {
+    for (final (lang, title) in [('ru', 'Дальше сегодня'), ('kk', 'Бүгін әрі қарай'), ('en', 'Later today')]) {
+      final f = FakeBeauty()
+        ..firstDay = 0
+        ..secondHour = 23;
       await _pump(t, _shell(f), lang: lang);
-      expect(find.text('Салон «Лаванда»'), findsOneWidget);
-      expect(find.textContaining(title), findsOneWidget, reason: lang);
-      expect(find.byKey(const Key('booking-1')), findsOneWidget);
-      expect(find.byKey(const Key('booking-4')), findsNothing, reason: 'completed is not upcoming');
+      expect(find.text(title), findsOneWidget, reason: lang);
+      expect(find.byKey(const Key('booking-1')), findsOneWidget, reason: 'the earliest request');
+      expect(find.byKey(const Key('booking-2')), findsOneWidget, reason: 'later today');
+      expect(find.byKey(const Key('booking-3')), findsNothing, reason: 'one request card');
+      expect(find.byKey(const Key('booking-4')), findsNothing, reason: 'completed is not ahead');
+      expect(find.byKey(const Key('figure-3')), findsOneWidget);
       await t.pumpWidget(const SizedBox());
     }
+    // Nothing later today: the other days are behind "all bookings".
+    await _pump(t, _shell(FakeBeauty()));
+    expect(find.byKey(const Key('home-empty')), findsOneWidget);
+    expect(find.byKey(const Key('booking-2')), findsNothing);
+    await _tap(t, find.byKey(const Key('hero-bookings')));
+    expect(find.byKey(const Key('booking-2')), findsOneWidget);
   });
 
   testWidgets('loading, offline, error with retry and empty states', (t) async {
@@ -162,7 +172,8 @@ void main() {
   testWidgets('editing a service keeps its Kazakh text and drops Russian fallbacks', (t) async {
     final f = FakeBeauty();
     await _pump(t, _shell(f));
-    await _tap(t, find.byKey(const Key('quick-services')));
+    await _tap(t, find.byKey(const Key('beauty-tab-more')));
+    await _tap(t, find.byKey(const Key('more-services')));
     await _tap(t, find.byKey(const Key('service-s1')));
     await _tap(t, find.byKey(const Key('save-service')));
     final body = f.bodies['PUT /partner/services/s1'] as Map;
