@@ -83,7 +83,8 @@
   "CL-HS-009": {
    "status": "differs",
    "run": "53259347533",
-   "note": "Extra «У меня есть промокод» card and «История платежей» link (no mock); longer disclaimer. Only «Наличные» offered (partner data)."
+   "note": "Extra «У меня есть промокод» card and «История платежей» link (no mock); longer disclaimer. Only «Наличные» offered (partner data).",
+   "deviation": "promo-code card kept: owner decision 2026-12-30 (promo codes with direct payment), not drawn in the frame. #1547 (history link, instruction, disclaimer) not recaptured"
   },
   "CL-HS-010": {
    "status": "match",
