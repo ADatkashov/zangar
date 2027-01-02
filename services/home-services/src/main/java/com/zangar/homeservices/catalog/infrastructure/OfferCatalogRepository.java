@@ -78,10 +78,11 @@ public class OfferCatalogRepository {
         jdbc.sql("""
                 INSERT INTO service_offer(id, partner_id, city, title, summary, price_from, master_name, master_photo_url,
                   rating, reviews, included, work_start, work_end, slot_minutes, category_id, service_type, visit_fee, moderation_state)
-                VALUES (:id, :partner, :city, :title, :summary, :price, :master, :photo, NULL, 0, :included,
+                VALUES (:id, :partner, :city, :title, :summary, :price,
+                  COALESCE(NULLIF(:master, ''), (SELECT left(name, 120) FROM partner WHERE id = :partner)), :photo, NULL, 0, :included,
                   :ws, :we, :slot, :cat, :type, :fee, :mod)""")
                 .param("id", id).param("partner", partnerId).param("city", o.city()).param("title", o.title())
-                .param("summary", o.summary()).param("price", o.priceFrom()).param("master", o.masterName())
+                .param("summary", o.summary()).param("price", o.priceFrom()).param("master", o.masterName() == null ? "" : o.masterName().strip())
                 .param("photo", o.masterPhotoUrl())
                 .param("included", o.included() == null ? "" : String.join("\n", o.included()))
                 .param("ws", hours.start())

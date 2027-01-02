@@ -12,7 +12,6 @@ class UploadQueueItem {
     required this.id,
     required this.kindKey,
     required this.bytes,
-    required this.progress,
     required this.onRetry,
     required this.onDrop,
     this.errorKey,
@@ -22,9 +21,6 @@ class UploadQueueItem {
   final String kindKey;
   final Uint8List bytes;
 
-  /// 0..1 progress of the byte transfer (0 until the first progress event).
-  final double progress;
-
   /// Set when the upload failed: the localized message key.
   final String? errorKey;
   final VoidCallback onRetry;
@@ -33,7 +29,7 @@ class UploadQueueItem {
   bool get failed => errorKey != null;
 }
 
-/// V3.1 pending photo: the picture with its «Загрузка» or «Ошибка» tag, and a cancel cross while it is on its way.
+/// V3.1 pending photo: the picture with its «Загрузка» or «Ошибка» tag. Leaving the screen cancels it.
 class UploadTile extends StatelessWidget {
   const UploadTile({super.key, required this.item, required this.side});
 
@@ -84,22 +80,6 @@ class UploadTile extends StatelessWidget {
                 ),
               ),
             ),
-            if (!item.failed)
-              Positioned(
-                top: 0,
-                right: 0,
-                child: IconButton(
-                  key: Key('upload-cancel-${item.id}'),
-                  tooltip: s['photoCancel'],
-                  onPressed: item.onDrop,
-                  style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
-                  icon: const CircleAvatar(
-                    radius: 12,
-                    backgroundColor: Color(0x99000000),
-                    child: Icon(Icons.close, size: 16, color: Colors.white),
-                  ),
-                ),
-              ),
           ],
         ),
       ),
@@ -109,22 +89,15 @@ class UploadTile extends StatelessWidget {
 
 /// What the pictures above are doing: one line while they are on their way, one box for each that did not make it.
 class UploadQueue extends StatelessWidget {
-  const UploadQueue({super.key, required this.items, required this.uploaded});
+  const UploadQueue({super.key, required this.items});
 
   final List<UploadQueueItem> items;
-
-  /// Photos of this kind already confirmed by the server.
-  final int uploaded;
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final z = ZV31.of(context);
     final pending = items.where((i) => !i.failed).toList();
-    final percent = pending.isEmpty
-        ? 0
-        : (pending.fold<double>(0, (a, i) => a + i.progress) / pending.length * 100).round();
-    final count = s['photoQueueCount'].replaceAll('{n}', '$uploaded').replaceAll('{total}', '${uploaded + items.length}');
     return Column(
       key: const Key('upload-queue'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -140,21 +113,7 @@ class UploadQueue extends StatelessWidget {
               spacing: 8,
               children: [
                 Icon(Icons.upload_outlined, size: 18, color: z.primary),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(s['photoUploadingNotice'], style: ZV31Text.captionStrong.copyWith(color: z.ink)),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          Text(count, key: const Key('upload-queue-count'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-                          Text('$percent%', key: const Key('upload-queue-percent'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+                Expanded(child: Text(s['photoUploadingNotice'], style: ZV31Text.captionStrong.copyWith(color: z.ink))),
               ],
             ),
           ),

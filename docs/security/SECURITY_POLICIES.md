@@ -57,7 +57,7 @@ Edge rate limiting and a web application firewall: NOT_STARTED.
 
 | Policy | Enforcement |
 |---|---|
-| Merge only with green required CI and no unresolved findings | `AGENTS.md`; ruleset file `.github/rulesets/main.json`, not applied (`SECURITY_AUDIT.md`) |
+| Merge only with green required CI and no unresolved findings | `AGENTS.md`; ruleset `.github/rulesets/main.json`, applied 2027-01-02 (`docs/ci-cd/BRANCH_PROTECTION.md`) |
 | Fixable HIGH dependency findings block; exceptions expire (at most 90 days) with a named owner | `dependency-scan.yml`, `.trivyignore.yaml` |
 | Deploy and database jobs use signed images | deploy workflows |
 | Terraform for Render and Neon; no unapproved paid resources; scoped, approved applies | infrastructure standard, `AGENTS.md` |

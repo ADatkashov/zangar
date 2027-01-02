@@ -118,6 +118,7 @@ class _ControlShellState extends State<ControlShell> {
   /// Navigator of each section's content area; one key per direction and section so state is never shared.
   final Map<(ControlDomain?, ControlSection), GlobalKey<NavigatorState>> _nestedKeys = {};
   GlobalKey<NavigatorState> _nestedKey(ControlSection section) => _nestedKeys.putIfAbsent((_domain, section), GlobalKey<NavigatorState>.new);
+  void _dropNavigator(int section) => _nestedKeys.remove((_domain, ControlSection.values[section]));
   final Map<(ControlDomain?, ControlSection), ValueNotifier<NestedPage>> _details = {};
   ValueNotifier<NestedPage> _detail(ControlSection section) => _details.putIfAbsent((_domain, section), () => ValueNotifier(NestedPage.none));
   final _subPages = PhoneSubPages();
@@ -380,7 +381,7 @@ class _ControlShellState extends State<ControlShell> {
                   child: Column(
                     children: [
                       _header(s, domains),
-                      Expanded(child: _withAccessState(s, ShellPageSlot(pages: _pages, child: SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), build: (i) => ShellTitle(child: _body(s, ControlSection.values[i])))))),
+                      Expanded(child: _withAccessState(s, ShellPageSlot(pages: _pages, child: SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), onExpired: _dropNavigator, build: (i) => ShellTitle(child: _body(s, ControlSection.values[i])))))),
                     ],
                   ),
                 ),
@@ -429,7 +430,7 @@ class _ControlShellState extends State<ControlShell> {
                     ),
             ),
           ),
-          body: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), detail: (i) => _detail(ControlSection.values[i]), build: (i) => PhoneSubPageSlot(page: _subPages.of(ControlSection.values[i]), child: ShellTitle(child: _body(s, ControlSection.values[i]))))),
+          body: _withAccessState(s, SectionStack(key: ValueKey(_domain?.id), current: _section.index, count: ControlSection.values.length, navigatorKey: (i) => _nestedKey(ControlSection.values[i]), onExpired: _dropNavigator, detail: (i) => _detail(ControlSection.values[i]), build: (i) => PhoneSubPageSlot(page: _subPages.of(ControlSection.values[i]), child: ShellTitle(child: _body(s, ControlSection.values[i]))))),
           bottomNavigationBar: shellTabs(_detail(_section).value, ControlPhoneNav(
             tabs: [
               for (final (_, tab) in tabs) tab,

@@ -14,6 +14,9 @@ class PsStrings {
   /// Localized value of a server wire code; an unknown code is shown as the server sent it.
   String wire(String group, String code) => _t[lang]?['$group.$code'] ?? _t['ru']!['$group.$code'] ?? code;
 
+  /// The note of a channel by its wire code; without a known code the server's own text stands.
+  String? channelNote(Object? code, Object? note) => _t[lang]?['note.$code'] ?? _t['ru']!['note.$code'] ?? note?.toString();
+
   static const _t = {'ru': _ru, 'kk': _kk, 'en': _en};
 }
 
@@ -85,6 +88,10 @@ const _ru = <String, String>{
   'ch.push': 'Push',
   'ch.sms': 'SMS',
   'ch.email': 'E-mail',
+  'note.push_active': 'Отправка через Firebase Cloud Messaging работает',
+  'note.push_disabled': 'Отправка push-уведомлений в этой среде отключена',
+  'note.sms_identity_only': 'Сервис не отправляет транзакционные SMS: коды входа отправляет служба идентификации',
+  'note.email_no_provider': 'Почтовый провайдер не подключён',
   'int.maps': 'Карты и геоданные',
   'int.payments': 'Платежи',
   'int.push': 'Push-уведомления',
@@ -183,6 +190,10 @@ const _kk = <String, String>{
   'ch.push': 'Push',
   'ch.sms': 'SMS',
   'ch.email': 'E-mail',
+  'note.push_active': 'Firebase Cloud Messaging арқылы жіберу жұмыс істеп тұр',
+  'note.push_disabled': 'Бұл ортада push-хабарламаларды жіберу өшірілген',
+  'note.sms_identity_only': 'Сервис транзакциялық SMS жібермейді: кіру кодтарын сәйкестендіру қызметі жібереді',
+  'note.email_no_provider': 'Пошта провайдері қосылмаған',
   'int.maps': 'Карталар мен геодеректер',
   'int.payments': 'Төлемдер',
   'int.push': 'Push-хабарламалар',
@@ -281,6 +292,10 @@ const _en = <String, String>{
   'ch.push': 'Push',
   'ch.sms': 'SMS',
   'ch.email': 'E-mail',
+  'note.push_active': 'Firebase Cloud Messaging sender is active',
+  'note.push_disabled': 'Push sender is disabled in this environment',
+  'note.sms_identity_only': 'This service sends no transactional SMS: sign-in codes come from the identity provider',
+  'note.email_no_provider': 'No email provider is connected',
   'int.maps': 'Maps and geodata',
   'int.payments': 'Payments',
   'int.push': 'Push notifications',

@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../admin/access.dart';
 import '../admin/access_scope.dart';
 import '../specialists/specialist_requests_api.dart';
+import 'city_label.dart';
 import 'localization/moderation_v31_loc.dart';
 import 'localization/wire_strings.dart';
 import 'review_v31_parts.dart';
@@ -12,13 +13,19 @@ import 'wire_errors.dart';
 /// One connection request and its decision (frame 127:246117). Approving verifies the specialist, rejecting needs a
 /// reason and restricts the account.
 class SpecialistRequestRecord extends StatefulWidget {
-  const SpecialistRequestRecord({super.key, required this.api, required this.request, required this.onDecided, this.onDone});
+  const SpecialistRequestRecord({super.key, required this.api, required this.request, required this.onDecided, this.onDone, this.cities = const {}, this.company});
+
+  /// City slug to name.
+  final Map<String, String> cities;
   final SpecialistRequestsApi api;
   final ConnectionRequest request;
   final Future<void> Function() onDecided;
 
   /// Closes the narrow page after a decision.
   final VoidCallback? onDone;
+
+  /// The company block of the frame, under the record on a narrow screen (wide, it is the side panel).
+  final Widget? company;
 
   @override
   State<SpecialistRequestRecord> createState() => _SpecialistRequestRecordState();
@@ -117,7 +124,7 @@ class _SpecialistRequestRecordState extends State<SpecialistRequestRecord> {
         if (specialty.isNotEmpty) V31Line(l['specialization'], specialty, gap: 12),
         if ((r.phone ?? '').isNotEmpty) V31Line(l['phone'], r.phone!, gap: 12),
         V31Line(l['company'], r.partnerName, gap: 12),
-        if ((r.city ?? '').isNotEmpty) V31Line(l['city'], '${r.city![0].toUpperCase()}${r.city!.substring(1)}', gap: 12),
+        if ((r.city ?? '').isNotEmpty) V31Line(l['city'], cityLabel(widget.cities, r.city!), gap: 12),
         V31Line(l['applied'], v31Moment(context, r.createdAt), gap: 12),
         if ((r.reason ?? '').isNotEmpty) V31Line(w['spqReason'], r.reason!, gap: 12),
         if (manage) ...[
@@ -140,6 +147,7 @@ class _SpecialistRequestRecordState extends State<SpecialistRequestRecord> {
             ),
           ),
         ],
+        if (widget.company case final company?) ...[const SizedBox(height: ZSpace.md), company],
       ],
     );
   }

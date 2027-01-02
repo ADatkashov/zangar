@@ -131,7 +131,6 @@ class OnboardingFields {
       ];
     }
     return [
-      if (policy['testOnly'] == true) Text(text('testPolicy'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
       MergeSemantics(
         child: InkWell(
           key: const Key('consent'),

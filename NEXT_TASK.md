@@ -1,5 +1,11 @@
 # Next task
 
+## ZANGAR-BUSINESS: company logo row on «Редактировать» (BZ-V3-131, 2027-01-02, local commit, not yet in a PR)
+Node `127:143312`: «Логотип · Заменить/Добавить» after the address. New OWNER-only
+`POST /api/v1/partner/profile/logo` and `/confirm`, `PartnerProfile.hasLogo`, migration `V137__partner_logo.sql`.
+The logo is saved as soon as it is picked. Host captures `design/verification/business/bz_v31_131_{before,after}.png`.
+Not checked on DEV (server deploy and photo storage there unverified); no screen status raised.
+
 ## ZANGAR-BUSINESS: team screens follow their V3.1 frames (2027-01-02, local commit, not yet in a PR)
 Add employee (127:142468), employee orders (127:142645) and reviews (127:142631), Pro connection (127:142563),
 company members (9645:156143). Kept although not drawn: the Pro invitation switch on the add form (the only way to send

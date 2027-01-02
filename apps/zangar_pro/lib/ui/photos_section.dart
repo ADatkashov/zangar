@@ -26,7 +26,6 @@ class _Upload {
   final PickedPhoto photo;
   PhotoReservation? reservation; // kept across retries: the slot is reused until the server says it expired
   _Phase phase = _Phase.uploading;
-  double progress = 0;
   String? errorKey;
 }
 
@@ -162,7 +161,6 @@ class PhotosSectionState extends State<PhotosSection> {
     final id = widget.jobId;
     u.phase = _Phase.uploading;
     u.errorKey = null;
-    u.progress = 0;
     if (mounted) setState(() {});
     try {
       var r = u.reservation;
@@ -172,9 +170,7 @@ class PhotosSectionState extends State<PhotosSection> {
       }
       // The specialist may drop the row at any await: a dropped photo must never become order evidence.
       if (!_uploads.contains(u)) return;
-      await widget.uploader.put(r.uploadUrl, u.photo.bytes, u.photo.contentType, (p) {
-        if (mounted) setState(() => u.progress = p);
-      });
+      await widget.uploader.put(r.uploadUrl, u.photo.bytes, u.photo.contentType, (_) {});
       if (!_uploads.contains(u)) return;
       await widget.api.confirmPhoto(id, r.photo.id);
       if (!mounted) return;
@@ -256,7 +252,6 @@ class PhotosSectionState extends State<PhotosSection> {
           id: u.id,
           kindKey: u.kind.name,
           bytes: u.photo.bytes,
-          progress: u.progress,
           errorKey: u.phase == _Phase.failed ? u.errorKey : null,
           onRetry: () => _run(u),
           onDrop: () => _remove(u),
@@ -295,7 +290,7 @@ class PhotosSectionState extends State<PhotosSection> {
           ],
         ),
         if (_canAdd && full) Text(s['photoLimit'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-        if (items.isNotEmpty) UploadQueue(items: items, uploaded: visible.length),
+        if (items.isNotEmpty) UploadQueue(items: items),
       ],
     );
   }

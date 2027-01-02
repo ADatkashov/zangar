@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../../clients/client_directory_api.dart';
 import '../amount_format.dart';
+import '../city_label.dart';
 import '../localization/admin_strings.dart';
 import '../localization/people_loc.dart';
 import '../order_presentation.dart' show orderStatusLabel;
@@ -85,9 +86,12 @@ class _ClientTable<T> extends StatelessWidget {
 
 /// 011: order history.
 class ClientOrdersTab extends StatelessWidget {
-  const ClientOrdersTab({super.key, required this.api, required this.subject});
+  const ClientOrdersTab({super.key, required this.api, required this.subject, this.cities = const {}});
   final ClientDirectoryApi api;
   final String subject;
+
+  /// City slug to name.
+  final Map<String, String> cities;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +106,7 @@ class ClientOrdersTab extends StatelessWidget {
       row: (o) {
         final title = _Order(o.orderNumber, o.serviceTitle);
         final visit = _when(a, o.slotStart);
+        final city = (o.city ?? '').isEmpty ? null : cityLabel(cities, o.city!);
         final price = clientOrderPrice(s, o);
         final tag = PTag(tone: _orderTone(o.status), label: orderStatusLabel(s, o.status));
         return (
@@ -109,13 +114,13 @@ class ClientOrdersTab extends StatelessWidget {
           onTap: null,
           selected: false,
           cells: [
-            PTitleCell(title: title),
+            PTitleCell(title: title, caption: city),
             Text(o.partnerName),
             Text(visit),
             Text(price),
             tag,
           ],
-          narrow: PNarrowRow(title: title, lines: [o.partnerName, '${a['cdVisit']}: $visit · $price'], trailing: tag),
+          narrow: PNarrowRow(title: title, lines: [?city, o.partnerName, '${a['cdVisit']}: $visit · $price'], trailing: tag),
         );
       },
     );
@@ -182,7 +187,7 @@ class ClientReviewsTab extends StatelessWidget {
       emptyText: a['cdEmptyReviews'],
       columns: [pFlex(p['colOrder'], 2), pFixed(p['colRating'], 100), pFlex(p['colComment'], 3), pFixed(p['colStatus'], 170)],
       row: (r) {
-        final title = _Order(r.orderNumber);
+        final title = _Order(r.orderNumber, (r.partnerName ?? '').isEmpty ? null : r.partnerName);
         final date = _day(a, r.createdAt);
         final comment = r.comment == null || r.comment!.isEmpty ? '—' : r.comment!;
         final tag = PTag(tone: r.published ? PTone.success : PTone.neutral, label: r.published ? a['cdVisible'] : a['cdHidden']);

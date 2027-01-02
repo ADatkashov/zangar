@@ -40,9 +40,13 @@ void main() {
     expect(find.byKey(const Key('queue-more')), findsNothing);
     await _tap(t, 'seg-menu');
     await _tap(t, 'seg-resolved');
+    // A closed status draws the history chips and filters (Figma 127:249290), newest first.
+    for (final key in ['seg-open', 'seg-resolved', 'seg-rejected', 'seg-cancelled', 'ops-period', 'disputes-reason-menu']) {
+      expect(find.byKey(Key(key)), findsOneWidget, reason: key);
+    }
     await _tap(t, 'disputes-reason-menu');
     await _tap(t, 'disputes-reason-quality');
-    expect(cases.queries.last, ('resolved', 'quality', true));
+    expect(cases.queries.last, ('resolved', 'quality', false));
     expect(t.takeException(), isNull);
   });
 }

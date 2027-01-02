@@ -76,8 +76,9 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
   /// the whole list, newest first.
   String? get _effectiveStatus => _statusChosen ? _status : (_wide || _compact ? 'open' : null);
 
-  /// The desktop history table of one closed status: the frame (127:249290) draws its filters only, newest first.
-  bool get _history => _wide && _effectiveStatus != null && _effectiveStatus != 'open';
+  /// The history of one closed status, on a desktop or a phone: the frame (127:249290) draws the status chips and its
+  /// filters only, newest first.
+  bool get _history => (_wide || _compact) && _effectiveStatus != null && _effectiveStatus != 'open';
   bool get _effectiveOldest => !_history && (_oldest ?? (_wide || _compact));
 
   Future<DisputeCasePage> _fetch() => widget.api.page(
@@ -299,12 +300,12 @@ class _DisputeCasesViewState extends State<DisputeCasesView> {
         // Phone rows run edge to edge (Figma 127:245769); only the filters and the pager are inset.
         padding: table ? const EdgeInsets.all(24) : EdgeInsets.symmetric(vertical: _compact ? 0 : 16),
         children: [
-          if (_compact)
+          if (_compact && !_history)
             _phoneBar(context)
           else ...[
             Padding(
               padding: EdgeInsets.symmetric(horizontal: table ? 0 : 16),
-              child: table && _history ? _historyBar(context) : _bar(context, table),
+              child: _history ? _historyBar(context) : _bar(context, table),
             ),
             const SizedBox(height: 16),
           ],

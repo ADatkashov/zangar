@@ -59,6 +59,7 @@ class _Directory extends FakeDirectory {
           priceType: 'fixed',
           priceFrom: price,
           currency: 'KZT',
+          city: 'almaty',
         ),
     ],
   );

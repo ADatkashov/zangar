@@ -1,5 +1,7 @@
 package com.zangar.homeservices.partners.application;
 
+import com.zangar.homeservices.AfterCommit;
+import com.zangar.homeservices.media.application.SealedUploads;
 import com.zangar.homeservices.shared.GlobalSync;
 import com.zangar.homeservices.partners.application.PartnerDtos.PartnerProfileInput;
 import com.zangar.homeservices.partners.application.PartnerDtos.PartnerProfileView;
@@ -18,7 +20,10 @@ public class PartnerProfileService {
 
     private final GlobalSync global;
 
-    public PartnerProfileService(PartnerAccess access, PartnerProfileRepository repo, GlobalSync global) {
+    private final SealedUploads uploads;
+
+    public PartnerProfileService(PartnerAccess access, PartnerProfileRepository repo, GlobalSync global, SealedUploads uploads) {
+        this.uploads = uploads;
         this.global = global;
         this.access = access;
         this.repo = repo;
@@ -34,7 +39,7 @@ public class PartnerProfileService {
         var profile = repo.partnerProfile(member.partnerId()).orElseThrow(PartnerProfileService::notFound);
         if (PartnerAccess.allows(member.role(), Permission.PROFILE_READ)) return profile;
         return new PartnerProfileView(profile.tradeName(), null, profile.city(), profile.sector(), null, null, null, null,
-                profile.status());
+                profile.status(), profile.hasLogo());
     }
 
     /** Replaces the editable company profile fields. Legal identity (official name, registration, sector) is never accepted here. */
@@ -47,6 +52,13 @@ public class PartnerProfileService {
         repo.updatePartnerProfile(partner, body);
         global.changed(GlobalSync.Record.COMPANY, partner);
         return repo.partnerProfile(partner).orElseThrow(PartnerProfileService::notFound);
+    }
+
+    /** Records an uploaded logo; the replaced object is removed once the change is committed. */
+    @Transactional
+    public void setLogo(String subject, String key) {
+        String previous = repo.replaceLogo(access.require(subject, Permission.PROFILE_WRITE), key);
+        if (previous != null && !previous.equals(key)) AfterCommit.run(() -> uploads.forget(previous));
     }
 
     private static ApiException notFound() {

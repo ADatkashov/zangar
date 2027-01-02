@@ -36,7 +36,6 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
   final _title = TextEditingController();
   final _summary = TextEditingController();
   final _price = TextEditingController();
-  final _master = TextEditingController();
   final _included = TextEditingController();
   final _start = TextEditingController(text: '09:00');
   final _end = TextEditingController(text: '20:00');
@@ -110,7 +109,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
 
   @override
   void dispose() {
-    for (final c in [_title, _summary, _price, _master, _included, _start, _end]) {
+    for (final c in [_title, _summary, _price, _included, _start, _end]) {
       c.dispose();
     }
     super.dispose();
@@ -130,7 +129,6 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
       case 1:
         if (_title.text.trim().isEmpty) bad.add('title');
         if (_summary.text.trim().isEmpty) bad.add('summary');
-        if (_master.text.trim().isEmpty) bad.add('master');
         final lines = _includedLines;
         if (lines.length > 12 || lines.any((l) => l.length > 120)) {
           bad.add('included');
@@ -211,7 +209,7 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
           title: _title.text,
           summary: _summary.text,
           priceFrom: int.parse(_price.text.trim()),
-          masterName: _master.text,
+          masterName: '', // BZ-V3-093 draws no master: the server shows the company's name
           included: _includedLines,
           workStart: _start.text.trim(),
           workEnd: _end.text.trim(),
@@ -313,7 +311,6 @@ class _ServiceWizardScreenState extends State<ServiceWizardScreen> {
     1 => ServiceDetailsStep(
       title: _title,
       summary: _summary,
-      master: _master,
       included: _included,
       invalid: _invalid,
       addons: ServiceAddonsSection(addons: _addons, onAddons: (a) => setState(() => _addons = a)),

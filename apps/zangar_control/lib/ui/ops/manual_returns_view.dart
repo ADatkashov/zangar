@@ -113,6 +113,19 @@ class _ManualReturnsViewState extends State<ManualReturnsView> {
           ],
         );
       },
+      footer: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.direct) ...[
+            const SizedBox(height: 16),
+            Text(l['pay.v31.paymentRefunds'], style: ZV31Text.subtitle.copyWith(color: ZV31.of(context).ink)),
+            const SizedBox(height: 8),
+            V31Note(l['pay.v31.paymentRefundsDirect']),
+          ],
+          const SizedBox(height: 12),
+          V31Note(l['pay.notice']),
+        ],
+      ),
       body: (context, page) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -168,14 +181,6 @@ class _ManualReturnsViewState extends State<ManualReturnsView> {
                 );
               },
             ),
-          if (widget.direct) ...[
-            const SizedBox(height: 16),
-            Text(l['pay.v31.paymentRefunds'], style: ZV31Text.subtitle.copyWith(color: ZV31.of(context).ink)),
-            const SizedBox(height: 8),
-            V31Note(l['pay.v31.paymentRefundsDirect']),
-          ],
-          const SizedBox(height: 12),
-          V31Note(l['pay.notice']),
         ],
       ),
     );

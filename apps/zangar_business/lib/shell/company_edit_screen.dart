@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../onboarding/onboarding_api.dart';
+import '../ui/service_photos.dart';
 import '../ui/v31_company_kit.dart';
 import '../ui/v31_work_theme.dart';
 import '../ui/strings.dart';
@@ -14,9 +15,14 @@ import '../ui/unsaved_changes_guard.dart';
 /// and are never sent from here; the server stays the validator and answers 422/400
 /// for anything it rejects, which this screen shows instead of guessing locally.
 class CompanyEditScreen extends StatefulWidget {
-  const CompanyEditScreen({super.key, required this.api, required this.initial});
+  const CompanyEditScreen({super.key, required this.api, required this.initial, this.onLogoChanged, this.logoPicker, this.logoUploader});
   final OnboardingApi api;
   final CompanyProfile initial;
+
+  /// The logo is saved as soon as it is picked, without «Сохранить изменения».
+  final VoidCallback? onLogoChanged;
+  final ServicePhotoPicker? logoPicker;
+  final ServicePhotoUploader? logoUploader;
 
   @override
   State<CompanyEditScreen> createState() => _CompanyEditScreenState();
@@ -30,6 +36,8 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
   String? _city;
   List<(String slug, String label)>? _cities;
   bool _busy = false;
+  bool _logoBusy = false;
+  late bool? _hasLogo = widget.initial.hasLogo;
   String? _error;
 
   /// A 21 px line in a 56 px field, as V3/Input draws it.
@@ -122,6 +130,43 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
     }
   }
 
+  Future<void> _replaceLogo(Strings s) async {
+    if (_logoBusy) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _logoBusy = true;
+      _error = null;
+    });
+    String? failure;
+    try {
+      final photo = await (widget.logoPicker ?? SystemServicePhotoPicker('company-logo')).pick();
+      if (photo == null) return;
+      final type = sniffGalleryImageType(photo.bytes);
+      final size = photo.bytes.length;
+      if (type == null || size > maxGalleryPhotoBytes) {
+        failure = 'companyLogoInvalid';
+        return;
+      }
+      final reserved = await widget.api.reserveCompanyLogo(type, size);
+      await (widget.logoUploader ?? HttpServicePhotoUploader()).put(reserved['uploadUrl'] as String, photo.bytes, type);
+      await widget.api.confirmCompanyLogo(type, size, reserved['revision'] as String);
+      _hasLogo = true;
+      widget.onLogoChanged?.call();
+      messenger.showSnackBar(SnackBar(content: Text(s['companyLogoSaved'])));
+    } on OnboardingException catch (e) {
+      failure = e.code == 'storage_not_configured' ? 'companyLogoUnavailable' : 'companyLogoFailed';
+    } catch (_) {
+      failure = 'companyLogoFailed';
+    } finally {
+      if (mounted) {
+        setState(() {
+          _logoBusy = false;
+          if (failure != null) _error = s[failure];
+        });
+      }
+    }
+  }
+
   Future<void> _pickCity(Strings s) async {
     final picked = await showV31Sheet<String>(
       context,
@@ -181,7 +226,7 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
             Text(_error!, key: const Key('company-edit-error'), style: ZV31Text.bodyStrong.copyWith(color: z.dangerFg)),
             const SizedBox(height: 8),
           ],
-          FilledButton(key: const Key('company-save'), onPressed: _busy ? null : _save, child: Text(s['companySaveChanges'], textAlign: TextAlign.center)),
+          FilledButton(key: const Key('company-save'), onPressed: _busy || _logoBusy ? null : _save, child: Text(s['companySaveChanges'], textAlign: TextAlign.center)),
         ]),
         body: ListView(padding: const EdgeInsets.symmetric(horizontal: v31Gutter, vertical: 8), children: [
           _field(z, s['companyNameForClients'], const Key('company-trade-name'), _tradeName, maxLength: 120),
@@ -207,6 +252,16 @@ class _CompanyEditScreenState extends State<CompanyEditScreen> {
             _block(z, s['companyCity'], TextFormField(key: const Key('company-city'), initialValue: _city ?? '', decoration: const InputDecoration(contentPadding: _padding), onChanged: (v) => setState(() => _city = v))),
           const SizedBox(height: 12),
           _field(z, s['address'], const Key('company-address'), _address, maxLength: 240),
+          if (_hasLogo != null) ...[
+            const SizedBox(height: 12),
+            ZV31ListRow(
+              key: const Key('company-logo'),
+              icon: ZV31Glyph.camera,
+              title: s['companyLogo'],
+              subtitle: s[_logoBusy ? 'companyLogoUploading' : (_hasLogo! ? 'companyLogoReplace' : 'companyLogoAdd')],
+              onTap: _busy || _logoBusy ? null : () => _replaceLogo(s),
+            ),
+          ],
         ]),
       ),
     );

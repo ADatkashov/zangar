@@ -56,7 +56,7 @@ def ensure_numbers():
 
 def main():
     state = os.environ["STATE"]
-    assert state in ("accounts", "clean", "new", "solo", "control"), state
+    assert state in ("accounts", "clean", "new", "solo", "control", "pair"), state
     assert sm.kc.REALM == "zangar-dev" and sm.HS == "https://zangar-dev-home-services.onrender.com"
     sm.ds._install_header_and_tolerant_admin()
     assert sm.call("GET", "/actuator/health/readiness", timeout=120)[0] == 200, "Home Services DEV not ready"
@@ -119,20 +119,35 @@ def main():
             return
         call("PUT", "/pro/availability", pro, {"available": True})
 
+    need_accept = False
+    if state == "pair":  # one accepted and one not yet accepted job of today, for the same master
+        mine = [j for j in call("GET", "/pro/jobs", pro) if j["slot"][:10] == today.isoformat() and j["id"] in notes]
+        pending = [j for j in mine if j["status"] == "assigned"]
+        need_accept = not any(j["status"] == "accepted" for j in mine)
+        if need_accept and pending:
+            call("POST", f"/pro/jobs/{pending.pop()['id']}/accept", pro)
+            need_accept = False
+        if pending and not need_accept:
+            print("DEV_STATE " + json.dumps({"pair": "ready", "waiting": pending[0].get("orderNumber")}))
+            return
+
     title = df.OFFERS[0][0]
     offer = {r["title"]: r for r in call("GET", "/partner/services", business)}[title + " · DEV"]["id"]
     free = [r["start"] for r in call("GET", f"/services/{offer}/slots?date={today}", client) if r["available"]]
     for slot in free:
         order = call("POST", "/booking-requests", client, {
             "serviceId": offer, "slot": slot, "street": "Учебный проезд, 12 (тестовый адрес)", "apartment": "70",
-            "note": (NEW_MARK if state == "new" else SOLO_MARK).format(today) + " тестовый заказ", "latitude": 43.2389, "longitude": 76.8897,
+            "note": (SOLO_MARK if state == "solo" else NEW_MARK).format(today) + " тестовый заказ", "latitude": 43.2389, "longitude": 76.8897,
         }, statuses=(201,), key="pro-new-" + secrets.token_hex(8))
         call("POST", f"/partner/booking-requests/{order['id']}/confirm", business)
         status, _ = sm.call("POST", f"/api/v1/partner/booking-requests/{order['id']}/assign", business, {"specialistId": team[master]["id"]})
         if status == 200:
-            if state == "solo":
+            if state == "solo" or need_accept:
                 call("POST", f"/pro/jobs/{order['id']}/accept", pro)
             print("DEV_STATE " + json.dumps({state: order.get("orderNumber")}))
+            if need_accept:  # that one is the accepted job; the next is left waiting
+                need_accept = False
+                continue
             return
         assert status == 409, f"assign: HTTP {status}"
         call("POST", f"/booking-requests/{order['id']}/cancel", client, {"reason": "Тестовые данные: мастер занят"}, statuses=(200, 204))
@@ -175,15 +190,25 @@ def zones(call, control):
 
 
 def support(call, client, control, orders, operator):
-    """Two customer requests, one of them about an order and assigned to the DEV operator."""
-    have = {r["message"]: r for r in call("GET", "/me/support-requests", client)}
+    """An open request about an order assigned to the DEV operator, and one without an order."""
+    rows = call("GET", "/me/support-requests", client)
+    waiting = [r for r in rows if r["status"] == "open"]
+    wanted = []
     for category, message in SUPPORT:
-        if message not in have:
+        about_order = category == "order"
+        found = next((r for r in waiting if bool(r.get("bookingId")) == about_order), None)
+        if not found:
+            if len(waiting) >= 5:  # the customer's limit: answer a spare one to make room
+                spare = next(r for r in reversed(waiting) if r not in wanted)
+                call("POST", f"/control/support-requests/{spare['id']}/reply", control, {"reply": "Тестовый ответ DEV."})
+                waiting.remove(spare)
             body = {"category": category, "message": message}
-            if category == "order":
+            if about_order:
                 body["bookingId"] = next(r["id"] for r in orders if r["status"] != "cancelled")
-            have[message] = call("PUT", f"/me/support-requests/{uuid.uuid4()}", client, body, statuses=(200, 201))
-    call("PUT", f"/control/support-requests/{have[SUPPORT[0][1]]['id']}/assignment", control, {"assigneeSubject": operator})
+            found = call("PUT", f"/me/support-requests/{uuid.uuid4()}", client, body, statuses=(200, 201))
+            waiting.append(found)
+        wanted.append(found)
+    call("PUT", f"/control/support-requests/{wanted[0]['id']}/assignment", control, {"assigneeSubject": operator})
 
 
 def application(call, control):

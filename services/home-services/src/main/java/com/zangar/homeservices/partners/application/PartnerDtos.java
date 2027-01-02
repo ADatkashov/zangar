@@ -25,7 +25,7 @@ public final class PartnerDtos {
      * application. {@code city}/{@code sector} are slugs, resolved to labels by the client via setup options.
      */
     public record PartnerProfileView(String tradeName, String legalName, String city, String sector,
-                                     String description, String address, String phone, String whatsapp, String status) {}
+                                     String description, String address, String phone, String whatsapp, String status, boolean hasLogo) {}
 
     /** Editable company profile fields; the same constraints as the onboarding profile step. Legal data never travels here. */
     public record PartnerProfileInput(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 120) String tradeName,

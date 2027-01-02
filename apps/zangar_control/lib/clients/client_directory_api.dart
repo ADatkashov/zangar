@@ -34,6 +34,9 @@ typedef ClientOrder = ({
   String? priceType,
   int? priceFrom,
   String? currency,
+
+  /// Slug of the city the order was created in; null from an older server.
+  String? city,
 });
 
 typedef ClientAddress = ({
@@ -52,6 +55,9 @@ typedef ClientReview = ({
   String? comment,
   bool published,
   DateTime createdAt,
+
+  /// Company reviewed; null from an older server.
+  String? partnerName,
 });
 
 typedef ClientDispute = ({
@@ -151,6 +157,7 @@ ClientOrder parseClientOrder(Map<String, dynamic> r) => (
   priceType: r['priceType'] as String?,
   priceFrom: r['priceFrom'] as int?,
   currency: r['currency'] as String?,
+  city: r['city'] as String?,
 );
 
 ClientAddress parseClientAddress(Map<String, dynamic> r) => (
@@ -169,6 +176,7 @@ ClientReview parseClientReview(Map<String, dynamic> r) => (
   comment: r['comment'] as String?,
   published: r['published'] as bool,
   createdAt: _t(r['createdAt'] as String),
+  partnerName: r['partnerName'] as String?,
 );
 
 ClientDispute parseClientDispute(Map<String, dynamic> r) => (

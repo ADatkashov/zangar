@@ -312,6 +312,26 @@ def challenge_button(png):
         for top, bottom in bands:
             if height // 40 <= bottom - top < height // 8:
                 return width // 2, (top + bottom) // 2
+        return disabled_submit(screen)
+
+
+def disabled_submit(screen):
+    """The submit button before a code is typed: grey (#1608), so found by its word once the contrast is forced."""
+    from PIL import Image
+
+    plain = BytesIO()
+    screen.convert("L").point(lambda value: 0 if value < 185 else 255).save(plain, "PNG")
+    try:
+        ocr = subprocess.run(["tesseract", "stdin", "stdout", "--psm", "11", "tsv"],
+                             input=plain.getvalue(), capture_output=True, timeout=45, check=False)
+    except subprocess.TimeoutExpired:
+        return None
+    for line in ocr.stdout.decode(errors="replace").splitlines()[1:]:
+        cells = line.split("\t")
+        if len(cells) == 12 and cells[11] in ("Continue", "Confirm"):
+            left, top, wide, high = (int(cell) for cell in cells[6:10])
+            if top > screen.size[1] // 3:  # the title may hold the word too; the button is lower
+                return left + wide // 2, top + high // 2
     return None
 
 
@@ -2446,7 +2466,13 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             if confirm is not None:
                 tap(confirm)
         else:
-            adb("shell", "input", "tap", str(submit_x), str(submit_y))
+            # Client's button is enabled only once the whole code is in (#1608), and may have moved with the
+            # keyboard: tap it where it is now. The tree stays in memory; nothing of it is printed or saved.
+            confirm = labelled(nodes(package), {"Continue", "Продолжить", "Жалғастыру"}) if role == "client" else None
+            if confirm is not None:
+                tap(confirm)
+            else:
+                adb("shell", "input", "tap", str(submit_x), str(submit_y))
         print("SMS challenge submitted", flush=True)
         wait_for_signed_in(package, role)
         if role in ("client", "pro"):
