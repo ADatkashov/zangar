@@ -176,6 +176,12 @@ class HttpBackend with PaymentsDelegate, HomeDelegate implements ServiceCatalog,
     return [for (final j in list.cast<Map<String, dynamic>>()) CatalogService.fromJson(j)];
   }
 
+  @override
+  Future<List<CatalogMaster>> listFavoriteMasters(String lang, {String? city}) async {
+    final list = await _json(() => _get(_u('/api/v1/me/favorite-masters', {'lang': lang, 'city': ?city}))) as List<dynamic>;
+    return [for (final j in list.cast<Map<String, dynamic>>()) CatalogMaster.fromJson(j)];
+  }
+
   // ---- account security: own sessions and credentials (API 1.33.0) ---------------------------------------------------
 
   @override

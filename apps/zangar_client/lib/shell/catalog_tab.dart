@@ -12,6 +12,7 @@ import '../favorites/favorites_screen.dart';
 import '../home/home_controller.dart';
 import '../search/search_api.dart';
 import '../search/search_screen.dart';
+import 'scope.dart' show ShellScope;
 import '../ui/strings.dart';
 import 'catalog_filters.dart';
 import 'catalog_popular.dart';
@@ -205,7 +206,7 @@ class _CatalogTabState extends State<CatalogTab> {
                 onPressed: () {
                   final api = CheckoutScope.of(context).api;
                   final favoritesApi = api is FavoritesApi ? api as FavoritesApi : const NotConnectedFavoritesApi();
-                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FavoritesScreen(api: favoritesApi)));
+                  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FavoritesScreen(api: favoritesApi, city: ShellScope.of(context).home.citySlug)));
                 },
                 icon: Icon(Icons.favorite_border_rounded, color: z.ink, size: 24),
               ),

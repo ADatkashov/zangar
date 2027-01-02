@@ -8,6 +8,7 @@ import 'package:zangar_client/catalog/catalog_repository.dart' show CatalogServi
 import 'package:zangar_client/favorites/favorites_api.dart';
 import 'package:zangar_client/favorites/favorites_controller.dart';
 import 'package:zangar_client/favorites/favorites_screen.dart';
+import 'package:zangar_client/search/search_models.dart' show CatalogMaster;
 import 'package:zangar_client/ui/theme.dart';
 
 CatalogService service(String id, String title) => CatalogService(id: id, title: title, description: 'Описание $id', priceFromTenge: 5000, rating: 4.8, reviewCount: 12, favorite: true);
@@ -32,6 +33,22 @@ class FakeFavoritesApi implements FavoritesApi {
     if (removeError != null) throw removeError!;
     removed.add(serviceId);
     items = items.where((s) => s.id != serviceId).toList();
+  }
+
+  List<CatalogMaster> masters = [];
+  final masterCities = <String?>[];
+
+  @override
+  Future<List<CatalogMaster>> listFavoriteMasters(String lang, {String? city}) async {
+    masterCities.add(city);
+    if (loadError != null) throw loadError!;
+    return List.of(masters);
+  }
+
+  @override
+  Future<void> setMasterFavorite(String masterId, bool favorite) async {
+    if (removeError != null) throw removeError!;
+    removed.add(masterId);
   }
 }
 
@@ -95,6 +112,25 @@ void main() {
       expect(list.single.favorite, isTrue);
       expect(seen, ['GET https://x.test/api/v1/me/favorites?lang=kk']);
     });
+
+    test('GET /me/favorite-masters with lang and city', () async {
+      final seen = <String>[];
+      Future<http.Response> send(http.BaseRequest Function() build) async {
+        final r = build();
+        seen.add('${r.method} ${r.url}');
+        return http.Response(
+          jsonEncode([
+            {'id': 'm1', 'name': 'Ерлан С.', 'photoUrl': null, 'specialty': null, 'verified': true, 'rating': 4.9, 'reviewCount': 7, 'favorite': true},
+          ]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+
+      final list = await HttpBackend(baseUrl: 'https://x.test', send: send).listFavoriteMasters('ru', city: 'almaty');
+      expect(list.single.name, 'Ерлан С.');
+      expect(seen, ['GET https://x.test/api/v1/me/favorite-masters?lang=ru&city=almaty']);
+    });
   });
 
   group('FavoritesScreen', () {
@@ -153,6 +189,25 @@ void main() {
       await t.pump(const Duration(milliseconds: 300));
       expect(find.text('Сантехник'), findsOneWidget);
       expect(find.textContaining('Не удалось убрать услугу из избранного'), findsOneWidget);
+    });
+
+    testWidgets('«Мастера» loads the marked masters when opened and removes one', (t) async {
+      final api = FakeFavoritesApi([service('a', 'Сантехник')])
+        ..masters = const [CatalogMaster(id: 'm1', name: 'Ерлан С.', verified: true, rating: 4.9, reviewCount: 7)];
+      await pumpScreen(t, api);
+      expect(api.masterCities, isEmpty);
+
+      await t.tap(find.byKey(const Key('favorites-tab-masters')));
+      await t.pumpAndSettle();
+      expect(find.text('Ерлан С.'), findsOneWidget);
+      expect(find.textContaining('4,9'), findsOneWidget);
+      expect(find.text('Сантехник'), findsNothing);
+
+      await t.tap(find.byKey(const Key('favorite-remove-m1')));
+      await t.pumpAndSettle();
+      expect(api.removed, ['m1']);
+      expect(find.byKey(const Key('favorites-empty')), findsOneWidget);
+      expect(find.text('Нажмите на сердце в профиле мастера.'), findsOneWidget);
     });
   });
 }
