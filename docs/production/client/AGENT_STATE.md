@@ -143,3 +143,10 @@ Checked with `test/support/shot.dart` captures and `test/large_text_rows_test.da
 
 - Merged: #1603 (no empty salons tab, no × on appeal photos). In this change: CL-HS-027, the disabled «Продолжить».
 - Next: QA recapture of 022 and 042; FIGMA re-checks 027.
+
+## 2027-01-02, 11:50 UTC
+
+- Merged: #1608 (CL-HS-027). In this change: CL-HS-038/040, the biometric row inside the sign-in card.
+- Owner accepted `9664:179063` and the V3.1 logo (relayed by ORCHESTRATOR and FIGMA); the logo itself is ZANGAR-FLUTTER-DS's PR.
+- Next: QA recapture of 027, 038, 040, 022, 042; of 024 and 046 after the logo PR.
+- Known: shot-mode tests P10 and P13 of `design_shots_test.dart` fail on main (captures only, skipped in CI).

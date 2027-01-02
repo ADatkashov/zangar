@@ -378,8 +378,7 @@ Host tests only; not captured on DEV, and not every screen had two comparison ro
 - Address form `127:104315`: no address comment (a saved one is kept on save; the checkout address page still edits
   it) and the label "Кв. / офис".
 - Appeal with attachments `171:305903`: attach row, thumbnails below it, then the camera and gallery tiles (the source
-  sheet is gone); the description starts at one line. The thumbnail keeps its remove button, which the frame does not
-  draw: without it a wrongly attached photo could not be taken back.
+  sheet is gone); the description starts at one line.
 - Favorites `127:104328`: the «Мастера» tab lists `GET /api/v1/me/favorite-masters` in the app's city, loaded when the
   tab is opened; «Убрать» unmarks. The frame draws no master row, so it mirrors the service row (photo, name, rating).
   The salons tab of Beauty shows only when a salon is saved (the frame draws none).
@@ -387,3 +386,5 @@ Host tests only; not captured on DEV, and not every screen had two comparison ro
 - New appeal `171:305903`: no × over an attached photo; a tap on it removes it (a failed upload keeps the ×, as a tap
   there retries).
 - Code entry `127:102778`: «Продолжить» stays disabled until every digit of the server's challenge is typed.
+- Security `9664:179063` (accepted by the owner, relayed by ZANGAR-ORCHESTRATOR): the biometric lock is the last row of
+  the sign-in card, with a shield glyph, not a card of its own.
