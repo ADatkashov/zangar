@@ -721,10 +721,10 @@
  },
  "totals": {
   "total": 118,
-  "match": 7,
+  "match": 8,
   "differs": 65,
   "not_captured": 36,
   "unmapped": 9,
-  "pending_frame_acceptance": 1
+  "pending_frame_acceptance": 0
  }
 }
