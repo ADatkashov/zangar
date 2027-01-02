@@ -64,3 +64,4 @@ Fixes made during the earlier V3.1 QA rounds are not listed here.
 | Control promo codes and campaigns `9630:426786` (drawn after the app) | ORCHESTRATOR for ZANGAR-CONTROL |
 | Business price proposal and days off `9638:147279` (texts and actions from the app) | ORCHESTRATOR |
 | Missing HS frames: `9645:156020`, `9645:156143`, `9645:248411`, `9645:248505`, `9646:433978`, `9647:596858`, `9649:442352`, `9649:443643`, `9647:596998`, `9647:597301` | ORCHESTRATOR |
+| Client `9664:179063`, `9664:179130`, `9664:179197`, `9664:179264`, `9664:179331`, `9664:179398` security with biometric sign-in (drawn after the app; not accepted) | ORCHESTRATOR |
