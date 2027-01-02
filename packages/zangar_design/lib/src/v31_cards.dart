@@ -137,11 +137,14 @@ class _ZV31SearchState extends State<ZV31Search> {
 
 /// `V3/Segmented`: a 2 or 3 way switch.
 class ZV31Segmented<T> extends StatelessWidget {
-  const ZV31Segmented({super.key, required this.segments, required this.selected, required this.onSelected});
+  const ZV31Segmented({super.key, required this.segments, required this.selected, required this.onSelected, this.keyOf});
 
   final Map<T, String> segments;
   final T selected;
   final ValueChanged<T> onSelected;
+
+  /// A key for each segment's tap target, for tests.
+  final Key Function(T)? keyOf;
 
   @override
   Widget build(BuildContext context) {
@@ -162,6 +165,7 @@ class ZV31Segmented<T> extends StatelessWidget {
                   selected: entry.key == selected,
                   inMutuallyExclusiveGroup: true,
                   child: InkWell(
+                    key: keyOf?.call(entry.key),
                     onTap: () => onSelected(entry.key),
                     borderRadius: radius,
                     child: Container(
