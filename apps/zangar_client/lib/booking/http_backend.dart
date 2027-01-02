@@ -168,14 +168,6 @@ class HttpBackend with PaymentsDelegate, HomeDelegate implements ServiceCatalog,
   Future<SupportRequest> createSupportRequest(String id, SupportCategory category, String message, {List<String> photoIds = const []}) =>
       _supportApi.createSupportRequest(id, category, message, photoIds: photoIds);
 
-  // ---- favourite services -------------------------------------------------------------------------------------------
-
-  @override
-  Future<List<CatalogService>> listFavorites(String lang) async {
-    final list = await _json(() => _get(_u('/api/v1/me/favorites', {'lang': lang}))) as List<dynamic>;
-    return [for (final j in list.cast<Map<String, dynamic>>()) CatalogService.fromJson(j)];
-  }
-
   // ---- account security: own sessions and credentials (API 1.33.0) ---------------------------------------------------
 
   @override
