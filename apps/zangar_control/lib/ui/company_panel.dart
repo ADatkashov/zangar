@@ -3,6 +3,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../admin/access.dart';
 import '../admin/access_scope.dart';
+import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../partners/performance.dart';
 import 'company_member_open.dart';
@@ -15,7 +16,8 @@ import 'strings.dart';
 
 /// Right column of the companies frame (127:246471) for the selected company.
 class CompanySidePanel extends StatefulWidget {
-  const CompanySidePanel({super.key, required this.partner, required this.partners, required this.onOpen});
+  const CompanySidePanel({super.key, required this.partner, required this.partners, required this.onOpen, this.orders});
+  final ControlOrdersApi? orders;
   final Partner partner;
   final PartnersApi partners;
   final VoidCallback onOpen;
@@ -121,7 +123,7 @@ class _CompanySidePanelState extends State<CompanySidePanel> {
             }
             final team = snapshot.data ?? const <Specialist>[];
             if (team.isEmpty) return Text(s['specialistNoTeam'], style: muted);
-            return CompanyTeam(team: team, panel: true, onOpen: (member) => openCompanyMember(context, widget.partners, member));
+            return CompanyTeam(team: team, panel: true, onOpen: (member) => openCompanyMember(context, widget.partners, member, widget.orders));
           },
         ),
       ],

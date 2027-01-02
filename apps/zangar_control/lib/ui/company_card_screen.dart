@@ -5,6 +5,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../admin/access.dart';
 import '../admin/access_scope.dart';
+import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../partners/performance.dart';
 import '../shell/shell_page.dart';
@@ -23,7 +24,10 @@ import '../realtime/live.dart';
 /// Company ID, employee phones and dates are not in the Control contract, so they are not shown. Role and invitation
 /// history comes from the membership audit and needs AUDIT_READ.
 class CompanyCardScreen extends StatefulWidget {
-  const CompanyCardScreen({super.key, required this.partner, required this.partners});
+  const CompanyCardScreen({super.key, required this.partner, required this.partners, this.orders});
+
+  /// Lets a team member's profile show the order history.
+  final ControlOrdersApi? orders;
   final Partner partner;
   final PartnersApi partners;
 
@@ -62,7 +66,7 @@ class _CompanyCardScreenState extends State<CompanyCardScreen> {
     _metrics = _fetchMetrics();
   });
 
-  Future<void> _openMember(Specialist member) => openCompanyMember(context, widget.partners, member);
+  Future<void> _openMember(Specialist member) => openCompanyMember(context, widget.partners, member, widget.orders);
 
   @override
   Widget build(BuildContext context) => RealtimeRefresh(
@@ -133,7 +137,6 @@ class _CompanyCardScreenState extends State<CompanyCardScreen> {
     final s = Strings.of(context);
     final p = widget.partner;
     final trade = p.tradeName?.trim() ?? '';
-    final active = p.servicesCount > 0;
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -152,7 +155,7 @@ class _CompanyCardScreenState extends State<CompanyCardScreen> {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            PTag(tone: active ? PTone.success : PTone.neutral, label: active ? s['bizStActive'] : s['bizStEmpty']),
+            PTag(tone: PTone.success, label: s['bizStActive']),
             if (AccessScope.can(context, Perm.partnersManage))
               OutlinedButton.icon(
                 key: const Key('company-add-specialist'),

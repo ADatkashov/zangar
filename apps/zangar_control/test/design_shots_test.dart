@@ -68,7 +68,6 @@ void main() {
     'payment-refunds': ['tab-finance', 'fin-seg-refunds'],
     'payment-export': ['tab-finance', 'fin-export'],
     'company-profile': ['tab-business', 'company-p1', 'biz-open-card'],
-    'specialist-history-all': ['tab-business', 'biz-seg-specialists', 'biz-specialist-sp2', 'sp-open-history', 'history-completed-false'],
     'specialist-history': ['tab-business', 'biz-seg-specialists', 'biz-specialist-sp2', 'sp-open-history'],
     'specialist-detail': ['tab-business', 'biz-seg-specialists', 'biz-specialist-sp2'],
     'analytics-business': ['tab-analytics', 'ana-tab-business'],

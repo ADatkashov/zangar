@@ -6,12 +6,11 @@ import '../disputes/models.dart' show ControlApiException;
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../realtime/live.dart';
-import '../shell/control_backends.dart';
 import 'localization/people_loc.dart';
 import 'paged_view.dart';
 import 'people_table.dart';
 import 'people_v31.dart';
-import 'specialist_history.dart';
+import 'specialist_open.dart';
 import 'specialist_panel.dart';
 import 'specialist_profile.dart';
 import 'strings.dart';
@@ -34,7 +33,7 @@ class BusinessSpecialists extends StatefulWidget {
   final String rowKey;
   final Set<String> topics;
 
-  /// Section controls above the list. Hidden while a full-screen view is open.
+  /// Section controls above the list.
   final WidgetBuilder? header;
 
   /// The business section's switch (127:246568): it shares one row with the filters above the list and the panel,
@@ -54,7 +53,6 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
   String _company = '';
   String _check = '';
   String? _selected;
-  GlobalSpecialist? _historyFor;
 
   @override
   void initState() {
@@ -84,29 +82,15 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
     _items = [for (final x in _items!) x.id == g.id ? g : x];
   });
 
-  Future<void> _open(GlobalSpecialist g) async {
-    final result = await Navigator.of(context).push<SpecialistProfileExit>(
-      MaterialPageRoute(
-        settings: RouteSettings(name: 'dest:specialist:${g.id}'),
-        builder: (_) =>
-            SpecialistProfileScreen(api: widget.partners, orders: widget.orders, profileApi: ControlBackends.maybeOf(context)?.specialistProfile, initial: g),
-      ),
-    );
-    if (!mounted) return;
-    setState(() {
-      _historyFor = result;
-    });
-    await _load();
+  Future<void> _open(GlobalSpecialist g, [SpecialistTab tab = SpecialistTab.profile]) async {
+    await openSpecialistProfile(context, widget.partners, widget.orders, g, tab: tab);
+    if (mounted) await _load();
   }
 
   @override
   Widget build(BuildContext context) => RealtimeRefresh(topics: widget.topics, onRefresh: _refreshLive, child: _screen(context));
 
   Widget _screen(BuildContext context) {
-    final history = _historyFor;
-    if (history != null && widget.orders != null) {
-      return SpecialistHistory(specialist: history, api: widget.orders!, onBack: () => setState(() => _historyFor = null));
-    }
     final all = _items;
     if (all == null) {
       final body = _error == null
@@ -243,7 +227,7 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
                   specialist: selected,
                   onChanged: _replace,
                   onOpen: () => _open(selected),
-                  onHistory: widget.orders == null ? null : () => setState(() => _historyFor = selected),
+                  onHistory: widget.orders == null ? null : () => _open(selected, SpecialistTab.history),
                 ),
               ),
             ],

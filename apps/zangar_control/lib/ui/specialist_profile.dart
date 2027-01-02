@@ -10,6 +10,7 @@ import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
 import '../realtime/live.dart';
 import '../specialists/specialist_profile_api.dart';
+import '../shell/shell_page.dart';
 import 'company_parts.dart';
 import 'form_page.dart';
 import 'localization/people_loc.dart';
@@ -19,15 +20,17 @@ import 'restrictions/restrict_dialog.dart';
 import 'settings/v31_parts.dart' show V31TabChip;
 import 'specialist_profile_extra.dart';
 import 'specialist_schedule_rows.dart';
+import 'specialist_history.dart';
 import 'specialist_services_view.dart';
 import '../specialists/specialist_requests_api.dart';
 import 'strings.dart';
 import 'wire_errors.dart';
 
-/// Leaving the profile through «order history» pops the specialist, so the caller opens the history and returns here.
-typedef SpecialistProfileExit = GlobalSpecialist;
+/// The tabs of a specialist profile.
+enum SpecialistTab { profile, services, history }
 
-/// Specialist profile (frames 127:252221 wide, 127:252098 phone) with its «Services» tab (127:249151).
+/// Specialist profile (frames 127:252221 wide, 127:252098 phone) with its «Services» (127:249151) and «Order history»
+/// (127:249188) tabs. On a wide shell the top bar names it.
 class SpecialistProfileScreen extends StatefulWidget {
   const SpecialistProfileScreen({
     super.key,
@@ -36,7 +39,9 @@ class SpecialistProfileScreen extends StatefulWidget {
     this.orders,
     this.profileApi,
     this.servicesApi,
+    this.tab = SpecialistTab.profile,
   });
+  final SpecialistTab tab;
   final SpecialistRequestsApi? servicesApi;
   final SpecialistProfileApi? profileApi;
   final PartnersApi api;
@@ -50,7 +55,7 @@ class SpecialistProfileScreen extends StatefulWidget {
 class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
   late GlobalSpecialist _g = widget.initial;
   bool _busy = false;
-  bool _services = false;
+  late SpecialistTab _tab = widget.tab;
   final _subject = TextEditingController();
   late Future<List<ScheduleDay>> _schedule = widget.api.specialistSchedule(_g.id);
   late Future<SpecialistProfile>? _profile = widget.profileApi?.profile(_g.id);
@@ -79,8 +84,7 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
 
   Future<void> _setRestricted(bool v) async {
     final s = Strings.of(context);
-    final terms = await askSpecialistRestriction(context,
-        restrict: v, title: s['specialistRestrict'], body: s['specialistRestrictBody']);
+    final terms = await askSpecialistRestriction(context, restrict: v, title: s['specialistRestrict'], body: s['specialistRestrictBody']);
     if (terms == null || !mounted) return;
     await _run(() => widget.api.setSpecialistRestricted(_g.id, v, terms), () => _g = _g.copyWith(restricted: v));
   }
@@ -112,19 +116,20 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
     );
     if (ok != true || !mounted) return;
     SpecialistProfile? next;
-    await _run(
-      () async => next = await widget.profileApi!.setActive(_g.id, active: !p.active),
-      () => _profile = SynchronousFuture(next!),
-    );
+    await _run(() async => next = await widget.profileApi!.setActive(_g.id, active: !p.active), () => _profile = SynchronousFuture(next!));
   }
 
   Future<void> _refreshLive() => Future.wait([
     silently(() => widget.api.specialistSchedule(_g.id), (days) {
-      if (mounted) setState(() { _schedule = SynchronousFuture(days); });
+      if (mounted) {
+        setState(() { _schedule = SynchronousFuture(days); });
+      }
     }),
     if (widget.profileApi case final api?)
       silently(() => api.profile(_g.id), (p) {
-        if (mounted && !_busy) setState(() { _profile = SynchronousFuture(p); });
+        if (mounted && !_busy) {
+          setState(() { _profile = SynchronousFuture(p); });
+        }
       }),
   ]);
 
@@ -135,75 +140,81 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
     child: PeopleTheme(builder: _screen),
   );
 
-  Widget _screen(BuildContext context) {
+  Widget _screen(BuildContext context) => FutureBuilder<SpecialistProfile>(
+    future: _profile,
+    builder: (context, snapshot) =>
+        ShellPage(title: snapshot.data?.name ?? _g.name, backKey: const Key('sp-back'), builder: (context, inShell) => _page(context, snapshot, inShell)),
+  );
+
+  Widget _page(BuildContext context, AsyncSnapshot<SpecialistProfile> snapshot, bool inShell) {
     final phone = MediaQuery.sizeOf(context).width < 600;
-    final z = ZV31.of(context);
+    final profile = snapshot.data;
     return Scaffold(
       body: SafeArea(
-        child: FutureBuilder<SpecialistProfile>(
-          future: _profile,
-          builder: (context, snapshot) {
-            final profile = snapshot.data;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        key: const Key('sp-back'),
-                        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                        icon: const ZV31Icon(ZV31Glyph.arrowLeft),
-                        onPressed: () => Navigator.of(context).pop(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!inShell) _bar(context, profile?.name ?? _g.name, phone),
+            Expanded(
+              child: SingleChildScrollView(
+                key: const Key('sp-scroll'),
+                padding: EdgeInsets.all(phone ? ZSpace.md : 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (snapshot.hasError)
+                      Row(
+                        key: const Key('spf-error'),
+                        children: [
+                          Expanded(child: Text(wireErrorText(context, snapshot.error!))),
+                          TextButton(onPressed: _reloadProfile, child: Text(WireStrings.of(context)['retry'])),
+                        ],
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            profile?.name ?? _g.name,
-                            textAlign: phone ? TextAlign.center : TextAlign.start,
-                            style: ZV31Text.title.copyWith(color: z.ink),
-                          ),
-                        ),
-                      ),
-                      if (phone) const SizedBox(width: 48),
-                    ],
-                  ),
+                    if (_tab == SpecialistTab.services)
+                      ..._tabBody(context, profile, SpecialistServicesView(api: widget.servicesApi!, specialistId: _g.id))
+                    else if (_tab == SpecialistTab.history)
+                      ..._tabBody(context, profile, SpecialistHistory(specialist: _g, api: widget.orders!))
+                    else
+                      ...phone ? _phone(context, profile) : _wide(context, profile),
+                  ],
                 ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    key: const Key('sp-scroll'),
-                    padding: EdgeInsets.all(phone ? ZSpace.md : 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (snapshot.hasError)
-                          Row(
-                            key: const Key('spf-error'),
-                            children: [
-                              Expanded(child: Text(wireErrorText(context, snapshot.error!))),
-                              TextButton(onPressed: _reloadProfile, child: Text(WireStrings.of(context)['retry'])),
-                            ],
-                          ),
-                        if (_services)
-                          ..._servicesTab(context, profile)
-                        else
-                          ...phone ? _phone(context, profile) : _wide(context, profile),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  List<Widget> _servicesTab(BuildContext context, SpecialistProfile? p) => [
+  /// The page's own header, where no top bar names it.
+  Widget _bar(BuildContext context, String name, bool phone) => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
+    child: Row(
+      children: [
+        IconButton(
+          key: const Key('sp-back'),
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const ZV31Icon(ZV31Glyph.arrowLeft),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(
+              name,
+              textAlign: phone ? TextAlign.center : TextAlign.start,
+              style: ZV31Text.title.copyWith(color: ZV31.of(context).ink),
+            ),
+          ),
+        ),
+        if (phone) const SizedBox(width: 48),
+      ],
+    ),
+  );
+
+  /// «Services» and «Order history»: the tabs with the specialist's state above the list.
+  List<Widget> _tabBody(BuildContext context, SpecialistProfile? p, Widget body) => [
     Wrap(
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
@@ -211,50 +222,32 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
       runSpacing: 8,
       children: [
         _chips(context),
-        Wrap(
-          spacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [..._tags(context, p), ?_restrict(context)],
-        ),
+        Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [..._tags(context, p), ?_restrict(context)]),
       ],
     ),
     const SizedBox(height: ZSpace.md),
-    SpecialistServicesView(api: widget.servicesApi!, specialistId: _g.id),
+    body,
   ];
 
-  Widget _chips(BuildContext context) => Wrap(
-    spacing: 8,
-    children: [
-      V31TabChip(
-        key: const Key('sp-tab-profile'),
-        label: WireStrings.of(context)['spfTabProfile'],
-        selected: !_services,
-        onTap: () => setState(() => _services = false),
-      ),
-      if (widget.servicesApi != null)
-        V31TabChip(
-          key: const Key('sp-tab-services'),
-          label: WireStrings.of(context)['spfTabServices'],
-          selected: _services,
-          onTap: () => setState(() => _services = true),
-        ),
-      if (widget.orders != null)
-        V31TabChip(
-          key: const Key('sp-open-history'),
-          label: Strings.of(context)['spOrdersHistory'],
-          selected: false,
-          onTap: () => Navigator.pop<SpecialistProfileExit>(context, _g),
-        ),
-    ],
-  );
+  Widget _chips(BuildContext context) {
+    final w = WireStrings.of(context);
+    final phone = MediaQuery.sizeOf(context).width < 600;
+    Widget chip(Key key, String label, SpecialistTab tab) => V31TabChip(key: key, label: label, selected: _tab == tab, onTap: () => setState(() => _tab = tab));
+    return Wrap(
+      spacing: 8,
+      children: [
+        chip(const Key('sp-tab-profile'), w['spfTabProfile'], SpecialistTab.profile),
+        if (widget.servicesApi != null) chip(const Key('sp-tab-services'), w['spfTabServices'], SpecialistTab.services),
+        if (widget.orders != null)
+          chip(const Key('sp-open-history'), phone ? w['spfTabHistory'] : Strings.of(context)['spOrdersHistory'], SpecialistTab.history),
+      ],
+    );
+  }
 
   List<Widget> _tags(BuildContext context, SpecialistProfile? p) {
     final w = WireStrings.of(context);
     final (tone, label) = specialistCheck(Strings.of(context), PeopleStrings.of(context), verified: _g.verified, restricted: _g.restricted);
-    return [
-      PTag(tone: tone, label: label),
-      if (p != null && !p.active) PTag(tone: PTone.neutral, label: w['spfInactive']),
-    ];
+    return [PTag(tone: tone, label: label), if (p != null && !p.active) PTag(tone: PTone.neutral, label: w['spfInactive'])];
   }
 
   bool get _mayWrite => AccessScope.can(context, Perm.catalogWrite);
@@ -289,18 +282,16 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
         decoration: InputDecoration(labelText: s['spLinkSubject']),
       ),
       const SizedBox(height: ZSpace.sm),
-      OutlinedButton(
-        key: const Key('sp-link-btn'),
-        style: outlineButton(context),
-        onPressed: _busy ? null : _link,
-        child: Text(s['spLinkAction']),
-      ),
+      OutlinedButton(key: const Key('sp-link-btn'), style: outlineButton(context), onPressed: _busy ? null : _link, child: Text(s['spLinkAction'])),
     ];
   }
 
   Widget _title(BuildContext context, String text) => Padding(
     padding: const EdgeInsets.only(top: ZSpace.sm),
-    child: Semantics(header: true, child: Text(text, style: ZV31Text.subtitle.copyWith(color: ZV31.of(context).ink))),
+    child: Semantics(
+      header: true,
+      child: Text(text, style: ZV31Text.subtitle.copyWith(color: ZV31.of(context).ink)),
+    ),
   );
 
   String _rating(WireStrings w, SpecialistProfile? p) {
@@ -318,7 +309,9 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
       Row(
         key: const Key('sp-hero'),
         children: [
-          Expanded(child: Text(_g.partnerName, style: ZV31Text.body.copyWith(color: z.inkMuted))),
+          Expanded(
+            child: Text(_g.partnerName, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+          ),
           Wrap(spacing: 8, children: _tags(context, p)),
         ],
       ),
@@ -346,9 +339,7 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
     final s = Strings.of(context);
     final edit = p == null || !_mayWrite
         ? const <Widget>[]
-        : [
-            OutlinedButton(key: const Key('spf-edit'), style: outlineButton(context), onPressed: _busy ? null : () => _edit(p), child: Text(w['spfEdit'])),
-          ];
+        : [OutlinedButton(key: const Key('spf-edit'), style: outlineButton(context), onPressed: _busy ? null : () => _edit(p), child: Text(w['spfEdit']))];
     final active = p == null || !_mayWrite
         ? const <Widget>[]
         : [
@@ -414,7 +405,11 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
             ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [facts, const SizedBox(height: 16), side])
             : Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [Expanded(flex: 5, child: facts), const SizedBox(width: 16), Expanded(flex: 3, child: side)],
+                children: [
+                  Expanded(flex: 5, child: facts),
+                  const SizedBox(width: 16),
+                  Expanded(flex: 3, child: side),
+                ],
               ),
       ),
     ];

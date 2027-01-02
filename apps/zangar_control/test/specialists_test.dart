@@ -61,7 +61,9 @@ void main() {
           theme: zangarLightTheme(),
           darkTheme: zangarDarkTheme(),
           themeMode: mode,
-          home: SpecialistHistory(api: api, specialist: FakePartners().globalItems.last, onBack: () {}),
+          home: Scaffold(
+            body: PeopleTheme(builder: (_) => SingleChildScrollView(child: SpecialistHistory(api: api, specialist: FakePartners().globalItems.last))),
+          ),
         ),
       );
       await t.pumpAndSettle();
@@ -78,7 +80,7 @@ void main() {
     });
   }
 
-  testWidgets('history keeps the selected specialist, switches status and supports return', (t) async {
+  testWidgets('history is a tab of the selected specialist, is searchable and supports return', (t) async {
     final orders = FakeOrders()..extra.add(FakeOrders.orderWithPoint);
     await _pump(t, FakePartners(), orders);
     await t.tap(find.byKey(const Key('specialist-sp2')));
@@ -87,14 +89,12 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('sp-open-history')));
     await t.pumpAndSettle();
-    expect(find.text('Заказов нет'), findsOneWidget);
-    await t.tap(find.byKey(const Key('history-completed-false')));
-    await t.pumpAndSettle();
     expect(find.textContaining('Электрик'), findsOneWidget);
     await t.enterText(find.byKey(const Key('history-search')), 'no match');
     await t.pumpAndSettle();
     expect(find.text('Заказов нет'), findsOneWidget);
-    await t.tap(find.byType(BackButton));
+    await t.ensureVisible(find.byKey(const Key('sp-back')));
+    await t.tap(find.byKey(const Key('sp-back')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('specialist-sp2')), findsOneWidget);
   });
