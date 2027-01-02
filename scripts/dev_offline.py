@@ -31,7 +31,7 @@ def splash_and_offline(ui, package, number, shot):
         # The launcher's app list, for the app icon. «capture_png» again: the file is not an app screen.
         ui["adb"]("shell", "input", "keyevent", "KEYCODE_HOME")
         time.sleep(3)
-        ui["adb"]("shell", "input", "swipe", "540", "2000", "540", "500", "300")
+        ui["adb"]("shell", "input", "swipe", "540", "2185", "540", "500", "300")
         time.sleep(3)
         ui["capture_png"](first.with_name(f"{first.stem}-launcher{first.suffix}"))
     finally:
