@@ -22,7 +22,7 @@ PROPOSE = ("Предложить цену", "Создать новую смет�
 MAP_TITLES = ("Открыть в навигаторе", "У адреса нет точки на карте")
 ESTIMATE_TAGS = {"На согласовании": "estimate-waiting", "Согласована": "estimate-approved", "Отклонена": "estimate-rejected"}
 CARDS = 3  # jobs of one status tried before giving up
-BUDGET_SECONDS = 360
+BUDGET_SECONDS = 720
 
 
 @dataclass(frozen=True)
@@ -35,6 +35,16 @@ class Route:
 
 ON_SITE = (ARRIVED, WORKING)
 ROUTES = (
+    # The frames with no DEV capture yet come first: the time budget cuts the end of the list.
+    Route("problem", (NEW, ACCEPTED, WORKING), ("Возникла проблема",), ("Сообщить о проблеме",)),
+    Route("reschedule", (NEW, ACCEPTED), ("Перенести",), ("Запрос переноса",)),
+    Route("estimate-editor", ON_SITE, (PRICE, PROPOSE), ("Смета",)),
+    Route("estimate-add-line", ON_SITE, (PRICE, PROPOSE, "Добавить позицию"), ("Количество",)),
+    Route("photos-before", (WORKING, ARRIVED), ("Фото до и после",), ("До работ ·",)),
+    Route("photos-after", (WORKING, ARRIVED), ("Фото до и после",), ("После работ ·",)),
+    Route("stages", (WORKING,), ("Этапы и комментарий",), ("Комментарий мастера",)),
+    Route("job-completed", (DONE,)),
+    Route("job-cancelled", (CANCELLED,), marker=("Вернуться к заказам",)),
     Route("job-new", (NEW,), marker=("Назначен вам",)),
     Route("decline", (NEW,), ("Отказаться",), ("Отказ от назначения",)),
     Route("job-accepted", (ACCEPTED,)),
@@ -46,17 +56,8 @@ ROUTES = (
     Route("job-working", (WORKING,)),
     Route("client", (ACCEPTED, EN_ROUTE, WORKING), (CARD,), ("Звонок и чат идут через платформу. Номера не передаются.",)),
     Route("call-confirm", (ACCEPTED, EN_ROUTE, WORKING), (CARD, "Позвонить"), ("Позвонить клиенту?",)),
-    Route("problem", (NEW, ACCEPTED, WORKING), ("Возникла проблема",), ("Сообщить о проблеме",)),
-    Route("reschedule", (NEW, ACCEPTED), ("Перенести",), ("Запрос переноса",)),
     Route("price", (WORKING,), ("Цена и доп. работы",), ("Цена и доп. работы",)),
-    Route("estimate-editor", ON_SITE, (PRICE, PROPOSE), ("Смета",)),
-    Route("estimate-add-line", ON_SITE, (PRICE, PROPOSE, "Добавить позицию"), ("Количество",)),
-    Route("photos-before", (WORKING, ARRIVED), ("Фото до и после",), ("До работ ·",)),
-    Route("photos-after", (WORKING, ARRIVED), ("Фото до и после",), ("После работ ·",)),
-    Route("stages", (WORKING,), ("Этапы и комментарий",), ("Комментарий мастера",)),
     Route("completion-review", (WORKING,), (SLIDE, "Работа выполнена?", "Работа выполнена"), ("Завершение работы",)),
-    Route("job-completed", (DONE,)),
-    Route("job-cancelled", (CANCELLED,), marker=("Вернуться к заказам",)),
     # Last: the native map view can take the emulator down.
     Route("job-map", (NEW,), (ADDRESS,), MAP_TITLES),
 )
@@ -207,8 +208,8 @@ def run(walker, package, screen, routes=ROUTES, budget=BUDGET_SECONDS):
         ("today", lambda: _capture_today(walker, package, screen)),
         ("estimates", lambda: _capture_estimates(walker, package, screen, missing)),
     ]
-    # Before the map, which is last.
-    for name, capture in plan[:-1] + extras + plan[-1:]:
+    # «Today» and the estimate answers first; the map stays last.
+    for name, capture in extras + plan:
         if time.monotonic() > deadline:
             print(f"Pro job tour stopped at {name}: time budget used", flush=True)
             break
