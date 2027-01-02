@@ -167,40 +167,53 @@ class _SignInScreenState extends State<SignInScreen> {
       },
       child: Scaffold(
         key: const Key('otp-page'),
+        // «Подтвердить» stands at the foot (127:203734) and scrolls with the page once large text needs the room.
         body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Transform.translate(
-                  offset: const Offset(-12, 0),
-                  child: IconButton(
-                    key: const Key('otp-back'),
-                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                    icon: Icon(Icons.arrow_back, color: z.ink),
-                    onPressed: _phone.editPhone,
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: IntrinsicHeight(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Transform.translate(
+                          offset: const Offset(-12, 0),
+                          child: IconButton(
+                            key: const Key('otp-back'),
+                            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                            icon: Icon(Icons.arrow_back, color: z.ink),
+                            onPressed: _phone.editPhone,
+                          ),
+                        ),
+                        const SizedBox(height: ZSpace.md),
+                        _Heading(s['otpTitle'], textKey: const Key('otp-title')),
+                        const SizedBox(height: ZSpace.sm),
+                        Text(s['otpBody'].replaceAll('{n}', '$n'), style: ZV31Text.body.copyWith(color: z.muted)),
+                        const SizedBox(height: 24),
+                        Expanded(
+                          child: PhoneSignInView(
+                            controller: _phone,
+                            codeStyle: PhoneCodeStyle(
+                              showSentLine: false,
+                              showEditPhone: false, // the back arrow returns to the phone form
+                              dockConfirm: true,
+                              cellHeight: 60,
+                              cellMaxWidth: 52,
+                              cellRadius: 12,
+                              confirmLabelKey: 'verify',
+                              activeBorder: z.primary,
+                              cellText: ZV31Text.title.copyWith(color: z.ink),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: ZSpace.md),
-                _Heading(s['otpTitle'], textKey: const Key('otp-title')),
-                const SizedBox(height: ZSpace.sm),
-                Text(s['otpBody'].replaceAll('{n}', '$n'), style: ZV31Text.body.copyWith(color: z.muted)),
-                const SizedBox(height: 24),
-                PhoneSignInView(
-                  controller: _phone,
-                  submitGap: 24,
-                  codeStyle: PhoneCodeStyle(
-                    showSentLine: false,
-                    cellHeight: 60,
-                    cellMaxWidth: 52,
-                    cellRadius: 12,
-                    confirmLabelKey: 'verify',
-                    activeBorder: z.primary,
-                    cellText: ZV31Text.title.copyWith(color: z.ink),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

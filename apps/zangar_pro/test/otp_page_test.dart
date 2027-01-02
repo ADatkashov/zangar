@@ -66,7 +66,17 @@ void main() {
       expect(find.byKey(const Key('code-cell-6')), findsNothing);
       expect(find.textContaining('6-digit'), findsOneWidget);
       expect(find.byKey(const Key('code-submit')), findsOneWidget);
-      expect(find.byKey(const Key('edit-phone')), findsOneWidget);
+      // Frame 127:203734: no edit link (the back arrow does it), «Confirm» at the foot, off until the whole code.
+      expect(find.byKey(const Key('edit-phone')), findsNothing);
+      final submit = find.byKey(const Key('code-submit'));
+      expect(t.widget<FilledButton>(submit).onPressed, isNull);
+      expect(t.getRect(submit).bottom, 800 - 16);
+      await t.enterText(find.byKey(const Key('code-field')), '12345');
+      await t.pump();
+      expect(t.widget<FilledButton>(submit).onPressed, isNull);
+      await t.enterText(find.byKey(const Key('code-field')), '123456');
+      await t.pump();
+      expect(t.widget<FilledButton>(submit).onPressed, isNotNull);
     },
   );
 
