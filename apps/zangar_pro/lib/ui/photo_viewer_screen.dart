@@ -54,7 +54,7 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
     final title = s['photoPosition'].replaceAll('{n}', '${_index + 1}').replaceAll('{max}', '${widget.count}');
     return ProV31(
       child: Scaffold(
-        appBar: proSubAppBar(context, title, centered: true),
+        appBar: proV31BackAppBar(context, title),
         body: SafeArea(
           top: false,
           child: PageView.builder(

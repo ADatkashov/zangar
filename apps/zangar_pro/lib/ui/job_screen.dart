@@ -152,7 +152,7 @@ class _JobScreenState extends State<JobScreen> {
       builder: (_) => ListenableBuilder(
         listenable: _changes,
         builder: (context, _) => Scaffold(
-          appBar: proSubAppBar(context, Strings.of(context)['priceTitle'], centered: true),
+          appBar: proV31BackAppBar(context, Strings.of(context)['priceTitle']),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
             children: [

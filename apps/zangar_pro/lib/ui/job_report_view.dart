@@ -133,7 +133,7 @@ class _MoneyRowState extends State<_MoneyRow> {
       MaterialPageRoute<void>(
         builder: (context) => ProV31(
           child: Scaffold(
-            appBar: proSubAppBar(context, Strings.of(context)['reportMoney'], centered: true),
+            appBar: proV31BackAppBar(context, Strings.of(context)['reportMoney']),
             body: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
               children: [

@@ -262,3 +262,9 @@ Owner rule: blocks that a screen's V3.1 frame does not show are removed without 
 
 - Lock artwork (frame layer 127:203790), «Проверить снова» and «Выйти». The «Принять приглашение компании» and support buttons are removed; «Проверить снова» now also accepts a pending invitation (B13, verified phone, idempotent).
 - Kept in Beauty builds: «У меня есть код салона», the only way for an unlinked account to the code screen (127:204295).
+
+## Headers and DEV frames (2027-01-02)
+
+- The last V2 headers (boxed back tile: stages, photo viewer, payment confirmation, paid order, gone job, price, report money) now use `V3/AppBar`.
+- Captured: 025 (Z-100253), 043/045, photo viewer (run 53262175935); 005 after #1533 (run 53261822161).
+- 127:203272 (049) is the preview before upload (`photo_preview_screen.dart`), which needs a gallery pick: not captured yet. Also open: 010/029/031 (Today with an accepted order).
