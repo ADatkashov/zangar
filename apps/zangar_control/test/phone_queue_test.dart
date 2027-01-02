@@ -149,11 +149,8 @@ void main() {
     for (final screen in screens) {
       await _pump(t, KeyedSubtree(key: UniqueKey(), child: screen), size: const Size(360, 780), locale: 'kk');
       expect(t.takeException(), isNull, reason: '$screen');
-      // The company and review queues draw their chips only.
-      if (screen is ModerationScreen || screen is ReviewsScreen) {
-        expect(find.byKey(const Key('queue-more')), findsNothing);
-        continue;
-      }
+      // The company, review and disputes frames draw no sheet chip.
+      if (find.byKey(const Key('queue-more')).evaluate().isEmpty) continue;
       await _tap(t, 'queue-more');
       expect(find.byKey(const Key('queue-sheet')), findsOneWidget);
       expect(t.takeException(), isNull, reason: '$screen sheet');

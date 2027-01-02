@@ -207,6 +207,8 @@ void main() {
     expect(find.byKey(const Key('client-u1')), findsOneWidget);
 
     // The phone Settings frame 9615:422282 is the platform pages alone; the cities dictionary lives under Geography.
+    t.view.physicalSize = const Size(800, 1600);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('tab-more')));
     await t.pumpAndSettle();
     await t.ensureVisible(find.byKey(const Key('tab-settings')));
