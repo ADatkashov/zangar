@@ -7,7 +7,6 @@ import re
 import time
 
 TEAM_TAB = {"Команда", "Team"}  # the Kazakh label is the Russian one
-TEAM_READY = {"Имя или специальность", "Аты немесе мамандығы", "Name or specialty"}  # the search field
 # The synthetic DEV specialist with orders and a linked Pro account (dev_device_fixtures.py).
 SPECIALIST = "Ерлан"
 
@@ -21,7 +20,7 @@ ORDERS_EMPTY = {"Заказов пока нет", "Әзірге тапсырыс
 REVIEWS_ROW = {"Отзывы", "Пікірлер", "Reviews"}
 REVIEWS_EMPTY = {"Отзывов пока нет", "Пікірлер әлі жоқ", "No reviews yet"}
 # The «all» chip counts what was read: a number above zero means the list has arrived.
-LOADED_CHIP = re.compile(r"^(Все|Барлығы|All) \([1-9]\d*\)", re.MULTILINE)
+LOADED_CHIP = re.compile(r"^(Все|Барлығы|All) \(?[1-9]\d*\)?$", re.MULTILINE)
 PRO_ROW = {"Подключение к ZANGAR Pro", "ZANGAR Pro-ға қосу", "Connect to ZANGAR Pro"}
 PRO_READY = {"Обновить статус", "Статусты жаңарту", "Refresh status"}
 DEACTIVATE_BUTTON = {"Деактивировать", "Өшіру", "Deactivate"}
@@ -38,7 +37,7 @@ MEMBER_CARD = "· ID "  # "Joined 01.02.2027 · ID 1a2b3c4d"
 
 
 def _open_team(ui, package):
-    ui["_tap_tab"](package, TEAM_TAB, lambda tree: ui["labelled"](tree, TEAM_READY), "Business team")
+    ui["_tap_tab"](package, TEAM_TAB, lambda tree: ui["labelled"](tree, ADD_BUTTON), "Business team")
     time.sleep(3)
 
 
