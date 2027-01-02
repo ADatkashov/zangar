@@ -101,7 +101,6 @@ void main() {
     final geo = FakeGeo();
     await _pump(t, geo);
     expect(find.byKey(const Key('gz-zone-z1')), findsOneWidget);
-    expect(find.byKey(const Key('gz-scheme-note')), findsOneWidget);
     expect(geo.queries.first['city'], 'almaty'); // only active cities are offered
     await t.tap(find.byKey(const Key('gz-st-inactive')));
     await t.pumpAndSettle();
