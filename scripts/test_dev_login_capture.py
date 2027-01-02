@@ -383,6 +383,12 @@ class DeviceCaptureTest(unittest.TestCase):
             self.assertIs(capture_script["address_field"](nodes), nodes[2])
         self.assertIsNone(capture_script["address_field"](tree("Укажите адрес")[:1]))
 
+    def test_the_welcome_title_is_found_when_it_wraps(self):
+        shown = capture_script["welcome_shown"]
+        for text in ("Все услуги для вашего дома", "Заказывайте&#10;в несколько касаний", "Book in a few taps"):
+            self.assertTrue(shown(ElementTree.fromstring(f'<h><node content-desc="{text}"/></h>').findall("node")))
+        self.assertFalse(shown(ElementTree.fromstring('<h><node text="Главная"/></h>').findall("node")))
+
     def test_no_lookup_is_chained_with_or(self):
         source = (Path(__file__).parent / "dev-login-capture.py").read_text(encoding="utf-8")
         self.assertEqual([], re.findall(r"(?:containing|labelled|tightest)\(tree[^\n]*?\) or (?:containing|labelled|tightest)\(", source))
