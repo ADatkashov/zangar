@@ -21,7 +21,8 @@
   "53269832669",
   "53277751725",
   "53280816307",
-  "53285783098"
+  "53285783098",
+  "53289316160"
  ],
  "screens": {
   "BZ-HS-001": {
@@ -190,14 +191,14 @@
    "note": "minor: category icon tile where a service has no photo"
   },
   "BZ-HS-034": {
-   "status": "differs",
-   "run": "53280816307",
-   "note": "Unmocked: category search field. minor: icon tiles instead of photos"
+   "status": "match",
+   "run": "53289316160",
+   "note": "search field is gone. minor: icon tiles instead of photos"
   },
   "BZ-HS-035": {
    "status": "differs",
-   "run": "53280816307",
-   "note": "major: unmocked \"Имя мастера\" field, \"Тип услуги\" selector and helper texts"
+   "run": "53289316160",
+   "note": "\"Тип услуги\" and helper texts are gone. Unmocked: \"Имя мастера\" field"
   },
   "BZ-HS-036": {
    "status": "differs",
@@ -225,19 +226,19 @@
    "note": "minor: \"Добавить фото\" placeholder in the photo slot (no photo on DEV)"
   },
   "BZ-HS-041": {
-   "status": "differs",
-   "run": "53280816307",
-   "note": "Unmocked: \"Последние заказы\" card"
+   "status": "match",
+   "run": "53289316160",
+   "note": "\"Последние заказы\" card is gone. minor: 30-day chart has date labels only, frame shows values over bars"
   },
   "BZ-HS-042": {
    "status": "differs",
-   "run": "53280816307",
-   "note": "Unmocked: \"Дополнительно\" section with \"Что входит\"; duration is a dropdown"
+   "run": "53289316160",
+   "note": "\"Дополнительно\" heading is gone. Unmocked: \"Что входит\" field still below the active switch; duration is a dropdown"
   },
   "BZ-HS-043": {
-   "status": "differs",
-   "run": "53280816307",
-   "note": "Unmocked: service name line under the status badge"
+   "status": "match",
+   "run": "53289316160",
+   "note": "service name line is gone"
   },
   "BZ-HS-044": {
    "status": "match",
@@ -261,8 +262,8 @@
   },
   "BZ-HS-048": {
    "status": "differs",
-   "run": "53280816307",
-   "note": "major: \"В штате\" and \"На смене\" toggles missing; unmocked \"Подключение к ZANGAR Pro\" toggle. Specialty is a dropdown"
+   "run": "53289316160",
+   "note": "toggles \"В штате\"/\"На смене\" are now there. Unmocked: \"Подключение к ZANGAR Pro\" toggle. Specialty is a dropdown"
   },
   "BZ-HS-049": {
    "status": "match",
@@ -290,14 +291,14 @@
    "note": "follows the frame"
   },
   "BZ-HS-054": {
-   "status": "differs",
-   "run": "53280816307",
-   "note": "Unmocked: refresh button, date and address lines in rows, chip counts. Title \"Заказы: Ерлан Омаров\", frame \"Заказы Ерлана\""
+   "status": "match",
+   "run": "53289316160",
+   "note": "minor: title \"Заказы: Ерлан Омаров\", frame \"Заказы Ерлана\"; \"Все\" selected instead of \"Активные\""
   },
   "BZ-HS-055": {
-   "status": "differs",
-   "run": "53280816307",
-   "note": "Unmocked: refresh button and \"Распределение оценок\" block. DEV reviews have no author or text"
+   "status": "match",
+   "run": "53289316160",
+   "note": "refresh button and rating block are gone. minor: DEV reviews have no author, most have no text"
   },
   "BZ-HS-056": {
    "status": "match",
@@ -341,9 +342,9 @@
    "deviation": "no \"Логотип\" row: the server has no company logo upload yet (ZANGAR-BUSINESS, 2027-01-02); no dead control"
   },
   "BZ-HS-064": {
-   "status": "differs",
-   "run": "53280816307",
-   "note": "subtitles of \"Услуги\" and \"Отзывы\" rows missing"
+   "status": "match",
+   "run": "53289316160",
+   "note": "row subtitles present; values are DEV data"
   },
   "BZ-HS-065": {
    "status": "match",
@@ -351,9 +352,9 @@
    "note": "same frame 127:142668 and capture as BZ-HS-053"
   },
   "BZ-HS-066": {
-   "status": "differs",
-   "run": "53280816307",
-   "note": "Unmocked: \"Привязка к компании\" row. \"Активен\" state, frame shows \"Не подключён\" (DEV data)"
+   "status": "match",
+   "run": "53289316160",
+   "note": "\"Привязка к компании\" row is gone. \"Активен\" state, frame shows \"Не подключён\" (DEV data)"
   },
   "BZ-HS-067": {
    "status": "match",
@@ -366,17 +367,17 @@
    "note": "frame shows resending an expired invitation; capture is the new-invite form, which is a different state"
   },
   "BZ-HS-069": {
-   "status": "differs",
-   "run": "53280816307",
-   "note": "boxed back and refresh buttons, left-aligned title and a bordered card, frame has a plain header and rows. DEV has one member, so the remove control was not seen. Frame 9645:156143 is not owner-accepted"
+   "status": "pending_frame_acceptance",
+   "run": "53289316160",
+   "note": "header and rows now follow 9645:156143, a ZANGAR-FIGMA frame not listed as owner-accepted. One member on DEV, so the remove control was not seen. Not counted as match"
   }
  },
  "totals": {
-  "denominator": 0,
-  "match": 35,
-  "differs": 20,
+  "denominator": 69,
+  "match": 42,
+  "differs": 12,
   "not_captured": 6,
   "unmapped": 8,
-  "pending_frame_acceptance": 0
+  "pending_frame_acceptance": 1
  }
 }
