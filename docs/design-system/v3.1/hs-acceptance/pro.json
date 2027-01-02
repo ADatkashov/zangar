@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53293775414",
   "53292783025",
   "53287280690",
   "53286324708",
@@ -44,9 +45,9 @@
  ],
  "screens": {
   "PR-HS-001": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Run 53175983345 chain-splash-2..4 show a blank white launch screen, not the dark branded splash of the frame; check on device."
+   "status": "differs",
+   "run": "53293775414",
+   "note": "Splash matches 127:203712 except the Z logomark beside the wordmark is missing."
   },
   "PR-HS-002": {
    "status": "match",
@@ -89,9 +90,9 @@
    "note": "Deactivated matches 127:203862 (3D art)."
   },
   "PR-HS-010": {
-   "status": "differs",
-   "run": "53277055586",
-   "note": "Today accepted composition matches 127:202325 (photo count and customer note are data). Minor: Z logomark missing. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame. The chip shows only for a two-direction account (drawn in the Beauty Today frame 127:204093, not in this one): recapture with a Home Services only account."
+   "status": "match",
+   "run": "53293775414",
+   "note": "Today accepted matches 127:202325 (photo count, customer note and next order are data). Captured on an HS-only master (no direction chip). Minor: Z logomark missing from the header."
   },
   "PR-HS-011": {
    "status": "unmapped",
@@ -185,8 +186,8 @@
   },
   "PR-HS-029": {
    "status": "differs",
-   "run": "53277055586",
-   "note": "Today en route: location card has a longer text and the toggle off, which pushes the summary strip under the button. Minor: Z logomark missing. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame. The chip shows only for a two-direction account (drawn in the Beauty Today frame 127:204093, not in this one): recapture with a Home Services only account."
+   "run": "53293775414",
+   "note": "Today en route, sharing on: card text and toggle now match 127:202365, but a top banner \"Передача местоположения включена / Остановить\" not drawn in the frame pushes the location card and summary under the button. With sharing off the card has a longer text and toggle off. Minor: Z logomark missing."
   },
   "PR-HS-030": {
    "status": "match",
@@ -194,9 +195,9 @@
    "note": "Arrival confirmation."
   },
   "PR-HS-031": {
-   "status": "differs",
-   "run": "53277055586",
-   "note": "Today arrived matches 127:202410 otherwise. Minor: Z logomark missing. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame. The chip shows only for a two-direction account (drawn in the Beauty Today frame 127:204093, not in this one): recapture with a Home Services only account."
+   "status": "match",
+   "run": "53293775414",
+   "note": "Today arrived matches 127:202410. Captured on an HS-only master (no direction chip). Minor: Z logomark missing from the header."
   },
   "PR-HS-032": {
    "status": "match",
@@ -204,9 +205,9 @@
    "note": "Start-work confirmation."
   },
   "PR-HS-033": {
-   "status": "differs",
-   "run": "53246833748",
-   "note": "Today in progress matches 127:202450. Minor: Z logomark missing; next-order row partly under the swipe button. Frame accepted by the owner on 2027-01-02 (relayed by ZANGAR-ORCHESTRATOR). Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame. Same rule now applied to every Today row that shows it. The chip shows only for a two-direction account (drawn in the Beauty Today frame 127:204093, not in this one): recapture with a Home Services only account."
+   "status": "match",
+   "run": "53293775414",
+   "note": "Today in progress matches 127:202450 (frame accepted by the owner on 2027-01-02, per frame-edits.md). Captured on an HS-only master (no direction chip). Minor: Z logomark missing from the header."
   },
   "PR-HS-034": {
    "status": "match",
@@ -470,9 +471,9 @@
    "note": "Empty reviews matches."
   },
   "PR-HS-086": {
-   "status": "differs",
-   "run": "53250074975",
-   "note": "Offline art and text match 127:204440. Differs: \"Дом и ремонт\" direction dropdown is not drawn in the frame. The chip shows only for a two-direction account (drawn in the Beauty Today frame 127:204093, not in this one): recapture with a Home Services only account."
+   "status": "match",
+   "run": "53293775414",
+   "note": "Offline state matches 127:204440. Captured on an HS-only master (no direction chip). Minor: Z logomark missing from the header."
   },
   "PR-HS-087": {
    "status": "not_captured",
@@ -492,10 +493,10 @@
  },
  "totals": {
   "screens": 89,
-  "match": 63,
-  "differs": 11,
+  "match": 67,
+  "differs": 8,
   "pending_frame_acceptance": 0,
-  "not_captured": 6,
+  "not_captured": 5,
   "unmapped": 9
  }
 }
