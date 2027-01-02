@@ -315,8 +315,8 @@ void main() {
     await t.pumpWidget(_app(PaymentCardScreen(api: api, intentId: 'p1')));
     await t.pumpAndSettle();
     expect(find.textContaining('Подтвердил специалист'), findsOneWidget);
-    expect(find.textContaining('не банковская проверка'), findsOneWidget);
-    expect(find.textContaining('Получение денег подтверждено · Бизнес'), findsOneWidget);
+    // 127:252950 draws no status badge and no notice.
+    expect(find.byKey(const Key('pay-notice')), findsNothing);
     expect(find.text('Начислено компании'), findsNothing);
     await _tap(t, 'pay-refund');
     expect(find.byKey(const Key('refund-direct-note')), findsOneWidget);

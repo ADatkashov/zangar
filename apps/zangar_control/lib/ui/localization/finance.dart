@@ -41,15 +41,13 @@ const financeRu = <String, String>{
   'finLegsTitle': 'Операции',
   'finLegs': 'Операций',
   'finPayoutsEmpty': 'Начислений пока нет',
-  'finPayoutsDirectEmpty':
-      'В режиме прямой оплаты деньги остаются у компании, поэтому выплачивать нечего. Начисления появятся после включения онлайн-оплаты.',
+  'finPayoutsDirectEmpty': 'В режиме прямой оплаты деньги остаются у компании, поэтому выплачивать нечего. Начисления появятся после включения онлайн-оплаты.',
   'finPayoutsNotice': 'Расчётный реестр',
   'finPayoutPartners': 'Компании с начислениями',
   'finPayoutNet': 'Итого к выплате',
   'finPayoutDetails': 'Начисления партнёра',
   'finBreakdown': 'Структура начислений',
-  'finLedgerNotice':
-      'Моделирование расчётов. Денежные переводы не выполняются.',
+  'finLedgerNotice': 'Моделирование расчётов. Денежные переводы не выполняются.',
   'finTabReports': 'Отчёты',
   'finPaidIn': 'Оплачено',
   'finRepGmv': 'Оборот расчётов',
@@ -148,8 +146,7 @@ const financeEn = <String, String>{
   'payKindCommission': 'Platform commission',
   'payKindClawback': 'Refund (clawback from partner)',
   'payEntries': 'Settlement entries',
-  'finSubtitle':
-      'Order payments on the platform: amounts, commission and refunds',
+  'finSubtitle': 'Order payments on the platform: amounts, commission and refunds',
   'finTotal': 'Total payments',
   'finSum': 'Payments amount',
   'finRefundsSum': 'Refunded',

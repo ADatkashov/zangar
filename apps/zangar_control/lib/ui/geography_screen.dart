@@ -7,6 +7,7 @@ import '../admin/access_scope.dart';
 import '../catalog/catalog_api.dart';
 import '../geo/geo_api.dart';
 import 'catalog/catalog_v31.dart';
+import 'geo/city_sheet.dart';
 import 'geo/city_views.dart';
 import 'people_v31.dart';
 import 'geo/geo_coverage_view.dart';
@@ -47,6 +48,9 @@ class _GeographyScreenState extends State<GeographyScreen> {
   /// Bumped after a save, so the panel takes the reloaded values.
   int _revision = 0;
   bool _dirty = false;
+
+  /// The panel holds a new city.
+  bool _adding = false;
   static final _drafts = Expando<PanelDraft>();
 
   /// A context below the V3.1 theme, for the builders of this state.
@@ -57,7 +61,8 @@ class _GeographyScreenState extends State<GeographyScreen> {
     super.initState();
     final draft = _drafts[widget.api];
     if (draft != null) {
-      _selected = draft.id;
+      _adding = draft.id.isEmpty;
+      _selected = _adding ? null : draft.id;
       _dirty = true;
     }
     _load();
@@ -92,21 +97,23 @@ class _GeographyScreenState extends State<GeographyScreen> {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => UnsavedChangesGuard(
-          child: _CitySheet(api: widget.api, city: c),
+          child: CitySheet(api: widget.api, city: c),
         ),
       ),
     );
     if (saved == true && mounted) _load();
   }
 
+  /// Shows the city [slug] in the panel, or the form of a new one for an empty [slug].
   Future<void> _selectCity(String slug) async {
-    if (slug == _selected) return;
+    if (_adding ? slug.isEmpty : slug == _selected) return;
     if (_dirty && await confirmDiscard(context) != true) return;
     if (!mounted) return;
     _drafts[widget.api] = null;
     setState(() {
       _dirty = false;
-      _selected = slug;
+      _adding = slug.isEmpty;
+      if (!_adding) _selected = slug;
     });
   }
 
@@ -149,7 +156,7 @@ class _GeographyScreenState extends State<GeographyScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (tabs != null) ...[tabs, const SizedBox(height: 12)],
+                  if (tabs != null || _canAdd(all)) ...[_toolbar(tabs, all), const SizedBox(height: 12)],
                   Expanded(child: body),
                 ],
               ),
@@ -172,6 +179,22 @@ class _GeographyScreenState extends State<GeographyScreen> {
       ),
     );
   }
+
+  bool _canAdd(List<CityAdminRow>? all) => _tab == 0 && all != null && widget.api is CityCreateApi && AccessScope.can(_themed!, Perm.catalogWrite);
+
+  Widget _toolbar(Widget? tabs, List<CityAdminRow>? all) => Row(
+    children: [
+      Expanded(child: tabs ?? const SizedBox.shrink()),
+      if (_canAdd(all))
+        FilledButton.icon(
+          key: const Key('geo-add'),
+          style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
+          onPressed: () => _selectCity(''),
+          icon: const Icon(Icons.add),
+          label: Text(catText(_themed!, 'addCity')),
+        ),
+    ],
+  );
 
   Widget _geoTab(Strings s, List<CityAdminRow>? all) {
     if (all == null) return _loading ? const Center(child: CircularProgressIndicator()) : _errorBody(s);
@@ -200,12 +223,16 @@ class _GeographyScreenState extends State<GeographyScreen> {
   }
 
   Widget _tableBody(Strings s, List<CityAdminRow> all) {
-    final selected = all.where((c) => c.slug == _selected).firstOrNull ?? all.firstOrNull;
+    final selected = _adding ? null : all.where((c) => c.slug == _selected).firstOrNull ?? all.firstOrNull;
     return CityTableView(
       onRefresh: _load,
       cities: all,
       selected: selected,
-      panel: selected == null ? null : _cityPanel(s, selected, AccessScope.can(_themed!, Perm.catalogWrite)),
+      panel: _adding
+          ? _cityPanel(s, const CityAdminRow(slug: '', nameRu: '', nameKk: '', nameEn: '', active: false), true)
+          : selected == null
+          ? null
+          : _cityPanel(s, selected, AccessScope.can(_themed!, Perm.catalogWrite)),
       onSelect: (c) => _selectCity(c.slug),
     );
   }
@@ -217,7 +244,7 @@ class _GeographyScreenState extends State<GeographyScreen> {
       key: const Key('geo-panel'),
       width: kCatalogPanelWidth,
       child: PCard(
-        child: _CitySheet(
+        child: CitySheet(
           key: ValueKey('city-form-${c.slug}-$_revision'),
           api: widget.api,
           city: c,
@@ -226,9 +253,11 @@ class _GeographyScreenState extends State<GeographyScreen> {
           onDraft: (values) {
             _dirty = values != null;
             _drafts[widget.api] = values == null ? null : PanelDraft(c.slug, values);
-            if (values != null) _selected = c.slug;
+            if (values != null && c.slug.isNotEmpty) _selected = c.slug;
           },
-          onSaved: () async {
+          onSaved: (slug) async {
+            _adding = false;
+            _selected = slug;
             _dirty = false;
             _drafts[widget.api] = null;
             await _load();
@@ -241,220 +270,4 @@ class _GeographyScreenState extends State<GeographyScreen> {
 
   Widget _listBody(Strings s, List<CityAdminRow> all) =>
       CityCardsView(cities: all, onRefresh: _load, onOpen: AccessScope.can(_themed!, Perm.catalogWrite) ? (c) => _showCity(s, c) : null);
-}
-
-class _CitySheet extends StatefulWidget {
-  const _CitySheet({super.key, required this.api, required this.city, this.panel = false, this.draft, this.onDraft, this.onSaved});
-  final CatalogApi api;
-  final CityAdminRow city;
-
-  /// The desktop side panel instead of the full page.
-  final bool panel;
-  final Map<String, Object>? draft;
-  final ValueChanged<Map<String, Object>?>? onDraft;
-  final VoidCallback? onSaved;
-
-  @override
-  State<_CitySheet> createState() => _CitySheetState();
-}
-
-class _CitySheetState extends State<_CitySheet> {
-  late final Map<String, String> _stored = {
-    'ru': widget.city.nameRu,
-    'kk': widget.city.nameKk,
-    'en': widget.city.nameEn,
-    'clat': widget.city.centerLat?.toString() ?? '',
-    'clon': widget.city.centerLon?.toString() ?? '',
-  };
-  late final Map<String, TextEditingController> _fields = {
-    for (final e in _stored.entries) e.key: TextEditingController(text: widget.draft?[e.key] as String? ?? e.value),
-  };
-  TextEditingController get _ru => _fields['ru']!;
-  TextEditingController get _kk => _fields['kk']!;
-  TextEditingController get _en => _fields['en']!;
-  TextEditingController get _clat => _fields['clat']!;
-  TextEditingController get _clon => _fields['clon']!;
-  late bool _active = widget.draft?['active'] as bool? ?? widget.city.active;
-  bool _busy = false;
-  bool _error = false;
-
-  void _changed() {
-    setState(() {});
-    final same = _active == widget.city.active && _fields.entries.every((e) => e.value.text == _stored[e.key]);
-    widget.onDraft?.call(same ? null : {for (final e in _fields.entries) e.key: e.value.text, 'active': _active});
-  }
-
-  @override
-  void dispose() {
-    for (final c in [_ru, _kk, _en, _clat, _clon]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  double? _num(TextEditingController c) {
-    final raw = c.text.trim().replaceAll(',', '.');
-    return raw.isEmpty ? null : double.tryParse(raw);
-  }
-
-  bool get _valid {
-    if (_ru.text.trim().isEmpty || _kk.text.trim().isEmpty || _en.text.trim().isEmpty) return false;
-    return _validCoordinates;
-  }
-
-  bool get _validCoordinates {
-    for (final (c, bound) in [(_clat, 90), (_clon, 180)]) {
-      if (c.text.trim().isEmpty) continue;
-      final value = _num(c);
-      if (value == null || !value.isFinite || value.abs() > bound) return false;
-    }
-    final clat = _num(_clat);
-    final clon = _num(_clon);
-    if ((clat == null) != (clon == null)) return false;
-    final city = widget.city;
-    if (city.hasBox && clat != null) {
-      return clat >= city.south! && clat <= city.north! && clon! >= city.west! && clon <= city.east!;
-    }
-    return true;
-  }
-
-  Future<void> _save() async {
-    final s = Strings.of(context);
-    setState(() {
-      _busy = true;
-      _error = false;
-    });
-    try {
-      await widget.api.saveCity(
-        CityAdminRow(
-          slug: widget.city.slug,
-          nameRu: _ru.text,
-          nameKk: _kk.text,
-          nameEn: _en.text,
-          active: _active,
-          centerLat: _num(_clat),
-          centerLon: _num(_clon),
-          south: widget.city.south,
-          west: widget.city.west,
-          north: widget.city.north,
-          east: widget.city.east,
-        ),
-      );
-      if (!mounted) return;
-      if (widget.onSaved == null) {
-        Navigator.of(context).pop(true);
-      } else {
-        setState(() => _busy = false);
-        widget.onSaved!();
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = true;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
-      }
-    }
-  }
-
-  Widget _field(Color ink, String key, TextEditingController c, String label) => V31Labelled(
-    label,
-    child: TextField(
-      key: Key(key),
-      controller: c,
-      maxLength: 120,
-      style: ZV31Text.bodyStrong.copyWith(color: ink),
-      onChanged: (_) => _changed(),
-      decoration: const InputDecoration(counterText: ''),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) => PeopleTheme(builder: _form);
-
-  Widget _form(BuildContext context) {
-    final s = Strings.of(context);
-    final z = ZV31.of(context);
-    final names = [
-      _field(z.ink, 'geo-f-name-ru', _ru, catText(context, 'nameRu')),
-      _field(z.ink, 'geo-f-name-kk', _kk, catText(context, 'nameKk')),
-      _field(z.ink, 'geo-f-name-en', _en, catText(context, 'nameEn')),
-    ];
-    Widget pair(Widget a, Widget b) => Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(child: a),
-        const SizedBox(width: 12),
-        Expanded(child: b),
-      ],
-    );
-    final centreLat = _field(z.ink, 'geo-f-clat', _clat, catText(context, 'centreLat'));
-    final centreLon = _field(z.ink, 'geo-f-clon', _clon, catText(context, 'centreLon'));
-    final invalid = _validCoordinates
-        ? null
-        : Text(
-            s['geoCentreInvalid'],
-            key: const Key('geo-invalid'),
-            style: ZV31Text.caption.copyWith(color: z.dangerFg),
-          );
-    final status = V31Toggle(
-      label: catText(context, 'cityOpen'),
-      value: _active,
-      switchKey: const Key('geo-f-active'),
-      onChanged: (v) {
-        _active = v;
-        _changed();
-      },
-    );
-    final error = _error
-        ? Text(
-            s['dirActionFailed'],
-            key: const Key('geo-f-error'),
-            style: ZV31Text.body.copyWith(color: z.dangerFg),
-          )
-        : null;
-    final save = FilledButton(
-      key: const Key('geo-save'),
-      style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(48, 48))),
-      onPressed: _valid && !_busy ? _save : null,
-      child: Text(s['save']),
-    );
-    if (widget.panel) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(widget.city.name(s.lang), style: ZV31Text.subtitle.copyWith(color: z.ink)),
-                  const SizedBox(height: 12),
-                  ...names,
-                  centreLat,
-                  centreLon,
-                  status,
-                  ?invalid,
-                  ?error,
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          save,
-        ],
-      );
-    }
-    return CityFormPage(
-      title: '${s['geoEdit']} · ${widget.city.slug}',
-      name: widget.city.name(s.lang),
-      names: names,
-      status: status,
-      coordinates: [pair(centreLat, centreLon), ?invalid],
-      error: error,
-      save: save,
-      onCancel: _busy ? null : () => Navigator.of(context).pop(false),
-    );
-  }
 }

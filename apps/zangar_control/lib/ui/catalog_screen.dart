@@ -58,7 +58,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
   String _company = ''; // '' = all
   String? _selectedService;
 
-  /// The category shown in the desktop panel: its id, '' for a new one, null for the first of the list.
+  /// The category shown in the desktop panel: its id, null for the first of the list. A new one is a dialog.
   String? _editing;
   bool _categoryDirty = false;
   static final _drafts = Expando<PanelDraft>();
@@ -280,7 +280,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         FilledButton.icon(
           key: const Key('category-add'),
           style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(0, 48))),
-          onPressed: () => _selectCategory(''),
+          onPressed: () => _editCategory(null),
           icon: const Icon(Icons.add),
           label: Text(catText(context, 'newCategory')),
         ),
@@ -429,8 +429,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         ? ZV31State.empty(key: const Key('cat-categories-empty'), title: s['dirCategoriesEmpty'])
         : null;
     if (framed) {
-      final selected = _editing == '' ? null : _categories.where((c) => c.id == _editing).firstOrNull ?? _categories.firstOrNull;
-      final panel = editable && (selected != null || _editing == '');
+      final selected = _categories.where((c) => c.id == _editing).firstOrNull ?? _categories.firstOrNull;
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -447,7 +446,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
               ],
             ),
           ),
-          if (panel) ...[const SizedBox(width: 16), _categoryPanel(selected)],
+          if (editable && selected != null) ...[const SizedBox(width: 16), _categoryPanel(selected)],
         ],
       );
     }
@@ -471,8 +470,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
     );
   }
 
-  Widget _categoryPanel(Category? category) {
-    final id = category?.id ?? '';
+  Widget _categoryPanel(Category category) {
+    final id = category.id;
     final draft = _drafts[widget.catalog];
     return CatalogCategoryPanel(
       api: widget.catalog,

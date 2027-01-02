@@ -97,6 +97,7 @@ const wireEn = <String, String>{
   'spfUnrestrict': 'Lift restriction',
   'spfSchedule': 'Schedule',
   'spfSpecialistRating': 'Specialist rating',
+  'spfCanSignIn': 'can sign in to the Pro app',
   'spfWhere': 'Where the specialist is',
   'spfNoPosition': 'The position is not shared',
   'odShortEstimate': 'Estimate',

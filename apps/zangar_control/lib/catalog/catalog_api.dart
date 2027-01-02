@@ -6,14 +6,7 @@ import '../disputes/disputes_api.dart';
 import '../net/control_timeouts.dart';
 
 class Category {
-  const Category({
-    required this.id,
-    required this.titleRu,
-    required this.titleKk,
-    required this.titleEn,
-    required this.sortOrder,
-    required this.active,
-  });
+  const Category({required this.id, required this.titleRu, required this.titleKk, required this.titleEn, required this.sortOrder, required this.active});
   final String id;
   final String titleRu;
   final String titleKk;
@@ -53,13 +46,7 @@ class CatalogService {
 
 /// A customer who placed orders. The phone number and order content never reach Control.
 class ClientRow {
-  const ClientRow({
-    required this.subject,
-    this.displayName,
-    required this.orders,
-    this.lastOrderAt,
-    this.firstOrderAt,
-  });
+  const ClientRow({required this.subject, this.displayName, required this.orders, this.lastOrderAt, this.firstOrderAt});
   final String subject;
   final String? displayName;
   final int orders;
@@ -104,10 +91,10 @@ class CityAdminRow {
   final double? east;
 
   String name(String lang) => switch (lang) {
-        'kk' => nameKk,
-        'en' => nameEn,
-        _ => nameRu,
-      };
+    'kk' => nameKk,
+    'en' => nameEn,
+    _ => nameRu,
+  };
 
   bool get hasBox => south != null && west != null && north != null && east != null;
 }
@@ -135,44 +122,31 @@ abstract class CatalogApi {
   Future<List<ClientRow>> clients();
 }
 
-typedef ClientPage = ({
-  int total,
-  int active,
-  int recent,
-  int matched,
-  List<ClientRow> items,
-});
+typedef ClientPage = ({int total, int active, int recent, int matched, List<ClientRow> items});
 
 abstract interface class ClientPageApi {
-  Future<ClientPage> clientPage({
-    required String query,
-    required String activity,
-    required String sort,
-    required int offset,
-    required int limit,
-  });
+  Future<ClientPage> clientPage({required String query, required String activity, required String sort, required int offset, required int limit});
 }
 
-class HttpCatalogApi implements CatalogApi, ClientPageApi {
-  HttpCatalogApi({
-    required this.baseUrl,
-    required this.send,
-    this.timeout = ControlTimeouts.coldStart,
-  });
+/// `POST /control/cities`: a new city of the dictionary, hidden from clients unless it arrives active.
+abstract interface class CityCreateApi {
+  Future<CityAdminRow> createCity(CityAdminRow city);
+}
+
+class HttpCatalogApi implements CatalogApi, ClientPageApi, CityCreateApi {
+  HttpCatalogApi({required this.baseUrl, required this.send, this.timeout = ControlTimeouts.coldStart});
   final String baseUrl;
   final AuthorizedSend send;
   final Duration timeout;
 
-  Future<Object?> _call(String method, String path, [Object? body]) =>
-      controlJson(send, timeout, () {
-        final r = http.Request(method, Uri.parse('$baseUrl$path'))
-          ..headers['Accept'] = 'application/json';
-        if (body != null) {
-          r.headers['Content-Type'] = 'application/json';
-          r.body = jsonEncode(body);
-        }
-        return r;
-      });
+  Future<Object?> _call(String method, String path, [Object? body]) => controlJson(send, timeout, () {
+    final r = http.Request(method, Uri.parse('$baseUrl$path'))..headers['Accept'] = 'application/json';
+    if (body != null) {
+      r.headers['Content-Type'] = 'application/json';
+      r.body = jsonEncode(body);
+    }
+    return r;
+  });
 
   static Category _category(Map<String, dynamic> j) => Category(
     id: j['id'] as String,
@@ -200,35 +174,14 @@ class HttpCatalogApi implements CatalogApi, ClientPageApi {
 
   @override
   Future<List<CityRow>> cities(String lang) async => [
-        for (final j in ((await _call(
-          'GET',
-          '/api/v1/me/geo/cities?lang=$lang',
-        )) as List<dynamic>).cast<Map<String, dynamic>>())
-          CityRow(slug: j['slug'] as String, name: j['name'] as String),
-      ];
+    for (final j in ((await _call('GET', '/api/v1/me/geo/cities?lang=$lang')) as List<dynamic>).cast<Map<String, dynamic>>())
+      CityRow(slug: j['slug'] as String, name: j['name'] as String),
+  ];
 
   @override
   Future<List<CityAdminRow>> adminCities() async => [
-        for (final j in ((await _call(
-          'GET',
-          '/api/v1/control/cities',
-        )) as List<dynamic>).cast<Map<String, dynamic>>())
-          CityAdminRow(
-            slug: j['slug'] as String,
-            nameRu: j['nameRu'] as String,
-            nameKk: j['nameKk'] as String,
-            nameEn: j['nameEn'] as String,
-            active: (j['active'] as bool?) ?? true,
-            centerLat: (j['centerLat'] as num?)?.toDouble(),
-            centerLon: (j['centerLon'] as num?)?.toDouble(),
-            south: (j['south'] as num?)?.toDouble(),
-            west: (j['west'] as num?)?.toDouble(),
-            north: (j['north'] as num?)?.toDouble(),
-            east: (j['east'] as num?)?.toDouble(),
-          ),
-      ];
-
-  static CityAdminRow _cityAdmin(Map<String, dynamic> j) => CityAdminRow(
+    for (final j in ((await _call('GET', '/api/v1/control/cities')) as List<dynamic>).cast<Map<String, dynamic>>())
+      CityAdminRow(
         slug: j['slug'] as String,
         nameRu: j['nameRu'] as String,
         nameKk: j['nameKk'] as String,
@@ -240,32 +193,51 @@ class HttpCatalogApi implements CatalogApi, ClientPageApi {
         west: (j['west'] as num?)?.toDouble(),
         north: (j['north'] as num?)?.toDouble(),
         east: (j['east'] as num?)?.toDouble(),
-      );
+      ),
+  ];
+
+  static CityAdminRow _cityAdmin(Map<String, dynamic> j) => CityAdminRow(
+    slug: j['slug'] as String,
+    nameRu: j['nameRu'] as String,
+    nameKk: j['nameKk'] as String,
+    nameEn: j['nameEn'] as String,
+    active: (j['active'] as bool?) ?? true,
+    centerLat: (j['centerLat'] as num?)?.toDouble(),
+    centerLon: (j['centerLon'] as num?)?.toDouble(),
+    south: (j['south'] as num?)?.toDouble(),
+    west: (j['west'] as num?)?.toDouble(),
+    north: (j['north'] as num?)?.toDouble(),
+    east: (j['east'] as num?)?.toDouble(),
+  );
 
   @override
-  Future<CityAdminRow> saveCity(CityAdminRow city) async {
-    final r = await _call('PUT', '/api/v1/control/cities/${city.slug}', {
-      'nameRu': city.nameRu.trim(),
-      'nameKk': city.nameKk.trim(),
-      'nameEn': city.nameEn.trim(),
-      'active': city.active,
-      'centerLat': city.centerLat,
-      'centerLon': city.centerLon,
-      'south': city.south,
-      'west': city.west,
-      'north': city.north,
-      'east': city.east,
-    });
+  Future<CityAdminRow> createCity(CityAdminRow city) async {
+    final r = await _call('POST', '/api/v1/control/cities', {'slug': city.slug.trim(), ..._cityInput(city)});
     return _cityAdmin(r as Map<String, dynamic>);
   }
 
   @override
+  Future<CityAdminRow> saveCity(CityAdminRow city) async {
+    final r = await _call('PUT', '/api/v1/control/cities/${city.slug}', _cityInput(city));
+    return _cityAdmin(r as Map<String, dynamic>);
+  }
+
+  static Map<String, Object?> _cityInput(CityAdminRow city) => {
+    'nameRu': city.nameRu.trim(),
+    'nameKk': city.nameKk.trim(),
+    'nameEn': city.nameEn.trim(),
+    'active': city.active,
+    'centerLat': city.centerLat,
+    'centerLon': city.centerLon,
+    'south': city.south,
+    'west': city.west,
+    'north': city.north,
+    'east': city.east,
+  };
+
+  @override
   Future<List<Category>> categories() async => [
-    for (final j in ((await _call(
-      'GET',
-      '/api/v1/control/categories',
-    )) as List<dynamic>).cast<Map<String, dynamic>>())
-      _category(j),
+    for (final j in ((await _call('GET', '/api/v1/control/categories')) as List<dynamic>).cast<Map<String, dynamic>>()) _category(j),
   ];
 
   @override
@@ -277,35 +249,17 @@ class HttpCatalogApi implements CatalogApi, ClientPageApi {
     required int sortOrder,
     required bool active,
   }) async {
-    final body = {
-      'titleRu': titleRu.trim(),
-      'titleKk': titleKk.trim(),
-      'titleEn': titleEn.trim(),
-      'sortOrder': sortOrder,
-      'active': active,
-    };
-    final r = await _call(
-      id == null ? 'POST' : 'PUT',
-      id == null
-          ? '/api/v1/control/categories'
-          : '/api/v1/control/categories/$id',
-      body,
-    );
+    final body = {'titleRu': titleRu.trim(), 'titleKk': titleKk.trim(), 'titleEn': titleEn.trim(), 'sortOrder': sortOrder, 'active': active};
+    final r = await _call(id == null ? 'POST' : 'PUT', id == null ? '/api/v1/control/categories' : '/api/v1/control/categories/$id', body);
     return _category(r as Map<String, dynamic>);
   }
 
   @override
-  Future<List<CatalogService>> services() async =>
-      _services(await _call('GET', '/api/v1/control/services'));
+  Future<List<CatalogService>> services() async => _services(await _call('GET', '/api/v1/control/services'));
 
   @override
   Future<List<CatalogService>> setServiceActive(String id, bool active) async =>
-      _services(
-        await _call(
-          'POST',
-          '/api/v1/control/services/$id/${active ? 'activate' : 'deactivate'}',
-        ),
-      );
+      _services(await _call('POST', '/api/v1/control/services/$id/${active ? 'activate' : 'deactivate'}'));
 
   @override
   Future<List<CatalogService>> setServiceFeatured(String id, bool featured) async {
@@ -315,42 +269,22 @@ class HttpCatalogApi implements CatalogApi, ClientPageApi {
 
   @override
   Future<List<ClientRow>> clients() async => [
-    for (final j in ((await _call(
-      'GET',
-      '/api/v1/control/clients',
-    )) as List<dynamic>).cast<Map<String, dynamic>>())
-      _client(j),
+    for (final j in ((await _call('GET', '/api/v1/control/clients')) as List<dynamic>).cast<Map<String, dynamic>>()) _client(j),
   ];
 
   ClientRow _client(Map<String, dynamic> j) => ClientRow(
     subject: j['subject'] as String,
     displayName: j['displayName'] as String?,
     orders: (j['orders'] as num).toInt(),
-    lastOrderAt: j['lastOrderAt'] == null
-        ? null
-        : HttpDisputesApi.wall(j['lastOrderAt'] as String),
-    firstOrderAt: j['firstOrderAt'] == null
-        ? null
-        : HttpDisputesApi.wall(j['firstOrderAt'] as String),
+    lastOrderAt: j['lastOrderAt'] == null ? null : HttpDisputesApi.wall(j['lastOrderAt'] as String),
+    firstOrderAt: j['firstOrderAt'] == null ? null : HttpDisputesApi.wall(j['firstOrderAt'] as String),
   );
 
   @override
-  Future<ClientPage> clientPage({
-    required String query,
-    required String activity,
-    required String sort,
-    required int offset,
-    required int limit,
-  }) async {
+  Future<ClientPage> clientPage({required String query, required String activity, required String sort, required int offset, required int limit}) async {
     final path = Uri(
       path: '/api/v1/control/clients/page',
-      queryParameters: {
-        if (query.isNotEmpty) 'q': query,
-        'activity': activity,
-        'sort': sort,
-        'offset': '$offset',
-        'limit': '$limit',
-      },
+      queryParameters: {if (query.isNotEmpty) 'q': query, 'activity': activity, 'sort': sort, 'offset': '$offset', 'limit': '$limit'},
     );
     final j = await _call('GET', path.toString()) as Map<String, dynamic>;
     return (
@@ -358,10 +292,7 @@ class HttpCatalogApi implements CatalogApi, ClientPageApi {
       active: j['active'] as int,
       recent: j['recent'] as int,
       matched: j['matched'] as int,
-      items: (j['items'] as List)
-          .cast<Map<String, dynamic>>()
-          .map(_client)
-          .toList(),
+      items: (j['items'] as List).cast<Map<String, dynamic>>().map(_client).toList(),
     );
   }
 }

@@ -3,18 +3,31 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/models.dart';
 import '../partners/partners_api.dart';
+import '../shell/shell_page.dart';
 import '../shell/unsaved_guard.dart';
 import 'strings.dart';
 import 'catalog/catalog_v31.dart' show V31Labelled;
 import 'finance_v31.dart';
 
+/// Opens the onboarding page on the second card with the company chosen; completes once the operator left it.
+Future<void> addSpecialist(BuildContext context, PartnersApi api, String partnerId) =>
+    Navigator.of(context).push(OnboardingScreen.route(api, partnerId: partnerId));
+
 /// Onboards a partner (the only way a business user gets a tenant) and then adds its specialists.
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key, required this.api});
+  const OnboardingScreen({super.key, required this.api, this.partnerId});
   final PartnersApi api;
 
+  /// The company the second card starts with.
+  final String? partnerId;
+
   /// Full-screen route with the unsaved-changes guard (Back with typed input asks first).
-  static Route<void> route(PartnersApi api) => MaterialPageRoute<void>(builder: (_) => UnsavedChangesGuard(discardResult: null, child: OnboardingScreen(api: api)));
+  static Route<void> route(PartnersApi api, {String? partnerId}) => MaterialPageRoute<void>(
+    builder: (_) => UnsavedChangesGuard(
+      discardResult: null,
+      child: OnboardingScreen(api: api, partnerId: partnerId),
+    ),
+  );
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -27,7 +40,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _specSubject = TextEditingController();
   Partner? _partner;
   List<Partner> _partners = const [];
-  String? _partnerId;
+  late String? _partnerId = widget.partnerId;
   final _added = <Specialist>[];
   bool _sending = false;
   bool _partnersFailed = false;
@@ -187,12 +200,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             s['onbPartnerId'],
             child: DropdownButtonFormField<String>(
               key: ValueKey('specialist-partner-$_partnerId-${_partners.length}'),
-              initialValue: _partnerId,
+              initialValue: _partners.any((p) => p.id == _partnerId) ? _partnerId : null,
               isExpanded: true,
               decoration: const InputDecoration(isDense: true),
               items: [
                 for (final p in _partners)
-                  DropdownMenuItem(value: p.id, child: Text(p.name, key: Key('specialist-partner-${p.id}'), overflow: TextOverflow.ellipsis)),
+                  DropdownMenuItem(
+                    value: p.id,
+                    child: Text(p.name, key: Key('specialist-partner-${p.id}'), overflow: TextOverflow.ellipsis),
+                  ),
               ],
               onChanged: (v) => setState(() {
                 if (v != _partnerId) _added.clear();
@@ -225,11 +241,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    return ShellPage(title: s['onboarding'], builder: (context, inShell) => _page(s, inShell));
+  }
+
+  Widget _page(Strings s, bool inShell) {
     return Scaffold(
-      appBar: AppBar(title: Text(s['onboarding'])),
+      appBar: inShell ? null : AppBar(title: Text(s['onboarding'])),
       body: V31Surface(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(ZSpace.md),
+          padding: EdgeInsets.all(inShell ? ZSpace.lg : ZSpace.md),
           child: LayoutBuilder(
             builder: (context, box) => box.maxWidth >= 720
                 ? Row(
@@ -242,7 +262,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [_partnerCard(s), const SizedBox(height: ZSpace.sm), _specialistCard(s)],
+                    children: [
+                      _partnerCard(s),
+                      const SizedBox(height: ZSpace.sm),
+                      _specialistCard(s),
+                    ],
                   ),
           ),
         ),

@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../../admin/access.dart';
 import '../../clients/client_directory_api.dart';
+import '../../shell/shell_page.dart';
 import '../localization/admin_strings.dart';
 import '../localization/people_loc.dart';
 import '../paged_view.dart';
@@ -17,28 +18,17 @@ import '../../realtime/live.dart';
 enum ClientCardTab { overview, orders, addresses, reviews, disputes }
 
 /// Opens the card above the section (full page with Back, as the other detail pages).
-Future<void> openClientCard(
-  BuildContext context,
-  ControlAccess access,
-  String subject,
-  String? displayName, {
-  ClientCardTab tab = ClientCardTab.overview,
-}) => Navigator.of(context).push<void>(
-  MaterialPageRoute<void>(
-    builder: (_) => ClientCardScreen(access: access, subject: subject, displayName: displayName, initialTab: tab),
-  ),
-);
+Future<void> openClientCard(BuildContext context, ControlAccess access, String subject, String? displayName, {ClientCardTab tab = ClientCardTab.overview}) =>
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ClientCardScreen(access: access, subject: subject, displayName: displayName, initialTab: tab),
+      ),
+    );
 
 /// Client card (010-014): overview, orders, addresses, reviews and disputes tabs, block/unblock with a mandatory
 /// reason. Tabs and the block button follow the operator's permissions.
 class ClientCardScreen extends StatefulWidget {
-  const ClientCardScreen({
-    super.key,
-    required this.access,
-    required this.subject,
-    this.displayName,
-    this.initialTab = ClientCardTab.overview,
-  });
+  const ClientCardScreen({super.key, required this.access, required this.subject, this.displayName, this.initialTab = ClientCardTab.overview});
   final ClientCardTab initialTab;
   final ControlAccess access;
   final String subject;
@@ -80,13 +70,7 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
   }
 
   Future<void> _toggleBlock(bool block) async {
-    final done = await changeClientBlock(
-      context,
-      widget.access,
-      widget.subject,
-      block: block,
-      onStart: () => setState(() => _busy = true),
-    );
+    final done = await changeClientBlock(context, widget.access, widget.subject, block: block, onStart: () => setState(() => _busy = true));
     if (!done || !mounted) return;
     setState(() => _busy = false);
     await _load();
@@ -123,14 +107,16 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
     ClientCardTab.disputes => ClientDisputesTab(api: _api, subject: widget.subject),
   };
 
-  Widget _phoneOverview(ClientOverview o) => Builder(builder: (context) => ClientOverviewCompact(
-    key: ValueKey('overview-${o.orders}-${o.block != null}'),
-    api: _api,
-    overview: o,
-    onOrders: () => setState(() => _tab = ClientCardTab.orders),
-    block: o.block == null ? null : ClientBlockCard(block: o.block!),
-    action: _blockButton(context),
-  ));
+  Widget _phoneOverview(ClientOverview o) => Builder(
+    builder: (context) => ClientOverviewCompact(
+      key: ValueKey('overview-${o.orders}-${o.block != null}'),
+      api: _api,
+      overview: o,
+      onOrders: () => setState(() => _tab = ClientCardTab.orders),
+      block: o.block == null ? null : ClientBlockCard(block: o.block!),
+      action: _blockButton(context),
+    ),
+  );
 
   /// [context] must sit under the people theme, not be this state's own.
   Widget? _blockButton(BuildContext context) {
@@ -205,9 +191,7 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
           PopupMenuButton<ClientCardTab>(
             key: const Key('card-tab-more'),
             onSelected: (t) => setState(() => _tab = t),
-            itemBuilder: (_) => [
-              for (final t in more) PopupMenuItem(key: Key('card-tab-${t.name}'), value: t, child: Text(_label(a, t))),
-            ],
+            itemBuilder: (_) => [for (final t in more) PopupMenuItem(key: Key('card-tab-${t.name}'), value: t, child: Text(_label(a, t)))],
             child: IgnorePointer(
               child: PChip(label: a['cdTabMore'], selected: more.contains(tab), onTap: () {}),
             ),
@@ -242,12 +226,10 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
         _back(a),
         const SizedBox(width: 8),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(_name(a), key: const Key('card-name'), style: ZV31Text.title.copyWith(color: z.ink)),
-              Text('ID ${maskedId(widget.subject)}', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-            ],
+          child: Text(
+            _name(a),
+            key: const Key('card-name'),
+            style: ZV31Text.title.copyWith(color: z.ink),
           ),
         ),
       ],
@@ -257,19 +239,8 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
   /// Tab chips at the start, block state and action at the end.
   Widget _toolbar(BuildContext context, AdminStrings a, List<ClientCardTab> tabs, ClientCardTab tab) {
     final chips = Wrap(spacing: 8, children: [for (final t in tabs) _chip(a, t, tab)]);
-    final actions = Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [?_stateTag(a), ?_blockButton(context)],
-    );
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 16,
-      runSpacing: 8,
-      children: [chips, actions],
-    );
+    final actions = Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [?_stateTag(a), ?_blockButton(context)]);
+    return Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 16, runSpacing: 8, children: [chips, actions]);
   }
 
   Future<void> _refreshLive() {
@@ -284,8 +255,11 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.client, onRefresh: _refreshLive, child: PeopleTheme(builder: _screen));
+  Widget build(BuildContext context) => RealtimeRefresh(
+    topics: LiveTopics.client,
+    onRefresh: _refreshLive,
+    child: PeopleTheme(builder: _screen),
+  );
 
   Widget _screen(BuildContext context) {
     final a = AdminStrings.of(context);
@@ -294,17 +268,37 @@ class _ClientCardScreenState extends State<ClientCardScreen> {
     final compact = MediaQuery.sizeOf(context).width < 700;
     final side = compact ? 12.0 : 24.0;
     final phone = MediaQuery.sizeOf(context).width < 600;
+    return ShellPage(
+      title: _name(a),
+      backKey: const Key('card-back'),
+      builder: (context, inShell) => _body(context, a, tabs, tab, inShell: inShell, side: side, phone: phone),
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    AdminStrings a,
+    List<ClientCardTab> tabs,
+    ClientCardTab tab, {
+    required bool inShell,
+    required double side,
+    required bool phone,
+  }) {
     return Scaffold(
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(padding: EdgeInsets.fromLTRB(side - 8, 16, side, 0), child: phone ? _phoneHeader(context, a) : _header(context, a)),
-            Padding(padding: EdgeInsets.fromLTRB(side, 12, side, 0), child: phone ? _phoneTabs(a, tabs, tab) : _toolbar(context, a, tabs, tab)),
+            // 127:248958: the top bar carries the name, the page starts with the tabs.
+            if (!inShell) Padding(padding: EdgeInsets.fromLTRB(side - 8, 16, side, 0), child: phone ? _phoneHeader(context, a) : _header(context, a)),
+            Padding(padding: EdgeInsets.fromLTRB(side, inShell ? 24 : 12, side, 0), child: phone ? _phoneTabs(a, tabs, tab) : _toolbar(context, a, tabs, tab)),
             const SizedBox(height: 4),
             // PagedView pads its rows by 16.
             Expanded(
-              child: Padding(padding: EdgeInsets.symmetric(horizontal: side - ZSpace.md < 0 ? 0 : side - ZSpace.md), child: _content(tab, phone)),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: side - ZSpace.md < 0 ? 0 : side - ZSpace.md),
+                child: _content(tab, phone),
+              ),
             ),
           ],
         ),

@@ -8,6 +8,7 @@ import '../orders/master_location_api.dart';
 import '../order_actions/order_actions_api.dart';
 import '../orders/orders_api.dart';
 import '../orders/orders_page_api.dart';
+import '../partners/partners_api.dart';
 import '../specialists/specialist_profile_api.dart';
 import '../realtime/live.dart';
 import 'order_actions_bar.dart';
@@ -31,6 +32,7 @@ class OrderDetailScreen extends StatefulWidget {
     this.extrasApi,
     this.finance,
     this.masterLocation,
+    this.partners,
     this.initialTab = 'overview',
   });
 
@@ -42,6 +44,9 @@ class OrderDetailScreen extends StatefulWidget {
 
   /// Overrides the client derived from [api] (tests).
   final MasterLocationApi? masterLocation;
+
+  /// Overrides the client derived from [api] (tests).
+  final PartnersApi? partners;
 
   /// Customer note, client name and specialist rating; screens without it show an honest absence.
   final OrderExtrasApi? extrasApi;
@@ -67,6 +72,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   late ControlOrder _order = widget.order;
   late final MasterLocationApi? _master = widget.masterLocation ?? deriveMasterLocation(widget.api);
   late final SpecialistProfileApi? _profiles = deriveSpecialistProfile(widget.api);
+  late final PartnersApi? _partners = widget.partners ?? derivePartnersOfOrders(widget.api);
   int _revision = 0;
 
   /// A refund whose answer never arrived is retried with the same key while the card is open.
@@ -217,10 +223,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final o = _order;
     final phone = MediaQuery.sizeOf(context).width < 600;
     return Scaffold(
-      appBar: AppBar(
-        centerTitle: phone,
-        title: Text(o.orderNumber.isEmpty ? s['orderDetails'] : '${s['orderDetails']} №${o.orderNumber}'),
-      ),
+      appBar: AppBar(centerTitle: phone, title: Text(o.orderNumber.isEmpty ? s['orderDetails'] : '${s['orderDetails']} №${o.orderNumber}')),
       body: LayoutBuilder(
         builder: (context, bounds) {
           final side = bounds.maxWidth >= 880 ? 24.0 : 16.0;
@@ -229,15 +232,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             children: [
               ConstrainedBox(
                 constraints: BoxConstraints(maxHeight: bounds.maxHeight * 0.4),
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(side, 12, side, 0),
-                  child: _head(context, s, o, bounds.maxWidth >= 880),
-                ),
+                child: SingleChildScrollView(padding: EdgeInsets.fromLTRB(side, 12, side, 0), child: _head(context, s, o, bounds.maxWidth >= 880)),
               ),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: EdgeInsets.symmetric(horizontal: side),
-                child: Row(spacing: phone ? 6 : 8, children: phone ? _phoneTabs(context, s) : [for (var i = 0; i < _tabs.length; i++) _chip(s, i, _tabs[i].$2)]),
+                child: Row(
+                  spacing: phone ? 6 : 8,
+                  children: phone ? _phoneTabs(context, s) : [for (var i = 0; i < _tabs.length; i++) _chip(s, i, _tabs[i].$2)],
+                ),
               ),
               Expanded(child: _tabContent(s, o)),
             ],
@@ -247,21 +250,26 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  Widget _chip(Strings s, int i, String label) =>
-      OrderChip31(key: Key('tab-${_tabs[i].$1}'), label: label.startsWith('odShort') ? WireStrings.of(context)[label] : s[label], selected: i == _tab, onTap: () => setState(() => _tab = i));
+  Widget _chip(Strings s, int i, String label) => OrderChip31(
+    key: Key('tab-${_tabs[i].$1}'),
+    label: label.startsWith('odShort') ? WireStrings.of(context)[label] : s[label],
+    selected: i == _tab,
+    onTap: () => setState(() => _tab = i),
+  );
 
   /// The phone frame (127:252021) draws four short tabs; the other three of the wide card stay behind «more».
   List<Widget> _phoneTabs(BuildContext context, Strings s) {
     const short = {'overview': 'odTabOverview', 'estimate': 'odShortEstimate', 'messages': 'odShortMessages', 'photos': 'odShortPhotos'};
-    final rest = [for (var i = 0; i < _tabs.length; i++) if (!short.containsKey(_tabs[i].$1)) i];
+    final rest = [
+      for (var i = 0; i < _tabs.length; i++)
+        if (!short.containsKey(_tabs[i].$1)) i,
+    ];
     return [
       for (final id in short.keys) _chip(s, _tabs.indexWhere((t) => t.$1 == id), short[id]!),
       PopupMenuButton<int>(
         key: const Key('tab-rest'),
         onSelected: (i) => setState(() => _tab = i),
-        itemBuilder: (_) => [
-          for (final i in rest) PopupMenuItem(key: Key('tab-${_tabs[i].$1}'), value: i, child: Text(s[_tabs[i].$2])),
-        ],
+        itemBuilder: (_) => [for (final i in rest) PopupMenuItem(key: Key('tab-${_tabs[i].$1}'), value: i, child: Text(s[_tabs[i].$2]))],
         tooltip: WireStrings.of(context)['odTabRest'],
         icon: Icon(Icons.more_horiz, color: rest.contains(_tab) ? ZV31.of(context).primary : ZV31.of(context).ink),
       ),
@@ -272,24 +280,28 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Widget _head(BuildContext context, Strings s, ControlOrder o, bool wide) {
     final z = ZV31.of(context);
     final phone = MediaQuery.sizeOf(context).width < 600;
-    final title = Text(phone || o.orderNumber.isEmpty ? o.serviceTitle : '${o.serviceTitle} · №${o.orderNumber}', key: const Key('detail-summary-title'), style: ZV31Text.section.copyWith(color: z.ink));
+    final title = Text(
+      phone || o.orderNumber.isEmpty ? o.serviceTitle : '${o.serviceTitle} · №${o.orderNumber}',
+      key: const Key('detail-summary-title'),
+      style: ZV31Text.section.copyWith(color: z.ink),
+    );
     final tag = ZV31StatusTag(orderStatusLabel(s, o.status), tone: orderTone(o.status));
     // On a phone the actions close the overview instead.
     final actions = _actions == null || phone
         ? null
-        : OrderActionsBar(
-            orderId: o.id,
-            status: o.status,
-            slot: o.slot,
-            api: _actions,
-            onDone: () => Navigator.of(context).maybePop(true),
-          );
+        : OrderActionsBar(orderId: o.id, status: o.status, slot: o.slot, api: _actions, onDone: () => Navigator.of(context).maybePop(true));
     return KeyedSubtree(
       key: const Key('detail-summary'),
       child: Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: phone
-            ? Row(spacing: 8, children: [Expanded(child: title), tag])
+            ? Row(
+                spacing: 8,
+                children: [
+                  Expanded(child: title),
+                  tag,
+                ],
+              )
             : wide
             ? Row(
                 spacing: 12,
@@ -299,32 +311,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ?actions,
                 ],
               )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 8,
-                children: [title, tag, ?actions],
-              ),
+            : Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [title, tag, ?actions]),
       ),
     );
   }
 
   Widget _tabContent(Strings s, ControlOrder o) => switch (_tabs[_tab].$1) {
-    'estimate' => OrderEstimateTab(
-      order: o,
-      items: _estimates,
-      failed: _estimatesFailed,
-      onRetry: _loadEstimates,
-    ),
-    'specialist' => OrderSpecialistTab(order: o, extras: _extras, masterLocation: _masterView(o), profiles: _profiles),
+    'estimate' => OrderEstimateTab(order: o, items: _estimates, failed: _estimatesFailed, onRetry: _loadEstimates),
+    'specialist' => OrderSpecialistTab(order: o, extras: _extras, masterLocation: _masterView(o), profiles: _profiles, partners: _partners, orders: widget.api),
     'photos' => OrderPhotosTab(order: o, api: widget.api),
     'messages' =>
       _actions == null
-          ? ZStateView(
-              key: const Key('messages-blocked'),
-              icon: Icons.chat_bubble_outline,
-              title: s['odTabMessages'],
-              message: s['odMessagesBlocked'],
-            )
+          ? ZStateView(key: const Key('messages-blocked'), icon: Icons.chat_bubble_outline, title: s['odTabMessages'], message: s['odMessagesBlocked'])
           : OrderCommunicationsTab(orderId: o.id, api: _actions),
     'statuses' => OrderStatusesTab(order: o, events: _events, failed: _failed, onRetry: _load),
     'payment' => OrderPaymentTab(
@@ -346,17 +344,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       masterLocation: _masterView(o),
       phoneActions: _actions == null
           ? null
-          : OrderActionsBar(
-              orderId: o.id,
-              status: o.status,
-              slot: o.slot,
-              api: _actions,
-              onDone: () => Navigator.of(context).maybePop(true),
-              split: true,
-            ),
+          : OrderActionsBar(orderId: o.id, status: o.status, slot: o.slot, api: _actions, onDone: () => Navigator.of(context).maybePop(true), split: true),
     ),
   };
 
-  Widget? _masterView(ControlOrder o) =>
-      _master == null ? null : OrderMasterLocation(key: ValueKey('master-${o.id}'), orderId: o.id, api: _master);
+  Widget? _masterView(ControlOrder o) => _master == null ? null : OrderMasterLocation(key: ValueKey('master-${o.id}'), orderId: o.id, api: _master);
 }

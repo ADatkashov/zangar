@@ -4,7 +4,7 @@ const _queueSize = 10;
 
 /// What the queue reads from the server, on the operator's request and on a live signal.
 mixin _ReviewsQueueData on State<ReviewsQueueView> {
-  bool? _filter; // null = all, false = pending, true = published
+  ReviewState? _filter; // null = every review
   List<ControlReview>? _items;
   Object? _error;
   bool _loading = true;
@@ -25,6 +25,7 @@ mixin _ReviewsQueueData on State<ReviewsQueueView> {
       if (mounted) setState(() => _companies = {for (final p in items) p.id: p.tradeName ?? p.name});
     });
   }
+
   DateTimeRange? _range;
   int _offset = 0;
 
@@ -64,10 +65,7 @@ mixin _ReviewsQueueData on State<ReviewsQueueView> {
     });
     try {
       final items = await _read();
-      if (mounted &&
-          generation == _generation &&
-          items.isEmpty &&
-          _offset > 0) {
+      if (mounted && generation == _generation && items.isEmpty && _offset > 0) {
         _offset = 0;
         await _load();
         return;
@@ -89,8 +87,21 @@ mixin _ReviewsQueueData on State<ReviewsQueueView> {
     }
   }
 
-  Future<List<ControlReview>> _read() => widget.api.list(
-    published: _filter,
+  /// The last read asked for pending or hidden reviews and the rows do not say which they are (an older server).
+  bool _stateUnknown = false;
+
+  Future<List<ControlReview>> _read() async {
+    final filter = _filter;
+    final items = await _request(filter);
+    final unknown = filter != null && filter != ReviewState.published && items.any((r) => r.state == null);
+    if (filter == _filter) _stateUnknown = unknown;
+    // Such a server returns every unpublished review: none of them is known to be hidden.
+    return unknown && filter == ReviewState.hidden ? const [] : items;
+  }
+
+  Future<List<ControlReview>> _request(ReviewState? filter) => widget.api.list(
+    published: filter == null ? null : filter == ReviewState.published,
+    state: filter,
     q: _query,
     rating: _rating,
     from: reviewRangeFrom(_range),
@@ -132,7 +143,11 @@ mixin _ReviewsQueueData on State<ReviewsQueueView> {
       }),
       if (selected != null)
         silently(() => widget.api.review(selected), (detail) {
-          if (mounted && selected == _selected) setState(() { _detail = SynchronousFuture(detail); });
+          if (mounted && selected == _selected) {
+            setState(() {
+              _detail = SynchronousFuture(detail);
+            });
+          }
         }),
     ]);
   }

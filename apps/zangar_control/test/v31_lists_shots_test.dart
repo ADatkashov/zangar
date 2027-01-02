@@ -132,7 +132,7 @@ ApplicationsApi _applications() => ApplicationsApi(
 
 class _Requests extends FakeRequests {
   @override
-  Future<ConnectionRequestPage> requests({RequestStatus? status, String query = '', int limit = 20, int offset = 0}) async {
+  Future<ConnectionRequestPage> requests({RequestStatus? status, String query = '', String? partnerId, String? city, int limit = 20, int offset = 0}) async {
     final items = [
       if (status == null || status == RequestStatus.newRequest)
         ConnectionRequest(

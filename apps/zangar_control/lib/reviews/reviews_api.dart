@@ -5,6 +5,9 @@ import 'package:http/http.dart' as http;
 import '../disputes/disputes_api.dart';
 import '../net/control_timeouts.dart';
 
+/// `pending` has no moderator decision yet; `hidden` was decided and is not published.
+enum ReviewState { pending, hidden, published }
+
 /// One customer review in the Control moderation queue (slot 076-080).
 /// No consumer identity is exposed by the server contract.
 class ControlReview {
@@ -21,6 +24,7 @@ class ControlReview {
     required this.tidy,
     required this.published,
     required this.createdAt,
+    this.state,
   });
 
   final String id;
@@ -36,6 +40,9 @@ class ControlReview {
   final bool published;
   final String createdAt;
 
+  /// Null from a server that does not tell pending from hidden.
+  final ReviewState? state;
+
   ControlReview copyWith({bool? published}) => ControlReview(
     id: id,
     bookingId: bookingId,
@@ -49,6 +56,11 @@ class ControlReview {
     tidy: tidy,
     published: published ?? this.published,
     createdAt: createdAt,
+    state: switch ((state, published)) {
+      (null, _) || (_, null) => state,
+      (_, true) => ReviewState.published,
+      (_, false) => ReviewState.hidden,
+    },
   );
 }
 
@@ -80,9 +92,11 @@ abstract class ReviewsApi {
   Future<ReviewSummary> summary();
 
   /// Newest first; [published] null returns every review (server caps the list).
+  /// A server without [state] ignores it, so pass the matching [published] too and check the rows' `state`.
   /// [from]/[to] bound the review creation time; [offerId] and [specialistId] narrow to one service or specialist, [partnerId] to one company.
   Future<List<ControlReview>> list({
     bool? published,
+    ReviewState? state,
     String q = '',
     int? rating,
     DateTime? from,
@@ -113,6 +127,7 @@ class HttpReviewsApi implements ReviewsApi {
   @override
   Future<List<ControlReview>> list({
     bool? published,
+    ReviewState? state,
     String q = '',
     int? rating,
     DateTime? from,
@@ -126,6 +141,7 @@ class HttpReviewsApi implements ReviewsApi {
     final url = Uri.parse('$baseUrl/api/v1/control/reviews').replace(
       queryParameters: {
         if (published != null) 'published': '$published',
+        'state': ?state?.name,
         if (q.isNotEmpty) 'q': q,
         if (rating != null) 'rating': '$rating',
         if (from != null) 'from': from.toUtc().toIso8601String(),
@@ -137,11 +153,7 @@ class HttpReviewsApi implements ReviewsApi {
         'offset': '$offset',
       },
     );
-    final body = await controlJson(
-      send,
-      timeout,
-      () => http.Request('GET', url)..headers['Accept'] = 'application/json',
-    );
+    final body = await controlJson(send, timeout, () => http.Request('GET', url)..headers['Accept'] = 'application/json');
     return [for (final j in body as List<dynamic>) _review(j as Map<String, dynamic>)];
   }
 
@@ -150,8 +162,7 @@ class HttpReviewsApi implements ReviewsApi {
     final j = await controlJson(
       send,
       timeout,
-      () => http.Request('GET', Uri.parse('$baseUrl/api/v1/control/reviews/summary'))
-        ..headers['Accept'] = 'application/json',
+      () => http.Request('GET', Uri.parse('$baseUrl/api/v1/control/reviews/summary'))..headers['Accept'] = 'application/json',
     ) as Map<String, dynamic>;
     return (
       total: j['total'] as int,
@@ -167,8 +178,7 @@ class HttpReviewsApi implements ReviewsApi {
     final j = await controlJson(
       send,
       timeout,
-      () =>
-          http.Request('GET', Uri.parse('$baseUrl/api/v1/control/reviews/$id'))..headers['Accept'] = 'application/json',
+      () => http.Request('GET', Uri.parse('$baseUrl/api/v1/control/reviews/$id'))..headers['Accept'] = 'application/json',
     ) as Map<String, dynamic>;
     return ControlReviewDetail(
       review: _review(j),
@@ -190,11 +200,7 @@ class HttpReviewsApi implements ReviewsApi {
   @override
   Future<String> photoViewUrl(String reviewId, String photoId) async {
     final path = Uri.parse('$baseUrl/api/v1/control/reviews/$reviewId/photos/$photoId/view');
-    final json = await controlJson(
-      send,
-      timeout,
-      () => http.Request('GET', path)..headers['Accept'] = 'application/json',
-    ) as Map<String, dynamic>;
+    final json = await controlJson(send, timeout, () => http.Request('GET', path)..headers['Accept'] = 'application/json') as Map<String, dynamic>;
     return json['url'] as String;
   }
 
@@ -206,10 +212,7 @@ class HttpReviewsApi implements ReviewsApi {
       () => http.Request('PUT', Uri.parse('$baseUrl/api/v1/control/reviews/$reviewId/publication'))
         ..headers['Accept'] = 'application/json'
         ..headers['Content-Type'] = 'application/json'
-        ..body = jsonEncode({
-          'published': published,
-          if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
-        }),
+        ..body = jsonEncode({'published': published, if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim()}),
     );
   }
 
@@ -226,5 +229,6 @@ class HttpReviewsApi implements ReviewsApi {
     tidy: (j['tidy'] as bool?) ?? false,
     published: (j['published'] as bool?) ?? false,
     createdAt: (j['createdAt'] as String?) ?? '',
+    state: ReviewState.values.asNameMap()[j['state']],
   );
 }

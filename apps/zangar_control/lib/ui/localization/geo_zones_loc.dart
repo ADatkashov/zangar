@@ -210,6 +210,7 @@ const geoZonesEn = <String, String>{
   'gzPartialOnly': 'partial only',
   'gzDistrictOff': 'district disabled',
   'gzCoverageEmpty': 'No districts match the filters',
-  'gzCoverageNote': 'Coverage is computed by the server from active zones, services and specialists. The server does not return a change against the previous period.',
+  'gzCoverageNote':
+      'Coverage is computed by the server from active zones, services and specialists. The server does not return a change against the previous period.',
   'gzExportAbsent': 'Export is not available: the server has no coverage export',
 };

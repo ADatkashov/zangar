@@ -14,8 +14,7 @@ extension _ReviewsQueuePhone on _ReviewsQueueViewState {
     tooltip: s['refresh'],
   );
 
-  /// `Не опубликованы · N` and complaints over flat rows, as the frame has them; the published reviews stay beside
-  /// them, as the contract has no separate hidden state for the frame's third chip.
+  /// `На модерации · N`, complaints and hidden over flat rows, as the frame has them.
   Widget _phoneQueue(Strings s) => Column(
     key: const Key('reviews-body'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -26,15 +25,21 @@ extension _ReviewsQueuePhone on _ReviewsQueueViewState {
             key: const Key('reviews-filter-pending'),
             label: pq(
               context,
-              'unpublished',
+              'onModeration',
             ).replaceFirst('{n}', _pending == null ? '—' : (_pending! >= ServerCaps.reviews ? '${ServerCaps.reviews}+' : '$_pending')),
-            selected: _filter == false,
-            onTap: () => _setFilter(false),
+            selected: _filter == ReviewState.pending,
+            onTap: () => _setFilter(ReviewState.pending),
           ),
           if (widget.onComplaints != null) QueueChip(key: const Key('reviews-complaints'), label: pq(context, 'complaints'), onTap: widget.onComplaints!),
-          QueueChip(key: const Key('reviews-filter-published'), label: pq(context, 'published'), selected: _filter == true, onTap: () => _setFilter(true)),
+          QueueChip(
+            key: const Key('reviews-filter-hidden'),
+            label: pq(context, 'hidden'),
+            selected: _filter == ReviewState.hidden,
+            onTap: () => _setFilter(ReviewState.hidden),
+          ),
         ],
       ),
+      ..._stateNote(),
       Expanded(child: _content(s)),
       ?_pager(),
     ],
