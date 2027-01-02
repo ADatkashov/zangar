@@ -196,13 +196,8 @@ class _ProShellState extends State<ProShell> {
                     const SizedBox(width: 8),
                   ],
                 ),
-          // Empty unless the account also has the Beauty domain. «Сегодня» has its own chip instead (V3.1).
-          body: Column(
-            children: [
-              if (!_accountPage && _tab != 0) const ProDomainSwitch(),
-              Expanded(child: body),
-            ],
-          ),
+          // The V3.1 tabs draw no domain switch: «Сегодня» has the chip (frame 127:204103).
+          body: body,
           bottomNavigationBar: _accountPage ? const _DomainFooter() : _nav(s),
         ),
       ),

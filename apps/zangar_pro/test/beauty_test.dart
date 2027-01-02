@@ -152,9 +152,9 @@ void main() {
       expect(find.byKey(const Key('beauty-body-home')), findsOneWidget);
       await _tap(t, 'domain-homeServices');
       expect(find.byType(ProShell), findsOneWidget);
-      // The other Home Services tabs keep the segmented control.
+      // The other Home Services tabs draw no switch, as their V3.1 frames do.
       await _tap(t, 'tab-orders');
-      expect(find.byKey(const Key('domain-beauty')), findsOneWidget);
+      expect(find.byKey(const Key('domain-switch')), findsNothing);
     });
 
     testWidgets('a failed «Сегодня» still offers the other domain', (t) async {
