@@ -34,7 +34,7 @@
   "BZ-HS-002": {
    "status": "differs",
    "run": "53261715745",
-   "note": "light+dark. Unmocked (owner rule): \"Войти с Passkey\" link and country-code selector. Kept by ZANGAR-BUSINESS: Passkey, country code and the DEV test-consent line (sign-in and consent)."
+   "note": "light+dark. Unmocked (owner rule): \"Войти с Passkey\" link and country-code selector. Kept by ZANGAR-BUSINESS: Passkey, country code and the DEV test-consent line (sign-in and consent). ZANGAR-BUSINESS records as deviations: Passkey link (without it there is no passkey sign-in) and the country code selector (shared component)."
   },
   "BZ-HS-003": {
    "status": "not_captured",
@@ -144,7 +144,7 @@
   "BZ-HS-024": {
    "status": "differs",
    "run": "53266625276",
-   "note": "\"Срочный\" chip is gone. Remaining: \"Перенести\" missing, a deviation BUSINESS will not add (server cannot reschedule an order in progress). \"Открыть спор\" and \"Предложить цену\" belong to the ZANGAR-FIGMA change of 127:141527 (not owner-accepted). Estimate row differs by data"
+   "note": "\"Срочный\" chip is gone. Remaining: \"Перенести\" missing, a deviation BUSINESS will not add (server cannot reschedule an order in progress). \"Открыть спор\" and \"Предложить цену\" belong to the ZANGAR-FIGMA change of 127:141527 (not owner-accepted). Estimate row differs by data ZANGAR-BUSINESS records as deviation: reschedule exists only before work starts (server rule)."
   },
   "BZ-HS-025": {
    "status": "match",
