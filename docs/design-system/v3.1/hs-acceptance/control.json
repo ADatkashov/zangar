@@ -4,7 +4,8 @@
   "53168951366",
   "53216725255",
   "53221338173",
-  "53223810001"
+  "53223810001",
+  "53239346056"
  ],
  "screens": {
   "CT-BE-002": {
@@ -92,10 +93,10 @@
    "frame": "127:248958"
   },
   "CT-HS-014": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "dialog matches except two extra fields (Duration, Explanation for the person) with no mock. Light only.",
+   "frame": "127:246438"
   },
   "CT-HS-015": {
    "status": "differs",
@@ -140,10 +141,10 @@
    "frame": null
   },
   "CT-HS-022": {
-   "status": "not_captured",
-   "run": null,
-   "note": "gaps.json: covered by 127:249188; this state is in no capture",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "1440 layout reused: double header (Companies + Order history), company card and Completed/All chips not in the frame. Light only.",
+   "frame": "127:249188"
   },
   "CT-HS-023": {
    "status": "not_captured",
@@ -158,10 +159,10 @@
    "frame": null
   },
   "CT-HS-025": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "extra \"Specialist accounts\" button; add-specialist form is a dialog on the company card instead of the second card on this page. Light only.",
+   "frame": "127:249270"
   },
   "CT-HS-026": {
    "status": "differs",
@@ -194,10 +195,10 @@
    "frame": null
   },
   "CT-HS-031": {
-   "status": "not_captured",
-   "run": null,
-   "note": "gaps.json: covered by 127:249091; this state is in no capture",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "double header, stacked icon tiles instead of the KPI row; extra \"Open profile\" and refresh. Light only.",
+   "frame": "127:249091"
   },
   "CT-HS-032": {
    "status": "not_captured",
@@ -314,16 +315,16 @@
    "frame": null
   },
   "CT-HS-051": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "full page instead of dialog, no Cancel button; fields match. Light only.",
+   "frame": "127:251871"
   },
   "CT-HS-052": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "match",
+   "run": "53239346056",
+   "note": "1440 only; side panel shown as a page (width). Fields, order, toggle and Save match. Minor: title \"Category\", toggle label \"Show in the catalog\". Light only.",
+   "frame": "127:246747"
   },
   "CT-HS-053": {
    "status": "differs",
@@ -332,10 +333,10 @@
    "frame": "9615:422230"
   },
   "CT-HS-054": {
-   "status": "not_captured",
-   "run": null,
-   "note": "gaps.json: frame drawn (9646:433978, not owner-accepted); screen not captured",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "fields match but are boxed in a card and there is no bottom nav. Frame not owner-accepted. Light only.",
+   "frame": "9646:433978"
   },
   "CT-HS-055": {
    "status": "differs",
@@ -375,8 +376,8 @@
   },
   "CT-HS-061": {
    "status": "differs",
-   "run": "53216725255",
-   "note": "filters, KPIs and rows now present; vs 127:286180 (390) and frame 21: extra description line, CSV as header icon, large title instead of back header, card rows.",
+   "run": "53239346056",
+   "note": "Period filter and counters present; still extra description line, CSV as an icon instead of a labelled button, cards with badges instead of flat rows with chevron. Light only.",
    "frame": "127:286180"
   },
   "CT-HS-062": {
@@ -416,9 +417,9 @@
    "frame": "127:245769"
   },
   "CT-HS-068": {
-   "status": "differs",
-   "run": "53221338173",
-   "note": "vs 03n: decision button not pinned; extra statements, message field, proposed amounts and chat blocks; no photos (data). Light only.",
+   "status": "match",
+   "run": "53239346056",
+   "note": "vs 03n: order, chips, explanation and pinned button match. Minor: \"No photos\"/\"No messages\" lines (no data), amount shown as \"—\", no divider over the button. Light only.",
    "frame": "127:245781"
   },
   "CT-HS-069": {
@@ -512,10 +513,10 @@
    "frame": "127:250624"
   },
   "CT-HS-084": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "1440 only; RU/KK/EN switch missing (all nine language fields stacked); lower part of the form not seen. Light only.",
+   "frame": "127:250338"
   },
   "CT-HS-085": {
    "status": "differs",
@@ -537,57 +538,57 @@
   },
   "CT-HS-088": {
    "status": "differs",
-   "run": "53216725255",
-   "note": "KPI cards and chart instead of four rows; no \"cancelled or declined\"; extra tabs and refresh. Phone frame is not owner-accepted.",
+   "run": "53239346056",
+   "note": "phone frame (not owner-accepted) shows four rows; app has period chips, export, KPI tiles and chart, which follow 1440 frame 127:247142. Light only.",
    "frame": "9615:422217"
   },
   "CT-HS-089": {
    "status": "differs",
-   "run": "53216725255",
-   "note": "covered by analytics overview; same gaps as CT-HS-088. Phone frame is not owner-accepted.",
+   "run": "53239346056",
+   "note": "same capture and gaps as CT-HS-088. Light only.",
    "frame": "9615:422217"
   },
   "CT-HS-090": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "1440 only; \"Clients by number of orders\" chart missing, extra description line and dates in the top list. Light only.",
+   "frame": "127:250893"
   },
   "CT-HS-091": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "1440 only; extra description line, percentage bars instead of plain value lists. Light only.",
+   "frame": "127:250937"
   },
   "CT-HS-092": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "1440 only; \"Top specialists by orders\" block not shown, extra description line. Light only.",
+   "frame": "127:250967"
   },
   "CT-HS-093": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "1440 only; extra description line, percentage bars instead of value lists. Light only.",
+   "frame": "127:250997"
   },
   "CT-HS-094": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "1440 only; two KPIs instead of four (after refunds and average payment missing), extra description. Light only.",
+   "frame": "127:251027"
   },
   "CT-HS-095": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "1440 only; cohort table not shown (may be data), period chips instead of one dropdown, extra description. Light only.",
+   "frame": "127:251053"
   },
   "CT-HS-096": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "1440 only; no From/To, City, Category or Company fields; chips instead of dropdowns; summary tiles not in the frame. Light only.",
+   "frame": "127:251109"
   },
   "CT-HS-097": {
    "status": "differs",
@@ -597,8 +598,8 @@
   },
   "CT-HS-098": {
    "status": "differs",
-   "run": "53223810001",
-   "note": "1440 only; full page instead of side panel (width, not counted); extra Bounds block (south/north/west/east) with no mock. Light only.",
+   "run": "53239346056",
+   "note": "1440 only; Bounds block gone. Remaining: extra Cancel button, status toggle placed before the centre coordinates. Light only.",
    "frame": "127:246827"
   },
   "CT-HS-099": {
@@ -621,15 +622,15 @@
   },
   "CT-HS-102": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "extra Audit/Sessions tabs, add-operator icon, search, Role/Status filters, export; card instead of flat row. Light only.",
+   "run": "53239346056",
+   "note": "export and Active sessions gone; still extra Audit/Security tabs, add icon, search, Role/Status filters and card layout. Phone frame not owner-accepted. Light only.",
    "frame": "9615:422204"
   },
   "CT-HS-103": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53239346056",
+   "note": "full page instead of dialog, no Cancel button; fields and helper match. Light only.",
+   "frame": "127:251510"
   },
   "CT-HS-104": {
    "status": "not_captured",
@@ -651,8 +652,8 @@
   },
   "CT-HS-107": {
    "status": "differs",
-   "run": "53221338173",
-   "note": "1440 only; extra Access/Other chips, Active sessions tab and pager; cards with uneven widths instead of table. Light only.",
+   "run": "53239346056",
+   "note": "1440 only; extra Access/Other chips and pager; cards with uneven widths instead of a table. Light only.",
    "frame": "127:247364"
   },
   "CT-HS-108": {
@@ -718,9 +719,9 @@
  },
  "totals": {
   "total": 118,
-  "match": 4,
-  "differs": 51,
-  "not_captured": 53,
+  "match": 6,
+  "differs": 65,
+  "not_captured": 37,
   "unmapped": 9,
   "pending_frame_acceptance": 1
  }
