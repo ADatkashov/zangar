@@ -62,9 +62,25 @@ def _share(walker, package, screen):
     time.sleep(3)
 
 
+def _on_break(walker, package, screen):
+    """Frame 127:203593: off the line with the accepted order next. The specialist is put back on the line."""
+    switch = walker.wait_for(
+        package, lambda tree: walker._any_node_contains(tree, "Доступен для новых заказов"), "the availability switch", 30)
+    walker.tap_at(switch, 0.9, 0.5)
+    try:
+        time.sleep(8)
+        walker.capture_png(screen("today-break"))
+    finally:
+        back = walker.wait_for(
+            package, lambda tree: walker.labelled(tree, {"Стать доступным"}), "the «Стать доступным» button", 30)
+        walker.tap(back)
+        time.sleep(8)
+
+
 def today(walker, package, screen):
     _accept(walker, package, screen)
     walker.capture_png(screen("today-accepted"))
+    _on_break(walker, package, screen)
     for label, name in STAGES:
         _slide(walker, package, label)
         walker.capture_png(screen(name))
