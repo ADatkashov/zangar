@@ -1,6 +1,6 @@
 part of 'orders_paged_view.dart';
 
-/// The headers of the order list: the wide toolbar, the phone problem queue over the shared search field.
+/// The headers of the order list: the wide toolbar, the phone problem queue.
 extension _OrdersHead on _OrdersPagedViewState {
   Widget? _updated(BuildContext context) {
     final at = _updatedAt;
@@ -13,7 +13,7 @@ extension _OrdersHead on _OrdersPagedViewState {
     );
   }
 
-  List<Widget> _phoneHead(BuildContext context, Strings s, WireStrings w) => [
+  List<Widget> _phoneHead(BuildContext context) => [
     if (!ShellTitle.above(context)) OrdersHeader(onRefresh: () => _load(reload: true), updatedAt: _updatedAt),
     ProblemPhoneBar(
       filters: _filters,
@@ -26,22 +26,9 @@ extension _OrdersHead on _OrdersPagedViewState {
       },
       total: _data?.total,
       cities: _cities,
-      services: _services,
-      searchOpen: _searchOpen,
-      onSearch: () {
-        _update(() => _searchOpen = !_searchOpen);
-        // A closed field must not keep filtering the queue unseen.
-        if (!_searchOpen && _search.text.isNotEmpty) {
-          _debounce?.cancel();
-          _search.clear();
-          _apply(_filters.copyWith(query: ''));
-        }
-      },
       mapView: _mapView,
       onView: (map) => _update(() => _mapView = map),
     ),
-    if (_searchOpen && !_mapView)
-      Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: _searchField(w, filtersButton: false)),
     if (_opening) const LinearProgressIndicator(minHeight: 2),
   ];
 

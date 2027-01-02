@@ -15,8 +15,8 @@ import 'strings.dart';
 
 // The problem order queue on a phone, Figma 127:251964: filter chips over flat queue rows.
 
-/// «Все · N», «Город», «Период» as the frame has them; the service filter and the search and map switches the frame
-/// does not draw are in the sheet behind the last chip.
+/// «Все · N», «Город», «Период», as the frame has them. The way back to the list is drawn only when the map was opened
+/// on a wider layout.
 class ProblemPhoneBar extends StatelessWidget {
   const ProblemPhoneBar({
     super.key,
@@ -24,9 +24,6 @@ class ProblemPhoneBar extends StatelessWidget {
     required this.onChanged,
     required this.total,
     required this.cities,
-    required this.services,
-    required this.searchOpen,
-    required this.onSearch,
     required this.mapView,
     required this.onView,
   });
@@ -39,11 +36,6 @@ class ProblemPhoneBar extends StatelessWidget {
 
   /// slug -> name
   final Map<String, String> cities;
-
-  /// offer id -> title
-  final Map<String, String> services;
-  final bool searchOpen;
-  final VoidCallback onSearch;
   final bool mapView;
   final ValueChanged<bool> onView;
 
@@ -80,39 +72,6 @@ class ProblemPhoneBar extends StatelessWidget {
         ),
       );
 
-  /// The service filter and the search and map switches, which the frame does not draw.
-  Future<void> _more(BuildContext context) => showQueueSheet(context, (sheet, _) {
-    final s = Strings.of(context);
-    void leave(VoidCallback act) {
-      Navigator.pop(sheet);
-      act();
-    }
-
-    return [
-      if (services.isNotEmpty)
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: _menu('filter-service', s['ordFilterService'], services, filters.offerId,
-              (v) => leave(() => onChanged(filters.copyWith(offerId: v))), s['ordFilterAll']),
-        ),
-      ListTile(
-        key: const Key('problems-search-toggle'),
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.search),
-        title: Text(WireStrings.of(context)['ordSearchHint']),
-        selected: searchOpen,
-        onTap: () => leave(onSearch),
-      ),
-      ListTile(
-        key: const Key('ord-view-map'),
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.map_outlined),
-        title: Text(s['ordViewMap']),
-        onTap: () => leave(() => onView(true)),
-      ),
-    ];
-  });
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -128,9 +87,7 @@ class ProblemPhoneBar extends StatelessWidget {
             tooltip: s['ordViewList'],
             onPressed: () => onView(false),
             icon: Icon(Icons.view_list_outlined, color: z.inkMuted),
-          )
-        else
-          QueueMoreChip(active: searchOpen || filters.offerId != null, onTap: () => _more(context)),
+          ),
       ],
       children: [
         if (!mapView) ...[

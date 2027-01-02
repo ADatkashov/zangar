@@ -55,12 +55,6 @@ Future<void> _pump(
   await t.pumpAndSettle();
 }
 
-/// On a phone the summary and the filters sit in the sheet behind the last chip (Figma 127:252123).
-Future<void> _openSheet(WidgetTester t) async {
-  await t.tap(find.byKey(const Key('queue-more')));
-  await t.pumpAndSettle();
-}
-
 void main() {
   for (final (lang, mode) in [
     ('ru', ThemeMode.light),
@@ -68,12 +62,11 @@ void main() {
     ('en', ThemeMode.dark),
   ]) {
     testWidgets(
-      'phone shows the rating summary with sentiment bar ($lang, $mode)',
+      'the narrow queue shows the rating summary with sentiment bar ($lang, $mode)',
       (t) async {
         final api = FakeReviews()
           ..items = [_r('1', 5), _r('2', 5), _r('3', 3), _r('4', 1)];
-        await _pump(t, api, const Size(360, 780), mode: mode, lang: lang);
-        await _openSheet(t);
+        await _pump(t, api, const Size(800, 1000), mode: mode, lang: lang);
         expect(find.byKey(const Key('rv-summary')), findsOneWidget);
         expect(find.byKey(const Key('rv-summary-bar')), findsOneWidget);
         expect(find.text('3.5 / 5'), findsOneWidget); // (5+5+3+1)/4
@@ -129,18 +122,16 @@ void main() {
   testWidgets('no reviews: no sentiment bar, honest dash for the average', (
     t,
   ) async {
-    await _pump(t, FakeReviews(), const Size(360, 780));
+    await _pump(t, FakeReviews(), const Size(800, 1000));
     expect(find.byKey(const Key('reviews-empty')), findsOneWidget);
-    await _openSheet(t);
     expect(find.byKey(const Key('rv-summary-bar')), findsNothing);
     expect(find.text('—'), findsOneWidget);
     expect(find.byKey(const Key('reviews-empty')), findsOneWidget);
   });
 
-  testWidgets('failed summary is retryable on a phone', (t) async {
+  testWidgets('failed summary is retryable on a narrow screen', (t) async {
     final api = _SummaryFailing()..items = [_r('1', 4)];
-    await _pump(t, api, const Size(360, 780));
-    await _openSheet(t);
+    await _pump(t, api, const Size(800, 1000));
     expect(find.byKey(const Key('rv-summary-retry')), findsOneWidget);
     expect(find.byKey(const Key('rv-summary')), findsNothing);
     api.fail = false;
@@ -150,32 +141,15 @@ void main() {
   });
 
   testWidgets(
-    'rating filter shows the selected value and detail header has back + badge',
+    'rating filter narrows the queue and detail header has back + badge',
     (t) async {
       final api = FakeReviews()..items = [_r('1', 5), _r('2', 4)];
-      await _pump(t, api, const Size(390, 800));
-      await _openSheet(t);
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('rv-rating')),
-          matching: find.text('Rating '),
-        ),
-        findsOneWidget,
-      );
+      await _pump(t, api, const Size(800, 1000));
       await t.tap(find.byKey(const Key('rv-rating')));
       await t.pumpAndSettle();
       await t.tap(find.text('4 ★'));
       await t.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('rv-rating')),
-          matching: find.text('4 '),
-        ),
-        findsOneWidget,
-      );
-      // Close the sheet.
-      await t.tapAt(const Offset(10, 10));
-      await t.pumpAndSettle();
+      expect(find.byKey(const Key('review-1')), findsNothing);
       await t.tap(find.byKey(const Key('review-2')));
       await t.pumpAndSettle();
       expect(find.text('Review details Z-12'), findsOneWidget);

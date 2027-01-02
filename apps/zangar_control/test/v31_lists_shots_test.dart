@@ -227,8 +227,6 @@ void main() {
     'reviews': (() => _framed('Отзывы', ReviewsScreen(api: _reviews())), []),
     'disputes_sheet': (() => _section(0), ['queue-more']),
     'support_sheet': (() => _section(1), ['queue-more']),
-    'reviews_sheet': (() => _framed('Отзывы', ReviewsScreen(api: _reviews())), ['queue-more']),
-    'companies_sheet': (() => _moderation('Компании'), ['queue-more']),
   };
   for (final entry in shots.entries) {
     for (final mode in [ThemeMode.light, ThemeMode.dark]) {

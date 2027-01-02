@@ -176,7 +176,7 @@ class HomeServicesRouter {
       key: const Key('section-specialists'),
       // The queue of connection requests (127:246117); the directory is a tab of «Companies».
       builder: (context) => Scaffold(
-        body: SpecialistModerationView(api: ControlBackends.maybeOf(context)!.specialistRequests!, tabs: const []),
+        body: SpecialistModerationView(api: ControlBackends.maybeOf(context)!.specialistRequests!, tabs: const [], partners: shell.partners),
       ),
     ),
     ControlSection.orders => OrdersScreen(

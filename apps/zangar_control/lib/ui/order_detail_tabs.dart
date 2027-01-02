@@ -152,7 +152,7 @@ class _OrderPhotosTabState extends State<OrderPhotosTab> {
               ]),
               viewUrl: (photoId) => widget.api.photoViewUrl(orderId, photoId),
               title: '${orderV31Text(context, stage)}${shown.isEmpty ? '' : ' · ${shown.length}'}',
-              emptyText: s['photosEmpty'],
+              emptyText: orderV31Text(context, 'noPhotos'),
               errorText: s['photosError'],
               retryLabel: s['retry'],
               viewFailedText: s['photoViewFailed'],

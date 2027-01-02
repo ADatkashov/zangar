@@ -38,7 +38,6 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
       onGoHome: widget.onGoHome,
       onGoSettings: widget.onGoSettings,
       onComplaints: insights == null ? null : () => setState(() => _tab = 1),
-      onAnalytics: insights == null ? null : () => setState(() => _tab = 2),
     );
     if (insights == null) return queue;
     final w = WireStrings.of(context);

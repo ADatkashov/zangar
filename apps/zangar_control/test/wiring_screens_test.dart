@@ -252,21 +252,8 @@ void main() {
     });
   });
 
-  testWidgets('KK compact: requests, complaints and analytics render without overflow', (t) async {
-    for (final child in <Widget>[
-      ReviewsScreen(api: FakeReviews()),
-    ]) {
-      await pump(t, child, size: const Size(360, 700), locale: 'kk', wrap: (c) => ControlBackends(reviewInsights: FakeInsights(), child: c));
-      expect(t.takeException(), isNull);
-    }
+  testWidgets('KK compact: the review queue renders without overflow', (t) async {
     await pump(t, ReviewsScreen(api: FakeReviews()), size: const Size(360, 700), locale: 'kk', wrap: (c) => ControlBackends(reviewInsights: FakeInsights(), child: c));
-    await t.tap(find.byKey(const Key('queue-more')));
-    await t.pumpAndSettle();
-    await t.ensureVisible(find.text('Рейтинг аналитикасы'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Рейтинг аналитикасы'));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('ra-average')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
