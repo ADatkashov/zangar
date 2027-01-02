@@ -42,6 +42,7 @@ const wireEn = <String, String>{
   'ordTabNew': 'New',
   'ordTabAssigned': 'Assigned',
   'ordTabCancelled': 'Cancelled',
+  'ordNewestFirst': 'newest first',
   'ordUpdated': 'Updated: {n}',
   'ordNeedsAttention': 'Needs attention',
   'ordAwaiting': 'Awaiting assignment',

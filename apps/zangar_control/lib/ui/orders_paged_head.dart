@@ -58,20 +58,13 @@ extension _OrdersHead on _OrdersPagedViewState {
         onView: (map) => _update(() => _mapView = map),
         filtersOpen: _filtersOpen,
         onFilters: () => _update(() => _filtersOpen = !_filtersOpen),
-        filtered:
-            _filters.city != null || _filters.offerId != null || _filters.range != null || _filters.status != null,
-        // The narrow toolbar keeps the filter button inside the search field.
+        filtered: _filters.city != null || _filters.offerId != null || _filters.range != null,
+        // Wide screens show the filters in the row; the narrow toolbar keeps the button inside the search field.
+        wideFilters: false,
         toggleInSearch: true,
         chips: wide && !_mapView ? chips : null,
-        trailing: [
-          if (shellTitle)
-            IconButton(
-              key: const Key('orders-refresh'),
-              tooltip: s['ordRefresh'],
-              onPressed: () => _load(reload: true),
-              icon: const Icon(Icons.refresh),
-            ),
-        ],
+        // The phone frame (127:246322) has no list / map switch.
+        switchable: width >= 600 || _mapView,
       ),
       if (!_mapView) ...[
         if (!widget.problemsOnly)
@@ -81,19 +74,11 @@ extension _OrdersHead on _OrdersPagedViewState {
               data: _data,
               selected: _selectedSegment,
               filtered: _filters.active,
+              phone: width < 600,
               onSelect: _segment,
             ),
           ),
-        if (_filtersOpen)
-          V2MorePanel(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-                child: OrdersMonitorTiles(data: _data, filtered: _filters.active),
-              ),
-              if (!wide) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: chips),
-            ],
-          ),
+        if (_filtersOpen && !wide) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: chips),
       ],
       if (_opening) const LinearProgressIndicator(minHeight: 2),
     ];

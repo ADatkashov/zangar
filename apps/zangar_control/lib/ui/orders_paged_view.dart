@@ -26,7 +26,6 @@ import 'orders_side_panel.dart';
 import 'orders_rows_views.dart';
 import 'orders_server_filters.dart';
 import 'orders_toolbar.dart';
-import 'v2_list.dart';
 import 'paged_view.dart' show LoadFailure;
 import 'strings.dart';
 
@@ -337,14 +336,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
                     : OrderRowsCards(rows: data.items, onOpen: _open),
               ),
             ),
-            OrderPager31(
-              note: _updated(context),
-              total: data.total,
-              page: _page,
-              size: _size,
-              onPage: _setPage,
-              onSize: _setSize,
-            ),
+            OrderPager31(total: data.total, page: _page, size: _size, onPage: _setPage),
           ],
         );
         if (problems) {

@@ -42,6 +42,7 @@ const wireRu = <String, String>{
   'ordTabNew': 'Новые',
   'ordTabAssigned': 'Назначены',
   'ordTabCancelled': 'Отменены',
+  'ordNewestFirst': 'сначала новые',
   'ordUpdated': 'Обновлено: {n}',
   'ordNeedsAttention': 'Требует внимания',
   'ordAwaiting': 'Ожидает назначения',

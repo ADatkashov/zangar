@@ -194,7 +194,9 @@ void main() {
       final page = FakePage();
       await pump(t, OrdersScreen(api: FakeOrders()), size: const Size(390, 800), wrap: (c) => ControlBackends(ordersPage: page, child: c));
       expect(page.calls, isNotEmpty);
-      expect(find.byKey(const Key('order-client-o1')), findsOneWidget);
+      expect(find.byKey(const Key('order-o1')), findsOneWidget);
+      // The phone frame's row carries number, company and time only.
+      expect(find.byKey(const Key('order-client-o1')), findsNothing);
       expect(t.takeException(), isNull);
     });
 

@@ -235,7 +235,6 @@ void main() {
     ('phone', _phone, ThemeMode.light, ['tab-orders']),
     ('problems', _desk, ThemeMode.light, ['tab-orders', 'seg-problems', 'order-o0']),
     ('map', _desk, ThemeMode.light, ['tab-orders', 'ord-view-map']),
-    ('map-phone', _phone, ThemeMode.light, ['tab-orders', 'ord-view-map']),
   ]) {
     testWidgets('capture v31 orders $name', skip: !shotsEnabled, (t) async {
       await captureScreen(t, name, _shell(), logical: size, mode: mode, settle: (t) async {
