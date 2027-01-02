@@ -6017,7 +6017,7 @@ paths:
   /api/v1/control/analytics/retention:
     get:
       operationId: controlAnalyticsRetention
-      summary: "Conversion and retention (095): funnel, rates in basis points, daily series and monthly cohorts; real data only (role control AND audience zangar-control-api; permission ANALYTICS_READ)"
+      summary: "Conversion and retention (095): funnel, rates in basis points (conversionBps is null when there are more requests than recorded views), daily series and monthly cohorts; real data only (role control AND audience zangar-control-api; permission ANALYTICS_READ)"
       parameters:
         - {name: from, in: query, required: false, schema: {type: string, format: date-time}}
         - {name: to, in: query, required: false, schema: {type: string, format: date-time}}

@@ -47,7 +47,7 @@ public class RetentionService {
         Funnel cur = repository.funnel(from, to);
         Funnel prev = repository.funnel(prevFrom, from);
         return new Retention(from.toString(), to.toString(), cur, prev, rates(from, to, cur), rates(prevFrom, from, prev), repository.series(from, to), cohorts(),
-                Map.of("conversion", "Booking requests divided by service views in the period",
+                Map.of("conversion", "Booking requests divided by service views in the period; not reported when there are more requests than recorded views",
                         "retention30", "Customers whose first order was in the period and who ordered again within 30 days (only customers older than 30 days)",
                         "repeat", "Orders in the period placed by a customer who had an earlier order, divided by all orders",
                         "churn", "Customers with an order in the previous period and none in this period, divided by customers of the previous period",
@@ -59,13 +59,21 @@ public class RetentionService {
         return den > 0 ? num * 10_000 / den : null;
     }
 
+    /**
+     * Views are app events (not sent without consent, or for orders made outside the service screen), requests are
+     * orders: with more requests than views the views are incomplete and their ratio means nothing.
+     */
+    static Long conversionBps(long requests, long views) {
+        return requests > views ? null : bps(requests, views);
+    }
+
     private Rates rates(OffsetDateTime from, OffsetDateTime to, Funnel funnel) {
         OffsetDateTime now = OffsetDateTime.now(clock);
         long[] ret = repository.retained30(now, from, to);
         long[] rep = repository.repeatOrders(from, to);
         OffsetDateTime before = from.minus(Duration.between(from, to));
         long[] churn = repository.churn(before, from, to);
-        return new Rates(bps(funnel.requests(), funnel.serviceViews()), bps(ret[1], ret[0]), bps(rep[1], rep[0]), bps(churn[1], churn[0]));
+        return new Rates(conversionBps(funnel.requests(), funnel.serviceViews()), bps(ret[1], ret[0]), bps(rep[1], rep[0]), bps(churn[1], churn[0]));
     }
 
     /** The last six monthly cohorts by the month of the customer's first order. */
