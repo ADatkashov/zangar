@@ -82,6 +82,9 @@ def upload(walker, package, screen):
         _on_site_job(walker, package, (("Фото до и после", "Фото работ"),))
         for _ in range(3):  # a tap while the photo screen still loads is lost
             tour._step(walker, package, "Снять")
+            for node in walker.nodes(package):  # run 53287280690: the taps opened no sheet
+                if "Снять" in node.get("content-desc", "") + node.get("text", ""):
+                    print(f"Pro finish: upload tile {node.get('bounds')} clickable={node.get('clickable')}", flush=True)
             if walker.labelled(walker.nodes(package), {"Выбрать из галереи", "Галерея"}) is not None:
                 break
         walker.capture_png(screen("photo-source"))
