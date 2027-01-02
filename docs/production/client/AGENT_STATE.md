@@ -157,3 +157,11 @@ Checked with `test/support/shot.dart` captures and `test/large_text_rows_test.da
 - In this change: four stale shot-mode tests of `design_shots_test.dart` (P4, P8, P10, P13) fixed, all 18 captures run. The
   entry above named only P10 and P13.
 - FIGMA: Client 42 of 52; 038/040 await recapture, 024/046 the shared logo, 009 waits on the owner's promo decision.
+
+## 2027-01-02, 14:00 UTC
+
+- Owner (relayed by ORCHESTRATOR): port Beauty in parallel with Home Services. In this change: client Beauty screens
+  checked against their V3.1 frames (two subagents), host captures RU Light only, not run on DEV.
+- FIGMA: Client Home Services 46 of 46 framed screens except 009 (promo card, owner decision).
+- Open: 6 shot-mode tests of `beauty_shots`, `v31_compare_shots`, `v31_search_shots` fail on main too; DEV Beauty data
+  from ZANGAR-BEAUTY; API gaps: working hours on cards, specialist specialty and rating.
