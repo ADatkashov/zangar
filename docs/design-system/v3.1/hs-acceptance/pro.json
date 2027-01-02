@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53237618724",
   "53219845936",
   "53210186583",
   "53203200526",
@@ -367,9 +368,9 @@
    "note": "Specialization: all three rows and note. Minor: none of note."
   },
   "PR-HS-070": {
-   "status": "differs",
-   "run": "53219845936",
-   "note": "Invite-code row removed. Recorded deviation: \"Акции и новости\" row (separate marketing consent) stays though no V3.1 settings variant has it. Minor: notifications row wording and no value.",
+   "status": "match",
+   "run": "53237618724",
+   "note": "\"Акции и новости\" and invite-code rows removed. Minor: notifications row wording (\"Уведомления\") and no \"Включены\" value.",
    "deviation": "recorded"
   },
   "PR-HS-071": {
@@ -388,9 +389,9 @@
    "note": "Security: biometric card removed. Minor: row icons."
   },
   "PR-HS-074": {
-   "status": "differs",
-   "run": "53219845936",
-   "note": "Major: bottom \"Добавить Passkey\" button absent, replaced by text (emulator has no screen lock, so possibly device only); delete action added."
+   "status": "match",
+   "run": "53237618724",
+   "note": "\"Добавить Passkey\" button shown. Minor: longer intro text; device model as row title with a delete icon."
   },
   "PR-HS-075": {
    "status": "match",
@@ -469,11 +470,11 @@
   }
  },
  "totals": {
-  "screens": 0,
-  "match": 34,
-  "differs": 3,
+  "screens": 89,
+  "match": 36,
+  "differs": 1,
+  "pending_frame_acceptance": 4,
   "not_captured": 39,
-  "unmapped": 9,
-  "pending_frame_acceptance": 4
+  "unmapped": 9
  }
 }
