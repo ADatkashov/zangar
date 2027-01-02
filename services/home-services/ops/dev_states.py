@@ -175,15 +175,25 @@ def zones(call, control):
 
 
 def support(call, client, control, orders, operator):
-    """Two customer requests, one of them about an order and assigned to the DEV operator."""
-    have = {r["message"]: r for r in call("GET", "/me/support-requests", client)}
+    """An open request about an order assigned to the DEV operator, and one without an order."""
+    rows = call("GET", "/me/support-requests", client)
+    waiting = [r for r in rows if r["status"] == "open"]
+    wanted = []
     for category, message in SUPPORT:
-        if message not in have:
+        about_order = category == "order"
+        found = next((r for r in waiting if bool(r.get("bookingId")) == about_order), None)
+        if not found:
+            if len(waiting) >= 5:  # the customer's limit: answer a spare one to make room
+                spare = next(r for r in reversed(waiting) if r not in wanted)
+                call("POST", f"/control/support-requests/{spare['id']}/reply", control, {"reply": "Тестовый ответ DEV."})
+                waiting.remove(spare)
             body = {"category": category, "message": message}
-            if category == "order":
+            if about_order:
                 body["bookingId"] = next(r["id"] for r in orders if r["status"] != "cancelled")
-            have[message] = call("PUT", f"/me/support-requests/{uuid.uuid4()}", client, body, statuses=(200, 201))
-    call("PUT", f"/control/support-requests/{have[SUPPORT[0][1]]['id']}/assignment", control, {"assigneeSubject": operator})
+            found = call("PUT", f"/me/support-requests/{uuid.uuid4()}", client, body, statuses=(200, 201))
+            waiting.append(found)
+        wanted.append(found)
+    call("PUT", f"/control/support-requests/{wanted[0]['id']}/assignment", control, {"assigneeSubject": operator})
 
 
 def application(call, control):
