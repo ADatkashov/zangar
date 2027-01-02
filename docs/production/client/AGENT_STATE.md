@@ -138,3 +138,8 @@ Checked with `test/support/shot.dart` captures and `test/large_text_rows_test.da
 - In this change (022, 042): no salons tab while nothing is saved; no × over an attached photo of a new appeal.
 - Left as they are, owner decisions: logo (024, 046), biometric card (038, 040), promo card (009). 039 needs a capture
   on a device with a screen lock; 027 and 051 are not captured.
+
+## 2027-01-02, 11:35 UTC
+
+- Merged: #1603 (no empty salons tab, no × on appeal photos). In this change: CL-HS-027, the disabled «Продолжить».
+- Next: QA recapture of 022 and 042; FIGMA re-checks 027.

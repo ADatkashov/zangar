@@ -386,3 +386,4 @@ Host tests only; not captured on DEV, and not every screen had two comparison ro
   On DEV the masters tab needs the Home Services deploy of #1571.
 - New appeal `171:305903`: no × over an attached photo; a tap on it removes it (a failed upload keeps the ×, as a tap
   there retries).
+- Code entry `127:102778`: «Продолжить» stays disabled until every digit of the server's challenge is typed.
