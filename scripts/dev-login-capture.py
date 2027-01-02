@@ -1782,6 +1782,22 @@ def label_dump(package):
     print("Visible labels: " + " | ".join(seen[:60]), flush=True)
 
 
+def address_field(tree):
+    """The checkout address field, or the restored address in it.
+
+    «Укажите адрес» is the field's hint and, in newer builds, also the screen title: only a node from «Улица и дом» down counts.
+    """
+    def top(node):
+        values = re.findall(r"\d+", node.get("bounds", ""))
+        return int(values[1]) if len(values) == 4 else 0
+
+    label = containing(tree, "Улица и дом")
+    if label is None:
+        return None
+    below = [node for node in tree if top(node) >= top(label)]
+    return first_found(containing(below, "Укажите адрес"), containing(below, "Abaya_1"))
+
+
 def toggle_variants(package, output, name, ready):
     """Light Russian, dark Russian, Kazakh and English captures of the current checkout screen, then back to light Russian."""
     capture_png(output.with_name(f"{output.stem}-{name}{output.suffix}"))
@@ -2085,9 +2101,9 @@ def _checkout_flow(package, output):
     # time: tomorrow's first free slot (today may have none left), then the description and urgency
     # A checkout draft from an earlier run is restored by the app (date, time, description and urgency already filled): keep it,
     # re-entering would append to the description and toggle urgency off.
-    wait_for(package, lambda tree: labelled(tree, {"Выберите дату"}), "date and time section")
+    wait_for(package, lambda tree: labelled(tree, {"Дата и время"}), "date and time section")
     if containing(nodes(package), "E2E_checkout_check") is None:
-        # Since V3.1 the day strip and the slots are on the form; «Выберите дату» only opens the system calendar.
+        # Since V3.1 the day strip and the slots are on the form.
         chips = wait_for(package, lambda tree: day_chips(tree) if len(day_chips(tree)) > 1 else None, "day chips", 30)
         tap(chips[1])
         tap(wait_for(package, free_slot, "free time slot", 60))
@@ -2102,12 +2118,12 @@ def _checkout_flow(package, output):
     tap(wait_for(package, lambda tree: labelled(tree, {"Далее"}), "next button"))
 
     # address: typed by hand
-    on_address = lambda tree: labelled(tree, {"Адрес выполнения"}) is not None
+    on_address = lambda tree: containing(tree, "Улица и дом") is not None  # the title differs between builds
     wait_for(package, on_address, "address step", 60)
     time.sleep(6)  # tiles come from the public OSM server
     toggle_variants(package, output, "2-address", on_address)
     # The restored draft may already hold the typed address: only type it when the field still asks for one.
-    field = wait_for(package, lambda tree: first_found(containing(tree, "Укажите адрес"), containing(tree, "Abaya_1")), "address field or the restored address", 30)
+    field = wait_for(package, address_field, "address field or the restored address", 30)
     if "Укажите адрес" in (field.get("text", "") + field.get("content-desc", "")):
         tap(field)
         tap(wait_for(package, editable, "address search field", 30))
@@ -2117,7 +2133,7 @@ def _checkout_flow(package, output):
         tap(wait_for(package, lambda tree: containing(tree, "как адрес"), "use typed address", 30))
         wait_for(package, lambda tree: containing(tree, "Abaya_1"), "typed address on the form", 30)
     capture_png(output.with_name(output.stem + "-2-address-filled" + output.suffix))
-    tap(wait_for(package, lambda tree: labelled(tree, {"Далее"}), "next button"))
+    tap(wait_for(package, lambda tree: labelled(tree, {"Далее", "Сохранить адрес"}), "next button"))
 
     # confirmation
     submit_labels = {"Отправить заказ", "Подтвердить заказ"}  # the CTA of the confirmation step was renamed in the reference redesign
