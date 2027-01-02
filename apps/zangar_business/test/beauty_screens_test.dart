@@ -128,8 +128,9 @@ void main() {
 
   testWidgets('each status offers only its actions', (t) async {
     for (final (status, present, absent) in [
-      ('confirmed', ['master', 'reschedule', 'cancel'], ['confirm', 'start', 'no-show']),
-      ('accepted', ['start', 'reschedule', 'cancel'], ['confirm', 'master']),
+      ('pending', ['confirm', 'master', 'decline'], ['reschedule', 'no-show', 'cancel', 'start']),
+      ('confirmed', ['master', 'reschedule', 'no-show', 'cancel'], ['confirm', 'start']),
+      ('accepted', ['start', 'reschedule', 'no-show', 'cancel'], ['confirm', 'master']),
       ('in_progress', ['complete'], ['cancel', 'reschedule', 'start']),
       ('cancelled', <String>[], ['confirm', 'start', 'complete', 'cancel']),
     ]) {
@@ -144,6 +145,33 @@ void main() {
     }
   });
 
+  testWidgets('no-show is drawn before the start but only says when it applies', (t) async {
+    final f = FakeBeauty()..appointmentStatus = 'assigned';
+    await _pump(t, BookingScreen(api: f.api, id: '1'));
+    await _tap(t, find.byKey(const Key('act-no-show')));
+    expect(find.text('Отметить неявку можно только после начала времени записи.'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(f.log.where((l) => l.startsWith('POST')), isEmpty);
+  });
+
+  testWidgets('a pending request is rescheduled only after it is confirmed', (t) async {
+    await _pump(t, BookingScreen(api: FakeBeauty().api, id: '1'));
+    expect(find.byKey(const Key('act-reschedule')), findsNothing);
+  });
+
+  testWidgets('another specialist of an assigned visit goes with a new time', (t) async {
+    final f = FakeBeauty()..appointmentStatus = 'assigned';
+    await _pump(t, BookingScreen(api: f.api, id: '1'));
+    await _tap(t, find.byKey(const Key('booking-master')));
+    await _tap(t, find.byKey(const Key('master-m2')));
+    await _tap(t, find.byKey(const Key('master-assign')));
+    await _tap(t, find.byKey(const Key('slot-16:00')));
+    await _tap(t, find.byKey(const Key('reschedule-apply')));
+    final body = f.bodies['POST /partner/appointments/1/reschedule'] as Map;
+    expect(body['specialistId'], 'm2');
+    expect(f.log.where((l) => l.startsWith('POST /partner/appointments/1/assign')), isEmpty);
+  });
+
   testWidgets('reschedule offers only free slots and sends the chosen one', (t) async {
     final f = FakeBeauty()..appointmentStatus = 'confirmed';
     await _pump(t, BookingScreen(api: f.api, id: '1'));
@@ -153,11 +181,15 @@ void main() {
     await _tap(t, find.byKey(const Key('reschedule-apply')));
     final body = f.bodies['POST /partner/appointments/1/reschedule'] as Map;
     expect(body['slotStart'], FakeBeauty.at(0, 16));
+    expect(body['specialistId'], 'm1', reason: 'the visit keeps its specialist');
   });
 
   testWidgets('a completed visit confirms the received amount or rejects with a reason', (t) async {
     final f = FakeBeauty();
     await _pump(t, BookingScreen(api: f.api, id: '4'));
+    expect(find.byType(TextField), findsNothing, reason: 'the server takes only the amount of the payment');
+    expect(find.text('Комиссия ZANGAR'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
     await t.scrollUntilVisible(find.textContaining('Очень понравилось'), 200, scrollable: find.byType(Scrollable).first);
     expect(find.textContaining('Очень понравилось'), findsOneWidget);
     await _tap(t, find.byKey(const Key('payment-reject')));

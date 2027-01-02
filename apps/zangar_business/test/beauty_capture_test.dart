@@ -67,6 +67,9 @@ void main() {
     'bookings': (shell, ['beauty-tab-bookings']),
     'booking-new': ((f) => BookingScreen(api: f.api, id: '1'), []),
     'booking-payment': ((f) => BookingScreen(api: f.api, id: '4'), []),
+    'booking-assigned': ((f) => BookingScreen(api: (f..appointmentStatus = 'assigned'..firstDay = 0).api, id: '1'), []),
+    'booking-running': ((f) => BookingScreen(api: (f..appointmentStatus = 'in_progress'..firstDay = 0..finalPrice = FakeBeauty.amounts()).api, id: '1'), []),
+    'reschedule-accepted': ((f) => BookingScreen(api: (f..appointmentStatus = 'accepted'..firstDay = 0).api, id: '1'), ['act-reschedule', 'slot-16:00']),
     for (final (name, status, amounts) in [
       ('open', 'in_progress', FakeBeauty.amounts()),
       ('wait', 'in_progress', FakeBeauty.amounts(proposed: 12000, status: 'proposed')),

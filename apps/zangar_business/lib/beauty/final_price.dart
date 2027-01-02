@@ -14,23 +14,25 @@ const _maxAmount = 100000000;
 int _inForce(Appointment v) => v.agreedPrice ?? v.price;
 
 /// The server takes an amount only for a standing, not yet completed visit whose money is not on the way.
-bool _open(Appointment v) =>
+bool finalPriceOpen(Appointment v) =>
+    v.priceFrom &&
     const {'confirmed', 'assigned', 'accepted', 'in_progress'}.contains(v.status) &&
     !const {'processing', 'succeeded'}.contains(v.paymentStatus);
 
-/// Whether the booking has anything to say about a final amount. A fixed price never does.
+/// Whether an amount was sent or agreed, so the booking has the client's answer to show. A fixed price never does.
 bool hasFinalPrice(Appointment v) =>
     v.priceFrom &&
     !const {'pending', 'cancelled', 'declined', 'no_show'}.contains(v.status) &&
-    (_open(v) || v.finalPrice != null || v.agreedPrice != null);
+    (v.finalPrice != null || v.agreedPrice != null);
 
-/// The final amount of a "from" price: what was sent, the client's answer and what is in force. Completing the visit
-/// does not depend on any of it.
-class FinalPriceCard extends StatelessWidget {
-  const FinalPriceCard({super.key, required this.api, required this.visit, required this.changed});
-  final BeautyApi api;
+Future<void> editFinalPrice(BuildContext context, BeautyApi api, Appointment visit) =>
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FinalPriceScreen(api: api, visit: visit)));
+
+/// Where a sent final amount stands: the client's answer and what is in force. Completing the visit does not depend on
+/// it; the action that sends an amount is at the bottom of the screen.
+class FinalPriceStatus extends StatelessWidget {
+  const FinalPriceStatus(this.visit, {super.key});
   final Appointment visit;
-  final VoidCallback changed;
 
   /// `accepted`, `declined`, `waiting`, `lapsed` (unanswered at completion) or `none`.
   String get _state => switch (visit.finalPriceStatus) {
@@ -39,51 +41,35 @@ class FinalPriceCard extends StatelessWidget {
         null => 'none',
       };
 
-  Future<void> _edit(BuildContext context) async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FinalPriceScreen(api: api, visit: visit)));
-    changed();
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = BeautyStrings.of(context);
     final z = ZV31.of(context);
     final state = _state;
-    final tone = switch (state) {
-      'accepted' => ZV31Tone.success,
-      'waiting' => ZV31Tone.warning,
-      'declined' => ZV31Tone.danger,
-      _ => ZV31Tone.neutral,
-    };
     final note = switch (state) {
-      'declined' when !_open(visit) => s['fpNoteClosed'],
+      'declined' when !finalPriceOpen(visit) => s['fpNoteClosed'],
       _ => s['fpNote_$state'],
     };
     Widget line(String label, int amount, String key) => Padding(
-          padding: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.symmetric(vertical: 6),
           child: Row(children: [
             Expanded(child: Text(label, style: ZV31Text.body.copyWith(color: z.inkMuted))),
-            Text(money(amount), key: Key(key), style: ZV31Text.title.copyWith(color: z.ink)),
+            Text(money(amount), key: Key(key), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
           ]),
         );
     return Column(key: const Key('final-price'), crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(s['finalPrice'], style: ZV31Text.section.copyWith(color: z.ink)),
-      if (state != 'none') ...[
-        const SizedBox(height: 8),
-        Align(alignment: Alignment.centerLeft, child: ZV31StatusTag(s['fp_$state'], tone: tone)),
-      ],
+      ZV31Banner(
+        title: state == 'none' ? null : s['fp_$state'],
+        text: note.replaceAll('{amount}', money(_inForce(visit))),
+        tone: switch (state) {
+          'declined' => ZV31Tone.danger,
+          'waiting' => ZV31Tone.warning,
+          _ => ZV31Tone.info,
+        },
+        glyph: state == 'waiting' ? ZV31Glyph.clock : null,
+      ),
       if (visit.finalPrice != null && state != 'accepted') line(s['fpSent'], visit.finalPrice!, 'final-price-sent'),
       if (visit.agreedPrice != null) line(s['fpAgreed'], visit.agreedPrice!, 'final-price-agreed'),
-      const SizedBox(height: 10),
-      BizNote(note.replaceAll('{amount}', money(_inForce(visit))), warning: state == 'declined'),
-      if (_open(visit)) ...[
-        const SizedBox(height: 10),
-        OutlinedButton(
-          key: const Key('final-price-edit'),
-          onPressed: () => _edit(context),
-          child: Text(s[visit.finalPrice == null ? 'fpSet' : 'fpChange']),
-        ),
-      ],
     ]);
   }
 }

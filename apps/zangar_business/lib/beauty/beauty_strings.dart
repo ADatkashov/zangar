@@ -128,7 +128,7 @@ class BeautyStrings {
     'p_processing': ['Клиент отметил оплату', 'Клиент төледім деп белгіледі', 'Client marked as paid'],
     'p_succeeded': ['Получено', 'Алынды', 'Received'],
     'p_disputed': ['Спор', 'Дау', 'Disputed'],
-    'claimNote': ['Отметка клиента не является оплатой: проверьте поступление.', 'Клиент белгісі төлем болып саналмайды: түскенін тексеріңіз.', 'The client’s mark is not a payment: check the funds arrived.'],
+    'claimNote': ['Это не оплата: проверьте поступление.', 'Бұл төлем емес: түскенін тексеріңіз.', 'This is not a payment: check the funds arrived.'],
     'received': ['Подтвердить получение', 'Алғанын растау', 'Confirm receipt'],
     'notReceived': ['Оплата не поступила', 'Төлем түспеді', 'Payment not received'],
     'reason': ['Причина', 'Себебі', 'Reason'],

@@ -166,7 +166,7 @@ class FakeBeauty {
     if (path == '/partner/appointments' && method == 'POST') return appointments.first;
     if (path == '/partner/appointments') return appointments;
     if (path.endsWith('/payment') || path.endsWith('/payment/confirm') || path.endsWith('/payment/reject')) {
-      return {'status': method == 'GET' ? paymentStatus : (path.endsWith('confirm') ? 'succeeded' : 'disputed'), 'method': 'transfer', 'amountTenge': 12000};
+      return {'status': method == 'GET' ? paymentStatus : (path.endsWith('confirm') ? 'succeeded' : 'disputed'), 'method': 'transfer', 'amountTenge': 12000, 'commissionTenge': 0};
     }
     if (path.endsWith('/final-price')) {
       final amount = (bodies['POST $path'] as Map)['amountTenge'] as int;
