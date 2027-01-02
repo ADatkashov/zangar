@@ -13,9 +13,6 @@ FILTERS = {"Active", "Активные", "Белсенді", "Inactive", "Неа
 INACTIVE_FILTER = {"Inactive", "Неактивные", "Белсенді емес"}
 ADD_SERVICE = {"Add a service", "Добавить услугу", "Қызмет қосу"}
 NEXT = {"Next", "Далее", "Келесі"}
-NAME = {"Name", "Название", "Атауы"}
-DESCRIPTION = {"Description", "Описание", "Сипаттамасы"}
-MASTER = {"Master name", "Имя мастера", "Шебердің аты"}
 PRICE = {"Price, ₸", "Цена, ₸", "Бағасы, ₸"}
 BACK_LABELS = {"Back", "Назад", "Артқа"}
 STATS_ROW = {"Service statistics", "Статистика услуги", "Қызмет статистикасы"}
@@ -148,9 +145,25 @@ def _choose_category(ui, package):
     time.sleep(1)
 
 
+def empty_field(tree):
+    return next((node for node in tree if node.get("class") == "android.widget.EditText" and not node.get("text")), None)
+
+
 def _fill_details(ui, package):
-    for labels, description in ((NAME, "service name field"), (DESCRIPTION, "description field"), (MASTER, "master name field")):
-        _fill(ui, package, labels, SAMPLE_TEXT, description)
+    # Fill every empty field, screen by screen: a caption can be merged into the form's own node, so it does not
+    # say which field is which. "Publish" is never pressed, so the extra optional text goes nowhere.
+    for _ in range(3):
+        for _ in range(4):
+            field = empty_field(ui["nodes"](package))
+            if field is None:
+                break
+            ui["tap"](field)
+            time.sleep(1)
+            ui["enter"](SAMPLE_TEXT)
+            time.sleep(1)
+            ui["hide_keyboard"]()
+        ui["adb"]("shell", "input", "swipe", "540", "1700", "540", "700", "400")
+        time.sleep(1)
 
 
 # What each wizard step needs before "Next"; all of it stays in the form until "Publish", which is never pressed.
