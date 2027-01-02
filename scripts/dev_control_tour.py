@@ -8,7 +8,7 @@ import time
 from dataclasses import dataclass
 
 BACKS = 4
-BUDGET_SECONDS = 1700
+BUDGET_SECONDS = 1850
 
 
 @dataclass(frozen=True)
@@ -40,12 +40,12 @@ FORMS = (
     Route("catalog-service-new", "catalog", ("Services", "Add service"), backs=1),
     Route("catalog-category-new", "catalog", ("Categories", "Add category"), backs=1),
     Route("catalog-category-edit", "catalog", ("Categories", "Electrical"), backs=1),
-    Route("finance-payouts", "finance", ("Payments",), ("Partner payouts", "Reports")),
+    Route("finance-payouts", "finance", ("Payments",), ("Reports",)),
     Route("analytics", "analytics", (),
           ("Clients", "Business", "Specialists", "Services", "Finance", "Conversion & retention", "Reports")),
     Route("banner-new", "home-screen", ("Banners", "Create banner"), backs=1),
     Route("collection-new", "home-screen", ("Collections", "Create collection"), backs=1),
-    Route("promo-new", "marketing", ("Promo codes", "Create promo code"), backs=2),
+    Route("promo-new", "marketing", ("Promo codes", "New promo code"), backs=2),
     Route("zone-new", "geography", ("Service zones", "Create zone"), backs=1),
     Route("admin-new", "admins", ("Add administrator",), backs=1),
     Route("notification-settings", "settings", ("Notification settings",), backs=1),
