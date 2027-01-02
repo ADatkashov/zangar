@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_identity/zangar_identity.dart';
-import 'package:zangar_phone_signin/zangar_phone_signin.dart' show PhoneFieldController, PhoneFieldStyle, ZangarPhoneField;
 
 import '../auth/auth_controller.dart';
 import '../auth/phone.dart';
@@ -28,7 +28,7 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  final _phone = PhoneFieldController();
+  final _phone = TextEditingController();
   final _code = TextEditingController();
   final _codeFocus = FocusNode();
   Timer? _tick;
@@ -196,11 +196,11 @@ class _SignInScreenState extends State<SignInScreen> {
         _ => s['codeNetwork'],
       };
 
-  void _submit() => c.submitPhone(_phone.e164 ?? _phone.text);
+  void _submit() => c.submitPhone(normalizePhone(_phone.text) ?? _phone.text);
 
   List<Widget> _phoneForm(BuildContext context, Strings s) {
     final z = ZV31.of(context);
-    if (_phone.text.isEmpty && c.phone != null) _phone.setRaw(c.phone!);
+    if (_phone.text.isEmpty && c.phone != null) _phone.text = c.phone!;
     return [
       Semantics(header: true, child: Text(s['phoneTitle'], key: const Key('welcome-title'), style: ZV31Text.headline.copyWith(color: z.ink))),
       const SizedBox(height: 12),
@@ -208,21 +208,11 @@ class _SignInScreenState extends State<SignInScreen> {
       const SizedBox(height: 16),
       Text(s['phoneLabel'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
       const SizedBox(height: 6),
-      ZangarPhoneField(
-        controller: _phone,
-        errorText: _phoneErrorText(s),
-        onChanged: () => setState(() {}),
-        onSubmitted: (_) => _submit(),
-        style: PhoneFieldStyle(
-          fill: z.surface,
-          border: z.controlBorder,
-          radius: z.radiusControl,
-          height: 56,
-          text: ZV31Text.subtitle.copyWith(color: z.ink),
-          dividerColor: z.divider,
-          flagSize: const Size(29, 17),
-        ),
-      ),
+      _phoneField(s, z),
+      if (_phoneErrorText(s) case final error?) ...[
+        const SizedBox(height: 6),
+        Text(error, key: const Key('phone-error'), style: ZV31Text.caption.copyWith(color: z.dangerFg)),
+      ],
       if (c.browserFallback) ...[
         const SizedBox(height: 8),
         Text(s['browserFallbackNote'], key: const Key('fallback-note'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
@@ -232,9 +222,40 @@ class _SignInScreenState extends State<SignInScreen> {
     ];
   }
 
-  Widget _getCodeButton(Strings s) => FilledButton(key: const Key('sign-in'), onPressed: _phone.isValid ? _submit : null, child: Text(s['getCode']));
+  /// V3.1 127:102767: one plain field with a phone glyph. "8 701 …" and "701 …" are read as Kazakhstan, others start with "+".
+  Widget _phoneField(Strings s, ZV31 z) {
+    final invalid = _phoneErrorText(s) != null;
+    OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(borderRadius: BorderRadius.circular(z.radiusControl), borderSide: BorderSide(color: color, width: width));
+    return Semantics(
+      label: s['phoneLabel'],
+      child: TextField(
+        key: const Key('phone-field'),
+        controller: _phone,
+        keyboardType: TextInputType.phone,
+        textInputAction: TextInputAction.done,
+        autofillHints: const [AutofillHints.telephoneNumber],
+        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9+ ()-]'))],
+        style: ZV31Text.subtitle.copyWith(color: z.ink),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => _submit(),
+        decoration: InputDecoration(
+          hintText: '+7 701 123 45 67',
+          hintStyle: ZV31Text.subtitle.copyWith(color: z.inkMuted),
+          suffixIcon: Padding(padding: const EdgeInsets.all(16), child: ZV31Icon(ZV31Glyph.phone, size: 20, color: z.inkMuted)),
+          filled: true,
+          fillColor: z.surface,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+          border: border(z.controlBorder),
+          enabledBorder: border(invalid ? z.dangerFg : z.controlBorder),
+          focusedBorder: border(invalid ? z.dangerFg : z.primary, 1.5),
+        ),
+      ),
+    );
+  }
 
-  Widget _passkeyButton(Strings s) => OutlinedButton.icon(key: const Key('passkey-sign-in'), onPressed: c.signInWithPasskey, icon: const Icon(Icons.key_rounded), label: Text(s['passkeySignIn']));
+  Widget _getCodeButton(Strings s) => FilledButton(key: const Key('sign-in'), onPressed: normalizePhone(_phone.text) != null ? _submit : null, child: Text(s['getCode']));
+
+  Widget _passkeyButton(Strings s) => OutlinedButton.icon(key: const Key('passkey-sign-in'), onPressed: c.signInWithPasskey, icon: ZV31Icon(ZV31Glyph.lock, size: 20, color: ZV31.of(context).ink), label: Text(s['passkeySignIn']));
 
   List<Widget> _codeForm(BuildContext context, Strings s) {
     final z = ZV31.of(context);

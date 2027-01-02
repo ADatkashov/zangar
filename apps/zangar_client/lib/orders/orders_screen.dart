@@ -207,10 +207,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
               OrdersTab.cancelled => (s['orEmptyCancelled'], s['orEmptyCancelledSub']),
             };
       return scroller([
-        const SizedBox(height: 40),
+        SizedBox(height: searching ? 40 : 8),
         _Message(
           key: const Key('orders-empty'),
-          icon: searching ? Icons.search_off_rounded : Icons.receipt_long_outlined,
+          icon: searching ? Icons.search_off_rounded : null,
           title: title,
           body: body,
           action: !searching && c.tab == OrdersTab.active && widget.onChoose != null ? s['orChoose'] : null,
@@ -293,10 +293,10 @@ class _Search extends StatelessWidget {
   }
 }
 
-/// `V3/State/Empty` and its error variant. The design's 3D illustration is not in the app: a plain icon stands in.
+/// `V3/State/Empty` and its error variant. Without an [icon] it draws the illustration of 127:104140.
 class _Message extends StatelessWidget {
   const _Message({super.key, required this.icon, required this.title, required this.body, this.action, this.onAction});
-  final IconData icon;
+  final IconData? icon;
   final String title;
   final String body;
   final String? action;
@@ -307,13 +307,35 @@ class _Message extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(32, 0, 32, 24),
       child: Column(children: [
-        CircleAvatar(radius: 56, backgroundColor: z.primarySoft, child: Icon(icon, color: z.onPrimarySoft, size: 48)),
+        if (icon case final glyph?)
+          CircleAvatar(radius: 56, backgroundColor: z.primarySoft, child: Icon(glyph, color: z.onPrimarySoft, size: 48))
+        else
+          const _EmptyArt(),
         const SizedBox(height: 24),
         Text(title, textAlign: TextAlign.center, style: ZV31Text.section.copyWith(color: z.ink)),
         const SizedBox(height: 8),
         Text(body, textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
         if (action != null) ...[const SizedBox(height: 20), FilledButton(key: const Key('orders-empty-action'), onPressed: onAction, child: Text(action!, textAlign: TextAlign.center))],
       ]),
+    );
+  }
+}
+
+class _EmptyArt extends StatelessWidget {
+  const _EmptyArt();
+
+  @override
+  Widget build(BuildContext context) {
+    final soft = ZV31.of(context).primarySoft;
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: 188,
+        child: Stack(alignment: Alignment.center, children: [
+          DecoratedBox(decoration: BoxDecoration(color: soft.withValues(alpha: .55), shape: BoxShape.circle), child: const SizedBox.square(dimension: 188)),
+          DecoratedBox(decoration: BoxDecoration(color: soft, shape: BoxShape.circle), child: const SizedBox.square(dimension: 128)),
+          Image.asset('assets/orders/empty.png', key: const Key('orders-empty-art'), width: 168, height: 168),
+        ]),
+      ),
     );
   }
 }
