@@ -155,7 +155,12 @@ def diagnose_registration():
     png = ui.screenshot()
     text = screen_text(png)
     step, code = "Представитель" in text, "Введите код" in text
-    print(f"Registration not found: tree nodes={nodes}, step title read={step}, code title read={code}", flush=True)
+    # Fixed app captions only, as yes/no: nothing read from the screen is printed.
+    seen = [key for key, caption in (("sign-in", "Номер телефона"), ("load failed", "Не удалось"),
+                                     ("retry", "Повторить"), ("offline", "Нет соединения"),
+                                     ("application", "Заявка")) if caption in text]
+    print(f"Registration not found: tree nodes={nodes}, step title read={step}, code title read={code}, "
+          f"also read={seen}", flush=True)
     if step and not code:
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / "failure-representative.png").write_bytes(png)
