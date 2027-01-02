@@ -13,13 +13,20 @@
   "53190240375",
   "53190666337",
   "53198848860",
-  "53216812276"
+  "53216812276",
+  "53217280539",
+  "53218335045",
+  "53219869570",
+  "53220333944",
+  "53220827395",
+  "53221467406",
+  "53222152343"
  ],
  "screens": {
   "CL-HS-001": {
    "status": "match",
-   "run": "53216812276",
-   "note": "Compared with 127:102912 (two directions, Beauty on in DEV); active-order card as in 127:102836. Promo banner gone, photo tiles present. Minor: category set, popular card without photo (data). Only the first viewport judged."
+   "run": "53217280539",
+   "note": "Compared with 127:102912 / 127:102836. Minor: category set, popular card without photo (data). First viewport only."
   },
   "CL-HS-002": {
    "status": "match",
@@ -28,8 +35,10 @@
   },
   "CL-HS-003": {
    "status": "differs",
-   "run": "53181265666",
-   "note": "Significant: info box restyled (two bold/muted lines, other wording); master row has no chevron and falls below the fold; CTA reads «Заказать услугу», not «Выбрать время и заказать». Minor: extra description line and «Прозрачная цена» row. Rating, guarantee, photos are data."
+   "run": "53222152343",
+   "note": "Only visible structural difference: master row has no chevron. Info box and CTA now match. Extra included item and no rating are data; master row partly below the fold (taller photo).",
+   "deviation": "recorded",
+   "evidence": "docs/production/client/V31_PORT.md, Service details 127:103270: no chevron, the contract gives the card no action (also a comment in service_details_screen.dart)."
   },
   "CL-HS-004": {
    "status": "not_captured",
@@ -47,20 +56,14 @@
    "note": "Capture exists only in failed run 53166420159 (checkout placed); not counted."
   },
   "CL-HS-007": {
-   "status": "differs",
-   "run": "53183562211",
-   "note": "older capture (run 53183562211, APK 53181228360 = 80e47ca1), removed in #1460, recapture.",
-   "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988), Deviations table: \"Orders | direction filter | chips above the cards once another direction has visits\".",
-   "current": false
+   "status": "match",
+   "run": "53217280539",
+   "note": "Direction chips gone (#1460). Matches 127:104109."
   },
   "CL-HS-008": {
-   "status": "differs",
-   "run": "53190240375",
-   "note": "older capture (run 53190240375, APK 53188150397 = 67e3e037), removed in #1460, recapture.",
-   "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md, Deviations: Profile | direction entries, referral programme | a block below the two groups.",
-   "current": false
+   "status": "match",
+   "run": "53218335045",
+   "note": "Invite-code card gone (#1460). Minor: photo avatar."
   },
   "CL-HS-009": {
    "status": "not_captured",
@@ -83,9 +86,9 @@
    "note": "Estimate capture exists only in failed run 53168546020; not counted."
   },
   "CL-HS-013": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53217280539",
+   "note": "Matches 127:103878 in the empty-report state. Photos and the master comment block (implemented, shown when present) not seen."
   },
   "CL-HS-014": {
    "status": "not_captured",
@@ -99,40 +102,38 @@
   },
   "CL-HS-016": {
    "status": "match",
-   "run": "53172905411",
-   "note": "Minor: 12/1000 counter, longer helper text, taller description field. Run is red (script label); the form capture itself is valid."
+   "run": "53217280539",
+   "note": "Minor: 0/1000 counter, longer helper text, taller field."
   },
   "CL-HS-017": {
    "status": "match",
-   "run": "53176315927",
-   "note": "Composer now matches (single image button). Minor: larger title. Only own message present; incoming support/master bubbles not seen."
+   "run": "53217280539",
+   "note": "Only own message present; incoming bubbles not seen."
   },
   "CL-HS-018": {
    "status": "not_captured",
    "run": null,
-   "note": ""
+   "note": "Run 53219869570 shows notification settings, not the notifications centre 127:104337."
   },
   "CL-HS-019": {
    "status": "match",
-   "run": "53105420161",
+   "run": "53218335045",
    "note": "No visible difference beyond data."
   },
   "CL-HS-020": {
    "status": "match",
-   "run": "53105420161",
+   "run": "53218335045",
    "note": "Minor: photo avatar instead of initials."
   },
   "CL-HS-021": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53218335045",
+   "note": "Amount sits inline right after the order title; 127:104516 has it in a trailing column next to the chevron."
   },
   "CL-HS-022": {
    "status": "differs",
-   "run": "53105420161",
-   "note": "Second tab is «Салоны · 0»; V3.1 draws «Услуги | Мастера» only (127:104328, 171:305640, 171:305687, 1280:216086, 1280:216132). No V3.1 Client frame draws a «Салоны» tab; 171:305687 has the line «Салоны показываются, только когда направление «Красота» включено.», also missing in the app, and different empty copy («В избранном пусто»). Capture is run 53105420161. Kept by ZANGAR-CLIENT: frame 127:104861 draws «В избранное» on a salon, and without the «Салоны» tab saved salons could not be opened. No V3.1 frame draws the tab (RU light search).",
-   "deviation": "recorded",
-   "evidence": "FavoriteController has GET /me/favorites (services only); masters have only PUT/DELETE /me/catalog/masters/{id}/favorite, no favourite-masters list."
+   "run": "53218335045",
+   "note": "Second tab «Салоны · 0» instead of «Мастера»; 171:305687 line «Салоны показываются, только когда направление «Красота» включено.» missing; empty title/copy differ and an extra heart icon."
   },
   "CL-HS-023": {
    "status": "unmapped",
@@ -150,9 +151,9 @@
    "note": ""
   },
   "CL-HS-026": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "differs",
+   "run": "53222152343",
+   "note": "Extra RU language pill and country/flag selector in the phone field (127:102767 draws a plain field with a phone icon). Minor: longer secure-sign-in text, key icon on Passkey."
   },
   "CL-HS-027": {
    "status": "not_captured",
@@ -190,14 +191,14 @@
    "note": ""
   },
   "CL-HS-034": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53219869570",
+   "note": "Minor: theme value «Системная» (frame «Как в системе»)."
   },
   "CL-HS-035": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53219869570",
+   "note": "No visible difference."
   },
   "CL-HS-036": {
    "status": "unmapped",
@@ -205,38 +206,40 @@
    "note": "No V3.1 node in screen-node-map.json."
   },
   "CL-HS-037": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53220333944",
+   "note": "No visible difference. Run is red, shot usable."
   },
   "CL-HS-038": {
    "status": "differs",
-   "run": "53126938387",
-   "note": "Only difference: biometric-login card (kept: needed to turn the lock off). No V3.1 Client frame draws a biometric setting (RU light sections of page 127:102716 searched by text).",
+   "run": "53220827395",
+   "note": "Only difference: biometric-login card (kept: needed to turn the lock off). No V3.1 Client frame draws a biometric setting. Run is red, shot usable.",
    "deviation": "recorded",
    "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988): \"The biometric lock and diagnostics rows stay on Security\"; apps/zangar_client/lib/security/security_screen.dart:222, packages/zangar_app_lock."
   },
   "CL-HS-039": {
-   "status": "not_captured",
-   "run": null,
-   "note": "Security screen shows the \"Мои Passkey\" entry only; list not opened."
+   "status": "differs",
+   "run": "53220827395",
+   "note": "«Добавить Passkey» button (171:305731) replaced by a hint to enable screen lock: the capture device has none. Recapture on a device with a screen lock. Run is red, shot usable.",
+   "deviation": "data",
+   "evidence": "packages/zangar_phone_signin/lib/src/passkey/strings.dart 'unsupported' state text."
   },
   "CL-HS-040": {
    "status": "differs",
-   "run": "53126938387",
-   "note": "Only difference: biometric-login card (kept: needed to turn the lock off). No V3.1 Client frame draws a biometric setting (RU light sections of page 127:102716 searched by text).",
+   "run": "53220827395",
+   "note": "Only difference: biometric-login card (kept: needed to turn the lock off). No V3.1 Client frame draws a biometric setting. Run is red, shot usable.",
    "deviation": "recorded",
    "evidence": "docs/production/client/V31_PORT.md (origin/main 43552988): \"The biometric lock and diagnostics rows stay on Security\"; apps/zangar_client/lib/security/security_screen.dart:222, packages/zangar_app_lock."
   },
   "CL-HS-041": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53221467406",
+   "note": "Minor: heading fits one line, longer row subtitles. Run is red, shot usable."
   },
   "CL-HS-042": {
    "status": "not_captured",
    "run": null,
-   "note": ""
+   "note": "Run 53221467406 shows only the empty form; 171:305903 draws the attachments-added state."
   },
   "CL-HS-043": {
    "status": "not_captured",
@@ -249,9 +252,9 @@
    "note": ""
   },
   "CL-HS-045": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53220827395",
+   "note": "No visible difference. Run is red, shot usable."
   },
   "CL-HS-046": {
    "status": "not_captured",
@@ -290,9 +293,9 @@
   }
  },
  "totals": {
-  "match": 13,
-  "differs": 6,
-  "not_captured": 28,
+  "match": 21,
+  "differs": 7,
+  "not_captured": 19,
   "unmapped": 5,
   "total": 52
  },
