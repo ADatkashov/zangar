@@ -13,6 +13,7 @@ from dev_pro_tour import SCHEDULE, _back_to_tabs
 
 MAP_ORDER = "Z-100227"
 STAGES = (("Выезжаю", "today-enroute"), ("Я на месте", "today-arrived"))
+ON_SITE_ACTIONS = {"Я на месте", "Начать работу", "Работа выполнена"}
 
 
 def _slide(walker, package, label):
@@ -22,11 +23,48 @@ def _slide(walker, package, label):
     walker.dismiss_notification_permission()
 
 
+def _accept(walker, package, screen):
+    """A new assignment (frame 127:202559) is captured, then accepted. An order already under way stays as it is."""
+    tree = walker.nodes(package)
+    if walker.labelled(tree, ON_SITE_ACTIONS) is not None:
+        raise RuntimeError("an order is already under way on «Сегодня»")
+    accept = walker.labelled(tree, {"Принять заказ"})
+    if accept is None:
+        return
+    walker.capture_png(screen("today-new"))
+    if walker.labelled(tree, walker.PRO_SLIDE_ALTERNATIVE) is not None:
+        walker.pro_slide(package, accept)
+    else:
+        walker.tap(accept)
+        time.sleep(2)
+        confirm = walker.labelled(walker.nodes(package), walker.PRO_CONFIRM_LABELS)
+        if confirm is not None:
+            walker.tap(confirm)
+    time.sleep(8)
+    walker.dismiss_notification_permission()
+
+
+def _share(walker, package, screen):
+    """Frame 127:202365 draws the sharing switched on."""
+    for permission in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
+        walker.adb("shell", "pm", "grant", package, f"android.permission.{permission}")
+    card = walker.wait_for(
+        package, lambda tree: walker._any_node_contains(tree, "Моё местоположение"), "the location card", 30)
+    walker.tap_at(card, 0.9, 0.5)  # the switch stands at the right of the card
+    time.sleep(8)
+    walker.capture_png(screen("today-sharing"))
+    walker.tap_at(card, 0.9, 0.5)
+    time.sleep(3)
+
+
 def today(walker, package, screen):
+    _accept(walker, package, screen)
     walker.capture_png(screen("today-accepted"))
     for label, name in STAGES:
         _slide(walker, package, label)
         walker.capture_png(screen(name))
+        if name == "today-enroute":
+            _share(walker, package, screen)
 
 
 def schedule(walker, package, screen):
