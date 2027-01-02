@@ -14,8 +14,7 @@ import 'people_v31.dart';
 import 'catalog_category_form.dart';
 import 'catalog_service_cards.dart';
 import 'catalog_service_facts.dart';
-import 'csv.dart';
-import 'export_csv.dart' if (dart.library.js_interop) 'export_csv_web.dart';
+import 'catalog_service_query.dart';
 import 'localization/loc.dart';
 import 'service_editor/service_editor_route.dart';
 import 'wired/derive.dart';
@@ -105,12 +104,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     });
     try {
       final services = await widget.catalog.services();
-      List<Category> categories = const [];
-      try {
-        categories = await widget.catalog.categories();
-      } catch (_) {
-        categories = const [];
-      }
+      final categories = await widget.catalog.categories().then<List<Category>>((v) => v, onError: (_) => const <Category>[]);
       try {
         _cityBySlug = {for (final c in await widget.catalog.adminCities()) c.slug: c};
       } catch (_) {
@@ -131,64 +125,46 @@ class _CatalogScreenState extends State<CatalogScreen> {
     }
   }
 
-  Future<void> _toggleActive(CatalogService c) async {
+  Future<void> _toggleActive(CatalogService c) => _change(c.id, () => widget.catalog.setServiceActive(c.id, !c.active));
+
+  Future<void> _toggleFeatured(CatalogService c) => _change(c.id, () => widget.catalog.setServiceFeatured(c.id, !c.featured));
+
+  Future<void> _change(String id, Future<List<CatalogService>> Function() call) async {
     final s = Strings.of(context);
-    setState(() => _busy.add(c.id));
+    setState(() => _busy.add(id));
     try {
-      final r = await widget.catalog.setServiceActive(c.id, !c.active);
+      final r = await call();
       if (mounted) setState(() => _services = r);
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
     } finally {
-      if (mounted) setState(() => _busy.remove(c.id));
+      if (mounted) setState(() => _busy.remove(id));
     }
   }
 
-  Future<void> _toggleFeatured(CatalogService c) async {
-    final s = Strings.of(context);
-    setState(() => _busy.add(c.id));
-    try {
-      final r = await widget.catalog.setServiceFeatured(c.id, !c.featured);
-      if (mounted) setState(() => _services = r);
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
-    } finally {
-      if (mounted) setState(() => _busy.remove(c.id));
-    }
-  }
-
-  String? _categoryTitle(String? id, String lang) {
-    for (final c in _categories) {
-      if (c.id == id) return c.title(lang);
-    }
-    return null;
-  }
+  String? _categoryTitle(String? id, String lang) => _categories.where((c) => c.id == id).firstOrNull?.title(lang);
 
   String _cityName(String slug, String lang) => _cityBySlug[slug]?.name(lang) ?? slug;
 
-  bool _matches(Strings s, CatalogService c) {
-    if (_status == 'active' && !c.active) return false;
-    if (_status == 'hidden' && c.active) return false;
-    if (_categoryId.isNotEmpty && c.categoryId != _categoryId) return false;
-    if (_city.isNotEmpty && c.city != _city) return false;
-    if (_company.isNotEmpty && c.partnerName != _company) return false;
-    final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return true;
-    final hay = '${c.title} ${c.partnerName} ${c.city} ${_cityName(c.city, s.lang)} ${_categoryTitle(c.categoryId, s.lang) ?? ''}'.toLowerCase();
-    return hay.contains(q);
-  }
+  bool _matches(Strings s, CatalogService c) => catalogServiceMatches(
+    c,
+    status: _status,
+    categoryId: _categoryId,
+    city: _city,
+    company: _company,
+    query: _query,
+    cityName: _cityName(c.city, s.lang),
+    categoryTitle: _categoryTitle(c.categoryId, s.lang),
+  );
 
-  /// The filtered services as CSV: a download on web, the clipboard elsewhere (no file saver is bundled).
+  /// The filtered services as CSV.
   Future<void> _export() async {
     final s = Loc.of(context);
-    final rows = [
-      csvLine(['id', 'title', 'partner', 'city', 'category', 'priceFromTenge', 'published', 'createdAt']),
+    final shown = [
       for (final c in _services ?? const <CatalogService>[])
-        if (_matches(s.base, c))
-          csvLine([c.id, c.title, c.partnerName, c.city, _categoryTitle(c.categoryId, s.lang), c.priceFrom, c.active, c.createdAt?.toIso8601String()]),
+        if (_matches(s.base, c)) c,
     ];
-    await exportCsv(rows.join('\r\n'), filename: 'zangar-control-services.csv');
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['gapExported'])));
+    await exportServicesCsv(context, shown, categoryTitle: (id) => _categoryTitle(id, s.lang));
   }
 
   void _resetFilters() {
@@ -371,65 +347,50 @@ class _CatalogScreenState extends State<CatalogScreen> {
     }
     if (phoneQueue(context)) {
       if (items.isEmpty) return empty;
-      return RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          key: const Key('cat-services-list'),
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: 16),
-          children: [
-            for (final c in items)
-              CatalogServiceRow(
-                key: Key('service-${c.id}'),
-                service: c,
-                under: '${s['catFrom']} ${catalogMoney(c.priceFrom)} ₸ · ${c.partnerName} · ${_cityName(c.city, s.lang)}',
-                status: c.active ? s['catStPublished'] : s['catStHidden'],
-                onTap: () => _showService(c),
-              ),
-          ],
-        ),
-      );
+      return CatalogPhoneServices(items: items, onRefresh: _load, cityName: (slug) => _cityName(slug, s.lang), onOpen: _showService);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CatalogMobileToolbar(
-          search: _search,
-          open: _filtersOpen,
-          hasFilters: _hasFilters,
-          status: _status,
-          categoryId: _categoryId,
-          categories: {for (final c in _categories) c.id: c.title(s.lang)},
-          onQuery: (v) => setState(() => _query = v),
-          onToggle: () => setState(() => _filtersOpen = !_filtersOpen),
-          onReset: _resetFilters,
-          onStatus: (v) => setState(() => _status = v),
-          onCategory: (v) => setState(() => _categoryId = v),
-        ),
-        Expanded(
-          child: items.isEmpty
-              ? empty
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: CatalogServiceCards(
-                    items: items,
-                    footer: shown,
-                    categoryTitle: (id) => _categoryTitle(id, s.lang),
-                    price: catalogMoney,
-                    busy: _busy,
-                    cityName: (slug) => _cityName(slug, s.lang),
-                    canPublish: ControlAccess.canEditCatalog(widget.access),
-                    onOpen: _showService,
-                    onToggleActive: _toggleActive,
-                    featuredButton: (c) => !ControlAccess.canEditCatalog(widget.access)
-                        ? const SizedBox.shrink()
-                        : CatalogFeaturedStar(service: c, onPressed: _busy.contains(c.id) ? null : () => _toggleFeatured(c)),
-                  ),
-                ),
-        ),
+        _mobileToolbar(),
+        Expanded(child: items.isEmpty ? empty : _compactList(s, items, shown)),
       ],
     );
   }
+
+  Widget _compactList(Strings s, List<CatalogService> items, Widget shown) {
+    final editable = ControlAccess.canEditCatalog(widget.access);
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: CatalogServiceCards(
+        items: items,
+        footer: shown,
+        categoryTitle: (id) => _categoryTitle(id, s.lang),
+        price: catalogMoney,
+        busy: _busy,
+        cityName: (slug) => _cityName(slug, s.lang),
+        canPublish: editable,
+        onOpen: _showService,
+        onToggleActive: _toggleActive,
+        featuredButton: (c) =>
+            editable ? CatalogFeaturedStar(service: c, onPressed: _busy.contains(c.id) ? null : () => _toggleFeatured(c)) : const SizedBox.shrink(),
+      ),
+    );
+  }
+
+  Widget _mobileToolbar() => CatalogMobileToolbar(
+    search: _search,
+    open: _filtersOpen,
+    hasFilters: _hasFilters,
+    status: _status,
+    categoryId: _categoryId,
+    categories: {for (final c in _categories) c.id: c.title(Strings.of(context).lang)},
+    onQuery: (v) => setState(() => _query = v),
+    onToggle: () => setState(() => _filtersOpen = !_filtersOpen),
+    onReset: _resetFilters,
+    onStatus: (v) => setState(() => _status = v),
+    onCategory: (v) => setState(() => _categoryId = v),
+  );
 
   Widget _searchField(Strings s) =>
       PSearch(key: const Key('cat-search'), controller: _search, hint: s['catSearchHint'], onChanged: (v) => setState(() => _query = v));
@@ -540,12 +501,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   Future<void> _editCategory(Category? c) async {
-    final saved = await showCategoryForm(context, widget.catalog, c);
-    if (saved == true && mounted) {
-      try {
-        _categories = await widget.catalog.categories();
-        if (mounted) setState(() {});
-      } catch (_) {}
-    }
+    if (await showCategoryForm(context, widget.catalog, c) != true || !mounted) return;
+    try {
+      _categories = await widget.catalog.categories();
+      if (mounted) setState(() {});
+    } catch (_) {}
   }
 }

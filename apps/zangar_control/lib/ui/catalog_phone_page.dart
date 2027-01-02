@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../shell/shell_layout.dart';
+import '../catalog/catalog_api.dart';
 import 'catalog/catalog_v31.dart';
+import 'catalog/catalog_services_view.dart' show catalogMoney;
+import 'catalog_service_cards.dart';
 import 'localization/loc.dart';
 import 'section_layout.dart';
 import 'strings.dart';
@@ -45,6 +48,38 @@ class CatalogPhonePage extends StatelessWidget {
           ),
         Expanded(child: body),
       ],
+    );
+  }
+}
+
+/// The flat service rows of the phone catalog.
+class CatalogPhoneServices extends StatelessWidget {
+  const CatalogPhoneServices({super.key, required this.items, required this.onRefresh, required this.cityName, required this.onOpen});
+  final List<CatalogService> items;
+  final Future<void> Function() onRefresh;
+  final String Function(String slug) cityName;
+  final ValueChanged<CatalogService> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView(
+        key: const Key('cat-services-list'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: 16),
+        children: [
+          for (final c in items)
+            CatalogServiceRow(
+              key: Key('service-${c.id}'),
+              service: c,
+              under: '${s['catFrom']} ${catalogMoney(c.priceFrom)} ₸ · ${c.partnerName} · ${cityName(c.city)}',
+              status: c.active ? s['catStPublished'] : s['catStHidden'],
+              onTap: () => onOpen(c),
+            ),
+        ],
+      ),
     );
   }
 }
