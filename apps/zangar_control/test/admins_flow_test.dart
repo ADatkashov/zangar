@@ -226,7 +226,9 @@ void main() {
     ];
     await t.tap(find.byKey(const Key('admin-tab-audit')));
     await t.pumpAndSettle();
-    await t.tap(find.text('Прочие действия'));
+    await t.tap(find.byKey(const Key('audit-action-menu')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('audit-action-changes')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('change-1')), findsOneWidget);
     expect(find.byKey(const Key('change-2')), findsOneWidget);
@@ -235,7 +237,9 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('change-1')), findsNothing);
     expect(find.byKey(const Key('change-2')), findsOneWidget);
-    await t.tap(find.text('Доступ'));
+    await t.tap(find.byKey(const Key('audit-action-menu')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('audit-action-all')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('audit-table')), findsOneWidget);
   });
