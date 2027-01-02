@@ -28,6 +28,14 @@ class ClientDataTest(unittest.TestCase):
         self.assertEqual("unpaid", found["id"])
         self.assertIsNone(module.payable_order(rows[:3], lambda job: {"payable": job != "paid"}))
 
+    def test_payment_methods_are_only_added_never_switched_off(self):
+        module = load()
+        cash = {"kind": "cash", "enabled": True, "instructions": None}
+        added = module.with_methods([cash, {"kind": "kaspi_qr", "enabled": False, "instructions": None}])
+        self.assertIn(cash, added)
+        self.assertEqual(["card_pos", "cash", "kaspi_qr"], sorted(m["kind"] for m in added if m["enabled"]))
+        self.assertIsNone(module.with_methods(added))
+
 
 if __name__ == "__main__":
     unittest.main()
