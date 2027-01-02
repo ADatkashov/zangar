@@ -33,7 +33,7 @@ Future<void> showServiceFacts(
   );
   await showDialog<void>(
     context: context,
-    builder: (_) => AlertDialog(
+    builder: (dialog) => AlertDialog(
       title: Text(s['catServiceFacts']),
       content: SizedBox(
         width: 420,
@@ -59,7 +59,7 @@ Future<void> showServiceFacts(
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => Navigator.of(dialog).pop(),
           child: Text(s['close']),
         ),
       ],

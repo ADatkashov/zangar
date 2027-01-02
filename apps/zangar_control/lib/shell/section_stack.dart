@@ -12,6 +12,7 @@ class SectionStack extends StatefulWidget {
     required this.count,
     required this.build,
     this.navigatorKey,
+    this.detail,
     this.maxAge = const Duration(minutes: 2),
     this.now = DateTime.now,
   });
@@ -20,8 +21,9 @@ class SectionStack extends StatefulWidget {
   final int count;
   final Widget Function(int index) build;
 
-  /// Wide layout: each section lives in its own Navigator so pushed details keep the shell chrome.
+  /// Each section lives in its own Navigator so pushed details keep the shell chrome.
   final GlobalKey<NavigatorState> Function(int index)? navigatorKey;
+  final ValueNotifier<bool> Function(int index)? detail;
   final Duration maxAge;
   final DateTime Function() now;
 
@@ -74,6 +76,7 @@ class _SectionStackState extends State<SectionStack> {
                     : NestedBody(
                         key: ValueKey('${i}_${_generation[i] ?? 0}'),
                         navigatorKey: widget.navigatorKey!(i),
+                        detail: widget.detail?.call(i),
                         child: widget.build(i),
                       ),
               ),
