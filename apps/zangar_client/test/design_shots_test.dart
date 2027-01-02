@@ -147,7 +147,7 @@ void main() {
     await standalone(t, '24-splash', const SplashScreen(), settle: false);
   });
   testWidgets('P2 welcome', skip: !shotsEnabled, (t) async {
-    await standalone(t, '25-welcome', WelcomeScreen(onDone: () {}, langCode: 'ru', onLanguage: (_) {}));
+    await standalone(t, '25-welcome', WelcomeScreen(onDone: () {}, onSignIn: () {}));
   });
   testWidgets('P2 logged out', skip: !shotsEnabled, (t) async {
     await standalone(t, '46-logged-out', LoggedOutScreen(onSignIn: () {}, onContinueAsGuest: () {}));

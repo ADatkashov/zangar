@@ -30,7 +30,7 @@ void main() {
     });
   });
 
-  Future<void> pumpWelcome(WidgetTester t, {required VoidCallback onDone, ValueChanged<String>? onLanguage}) async {
+  Future<void> pumpWelcome(WidgetTester t, {VoidCallback? onDone, VoidCallback? onSignIn}) async {
     t.view.physicalSize = const Size(400, 900) * 2;
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
@@ -42,40 +42,21 @@ void main() {
         locale: const Locale('ru'),
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: WelcomeScreen(onDone: onDone, langCode: 'ru', onLanguage: onLanguage ?? (_) {}),
+        home: WelcomeScreen(onDone: onDone ?? () {}, onSignIn: onSignIn ?? () {}),
       ),
     );
     await t.pumpAndSettle();
   }
 
-  testWidgets('three slides paginate with dots; last continue finishes; sign-in shortcut finishes at once', (t) async {
-    var done = 0;
-    await pumpWelcome(t, onDone: () => done++);
-    expect(find.byKey(const Key('welcome')), findsOneWidget);
-    expect(find.text('Все услуги для вашего дома'), findsOneWidget);
+  testWidgets('one screen: continue finishes, sign in opens sign-in', (t) async {
+    var done = 0, signIn = 0;
+    await pumpWelcome(t, onDone: () => done++, onSignIn: () => signIn++);
+    expect(find.text('Заказывайте\nв несколько касаний'), findsOneWidget);
+    expect(find.byKey(const Key('welcome-photo')), findsOneWidget);
     await t.tap(find.byKey(const Key('welcome-next')));
-    await t.pumpAndSettle();
-    expect(find.text('Заказывайте в несколько касаний'), findsOneWidget);
-    expect(done, 0);
-    await t.tap(find.byKey(const Key('welcome-next')));
-    await t.pumpAndSettle();
-    expect(find.text('Смета и фото работ — под контролем'), findsOneWidget);
-    await t.tap(find.byKey(const Key('welcome-next')));
-    await t.pumpAndSettle();
-    expect(done, 1);
-
-    await pumpWelcome(t, onDone: () => done++);
+    expect((done, signIn), (1, 0));
     await t.tap(find.byKey(const Key('welcome-signin')));
-    await t.pumpAndSettle();
-    expect(done, 2);
-  });
-
-  testWidgets('language chip cycles ru -> kk -> en', (t) async {
-    final seen = <String>[];
-    await pumpWelcome(t, onDone: () {}, onLanguage: seen.add);
-    await t.tap(find.byKey(const Key('welcome-lang')));
-    await t.pumpAndSettle();
-    expect(seen, ['kk']);
+    expect((done, signIn), (1, 1));
   });
 
   testWidgets('logged-out screen offers the way back to sign-in', (t) async {
@@ -115,24 +96,19 @@ void main() {
             locale: const Locale('ru'),
             supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            home: WelcomeScreen(onDone: () {}, langCode: 'ru', onLanguage: (_) {}),
+            home: WelcomeScreen(onDone: () {}, onSignIn: () {}),
           ),
         ),
       );
       await t.pumpAndSettle();
       expect(t.takeException(), isNull, reason: '$size x$scale');
       if (scale == 1.0) {
-        for (final k in ['welcome-lang', 'welcome-next', 'welcome-signin', 'welcome-register']) {
+        for (final k in ['welcome-next', 'welcome-signin']) {
           final r = t.getRect(find.byKey(Key(k)));
           expect(r.height, greaterThanOrEqualTo(47.9), reason: k);
           expect(r.width, greaterThanOrEqualTo(47.9), reason: k);
         }
       }
     }
-  });
-
-  testWidgets('the Russian intro keeps the reference two-line subtitle break', (t) async {
-    await pumpWelcome(t, onDone: () {});
-    expect(find.text('Проверенные мастера, удобный заказ\nи контроль выполнения в одном приложении'), findsOneWidget);
   });
 }

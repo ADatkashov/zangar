@@ -29,7 +29,7 @@ Future<void> _pump(WidgetTester t, Widget screen, ThemeMode mode) async {
 
 void main() {
   final screens = <String, Widget Function()>{
-    'welcome': () => WelcomeScreen(onDone: () {}, langCode: 'ru', onLanguage: (_) {}),
+    'welcome': () => WelcomeScreen(onDone: () {}, onSignIn: () {}),
     'logged out': () => LoggedOutScreen(onSignIn: () {}, onContinueAsGuest: () {}),
     'security': () => SecurityScreen(api: FakeSecurityApi()),
   };

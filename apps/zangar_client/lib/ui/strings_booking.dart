@@ -2,8 +2,6 @@
 const bookingStrings = <String, Map<String, String>>{
   'ru': {
     'categoryAll': 'Все',
-    'welcomeTitle': 'Мастера для дома в Алматы',
-    'welcomeBody': 'Проверенные специалисты для любых задач по дому',
     'smsHint': 'Вход по номеру телефона, код придёт по SMS',
     'city': 'Алматы',
     'search': 'Какая услуга нужна?',
@@ -145,8 +143,6 @@ const bookingStrings = <String, Map<String, String>>{
   },
   'kk': {
     'categoryAll': 'Барлығы',
-    'welcomeTitle': 'Алматыдағы үйге арналған шеберлер',
-    'welcomeBody': 'Үйдегі кез келген іске сенімді мамандар',
     'smsHint': 'Телефон нөмірі арқылы кіру, код SMS-пен келеді',
     'city': 'Алматы',
     'search': 'Қандай қызмет керек?',
@@ -288,8 +284,6 @@ const bookingStrings = <String, Map<String, String>>{
   },
   'en': {
     'categoryAll': 'All',
-    'welcomeTitle': 'Home masters in Almaty',
-    'welcomeBody': 'Trusted specialists for any job around the house',
     'smsHint': 'Sign in with your phone number, the code arrives by SMS',
     'city': 'Almaty',
     'search': 'What service do you need?',

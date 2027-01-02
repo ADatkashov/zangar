@@ -95,7 +95,8 @@ Splash `127:102718`, welcome `127:102731`, city `127:102740`, sign-in sheet `127
 offline `127:104674`, direction closed `127:104698`, session expired `127:104716`. Only the address frame was opened
 at full size, so the others are not accepted yet.
 
-Deviations: no photo or 3D art; welcome keeps three slides, language and register; the light "Continue" on the code
+Deviations: no 3D art; welcome `127:102731` is the single screen of the frame with its photograph (no language switch,
+dots or register line); the light "Continue" on the code
 screen stays enabled with empty cells, because `scripts/dev-login-capture.py` taps it before typing (the script
 still looks for the old colour and ZANGAR-QA is updating it);
 the address map opens on demand and delete has no confirmation; app lock screens live in `packages/zangar_app_lock`.
