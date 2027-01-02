@@ -382,5 +382,7 @@ Host tests only; not captured on DEV, and not every screen had two comparison ro
   draw: without it a wrongly attached photo could not be taken back.
 - Favorites `127:104328`: the «Мастера» tab lists `GET /api/v1/me/favorite-masters` in the app's city, loaded when the
   tab is opened; «Убрать» unmarks. The frame draws no master row, so it mirrors the service row (photo, name, rating).
-  The salons tab of Beauty stays as a third one although the frame does not draw it: without it saved salons could not
-  be opened from the favorites. On DEV the masters tab needs the Home Services deploy of #1571.
+  The salons tab of Beauty shows only when a salon is saved (the frame draws none).
+  On DEV the masters tab needs the Home Services deploy of #1571.
+- New appeal `171:305903`: no × over an attached photo; a tap on it removes it (a failed upload keeps the ×, as a tap
+  there retries).

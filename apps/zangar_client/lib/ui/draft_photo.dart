@@ -5,9 +5,10 @@ import '../disputes/thread_controller.dart';
 import 'strings.dart';
 
 /// A photo attached to a message that is not sent yet (thread composer and new support request): the local preview,
-/// progress while uploading, an honest retry after a failure, and always a remove button. No V3.1 frame draws it.
+/// progress while uploading, an honest retry after a failure, and always a way to remove it: the × button, or with
+/// [tapRemoves] a tap on the photo itself (V3.1 171:305903 draws no button).
 class DraftPhotoThumb extends StatelessWidget {
-  const DraftPhotoThumb({super.key, required this.photo, required this.imageKey, required this.retryKey, required this.removeKey, required this.onRetry, required this.onRemove});
+  const DraftPhotoThumb({super.key, required this.photo, required this.imageKey, required this.retryKey, required this.removeKey, required this.onRetry, required this.onRemove, this.tapRemoves = false});
 
   final ThreadDraftPhoto photo;
   final Key imageKey;
@@ -15,6 +16,9 @@ class DraftPhotoThumb extends StatelessWidget {
   final Key removeKey;
   final VoidCallback? onRetry;
   final VoidCallback? onRemove;
+
+  /// No × over the photo; a failed upload keeps it, as a tap there retries.
+  final bool tapRemoves;
 
   static const _side = 88.0;
 
@@ -45,7 +49,14 @@ class DraftPhotoThumb extends StatelessWidget {
             excludeSemantics: true,
             child: InkWell(key: retryKey, onTap: onRetry, child: ColoredBox(color: scrim, child: const Icon(Icons.refresh_rounded, color: Colors.white, size: 32))),
           ),
-        PositionedDirectional(
+        if (tapRemoves && photo.state != ThreadPhotoState.failed)
+          Semantics(
+            button: true,
+            label: s['delete'],
+            excludeSemantics: true,
+            child: InkWell(key: removeKey, onTap: onRemove),
+          ),
+        if (!tapRemoves || photo.state == ThreadPhotoState.failed) PositionedDirectional(
           top: 0,
           end: 0,
           child: Semantics(

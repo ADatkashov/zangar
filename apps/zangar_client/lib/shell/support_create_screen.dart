@@ -175,6 +175,7 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
                         removeKey: Key('support-draft-remove-$i'),
                         onRetry: () => drafts.retryPhoto(p),
                         onRemove: _sending ? null : () => drafts.removePhoto(p),
+                        tapRemoves: true,
                       ),
                   ]),
                 ],

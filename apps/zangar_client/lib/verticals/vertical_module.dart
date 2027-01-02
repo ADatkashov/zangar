@@ -57,6 +57,13 @@ abstract class VerticalModule extends ChangeNotifier {
   String favoritesLabel(Strings s);
   Widget favorites(BuildContext context);
 
+  /// Whether the favourites screen offers this direction's tab: V3.1 127:104328 draws none, so a direction with
+  /// nothing saved gets no tab.
+  bool get hasFavorites => true;
+
+  /// Asked when the favourites screen opens, so [hasFavorites] is known.
+  Future<void> loadFavorites() async {}
+
   /// The direction's consent and personal-data rows of Settings → Privacy, for a signed-in client.
   List<Widget> privacyRows(BuildContext context);
 

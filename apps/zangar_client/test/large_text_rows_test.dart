@@ -183,6 +183,8 @@ class _Salons extends ChangeNotifier implements VerticalModule {
   @override
   String favoritesLabel(Strings s) => 'Салондар';
   @override
+  bool get hasFavorites => true;
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

@@ -367,6 +367,20 @@ void main() {
       expect(find.byKey(const Key('support-draft-photo-0')), findsNothing); // drafts reset after a successful send
     });
 
+    testWidgets('a tap on an attached photo removes it from the new appeal', (t) async {
+      final threads = FakeThreadsApi();
+      await signedIn(t, FakeBackend(services: [electrician]), openServices: false, support: SupportCenter(remote: FakeSupport()), threads: threads);
+      await t.tap(find.byKey(const Key('tab-profile')));
+      await pause(t);
+      await tapKey(t, 'menu-support');
+      await tapKey(t, 'support-create');
+      await tapKey(t, 'support-add-photo');
+      await tapKey(t, 'support-photo-gallery');
+      await pause(t);
+      await tapKey(t, 'support-draft-remove-0');
+      expect(find.byKey(const Key('support-draft-photo-0')), findsNothing);
+    });
+
     testWidgets('a server opening row (attachments at creation) is not duplicated by the synthesized opening', (t) async {
       final supportApi = FakeSupport();
       final request = SupportRequest(id: 's1', category: SupportCategory.order, message: 'Не назначен мастер', answered: false, createdAt: DateTime(2026, 12, 6, 14, 20));
