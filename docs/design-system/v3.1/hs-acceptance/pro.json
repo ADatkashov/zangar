@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53260015310",
   "53258053093",
   "53254432004",
   "53253662340",
@@ -255,8 +256,8 @@
   },
   "PR-HS-046": {
    "status": "match",
-   "run": "53254432004",
-   "note": "Photos screen matches; extra link removed. Captured with 0 photos, so thumbnails are not seen."
+   "run": "53260015310",
+   "note": "Photos screen matches, including the thumbnail and the add tile (1 before photo)."
   },
   "PR-HS-047": {
    "status": "unmapped",
@@ -271,7 +272,7 @@
   "PR-HS-049": {
    "status": "not_captured",
    "run": null,
-   "note": ""
+   "note": "Run 53260015310 shows the thumbnail in the photos grid only; the preview screen (127:203272) is not captured."
   },
   "PR-HS-050": {
    "status": "not_captured",
