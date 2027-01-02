@@ -10,6 +10,7 @@ import 'app_settings.dart';
 import 'profile_sheets.dart';
 import 'profile_widgets.dart';
 import 'profile_green_scaffold.dart';
+import 'profile_notifications_row.dart';
 
 /// Ref 70 «Настройки приложения»: notifications, language, theme, about (version) and sign-out.
 /// Geolocation / photo-camera / offline switches from the reference are intentionally absent:
@@ -27,7 +28,7 @@ class ProfileAppSettingsScreen extends StatelessWidget {
   final JobsApi api;
   final VoidCallback onSignOut;
 
-  void _openNotifications(BuildContext context, Strings s) {
+  Future<void> _openNotifications(BuildContext context, Strings s) {
     final Widget screen = PushSettingsScreen.available()
         // 127:203942 draws no offers row: the marketing consent, which must stay withdrawable, is kept here.
         ? PushSettingsScreen(
@@ -51,7 +52,7 @@ class ProfileAppSettingsScreen extends StatelessWidget {
             ],
           )
         : ProNotificationsScreen(load: api.notifications, markRead: api.markNotificationsRead, api: api);
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+    return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
   /// Ref 70 names the environment next to the version («1.1.0 (DEV)»).
@@ -93,13 +94,16 @@ class ProfileAppSettingsScreen extends StatelessWidget {
               value: profileThemeName(s, settings.themeMode),
               onTap: () => showProfileThemeSheet(context, settings),
             ),
-            ProfileMenuRow(
-              key: const Key('settings-notifications'),
-              icon: Icons.notifications_outlined,
-              label: s['notificationsTitle'],
-              subtitle: s['notificationsSubtitle'],
-              onTap: () => _openNotifications(context, s),
-            ),
+            if (PushSettingsScreen.available())
+              ProfilePushRow(key: const Key('settings-notifications'), service: PushService.active!, open: () => _openNotifications(context, s))
+            else
+              ProfileMenuRow(
+                key: const Key('settings-notifications'),
+                icon: Icons.notifications_outlined,
+                label: s['notificationsTitle'],
+                subtitle: s['notificationsSubtitle'],
+                onTap: () => _openNotifications(context, s),
+              ),
             ProfileMenuRow(
               key: const Key('settings-about'),
               icon: Icons.info_outline,
