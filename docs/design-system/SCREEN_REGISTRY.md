@@ -44,7 +44,7 @@ Source of truth: `registry/screens.json` (475 records). Edit the JSON, then run
 | client | 3 | 46 | 0 | 4 | 34 | 12 | 99 |
 | business | 0 | 28 | 12 | 12 | 58 | 0 | 110 |
 | pro | 1 | 33 | 0 | 19 | 63 | 0 | 116 |
-| control | 0 | 41 | 27 | 82 | 0 | 0 | 150 |
+| control | 2 | 41 | 26 | 81 | 0 | 0 | 150 |
 
 ## Summary by app and direction
 
@@ -446,16 +446,16 @@ Source of truth: `registry/screens.json` (475 records). Edit the JSON, then run
 | CT-HS-019 | Бизнес: услуги компании | FLUTTER_IMPLEMENTED | directory_screen.dart | none | - |
 | CT-HS-020 | Бизнес: сотрудники | FLUTTER_IMPLEMENTED | onboarding_screen.dart | light | ru |
 | CT-HS-021 | Бизнес: специалисты компании | FLUTTER_IMPLEMENTED | business_specialists.dart | none | - |
-| CT-HS-022 | Бизнес: заказы компании | FLUTTER_IMPLEMENTED | business_screen.dart | light | ru |
-| CT-HS-023 | Бизнес: финансы компании | FLUTTER_IMPLEMENTED | business_screen.dart | light | ru |
-| CT-HS-024 | Бизнес: рейтинг компании | BACKEND_INTEGRATED | performance_screen.dart | light | ru |
+| CT-HS-022 | Бизнес: заказы компании | NOT_STARTED | - | light | ru |
+| CT-HS-023 | Бизнес: финансы компании | FLUTTER_IMPLEMENTED | partner_accrual.dart | light | ru |
+| CT-HS-024 | Бизнес: рейтинг компании | BACKEND_INTEGRATED | company_card_screen.dart | light | ru |
 | CT-HS-025 | Бизнес: создание партнёра | BACKEND_INTEGRATED | onboarding_screen.dart | light | ru |
 | CT-HS-026 | Специалисты: список | BACKEND_INTEGRATED | business_specialists.dart | light | ru |
 | CT-HS-027 | Специалисты: заявки на подключение | BACKEND_INTEGRATED | moderation_specialist_view.dart | light | ru |
 | CT-HS-028 | Специалисты: профиль | FLUTTER_IMPLEMENTED | specialist_profile.dart | light | ru |
 | CT-HS-029 | Специалисты: проверка документов | BACKEND_INTEGRATED | specialist_profile.dart | light | ru |
 | CT-HS-030 | Специалисты: история заказов | FLUTTER_IMPLEMENTED | specialist_history.dart | light | ru |
-| CT-HS-031 | Специалисты: рейтинг и показатели | BACKEND_INTEGRATED | performance_screen.dart | light | ru |
+| CT-HS-031 | Специалисты: рейтинг и показатели | NOT_STARTED | - | light | ru |
 | CT-HS-032 | Специалисты: услуги специалиста | BACKEND_INTEGRATED | specialist_services_view.dart | light | ru |
 | CT-HS-033 | Специалисты: привязка аккаунта Pro | BACKEND_INTEGRATED | specialist_profile.dart | light | ru |
 | CT-HS-034 | Специалисты: блокировка и деактивация | BACKEND_INTEGRATED | specialist_profile.dart | light | ru |

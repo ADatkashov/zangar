@@ -63,10 +63,6 @@ const _tall = Size(1487, 1058);
 
 void main() {
   for (final entry in const {
-    'specialist-performance': ['tab-business', 'biz-seg-specialists', 'biz-specialist-sp1', 'sp-performance'],
-    'company-performance': ['tab-business', 'company-p1', 'biz-open-card', 'biz-performance'],
-    'company-history': ['tab-business', 'company-p1', 'biz-open-card', 'biz-orders'],
-    'company-accrual': ['tab-business', 'company-p1', 'biz-open-card', 'biz-accrual'],
     'payout-details': ['tab-finance', 'fin-tab-payouts', 'payout-p1'],
     'payment-details': ['tab-finance', 'payment-pay-1'],
     'payment-refunds': ['tab-finance', 'fin-seg-refunds'],

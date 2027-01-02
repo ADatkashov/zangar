@@ -18,7 +18,7 @@ are no named Flutter routes (all four apps use imperative Navigator), so a scree
 | client | home-services | 52 | PORT_ALLOWED_UNACCEPTED 52 | 47 | 22 | 17 | 52 |
 | client | platform | 5 | PORT_ALLOWED_UNACCEPTED 5 | 3 | 2 | 0 | 5 |
 | control | beauty | 25 | PORT_ALLOWED_UNACCEPTED 25 | 12 | 0 | 0 | 25 |
-| control | home-services | 118 | PORT_ALLOWED_UNACCEPTED 118 | 93 | 78 | 94 | 118 |
+| control | home-services | 118 | PORT_ALLOWED_UNACCEPTED 118 | 93 | 76 | 92 | 118 |
 | control | platform | 7 | PORT_ALLOWED_UNACCEPTED 7 | 1 | 0 | 0 | 7 |
 | pro | beauty | 26 | PORT_ALLOWED_UNACCEPTED 26 | 14 | 0 | 0 | 26 |
 | pro | home-services | 89 | PORT_ALLOWED_UNACCEPTED 89 | 78 | 76 | 72 | 89 |
@@ -294,16 +294,16 @@ are no named Flutter routes (all four apps use imperative Navigator), so a scree
 | CT-HS-019 | Бизнес: услуги компании | home-services | PORT_ALLOWED_UNACCEPTED | — | FLUTTER_IMPLEMENTED | ui/directory_screen.dart | GET /api/v1/control/categories<br>GET /api/v1/control/clients<br>GET /api/v1/control/services | ZCard<br>ZSkeleton<br>ZSpace<br>ZStateView<br>ZStatusBadge<br>ZangarColors | 0 | 4 |
 | CT-HS-020 | Бизнес: сотрудники | home-services | PORT_ALLOWED_UNACCEPTED | 127:246568 | FLUTTER_IMPLEMENTED | ui/onboarding_screen.dart | GET /api/v1/control/partners<br>GET /api/v1/control/partners/{id}/specialists | ZSpace<br>ZangarColors | 1 | 3 |
 | CT-HS-021 | Бизнес: специалисты компании | home-services | PORT_ALLOWED_UNACCEPTED | 127:246568 | FLUTTER_IMPLEMENTED | ui/business_specialists.dart | GET /api/v1/control/partners<br>GET /api/v1/control/partners/{id}/specialists | ZEmptyState<br>ZSkeleton<br>ZV31<br>ZV31Text | 1 | 4 |
-| CT-HS-022 | Бизнес: заказы компании | home-services | PORT_ALLOWED_UNACCEPTED | — | FLUTTER_IMPLEMENTED | ui/business_screen.dart | GET /api/v1/control/partners | ZEmptyState<br>ZErrorState<br>ZSkeleton<br>ZSpace<br>ZV31<br>ZV31Text | 4 | 5 |
-| CT-HS-023 | Бизнес: финансы компании | home-services | PORT_ALLOWED_UNACCEPTED | — | FLUTTER_IMPLEMENTED | ui/business_screen.dart | GET /api/v1/control/partners | ZEmptyState<br>ZErrorState<br>ZSkeleton<br>ZSpace<br>ZV31<br>ZV31Text | 4 | 5 |
-| CT-HS-024 | Бизнес: рейтинг компании | home-services | PORT_ALLOWED_UNACCEPTED | 127:249091 | BACKEND_INTEGRATED | ui/performance_screen.dart | GET /api/v1/control/performance | ZCard<br>ZErrorState<br>ZSkeleton<br>ZSpace<br>ZangarColors | 1 | 4 |
+| CT-HS-022 | Бизнес: заказы компании | home-services | PORT_ALLOWED_UNACCEPTED | — | NOT_STARTED | — | — | — | 0 | 1 |
+| CT-HS-023 | Бизнес: финансы компании | home-services | PORT_ALLOWED_UNACCEPTED | — | FLUTTER_IMPLEMENTED | ui/partner_accrual.dart | GET /api/v1/control/payments/payouts | ZCard<br>ZSkeleton<br>ZSpace<br>ZangarColors | 1 | 2 |
+| CT-HS-024 | Бизнес: рейтинг компании | home-services | PORT_ALLOWED_UNACCEPTED | 127:249091 | BACKEND_INTEGRATED | ui/company_card_screen.dart | GET /api/v1/control/performance | ZErrorState<br>ZSkeleton<br>ZV31<br>ZV31Text | 2 | 1 |
 | CT-HS-025 | Бизнес: создание партнёра | home-services | PORT_ALLOWED_UNACCEPTED | 127:249270 | BACKEND_INTEGRATED | ui/onboarding_screen.dart | — | ZSpace<br>ZangarColors | 1 | 3 |
 | CT-HS-026 | Специалисты: список | home-services | PORT_ALLOWED_UNACCEPTED | 127:246568 | BACKEND_INTEGRATED | ui/business_specialists.dart | GET /api/v1/control/specialists | ZEmptyState<br>ZSkeleton<br>ZV31<br>ZV31Text | 4 | 3 |
 | CT-HS-027 | Специалисты: заявки на подключение | home-services | PORT_ALLOWED_UNACCEPTED | 127:246117 | BACKEND_INTEGRATED | ui/moderation_specialist_view.dart | GET /api/v1/control/specialists | — | 4 | 4 |
 | CT-HS-028 | Специалисты: профиль | home-services | PORT_ALLOWED_UNACCEPTED | 127:252221 | FLUTTER_IMPLEMENTED | ui/specialist_profile.dart | GET /api/v1/control/specialists | ZSpace<br>ZV31<br>ZV31Icon<br>ZV31Text | 4 | 3 |
 | CT-HS-029 | Специалисты: проверка документов | home-services | PORT_ALLOWED_UNACCEPTED | — | BACKEND_INTEGRATED | ui/specialist_profile.dart | GET /api/v1/control/specialists | ZSpace<br>ZV31<br>ZV31Icon<br>ZV31Text | 4 | 4 |
 | CT-HS-030 | Специалисты: история заказов | home-services | PORT_ALLOWED_UNACCEPTED | 127:249188 | FLUTTER_IMPLEMENTED | ui/specialist_history.dart | GET /api/v1/control/specialists | ZCard<br>ZSkeleton<br>ZSpace<br>ZStatusBadge | 4 | 4 |
-| CT-HS-031 | Специалисты: рейтинг и показатели | home-services | PORT_ALLOWED_UNACCEPTED | — | BACKEND_INTEGRATED | ui/performance_screen.dart | GET /api/v1/control/performance | ZCard<br>ZErrorState<br>ZSkeleton<br>ZSpace<br>ZangarColors | 1 | 3 |
+| CT-HS-031 | Специалисты: рейтинг и показатели | home-services | PORT_ALLOWED_UNACCEPTED | — | NOT_STARTED | — | — | — | 0 | 1 |
 | CT-HS-032 | Специалисты: услуги специалиста | home-services | PORT_ALLOWED_UNACCEPTED | 127:249151 | BACKEND_INTEGRATED | ui/specialist_services_view.dart | GET /api/v1/control/specialists | ZErrorState<br>ZSkeleton<br>ZV31<br>ZV31Text | 4 | 4 |
 | CT-HS-033 | Специалисты: привязка аккаунта Pro | home-services | PORT_ALLOWED_UNACCEPTED | 127:249226 | BACKEND_INTEGRATED | ui/specialist_profile.dart | GET /api/v1/control/specialists | ZSpace<br>ZV31<br>ZV31Icon<br>ZV31Text | 4 | 3 |
 | CT-HS-034 | Специалисты: блокировка и деактивация | home-services | PORT_ALLOWED_UNACCEPTED | 127:252300 | BACKEND_INTEGRATED | ui/specialist_profile.dart | GET /api/v1/control/specialists | ZSpace<br>ZV31<br>ZV31Icon<br>ZV31Text | 4 | 4 |

@@ -195,8 +195,7 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   void _openCompany(Partner p) => Navigator.of(context).push<void>(
-    // Its history, rating and accrual belong to the Companies section, so the card offers none of them here.
-    MaterialPageRoute<void>(builder: (_) => CompanyCardScreen(partner: p, partners: widget.partners, actions: const {})),
+    MaterialPageRoute<void>(builder: (_) => CompanyCardScreen(partner: p, partners: widget.partners)),
   );
 
   Future<void> _openSpecialist(GlobalSpecialist g) => openSpecialistProfile(context, widget.partners, widget.orders, g);

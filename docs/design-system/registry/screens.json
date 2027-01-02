@@ -8826,35 +8826,20 @@
     "nodeId": null,
     "url": null
    },
-   "flutter": [
-    "apps/zangar_control/lib/ui/business_screen.dart"
-   ],
-   "apis": [
-    "GET /api/v1/control/partners"
-   ],
+   "flutter": [],
+   "apis": [],
    "lightDark": "light",
    "localization": [
     "ru"
    ],
-   "tests": [
-    "apps/zangar_control/test/business_fidelity_test.dart",
-    "apps/zangar_control/test/companies_test.dart",
-    "apps/zangar_control/test/section_titles_compact_test.dart",
-    "apps/zangar_control/test/sections_fidelity_test.dart"
-   ],
+   "tests": [],
    "lastChecked": null,
    "dsVersion": "1.0.0",
-   "status": "FLUTTER_IMPLEMENTED",
+   "status": "NOT_STARTED",
    "blockers": [
-    "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1031 (Control infrastructure) is open and unmerged.",
-    "Flutter file assigned at section level (no per-screen mapping in the matrices).",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
-    "No Figma V3.1 frame: record the gap, do not invent a design."
+    "Removed 2027-01-02: no Figma V3.1 frame (owner rule: what has no mock-up is removed)."
    ],
-   "evidence": [
-    "docs/control/captures/ctrl-company-history-light.png"
-   ]
+   "evidence": []
   },
   {
    "id": "CT-HS-023",
@@ -8868,34 +8853,26 @@
     "url": null
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/business_screen.dart"
+    "apps/zangar_control/lib/ui/partner_accrual.dart"
    ],
    "apis": [
-    "GET /api/v1/control/partners"
+    "GET /api/v1/control/payments/payouts"
    ],
    "lightDark": "light",
    "localization": [
     "ru"
    ],
    "tests": [
-    "apps/zangar_control/test/business_fidelity_test.dart",
-    "apps/zangar_control/test/companies_test.dart",
-    "apps/zangar_control/test/section_titles_compact_test.dart",
-    "apps/zangar_control/test/sections_fidelity_test.dart"
+    "apps/zangar_control/test/company_history_test.dart"
    ],
    "lastChecked": null,
    "dsVersion": "1.0.0",
    "status": "FLUTTER_IMPLEMENTED",
    "blockers": [
-    "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1031 (Control infrastructure) is open and unmerged.",
-    "Flutter file assigned at section level (no per-screen mapping in the matrices).",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "Opened from Finance payouts only; the company card button was removed because frame 127:249091 does not draw it.",
     "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
-   "evidence": [
-    "docs/control/captures/ctrl-company-accrual-light.png"
-   ]
+   "evidence": []
   },
   {
    "id": "CT-HS-024",
@@ -8904,12 +8881,12 @@
    "title": "Бизнес: рейтинг компании",
    "references": [],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "127:249091",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-249091"
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/performance_screen.dart"
+    "apps/zangar_control/lib/ui/company_card_screen.dart"
    ],
    "apis": [
     "GET /api/v1/control/performance"
@@ -8919,20 +8896,16 @@
     "ru"
    ],
    "tests": [
+    "apps/zangar_control/test/company_member_audit_test.dart",
     "apps/zangar_control/test/performance_test.dart"
    ],
    "lastChecked": null,
    "dsVersion": "1.0.0",
    "status": "BACKEND_INTEGRATED",
    "blockers": [
-    "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1031 (Control infrastructure) is open and unmerged.",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
-    "No Figma V3.1 frame: record the gap, do not invent a design."
+    "Shown on the company card (frame 127:249091); the separate rating page was removed. Not checked on DEV."
    ],
-   "evidence": [
-    "docs/control/captures/ctrl-company-performance-light.png"
-   ]
+   "evidence": []
   },
   {
    "id": "CT-HS-025",
@@ -9173,30 +9146,20 @@
     "nodeId": "52:36233",
     "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-36233"
    },
-   "flutter": [
-    "apps/zangar_control/lib/ui/performance_screen.dart"
-   ],
-   "apis": [
-    "GET /api/v1/control/performance"
-   ],
+   "flutter": [],
+   "apis": [],
    "lightDark": "light",
    "localization": [
     "ru"
    ],
-   "tests": [
-    "apps/zangar_control/test/performance_test.dart"
-   ],
+   "tests": [],
    "lastChecked": null,
    "dsVersion": "1.0.0",
-   "status": "BACKEND_INTEGRATED",
+   "status": "NOT_STARTED",
    "blockers": [
-    "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1031 (Control infrastructure) is open and unmerged.",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Removed 2027-01-02: no Figma V3.1 frame (owner rule: what has no mock-up is removed)."
    ],
-   "evidence": [
-    "docs/control/captures/ctrl-specialist-performance-light.png"
-   ]
+   "evidence": []
   },
   {
    "id": "CT-HS-032",
