@@ -44,18 +44,18 @@ def unlinked(ui, package, number, shot):
 
 
 def invited(ui, package, number, shot):
-    """The invitation is accepted at sign-in; «connected» shows once, possibly after «Проверить снова»."""
+    """«Проверить снова» where the state has it: «connected» for the invited number, «not linked» for a number no company knows."""
     time.sleep(8)
     shot("account")
     button = ui["labelled"](ui["nodes"](package), {"Проверить снова"})
     if button is not None:
         ui["tap"](button)
         time.sleep(8)
-        shot("connected")
+        shot("checked")
 
 
 STEPS = {
-    "pro-empty": ("pro", empty, False), "pro-unlinked": ("pro", unlinked, False),
+    "pro-empty": ("pro", empty, False), "pro-unlinked": ("pro", invited, False),
     "pro-restricted": ("pro", unlinked, False), "pro-deactivated": ("pro", unlinked, False),
     "pro-invited": ("pro", invited, False),
 }
