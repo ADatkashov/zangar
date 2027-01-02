@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53262175935",
   "53261822161",
   "53260015310",
   "53258053093",
@@ -151,9 +152,9 @@
    "note": "Extra card and calendar link removed; chat button in order card. No client photos (data)."
   },
   "PR-HS-025": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "53262175935",
+   "note": "Cancelled job matches 127:202736. Minor: banner has an extra sentence."
   },
   "PR-HS-026": {
    "status": "not_captured",
@@ -242,7 +243,7 @@
   },
   "PR-HS-043": {
    "status": "pending_frame_acceptance",
-   "run": "53258053093",
+   "run": "53262175935",
    "note": "Waiting-for-client estimate matches 127:203136. No Работы/Материалы rows and the composition row shows the title instead of a line count (likely an estimate without lines; not verified). Not counted as match: its frame was changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
   },
   "PR-HS-044": {
@@ -252,7 +253,7 @@
   },
   "PR-HS-045": {
    "status": "pending_frame_acceptance",
-   "run": "53258053093",
+   "run": "53262175935",
    "note": "Declined estimate matches 127:203160. Minor: banner second line wording differs. No Работы/Материалы rows and the composition row shows the title instead of a line count (likely an estimate without lines; not verified). Not counted as match: its frame was changed by ZANGAR-FIGMA and is not owner-accepted (frame-edits.md)."
   },
   "PR-HS-046": {
@@ -272,8 +273,8 @@
   },
   "PR-HS-049": {
    "status": "not_captured",
-   "run": null,
-   "note": "Run 53260015310 shows the thumbnail in the photos grid only; the preview screen (127:203272) is not captured."
+   "run": "53262175935",
+   "note": "Run 53262175935 shows a viewer of an already uploaded photo (\"Фото 1 из 1\", pill back button), not the pre-send preview of 127:203272 (\"Отправить фото\" / \"Переснять\"). Whether the app has that preview is not verified."
   },
   "PR-HS-050": {
    "status": "not_captured",
@@ -479,10 +480,10 @@
  },
  "totals": {
   "screens": 89,
-  "match": 47,
+  "match": 48,
   "differs": 3,
   "pending_frame_acceptance": 9,
-  "not_captured": 21,
+  "not_captured": 20,
   "unmapped": 9
  }
 }
