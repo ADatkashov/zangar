@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_pro/beauty/invite.dart';
 import 'package:zangar_pro/beauty/shell.dart';
 import 'package:zangar_pro/beauty/workspaces.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
@@ -22,6 +23,8 @@ const _screens = <String, List<String>>{
   'notifications': ['beauty-bell'],
   'reviews': ['beauty-tab-profile', 'beauty-reviews'],
   'schedule': ['beauty-tab-profile', 'beauty-schedule'],
+  'invite': ['beauty-tab-profile', 'beauty-profile-invite'],
+  'settings': ['beauty-tab-profile', 'beauty-settings'],
 };
 
 Future<void> _settle(WidgetTester t, List<String> taps) async {
@@ -53,7 +56,12 @@ void main() {
         await captureScreen(
           t,
           '${entry.key}-${mode.name}',
-          workspaces.build(() {}),
+          BeautyInviteScope(
+            api: beauty.api,
+            isSpecialist: () => true,
+            onJoined: () async {},
+            child: workspaces.build(() {}),
+          ),
           logical: const Size(390, 844),
           mode: mode,
           statusInset: 34,

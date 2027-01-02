@@ -190,7 +190,8 @@ void main() {
       await _tap(t, 'beauty-invite-open');
       await t.enterText(find.byKey(const Key('invite-code')), 'WRONG');
       await _tap(t, 'invite-send');
-      expect(find.textContaining('Код не подошёл'), findsOneWidget);
+      expect(find.text('Код не подошёл'), findsOneWidget);
+      expect(find.text('Проверьте его или попросите салон выдать новый.'), findsOneWidget);
     });
 
     testWidgets('a build without Beauty is the Home Services app', (t) async {
@@ -415,7 +416,11 @@ void main() {
       await _tap(t, 'beauty-tab-income');
       expect(t.widget<Text>(find.byKey(const Key('income-total'))).data, ProKit.money(7000));
       await t.scrollUntilVisible(find.byKey(const Key('operation-3')), 200);
-      await t.scrollUntilVisible(find.textContaining('не ваше вознаграждение'), 200);
+      expect(find.textContaining('не ваше вознаграждение'), findsOneWidget);
+      // Only the paid visit is an operation, and a row opens it.
+      expect(find.byKey(const Key('operation-1')), findsNothing);
+      await _tap(t, 'operation-3');
+      expect(find.text('#BT-2043'), findsOneWidget);
     });
 
     testWidgets('profile: rating of published reviews, reviews, salon hours, settings', (t) async {
@@ -424,7 +429,9 @@ void main() {
       expect(find.text('★ 4,5 · 2 отзыва'), findsOneWidget);
       await _tap(t, 'beauty-reviews');
       expect(find.byKey(const Key('rating-average')), findsOneWidget);
-      await t.scrollUntilVisible(find.text('Не опубликован'), 200);
+      await t.scrollUntilVisible(find.textContaining('Не опубликован'), 200);
+      expect(find.text('★ 5 · Маникюр с покрытием'), findsOneWidget);
+      expect(find.textContaining('Без комментария'), findsOneWidget);
       await _tap(t, 'beauty-back');
       await _tap(t, 'beauty-schedule');
       expect(find.text('Выходной'), findsOneWidget);
@@ -440,6 +447,8 @@ void main() {
       final fake = FakeBeauty();
       await _boot(t, fake.workspace());
       await _tap(t, 'beauty-bell');
+      expect(find.text('Новая запись'), findsOneWidget);
+      expect(find.textContaining('Сегодня 12:00'), findsOneWidget); // the new visit's time, from the visits
       await _tap(t, 'read-all');
       expect(fake.log, contains('POST /api/v1/pro/notifications/read'));
       expect(find.byKey(const Key('read-all')), findsNothing);
