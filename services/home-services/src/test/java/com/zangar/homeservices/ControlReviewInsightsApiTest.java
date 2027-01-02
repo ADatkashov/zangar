@@ -118,7 +118,9 @@ class ControlReviewInsightsApiTest extends IntegrationBase {
 
         // «Скрытые» are the ones a moderator decided against, not those still waiting
         mvc.perform(get("/api/v1/control/reviews").with(BookingApiTest.control()).param("partnerId", company[0]).param("state", "published"))
-                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].state").value("published"));
+                .andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].state").value("published"))
+                .andExpect(jsonPath("$[0].specialistName").isNotEmpty());
+        mvc.perform(get("/api/v1/control/reviews/" + review).with(BookingApiTest.control())).andExpect(jsonPath("$.specialistName").isNotEmpty());
         mvc.perform(get("/api/v1/control/reviews").with(BookingApiTest.control()).param("partnerId", company[0]).param("state", "hidden"))
                 .andExpect(jsonPath("$.length()").value(0));
         mvc.perform(put("/api/v1/control/reviews/" + review + "/publication").with(BookingApiTest.control()).contentType("application/json")

@@ -160,7 +160,8 @@ class UploadQueue extends StatelessWidget {
           ),
         for (final item in items)
           if (item.failed)
-            Container(
+            // Frame 127:203228 says it in place, without a dialog; the region is announced when it appears.
+            Semantics(container: true, liveRegion: true, child: Container(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
               decoration: BoxDecoration(color: z.dangerBg, borderRadius: BorderRadius.circular(12)),
               child: Row(
@@ -186,7 +187,7 @@ class UploadQueue extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
+            )),
       ],
     );
   }

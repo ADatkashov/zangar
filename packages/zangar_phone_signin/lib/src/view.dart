@@ -25,6 +25,8 @@ class PhoneCodeStyle {
     this.confirmStyle,
     this.activeBorder,
     this.cellText,
+    this.dockConfirm = false,
+    this.showEditPhone = true,
   });
 
   /// "Код отправлен на +7 ••• ••• •• 03" above the cells.
@@ -40,6 +42,13 @@ class PhoneCodeStyle {
   final ButtonStyle? confirmStyle;
   final Color? activeBorder;
   final TextStyle? cellText;
+
+  /// The confirm button stands at the foot, below the resend line, and waits for the whole code. The host gives the
+  /// view a bounded height (the code page does, as the phone form does for `dockSubmit`).
+  final bool dockConfirm;
+
+  /// The edit-number control. A host with its own back button to the phone form can drop it.
+  final bool showEditPhone;
 }
 
 class PhoneSignInView extends StatefulWidget {
@@ -181,7 +190,16 @@ class _PhoneSignInViewState extends State<PhoneSignInView> {
     final wait = c.resendSeconds;
     final dead = c.codeDead;
     final cs = widget.codeStyle;
-    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    final confirm = ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _code,
+      builder: (context, value, _) => FilledButton(
+        key: const Key('code-submit'),
+        style: cs.confirmStyle,
+        onPressed: cs.dockConfirm && value.text.length < (ch?.codeLength ?? 6) ? null : () => c.submitCode(_code.text),
+        child: Text(s[cs.confirmLabelKey]),
+      ),
+    );
+    return Column(mainAxisSize: cs.dockConfirm ? MainAxisSize.max : MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (cs.showSentLine) ...[
         Text(s.format('codeSentTo', {'phone': maskPhone(c.phone ?? '')}), key: const Key('code-sent-to')),
         const SizedBox(height: ZSpace.md),
@@ -194,11 +212,10 @@ class _PhoneSignInViewState extends State<PhoneSignInView> {
         Semantics(
           label: s['codeLabel'],
           excludeSemantics: true,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
+          child: Builder(
+            builder: (context) {
               final len = ch?.codeLength ?? 6;
               const spacing = 8.0;
-              final cellW = ((constraints.maxWidth - spacing * (len - 1)) / len).clamp(30.0, cs.cellMaxWidth);
               return SizedBox(
                 height: cs.cellHeight,
                 child: Stack(
@@ -210,24 +227,26 @@ class _PhoneSignInViewState extends State<PhoneSignInView> {
                         children: [
                           for (var i = 0; i < len; i++) ...[
                             if (i > 0) const SizedBox(width: spacing),
-                            Container(
-                              key: Key('code-cell-$i'),
-                              width: cellW,
-                              height: cs.cellHeight,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: z.card,
-                                borderRadius: BorderRadius.circular(cs.cellRadius),
-                                border: Border.all(
-                                  color: err != null
-                                      ? z.danger
-                                      : (i <= value.text.length ? (cs.activeBorder ?? z.primary) : z.outline),
-                                  width: 1.5,
+                            Flexible(
+                              child: Container(
+                                key: Key('code-cell-$i'),
+                                constraints: BoxConstraints(maxWidth: cs.cellMaxWidth),
+                                height: cs.cellHeight,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: z.card,
+                                  borderRadius: BorderRadius.circular(cs.cellRadius),
+                                  border: Border.all(
+                                    color: err != null
+                                        ? z.danger
+                                        : (i <= value.text.length ? (cs.activeBorder ?? z.primary) : z.outline),
+                                    width: 1.5,
+                                  ),
                                 ),
-                              ),
-                              child: Text(
-                                i < value.text.length ? value.text[i] : '',
-                                style: cs.cellText ?? TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: z.ink),
+                                child: Text(
+                                  i < value.text.length ? value.text[i] : '',
+                                  style: cs.cellText ?? TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: z.ink),
+                                ),
                               ),
                             ),
                           ],
@@ -259,15 +278,9 @@ class _PhoneSignInViewState extends State<PhoneSignInView> {
         const SizedBox(height: ZSpace.sm),
         Text(s.errorFor(err), key: const Key('code-error'), style: TextStyle(color: z.danger)),
       ],
-      SizedBox(height: widget.submitGap),
-      if (!dead)
-        FilledButton(
-          key: const Key('code-submit'),
-          style: cs.confirmStyle,
-          onPressed: () => c.submitCode(_code.text),
-          child: Text(s[cs.confirmLabelKey]),
-        ),
-      const SizedBox(height: ZSpace.sm),
+      SizedBox(height: cs.dockConfirm ? ZSpace.sm : widget.submitGap),
+      if (!dead && !cs.dockConfirm) confirm,
+      if (!cs.dockConfirm) const SizedBox(height: ZSpace.sm),
       if (cs.stackedResend) ...[
         ...[
           Center(child: Text(s['noCode'], key: const Key('no-code'), style: TextStyle(color: z.ink, fontSize: 17))),
@@ -285,10 +298,14 @@ class _PhoneSignInViewState extends State<PhoneSignInView> {
           ),
         ],
       ] else
-        TextButton(
-          key: const Key('resend'),
-          onPressed: wait > 0 ? null : c.resendCode,
-          child: Text(wait > 0 ? s.format('resendIn', {'s': '$wait'}) : (dead ? s['newCode'] : s['resend'])),
+        Align(
+          alignment: cs.dockConfirm ? AlignmentDirectional.centerStart : Alignment.center,
+          child: TextButton(
+            key: const Key('resend'),
+            style: cs.dockConfirm ? TextButton.styleFrom(padding: EdgeInsets.zero) : null,
+            onPressed: wait > 0 ? null : c.resendCode,
+            child: Text(wait > 0 ? s.format('resendIn', {'s': '$wait'}) : (dead ? s['newCode'] : s['resend'])),
+          ),
         ),
       if (cs.phonePill)
         Padding(
@@ -318,8 +335,9 @@ class _PhoneSignInViewState extends State<PhoneSignInView> {
             ),
           ),
         )
-      else
+      else if (cs.showEditPhone)
         TextButton(key: const Key('edit-phone'), onPressed: c.editPhone, child: Text(s['editPhone'])),
+      if (cs.dockConfirm) ...[const Spacer(), if (!dead) confirm],
     ]);
   }
 

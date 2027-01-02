@@ -78,6 +78,7 @@ class AnalyticsSettingsTest extends IntegrationBase {
         assertThat(r.get("series").isArray()).isTrue();
         assertThat(r.get("cohorts").isArray()).isTrue();
         assertThat(r.get("definitions").size()).isPositive();
+        for (JsonNode cohort : r.get("cohorts")) assertThat(cohort.get("monthBps").size()).isEqualTo(3);
         OffsetDateTime now = OffsetDateTime.now();
         mvc.perform(get(A + "/retention").param("from", now.toString()).param("to", now.minusDays(1).toString()).with(operator("analyst")))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("invalid_period"));
@@ -131,6 +132,7 @@ class AnalyticsSettingsTest extends IntegrationBase {
         assertThat(n.get("templates").size()).isLessThanOrEqualTo(5);
         assertThat(n.get("templates").get(0).get("app").asString()).isEqualTo("client");
         assertThat(n.get("channels").get(1).get("status").asString()).isEqualTo("not_configured");
+        assertThat(n.get("channels").get(1).get("noteCode").asString()).isEqualTo("sms_identity_only");
         mvc.perform(get(S + "/notifications?app=nope").with(BookingApiTest.control())).andExpect(status().isUnprocessableEntity());
         JsonNode i = body(mvc.perform(get(S + "/integrations").with(BookingApiTest.control())).andExpect(status().isOk()).andReturn());
         assertThat(i.get("items").size()).isEqualTo(8);

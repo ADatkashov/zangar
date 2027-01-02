@@ -2,13 +2,12 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_design/zangar_design.dart' show ZV31Text;
+import 'package:zangar_design/zangar_design.dart' show ZV31Text, ZangarMarkPainter;
 
 import '../ui/strings.dart';
 
 /// Restoring-session screen (V3.1 frame 127:203712): the violet ground with its soft glows, the «ZANGAR PRO» lockup,
-/// the app's line and three loading dots. The same in both themes, as the frame has one variant. The frame's Z mark is
-/// an unapproved logo proposal, so the lockup is the words and the pill only.
+/// the app's line and three loading dots. The same in both themes, as the frame has one variant.
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
@@ -75,6 +74,8 @@ class _Lockup extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          const SizedBox(width: 42, height: 36, child: CustomPaint(painter: ZangarMarkPainter(SplashScreen._pill))),
+          const SizedBox(width: 11),
           Text(
             'ZANGAR',
             textScaler: TextScaler.noScaling,

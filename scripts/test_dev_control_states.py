@@ -16,11 +16,11 @@ class ControlStatesTest(unittest.TestCase):
         self.assertEqual(dev_control_states.STEPS["control-states"][0], "control")
 
     def test_no_route_presses_a_confirming_button(self):
-        for route in dev_control_states.ROUTES:
+        for route in dev_control_states.ROUTES + dev_control_states.WIDE_ROUTES:
             self.assertFalse(CONFIRMING & {step for step in route.steps + route.tabs if isinstance(step, str)}, route.name)
 
     def test_routes_are_new_and_uniquely_named(self):
-        names = [route.name for route in dev_control_states.ROUTES]
+        names = [route.name for route in dev_control_states.ROUTES + dev_control_states.WIDE_ROUTES]
         self.assertEqual(len(names), len(set(names)))
         self.assertFalse(set(names) & {route.name for route in dev_control_tour.ROUTES})
 

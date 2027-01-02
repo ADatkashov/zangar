@@ -10,8 +10,8 @@ ZANGAR-ORCHESTRATOR.
 
 2027-01-02 (fifth batch): BZ-V3-098 ends at the active switch as drawn; the stored included lines, hours, type, master
 name, visit fee and add-ons are saved back unchanged and can no longer be edited on an existing service. The ZANGAR
-Pro switch on add-employee stays although BZ-V3-071 does not draw it: BZ-V3-077 (invitation) is a V3.1 screen and the
-switch is the only way to send the first invitation.
+Pro switch on add-employee is removed too: per BZ-V3-071/076 the account is linked by a ZANGAR administrator (Control,
+`PUT /control/partners/{id}/specialists/{specialistId}/account`); BZ-V3-077 only resends a pending invitation.
 
 2027-01-02 (fourth batch): BZ-V3-094/096 follow the frames: «от»/«Фиксированная» choice (fixed is written with
 `PUT /partner/services/{id}/content` after the create, carrying the included lines), no price hint, no visit-fee row

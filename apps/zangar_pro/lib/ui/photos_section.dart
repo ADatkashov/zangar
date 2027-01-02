@@ -11,7 +11,6 @@ import 'photo_add_tile.dart';
 import 'job_snapshot.dart';
 import 'photo_grid.dart';
 import 'photo_preview_screen.dart';
-import 'photo_upload_error_dialog.dart';
 import 'photo_upload_queue.dart';
 import 'photo_upload_errors.dart';
 import 'photo_viewer_screen.dart';
@@ -72,7 +71,6 @@ class PhotosSectionState extends State<PhotosSection> {
   List<JobPhoto> _photos = const [];
   final _uploads = <_Upload>[];
   int _nextId = 0;
-  bool _errorDialogOpen = false;
   PhotoKind get _kind => widget.fixedKind;
   String? _loadError;
 
@@ -199,13 +197,6 @@ class PhotosSectionState extends State<PhotosSection> {
       u.phase = _Phase.failed;
       u.errorKey = key;
     });
-    // One dialog at a time: the other failed rows of a batch keep their own retry button.
-    if (_errorDialogOpen) return;
-    _errorDialogOpen = true;
-    unawaited(showUploadErrorDialog(context, key).then((retry) {
-      _errorDialogOpen = false;
-      if (retry == true && mounted && _uploads.contains(u)) _run(u);
-    }));
   }
 
   Future<void> _chooseSource() async {

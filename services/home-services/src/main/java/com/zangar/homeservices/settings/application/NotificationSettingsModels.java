@@ -6,7 +6,8 @@ import java.util.List;
 public final class NotificationSettingsModels {
     private NotificationSettingsModels() {}
 
-    public record Channel(String key, String status, String note) {}
+    /** {@code noteCode} names the note for clients to localize; {@code note} is the English text. */
+    public record Channel(String key, String status, String note, String noteCode) {}
 
     public record TemplateRow(String code, String app, String event, String category, boolean highPriority, boolean silent, List<String> locales, List<String> channels) {}
 

@@ -134,37 +134,6 @@ class FakeApi implements OrdersApi, DisputeOpeningApi, SpecialistTimeOffApi {
   final invited = <String, String>{};
 
   @override
-  Future<Specialist> inviteSpecialist(
-    String name, {
-    required String phone,
-    String? specialtyRu,
-    String? specialtyKk,
-    String? specialtyEn,
-    int? experienceYears,
-  }) async {
-    calls.add('inviteSpecialist:$phone');
-    if (team.any((person) => person.phone == phone)) {
-      throw const OrdersApiException(409, 'specialist_already_exists');
-    }
-    final sp = Specialist(
-      id: 'sp-inv-${team.length + 1}',
-      name: name.trim(),
-      linked: false,
-      active: true,
-      available: false,
-      inviteStatus: 'pending',
-      phone: phone,
-      specialtyRu: specialtyRu,
-      specialtyKk: specialtyKk,
-      specialtyEn: specialtyEn,
-      experienceYears: experienceYears,
-    );
-    invited[sp.id] = phone;
-    team = [...team, sp];
-    return sp;
-  }
-
-  @override
   Future<Specialist> resendInvite(String specialistId) async {
     calls.add('resendInvite:$specialistId');
     final current = team.firstWhere((person) => person.id == specialistId);

@@ -1,5 +1,11 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2027-01-02, fields for Control screens (asked by ZANGAR-CONTROL)
+
+- Client orders (011) carry `city` (slug the order was created in), client reviews (013) `partnerName`, review list and card (077/078) `specialistName`. No customer identity is added to moderation.
+- Notification channels (112) carry `noteCode` for localization.
+- Retention cohorts (095) also carry `monthBps` for calendar months 1..3.
+
 ## 2027-01-02, conversion is not reported from incomplete views (found on DEV by ZANGAR-FIGMA, 4120%)
 
 - `GET /api/v1/control/analytics/retention`: `conversionBps` is null when there are more booking requests than recorded service views. Views are app events, not sent without consent or for orders made outside the service screen.
