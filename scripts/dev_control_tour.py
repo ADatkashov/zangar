@@ -14,7 +14,7 @@ BUDGET_SECONDS = 1850
 @dataclass(frozen=True)
 class Route:
     name: str  # screenshot name
-    section: str  # a CONTROL_SECTIONS name, or "orders" for the bottom tab
+    section: str  # a CONTROL_SECTIONS name, or "today"/"orders" for a bottom tab
     steps: tuple = ()  # a label to tap, or a pattern that finds the first row of a list
     tabs: tuple = ()  # chips of the opened screen, each captured after the route's own picture
     backs: int = 0  # Back presses after the route: a detail that keeps the bottom bar would stay in its section
@@ -132,7 +132,9 @@ class Tour:
     def open_section(self, name):
         h = self.h
         self.home()
-        if name == "orders":
+        if name == "today":
+            h._tap_tab(self.package, {"Today", "Сегодня", "Бүгін"}, None, "Control today")
+        elif name == "orders":
             h._tap_tab(self.package, h.CONTROL_ORDERS_TAB, None, "Control orders")
         else:
             h._tap_tab(self.package, h.CONTROL_MORE, None, "Control more")
