@@ -5,7 +5,8 @@ import '../disputes/models.dart';
 import '../partners/partners_api.dart';
 import '../shell/unsaved_guard.dart';
 import 'strings.dart';
-import 'specialist_accounts_screen.dart';
+import 'catalog/catalog_v31.dart' show V31Labelled;
+import 'finance_v31.dart';
 
 /// Onboards a partner (the only way a business user gets a tenant) and then adds its specialists.
 class OnboardingScreen extends StatefulWidget {
@@ -25,9 +26,31 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _specName = TextEditingController();
   final _specSubject = TextEditingController();
   Partner? _partner;
+  List<Partner> _partners = const [];
+  String? _partnerId;
   final _added = <Specialist>[];
   bool _sending = false;
+  bool _partnersFailed = false;
   String? _error;
+  String _errorCard = 'partner';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPartners();
+  }
+
+  /// The list only feeds the company choice of the second card; a failure leaves the choice empty with a retry.
+  Future<void> _loadPartners() async {
+    setState(() => _partnersFailed = false);
+    try {
+      final list = await widget.api.partners();
+      if (!mounted) return;
+      setState(() => _partners = [...list, if (_partner != null && list.every((p) => p.id != _partner!.id)) _partner!]);
+    } on Object {
+      if (mounted) setState(() => _partnersFailed = true);
+    }
+  }
 
   @override
   void dispose() {
@@ -47,12 +70,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return s['onbFailed'];
   }
 
-  Future<void> _run(Future<void> Function() action) async {
+  Future<void> _run(String card, Future<void> Function() action) async {
     if (_sending) return; // single-flight: one tap, one request
     final s = Strings.of(context);
     setState(() {
       _sending = true;
       _error = null;
+      _errorCard = card;
     });
     try {
       await action();
@@ -70,56 +94,120 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Future<void> _createPartner() async {
     final s = Strings.of(context);
     if (_partnerName.text.trim().isEmpty || _partnerSubject.text.trim().isEmpty) {
-      setState(() => _error = s['onbRequired']);
+      setState(() {
+        _errorCard = 'partner';
+        _error = s['onbRequired'];
+      });
       return;
     }
-    await _run(() async {
+    await _run('partner', () async {
       final p = await widget.api.createPartner(name: _partnerName.text, memberSubject: _partnerSubject.text);
       _partner = p;
+      _partnerId = p.id;
+      _partners = [..._partners.where((other) => other.id != p.id), p];
+      _partnerName.clear();
+      _partnerSubject.clear();
     });
   }
 
   Future<void> _addSpecialist() async {
     final s = Strings.of(context);
-    if (_specName.text.trim().isEmpty) {
-      setState(() => _error = s['onbRequired']);
+    if (_partnerId == null || _specName.text.trim().isEmpty) {
+      setState(() {
+        _errorCard = 'specialist';
+        _error = s['onbRequired'];
+      });
       return;
     }
-    await _run(() async {
-      final sp = await widget.api.createSpecialist(_partner!.id, name: _specName.text, memberSubject: _specSubject.text);
+    await _run('specialist', () async {
+      final sp = await widget.api.createSpecialist(_partnerId!, name: _specName.text, memberSubject: _specSubject.text);
       _added.add(sp);
       _specName.clear();
       _specSubject.clear();
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
+  Widget _field(String key, TextEditingController c, {required int max, String? hint}) => TextField(
+    key: Key(key),
+    controller: c,
+    maxLength: max,
+    decoration: InputDecoration(isDense: true, counterText: '', hintText: hint),
+  );
+
+  Widget _failure(String card) {
+    if (_error == null || _errorCard != card) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: ZSpace.sm),
+      child: Text(
+        _error!,
+        key: const Key('onb-error'),
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: ZangarColors.of(context).danger, fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
+  Widget _action(String key, String label, VoidCallback onPressed) => Align(
+    alignment: AlignmentDirectional.centerEnd,
+    child: FilledButton(key: Key(key), onPressed: _sending ? null : onPressed, child: Text(label)),
+  );
+
+  Widget _partnerCard(Strings s) {
     final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final partner = _partner;
-    return Scaffold(
-      appBar: AppBar(title: Text(s['onboarding'])),
-      body: ListView(padding: const EdgeInsets.all(ZSpace.md), children: [
-        if (partner == null) ...[
-          OutlinedButton.icon(
-            onPressed: _sending ? null : () => Navigator.of(context).push<void>(
-              MaterialPageRoute(builder: (_) => SpecialistAccountsScreen(api: widget.api)),
+    final muted = t.bodyMedium?.copyWith(color: ZangarColors.of(context).muted);
+    return V31Card(
+      title: s['onbCreatePartner'],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s['onbPartnerHint'], style: muted),
+          const SizedBox(height: ZSpace.sm),
+          V31Labelled(s['onbPartnerName'], child: _field('partner-name', _partnerName, max: 120)),
+          V31Labelled(s['onbSubject'], child: _field('partner-subject', _partnerSubject, max: 128)),
+          _failure('partner'),
+          if (_partner case final partner?)
+            Padding(
+              padding: const EdgeInsets.only(bottom: ZSpace.sm),
+              child: Text('${partner.name} · ${s['onbPartnerId']}: ${partner.id}', key: const Key('partner-created'), style: muted),
             ),
-            icon: const Icon(Icons.groups_outlined),
-            label: Text(s['specialistAccounts']),
+          _action('create-partner', s['onbCreatePartner'], _createPartner),
+        ],
+      ),
+    );
+  }
+
+  Widget _specialistCard(Strings s) => V31Card(
+    title: s['onbAddSpecialist'],
+    child: Material(
+      type: MaterialType.transparency,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The frame types a company number; companies have none, so the company is chosen from the real list.
+          V31Labelled(
+            s['onbPartnerId'],
+            child: DropdownButtonFormField<String>(
+              key: ValueKey('specialist-partner-$_partnerId-${_partners.length}'),
+              initialValue: _partnerId,
+              isExpanded: true,
+              decoration: const InputDecoration(isDense: true),
+              items: [
+                for (final p in _partners)
+                  DropdownMenuItem(value: p.id, child: Text(p.name, key: Key('specialist-partner-${p.id}'), overflow: TextOverflow.ellipsis)),
+              ],
+              onChanged: (v) => setState(() {
+                if (v != _partnerId) _added.clear();
+                _partnerId = v;
+              }),
+            ),
           ),
-          Text(s['onbPartnerHint'], style: t.bodyMedium?.copyWith(color: z.muted)),
-          const SizedBox(height: ZSpace.md),
-          TextField(key: const Key('partner-name'), controller: _partnerName, maxLength: 120, decoration: InputDecoration(labelText: s['onbPartnerName'])),
-          TextField(key: const Key('partner-subject'), controller: _partnerSubject, maxLength: 128, decoration: InputDecoration(labelText: s['onbSubject'], helperText: s['onbSubjectHelp'], helperMaxLines: 3)),
-        ] else ...[
-          Text(partner.name, key: const Key('partner-created'), style: t.headlineMedium),
-          const SizedBox(height: ZSpace.xs),
-          Text('${s['onbPartnerId']}: ${partner.id}', style: t.bodyMedium?.copyWith(color: z.muted)),
-          const SizedBox(height: ZSpace.lg),
-          Text(s['onbSpecialists'], style: t.titleMedium),
+          if (_partnersFailed)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(key: const Key('partners-retry'), onPressed: _loadPartners, child: Text(s['retry'])),
+            ),
+          V31Labelled(s['onbSpecialistName'], child: _field('specialist-name', _specName, max: 120)),
+          V31Labelled(s['onbSubjectOptional'], child: _field('specialist-subject', _specSubject, max: 128, hint: s['onbSubjectHint'])),
+          _failure('specialist'),
           for (final sp in _added)
             ListTile(
               key: Key('specialist-${sp.id}'),
@@ -128,25 +216,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               title: Text(sp.name),
               subtitle: Text(sp.linked ? s['onbLinked'] : s['onbNotLinked']),
             ),
-          const SizedBox(height: ZSpace.sm),
-          TextField(key: const Key('specialist-name'), controller: _specName, maxLength: 120, decoration: InputDecoration(labelText: s['onbSpecialistName'])),
-          TextField(key: const Key('specialist-subject'), controller: _specSubject, maxLength: 128, decoration: InputDecoration(labelText: s['onbSubjectOptional'], helperText: s['onbSubjectHelp'], helperMaxLines: 3)),
+          _action('add-specialist', s['onbAddSpecialist'], _addSpecialist),
         ],
-        if (_error != null) ...[
-          const SizedBox(height: ZSpace.sm),
-          Text(_error!, key: const Key('onb-error'), style: t.bodyMedium?.copyWith(color: z.danger, fontWeight: FontWeight.w600)),
-        ],
-      ]),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(s['onboarding'])),
+      body: V31Surface(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(ZSpace.md),
-          child: partner == null
-              ? FilledButton(key: const Key('create-partner'), onPressed: _sending ? null : _createPartner, child: Text(s['onbCreatePartner']))
-              : Row(children: [
-                  Expanded(child: OutlinedButton(key: const Key('onb-done'), onPressed: _sending ? null : () => Navigator.of(context).pop(), child: Text(s['onbDone']))),
-                  const SizedBox(width: ZSpace.sm),
-                  Expanded(child: FilledButton(key: const Key('add-specialist'), onPressed: _sending ? null : _addSpecialist, child: Text(s['onbAddSpecialist']))),
-                ]),
+          child: LayoutBuilder(
+            builder: (context, box) => box.maxWidth >= 720
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: _partnerCard(s)),
+                      const SizedBox(width: ZSpace.md),
+                      Expanded(child: _specialistCard(s)),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [_partnerCard(s), const SizedBox(height: ZSpace.sm), _specialistCard(s)],
+                  ),
+          ),
         ),
       ),
     );

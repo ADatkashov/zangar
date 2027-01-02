@@ -444,8 +444,8 @@ Source of truth: `registry/screens.json` (475 records). Edit the JSON, then run
 | CT-HS-017 | Бизнес: заявка — документы и решение | BACKEND_INTEGRATED | applications_screen.dart | none | - |
 | CT-HS-018 | Бизнес: карточка компании | FLUTTER_IMPLEMENTED | business_screen.dart | light | ru |
 | CT-HS-019 | Бизнес: услуги компании | FLUTTER_IMPLEMENTED | directory_screen.dart | none | - |
-| CT-HS-020 | Бизнес: сотрудники | FLUTTER_IMPLEMENTED | onboarding_screen.dart, specialist_accounts_screen.dart | light | ru |
-| CT-HS-021 | Бизнес: специалисты компании | FLUTTER_IMPLEMENTED | specialist_accounts_screen.dart | none | - |
+| CT-HS-020 | Бизнес: сотрудники | FLUTTER_IMPLEMENTED | onboarding_screen.dart | light | ru |
+| CT-HS-021 | Бизнес: специалисты компании | FLUTTER_IMPLEMENTED | business_specialists.dart | none | - |
 | CT-HS-022 | Бизнес: заказы компании | FLUTTER_IMPLEMENTED | business_screen.dart | light | ru |
 | CT-HS-023 | Бизнес: финансы компании | FLUTTER_IMPLEMENTED | business_screen.dart | light | ru |
 | CT-HS-024 | Бизнес: рейтинг компании | BACKEND_INTEGRATED | performance_screen.dart | light | ru |
