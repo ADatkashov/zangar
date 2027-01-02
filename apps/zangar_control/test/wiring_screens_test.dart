@@ -9,7 +9,7 @@ import 'package:zangar_control/specialists/specialist_profile_api.dart';
 import 'package:zangar_control/specialists/specialist_requests_api.dart';
 import 'package:zangar_control/ui/orders_screen.dart';
 import 'package:zangar_control/ui/reviews_screen.dart';
-import 'package:zangar_control/ui/specialist_profile_extra.dart';
+import 'package:zangar_control/ui/specialist_profile.dart';
 import 'package:zangar_control/ui/specialist_requests_view.dart';
 import 'package:zangar_control/ui/specialists_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -255,9 +255,9 @@ void main() {
 
     testWidgets('profile: counters, honest empty documents, 409 has_open_jobs explained', (t) async {
       final api = FakeProfile()..activeError = const ControlApiException(409, 'has_open_jobs');
-      await pump(t, SingleChildScrollView(child: SpecialistProfileExtra(api: api, id: 's1')));
+      await pump(t, SpecialistProfileScreen(api: FakePartners(), profileApi: api, initial: FakePartners().globalItems.first));
       expect(find.byKey(const Key('spf-documents-empty')), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const Key('spf-success')), matching: find.text('80%')), findsOneWidget);
+      expect(find.byKey(const Key('spf-completed')), findsOneWidget);
       await t.tap(find.byKey(const Key('spf-active')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('spf-confirm')));
@@ -268,7 +268,7 @@ void main() {
 
     testWidgets('profile edit form validates the name and saves', (t) async {
       final api = FakeProfile();
-      await pump(t, SingleChildScrollView(child: SpecialistProfileExtra(api: api, id: 's1')));
+      await pump(t, SpecialistProfileScreen(api: FakePartners(), profileApi: api, initial: FakePartners().globalItems.first));
       await t.tap(find.byKey(const Key('spf-edit')));
       await t.pumpAndSettle();
       await t.enterText(find.byKey(const Key('spf-name')), '');
@@ -278,7 +278,7 @@ void main() {
       await t.enterText(find.byKey(const Key('spf-name')), 'Ерлан Т.');
       await t.tap(find.byKey(const Key('spf-save')));
       await t.pumpAndSettle();
-      expect(find.byKey(const Key('spf-counters')), findsOneWidget); // back on the profile
+      expect(find.byKey(const Key('spf-details')), findsOneWidget); // back on the profile
     });
   });
 
