@@ -18,6 +18,7 @@ import 'order_master_location.dart';
 import 'order_overview_tab.dart';
 import 'order_payment_tab.dart';
 import 'order_presentation.dart';
+import 'localization/wire_strings.dart';
 import 'order_v31.dart';
 import 'strings.dart';
 import 'wired/derive.dart';
@@ -247,7 +248,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   Widget _chip(Strings s, int i, String label) =>
-      OrderChip31(key: Key('tab-${_tabs[i].$1}'), label: s[label], selected: i == _tab, onTap: () => setState(() => _tab = i));
+      OrderChip31(key: Key('tab-${_tabs[i].$1}'), label: label.startsWith('odShort') ? WireStrings.of(context)[label] : s[label], selected: i == _tab, onTap: () => setState(() => _tab = i));
 
   /// The phone frame (127:252021) draws four short tabs; the other three of the wide card stay behind «more».
   List<Widget> _phoneTabs(BuildContext context, Strings s) {
@@ -261,7 +262,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         itemBuilder: (_) => [
           for (final i in rest) PopupMenuItem(key: Key('tab-${_tabs[i].$1}'), value: i, child: Text(s[_tabs[i].$2])),
         ],
-        tooltip: s['odTabRest'],
+        tooltip: WireStrings.of(context)['odTabRest'],
         icon: Icon(Icons.more_horiz, color: rest.contains(_tab) ? ZV31.of(context).primary : ZV31.of(context).ink),
       ),
     ];

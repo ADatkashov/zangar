@@ -4,6 +4,7 @@ import 'package:zangar_design/zangar_design.dart';
 import '../admin/access.dart';
 import '../admin/access_scope.dart';
 import '../order_actions/order_actions_api.dart';
+import 'localization/wire_strings.dart';
 import 'order_action_dialogs.dart';
 import 'order_v31.dart';
 import 'strings.dart';
@@ -65,14 +66,14 @@ class OrderActionsBar extends StatelessWidget {
       key: const Key('order-reschedule'),
       onPressed: () => _run(context, cancel: false),
       icon: const ZV31Icon(ZV31Glyph.calendar, size: 20),
-      label: Text(s[split ? 'oaMoveShort' : 'oaReschedule'], textAlign: TextAlign.center),
+      label: Text(split ? WireStrings.of(context)['oaMoveShort'] : s['oaReschedule'], textAlign: TextAlign.center),
     );
     final z = ZV31.of(context);
     final cancel = FilledButton(
       key: const Key('order-cancel'),
       onPressed: () => _run(context, cancel: true),
       style: FilledButton.styleFrom(backgroundColor: z.dangerBg, foregroundColor: z.dangerFg),
-      child: Text(s[split ? 'oaCancelShort' : 'oaCancel'], textAlign: TextAlign.center),
+      child: Text(split ? WireStrings.of(context)['oaCancelShort'] : s['oaCancel'], textAlign: TextAlign.center),
     );
     if (split) {
       return Row(
