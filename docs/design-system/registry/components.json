@@ -2578,7 +2578,7 @@
    "dart": [
     {
      "symbol": "ZV31RequestCard",
-     "file": "packages/zangar_design/lib/src/v31_cards.dart"
+     "file": "packages/zangar_design/lib/src/v31_request_card.dart"
     }
    ],
    "apps": [
