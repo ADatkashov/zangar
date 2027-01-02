@@ -1066,6 +1066,8 @@ paths:
       summary: Reviews for Control moderation, newest first (Control; optional published filter)
       parameters:
         - {name: published, in: query, required: false, schema: {type: boolean}}
+        - {name: state, in: query, schema: {type: string, enum: [pending, hidden, published]}, description: pending has no moderator decision yet; hidden was decided and is not published}
+        - {name: partnerId, in: query, schema: {type: string, format: uuid}}
         - {name: q, in: query, schema: {type: string, maxLength: 120}}
         - {name: rating, in: query, schema: {type: integer, minimum: 1, maximum: 5}}
         - {name: from, in: query, schema: {type: string, format: date-time}}
@@ -1098,6 +1100,7 @@ paths:
                     tidy: {type: boolean}
                     published: {type: boolean}
                     createdAt: {type: string}
+                    state: {type: string, enum: [pending, hidden, published]}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
   /api/v1/control/reviews/{id}:
@@ -6289,6 +6292,8 @@ paths:
       parameters:
         - {name: status, in: query, schema: {type: string, enum: [new, in_review, approved, rejected]}}
         - {name: q, in: query, schema: {type: string, maxLength: 120}}
+        - {name: partnerId, in: query, schema: {type: string, format: uuid}}
+        - {name: city, in: query, schema: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}, description: Companies with a service in the city}
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
         - {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}
       responses:
@@ -6934,9 +6939,9 @@ paths:
     get:
       operationId: controlPaymentReturns
       summary: "Manual returns by state (FINANCE_READ)"
-      parameters: [{name: state, in: query, schema: {type: string, enum: [requested, sent, confirmed, rejected, cancelled]}}, {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}, {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}]
+      parameters: [{name: state, in: query, schema: {type: string, enum: [requested, sent, confirmed, rejected, cancelled]}}, {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}, {name: offset, in: query, schema: {type: integer, minimum: 0, default: 0}}, {name: from, in: query, schema: {type: string, format: date-time}}, {name: to, in: query, schema: {type: string, format: date-time}}]
       responses:
-        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/PaymentReturnPage'}}}}
+        '200': {description: OK, content: {application/json: {schema: {$ref: '#/components/schemas/ControlPaymentReturnPage'}}}}
   /api/v1/control/finance/payment-returns/{returnId}/confirm:
     post:
       operationId: controlConfirmPaymentReturn
@@ -11108,12 +11113,21 @@ components:
         closedByRole: {type: [string, 'null']}
         closeNote: {type: [string, 'null']}
         disputeId: {type: [string, 'null'], format: uuid}
-    PaymentReturnPage:
+    ControlPaymentReturnPage:
       type: object
-      required: [total, items]
+      required: [total, totalAmountTenge, items]
       properties:
         total: {type: integer, format: int64}
-        items: {type: array, items: {$ref: '#/components/schemas/PaymentReturn'}}
+        totalAmountTenge: {type: integer, format: int64, description: Sum over every return the filter matches}
+        items: {type: array, items: {$ref: '#/components/schemas/ControlPaymentReturn'}}
+    ControlPaymentReturn:
+      allOf:
+        - {$ref: '#/components/schemas/PaymentReturn'}
+        - type: object
+          properties:
+            partnerName: {type: string}
+            serviceTitle: {type: string}
+            requestedByName: {type: [string, "null"], description: Named only when a Control operator asked}
     PaymentDetail:
       type: object
       required: [payment, history, returns]

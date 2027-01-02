@@ -46,9 +46,10 @@ public class DirectReturns {
         return returns.ofOrder(orderId);
     }
 
-    public Page page(String state, int limit, int offset) {
-        var items = returns.page(state, limit, offset);
-        return new Page(returns.count(state), items);
+    public Page page(String state, java.time.OffsetDateTime from, java.time.OffsetDateTime to, int limit, int offset) {
+        var items = returns.page(state, from, to, limit, offset);
+        var totals = returns.totals(state, from, to);
+        return new Page(totals.count(), totals.amountTenge(), items);
     }
 
     public ReturnView get(UUID returnId) {

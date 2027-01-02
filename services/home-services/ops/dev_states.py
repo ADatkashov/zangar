@@ -144,8 +144,10 @@ def accounts(call, tok, business, team):
         call("PUT", f"/control/specialists/{restricted['id']}/restriction", control,
              {"restricted": True, "reason": "DEV: состояние для снимка экрана", "partyNote": "Тестовое ограничение"}, statuses=(204,))
 
-    if not call("GET", "/partner/schedule", business)["days"]:
-        call("PUT", "/partner/schedule", business, {"days": [{"weekday": d, "start": "09:00", "end": "18:00"} for d in range(1, 6)]})
+    # Every day: a day off would leave the captures without a free slot on it.
+    if len(call("GET", "/partner/schedule", business)["days"]) < 7:
+        call("PUT", "/partner/schedule", business, {"days": [
+            {"weekday": d, "start": "09:00" if d < 6 else "10:00", "end": "21:00"} for d in range(1, 8)]})
     profile = call("GET", "/partner/profile", business)
     if not profile.get("city"):
         call("PUT", "/partner/profile", business, {

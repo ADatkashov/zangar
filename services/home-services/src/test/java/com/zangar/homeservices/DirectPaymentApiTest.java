@@ -245,6 +245,16 @@ class DirectPaymentApiTest extends IntegrationBase {
         String returnId = send(get("/api/v1/control/finance/payment-returns").with(finance).param("state", "requested")
                 .param("limit", "100"), 200).get("items").valueStream()
                 .filter(r -> r.get("intentId").asString().equals(id)).findFirst().orElseThrow().get("id").asString();
+        var listed = send(get("/api/v1/control/finance/payment-returns").with(finance).param("state", "requested")
+                .param("limit", "100").param("from", java.time.OffsetDateTime.now().minusHours(1).toString()), 200);
+        var mineListed = listed.get("items").valueStream().filter(r -> r.get("id").asString().equals(returnId)).findFirst().orElseThrow();
+        assertThat(mineListed.get("partnerName").asString()).isNotBlank();
+        assertThat(mineListed.get("serviceTitle").asString()).isNotBlank();
+        assertThat(listed.get("totalAmountTenge").asLong()).isGreaterThanOrEqualTo(mineListed.get("amountTenge").asLong());
+        var later = send(get("/api/v1/control/finance/payment-returns").with(finance)
+                .param("from", java.time.OffsetDateTime.now().plusDays(1).toString()), 200);
+        assertThat(later.get("total").asLong()).isZero();
+        assertThat(later.get("totalAmountTenge").asLong()).isZero();
 
         // Business sends, client says it did not arrive, business sends again, client confirms.
         String sendUrl = "/api/v1/partner/payment-returns/" + returnId + "/send";

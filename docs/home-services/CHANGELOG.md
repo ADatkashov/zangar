@@ -1,5 +1,11 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2027-01-02, Control filters for returns, connection requests and reviews (asked by ZANGAR-CONTROL)
+
+- `GET /api/v1/control/finance/payment-returns` takes `from`/`to` (creation time, `to` excluded), returns `totalAmountTenge` for the whole filter and, per return, `partnerName`, `serviceTitle` and `requestedByName` (only when an operator asked). No customer name: finance views expose no customer identity (Figma 127:250413).
+- `GET /api/v1/control/specialist-requests` takes `partnerId` and `city` (companies with a service there) (Figma 127:246117).
+- `GET /api/v1/control/reviews` takes `state=pending|hidden|published` and each row carries `state`: hidden means a moderator decided and it is not published (Figma 127:252009).
+
 ## 2027-01-02, the customer's marked masters
 
 - `GET /api/v1/me/favorite-masters` (consumer; `lang`, `city`): the marked masters, newest mark first, in the Home master shape (CL-HS-022, «Мастера» tab). A marked master who cannot be booked in the city stays marked and is left out.

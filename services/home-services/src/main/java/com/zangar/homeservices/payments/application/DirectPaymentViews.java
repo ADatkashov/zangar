@@ -15,7 +15,13 @@ public final class DirectPaymentViews {
                              String method, String requestedByRole, String createdAt, String sentAt, String closedAt,
                              String closedByRole, String closeNote, UUID disputeId) {}
 
-    public record Page(long total, List<ReturnView> items) {}
+    /** A return as Control's finance lists it: no customer identity; a requester is named only when an operator. */
+    public record ControlReturn(UUID id, UUID intentId, UUID orderId, String orderNumber, int amountTenge, String reason, String state,
+                                String method, String requestedByRole, String createdAt, String sentAt, String closedAt,
+                                String closedByRole, String closeNote, UUID disputeId, String partnerName, String serviceTitle,
+                                String requestedByName) {}
+
+    public record Page(long total, long totalAmountTenge, List<ControlReturn> items) {}
 
     public record OrderPayment(String mode, UUID orderId, Integer amountTenge, boolean payable, boolean canConfirm, List<String> methods,
                         IntentView payment, List<ReturnView> returns, List<HistoryEntry> history, Integer grossTenge, int discountTenge, String promoCode) {}

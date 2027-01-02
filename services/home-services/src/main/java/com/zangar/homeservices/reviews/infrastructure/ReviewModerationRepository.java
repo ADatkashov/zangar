@@ -27,15 +27,24 @@ public class ReviewModerationRepository {
 
     public List<ControlReview> list(Boolean published, Integer rating, String q, java.time.OffsetDateTime from,
                                     java.time.OffsetDateTime to, UUID offerId, UUID specialistId, UUID partnerId,
-                                    int limit, int offset) {
+                                    int limit, int offset, String state) {
         return jdbc.sql("""
                 SELECT r.id, r.booking_id, b.order_number, o.title, p.name, r.rating, r.comment,
-                       r.punctual, r.quality, r.tidy, r.published, r.created_at
+                       r.punctual, r.quality, r.tidy, r.published, r.created_at,
+                       CASE WHEN r.published THEN 'published'
+                            WHEN EXISTS (SELECT 1 FROM review_moderation_event e WHERE e.review_id = r.id) THEN 'hidden'
+                            ELSE 'pending' END AS state
                 FROM review r
                 JOIN booking_request b ON b.id = r.booking_id
                 JOIN service_offer o ON o.id = b.offer_id
                 JOIN partner p ON p.id = o.partner_id
                 WHERE (CAST(:published AS boolean) IS NULL OR r.published = :published)
+                  AND (CAST(:state AS text) IS NULL
+                       OR (:state = 'published' AND r.published)
+                       OR (:state = 'hidden' AND NOT r.published
+                           AND EXISTS (SELECT 1 FROM review_moderation_event e WHERE e.review_id = r.id))
+                       OR (:state = 'pending' AND NOT r.published
+                           AND NOT EXISTS (SELECT 1 FROM review_moderation_event e WHERE e.review_id = r.id)))
                   AND (CAST(:rating AS integer) IS NULL OR r.rating = :rating)
                   AND (CAST(:from AS timestamptz) IS NULL OR r.created_at >= :from)
                   AND (CAST(:to AS timestamptz) IS NULL OR r.created_at < :to)
@@ -46,14 +55,14 @@ public class ReviewModerationRepository {
                 ORDER BY r.created_at DESC, r.id DESC
                 LIMIT :limit OFFSET :offset
                 """)
-                .param("published", published).param("rating", rating).param("q", q.strip())
+                .param("published", published).param("state", state).param("rating", rating).param("q", q.strip())
                 .param("from", from).param("to", to).param("offer", offerId).param("spec", specialistId)
                 .param("partner", partnerId)
                 .param("limit", limit).param("offset", offset)
                 .query((rs, i) -> new ControlReview(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
                         rs.getString(3), rs.getString(4), rs.getString(5), rs.getInt(6), rs.getString(7),
                         rs.getBoolean(8), rs.getBoolean(9), rs.getBoolean(10), rs.getBoolean(11),
-                        rs.getObject(12, java.time.OffsetDateTime.class).toString()))
+                        rs.getObject(12, java.time.OffsetDateTime.class).toString(), rs.getString(13)))
                 .list();
     }
 

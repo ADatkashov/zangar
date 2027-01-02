@@ -63,9 +63,10 @@ public class ControlPaymentActions {
         return result;
     }
 
-    public DirectPaymentViews.Page paymentReturns(String state, int limit, int offset) {
+    public DirectPaymentViews.Page paymentReturns(String state, java.time.OffsetDateTime from, java.time.OffsetDateTime to,
+                                                  int limit, int offset) {
         FinanceQuery.page(limit, offset, 100);
-        return returns.page(state == null || state.isBlank() ? null : state, limit, offset);
+        return returns.page(state == null || state.isBlank() ? null : state, from, to, limit, offset);
     }
 
     @Transactional
