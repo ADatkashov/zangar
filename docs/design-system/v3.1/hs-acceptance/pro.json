@@ -1,5 +1,6 @@
 {
  "runs_used": [
+  "53261822161",
   "53260015310",
   "53258053093",
   "53254432004",
@@ -51,8 +52,8 @@
   },
   "PR-HS-005": {
    "status": "differs",
-   "run": "53254135882",
-   "note": "Waiting for company: clock icon instead of the 3D lock art; extra \"Принять приглашение компании\", \"У меня есть код салона\" and \"Связаться с поддержкой\" actions not in frame 127:203775. Reported by ZANGAR-FIGMA: #1533 fixes this, recapture pending; the Beauty build keeps the salon-code action."
+   "run": "53261822161",
+   "note": "3D lock art and buttons now match 127:203775. One extra action remains, \"У меня есть код салона\", not drawn in the frame (Beauty build only, per ZANGAR-FIGMA)."
   },
   "PR-HS-006": {
    "status": "not_captured",
