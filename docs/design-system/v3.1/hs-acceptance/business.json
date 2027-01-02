@@ -18,7 +18,8 @@
   "BZ-HS-002": {
    "status": "differs",
    "run": "53220873816",
-   "note": "light+dark. Unmocked (owner rule): \"Войти с Passkey\" link and country-code selector. Disabled button is the empty state"
+   "note": "light+dark. Unmocked (owner rule): \"Войти с Passkey\" link and country-code selector. Disabled button is the empty state Kept by ZANGAR-BUSINESS: Passkey, country code and the DEV test-consent line (sign-in and consent).",
+   "deviation": "recorded"
   },
   "BZ-HS-003": {
    "status": "not_captured",
@@ -28,7 +29,8 @@
   "BZ-HS-004": {
    "status": "differs",
    "run": "53220873816",
-   "note": "light+dark. Unmocked DEV test-consent line. \"Условия\"/\"Конфиденциальность\" links not shown: expected on DEV (hidden when consent policy is testOnly), unverified"
+   "note": "light+dark. Unmocked DEV test-consent line. \"Условия\"/\"Конфиденциальность\" links not shown: expected on DEV (hidden when consent policy is testOnly), unverified Kept by ZANGAR-BUSINESS: Passkey, country code and the DEV test-consent line (sign-in and consent).",
+   "deviation": "recorded"
   },
   "BZ-HS-005": {
    "status": "match",
@@ -43,12 +45,12 @@
   "BZ-HS-007": {
    "status": "differs",
    "run": "53220873816",
-   "note": "light+dark. Unmocked: briefcase image under \"Компания\"; extra rows \"Официальное название\", \"Сфера деятельности\", \"Описание\""
+   "note": "light+dark. Unmocked: briefcase image under \"Компания\"; extra rows \"Официальное название\", \"Сфера деятельности\", \"Описание\" #1477 merged for this item, not recaptured on DEV."
   },
   "BZ-HS-008": {
    "status": "differs",
    "run": "53220873816",
-   "note": "light+dark. major: the current step \"Проверка данных\" is not marked (frame: filled radio and bold). minor: tighter row spacing"
+   "note": "light+dark. major: the current step \"Проверка данных\" is not marked (frame: filled radio and bold). minor: tighter row spacing #1477 merged for this item, not recaptured on DEV."
   },
   "BZ-HS-009": {
    "status": "not_captured",
@@ -78,7 +80,7 @@
   "BZ-HS-014": {
    "status": "differs",
    "run": "53215894487",
-   "note": "covered by 127:140625. light+dark. Unmocked: \"Details\" link on the KPI card. Otherwise matches; \"In progress\" chip now violet"
+   "note": "covered by 127:140625. light+dark. Unmocked: \"Details\" link on the KPI card. Otherwise matches; \"In progress\" chip now violet #1477 merged for this item, not recaptured on DEV."
   },
   "BZ-HS-015": {
    "status": "not_captured",
@@ -93,12 +95,12 @@
   "BZ-HS-017": {
    "status": "differs",
    "run": "53167425138",
-   "note": "Unmocked (owner rule): extra \"Срочный\" chip and title chevron"
+   "note": "Unmocked (owner rule): extra \"Срочный\" chip and title chevron #1477 merged for this item, not recaptured on DEV."
   },
   "BZ-HS-018": {
    "status": "differs",
    "run": "53167425138",
-   "note": "Unmocked (owner rule): same capture as BZ-HS-017: extra \"Срочный\" chip and title chevron"
+   "note": "Unmocked (owner rule): same capture as BZ-HS-017: extra \"Срочный\" chip and title chevron #1477 merged for this item, not recaptured on DEV."
   },
   "BZ-HS-019": {
    "status": "match",
@@ -173,7 +175,7 @@
   "BZ-HS-033": {
    "status": "differs",
    "run": "53160023031",
-   "note": "Unmocked (owner rule): extra \"На модерации\" chip, kebab menu instead of chevron, order-count line"
+   "note": "Unmocked (owner rule): extra \"На модерации\" chip, kebab menu instead of chevron, order-count line #1477 merged for this item, not recaptured on DEV."
   },
   "BZ-HS-034": {
    "status": "not_captured",
@@ -208,7 +210,7 @@
   "BZ-HS-040": {
    "status": "differs",
    "run": "53160023031",
-   "note": "Unmocked (owner rule): extra \"На дому\" line"
+   "note": "Unmocked (owner rule): extra \"На дому\" line #1477 merged for this item, not recaptured on DEV."
   },
   "BZ-HS-041": {
    "status": "not_captured",
@@ -263,7 +265,7 @@
   "BZ-HS-051": {
    "status": "differs",
    "run": "53160023031",
-   "note": "Unmocked (owner rule): extra calendar icon in the specialist row"
+   "note": "Unmocked (owner rule): extra calendar icon in the specialist row #1477 merged for this item, not recaptured on DEV."
   },
   "BZ-HS-052": {
    "status": "differs",
