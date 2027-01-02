@@ -55,7 +55,9 @@
   "53293506739",
   "53293975822",
   "53294345029",
-  "53301881835"
+  "53301881835",
+  "53303062544",
+  "53303516298"
  ],
  "screens": {
   "CL-HS-001": {
@@ -247,9 +249,9 @@
    "note": "No visible difference."
   },
   "CL-HS-038": {
-   "status": "differs",
-   "run": "53291922269",
-   "note": "Against 127:104502 + accepted 9664:179063: biometric row is a separate card (frame: third row of the sign-in card) with a fingerprint icon (frame: shield). Off switch and «add a fingerprint» subtitle are the capture device's state; session rows are data."
+   "status": "match",
+   "run": "53303516298",
+   "note": "Biometric row is the third row of the sign-in card with a shield icon, as 127:104502 + 9664:179063. Off switch and «add a fingerprint» subtitle are the capture device state; session rows are data."
   },
   "CL-HS-039": {
    "status": "match",
@@ -257,9 +259,9 @@
    "note": "«Добавить Passkey» button present as in 171:305731. Minor: device name and date are data."
   },
   "CL-HS-040": {
-   "status": "differs",
-   "run": "53291922269",
-   "note": "Against 127:104502 + accepted 9664:179063: biometric row is a separate card (frame: third row of the sign-in card) with a fingerprint icon (frame: shield). Off switch and «add a fingerprint» subtitle are the capture device's state; session rows are data."
+   "status": "match",
+   "run": "53303516298",
+   "note": "Biometric row is the third row of the sign-in card with a shield icon, as 127:104502 + 9664:179063. Off switch and «add a fingerprint» subtitle are the capture device state; session rows are data."
   },
   "CL-HS-041": {
    "status": "match",
@@ -287,9 +289,9 @@
    "note": "No visible difference."
   },
   "CL-HS-046": {
-   "status": "differs",
-   "run": "53285181649",
-   "note": "The app draws the old mark (overlapping shapes, gradient; diagonal ends stick out), not the owner-approved V3.1/Logo 149:980605 (flat, accepted 2027-01-02). Texts and buttons as 127:102825."
+   "status": "match",
+   "run": "53303062544",
+   "note": "Flat V3.1 mark, texts and buttons as 127:102825; block centred in the shorter Android area."
   },
   "CL-HS-047": {
    "status": "match",
@@ -323,8 +325,8 @@
   }
  },
  "totals": {
-  "match": 43,
-  "differs": 4,
+  "match": 46,
+  "differs": 1,
   "not_captured": 0,
   "unmapped": 5,
   "pending_frame_acceptance": 0,
