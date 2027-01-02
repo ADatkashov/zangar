@@ -4,7 +4,6 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../account/account_widgets.dart';
 import '../ui/strings.dart';
-import '../ui/strings_booking.dart' show formatDayShort, formatTime, weekdayShort;
 import 'appointment_screen.dart' show openAppointment;
 import 'beauty_store.dart';
 import 'beauty_status.dart';
@@ -25,10 +24,10 @@ class BeautyOrderCard extends StatelessWidget {
           child: ZV31OrderCard(
             key: Key('beauty-order-${a.id}'),
             status: beautyStatusTag(s, a.status),
-            time: '${weekdayShort(s.lang, a.start)} ${formatDayShort(s.lang, a.start)}, ${formatTime(a.start)}',
+            time: visitTimeText(s, a.start),
             title: a.fullTitle,
             price: priceText(s, a.payable, from: showsFrom(a)),
-            meta: [appointment.partnerName, s['beOrderBeauty'], ?a.specialistName].join(' · '),
+            meta: [appointment.partnerName, s['beOrderBeauty']].join(' · '),
             onTap: () => openAppointment(Navigator.of(context), store, a.id),
           ),
         );

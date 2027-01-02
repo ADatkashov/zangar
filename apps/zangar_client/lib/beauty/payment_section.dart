@@ -13,9 +13,9 @@ import 'beauty_text.dart';
 class PaymentSection extends StatefulWidget {
   const PaymentSection({super.key, required this.version, required this.store, required this.item, required this.onChanged, required this.builder});
 
-  /// Places the three parts on the visit screen: the disputed notice goes on top, [section] into the body and
-  /// the "I have paid" button into the dock.
-  final Widget Function(BuildContext context, Widget? notice, Widget section, Widget? claim) builder;
+  /// Places the parts on the visit screen: the payment as read (for the headline), the disputed notice on top,
+  /// [section] into the body and the "I have paid" button into the dock.
+  final Widget Function(BuildContext context, Payment? payment, Widget? notice, Widget section, Widget? claim) builder;
 
   /// Grows when the visit was read again; the payment is then read again too.
   final int version;
@@ -92,36 +92,43 @@ class _PaymentSectionState extends State<PaymentSection> {
     });
   }
 
-  String _state(Strings s, Payment p) => s[switch (p.status) {
-        'processing' => 'bePayWaiting',
-        'succeeded' => 'bePayDone',
-        _ => 'bePayLater',
-      }];
-
   @override
   Widget build(BuildContext context) {
-    if (!_relevant) return widget.builder(context, null, const SizedBox.shrink(), null);
+    if (!_relevant) return widget.builder(context, null, null, const SizedBox.shrink(), null);
     final s = Strings.of(context);
     final z = ZV31.of(context);
     final p = _payment;
-    final section = Padding(
-      key: const Key('payment-section'),
-      padding: const EdgeInsets.only(top: 4),
-      child: SizedBox(
-        width: double.infinity,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Semantics(header: true, child: Text(s['bePayment'], style: ZV31Text.section.copyWith(color: z.ink))),
-          const SizedBox(height: 8),
-          ..._content(context),
-          const SizedBox(height: 8),
-          Text(s['bePayHint'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-        ]),
-      ),
-    );
-    final canClaim = p != null && _open(p) && p.method != null && widget.item.visit.status == 'completed';
+    final done = widget.item.visit.status == 'completed';
+    final disputed = p?.status == 'disputed';
+    // Before the visit is over there is nothing to pay; once claimed, the headline says where the payment stands.
+    final choosing = done && (p == null || _open(p));
+    final section = choosing
+        ? Padding(
+            key: const Key('payment-section'),
+            padding: const EdgeInsets.only(top: 4),
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (!disputed) ...[
+                  Semantics(header: true, child: Text(s['bePayment'], style: ZV31Text.section.copyWith(color: z.ink))),
+                  const SizedBox(height: 8),
+                ],
+                ..._content(context),
+                if (!disputed) ...[
+                  const SizedBox(height: 8),
+                  Text(s['bePayHint'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                ],
+              ]),
+            ),
+          )
+        : p != null && const {'processing', 'succeeded'}.contains(p.status)
+            ? Text(s['bePayHint'], key: Key('payment-${p.status}'), style: ZV31Text.caption.copyWith(color: z.inkMuted))
+            : const SizedBox.shrink();
+    final canClaim = done && p != null && _open(p) && p.method != null;
     return widget.builder(
       context,
-      p?.status == 'disputed' ? _disputed(context, p!) : null,
+      p,
+      disputed ? _disputed(context, p!) : null,
       section,
       canClaim
           ? Padding(
@@ -176,25 +183,17 @@ class _PaymentSectionState extends State<PaymentSection> {
 
   List<Widget> _content(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZV31.of(context);
     final p = _payment;
     if (p == null) {
       return [
         if (_failed) TextButton(key: const Key('payment-retry'), onPressed: _load, child: Text(s['retry'])) else const Center(child: CircularProgressIndicator()),
       ];
     }
-    final open = _open(p);
     final id = widget.item.visit.id;
-    // The disputed notice is on top of the screen; a finished unpaid visit needs no state line (127:104955).
-    final quiet = p.status == 'disputed' || (open && widget.item.visit.status == 'completed');
     return [
-      if (!quiet) ...[
-        Text(_state(s, p), key: Key('payment-${p.status}'), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-        const SizedBox(height: 8),
-      ],
       Wrap(spacing: 8, runSpacing: 4, children: [
         for (final m in PaymentSection.methods.entries)
-          if (open || p.method == m.key) _method(context, 'pay-${m.key}', s[m.value], p.method == m.key, !open || _busy ? null : () => _choose(id, m.key)),
+          _method(context, 'pay-${m.key}', s[m.value], p.method == m.key, _busy ? null : () => _choose(id, m.key)),
       ]),
     ];
   }

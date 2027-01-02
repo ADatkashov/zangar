@@ -7,6 +7,7 @@ import 'package:zangar_push/zangar_push.dart';
 import '../checkout/location.dart';
 import '../orders/orders_models.dart' show OrdersTab;
 import '../ui/strings.dart';
+import '../ui/strings_booking.dart' show formatDayShort, formatTime;
 import '../verticals/vertical_module.dart';
 import 'appointment_card.dart';
 import 'appointment_screen.dart';
@@ -63,24 +64,34 @@ class BeautyModule extends VerticalModule {
   int get unread => store.feed.unread;
 
   @override
-  List<VerticalNotice> notices(Strings s) => [
-        for (final n in store.feed.items)
-          VerticalNotice(
-            id: 'beauty-${n.id}',
-            at: n.at,
-            read: n.read,
-            title: noticeText(s, n),
-            // The feed has no salon name or visit time (V3.1 171:306382 shows them): the service and the event time.
-            body: n.title,
-            icon: switch (n.status) {
-              'completed' => Icons.person_outline_rounded,
-              'cancelled' || 'declined' || 'no_show' => Icons.cancel_outlined,
-              'pending' => Icons.schedule_rounded,
-              _ => Icons.send_outlined,
-            },
-            open: (context) => openAppointment(Navigator.of(context), store, n.appointmentId),
-          ),
-      ];
+  List<VerticalNotice> notices(Strings s) => [for (final n in store.feed.items) _notice(s, n)];
+
+  /// V3.1 171:306382: the salon and the visit time stand under the title. The feed has neither, so they come from the
+  /// loaded visit; a visit that is not loaded keeps the service and the event time.
+  VerticalNotice _notice(Strings s, BeautyEvent n) {
+    final visit = store.appointments.where((a) => a.visit.id == n.appointmentId).firstOrNull;
+    // A new amount for a finished visit reads «Визит выполнен», with the proposal under it.
+    final done = n.action == 'price_propose' && n.status == 'completed';
+    return VerticalNotice(
+      id: 'beauty-${n.id}',
+      at: n.at,
+      read: n.read,
+      title: done ? s['beNoticeVisitDone'] : noticeText(s, n),
+      body: done
+          ? noticeText(s, n)
+          : visit == null
+              ? n.title
+              : '${visit.partnerName} · ${formatDayShort(s.lang, visit.visit.start)}, ${formatTime(visit.visit.start)}',
+      showTime: !done && visit == null,
+      icon: switch (n.status) {
+        'completed' => Icons.person_outline_rounded,
+        'cancelled' || 'declined' || 'no_show' => Icons.cancel_outlined,
+        'pending' => Icons.schedule_rounded,
+        _ => Icons.send_outlined,
+      },
+      open: (context) => openAppointment(Navigator.of(context), store, n.appointmentId),
+    );
+  }
 
   @override
   Future<void> markNoticesRead() => store.markNoticesRead();

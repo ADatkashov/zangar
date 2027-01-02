@@ -10,6 +10,7 @@ import 'beauty_text.dart';
 import 'own_review.dart';
 import 'reschedule_screen.dart';
 import 'review_screen.dart';
+import 'salon_screen.dart';
 
 /// Only the transitions the server allows from the current status.
 class AppointmentActions extends StatefulWidget {
@@ -70,10 +71,10 @@ class _AppointmentActionsState extends State<AppointmentActions> {
   }
 
   Future<void> _cancel() async {
-    final reason = await showDialog<String>(context: context, builder: (_) => const _CancelDialog());
-    if (reason == null || !mounted) return;
+    final yes = await showDialog<bool>(context: context, builder: (_) => const _CancelDialog());
+    if (yes != true || !mounted) return;
     final a = widget.item.visit;
-    await _run(() => widget.store.api.cancel(a.id, reason: reason.isEmpty ? null : reason, expectedVersion: a.version));
+    await _run(() => widget.store.api.cancel(a.id, expectedVersion: a.version));
   }
 
   Future<void> _push(Widget screen) async {
@@ -98,7 +99,6 @@ class _AppointmentActionsState extends State<AppointmentActions> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZV31.of(context);
     final item = widget.item;
     final a = item.visit;
     final done = a.status == 'completed';
@@ -109,38 +109,23 @@ class _AppointmentActionsState extends State<AppointmentActions> {
     final buttons = <Widget>[
       if (reschedulable) _button('appointment-reschedule', s['beReschedule'], _busy ? null : () => _push(RescheduleScreen(store: widget.store, item: item)), outlined: true),
       if (cancellable) _button('appointment-cancel', s['beCancel'], _busy ? null : _cancel),
-      if (done && !item.completionConfirmed)
-        _button('appointment-complete', s['beCompletion'], _busy ? null : () => _run(() => widget.store.api.confirmCompletion(a.id)), outlined: true),
+      if (a.status == 'cancelled')
+        _button('appointment-rebook', s['beBookAgain'], () => _push(SalonScreen(store: widget.store, salonId: item.partnerId)), outlined: true),
       if (done && !a.reviewed) _button('appointment-review', s['beRate'], () => _push(BeautyReviewScreen(store: widget.store, item: item))),
     ];
     final notes = <Widget>[
       if (until != null && (cancellable || reschedulable)) _line(context, s['beChangeUntil'].replaceAll('{t}', visitTimeText(s, until))),
       if (_changeable && !cancellable && !reschedulable) _line(context, s['beWindowClosed']),
-      if (done && item.completionConfirmed) Padding(padding: const EdgeInsets.only(top: 12), child: Text(s['beCompletionDone'], style: ZV31Text.caption.copyWith(color: z.inkMuted))),
       if (done && a.reviewed) Padding(padding: const EdgeInsets.only(top: 12), child: OwnReview(store: widget.store, id: a.id)),
     ];
     return widget.builder(context, notes, buttons);
   }
 }
 
-/// Pops the (possibly empty) reason, or null when the client keeps the booking.
-class _CancelDialog extends StatefulWidget {
+/// V3.1 127:105008. Pops true to cancel the booking.
+class _CancelDialog extends StatelessWidget {
   const _CancelDialog();
 
-  @override
-  State<_CancelDialog> createState() => _CancelDialogState();
-}
-
-class _CancelDialogState extends State<_CancelDialog> {
-  final _reason = TextEditingController();
-
-  @override
-  void dispose() {
-    _reason.dispose();
-    super.dispose();
-  }
-
-  /// V3.1 127:105008. The frame has no reason field; the optional one stays, as the salon reads it.
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -153,10 +138,9 @@ class _CancelDialogState extends State<_CancelDialog> {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 12, children: [
           Semantics(header: true, child: Text(s['beCancelTitle'], style: ZV31Text.title.copyWith(color: z.ink))),
           Text(s['beCancelBody'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
-          TextField(key: const Key('cancel-reason'), controller: _reason, maxLength: 300, decoration: InputDecoration(labelText: s['beCancelReason'])),
           FilledButton(
             key: const Key('cancel-yes'),
-            onPressed: () => Navigator.of(context).pop(_reason.text.trim()),
+            onPressed: () => Navigator.of(context).pop(true),
             style: FilledButton.styleFrom(minimumSize: size, backgroundColor: z.dangerBg, foregroundColor: z.dangerFg),
             child: Text(s['beCancelYes'], textAlign: TextAlign.center),
           ),

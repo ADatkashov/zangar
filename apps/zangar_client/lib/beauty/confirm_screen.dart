@@ -33,6 +33,9 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
   String? _error;
   bool _promoEnabled = false;
 
+  /// The code field is shown once the client taps the «Промокод» row.
+  bool _promoOpen = false;
+
   /// The accepted preview of a typed code; applied right after the booking is created.
   PromoQuote? _promo;
 
@@ -78,7 +81,7 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
       }
       if (refused != null) messenger.showSnackBar(SnackBar(content: Text(refused)));
       navigator.pop();
-      openAppointment(navigator, store, created.visit.id, created: true);
+      openAppointment(navigator, store, created.visit.id);
     } on BeautyException catch (e) {
       if (!mounted) return;
       final lost = _lostTime[e.code];
@@ -150,12 +153,10 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
     final z = ZV31.of(context);
     final draft = widget.draft;
     final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
-    final address = widget.salon.address;
     return ListView(key: const Key('booking-summary'), padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
       BeautyCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           _row(context, s['beWhere'], widget.salon.name),
-          if (address != null) Text(address, textAlign: TextAlign.end, style: muted),
           _row(context, s['beWhenLabel'], visitTimeText(s, draft.slot!.start)),
           _row(context, s['beMasterLabel'], draft.master?.name ?? s['beAnyMaster']),
           if (draft.services.length == 1)
@@ -169,7 +170,6 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
                 Text(priceText(s, o.price, from: o.priceFrom), style: ZV31Text.body.copyWith(color: z.ink)),
               ]),
           ],
-          _row(context, s['beDuration'], minutesText(s, draft.minutes)),
           _row(context, s['beCost'], priceText(s, _due, from: draft.priceFrom), strong: true),
         ]),
       ),
@@ -178,7 +178,11 @@ class _ConfirmScreenState extends State<ConfirmScreen> {
       if (draft.priceFrom) Padding(padding: const EdgeInsets.only(top: 8), child: Text(s['beFromNote'], key: const Key('booking-from-note'), style: muted)),
       const SizedBox(height: 12),
       BeautyNote(text: s['bePayNote']),
-      if (_promoEnabled) ...[
+      if (_promoEnabled && !_promoOpen) ...[
+        const SizedBox(height: 12),
+        ZV31ListRow(key: const Key('promo-row'), icon: ZV31Glyph.pencil, title: s['bePromo'], subtitle: s['bePromoEnter'], onTap: () => setState(() => _promoOpen = true)),
+      ],
+      if (_promoEnabled && _promoOpen) ...[
         const SizedBox(height: 12),
         PromoBox(
           code: _promo?.code,

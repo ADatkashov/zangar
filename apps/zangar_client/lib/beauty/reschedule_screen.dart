@@ -75,12 +75,9 @@ class _RescheduleScreenState extends State<RescheduleScreen> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                 child: BeautyCard(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 4, children: [
-                    Text(visit.fullTitle, style: ZV31Text.subtitle.copyWith(color: z.ink)),
-                    Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
-                      Text(s['beNow'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
-                      Text(visitTimeText(s, visit.start), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-                    ]),
+                  child: Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, children: [
+                    Text(s['beNow'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
+                    Text(visitTimeText(s, visit.start), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
                   ]),
                 ),
               ),

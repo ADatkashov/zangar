@@ -186,7 +186,7 @@ void main() {
     final post = beauty.requests.firstWhere((r) => r.method == 'POST' && r.url.path.endsWith('/consumer/appointments'));
     expect(post.headers['Idempotency-Key'], matches(RegExp(r'^[a-f0-9]{32}$')));
     expect(beauty.bodies[beauty.requests.indexOf(post)], {'serviceIds': ['o1', 'o2'], 'specialistId': 'm1', 'slotStart': '2026-12-05T16:00:00+05:00'});
-    expect(find.byKey(const Key('appointment-created')), findsOneWidget);
+    expect(find.byKey(const Key('appointment-page')), findsOneWidget);
   });
 
   testWidgets('a taken slot returns to the time screen with the reason and fresh times', (t) async {
@@ -203,7 +203,8 @@ void main() {
     final before = beauty.requests.where((r) => r.url.path.endsWith('/slots')).length;
     await tapKey(t, 'booking-book');
     await tapKey(t, 'booking-confirm');
-    expect(find.text('Это время уже занято. Выберите другое'), findsOneWidget);
+    expect(find.text('Это время уже занято'), findsOneWidget);
+    expect(find.text('Выберите другое.'), findsOneWidget);
     expect(find.byKey(const Key('time-page')), findsOneWidget);
     expect(beauty.requests.where((r) => r.url.path.endsWith('/slots')).length, greaterThan(before));
   });
@@ -253,10 +254,9 @@ void main() {
     // 127:104109 draws no direction chips: every direction is in one list.
     expect(find.byKey(const Key('orders-filter-all')), findsNothing);
     await tapKey(t, 'beauty-order-a1');
-    expect(find.text('Запись BK-101'), findsOneWidget);
+    expect(find.text('Запись №BK-101'), findsOneWidget);
     await reveal(t, 'appointment-page', 'appointment-cancel');
     await tapKey(t, 'appointment-cancel');
-    await t.enterText(find.byKey(const Key('cancel-reason')), 'не успеваю');
     await tapKey(t, 'cancel-yes');
     final cancel = beauty.requests.firstWhere((r) => r.url.path.endsWith('/cancel'));
     expect(cancel.url.queryParameters['expectedVersion'], '3');
@@ -277,7 +277,7 @@ void main() {
     expect(beauty.count('GET', '/consumer/appointments/a1/reschedule-slots'), greaterThan(0));
   });
 
-  testWidgets('after the visit: confirm, pay the salon directly and review', (t) async {
+  testWidgets('after the visit: pay the salon directly and review', (t) async {
     final beauty = FakeBeauty()..appointments = [appointment(status: 'completed', start: '2026-12-02T14:00:00+05:00')];
     final growth = _GrowthBackend();
     await signedIn(t, growth, openServices: false, modules: [beauty.module()], orders: FakeOrdersApi([]));
@@ -290,8 +290,8 @@ void main() {
     await reveal(t, 'appointment-page', 'payment-claim');
     await tapKey(t, 'payment-claim');
     await reveal(t, 'appointment-page', 'payment-processing');
-    await reveal(t, 'appointment-page', 'appointment-complete');
-    await tapKey(t, 'appointment-complete');
+    // A visit completes without the client's confirmation.
+    expect(find.byKey(const Key('appointment-complete')), findsNothing);
     await reveal(t, 'appointment-page', 'appointment-review');
     await tapKey(t, 'appointment-review');
     await t.tap(star(5));
@@ -401,7 +401,7 @@ void main() {
       await tapKey(t, 'slot-16:00');
       await tapKey(t, 'booking-book');
       await tapKey(t, 'booking-confirm');
-      expect(find.byKey(const Key('appointment-created')), findsOneWidget);
+      expect(find.byKey(const Key('appointment-page')), findsOneWidget);
       expect(t.takeException(), isNull);
     });
   }
@@ -418,6 +418,8 @@ void main() {
     await tapKey(t, 'slot-16:00');
     await tapKey(t, 'booking-book');
 
+    await reveal(t, 'booking-summary', 'promo-row');
+    await tapKey(t, 'promo-row');
     await reveal(t, 'booking-summary', 'promo-field');
     await t.enterText(find.byKey(const Key('promo-field')), 'nope');
     await tapKey(t, 'promo-apply');

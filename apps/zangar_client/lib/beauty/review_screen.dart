@@ -73,8 +73,6 @@ class _BeautyReviewScreenState extends State<BeautyReviewScreen> {
           Expanded(
             child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 24), children: [
               Semantics(header: true, child: Text(s['beReviewHow'], style: ZV31Text.headline.copyWith(color: z.ink))),
-              const SizedBox(height: 4),
-              Text('${visit.fullTitle} · ${widget.item.partnerName}', style: ZV31Text.body.copyWith(color: z.inkMuted)),
               const SizedBox(height: 12),
               ZV31RatingInput(value: _rating, onChanged: (v) => setState(() => _rating = v), labelFor: (n) => s['beStars'].replaceAll('{n}', '$n')),
               const SizedBox(height: 12),
@@ -85,7 +83,8 @@ class _BeautyReviewScreenState extends State<BeautyReviewScreen> {
               const SizedBox(height: 16),
               Text(s['beReviewComment'], style: ZV31Text.captionStrong.copyWith(color: z.inkMuted)),
               const SizedBox(height: 6),
-              TextField(key: const Key('review-comment'), controller: _comment, maxLength: 500, maxLines: 3),
+              TextField(key: const Key('review-comment'), controller: _comment, maxLength: 500, minLines: 1, maxLines: 3, decoration: const InputDecoration(counterText: '')),
+              const SizedBox(height: 8),
               Text(s['beReviewModeration'], style: muted),
             ]),
           ),
