@@ -1320,11 +1320,12 @@
    "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
-    "nodeId": "52:11338",
-    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11338"
+    "nodeId": "127:140444",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-140444"
    },
    "flutter": [
-    "apps/zangar_business/lib/shell/splash.dart"
+    "apps/zangar_business/lib/shell/splash.dart",
+    "apps/zangar_business/lib/ui/biz_wordmark.dart"
    ],
    "apis": [],
    "lightDark": "light",
@@ -1332,22 +1333,16 @@
     "ru"
    ],
    "tests": [
-    "apps/zangar_business/test/shell_test.dart",
     "apps/zangar_business/test/welcome_test.dart"
    ],
-   "lastChecked": "2026-12-12",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 merged after this record was made; status and other blockers not re-checked."
+    "V3.1 deviations: the backdrop blooms are drawn approximations; the three dots animate as the loading indicator."
    ],
    "evidence": [
-    "design/verification/business/ref01_auth_round1_cmp.jpg",
-    "design/verification/business/ref01_splash_cmp.jpg",
-    "design/verification/business/ref01_splash_round2_cmp.jpg",
-    "design/verification/business/ref01_splash_round3_cmp.jpg",
-    "design/verification/business/MATRIX.md"
+    "design/verification/business/v31_entry_001-003_cmp.jpg"
    ]
   },
   {
@@ -1358,8 +1353,8 @@
    "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
-    "nodeId": "44:7300",
-    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=44-7300"
+    "nodeId": "127:140457",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-140457"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/sign_in_screen.dart"
@@ -1372,18 +1367,15 @@
    "tests": [
     "apps/zangar_business/test/onboarding_sign_in_test.dart"
    ],
-   "lastChecked": "2026-12-16",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 merged after this record was made; status and other blockers not re-checked."
+    "V3.1 deviations: the shared phone field shows the flag and country code; a Passkey link the frame does not draw is kept (existing sign-in method).",
+    "DEV capture on the device not taken yet."
    ],
    "evidence": [
-    "design/verification/business/ref02_after_cmp.jpg",
-    "design/verification/business/ref02_auth_round0_cmp.jpg",
-    "design/verification/business/ref02_auth_round1_cmp.jpg",
-    "design/verification/business/MATRIX.md"
+    "design/verification/business/v31_entry_001-003_cmp.jpg"
    ]
   },
   {
@@ -1394,8 +1386,8 @@
    "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
-    "nodeId": "52:11389",
-    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11389"
+    "nodeId": "127:140469",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-140469"
    },
    "flutter": [
     "apps/zangar_business/lib/ui/sign_in_screen.dart"
@@ -1408,17 +1400,15 @@
    "tests": [
     "apps/zangar_business/test/onboarding_sign_in_test.dart"
    ],
-   "lastChecked": "2026-12-16",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 merged after this record was made; status and other blockers not re-checked."
+    "V3.1 deviation: the cell count follows the server challenge (6 on DEV); error, expiry and dead-code states have no V3.1 frame.",
+    "DEV capture on the device not taken yet."
    ],
    "evidence": [
-    "design/verification/business/ref03_after_cmp.jpg",
-    "design/verification/business/ref03_auth_round1_cmp.jpg",
-    "design/verification/business/MATRIX.md"
+    "design/verification/business/v31_entry_001-003_cmp.jpg"
    ]
   },
   {
@@ -1429,11 +1419,13 @@
    "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
-    "nodeId": "52:11446",
-    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11446"
+    "nodeId": "127:140491",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-140491"
    },
    "flutter": [
-    "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
+    "apps/zangar_business/lib/onboarding/onboarding_flow.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_frame.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_fields.dart"
    ],
    "apis": [
     "POST /api/v1/business-onboarding/edit",
@@ -1453,18 +1445,15 @@
     "apps/zangar_business/test/onboarding_profile_step_test.dart",
     "apps/zangar_business/test/realtime_test.dart"
    ],
-   "lastChecked": "2026-12-16",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 merged after this record was made; status and other blockers not re-checked."
+    "V3.1 deviations: the first step has no previous one, so its app-bar arrow signs out (label «Выйти»; system Back is unchanged); the DEV test-consent note is shown above the checkbox and the document links are hidden for a test-only policy; no keyboard-covered fade over the scroll edge.",
+    "DEV capture on the device not taken yet."
    ],
    "evidence": [
-    "design/verification/business/ref04_after_cmp.jpg",
-    "design/verification/business/ref04_auth_round1_cmp.jpg",
-    "design/verification/business/ref04_auth_round2_legal.png",
-    "design/verification/business/MATRIX.md"
+    "design/verification/business/v31_onboarding_004-010_cmp.jpg"
    ]
   },
   {
@@ -1475,11 +1464,13 @@
    "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
-    "nodeId": "44:7364",
-    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=44-7364"
+    "nodeId": "127:140513",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-140513"
    },
    "flutter": [
-    "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
+    "apps/zangar_business/lib/onboarding/onboarding_flow.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_frame.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_fields.dart"
    ],
    "apis": [
     "POST /api/v1/business-onboarding/edit",
@@ -1499,18 +1490,15 @@
     "apps/zangar_business/test/onboarding_profile_step_test.dart",
     "apps/zangar_business/test/realtime_test.dart"
    ],
-   "lastChecked": "2026-12-16",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 merged after this record was made; status and other blockers not re-checked."
+    "V3.1 deviations: the sector opens a bottom sheet of the server catalogue (no V3.1 frame for the sheet); field errors have no frame.",
+    "DEV capture on the device not taken yet."
    ],
    "evidence": [
-    "design/verification/business/ref05_after_cmp.jpg",
-    "design/verification/business/ref05_auth_round1_cmp.jpg",
-    "design/verification/business/ref05_auth_round2_cmp.jpg",
-    "design/verification/business/MATRIX.md"
+    "design/verification/business/v31_onboarding_004-010_cmp.jpg"
    ]
   },
   {
@@ -1521,11 +1509,14 @@
    "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
-    "nodeId": "52:11516",
-    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11516"
+    "nodeId": "127:140527",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-140527"
    },
    "flutter": [
-    "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
+    "apps/zangar_business/lib/onboarding/onboarding_flow.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_frame.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_fields.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_logo.dart"
    ],
    "apis": [
     "POST /api/v1/business-onboarding/edit",
@@ -1545,19 +1536,15 @@
     "apps/zangar_business/test/onboarding_profile_step_test.dart",
     "apps/zangar_business/test/realtime_test.dart"
    ],
-   "lastChecked": "2026-12-16",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 merged after this record was made; status and other blockers not re-checked."
+    "V3.1 deviations: an uploaded logo shows its thumbnail and a «Удалить» action (no frame); the 0/300 counter stays under the description; the logo format hint of the old screen is gone as the frame has none.",
+    "DEV capture on the device not taken yet."
    ],
    "evidence": [
-    "design/verification/business/ref06_after_cmp.jpg",
-    "design/verification/business/ref06_auth_round1_cmp.jpg",
-    "design/verification/business/ref06_auth_round2_cmp.jpg",
-    "design/verification/business/ref06_finish_cmp.jpg",
-    "design/verification/business/MATRIX.md"
+    "design/verification/business/v31_onboarding_004-010_cmp.jpg"
    ]
   },
   {
@@ -1568,11 +1555,14 @@
    "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
-    "nodeId": "52:11611",
-    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11611"
+    "nodeId": "127:140543",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-140543"
    },
    "flutter": [
-    "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
+    "apps/zangar_business/lib/onboarding/onboarding_flow.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_frame.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_details.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_logo.dart"
    ],
    "apis": [
     "POST /api/v1/business-onboarding/edit",
@@ -1592,18 +1582,15 @@
     "apps/zangar_business/test/onboarding_profile_step_test.dart",
     "apps/zangar_business/test/realtime_test.dart"
    ],
-   "lastChecked": "2026-12-16",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 merged after this record was made; status and other blockers not re-checked."
+    "V3.1 deviations: filled values the frame does not list (official name, sector, WhatsApp, description, email, logo) follow the drawn rows so nothing is submitted unseen; the company «Изменить» asks company or profile step in a sheet (no frame).",
+    "DEV capture on the device not taken yet."
    ],
    "evidence": [
-    "design/verification/business/ref07_after_cmp.jpg",
-    "design/verification/business/ref07_auth_round1_cmp.jpg",
-    "design/verification/business/ref07_auth_round2_cmp.jpg",
-    "design/verification/business/MATRIX.md"
+    "design/verification/business/v31_onboarding_004-010_cmp.jpg"
    ]
   },
   {
@@ -1614,11 +1601,13 @@
    "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
-    "nodeId": "44:7425",
-    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=44-7425"
+    "nodeId": "127:140563",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-140563"
    },
    "flutter": [
-    "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
+    "apps/zangar_business/lib/onboarding/onboarding_flow.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_frame.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_status.dart"
    ],
    "apis": [
     "POST /api/v1/business-onboarding/edit",
@@ -1638,18 +1627,15 @@
     "apps/zangar_business/test/onboarding_profile_step_test.dart",
     "apps/zangar_business/test/realtime_test.dart"
    ],
-   "lastChecked": "2026-12-16",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 merged after this record was made; status and other blockers not re-checked."
+    "V3.1 deviations: stages follow the server status (a SUBMITTED application has no current stage; APPROVED marks activation as current); the time is the device's zone; a failed refresh shows a banner (no frame).",
+    "DEV capture on the device not taken yet."
    ],
    "evidence": [
-    "design/verification/business/ref08_after_cmp.jpg",
-    "design/verification/business/ref08_auth_round1_cmp.jpg",
-    "design/verification/business/ref08_auth_round2_cmp.jpg",
-    "design/verification/business/MATRIX.md"
+    "design/verification/business/v31_onboarding_004-010_cmp.jpg"
    ]
   },
   {
@@ -1660,11 +1646,13 @@
    "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
-    "nodeId": "52:11676",
-    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11676"
+    "nodeId": "127:140576",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-140576"
    },
    "flutter": [
-    "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
+    "apps/zangar_business/lib/onboarding/onboarding_flow.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_frame.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_status.dart"
    ],
    "apis": [
     "POST /api/v1/business-onboarding/edit",
@@ -1684,18 +1672,15 @@
     "apps/zangar_business/test/onboarding_profile_step_test.dart",
     "apps/zangar_business/test/realtime_test.dart"
    ],
-   "lastChecked": "2026-12-16",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 merged after this record was made; status and other blockers not re-checked."
+    "V3.1 deviations: the moderator's list of corrections is shown under the reason (the frame draws the reason only); the support message dialog has no V3.1 frame.",
+    "DEV capture on the device not taken yet."
    ],
    "evidence": [
-    "design/verification/business/ref09_after_cmp.jpg",
-    "design/verification/business/ref09_auth_round1_cmp.jpg",
-    "design/verification/business/ref09_auth_round2_cmp.jpg",
-    "design/verification/business/MATRIX.md"
+    "design/verification/business/v31_onboarding_004-010_cmp.jpg"
    ]
   },
   {
@@ -1706,11 +1691,13 @@
    "references": [],
    "figma": {
     "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
-    "nodeId": "52:11735",
-    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-11735"
+    "nodeId": "127:140587",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-140587"
    },
    "flutter": [
-    "apps/zangar_business/lib/onboarding/onboarding_flow.dart"
+    "apps/zangar_business/lib/onboarding/onboarding_flow.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_frame.dart",
+    "apps/zangar_business/lib/onboarding/onboarding_status.dart"
    ],
    "apis": [
     "POST /api/v1/business-onboarding/edit",
@@ -1730,18 +1717,15 @@
     "apps/zangar_business/test/onboarding_profile_step_test.dart",
     "apps/zangar_business/test/realtime_test.dart"
    ],
-   "lastChecked": "2026-12-16",
+   "lastChecked": "2027-01-01",
    "dsVersion": "1.0.0",
    "status": "VISUALLY_VERIFIED",
    "blockers": [
-    "Design V2 prototype design/home-services/business/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1032 merged after this record was made; status and other blockers not re-checked."
+    "V3.1 deviations: none in composition; the company summary of the old screen is gone as the frame has none.",
+    "DEV capture on the device not taken yet."
    ],
    "evidence": [
-    "design/verification/business/ref10_after_cmp.jpg",
-    "design/verification/business/ref10_auth_round1_cmp.jpg",
-    "design/verification/business/ref10_auth_round2_cmp.jpg",
-    "design/verification/business/MATRIX.md"
+    "design/verification/business/v31_onboarding_004-010_cmp.jpg"
    ]
   },
   {
@@ -1862,7 +1846,7 @@
     "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-19228"
    },
    "flutter": [
-    "apps/zangar_business/lib/ui/today_screen.dart"
+    "apps/zangar_business/lib/ui/overview_screen.dart"
    ],
    "apis": [
     "GET /api/v1/partner/booking-requests",
@@ -3593,9 +3577,7 @@
     "apps/zangar_business/lib/ui/employee_activity_screen.dart"
    ],
    "apis": [
-    "GET /api/v1/partner/booking-requests",
-    "GET /api/v1/partner/schedule",
-    "GET /api/v1/partner/specialists/{id}/schedule"
+    "GET /api/v1/partner/booking-requests"
    ],
    "lightDark": "light",
    "localization": [
@@ -3604,7 +3586,7 @@
    "tests": [
     "apps/zangar_business/test/mvp_batch_test.dart",
     "apps/zangar_business/test/calendar_capture_test.dart",
-    "apps/zangar_business/test/employee_week_grid_test.dart",
+    "apps/zangar_business/test/activity_day_test.dart",
     "apps/zangar_business/test/team_operations_test.dart"
    ],
    "lastChecked": "2026-12-15",
@@ -3615,6 +3597,8 @@
     "PR #1032 merged after this record was made; status and other blockers not re-checked."
    ],
    "evidence": [
+    "design/verification/business/bz_v31_081_before.png",
+    "design/verification/business/bz_v31_081_after.png",
     "design/verification/business/ref53_cmp.jpg",
     "design/verification/business/ref53_day_after.png",
     "design/verification/business/ref53_day_before.png",
@@ -4033,7 +4017,7 @@
    ],
    "tests": [
     "apps/zangar_business/test/calendar_capture_test.dart",
-    "apps/zangar_business/test/employee_week_grid_test.dart",
+    "apps/zangar_business/test/activity_day_test.dart",
     "apps/zangar_business/test/team_operations_test.dart"
    ],
    "lastChecked": "2026-12-12",
@@ -4268,7 +4252,7 @@
    "dsVersion": "1.0.0",
    "status": "REFERENCE_IMPORTED",
    "blockers": [
-    "Beauty screen matrix status NEEDS_EXTENSION. Reusable or template code: apps/zangar_client/lib/shell/super_home.dart, apps/zangar_client/lib/verticals/vertical_cards.dart.",
+    "Beauty screen matrix status NEEDS_EXTENSION. Reusable or template code: apps/zangar_client/lib/shell/super_home.dart, apps/zangar_client/lib/home/direction_cards.dart.",
     "Карточка Beauty отфильтрована: openable={home_services}; блоков записи и салонов нет",
     "Beauty service is not deployed to DEV."
    ],
@@ -7172,7 +7156,7 @@
    },
    "flutter": [
     "apps/zangar_client/lib/shell/super_home.dart",
-    "apps/zangar_client/lib/verticals/vertical_cards.dart",
+    "apps/zangar_client/lib/home/direction_cards.dart",
     "apps/zangar_client/lib/verticals/verticals_api.dart"
    ],
    "apis": [
@@ -7477,7 +7461,7 @@
    "dsVersion": "1.0.0",
    "status": "REFERENCE_IMPORTED",
    "blockers": [
-    "Beauty screen matrix status BLOCKED. Reusable or template code: apps/zangar_control/lib/ui/specialists_screen.dart.",
+    "Beauty screen matrix status BLOCKED. Reusable or template code: apps/zangar_control/lib/ui/business_specialists.dart.",
     "Required API or identity support is missing.",
     "Beauty service is not deployed to DEV.",
     "Control web BFF proxies only Home Services; no Beauty backend URL.",
@@ -8774,8 +8758,7 @@
     "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-34170"
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/onboarding_screen.dart",
-    "apps/zangar_control/lib/ui/specialist_accounts_screen.dart"
+    "apps/zangar_control/lib/ui/onboarding_screen.dart"
    ],
    "apis": [
     "GET /api/v1/control/partners",
@@ -8810,7 +8793,7 @@
     "url": null
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/specialist_accounts_screen.dart"
+    "apps/zangar_control/lib/ui/business_specialists.dart"
    ],
    "apis": [
     "GET /api/v1/control/partners",
@@ -8843,35 +8826,20 @@
     "nodeId": null,
     "url": null
    },
-   "flutter": [
-    "apps/zangar_control/lib/ui/business_screen.dart"
-   ],
-   "apis": [
-    "GET /api/v1/control/partners"
-   ],
+   "flutter": [],
+   "apis": [],
    "lightDark": "light",
    "localization": [
     "ru"
    ],
-   "tests": [
-    "apps/zangar_control/test/business_fidelity_test.dart",
-    "apps/zangar_control/test/companies_test.dart",
-    "apps/zangar_control/test/section_titles_compact_test.dart",
-    "apps/zangar_control/test/sections_fidelity_test.dart"
-   ],
+   "tests": [],
    "lastChecked": null,
    "dsVersion": "1.0.0",
-   "status": "FLUTTER_IMPLEMENTED",
+   "status": "NOT_STARTED",
    "blockers": [
-    "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1031 (Control infrastructure) is open and unmerged.",
-    "Flutter file assigned at section level (no per-screen mapping in the matrices).",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
-    "No Figma V3.1 frame: record the gap, do not invent a design."
+    "Removed 2027-01-02: no Figma V3.1 frame (owner rule: what has no mock-up is removed)."
    ],
-   "evidence": [
-    "docs/control/captures/ctrl-company-history-light.png"
-   ]
+   "evidence": []
   },
   {
    "id": "CT-HS-023",
@@ -8885,34 +8853,26 @@
     "url": null
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/business_screen.dart"
+    "apps/zangar_control/lib/ui/partner_accrual.dart"
    ],
    "apis": [
-    "GET /api/v1/control/partners"
+    "GET /api/v1/control/payments/payouts"
    ],
    "lightDark": "light",
    "localization": [
     "ru"
    ],
    "tests": [
-    "apps/zangar_control/test/business_fidelity_test.dart",
-    "apps/zangar_control/test/companies_test.dart",
-    "apps/zangar_control/test/section_titles_compact_test.dart",
-    "apps/zangar_control/test/sections_fidelity_test.dart"
+    "apps/zangar_control/test/company_history_test.dart"
    ],
    "lastChecked": null,
    "dsVersion": "1.0.0",
    "status": "FLUTTER_IMPLEMENTED",
    "blockers": [
-    "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1031 (Control infrastructure) is open and unmerged.",
-    "Flutter file assigned at section level (no per-screen mapping in the matrices).",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
+    "Opened from Finance payouts only; the company card button was removed because frame 127:249091 does not draw it.",
     "No Figma V3.1 frame: record the gap, do not invent a design."
    ],
-   "evidence": [
-    "docs/control/captures/ctrl-company-accrual-light.png"
-   ]
+   "evidence": []
   },
   {
    "id": "CT-HS-024",
@@ -8921,12 +8881,12 @@
    "title": "Бизнес: рейтинг компании",
    "references": [],
    "figma": {
-    "fileKey": null,
-    "nodeId": null,
-    "url": null
+    "fileKey": "7kPoFF8gwuCOJSOe2rkZzU",
+    "nodeId": "127:249091",
+    "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=127-249091"
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/performance_screen.dart"
+    "apps/zangar_control/lib/ui/company_card_screen.dart"
    ],
    "apis": [
     "GET /api/v1/control/performance"
@@ -8936,20 +8896,16 @@
     "ru"
    ],
    "tests": [
+    "apps/zangar_control/test/company_member_audit_test.dart",
     "apps/zangar_control/test/performance_test.dart"
    ],
    "lastChecked": null,
    "dsVersion": "1.0.0",
    "status": "BACKEND_INTEGRATED",
    "blockers": [
-    "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1031 (Control infrastructure) is open and unmerged.",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete.",
-    "No Figma V3.1 frame: record the gap, do not invent a design."
+    "Shown on the company card (frame 127:249091); the separate rating page was removed. Not checked on DEV."
    ],
-   "evidence": [
-    "docs/control/captures/ctrl-company-performance-light.png"
-   ]
+   "evidence": []
   },
   {
    "id": "CT-HS-025",
@@ -8995,7 +8951,7 @@
     "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=42-10939"
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/specialists_screen.dart"
+    "apps/zangar_control/lib/ui/business_specialists.dart"
    ],
    "apis": [
     "GET /api/v1/control/specialists"
@@ -9034,7 +8990,7 @@
     "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-34408"
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/specialists_screen.dart"
+    "apps/zangar_control/lib/ui/moderation_specialist_view.dart"
    ],
    "apis": [
     "GET /api/v1/control/specialists"
@@ -9074,7 +9030,7 @@
     "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-35175"
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/specialists_screen.dart"
+    "apps/zangar_control/lib/ui/specialist_profile.dart"
    ],
    "apis": [
     "GET /api/v1/control/specialists"
@@ -9113,7 +9069,7 @@
     "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-35451"
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/specialists_screen.dart"
+    "apps/zangar_control/lib/ui/specialist_profile.dart"
    ],
    "apis": [
     "GET /api/v1/control/specialists"
@@ -9151,7 +9107,7 @@
     "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-35931"
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/specialists_screen.dart"
+    "apps/zangar_control/lib/ui/specialist_history.dart"
    ],
    "apis": [
     "GET /api/v1/control/specialists"
@@ -9190,30 +9146,20 @@
     "nodeId": "52:36233",
     "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-36233"
    },
-   "flutter": [
-    "apps/zangar_control/lib/ui/performance_screen.dart"
-   ],
-   "apis": [
-    "GET /api/v1/control/performance"
-   ],
+   "flutter": [],
+   "apis": [],
    "lightDark": "light",
    "localization": [
     "ru"
    ],
-   "tests": [
-    "apps/zangar_control/test/performance_test.dart"
-   ],
+   "tests": [],
    "lastChecked": null,
    "dsVersion": "1.0.0",
-   "status": "BACKEND_INTEGRATED",
+   "status": "NOT_STARTED",
    "blockers": [
-    "Design V2 prototype design/home-services/control/v2/ is the current primary reference; not compared screen by screen for this record.",
-    "PR #1031 (Control infrastructure) is open and unmerged.",
-    "Control matrix status PARTIALLY_IMPLEMENTED: comparison with the reference is not complete."
+    "Removed 2027-01-02: no Figma V3.1 frame (owner rule: what has no mock-up is removed)."
    ],
-   "evidence": [
-    "docs/control/captures/ctrl-specialist-performance-light.png"
-   ]
+   "evidence": []
   },
   {
    "id": "CT-HS-032",
@@ -9227,7 +9173,7 @@
     "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-42320"
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/specialists_screen.dart"
+    "apps/zangar_control/lib/ui/specialist_services_view.dart"
    ],
    "apis": [
     "GET /api/v1/control/specialists"
@@ -9267,7 +9213,7 @@
     "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-42509"
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/specialists_screen.dart"
+    "apps/zangar_control/lib/ui/specialist_profile.dart"
    ],
    "apis": [
     "GET /api/v1/control/specialists"
@@ -9304,7 +9250,7 @@
     "url": "https://www.figma.com/design/7kPoFF8gwuCOJSOe2rkZzU?node-id=52-42791"
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/specialists_screen.dart"
+    "apps/zangar_control/lib/ui/specialist_profile.dart"
    ],
    "apis": [
     "GET /api/v1/control/specialists"
@@ -9342,7 +9288,7 @@
     "url": null
    },
    "flutter": [
-    "apps/zangar_control/lib/ui/specialists_screen.dart"
+    "apps/zangar_control/lib/ui/business_specialists.dart"
    ],
    "apis": [
     "GET /api/v1/control/specialists"

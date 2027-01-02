@@ -28,18 +28,16 @@ void main() {
     (t) async {
       await shell(t, FakeApi([]));
       await openSettings(t);
-      expect(find.text('Настройки приложения'), findsOneWidget);
+      expect(find.text('Настройки'), findsOneWidget);
       expect(find.byKey(const Key('settings-notifications')), findsOneWidget);
       expect(find.byKey(const Key('settings-marketing')), findsNothing); // no push, no offers row
       expect(find.text('Заказы, сообщения, изменения'), findsOneWidget);
       expect(find.text('Версия ${AppConfig.version}'), findsOneWidget);
-      expect(find.byKey(const Key('navigator-preference')), findsOneWidget);
-      expect(find.text('Всегда спрашивать'), findsOneWidget);
+      expect(find.byKey(const Key('navigator-preference')), findsNothing); // not in the frame
       // no fake switches for OS permissions / offline mode
       expect(find.byType(Switch), findsNothing);
       await tab(t, 'settings-theme');
       await t.tap(find.byKey(const Key('theme-opt-dark')));
-      await t.tap(find.byKey(const Key('theme-confirm')));
       await t.pumpAndSettle();
       expect(find.text('Тёмная'), findsOneWidget);
       await tab(t, 'settings-about');
@@ -80,7 +78,10 @@ void main() {
     addTearDown(() => PushService.active = null);
     await shell(t, FakeApi([]));
     await openSettings(t);
-    await t.ensureVisible(find.byKey(const Key('settings-marketing')));
+    expect(find.byKey(const Key('settings-marketing')), findsNothing); // not drawn by 127:203942
+    expect(find.textContaining('Включены'), findsOneWidget); // what the server's preferences say
+    await tab(t, 'settings-notifications');
+    await t.scrollUntilVisible(find.byKey(const Key('settings-marketing')), 200, scrollable: find.byType(Scrollable).last);
     await tab(t, 'settings-marketing');
     expect(t.widget<SwitchListTile>(find.byKey(const Key('marketing-push-switch'))).value, isFalse);
   });

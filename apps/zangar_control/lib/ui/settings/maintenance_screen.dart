@@ -28,6 +28,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   Map<String, dynamic>? _state, _integrity;
   Object? _error;
   bool _enabled = false, _busy = false;
+
   /// Which editor is open under its phone row.
   bool _modeOpen = false, _windowOpen = false;
   DateTime? _from, _to;
@@ -45,20 +46,11 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     super.dispose();
   }
 
-  Map<String, dynamic>? get _window =>
-      (_state?['window'] as Map?)?.cast<String, dynamic>();
-  DateTime? _serverTime(String key) =>
-      DateTime.tryParse('${_window?[key]}')?.toLocal();
+  Map<String, dynamic>? get _window => (_state?['window'] as Map?)?.cast<String, dynamic>();
+  DateTime? _serverTime(String key) => DateTime.tryParse('${_window?[key]}')?.toLocal();
 
-  bool get _modeDirty =>
-      _state != null &&
-      (_enabled != (_state!['enabled'] == true) ||
-          _message.text.trim() != ('${_state!['message'] ?? ''}'));
-  bool get _windowDirty =>
-      _state != null &&
-      (_from != _serverTime('startsAt') ||
-          _to != _serverTime('endsAt') ||
-          _reason != _window?['reason']);
+  bool get _modeDirty => _state != null && (_enabled != (_state!['enabled'] == true) || _message.text.trim() != ('${_state!['message'] ?? ''}'));
+  bool get _windowDirty => _state != null && (_from != _serverTime('startsAt') || _to != _serverTime('endsAt') || _reason != _window?['reason']);
 
   void _resetMode() {
     _enabled = _state!['enabled'] == true;
@@ -86,8 +78,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     }
   }
 
-  void _say(String text) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _run(Future<void> Function() action) async {
     setState(() => _busy = true);
@@ -119,71 +110,32 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
           title: Text(p['confirmOn']),
           content: Text(p['confirmOnBody']),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text(p['cancel']),
-            ),
-            FilledButton(
-              key: const Key('mt-confirm'),
-              onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text(p['confirm']),
-            ),
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(p['cancel'])),
+            FilledButton(key: const Key('mt-confirm'), onPressed: () => Navigator.of(ctx).pop(true), child: Text(p['confirm'])),
           ],
         ),
       );
       if (ok != true || !mounted) return;
     }
-    await _run(
-      () async => _applied(
-        await widget.api.setMaintenanceMode(
-          enabled: _enabled,
-          message: _message.text,
-        ),
-        _resetMode,
-      ),
-    );
+    await _run(() async => _applied(await widget.api.setMaintenanceMode(enabled: _enabled, message: _message.text), _resetMode));
   }
 
   Future<void> _saveWindow() async {
     final from = _from, to = _to, reason = _reason;
-    if (from == null ||
-        to == null ||
-        reason == null ||
-        !to.isAfter(from) ||
-        !to.isAfter(DateTime.now()) ||
-        to.difference(from) > const Duration(hours: 24)) {
+    if (from == null || to == null || reason == null || !to.isAfter(from) || !to.isAfter(DateTime.now()) || to.difference(from) > const Duration(hours: 24)) {
       _say(PsStrings.of(context)['windowInvalid']);
       return;
     }
-    await _run(
-      () async => _applied(
-        await widget.api.scheduleWindow(
-          startsAt: from,
-          endsAt: to,
-          reason: reason,
-        ),
-        _resetWindow,
-      ),
-    );
+    await _run(() async => _applied(await widget.api.scheduleWindow(startsAt: from, endsAt: to, reason: reason), _resetWindow));
   }
 
   Future<DateTime?> _pick(DateTime? current) async {
     final now = DateTime.now();
     final base = current != null && current.isAfter(now) ? current : now;
-    final day = await showDatePicker(
-      context: context,
-      initialDate: base,
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 365)),
-    );
+    final day = await showDatePicker(context: context, initialDate: base, firstDate: now, lastDate: now.add(const Duration(days: 365)));
     if (day == null || !mounted) return null;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(base),
-    );
-    return time == null
-        ? null
-        : DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(base));
+    return time == null ? null : DateTime(day.year, day.month, day.day, time.hour, time.minute);
   }
 
   @override
@@ -205,127 +157,95 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     final manage = AccessScope.can(context, Perm.adminsManage);
     final on = state['inForce'] == true;
     final edit = manage && !_busy;
-    Widget timeRow(String key, DateTime? value, ValueChanged<DateTime> set) =>
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                '${p[key]}: ${value == null ? '—' : wireStamp(value)}',
-              ),
+    Widget timeRow(String key, DateTime? value, ValueChanged<DateTime> set) => Row(
+      children: [
+        Expanded(child: Text('${p[key]}: ${value == null ? '—' : wireStamp(value)}')),
+        if (manage)
+          IntrinsicWidth(
+            child: TextButton(
+              key: Key('mt-pick-$key'),
+              onPressed: !edit
+                  ? null
+                  : () async {
+                      final v = await _pick(value);
+                      if (v != null && mounted) setState(() => set(v));
+                    },
+              child: Text(p['pick']),
             ),
-            if (manage)
-              IntrinsicWidth(
-                child: TextButton(
-                  key: Key('mt-pick-$key'),
-                  onPressed: !edit
-                      ? null
-                      : () async {
-                          final v = await _pick(value);
-                          if (v != null && mounted) setState(() => set(v));
-                        },
-                  child: Text(p['pick']),
-                ),
-              ),
-          ],
-        );
+          ),
+      ],
+    );
     final phone = settingsPhone(context);
     final modePane = V31Pane(
-            key: const Key('mt-mode'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SwitchListTile(
-                  key: const Key('mt-switch'),
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(p['mode'], style: heading),
-                  subtitle: Text(p['modeHint'], style: muted),
-                  value: _enabled,
-                  onChanged: edit ? (v) => setState(() => _enabled = v) : null,
-                ),
-                TextField(
-                  key: const Key('mt-message'),
-                  controller: _message,
-                  enabled: edit,
-                  maxLength: 300,
-                  maxLines: 2,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(labelText: p['message']),
-                ),
-                if (manage)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: FilledButton(
-                      key: const Key('mt-save-mode'),
-                      onPressed: edit && _modeDirty ? _saveMode : null,
-                      child: Text(p['save']),
-                    ),
-                  ),
-              ],
+      key: const Key('mt-mode'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SwitchListTile(
+            key: const Key('mt-switch'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(p['mode'], style: heading),
+            subtitle: Text(p['modeHint'], style: muted),
+            value: _enabled,
+            onChanged: edit ? (v) => setState(() => _enabled = v) : null,
+          ),
+          TextField(
+            key: const Key('mt-message'),
+            controller: _message,
+            enabled: edit,
+            maxLength: 300,
+            maxLines: 2,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: p['message']),
+          ),
+          if (manage)
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton(key: const Key('mt-save-mode'), onPressed: edit && _modeDirty ? _saveMode : null, child: Text(p['save'])),
             ),
-          );
+        ],
+      ),
+    );
     final windowPane = V31Pane(
-            key: const Key('mt-window'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      key: const Key('mt-window'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(p['window'], style: heading),
+          if (_window == null) ...[V31Line(own['windowRow'], own['notSet']), Text(p['noWindow'], style: muted)],
+          timeRow('starts', _from, (v) => _from = v),
+          timeRow('ends', _to, (v) => _to = v),
+          if (manage)
+            DropdownButtonFormField<String>(
+              key: ValueKey('mt-reason-$_reason'),
+              initialValue: _reason,
+              decoration: InputDecoration(labelText: p['reason']),
+              items: [
+                for (final r in const ['planned_update', 'database', 'infrastructure', 'other']) DropdownMenuItem(value: r, child: Text(p.wire('reason', r))),
+              ],
+              onChanged: edit ? (v) => setState(() => _reason = v) : null,
+            )
+          else if (_reason != null)
+            Text('${p['reason']}: ${p.wire('reason', _reason!)}'),
+          if (manage) ...[
+            const SizedBox(height: ZSpace.sm),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: ZSpace.sm,
               children: [
-                Text(p['window'], style: heading),
-                if (_window == null) ...[
-                  V31Line(own['windowRow'], own['notSet']),
-                  Text(p['noWindow'], style: muted),
-                ],
-                timeRow('starts', _from, (v) => _from = v),
-                timeRow('ends', _to, (v) => _to = v),
-                if (manage)
-                  DropdownButtonFormField<String>(
-                    key: ValueKey('mt-reason-$_reason'),
-                    initialValue: _reason,
-                    decoration: InputDecoration(labelText: p['reason']),
-                    items: [
-                      for (final r in const [
-                        'planned_update',
-                        'database',
-                        'infrastructure',
-                        'other',
-                      ])
-                        DropdownMenuItem(
-                          value: r,
-                          child: Text(p.wire('reason', r)),
-                        ),
-                    ],
-                    onChanged: edit ? (v) => setState(() => _reason = v) : null,
-                  )
-                else if (_reason != null)
-                  Text('${p['reason']}: ${p.wire('reason', _reason!)}'),
-                if (manage) ...[
-                  const SizedBox(height: ZSpace.sm),
-                  Wrap(
-                    alignment: WrapAlignment.end,
-                    spacing: ZSpace.sm,
-                    children: [
-                      if (_window != null)
-                        OutlinedButton(
-                          key: const Key('mt-clear-window'),
-                          onPressed: edit
-                              ? () => _run(
-                                  () async => _applied(
-                                    await widget.api.clearWindow(),
-                                    _resetWindow,
-                                  ),
-                                )
-                              : null,
-                          child: Text(p['clearWindow']),
-                        ),
-                      FilledButton(
-                        key: const Key('mt-save-window'),
-                        onPressed: edit && _windowDirty ? _saveWindow : null,
-                        child: Text(p['save']),
-                      ),
-                    ],
+                if (_window != null)
+                  OutlinedButton(
+                    key: const Key('mt-clear-window'),
+                    onPressed: edit ? () => _run(() async => _applied(await widget.api.clearWindow(), _resetWindow)) : null,
+                    child: Text(p['clearWindow']),
                   ),
-                ],
+                FilledButton(key: const Key('mt-save-window'), onPressed: edit && _windowDirty ? _saveWindow : null, child: Text(p['save'])),
               ],
             ),
-          );
+          ],
+        ],
+      ),
+    );
     final from = _serverTime('startsAt'), to = _serverTime('endsAt');
     return UnsavedChangesGuard(
       isDirty: () => _modeDirty || _windowDirty,
@@ -335,10 +255,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
         children: [
           // The phone frame is a summary of two rows (9615:422308); each opens its editor in place.
           if (phone) ...[
-            SettingsCaption(
-              '${p[on ? 'inForce' : 'working']}\n${p['updated']}: ${serverStamp(state['updatedAt'])}',
-              key: const Key('mt-status'),
-            ),
+            SettingsCaption(p[on ? 'inForce' : 'working'], key: const Key('mt-status')),
             SettingsRow(
               key: const Key('mt-row-mode'),
               title: p['mode'],
@@ -355,40 +272,37 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
             ),
             if (_windowOpen) SettingsInset(child: windowPane),
           ] else
-          V31Pane(
-            key: const Key('mt-status'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ZV31StatusTag(
-                  p[on ? 'inForce' : 'working'],
-                  tone: on ? ZV31Tone.warning : ZV31Tone.success,
-                ),
-                const SizedBox(height: ZSpace.xs),
-                Text(
-                  '${p['updated']}: ${serverStamp(state['updatedAt'])}',
-                  style: muted,
-                ),
-              ],
+            V31Pane(
+              key: const Key('mt-status'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ZV31StatusTag(p[on ? 'inForce' : 'working'], tone: on ? ZV31Tone.warning : ZV31Tone.success),
+                  const SizedBox(height: ZSpace.xs),
+                  Text('${p['updated']}: ${serverStamp(state['updatedAt'])}', style: muted),
+                ],
+              ),
             ),
-          ),
-          if (!manage)
-            SettingsInset(child: Text(p['noManage'], key: const Key('mt-no-manage'), style: muted)),
+          if (!manage && !phone)
+            SettingsInset(
+              child: Text(p['noManage'], key: const Key('mt-no-manage'), style: muted),
+            ),
           if (!phone) modePane,
           if (!phone) windowPane,
-          SettingsInset(child: IntegrityCard(
-            result: _integrity,
-            onRun: _busy
-                ? null
-                : () => _run(() async {
-                    final r = await widget.api.integrityCheck();
-                    if (mounted) setState(() => _integrity = r);
-                  }),
-          )),
-          SettingsInset(child: JournalCard(
-            entries: (state['journal'] as List? ?? const [])
-                .cast<Map<String, dynamic>>(),
-          )),
+          // The phone frame ends with the two rows.
+          if (!phone)
+            SettingsInset(
+              child: IntegrityCard(
+                result: _integrity,
+                onRun: _busy
+                    ? null
+                    : () => _run(() async {
+                        final r = await widget.api.integrityCheck();
+                        if (mounted) setState(() => _integrity = r);
+                      }),
+              ),
+            ),
+          if (!phone) SettingsInset(child: JournalCard(entries: (state['journal'] as List? ?? const []).cast<Map<String, dynamic>>())),
         ],
       ),
     );

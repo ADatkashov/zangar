@@ -107,7 +107,7 @@ class _SecurityScreenState extends State<SecurityScreen> {
     final title = switch (section) {
       SecuritySection.hub => s['secTitle'],
       SecuritySection.signIn => s['secSignInRow'],
-      SecuritySection.passkeys => s['secPasskey'],
+      SecuritySection.passkeys => s['secTitle'],
       SecuritySection.devices => s['secDevices'],
     };
     final devices = section == SecuritySection.hub || section == SecuritySection.devices;
@@ -183,8 +183,6 @@ class _SecurityScreenState extends State<SecurityScreen> {
         AccountCard(children: [
           for (final session in _ordered(ctl.sessions)) _SessionRow(key: Key('security-session-${session.id}'), session: session, acting: ctl.acting, onTerminate: () => _terminate(session)),
         ]),
-      const SizedBox(height: 10),
-      Text(s['secDevicesNote'], key: const Key('security-devices-note'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
     ];
   }
 
@@ -246,14 +244,14 @@ class _SecurityScreenState extends State<SecurityScreen> {
   Widget _passkeyRow(BuildContext context, Passkey p) {
     final s = Strings.of(context);
     return _Row(
-      icon: Icons.smartphone_rounded,
+      icon: Icons.grid_view_outlined,
       title: p.label.isNotEmpty ? p.label : s['secPasskey'],
       subtitle: p.createdAt == null ? null : passkeyAddedOn(context, p.createdAt!),
-      trailing: IconButton(
+      trailing: TextButton(
         key: Key('security-remove-passkey-${p.id}'),
-        tooltip: s['secPasskey'],
+        style: TextButton.styleFrom(foregroundColor: ZV31.of(context).ink, padding: const EdgeInsets.symmetric(horizontal: 4)),
         onPressed: (_keys?.acting ?? false) ? null : () => _removePasskey(p),
-        icon: const Icon(Icons.delete_outline_rounded),
+        child: Text(passkeyText(context, 'remove'), style: ZV31Text.label),
       ),
     );
   }
@@ -266,28 +264,35 @@ class _SecurityScreenState extends State<SecurityScreen> {
     if (keys.loading) return Center(key: const Key('security-loading'), child: Semantics(label: s['rvSending'], child: const CircularProgressIndicator()));
     if (keys.loadFailed) return _Center(icon: Icons.cloud_off_rounded, title: passkeyText(context, 'loadFailed'), titleKey: const Key('security-error'), onRetry: keys.load);
     final notice = keys.notice;
-    return _list(context, null, [
-      Text(s['secPasskeyLead'], style: ZV31Text.body.copyWith(color: z.inkMuted)),
-      const SizedBox(height: 12),
-      if (keys.items.isNotEmpty) ...[
-        Row(children: [
-          Expanded(child: Text(s['secMyPasskeys'], style: ZV31Text.section.copyWith(color: z.ink))),
-          Text('${keys.items.length}', key: const Key('security-passkey-count'), style: ZV31Text.body.copyWith(color: z.inkMuted)),
-        ]),
-        const SizedBox(height: 10),
-        AccountCard(children: [for (final p in keys.items) _passkeyRow(context, p)]),
-      ] else
-        Text(s['secNoPasskey'], style: ZV31Text.body.copyWith(color: z.ink)),
-      if (notice != null && notice != PasskeyNotice.removeFailed)
-        Padding(padding: const EdgeInsets.only(top: 12), child: Semantics(liveRegion: true, child: Text(passkeyText(context, notice.name), key: const Key('security-passkey-message'), textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.ink)))),
-      const SizedBox(height: 16),
-      if (keys.supported)
-        FilledButton.icon(key: const Key('security-add-passkey'), onPressed: keys.acting ? null : keys.add, icon: const Icon(Icons.add_rounded), label: Text(passkeyText(context, 'add')))
-      else
-        Text(passkeyText(context, 'unsupported'), key: const Key('security-passkey-unsupported'), textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
-      const SizedBox(height: 12),
-      Text(s['secPasskeyNote'], key: const Key('security-passkey-note'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-    ], onRefresh: keys.load);
+    return Column(children: [
+      Expanded(
+        child: _list(context, null, [
+          _title(context, s['secMyPasskeys']),
+          if (keys.items.isNotEmpty)
+            AccountCard(children: [for (final p in keys.items) _passkeyRow(context, p)])
+          else ...[
+            const SizedBox(height: 16),
+            Text(s['secNoPasskey'], textAlign: TextAlign.center, style: ZV31Text.section.copyWith(color: z.ink)),
+            const SizedBox(height: 8),
+            Text(s['secNoPasskeyBody'], textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+          ],
+          if (notice != null && notice != PasskeyNotice.removeFailed)
+            Padding(padding: const EdgeInsets.only(top: 12), child: Semantics(liveRegion: true, child: Text(passkeyText(context, notice.name), key: const Key('security-passkey-message'), textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.ink)))),
+        ], onRefresh: keys.load),
+      ),
+      SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+          child: keys.supported
+              ? SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(key: const Key('security-add-passkey'), style: OutlinedButton.styleFrom(foregroundColor: z.ink), onPressed: keys.acting ? null : keys.add, child: Text(passkeyText(context, 'add'), textAlign: TextAlign.center)),
+                )
+              : Text(passkeyText(context, 'unsupported'), key: const Key('security-passkey-unsupported'), textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted)),
+        ),
+      ),
+    ]);
   }
 }
 

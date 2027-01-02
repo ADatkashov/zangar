@@ -117,11 +117,8 @@ void main() {
     expect(_kpi('kpi-rep-gmv', '17\u00a0000\u00a0₸'), findsOneWidget);
     expect(_kpi('kpi-rep-payable', '14\u00a0250\u00a0₸'), findsOneWidget);
     expect(find.byKey(const Key('fin-rep-chart')), findsOneWidget);
-    await t.scrollUntilVisible(find.byKey(const Key('fin-rep-total')), 200, scrollable: find.byType(Scrollable).last);
-    expect(
-      find.descendant(of: find.byKey(const Key('fin-rep-total')), matching: find.text('17\u00a0000\u00a0₸')),
-      findsOneWidget,
-    );
+    // The frame 127:250529 ends the table with the days: no total row.
+    expect(find.byKey(const Key('fin-rep-total')), findsNothing);
     expect(find.byKey(const Key('fin-rep-note')), findsOneWidget);
   });
 
@@ -184,9 +181,9 @@ void main() {
           dark: dark,
           lang: lang,
         );
-        expect(find.byKey(const Key('ana-dynamics')), findsOneWidget);
+        expect(find.byKey(const Key('kpi-ana-orders')), findsOneWidget);
         await t.scrollUntilVisible(
-          find.byKey(const Key('ana-recent-orders')),
+          find.byKey(const Key('kpi-ana-cancelled')),
           300,
           scrollable: find.byType(Scrollable).last,
         );
@@ -208,7 +205,7 @@ void main() {
     }
   }
 
-  testWidgets('analytics overview: donut shows the order total, recent orders and the no-period note', (t) async {
+  testWidgets('analytics overview: 30 days by default, no blocks the frame does not draw', (t) async {
     await _pump(
       t,
       AnalyticsScreen(
@@ -216,15 +213,15 @@ void main() {
         catalog: FakeCatalog(),
         partners: FakePartners(),
       ),
+      size: const Size(1600, 3200),
     );
-    expect(find.byKey(const Key('kpi-ana-cancelled')), findsOneWidget);
-    await t.scrollUntilVisible(
-      find.byKey(const Key('ana-recent-orders')),
-      300,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.byKey(const Key('ana-recent-orders')), findsOneWidget);
-    await t.scrollUntilVisible(find.byKey(const Key('ana-no-period')), 300, scrollable: find.byType(Scrollable).last);
-    expect(find.byKey(const Key('ana-no-period')), findsOneWidget);
+    for (final d in [7, 30, 90]) {
+      expect(find.byKey(Key('ana-period-$d')), findsOneWidget);
+    }
+    await t.tap(find.byKey(const Key('ana-period-7')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('kpi-ana-orders')), findsOneWidget);
+    expect(find.byKey(const Key('ana-recent-orders')), findsNothing);
+    expect(find.byKey(const Key('ana-no-period')), findsNothing);
   });
 }

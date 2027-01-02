@@ -93,7 +93,7 @@ class _Page implements OrdersPageApi, OrderExtrasApi {
       total: problem == true ? items.length : 312,
       problems: 4,
       items: items,
-      summary: const OrderSummaryCounts(all: 312, created: 12, assigned: 29, inWork: 14, completed: 236, cancelled: 21, problems: 4, completedToday: 9, cancelledToday: 1),
+      summary: const OrderSummaryCounts(all: 312, created: 12, assigned: 29, inWork: 14, completed: 236, cancelled: 21, problems: 4, completedToday: 9, cancelledToday: 1, scheduled: 41),
     );
   }
 
@@ -235,7 +235,6 @@ void main() {
     ('phone', _phone, ThemeMode.light, ['tab-orders']),
     ('problems', _desk, ThemeMode.light, ['tab-orders', 'seg-problems', 'order-o0']),
     ('map', _desk, ThemeMode.light, ['tab-orders', 'ord-view-map']),
-    ('map-phone', _phone, ThemeMode.light, ['tab-orders', 'ord-view-map']),
   ]) {
     testWidgets('capture v31 orders $name', skip: !shotsEnabled, (t) async {
       await captureScreen(t, name, _shell(), logical: size, mode: mode, settle: (t) async {
@@ -257,7 +256,7 @@ void main() {
     ('comms', _desk, ThemeMode.light, ['tab-messages']),
     ('statuses', _desk, ThemeMode.light, ['tab-statuses']),
     ('payment', _desk, ThemeMode.light, ['tab-payment']),
-    ('payment-phone', _phone, ThemeMode.light, ['tab-payment']),
+    ('payment-phone', _phone, ThemeMode.light, ['tab-rest', 'tab-payment']),
     ('cancel', _desk, ThemeMode.light, ['order-cancel']),
     ('resched', _desk, ThemeMode.light, ['order-reschedule']),
     ('cancel-phone', _phone, ThemeMode.light, ['order-cancel']),

@@ -125,7 +125,7 @@ class UrgentRequestCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: ZSpace.sm, runSpacing: ZSpace.xs, children: [
                 if (deadline != null) _Countdown(deadline: deadline, short: false) else const SizedBox.shrink(),
-                Text(order.urgent ? '${s['urgentOrder']} · ${s['ntf_create']}' : s['ntf_create'], style: ZV31Text.caption.copyWith(color: order.urgent ? z.dangerFg : z.inkMuted)),
+                Text(s['ntf_create'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
               ]),
               const SizedBox(height: ZSpace.sm),
               Wrap(alignment: WrapAlignment.spaceBetween, spacing: ZSpace.sm, children: [
@@ -168,16 +168,6 @@ class UrgentRequestCard extends StatelessWidget {
   }
 }
 
-/// A text link with a chevron; the DEV walker finds the Today summary by exactly this caption.
-class _ChevronLink extends StatelessWidget {
-  const _ChevronLink(this.action, {super.key, required this.onPressed});
-  final String action;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => TextButton(onPressed: onPressed, child: Text('$action ›'));
-}
-
 /// The outlined card of this screen.
 class _Bordered extends StatelessWidget {
   const _Bordered({required this.child});
@@ -204,19 +194,17 @@ class HomeStat {
   final Key? valueKey;
 }
 
-/// The counters of the day in one card, with the way to the full summary.
+/// The counters of the day in one card.
 class HomeStats extends StatelessWidget {
-  const HomeStats({super.key, required this.stats, required this.onDetails});
+  const HomeStats({super.key, required this.stats});
   final List<HomeStat> stats;
-  final VoidCallback onDetails;
 
   @override
   Widget build(BuildContext context) {
-    final s = Strings.of(context);
     final z = ZV31.of(context);
     return _Bordered(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 12, 8, 0),
+        padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           LayoutBuilder(
             builder: (context, bounds) {
@@ -238,10 +226,6 @@ class HomeStats extends StatelessWidget {
                   ),
               ]);
             },
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: _ChevronLink(s['detailsMore'], key: const Key('overview-details'), onPressed: onDetails),
           ),
         ]),
       ),

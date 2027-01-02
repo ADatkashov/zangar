@@ -15,8 +15,8 @@ import 'support_center.dart';
 import 'support_layout.dart';
 import 'support_pickers.dart';
 
-/// Create an appeal (ref 42): topic dropdown, description with counter, photo attach
-/// (images only — the storage contract has no PDF), honest no-push info plate, send.
+/// Create an appeal (ref 42): topic dropdown, description, photo attach
+/// (images only — the storage contract has no PDF), send.
 class SupportCreateScreen extends StatefulWidget {
   const SupportCreateScreen({super.key});
 
@@ -139,13 +139,6 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
                   maxLength: SupportCenter.maxLength,
                   onChanged: (_) => _error != null ? setState(() => _error = null) : null,
                 ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: _text,
-                    builder: (_, v, _) => Text('${v.text.characters.length} / ${SupportCenter.maxLength}', key: const Key('support-counter'), style: muted),
-                  ),
-                ),
                 if (_error != null) Text(_error!, key: const Key('support-error'), style: ZV31Text.body.copyWith(color: z.dangerFg)),
                 const SizedBox(height: 16),
                 if ((drafts?.photos.isNotEmpty ?? false))
@@ -169,8 +162,6 @@ class _SupportCreateScreenState extends State<SupportCreateScreen> {
                     onTap: _sending ? null : _addPhoto,
                   ),
                 if (drafts?.notice != null) Text(s[drafts!.notice!], style: muted),
-                const SizedBox(height: 16),
-                Text(s['supportNoChat'], key: const Key('support-no-chat'), style: muted),
               ]);
             },
           ),

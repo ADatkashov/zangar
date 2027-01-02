@@ -9,8 +9,8 @@ import 'control_section.dart';
 /// ungrouped head. Sections the frame has no row for stay reachable beside their neighbours.
 const _groups = <(String?, List<ControlSection>)>[
   (null, [ControlSection.overview, ControlSection.indicators]),
-  ('navQueues', [ControlSection.problems, ControlSection.disputesSupport, ControlSection.moderation, ControlSection.reviews]),
-  ('navRecords', [ControlSection.orders, ControlSection.clients, ControlSection.business, ControlSection.specialists]),
+  ('navQueues', [ControlSection.problems, ControlSection.disputesSupport, ControlSection.moderation, ControlSection.specialists, ControlSection.reviews]),
+  ('navRecords', [ControlSection.orders, ControlSection.clients, ControlSection.business]),
   (
     'navStorefront',
     [ControlSection.catalog, ControlSection.homeScreen, ControlSection.geography, ControlSection.marketing],

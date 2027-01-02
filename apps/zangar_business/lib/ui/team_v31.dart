@@ -275,7 +275,8 @@ class TeamMetric extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(value, key: valueKey, style: ZV31Text.headline.copyWith(color: z.ink)),
+            // One line: the row's intrinsic height would otherwise be measured on a wrapped amount.
+            child: Text(value, key: valueKey, maxLines: 1, softWrap: false, style: ZV31Text.headline.copyWith(color: z.ink)),
           ),
           if (note != null) ...[const SizedBox(height: 2), Text(note!, style: ZV31Text.micro.copyWith(color: z.inkMuted))],
         ],

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/disputes/models.dart';
 import 'package:zangar_control/partners/partners_api.dart';
 import 'package:zangar_control/ui/onboarding_screen.dart';
-import 'package:zangar_control/ui/specialist_accounts_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 class FakePartners implements PartnersApi {
@@ -128,10 +127,12 @@ void main() {
     expect(find.byKey(const Key('partner-created')), findsOneWidget);
 
     await t.enterText(find.byKey(const Key('specialist-name')), 'Ерлан');
+    await t.ensureVisible(find.byKey(const Key('add-specialist')));
     await t.tap(find.byKey(const Key('add-specialist')));
     await t.pumpAndSettle();
     await t.enterText(find.byKey(const Key('specialist-name')), 'Айдар');
     await t.enterText(find.byKey(const Key('specialist-subject')), 'sub-2');
+    await t.ensureVisible(find.byKey(const Key('add-specialist')));
     await t.tap(find.byKey(const Key('add-specialist')));
     await t.pumpAndSettle();
 
@@ -155,58 +156,4 @@ void main() {
     await pump(t, FakePartners(), size: const Size(320, 640), textScale: 2);
     expect(t.takeException(), isNull);
   });
-
-  testWidgets('specialist verify and restrict actions call the control endpoints', (t) async {
-    final api = FakePartners()
-      ..partnerItems = [const Partner(id: 'p1', name: 'Мастер ТОО')]
-      ..specialistItems = [const Specialist(id: 's1', name: 'Ерлан', linked: true)];
-    await pumpSpecialists(t, api);
-    await t.tap(find.text('Мастер ТОО'));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('verify-s1')), findsOneWidget);
-    expect(find.textContaining('Не проверен'), findsOneWidget);
-
-    await t.tap(find.byKey(const Key('verify-s1')));
-    await t.pumpAndSettle();
-    expect(api.verificationCalls, ['s1:true']);
-    expect(find.textContaining('Проверен'), findsWidgets);
-
-    // Restricting and lifting both require a reason; cancelling sends nothing.
-    await t.tap(find.byKey(const Key('restrict-s1')));
-    await t.pumpAndSettle();
-    expect(t.widget<FilledButton>(find.byKey(const Key('trust-confirm'))).onPressed, isNull);
-    await t.tap(find.text('Отмена'));
-    await t.pumpAndSettle();
-    expect(api.restrictionCalls, isEmpty);
-
-    Future<void> confirm(String reason) async {
-      await t.tap(find.byKey(const Key('restrict-s1')));
-      await t.pumpAndSettle();
-      await t.enterText(find.byKey(const Key('trust-reason')), reason);
-      await t.pump();
-      await t.tap(find.byKey(const Key('trust-confirm')));
-      await t.pumpAndSettle();
-    }
-
-    await confirm('проверка');
-    expect(api.restrictionCalls, ['s1:true']);
-    expect(find.textContaining('Ограничен'), findsOneWidget);
-    await confirm('проверен');
-    expect(api.restrictionCalls, ['s1:true', 's1:false']);
-  });
-}
-
-Future<void> pumpSpecialists(WidgetTester t, FakePartners api) async {
-  t.view.physicalSize = const Size(800, 1600);
-  t.view.devicePixelRatio = 2;
-  addTearDown(t.view.reset);
-  t.platformDispatcher.localesTestValue = [const Locale('ru')];
-  addTearDown(t.platformDispatcher.clearLocalesTestValue);
-  await t.pumpWidget(MaterialApp(
-    theme: zangarLightTheme(),
-    supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: SpecialistAccountsScreen(api: api),
-  ));
-  await t.pumpAndSettle();
 }

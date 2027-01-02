@@ -5,7 +5,6 @@ import '../orders/orders_api.dart';
 import 'amount_format.dart';
 import 'localization/orders_v31_loc.dart';
 import 'localization/wire_strings.dart';
-import 'order_presentation.dart';
 import 'order_v31.dart';
 import 'strings.dart';
 
@@ -91,29 +90,22 @@ class OrderEstimateTab extends StatelessWidget {
         runSpacing: 4,
         children: [
           heading(orderV31Text(context, 'estimate')),
-          Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 8,
-            children: [
-              ZV31StatusTag('${s['odEstimateStatus']}: ${s['est_${head.status}']}', tone: tone),
-              Text(orderTimestamp(s, head.decidedAt ?? head.createdAt), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-            ],
-          ),
+          ZV31StatusTag('${s['odEstimateStatus']}: ${s['est_${head.status}']}', tone: tone),
         ],
       ),
       if (base != null)
         _section(context, const Key('estimate-estimate'), orderV31Text(context, 'mainWorks'), works(base),
             fallback: base.lines.isEmpty ? (base.title, base.amountTenge) : null),
       if (extra != null)
-        _section(context, const Key('estimate-extra'), s['odExtraWorks'], works(extra),
-            fallback: extra.lines.isEmpty ? (extra.title, extra.amountTenge) : null),
-      if (materials.isNotEmpty) _section(context, const Key('estimate-materials'), orderV31Text(context, 'materials'), materials),
-      if (notes.isNotEmpty)
-        OrderQuote31(
-          key: const Key('estimate-note'),
-          title: WireStrings.of(context)['estComment'],
-          text: notes.join('\n'),
+        _section(
+          context,
+          const Key('estimate-extra'),
+          s['odExtraWorks'],
+          works(extra),
+          fallback: extra.lines.isEmpty ? (extra.title, extra.amountTenge) : null,
         ),
+      if (materials.isNotEmpty) _section(context, const Key('estimate-materials'), s['odEstimateMaterials'], materials),
+      if (notes.isNotEmpty) OrderQuote31(key: const Key('estimate-note'), title: WireStrings.of(context)['estComment'], text: notes.join('\n')),
     ];
     final grand = (base?.amountTenge ?? 0) + (extra?.amountTenge ?? 0);
     final totals = OrderCard31(
@@ -121,7 +113,7 @@ class OrderEstimateTab extends StatelessWidget {
       children: [
         if (base != null) OrderLine31(s['odEstimateBase'], _money(base.amountTenge), shortValue: true),
         if (extra != null) OrderLine31(s['odEstimateExtra'], _money(extra.amountTenge), shortValue: true),
-        OrderLine31(s['odEstimateMaterials'], _money(materials.fold(0, (a, l) => a + l.lineTotalTenge)), shortValue: true),
+        OrderLine31(orderV31Text(context, 'materials'), _money(materials.fold(0, (a, l) => a + l.lineTotalTenge)), shortValue: true),
         OrderLine31(s['odEstimateGrand'], _money(grand), shortValue: true),
       ],
     );

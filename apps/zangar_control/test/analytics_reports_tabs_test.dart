@@ -40,9 +40,12 @@ class _Reports implements AnalyticsReportsApi {
     };
   }
 
+  final cities = <String?>[];
+
   @override
   Future<Map<String, dynamic>> preview(ReportParams p) async {
     calls.add('preview:${p.type}:${p.group}:${p.paidOnly}');
+    cities.add(p.city);
     if (failPreview) throw Exception('boom');
     return {
       'metrics': [
@@ -96,7 +99,7 @@ Future<void> _pump(
   WidgetTester t,
   _Reports? reports,
   ControlAccess? access, {
-  Size size = const Size(800, 1600),
+  Size size = const Size(1600, 3200),
   double scale = 1,
 }) async {
   t.view.physicalSize = size;
@@ -153,16 +156,18 @@ void main() {
     await _open(t, 'ana-tab-retention');
     expect(find.byKey(const Key('ana-retention')), findsOneWidget);
     expect(
-      find.descendant(of: find.byKey(const Key('kpi-ret-views')), matching: find.textContaining('100  (80)')),
+      find.descendant(of: find.byKey(const Key('kpi-ret-views')), matching: find.textContaining('(80)')),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: find.byKey(const Key('kpi-ret-conversion')), matching: find.textContaining('20%  (12.5%)')),
+      find.descendant(of: find.byKey(const Key('kpi-ret-conversion')), matching: find.textContaining('(12.5%)')),
       findsOneWidget,
     );
     expect(find.descendant(of: find.byKey(const Key('kpi-ret-retention')), matching: find.text('—')), findsOneWidget);
     expect(find.byKey(const Key('ana-ret-no-events')), findsNothing);
-    await t.tap(find.byKey(const Key('ana-period-90')));
+    await t.tap(find.byKey(const Key('ana-ret-period')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('ana-period-90')).last);
     await t.pumpAndSettle();
     expect(api.calls, ['retention:30', 'retention:90']);
   });
@@ -177,19 +182,16 @@ void main() {
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
     await _pump(t, api, await _access({Perm.analyticsRead}));
     await _open(t, 'ana-tab-reports');
-    expect(
-      find.descendant(of: find.byKey(const Key('kpi-rep-m-orders')), matching: find.textContaining('+50.0%')),
-      findsOneWidget,
-    );
-    // Previous period 0: no percentage is invented.
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('kpi-rep-m-revenueTenge')),
-        matching: find.textContaining('150\u00a0000\u00a0₸'),
-      ),
-      findsOneWidget,
-    );
-    await t.tap(find.byKey(const Key('ana-rep-type-finance')));
+    expect(find.byKey(const Key('ana-rep-series')), findsOneWidget);
+    // The city filter reaches the server.
+    await t.tap(find.byKey(const Key('ana-rep-city')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Алматы').last);
+    await t.pumpAndSettle();
+    expect(api.cities.last, 'almaty');
+    await t.tap(find.byKey(const Key('ana-rep-type')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Финансы').last);
     await t.pumpAndSettle();
     expect(api.calls.last, 'preview:finance:day:false');
     await t.tap(find.byKey(const Key('ana-rep-export')));
@@ -206,6 +208,8 @@ void main() {
     await _open(t, 'ana-tab-reports');
     expect(find.byKey(const Key('ana-rep-error')), findsOneWidget);
     api.failPreview = false;
+    await t.ensureVisible(find.text('Повторить'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Повторить'));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('ana-rep-error')), findsNothing);
@@ -217,23 +221,48 @@ void main() {
     await t.pumpAndSettle();
     expect(api.calls, contains('save:Недельный:orders'));
     expect(find.byKey(const Key('ana-rep-template-tpl-1')), findsOneWidget);
-    await t.ensureVisible(find.byTooltip('Удалить шаблон'));
+    // A saved template restores its filters over a changed form.
+    await t.tap(find.byKey(const Key('ana-rep-type')));
     await t.pumpAndSettle();
-    await t.tap(find.byTooltip('Удалить шаблон'));
+    await t.tap(find.text('Финансы').last);
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('ana-rep-template-tpl-1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('ana-rep-template-tpl-1')));
+    await t.pumpAndSettle();
+    expect(find.descendant(of: find.byKey(const Key('ana-rep-type')), matching: find.text('Финансы')).hitTestable(), findsNothing);
+    expect(api.calls.last, 'preview:orders:day:false');
+    await t.ensureVisible(find.byKey(const Key('ana-rep-delete-tpl-1')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('ana-rep-delete-tpl-1')));
     await t.pumpAndSettle();
     expect(api.calls, contains('delete:tpl-1'));
     expect(find.byKey(const Key('ana-rep-no-templates')), findsOneWidget);
   });
 
-  testWidgets('new tabs fit 320dp at 200% without overflow', (t) async {
+  testWidgets('new tabs fit the narrowest tablet width at 200% without overflow', (t) async {
     final api = _Reports()
       ..tpls = [
         {'id': 'tpl-1', 'name': 'Очень длинное название шаблона отчёта', 'type': 'finance', 'params': {}},
       ];
-    await _pump(t, api, await _access({Perm.analyticsRead}), size: const Size(640, 1400), scale: 2);
+    await _pump(t, api, await _access({Perm.analyticsRead}), size: const Size(1420, 2800), scale: 2);
     await _open(t, 'ana-tab-retention');
     expect(t.takeException(), isNull);
     await _open(t, 'ana-tab-reports');
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('overview CSV is the server orders report of the chosen period, only with analytics access', (t) async {
+    final reports = _Reports();
+    await _pump(t, reports, await _access({'ANALYTICS_READ'}));
+    await t.tap(find.byKey(const Key('ana-period-90')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('ana-csv-90')));
+    await t.pump();
+    expect(reports.calls, contains('export:orders'));
+
+    await _pump(t, _Reports(), await _access({}));
+    expect(find.byKey(const Key('ana-csv-30')), findsNothing);
+    expect(find.byKey(const Key('ana-csv-90')), findsNothing);
   });
 }

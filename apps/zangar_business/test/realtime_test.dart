@@ -194,7 +194,7 @@ void main() {
     await live.signal(tester, RealtimeTopics.application);
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.arrow_forward), findsOneWidget);
+    expect(find.byKey(const Key('open-cabinet')), findsOneWidget);
     await live.close(tester);
   });
 

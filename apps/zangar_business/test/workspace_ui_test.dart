@@ -24,7 +24,7 @@ void main() {
     for (final (key, count) in [('kpi-new', '1'), ('kpi-no-master', '1'), ('kpi-in-work', '0')]) {
       expect(t.widget<Text>(find.byKey(Key(key))).data, count, reason: key);
     }
-    expect(find.text('Выручка'), findsOneWidget);
+    expect(find.text('Оплачено'), findsOneWidget);
     expect(find.text('156\u00A0000 ₸'), findsOneWidget); // formatPrice groups with NBSP
     final pendingOrder = find.byKey(const Key('overview-order-new'));
     await t.scrollUntilVisible(pendingOrder, 100);
@@ -128,11 +128,10 @@ void main() {
   testWidgets('schedule: default Mon-Fri is only stored on save; a day off is dropped', (t) async {
     final api = FakeApi([]);
     await pump(t, api, size: const Size(400, 1400));
-    await t.tap(find.byKey(const Key('tab-team')));
+    await t.tap(find.byKey(const Key('tab-calendar')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('team-menu')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('open-schedule')));
+    await t.ensureVisible(find.byKey(const Key('calendar-hours')));
+    await t.tap(find.byKey(const Key('calendar-hours')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('day-on-5')));
     await t.pump();
@@ -142,7 +141,7 @@ void main() {
     expect(find.text('График сохранён.'), findsOneWidget);
   });
 
-  testWidgets('notifications tab lists server events in plain words and marks them read', (t) async {
+  testWidgets('notifications tab lists server events; only «Прочитать все» marks them read', (t) async {
     final api = FakeApi([])
       ..feedData = Feed(
         unread: 1,
@@ -164,8 +163,13 @@ void main() {
     expect(find.byKey(const Key('notification-1')), findsOneWidget);
     expect(find.text('Новый заказ'), findsOneWidget);
     expect(find.text('Электрик · 10:00'), findsOneWidget);
-    expect(find.byKey(const Key('notifications-mark-all')), findsOneWidget);
+    expect(find.byKey(const Key('notification-unread-1')), findsNothing);
+    expect(api.feedRead, isFalse);
+    api.feedData = Feed(unread: 0, items: api.feedData.items);
+    await t.tap(find.byKey(const Key('notifications-mark-all')));
+    await t.pumpAndSettle();
     expect(api.feedRead, isTrue);
+    expect(find.byKey(const Key('notifications-mark-all')), findsNothing);
     await t.tap(find.byKey(const Key('ntf-filter-company')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('notifications-empty')), findsOneWidget); // no company-category source in the feed
@@ -195,14 +199,15 @@ void main() {
     expect(find.text('№HS-2 · Электрик · 10:00'), findsOneWidget);
   });
 
-  testWidgets('team tab lists specialists with the linked state; empty state is explicit', (t) async {
+  testWidgets('team tab lists specialists without a Pro line; empty state is explicit', (t) async {
     final api = FakeApi([], team: [erlan, aida]);
     await pump(t, api);
     await t.tap(find.byKey(const Key('tab-team')));
     await t.pumpAndSettle();
     expect(find.text('Ерлан'), findsOneWidget);
-    expect(find.text('В ZANGAR Pro'), findsOneWidget);
-    expect(find.text('Не подключён'), findsOneWidget);
+    // BZ-V3-070: the Pro link state lives on the employee profile, not on the row.
+    expect(find.text('В ZANGAR Pro'), findsNothing);
+    expect(find.text('Не подключён'), findsNothing);
     final none = FakeApi([], team: []);
     await pump(t, none);
     await t.tap(find.byKey(const Key('tab-team')));

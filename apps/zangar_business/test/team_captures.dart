@@ -197,9 +197,10 @@ void registerTeamCaptures() {
         await t.pumpAndSettle();
         await t.tap(find.byKey(const Key('tab-team')));
         await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('team-menu')));
+        await t.tap(find.byKey(const Key('add-specialist')));
         await t.pumpAndSettle();
-        await t.tap(find.byKey(const Key('team-invite')));
+        await t.ensureVisible(find.byKey(const Key('specialist-invite-toggle')));
+        await t.tap(find.byKey(const Key('specialist-invite-toggle')));
         await t.pumpAndSettle();
       },
     );

@@ -74,7 +74,7 @@ void main() {
     expect(_title(t), 'Проблемные');
   });
 
-  testWidgets('phone problem queue: age only for an overdue visit, no pager for one page, search on demand', (t) async {
+  testWidgets('phone problem queue: age only for an overdue visit, no pager for one page, chips only', (t) async {
     final page = ProblemPage();
     await _phone(t, page: page);
     await _tap(t, 'tab-queues');
@@ -83,13 +83,7 @@ void main() {
     expect(find.byKey(const Key('order-age-o1')), findsNothing);
     expect(find.byKey(const Key('orders-next')), findsNothing);
     expect(find.byKey(const Key('orders-search')), findsNothing);
-    await _tap(t, 'queue-more');
-    await _tap(t, 'problems-search-toggle');
-    await t.enterText(find.byKey(const Key('orders-search')), 'Алия');
-    await t.pump(const Duration(milliseconds: 400));
-    await t.pumpAndSettle();
-    expect(page.calls.last, 'true:null:Алия:1:10');
-    await _tap(t, 'problems-all');
+    expect(find.byKey(const Key('queue-more')), findsNothing);
     expect(page.calls.last, 'true:null::1:10');
   });
 

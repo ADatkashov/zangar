@@ -15,6 +15,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'auth/auth_controller.dart';
 import 'booking/repository.dart';
+import 'home/master_screen.dart' show openMaster;
 import 'home/home_api.dart';
 import 'home/home_controller.dart';
 import 'booking/scope.dart';
@@ -48,7 +49,6 @@ import 'shell/welcome_screen.dart';
 import 'ui/client_theme.dart';
 import 'ui/route_guard.dart';
 import 'ui/sign_in_screen.dart';
-import 'ui/strings.dart';
 
 class ZangarApp extends StatefulWidget {
   const ZangarApp({
@@ -363,6 +363,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
         }, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(
           launcher: _maps,
           child: ShellScope(
+            openMaster: openMaster,
           settings: _settings,
           addresses: _addresses,
           profile: _profile,
@@ -408,15 +409,16 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
             // Sign-in opened from the logged-out screen is a root-level state, not a route: Back returns to the guest shell.
             _ when _showSignIn => SignInScreen(
                 controller: widget.controller,
-                onLanguage: _settings.setLanguage,
                 onBack: () => setState(() => _showSignIn = false),
               ),
             _ when _settings.hasStore && !_settings.welcomeSeen => WelcomeScreen(
-                langCode: Strings.of(context).lang,
-                onLanguage: _settings.setLanguage,
                 onDone: () async {
                   await _settings.setWelcomeSeen();
                   if (mounted) setState(() {});
+                },
+                onSignIn: () async {
+                  await _settings.setWelcomeSeen();
+                  if (mounted) setState(() => _showSignIn = true);
                 },
               ),
             _ => HomeShell(controller: widget.controller),

@@ -17,6 +17,18 @@ class PolicyTest(unittest.TestCase):
         kc_realm.desired_state("local")
         kc_realm.desired_state("dev")
 
+    def test_domain_service_clients_stay_narrow(self):
+        changes = (lambda c: c.update(publicClient=True), lambda c: c.update(fullScopeAllowed=True),
+                   lambda c: c["x-zangar"].update(scopeRoles=["control"]), lambda c: c.update(defaultClientScopes=["basic", "roles"]),
+                   lambda c: c["protocolMappers"][0]["config"].update({"included.custom.audience": "zangar-api"}),
+                   lambda c: c["attributes"].update({"zangar.service-account.realm-roles": "manage-users"}),
+                   lambda c: c["protocolMappers"][0]["config"].update({"included.client.audience": "zangar-client"}),
+                   lambda c: c["protocolMappers"][0].update(protocolMapper="oidc-hardcoded-claim-mapper"))
+        for change in changes:
+            clients = copy.deepcopy(self.clients)
+            change(next(c for c in clients if c["clientId"] == "zangar-svc-beauty"))
+            self.bad("dev", clients=clients)
+
     def test_differs_treats_keycloak_empty_as_missing(self):
         """Keycloak returns null for an empty redirectUris and drops empty-string attributes (service clients):
         an empty want must match missing, a non-empty want must not."""

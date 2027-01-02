@@ -4,136 +4,75 @@ import 'package:zangar_design/zangar_design.dart';
 import '../config.dart';
 import '../ui/strings.dart';
 import 'app_settings.dart';
-import 'profile_green_scaffold.dart';
+import '../ui/pro_v31.dart';
 
-/// Language and theme (frames 127:203959, 127:203975): radio rows; the choice is applied only on confirm.
-class ProfileChoiceScreen<T> extends StatefulWidget {
-  const ProfileChoiceScreen({
-    super.key,
-    required this.title,
-    required this.hint,
-    required this.options,
-    required this.current,
-    required this.onConfirm,
-    required this.confirmKey,
-    this.confirmLabel = 'confirm',
-  });
-
-  final String title;
-  final String hint;
-  final List<(T, String, Key)> options;
-  final T current;
-  final void Function(T) onConfirm;
-  final Key confirmKey;
-
-  /// Strings key of the confirm button label (ref 71 «Подтвердить», ref 72 «Сохранить»).
-  final String confirmLabel;
-
-  @override
-  State<ProfileChoiceScreen<T>> createState() => _ProfileChoiceScreenState<T>();
-}
-
-class _ProfileChoiceScreenState<T> extends State<ProfileChoiceScreen<T>> {
-  late T _picked = widget.current;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final z = ZangarColors.of(context);
-    return ProfileGreenScaffold(
-      title: widget.title,
-      subtitle: widget.hint,
-      body: ListView(
-        padding: const EdgeInsets.symmetric(vertical: ZSpace.sm),
-        children: [
-          for (final o in widget.options)
-            // The radio glyph is the only visual cue of the choice.
-            Semantics(
-              button: true,
-              inMutuallyExclusiveGroup: true,
-              checked: _picked == o.$1,
-              child: InkWell(
+/// `V3/SheetHeader` and radio rows (frames 127:203951, 127:203968): a tap applies the choice and closes the sheet.
+Future<void> _showChoiceSheet<T>(
+  BuildContext context, {
+  required String title,
+  required T current,
+  required List<(T, String, Key)> options,
+  required void Function(T) onPicked,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (sheet) => ProV31(
+    child: SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ZV31SheetHeader(title: title, closeLabel: Strings.of(context)['close']),
+            const SizedBox(height: ZSpace.sm),
+            for (final o in options)
+              ZV31ChoiceRow(
                 key: o.$3,
-                onTap: () => setState(() => _picked = o.$1),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 56),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: ZSpace.sm),
-                    child: Row(
-                      children: [
-                        Expanded(child: Text(o.$2, style: ZV31Text.bodyStrong.copyWith(color: z.ink))),
-                        Icon(
-                          _picked == o.$1 ? Icons.radio_button_checked : Icons.radio_button_off,
-                          color: _picked == o.$1 ? z.primary : z.muted,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                radio: true,
+                title: o.$2,
+                selected: o.$1 == current,
+                onTap: () {
+                  Navigator.of(sheet).pop();
+                  onPicked(o.$1);
+                },
               ),
-            ),
-        ],
-      ),
-      bottom: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
-            key: widget.confirmKey,
-            onPressed: () {
-              widget.onConfirm(_picked);
-              Navigator.of(context).pop();
-            },
-            child: Text(s[widget.confirmLabel]),
-          ),
+          ],
         ),
       ),
-    );
-  }
-}
-
-/// Language screen (ref 71); applies on [Подтвердить].
-Future<void> showProfileLanguageSheet(
-  BuildContext context,
-  AppSettings settings,
-) {
-  final s = Strings.of(context);
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => ProfileChoiceScreen<String>(
-        title: s['languageScreenTitle'],
-        hint: s['languageHint'],
-        current: s.lang,
-        confirmKey: const Key('lang-confirm'),
-        onConfirm: settings.setLanguage,
-        options: const [
-          ('kk', 'Қазақша', Key('lang-opt-kk')),
-          ('ru', 'Русский', Key('lang-opt-ru')),
-          ('en', 'English', Key('lang-opt-en')),
-        ],
-      ),
     ),
+  ),
+);
+
+Future<void> showProfileLanguageSheet(BuildContext context, AppSettings settings) {
+  final s = Strings.of(context);
+  return _showChoiceSheet<String>(
+    context,
+    title: s['language'],
+    current: s.lang,
+    onPicked: settings.setLanguage,
+    options: const [
+      ('kk', 'Қазақша', Key('lang-opt-kk')),
+      ('ru', 'Русский', Key('lang-opt-ru')),
+      ('en', 'English', Key('lang-opt-en')),
+    ],
   );
 }
 
-/// Theme screen (ref 72); applies on [Подтвердить].
 Future<void> showProfileThemeSheet(BuildContext context, AppSettings settings) {
   final s = Strings.of(context);
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => ProfileChoiceScreen<ThemeMode>(
-        title: s['themeScreenTitle'],
-        hint: s['themeHint'],
-        current: settings.themeMode,
-        confirmKey: const Key('theme-confirm'),
-        confirmLabel: 'saveBtn',
-        onConfirm: settings.setTheme,
-        options: [
-          (ThemeMode.system, s['themeSystem'], const Key('theme-opt-system')),
-          (ThemeMode.light, s['themeLight'], const Key('theme-opt-light')),
-          (ThemeMode.dark, s['themeDark'], const Key('theme-opt-dark')),
-        ],
-      ),
-    ),
+  return _showChoiceSheet<ThemeMode>(
+    context,
+    title: s['themeSheetTitle'],
+    current: settings.themeMode,
+    onPicked: settings.setTheme,
+    options: [
+      (ThemeMode.system, s['themeSystem'], const Key('theme-opt-system')),
+      (ThemeMode.light, s['themeLight'], const Key('theme-opt-light')),
+      (ThemeMode.dark, s['themeDark'], const Key('theme-opt-dark')),
+    ],
   );
 }
 
@@ -146,15 +85,8 @@ Future<void> showProfileAbout(BuildContext context) async {
     builder: (context) => AlertDialog(
       key: const Key('about-dialog'),
       title: Text(s['aboutApp']),
-      content: Text(
-        '${s['versionLabel'].replaceAll('{v}', version)}\n\n${s['aboutBody']}',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(s['close']),
-        ),
-      ],
+      content: Text('${s['versionLabel'].replaceAll('{v}', version)}\n\n${s['aboutBody']}'),
+      actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(s['close']))],
     ),
   );
 }
@@ -197,11 +129,13 @@ class ProfileSignOutButton extends StatelessWidget {
     super.key,
     required this.label,
     required this.onTap,
+    this.icon,
     this.margin = const EdgeInsets.fromLTRB(20, ZSpace.md, 20, ZSpace.sm),
   });
 
   final String label;
   final VoidCallback onTap;
+  final ZV31Glyph? icon;
   final EdgeInsets margin;
 
   @override
@@ -216,7 +150,13 @@ class ProfileSignOutButton extends StatelessWidget {
           backgroundColor: z.danger.withValues(alpha: .1),
           foregroundColor: z.danger,
         ),
-        child: Text(label, textAlign: TextAlign.center),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon case final icon?) ...[ZV31Icon(icon, size: 20, color: z.danger), const SizedBox(width: 8)],
+            Flexible(child: Text(label, textAlign: TextAlign.center)),
+          ],
+        ),
       ),
     );
   }

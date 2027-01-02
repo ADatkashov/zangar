@@ -81,7 +81,7 @@ class LifecycleApiTest extends IntegrationBase {
     private UUID offer(String business) throws Exception {
         MvcResult r = mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(business, "business")).contentType("application/json")
                 .content("""
-                        {"city":"almaty","title":"Электрик","summary":"Электрик на дом","priceFrom":8000,"masterName":"Ерлан",
+                        {"city":"almaty","title":"Электрик","summary":"Электрик на дом","categoryId":"3f1c0001-0000-4000-8000-000000000001","priceFrom":8000,"masterName":"Ерлан",
                          "included":["Диагностика"],"workStart":"09:00","workEnd":"13:00","slotMinutes":60}"""))
                 .andExpect(status().isCreated()).andReturn();
         return UUID.fromString(body(r).get("id").asString());

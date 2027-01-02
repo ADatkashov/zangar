@@ -1,8 +1,6 @@
 /// Directions of the super app and the V2 blocks of Home.
 const verticalStrings = <String, Map<String, String>>{
   'ru': {
-    'ordersAll': 'Все',
-    'ordersHome': 'Дом и ремонт',
     'hsClosedTitle': 'Дом и ремонт сейчас не принимает новые заказы',
     'hsClosedBody': 'Уже оформленные заказы выполняются и доступны в разделе «Заказы».',
     'hsClosedAction': 'К заказам',
@@ -16,13 +14,8 @@ const verticalStrings = <String, Map<String, String>>{
     'homeActiveOrder': '{status} · №{number}',
     'hubChooseCity': 'Выбрать город',
     'hubMasters': 'Мастера и компании',
-    'payBannerTitle': 'Оплата после работы',
-    'payBannerBody': 'Напрямую партнёру · 0% комиссии',
-    'payBannerAction': 'Выбрать услугу',
   },
   'kk': {
-    'ordersAll': 'Барлығы',
-    'ordersHome': 'Үй және жөндеу',
     'hsClosedTitle': 'Үй және жөндеу қазір жаңа тапсырыс қабылдамайды',
     'hsClosedBody': 'Бұрын рәсімделген тапсырыстар орындалады және «Тапсырыстар» бөлімінде тұр.',
     'hsClosedAction': 'Тапсырыстарға',
@@ -36,13 +29,8 @@ const verticalStrings = <String, Map<String, String>>{
     'homeActiveOrder': '{status} · №{number}',
     'hubChooseCity': 'Қаланы таңдау',
     'hubMasters': 'Шеберлер мен компаниялар',
-    'payBannerTitle': 'Төлем жұмыстан кейін',
-    'payBannerBody': 'Серіктеске тікелей · 0% комиссия',
-    'payBannerAction': 'Қызметті таңдау',
   },
   'en': {
-    'ordersAll': 'All',
-    'ordersHome': 'Home & repair',
     'hsClosedTitle': 'Home & repair is not taking new orders',
     'hsClosedBody': 'Orders already placed are still carried out and stay under Orders.',
     'hsClosedAction': 'View orders',
@@ -56,8 +44,5 @@ const verticalStrings = <String, Map<String, String>>{
     'homeActiveOrder': '{status} · #{number}',
     'hubChooseCity': 'Choose a city',
     'hubMasters': 'Masters and companies',
-    'payBannerTitle': 'Pay after the work',
-    'payBannerBody': 'Directly to the partner · 0% commission',
-    'payBannerAction': 'Choose a service',
   },
 };

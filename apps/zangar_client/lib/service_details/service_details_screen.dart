@@ -226,13 +226,13 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
       return const _Skeleton(key: Key('details-skeleton'));
     }
     final lang = s.lang;
+    // 127:103270 draws the warranty and the flexible time only.
     final benefits = [
       for (final b in d.benefits)
-        switch (b.type) {
-          BenefitType.warranty => (Icons.verified_user_outlined, s['detailsWarranty'].replaceFirst('{n}', '${b.months ?? 0}')),
-          BenefitType.flexibleTime => (Icons.schedule_rounded, s['detailsFlexibleTime']),
-          BenefitType.transparentPrice => (Icons.credit_card_outlined, s['detailsTransparentPrice']),
-        },
+        if (b.type == BenefitType.warranty)
+          (Icons.verified_user_outlined, s['detailsWarranty'].replaceFirst('{n}', '${b.months ?? 0}'))
+        else if (b.type == BenefitType.flexibleTime)
+          (Icons.schedule_rounded, s['detailsFlexibleTime']),
     ];
     final photos = d.gallery.where((g) => g.available && g.url != null).toList();
     final m = d.master;
@@ -296,25 +296,24 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
                 Text(d.reviewCount == 0 ? s['detailsNoReviews'] : reviewCountLabel(lang, d.reviewCount), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
               if (price != null) ...[
                 const SizedBox(height: 8),
-                if (d.price.type == PriceType.fixed) Text(s['detailsFixedPrice'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
                 Text(price, key: const Key('details-price'), style: ZV31Text.title.copyWith(color: z.primary)),
               ],
-              if (d.description.isNotEmpty) ...[const SizedBox(height: 12), Text(d.description, style: muted)],
               if (d.included.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 Semantics(header: true, child: Text(s['detailsIncluded'], style: ZV31Text.section.copyWith(color: z.ink))),
                 const SizedBox(height: 8),
                 for (final w in d.included) line(Icons.check_rounded, w.title),
               ],
-              note(
-                null,
-                Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: [
-                  Text(s['detailsPayNote'], style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-                  Text(s['detailsPayNoteBody'], style: muted),
-                ]),
-              ),
+              note(null, Text(s['detailsPayNote'], style: muted)),
               if (benefits.isNotEmpty) ...[const SizedBox(height: 12), for (final (icon, text) in benefits) line(icon, text)],
               if (m != null) ...[const SizedBox(height: 12), _master(context, s, m)],
+              // "Описание" of the scrolled frame 127:103304, below the blocks of 127:103270.
+              if (d.description.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Semantics(header: true, child: Text(s['detailsDescription'], style: ZV31Text.section.copyWith(color: z.ink))),
+                const SizedBox(height: 8),
+                Text(d.description, style: muted),
+              ],
             ]),
           ),
         ],
@@ -322,15 +321,17 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
     );
   }
 
-  /// The recommended master as a list row. The master profile is not opened from here: the contract gives the
-  /// card no action, so it has no chevron.
+  /// The recommended master as a list row that opens their profile.
   Widget _master(BuildContext context, Strings s, RecommendedMaster m) {
     final z = ZV31.of(context);
     final initials = m.name.split(' ').where((p) => p.isNotEmpty).take(2).map((p) => p.characters.first).join();
-    final experience = experienceLabel(s.lang, m.experienceYears, s['detailsNoExperience']);
-    final trade = [?m.specialty, ?experience].join(' • ');
-    return Padding(
+    final trade = [?m.specialty, if (m.verified) s['detailsVerified']].join(' · ');
+    final open = ShellScope.of(context).openMaster;
+    return InkWell(
       key: const Key('master-card'),
+      borderRadius: BorderRadius.circular(z.radiusControl),
+      onTap: open == null ? null : () => open(context, m.id),
+      child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(children: [
         V31Thumb(
@@ -342,19 +343,13 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 2, children: [
-            Row(children: [
-              Flexible(child: Text(m.name, style: ZV31Text.subtitle.copyWith(color: z.ink))),
-              if (m.verified) ...[const SizedBox(width: 4), Icon(Icons.verified_rounded, key: const Key('master-verified'), size: 18, color: z.primary, semanticLabel: s['detailsVerified'])],
-            ]),
-            if (trade.isNotEmpty) Text(trade, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-            if (m.rating != null)
-              ZV31Rating(value: ratingLabel(s.lang, m.rating!), count: m.reviewCount == 0 ? s['detailsNoReviews'] : '(${m.reviewCount})')
-            else
-              Text(m.reviewCount == 0 ? s['detailsNoReviews'] : '(${m.reviewCount})', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            Text(m.name, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+            if (trade.isNotEmpty) Text(trade, key: const Key('master-trade'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
           ]),
         ),
+        if (open != null) ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
       ]),
-    );
+    ));
   }
 }
 

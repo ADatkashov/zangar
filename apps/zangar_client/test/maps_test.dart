@@ -1,14 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:zangar_design/zangar_design.dart' show ZV31IconButton;
+import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/shell/navigator_store.dart';
 import 'package:zangar_client/shell/scope.dart';
-import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
-import 'orders_test.dart' show openHistory, reveal, tapKey;
+import 'orders_test.dart' show openHistory, tapKey;
 
 class _Links implements MapLinks {
   final installed = const {'dgis'};
@@ -47,63 +48,43 @@ Future<void> _openOrder(WidgetTester t, {double? lat, double? lon, required Maps
 }
 
 void main() {
-  testWidgets('order details: the route goes to the point of the booking request, with coordinates only', (t) async {
-    final links = _Links();
-    await _openOrder(t, lat: 43.238949, lon: 76.889709, maps: MapsLauncher(links: links, platform: TargetPlatform.android));
-    await tapKey(t, 'map-route');
-    await tapKey(t, 'maps-app-dgis');
-    expect(links.opened.single.toString(), 'dgis://2gis.ru/routeSearch/rsType/car/to/76.889709,43.238949');
-    expect(find.byKey(const Key('order-history')), findsOneWidget);
+  testWidgets('order details draw no address block (not on the V3.1 hub frames)', (t) async {
+    await _openOrder(t, lat: 43.238949, lon: 76.889709, maps: MapsLauncher(links: _Links(), platform: TargetPlatform.android));
+    expect(find.byKey(const Key('history-destination'), skipOffstage: false), findsNothing);
+    expect(find.byKey(const Key('map-route'), skipOffstage: false), findsNothing);
   });
 
-  testWidgets('order details without coordinates: no route, only copying the address', (t) async {
-    final links = _Links();
-    await _openOrder(t, maps: MapsLauncher(links: links, platform: TargetPlatform.android));
-    await reveal(t, 'history-destination');
-    expect(find.byKey(const Key('map-route')), findsNothing);
-    await tapKey(t, 'map-show');
-    expect(find.byKey(const Key('maps-copy-address')), findsOneWidget);
-    expect(find.byKey(const Key('maps-app-dgis')), findsNothing);
-    expect(links.opened, isEmpty);
-  });
-
-  testWidgets('saved address menu offers a route only when the address has a point', (t) async {
-    final links = _Links();
-    await signedIn(t, FakeBackend(services: [electrician]), openServices: false, maps: MapsLauncher(links: links, platform: TargetPlatform.android));
+  // 127:104305 draws a row with a chevron and 127:104349 no navigator row: neither has a maps menu.
+  testWidgets('a saved address row opens its form, and settings have no navigator row', (t) async {
+    await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
     final book = ShellScope.of(t.element(find.byKey(const Key('super-home')))).addresses;
     await book.save(label: 'Дом', street: 'ул. Абая 10', latitude: 43.2, longitude: 76.9);
-    await book.save(label: 'Офис', street: 'пр. Достык 5');
-    final withPoint = book.items.firstWhere((x) => x.latitude != null);
-    final without = book.items.firstWhere((x) => x.latitude == null);
+    final address = book.items.single;
     await t.tap(find.byKey(const Key('tab-profile')));
     await pause(t);
     await tapKey(t, 'menu-addresses');
-
-    await tapKey(t, 'address-menu-${without.id}');
-    expect(find.byKey(Key('address-route-${without.id}')), findsNothing);
-    await tapKey(t, 'address-map-${without.id}');
-    expect(find.byKey(const Key('maps-copy-address')), findsOneWidget);
-    await t.tapAt(const Offset(10, 10));
+    expect(find.byKey(Key('address-menu-${address.id}')), findsNothing);
+    await tapKey(t, 'address-${address.id}');
+    expect(find.byKey(const Key('address-delete')), findsOneWidget);
+    await t.tap(find.byKey(const Key('checkout-back')));
     await pause(t);
-
-    await tapKey(t, 'address-menu-${withPoint.id}');
-    await tapKey(t, 'address-route-${withPoint.id}');
-    await tapKey(t, 'maps-app-dgis');
-    expect(links.opened.single.toString(), 'dgis://2gis.ru/routeSearch/rsType/car/to/76.900000,43.200000');
+    await t.tap(find.byType(ZV31IconButton).last);
+    await pause(t);
+    await tapKey(t, 'menu-settings');
+    expect(find.byKey(const Key('navigator-preference')), findsNothing);
   });
 
-  testWidgets('settings: the navigator can be chosen and forgotten', (t) async {
+  testWidgets('settings: a remembered navigator can still be forgotten', (t) async {
     final store = InMemoryStore();
+    await store.write(NavigatorChoiceStore.key, 'dgis');
     final maps = MapsLauncher(store: SecureNavigatorStore(store), links: _Links(), platform: TargetPlatform.android);
     await signedIn(t, FakeBackend(services: [electrician]), openServices: false, maps: maps);
     await t.tap(find.byKey(const Key('tab-profile')));
     await pause(t);
     await tapKey(t, 'menu-settings');
     await tapKey(t, 'navigator-preference');
-    await tapKey(t, 'navigator-choice-dgis');
-    expect(await store.read(NavigatorChoiceStore.key), 'dgis');
-    await tapKey(t, 'navigator-preference');
     await tapKey(t, 'navigator-choice-ask');
     expect(await store.read(NavigatorChoiceStore.key), isNull);
+    expect(find.byKey(const Key('navigator-preference')), findsNothing);
   });
 }

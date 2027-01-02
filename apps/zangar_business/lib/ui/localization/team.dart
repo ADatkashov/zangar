@@ -1,5 +1,6 @@
 const teamRu = <String, String>{
   'membersTitle': 'Участники компании',
+  'membersHint': 'Аккаунты и роли',
   'membersEmpty': 'Участников нет',
   'membersLoadFailed': 'Не удалось загрузить участников',
   'membersNoAccess': 'Ваша роль не позволяет смотреть участников компании.',
@@ -126,12 +127,11 @@ const teamRu = <String, String>{
   'statsCompleted': 'Выполнено',
   'statsCompletedNote': 'выполненные',
   'statsLoadTitle': 'Нагрузка мастеров',
-  'statsCompletedFact': 'выполнено: {n}',
-  'statsRatingWord': 'рейтинг',
 };
 
 const teamKk = <String, String>{
   'membersTitle': 'Компания мүшелері',
+  'membersHint': 'Аккаунттар мен рөлдер',
   'membersEmpty': 'Мүшелер жоқ',
   'membersLoadFailed': 'Мүшелерді жүктеу мүмкін болмады',
   'membersNoAccess': 'Сіздің рөліңіз компания мүшелерін көруге мүмкіндік бермейді.',
@@ -258,12 +258,11 @@ const teamKk = <String, String>{
   'statsCompleted': 'Орындалды',
   'statsCompletedNote': 'орындалғандар',
   'statsLoadTitle': 'Шеберлердің жүктемесі',
-  'statsCompletedFact': 'орындалды: {n}',
-  'statsRatingWord': 'рейтинг',
 };
 
 const teamEn = <String, String>{
   'membersTitle': 'Company members',
+  'membersHint': 'Accounts and roles',
   'membersEmpty': 'No members',
   'membersLoadFailed': 'Could not load members',
   'membersNoAccess': 'Your role does not allow viewing company members.',
@@ -391,6 +390,4 @@ const teamEn = <String, String>{
   'statsCompleted': 'Completed',
   'statsCompletedNote': 'completed',
   'statsLoadTitle': 'Specialist load',
-  'statsCompletedFact': 'completed: {n}',
-  'statsRatingWord': 'rating',
 };

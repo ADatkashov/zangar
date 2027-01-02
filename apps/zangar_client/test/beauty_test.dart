@@ -1,3 +1,5 @@
+import 'package:zangar_client/beauty/beauty_module.dart';
+import 'package:zangar_client/beauty/invite_screen.dart';
 import 'package:zangar_client/account/account_widgets.dart' show AccountHeader;
 import 'package:zangar_design/zangar_design.dart' show ZV31IconButton;
 import 'package:flutter_test/flutter_test.dart';
@@ -31,6 +33,14 @@ Future<void> reveal(WidgetTester t, String list, String key) async {
   final scrollable = find.descendant(of: find.byKey(Key(list)), matching: find.byType(Scrollable)).first;
   await t.scrollUntilVisible(find.byKey(Key(key)), 200, scrollable: scrollable);
   await t.ensureVisible(find.byKey(Key(key)));
+  await t.pumpAndSettle();
+}
+
+/// Opens the invite-code screen (127:105039) from the profile tab.
+Future<void> openInvite(WidgetTester t) async {
+  final context = t.element(find.byKey(const Key('profile-list')));
+  final module = VerticalScope.read(context).byCode('beauty')! as BeautyModule;
+  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => InviteScreen(store: module.store)));
   await t.pumpAndSettle();
 }
 
@@ -77,10 +87,6 @@ class _GrowthBackend extends BeautyEnabledBackend implements GrowthApi {
     if (service == beautyDirection) events.add('$name $props');
   }
 
-  @override
-  Future<MyReferral> myReferral() async => throw UnimplementedError();
-  @override
-  Future<void> attachReferral(String code) async {}
   @override
   Future<void> attributionTouch(String source, String medium) async {}
 }
@@ -231,23 +237,14 @@ void main() {
     expect(beauty.requests.where((r) => r.method == 'POST'), isEmpty);
   });
 
-  testWidgets('«Заказы» mixes directions and filters them; a visit can be cancelled', (t) async {
+  testWidgets('«Заказы» mixes directions; a visit can be cancelled', (t) async {
     final beauty = FakeBeauty()..appointments = [appointment()];
     await start(t, beauty, orders: FakeOrdersApi([]));
     await tapKey(t, 'tab-requests');
     expect(find.byKey(const Key('beauty-order-a1')), findsOneWidget);
     expect(find.bySemanticsLabel('Активные, 1'), findsOneWidget);
-    // The chip's fill and border are ink on the nearest Material: an opaque box in between would hide them.
-    var covered = false;
-    t.element(find.byKey(const Key('orders-filter-all'))).visitAncestorElements((e) {
-      covered = covered || e.widget is ColoredBox;
-      return e.widget is! Material;
-    });
-    expect(covered, isFalse);
-    await tapKey(t, 'orders-filter-home_services');
-    expect(find.byKey(const Key('beauty-order-a1')), findsNothing);
-    expect(find.byKey(const Key('orders-empty')), findsOneWidget);
-    await tapKey(t, 'orders-filter-beauty');
+    // 127:104109 draws no direction chips: every direction is in one list.
+    expect(find.byKey(const Key('orders-filter-all')), findsNothing);
     await tapKey(t, 'beauty-order-a1');
     expect(find.text('Запись BK-101'), findsOneWidget);
     await reveal(t, 'appointment-page', 'appointment-cancel');
@@ -357,8 +354,9 @@ void main() {
     await t.tap(find.descendant(of: find.byType(AccountHeader), matching: find.byType(ZV31IconButton)));
     await t.pumpAndSettle();
 
-    await reveal(t, 'profile-list', 'menu-invite');
-    await tapKey(t, 'menu-invite');
+    // The Profile frame has no entry for the invite code, so the screen is opened directly.
+    expect(find.byKey(const Key('menu-invite')), findsNothing);
+    await openInvite(t);
     await t.enterText(find.byKey(const Key('invite-code')), 'ABC123');
     await t.pump();
     await tapKey(t, 'invite-send');
@@ -469,7 +467,10 @@ void main() {
     await t.state<NavigatorState>(find.byType(Navigator).first).maybePop();
     await t.pumpAndSettle();
     await tapKey(t, 'tab-profile');
-    await reveal(t, 'profile-list', 'menu-hide-contact');
+    await reveal(t, 'profile-list', 'menu-settings');
+    await tapKey(t, 'menu-settings');
+    await tapKey(t, 'settings-confidentiality');
+    await reveal(t, 'privacy', 'menu-hide-contact');
     await tapKey(t, 'menu-hide-contact');
     await tapKey(t, 'hide-contact-yes');
     expect(beauty.count('DELETE', '/consumer/client-contact'), 1);

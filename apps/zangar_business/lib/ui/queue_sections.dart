@@ -95,11 +95,7 @@ class QueueRow extends StatelessWidget {
       children: [
         Text(order.serviceTitle, style: ZV31Text.subtitle.copyWith(color: z.ink)),
         const SizedBox(height: ZSpace.xs / 2),
-        // Urgency is part of the line: the row keeps one tag, its state.
-        Text.rich(TextSpan(children: [
-          if (order.urgent) TextSpan(text: '${s['urgentOrder']} · ', style: TextStyle(color: z.dangerFg, fontWeight: FontWeight.w600)),
-          TextSpan(text: details),
-        ]), style: muted),
+        Text(details, style: muted),
         if (order.cancelledBy != null)
           Text(cancelledByLabel(s, order), key: Key('order-cancelled-by-${order.id}'), style: muted.copyWith(color: z.dangerFg)),
         if (category != null) Text(category, key: Key('order-cancel-category-${order.id}'), style: muted),

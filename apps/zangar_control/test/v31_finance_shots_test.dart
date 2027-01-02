@@ -27,6 +27,11 @@ class _Finance extends FakeFinance {
     returns = [manualReturn(), manualReturn(id: 'r2', state: 'requested')];
   }
 
+  /// Direct payment accrues nothing.
+  @override
+  Future<FinancePayoutPage> payouts({String q = '', DateTime? from, DateTime? to, int limit = 20, int offset = 0}) async =>
+      (total: 0, payableTenge: 0, clawbackTenge: 0, netTenge: 0, items: <FinancePayout>[]);
+
   FinancePayment _item(int i) {
     final p = row(
       id: 'p${i + 1}',
@@ -143,6 +148,9 @@ void main() {
     'reports': (finance, ['fin-tab-reports']),
     'mode': (finance, ['fin-tab-mode']),
     'analytics': (analytics, []),
+    'payouts': (() => FinanceScreen(api: _Orders(), finance: FakeFinance()), ['fin-tab-payouts']),
+    'payouts-direct': (() => FinanceScreen(api: _Orders(), finance: _Finance()), ['fin-tab-payouts']),
+    'payout': (() => FinanceScreen(api: _Orders(), finance: FakeFinance()), ['fin-tab-payouts', 'payout-c1']),
   };
   for (final e in screens.entries) {
     for (final (suffix, size, mode) in [

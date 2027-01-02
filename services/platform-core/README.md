@@ -28,6 +28,12 @@ deploy until its setting above is set.
 
 Build and test: `./gradlew test` (Docker); image from the repository root: `docker build -f services/platform-core/Dockerfile .`
 
+DEV: **Identity Realm Apply** (creates the clients `zangar-svc-home` and `zangar-svc-beauty`), then the manual workflow
+**Global Channel DEV** (`status` reads; `on` and `off` need the owner's permission). It switches trust and identity only,
+not cities or companies. Home then backfills its existing people by itself (services/home-services/README.md); Beauty
+sends new activity only, until its backfill generation is raised. While the channel is on, the domains poll platform-core every few seconds, so it stays
+awake whenever one of them is, and uses the shared free instance hours.
+
 ## Cities and companies
 Both are off by default. The control API needs role `control`; an empty admin list lets nobody change anything.
 - Cities (`cities` stream): RU/KK/EN names, region, center and bounds, time zone. The id is the one of the domains and

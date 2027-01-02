@@ -16,6 +16,7 @@ import 'pro_link_screen.dart';
 import 'specialist_form.dart' show SpecialistFormScreen;
 import 'specialist_presentation.dart';
 import 'specialist_schedule_screen.dart';
+import 'specialist_dial.dart';
 import 'strings.dart';
 import 'team_v31.dart';
 import 'time_off_section.dart';
@@ -206,7 +207,11 @@ class _EmployeeScreenState extends State<EmployeeScreen> with LiveReload<Employe
               if (specialty != null) Text(specialty, key: const Key('employee-specialty')),
               if (years != null) Text(s['employeeExperienceFact'].replaceAll('{n}', '$years'), key: const Key('employee-experience')),
             ]),
-            if (phone != null) Text(phone, key: const Key('employee-phone')),
+            if (phone != null)
+              Semantics(
+                link: true,
+                child: InkWell(onTap: () => dialSpecialist(phone), child: Text(phone, key: const Key('employee-phone'))),
+              ),
           ],
         ),
         const SizedBox(height: 16),

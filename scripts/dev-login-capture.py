@@ -11,10 +11,23 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 import dev_beauty_chain
+import dev_business_captures_orders
+import dev_business_captures_services
+import dev_business_captures_team
+import dev_control_tour
 import dev_estimate_chain
+import dev_pro_accounts
+import dev_pro_finish
+import dev_pro_order_states
+import dev_offline
+import dev_pro_job_tour
 import dev_pro_time_off
+import dev_pro_today
+import dev_pro_tour
 import dev_cross_app
 import dev_dispute_chain
+import dev_client_states
+import dev_control_states
 
 FIXTURE_NUMBERS = {
     "client": "+77019990001",
@@ -192,7 +205,13 @@ def phone_is_entered(tree, expected):
     return digits in (full, full.removeprefix("7"))
 
 
+# Set by a sweep that must end before the job timeout, so that the screenshots it took are still uploaded.
+SWEEP_DEADLINE = None
+
+
 def wait_for(package, match, description, seconds=100):
+    if SWEEP_DEADLINE is not None and time.monotonic() > SWEEP_DEADLINE:
+        raise RuntimeError(f"Out of time before {description}")
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
         tree = nodes(package)
@@ -296,6 +315,19 @@ def challenge_button(png):
     return None
 
 
+def business_code_title(png):
+    """True when OCR reads the title of Business's code screen. uiautomator times out on that screen (DEV runs
+    53182008708 and 53184354643), so the tree alone never shows it. The code field is still empty here."""
+    try:
+        ocr = subprocess.run(
+            ["tesseract", "stdin", "stdout", "--psm", "11"],
+            input=png, capture_output=True, timeout=45, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return False
+    return not ocr.returncode and b"enter the code" in ocr.stdout.lower()
+
+
 def wait_for_challenge():
     deadline = time.monotonic() + 160
     while time.monotonic() < deadline:
@@ -307,6 +339,10 @@ def wait_for_challenge():
 
 
 def signed_in(tree, role):
+    if role == "pro" and labelled(tree, dev_pro_accounts.UNLINKED_TITLES) is not None:
+        return True  # an account state without tabs
+    if role == "client" and labelled(tree, dev_client_states.REGISTRATION) is not None:
+        return True  # a client without a name gets the registration form over the tabs right after sign-in
     profile = BUSINESS_PROFILE if role == "business" else PROFILE | (CONTROL_MORE if role == "control" else set())
     return (
         labelled(tree, HOME_LABELS[role]) is not None
@@ -396,8 +432,17 @@ def _any_node_contains(tree, needle):
     return min(matches, key=lambda n: _bounds_area(n.get("bounds", "")))
 
 
+def lowest_labelled(tree, labels):
+    """The lowest node with one of [labels]: a tab label also appears higher up, as on a "Today" list header."""
+    return max(
+        (node for node in tree if labelled([node], labels) is not None),
+        key=lambda node: [int(value) for value in re.findall(r"\d+", node.get("bounds", ""))][1::2],
+        default=None,
+    )
+
+
 def _tap_tab(package, labels, ready, description, seconds=90):
-    node = wait_for(package, lambda tree: labelled(tree, labels), description + " tab", seconds)
+    node = wait_for(package, lambda tree: lowest_labelled(tree, labels), description + " tab", seconds)
     tap(node)
     time.sleep(2)
     if ready is not None:
@@ -691,6 +736,15 @@ def _pro_scroll_profile_top(package):
         time.sleep(1)
 
 
+def enable_screen_lock():
+    """The apps offer «Добавить Passkey» only on a device with a screen lock. The PIN protects a throwaway emulator.
+
+    Called after sign-in, so the passkey offer that follows sign-in does not cover the tours.
+    """
+    adb("shell", "svc", "power", "stayon", "true")
+    adb("shell", "locksettings", "set-pin", "1111")
+
+
 def capture_pro_screens(package, output):
     """Pro sweep: the four landing tabs plus order details and reviews, in light and dark themes."""
     orders_labels = {"Заказы", "Orders", "Тапсырыстар"}
@@ -756,6 +810,10 @@ def _capture_pro_extras(package, screen):
                 capture(package, screen, dark)
     except PRO_OPTIONAL_ERRORS as error:
         print(f"Pro optional capture stopped: {redact_log_line(str(error))}", flush=True)
+    adb("shell", "cmd", "uimode", "night", "no")
+    time.sleep(5)
+    dev_pro_tour.run(sys.modules[__name__], package, screen)
+    dev_pro_job_tour.run(sys.modules[__name__], package, screen)
 
 
 NOTIFICATION_SETTINGS_ROW = {"Настройки уведомлений", "Notification settings", "Хабарландыру баптаулары"}
@@ -988,9 +1046,10 @@ BUSINESS_ORDER_TITLES = ("№Z-",)
 BUSINESS_NEW_ORDER_ACCEPT = {"Accept", "Принять", "Қабылдау"}
 # Labels below are checked against the apps' localization by test_dev_login_capture.py.
 CLIENT_SERVICES_TAB = {"Сервисы"}
+# V3.1 127:103270 renames the order button on the service page; old builds keep the first label.
+ORDER_BUTTON = {"Заказать услугу", "Выбрать время и заказать"}
 BUSINESS_HOME_TAB = {"Today", "Сегодня", "Бүгін"}
 # The home "Today" section link: drawn once the data is in, it opens the Today summary without scrolling.
-BUSINESS_TODAY_LINK = {"Details ›", "Подробнее ›", "Толығырақ ›"}
 BUSINESS_ACTIVITY_CALENDAR = {"Busy calendar", "Календарь занятости", "Жұмыс күнтізбесі"}
 BUSINESS_COMPANY_EDIT = {"Edit company", "Редактировать компанию", "Компанияны өңдеу"}
 BUSINESS_COMPANY_ROW = {"Company profile", "Профиль компании", "Компания профилі"}
@@ -1006,18 +1065,13 @@ BUSINESS_TEAM_STATS_READY = {"Completed", "Выполнено", "Орындал�
 BUSINESS_EMPLOYEE_TITLE = {"Specialist", "Сотрудник", "Қызметкер"}
 BUSINESS_EMPLOYEE_RATING = {"Rating", "Рейтинг"}
 BUSINESS_EMPLOYEE_SCHEDULE_ROW = {"Work schedule", "График работы", "Жұмыс кестесі"}
-BUSINESS_ACTIVITY_READY = {"List", "Список", "Тізім"}  # the week/month/list switch
+BUSINESS_ACTIVITY_READY = {"Week", "Неделя", "Апта"}  # the week/month switch
 BUSINESS_HOME_ORDERS = {"Today's orders", "Заказы на сегодня", "Бүгінгі тапсырыстар тізімі"}
-BUSINESS_ANALYTICS_ROW = {"Analytics", "Аналитика", "Талдау"}  # the other way into the Today summary
-BUSINESS_TODAY_EMPTY = {"No orders today", "Сегодня заказов нет", "Бүгін тапсырыс жоқ"}
 PRO_SCHEDULE_TAB = {"Schedule", "Расписание", "Кесте"}
 PRO_SCHEDULE_READY = {"Week", "Неделя", "Апта"}  # the day/week/month switch is on the screen in every mode
 BUSINESS_MONDAY = {"Monday", "Понедельник", "Дүйсенбі"}  # the weekly editor spells weekdays out
 # An icon-only button: Android 9+ reports its tooltip where uiautomator cannot read it, so it is found by id.
 BUSINESS_CALL_CUSTOMER_ID = "order-call-customer"
-BUSINESS_TODAY_TITLES = {"Today summary", "Сводка за сегодня", "Бүгінгі қорытынды"}
-# todayOrders is rendered only by the TodayScreen itself (the overview tile shares the title string).
-BUSINESS_TODAY_ORDERS = {"Orders today", "Заказы сегодня", "Бүгінгі тапсырыстар"}
 # Post-sign-in locale switch for the Business tour (--business-locale): Android locale tag + the
 # orders-tab label proving the shell re-rendered in the target language.
 BUSINESS_LOCALES = {"ru": ("ru-RU", "Заказы"), "kk": ("kk-KZ", "Тапсырыстар")}
@@ -1052,18 +1106,6 @@ def capture_business_screens(package, output):
         raise
 
 
-def _tap_team_menu_item(package, labels, description):
-    """Invite and team statistics sit in the team screen's «…» menu."""
-    tap(wait_for(package, lambda tree: labelled(tree, {"More", "Ещё", "Тағы"}), "Business team menu", 30))
-    time.sleep(2)
-    try:
-        tap(wait_for(package, lambda tree: labelled(tree, labels), description, 20))
-    except RuntimeError:
-        adb("shell", "input", "keyevent", "KEYCODE_BACK")  # close the menu so the next step starts on the list
-        raise
-    time.sleep(2)
-
-
 def identified(tree, identifier):
     return next((node for node in tree if node.get("resource-id") == identifier), None)
 
@@ -1094,6 +1136,21 @@ def _optional_step(package, step, failure_shot):
                 break
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
             time.sleep(2)
+
+
+def capture_business_extra(package, output, minutes=18):
+    """The V3.1 screens beyond the main Business sweep, read only; each screenshot is optional on its own."""
+    global SWEEP_DEADLINE
+
+    def screen(name):
+        return output.with_name(output.stem.replace("-home", "-" + name) + output.suffix)
+
+    SWEEP_DEADLINE = time.monotonic() + minutes * 60
+    try:
+        for extra in (dev_business_captures_orders, dev_business_captures_team, dev_business_captures_services):
+            extra.capture(globals(), package, screen)
+    finally:
+        SWEEP_DEADLINE = None
 
 
 def _business_flow(package, output):
@@ -1158,17 +1215,24 @@ def _business_flow(package, output):
         _tap_tab(package, {"Команда", "Team"}, None, "Business team")
         time.sleep(4)
         capture_png(screen("team"))
-        # B13 invite sheet (best effort: capture only, no submit — the fixture phone stays untouched).
+        # Invite by phone (best effort: capture only, no submit — the fixture phone stays untouched).
         try:
-            _tap_team_menu_item(package, {"Invite specialist", "Пригласить сотрудника", "Маманды шақыру"}, "Business invite item")
-            capture_png(screen("team-invite"))
-            back()
+            tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Add employee", "Добавить сотрудника", "Қызметкер қосу"}), "Business add employee button"))
+            time.sleep(2)
+            try:
+                toggle = {"ZANGAR Pro connection", "Подключение к ZANGAR Pro", "ZANGAR Pro-ға қосылу"}
+                tap(_swipe_until_found(package, lambda tree: labelled(tree, toggle), "Business invite toggle"))
+                time.sleep(2)
+                capture_png(screen("team-invite"))
+            finally:
+                back()
         except RuntimeError as error:
             print(f"Business invite step skipped: {error}", flush=True)
         # Team statistics (per-specialist aggregates), then back to the list for the employee step.
         stats_opened = False
         try:
-            _tap_team_menu_item(package, {"Team statistics", "Статистика команды", "Команда статистикасы"}, "Business team statistics item")
+            tap(_swipe_until_found(package, lambda tree: labelled(tree, {"Team statistics", "Статистика команды", "Команда статистикасы"}), "Business team statistics row"))
+            time.sleep(2)
             stats_opened = True
             wait_for(
                 package,
@@ -1335,42 +1399,29 @@ def _business_flow(package, output):
         back()
     except RuntimeError as error:
         print(f"Business order history step skipped: {error}", flush=True)
-    # Today summary (ref 14): the overview section link pushes TodayScreen; best effort like the team steps.
-    # Last of all: opening it has killed the CI emulator (QA-0026), which must not cost the other screens.
+    # The Today tab (BZ-V3-020), read only.
     for _ in range(3):
         if labelled(nodes(package), BUSINESS_PROFILE) is not None:
             break
         back()
-    with _optional_step(package, "today-summary", screen("today-summary-failure")):
-        _tap_tab(
-            package,
-            BUSINESS_HOME_TAB,
-            lambda tree: first_found(labelled(tree, BUSINESS_TODAY_LINK), labelled(tree, BUSINESS_HOME_ORDERS)),
-            "Business home",
-        )
-        tap(_swipe_until_found(
-            package,
-            lambda tree: first_found(labelled(tree, BUSINESS_TODAY_LINK), labelled(tree, BUSINESS_ANALYTICS_ROW)),
-            "Business today summary link",
-        ))
-        time.sleep(2)
-        wait_for(
-            package,
-            lambda tree: labelled(tree, BUSINESS_TODAY_ORDERS | BUSINESS_TODAY_EMPTY) is not None,
-            "Business today summary screen",
-            60,
-        )
-        time.sleep(2)
-        capture_png(screen("today-summary"))
-        back()
+    with _optional_step(package, "today", screen("today-failure")):
+        _tap_tab(package, BUSINESS_HOME_TAB, lambda tree: labelled(tree, BUSINESS_HOME_ORDERS), "Business home")
+        time.sleep(3)
+        capture_png(screen("today"))
     print("Business screens captured (orders, order detail with history, company edit, disputes, services, service photos)", flush=True)
+
+
+def services_search_card(tree):
+    """The search card of the Services hub; V3.1 127:102943 renames its hint, old builds keep the first one."""
+    old = containing(tree, "Найти услугу или мастера")
+    return old if old is not None else containing(tree, "Что нужно сделать?")
 
 
 def open_client_catalog(package):
     """From the Services tab to the loaded catalog. Since V3.1 the tab is a hub whose search card opens the catalog."""
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}), "loaded Services catalog", 160)
     if editable(nodes(package)) is None:
-        tap(wait_for(package, lambda tree: containing(tree, "Найти услугу или мастера"), "Services search card", 60))
+        tap(wait_for(package, services_search_card, "Services search card", 60))
     wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "loaded Services catalog", 160)
 
 
@@ -1624,17 +1675,17 @@ def capture_client_catalog(package, output):
     # pops the Services tab back to the tab it was opened from (Profile in this flow; run 51046740666). The chips sit above the IME.
     time.sleep(3)
     try:
-        wait_for(package, lambda tree: labelled(tree, {"Все"}), "category chips after clearing search", 60)
+        # V3.1: the cleared catalog is the category tiles, without the chip row (run 53180371484).
+        wait_for(package, lambda tree: labelled(tree, {"Сантехника"}), "category tiles after clearing search", 60)
     except RuntimeError:
         capture_png(Path("dev-login-diagnostics") / "client-catalog-after-clear.png")
         raise
-    swipe_chips(nodes(package), "right")  # refreshes the chip row height: it differs from the search layout
     # Plumbing -> faucet service -> details -> back keeps the category.
     tap(chip(package, "Сантехника"))
     category_services_shown(package, "Сантехника")
     card = wait_for(package, lambda tree: containing(tree, "Установка смесителя"), "faucet service card", 60)
     tap(card)
-    wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "service details from the catalog", 120)
+    wait_for(package, lambda tree: labelled(tree, ORDER_BUTTON), "service details from the catalog", 120)
     time.sleep(8)
     capture_png(output.with_name(output.stem + "-details" + output.suffix))
     adb("shell", "input", "swipe", "900", "500", "200", "500", "300")  # next gallery photo
@@ -1713,7 +1764,7 @@ def capture_client_details(package, output):
     tap(card)
 
     def opened(tree):
-        return labelled(tree, {"Заказать услугу"}) is not None and labelled(tree, {"Что входит"}) is not None
+        return labelled(tree, ORDER_BUTTON) is not None and labelled(tree, {"Что входит"}) is not None
 
     wait_for(package, opened, "service details screen", 120)
     time.sleep(8)  # the gallery photos come from storage: let the first one load before the picture
@@ -1743,6 +1794,28 @@ def label_dump(package):
                 if line and line not in seen:
                     seen.append(line)
     print("Visible labels: " + " | ".join(seen[:60]), flush=True)
+
+
+def welcome_shown(tree):
+    """The first welcome page, before and after it became the single screen of 127:102731 (its title wraps to two lines)."""
+    titles = ("Все услуги для вашего дома", "All home services in one place", "несколько касаний", "few taps")
+    return any(containing(tree, title) is not None for title in titles)
+
+
+def address_field(tree):
+    """The checkout address field, or the restored address in it.
+
+    «Укажите адрес» is the field's hint and, in newer builds, also the screen title: only a node from «Улица и дом» down counts.
+    """
+    def top(node):
+        values = re.findall(r"\d+", node.get("bounds", ""))
+        return int(values[1]) if len(values) == 4 else 0
+
+    label = containing(tree, "Улица и дом")
+    if label is None:
+        return None
+    below = [node for node in tree if top(node) >= top(label)]
+    return first_found(containing(below, "Укажите адрес"), containing(below, "Abaya_1"))
 
 
 def toggle_variants(package, output, name, ready):
@@ -2038,8 +2111,8 @@ def _checkout_flow(package, output):
     tap(wait_for(package, lambda tree: labelled(tree, {"Главная", "Home"}), "home tab", 60))
     time.sleep(10)  # Home loads its featured cards from the API
     open_faucet_from_catalog(package)
-    wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "service details", 120)
-    tap(labelled(nodes(package), {"Заказать услугу"}))
+    wait_for(package, lambda tree: labelled(tree, ORDER_BUTTON), "service details", 120)
+    tap(labelled(nodes(package), ORDER_BUTTON))
     on_details = lambda tree: labelled(tree, {"Оформление заказа"}) is not None and labelled(tree, {"Дата и время"}) is not None
     wait_for(package, on_details, "checkout details", 60)
     time.sleep(3)
@@ -2048,9 +2121,9 @@ def _checkout_flow(package, output):
     # time: tomorrow's first free slot (today may have none left), then the description and urgency
     # A checkout draft from an earlier run is restored by the app (date, time, description and urgency already filled): keep it,
     # re-entering would append to the description and toggle urgency off.
-    wait_for(package, lambda tree: labelled(tree, {"Выберите дату"}), "date and time section")
+    wait_for(package, lambda tree: labelled(tree, {"Дата и время"}), "date and time section")
     if containing(nodes(package), "E2E_checkout_check") is None:
-        # Since V3.1 the day strip and the slots are on the form; «Выберите дату» only opens the system calendar.
+        # Since V3.1 the day strip and the slots are on the form.
         chips = wait_for(package, lambda tree: day_chips(tree) if len(day_chips(tree)) > 1 else None, "day chips", 30)
         tap(chips[1])
         tap(wait_for(package, free_slot, "free time slot", 60))
@@ -2065,12 +2138,12 @@ def _checkout_flow(package, output):
     tap(wait_for(package, lambda tree: labelled(tree, {"Далее"}), "next button"))
 
     # address: typed by hand
-    on_address = lambda tree: labelled(tree, {"Адрес выполнения"}) is not None
+    on_address = lambda tree: containing(tree, "Улица и дом") is not None  # the title differs between builds
     wait_for(package, on_address, "address step", 60)
     time.sleep(6)  # tiles come from the public OSM server
     toggle_variants(package, output, "2-address", on_address)
     # The restored draft may already hold the typed address: only type it when the field still asks for one.
-    field = wait_for(package, lambda tree: first_found(containing(tree, "Укажите адрес"), containing(tree, "Abaya_1")), "address field or the restored address", 30)
+    field = wait_for(package, address_field, "address field or the restored address", 30)
     if "Укажите адрес" in (field.get("text", "") + field.get("content-desc", "")):
         tap(field)
         tap(wait_for(package, editable, "address search field", 30))
@@ -2080,7 +2153,7 @@ def _checkout_flow(package, output):
         tap(wait_for(package, lambda tree: containing(tree, "как адрес"), "use typed address", 30))
         wait_for(package, lambda tree: containing(tree, "Abaya_1"), "typed address on the form", 30)
     capture_png(output.with_name(output.stem + "-2-address-filled" + output.suffix))
-    tap(wait_for(package, lambda tree: labelled(tree, {"Далее"}), "next button"))
+    tap(wait_for(package, lambda tree: labelled(tree, {"Далее", "Сохранить адрес"}), "next button"))
 
     # confirmation
     submit_labels = {"Отправить заказ", "Подтвердить заказ"}  # the CTA of the confirmation step was renamed in the reference redesign
@@ -2101,7 +2174,7 @@ def _checkout_flow(package, output):
     # Home, then restart: the order is still there exactly once. This comes before opening the order screen so that the
     # persistence evidence exists even if the emulator is lost later.
     tap(labelled(nodes(package), {"На главную"}))
-    wait_for(package, lambda tree: labelled(tree, HOME_LABELS["client"]) is not None and labelled(tree, {"Заказать услугу"}) is None, "Client Home", 60)
+    wait_for(package, lambda tree: labelled(tree, HOME_LABELS["client"]) is not None and labelled(tree, {"Заказ оформлен!"}) is None, "Client Home", 60)
     restart(package)
     wait_for(package, lambda tree: labelled(tree, {"Заказы"}), "navigation after restart", 90)
     tap(labelled(nodes(package), {"Заказы"}))
@@ -2168,7 +2241,7 @@ def _capture_client_guest_inner(package, output):
     # Wait for something renderable first: an empty early dump must not break the loop before the app draws.
     wait_for(
         package,
-        lambda tree: labelled(tree, {"Все услуги для вашего дома", "All home services in one place"}) is not None or labelled(tree, {"Главная", "Home"}) is not None,
+        lambda tree: welcome_shown(tree) or labelled(tree, {"Главная", "Home"}) is not None,
         "welcome carousel or guest shell",
         220,
     )
@@ -2176,6 +2249,8 @@ def _capture_client_guest_inner(package, output):
         nxt = labelled(nodes(package), {"Продолжить", "Continue"})
         if nxt is None:
             break
+        time.sleep(2)
+        shot(f"welcome-{_welcome_step + 1}")  # CL-HS-025: the carousel shows once per install
         tap(nxt)
         time.sleep(2)
     wait_for(package, lambda tree: labelled(tree, {"Главная"}) is not None and labelled(tree, {"Профиль"}) is not None, "guest shell navigation", 220)
@@ -2183,23 +2258,25 @@ def _capture_client_guest_inner(package, output):
     shot("home")
     scroll_home(package, shot, "home")
     tap(wait_for(package, lambda tree: labelled(tree, CLIENT_SERVICES_TAB), "Services tab", 60))
-    time.sleep(2)
-    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}) if editable(tree) is not None else None, "guest catalog", 160)
+    wait_for(package, lambda tree: labelled(tree, {"Сантехника"}), "guest Services tab", 160)
+    time.sleep(4)
+    shot("services-hub")
+    open_client_catalog(package)  # since V3.1 the tab is a hub, the search field is one tap further
     time.sleep(4)
     shot("catalog")
     # The catalog opens on categories; the concrete services appear after the category chip/card tap.
     tap_text("Сантехника", "plumbing category", 60)
     time.sleep(3)
     tap_text("Установка смесителя", "seeded faucet service card", 90)
-    wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "guest service details", 120)
+    wait_for(package, lambda tree: labelled(tree, ORDER_BUTTON), "guest service details", 120)
     time.sleep(6)
     shot("details")
-    tap_text("Заказать услугу", "order button as guest", 60)
+    tap(wait_for(package, lambda tree: labelled(tree, ORDER_BUTTON), "order button as guest", 60))
     wait_for(package, lambda tree: containing(tree, "Войдите, чтобы оформить заказ"), "auth guard sheet", 60)
     time.sleep(2)
     shot("guard-order")
     tap_text("Не сейчас", "guard not-now button", 60)
-    wait_for(package, lambda tree: labelled(tree, {"Заказать услугу"}), "service details after guard cancel", 60)
+    wait_for(package, lambda tree: labelled(tree, ORDER_BUTTON), "service details after guard cancel", 60)
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(2)
     tap_text("Профиль", "Profile tab")
@@ -2224,7 +2301,9 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (whole home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
-CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS, **dev_pro_time_off.STEPS, **dev_dispute_chain.STEPS}
+CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS, **dev_pro_time_off.STEPS, **dev_dispute_chain.STEPS, **dev_offline.STEPS, **dev_pro_accounts.STEPS, **dev_pro_order_states.STEPS, **dev_pro_finish.STEPS, **dev_pro_today.STEPS, **dev_client_states.STEPS, **dev_control_states.STEPS}
+# Steps that sign in another synthetic account than the role's fixture.
+STEP_ACCOUNTS = {**dev_pro_accounts.ACCOUNTS, **dev_client_states.ACCOUNTS}
 
 
 def run_chain_step(step, package, output, number):
@@ -2234,14 +2313,14 @@ def run_chain_step(step, package, output, number):
         capture_png(output.with_name(f"{output.stem}-chain-{name}{output.suffix}"))
 
     try:
-        step(globals(), package, number, shot)
+        step({**globals(), "splash_output": output.with_name(f"{output.stem}-chain-splash{output.suffix}")}, package, number, shot)
     except RuntimeError:
         label_dump(package)
         shot("failure")
         raise
 
 
-def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False, business_locale=None, verify_notification_settings=False, verify_control=False, verify_control_sections=False, client_tour=None, order_number=None, chain_step=None):
+def capture(role, apk, output, verify_favorites=False, verify_catalog=False, verify_details=False, verify_checkout=False, verify_orders=False, verify_city=False, verify_pay=False, verify_pro=False, verify_business=False, verify_new_screens=False, verify_pro_lifecycle=False, verify_guest=False, business_locale=None, verify_notification_settings=False, verify_control=False, verify_control_sections=False, client_tour=None, order_number=None, chain_step=None, control_nested=False):
     otp = os.environ.pop("DEV_TEST_LOGIN_CODE", "")
     if not verify_guest and not re.fullmatch(r"[0-9]{6}", otp):
         raise RuntimeError("Configure DEV_TEST_LOGIN_CODE on the protected dev environment")
@@ -2286,7 +2365,7 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             wait_for(
                 package,
                 lambda tree: form(tree, code_labels) is not None
-                or labelled(tree, {"Все услуги для вашего дома", "All home services in one place"}) is not None,
+                or welcome_shown(tree),
                 "phone form or welcome carousel",
                 120,
             )
@@ -2309,9 +2388,11 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
                 ))
                 time.sleep(2)
         field, _ = wait_for(package, lambda tree: form(tree, code_labels), "phone form")
+        if role == "pro" and verify_pro:  # the empty phone form (PR-HS-002): no number and no code yet
+            capture_png(output.with_name(output.stem.replace("-home", "-phone") + output.suffix))
         tap(field)
         time.sleep(1)
-        phone = FIXTURE_NUMBERS[role]
+        phone = STEP_ACCOUNTS.get(chain_step) or FIXTURE_NUMBERS[role]
         # The shared field already shows +7; typed digits (unlike a paste) are not stripped of a leading country code,
         # so a full number would overflow its 10 national digits. Type the national part only.
         enter(phone.removeprefix("+7"))
@@ -2332,18 +2413,15 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
 
         try:
             if role in ("business", "pro"):
-                titles = {"Confirm your number", "Подтвердите номер", "Нөмірді растаңыз"}
+                titles = {"Enter the code", "Введите код", "Кодты енгізіңіз",
+                          "Confirm your number", "Подтвердите номер", "Нөмірді растаңыз"}  # the second row: APKs before V3.1
                 if role == "pro":
                     titles = {"Confirm your phone number", "Подтвердите номер телефона", "Телефон нөміріңізді растаңыз"}
                 marker = titles if role == "business" else {"Confirm", "Подтвердить", "Растау"} | titles
-                if role == "pro":
-                    # Pro's 6-cell code screen keeps its input in a hidden field that uiautomator does not list as an
-                    # EditText; the form (title + Confirm) is the signal and the field is autofocused.
-                    wait_for(package, lambda tree: labelled(tree, marker), "Pro OTP form")
-                else:
-                    field = wait_for(package, lambda tree: editable(tree) if labelled(tree, marker) is not None else None,
-                                     "Business OTP form")
-                    tap(field)
+                # The 6-cell code screens of Pro and Business keep their input in a transparent, autofocused field;
+                # the title is the signal, no tap is needed.
+                wait_for(package, lambda tree: labelled(tree, marker) is not None
+                         or (role == "business" and business_code_title(screenshot())), f"{role.title()} OTP form")
             else:
                 submit_x, submit_y = wait_for_challenge()
         except RuntimeError:
@@ -2371,7 +2449,8 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             home = {"Главная"} if role == "client" else PRO_HOME_TAB - {"Today", "Бүгін"}
             wait_for(
                 package,
-                lambda tree: labelled(tree, home) is not None and labelled(tree, {"Профиль"}) is not None,
+                lambda tree: labelled(tree, dev_pro_accounts.UNLINKED_TITLES | dev_client_states.REGISTRATION) is not None
+                or (labelled(tree, home) is not None and labelled(tree, {"Профиль"}) is not None),
                 "Russian navigation",
             )
         if role == "business" and business_locale:
@@ -2398,6 +2477,10 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             run_chain_step(CHAIN_STEPS[chain_step][1], package, output, order_number)
             return
 
+        if control_nested:
+            dev_control_tour.run(sys.modules[__name__], package, output)
+            return
+
         if verify_control_sections:
             capture_control_sections(package, output)
             return
@@ -2411,7 +2494,12 @@ def capture(role, apk, output, verify_favorites=False, verify_catalog=False, ver
             return
 
         if verify_pro:
+            enable_screen_lock()
             capture_pro_screens(package, output)
+            return
+
+        if role == "business" and verify_new_screens:
+            capture_business_extra(package, output)
             return
 
         if verify_business:
@@ -2494,13 +2582,14 @@ if __name__ == "__main__":
     parser.add_argument("--verify-pro", action="store_true", help="Pro role: capture dashboard/orders/schedule/profile, order details and reviews in light and dark themes")
     parser.add_argument("--verify-business", action="store_true", help="Business role: capture orders, an order detail with history, and the disputes list")
     parser.add_argument("--business-locale", choices=sorted(BUSINESS_LOCALES), help="Business role: switch the signed-in shell to this locale before capturing (default keeps the emulator locale)")
-    parser.add_argument("--verify-new-screens", action="store_true", help="Client role: search (all tabs), favorites screen, security hub and dispute thread in one login")
+    parser.add_argument("--verify-new-screens", action="store_true", help="Client: search, favorites, security hub and dispute thread; Business: the further V3.1 screens")
     parser.add_argument("--verify-guest", action="store_true", help="Client role, no sign-in: guest home/catalog/details, order guard sheet, guest profile and sign-in form")
     parser.add_argument("--verify-pro-lifecycle", action="store_true", help="Pro role E2E: drive the first fixture job through accept/depart/arrive/start/complete in the real app")
+    parser.add_argument("--control-nested", action="store_true", help="Control role: capture cards, tabs and panels inside the sections (read only)")
     parser.add_argument("--verify-control-sections", action="store_true", help="Control role: capture every drawer section and the platform settings screens in light and dark themes (read only)")
     parser.add_argument("--verify-control", action="store_true", help="Control role: capture the dashboard insights, the event center and the orders list (read only)")
     parser.add_argument("--verify-notification-settings", action="store_true", help="Any role: open the notification settings screen and capture it in light and dark themes")
-    parser.add_argument("--client-tour", choices=("home", "orders", "profile", "settings", "account", "sessions", "support", "photo", "recovery", "beauty", "beauty-book"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
+    parser.add_argument("--client-tour", choices=("services", "home", "orders", "profile", "settings", "account", "sessions", "support", "photo", "recovery", "beauty", "beauty-book"), help="Client role: read-only sweep of the whole Home, or of the order, profile or settings screens; photo uploads and removes a profile photo")
     parser.add_argument("--chain-step", choices=tuple(CHAIN_STEPS), help="Cross-app step on the ORDER_NUMBER order or visit (dev_cross_app, dev_beauty_chain)")
     args = parser.parse_args()
     # Taken from the environment so a dispatch input never becomes part of a shell command line.
@@ -2533,10 +2622,10 @@ if __name__ == "__main__":
         parser.error("--verify-catalog requires the Client role and a separate capture from favorites")
     if args.verify_guest and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle or args.verify_new_screens):
         parser.error("--verify-guest requires the Client role and a separate capture")
-    if args.verify_new_screens and (args.role != "client" or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle or args.verify_guest):
-        parser.error("--verify-new-screens requires the Client role and a separate capture")
+    if args.verify_new_screens and (args.role not in ("client", "business") or args.verify_favorites or args.verify_catalog or args.verify_details or args.verify_checkout or args.verify_orders or args.verify_city or args.verify_pay or args.verify_pro or args.verify_business or args.verify_pro_lifecycle or args.verify_guest):
+        parser.error("--verify-new-screens requires the Client or Business role and a separate capture")
     try:
-        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest, business_locale=args.business_locale, verify_notification_settings=args.verify_notification_settings, verify_control=args.verify_control, verify_control_sections=args.verify_control_sections, client_tour=args.client_tour, order_number=number, chain_step=args.chain_step)
+        capture(args.role, args.apk, args.output, verify_favorites=args.verify_favorites, verify_catalog=args.verify_catalog, verify_details=args.verify_details, verify_checkout=args.verify_checkout, verify_orders=args.verify_orders, verify_city=args.verify_city, verify_pay=args.verify_pay, verify_pro=args.verify_pro, verify_business=args.verify_business, verify_new_screens=args.verify_new_screens, verify_pro_lifecycle=args.verify_pro_lifecycle, verify_guest=args.verify_guest, business_locale=args.business_locale, verify_notification_settings=args.verify_notification_settings, verify_control=args.verify_control, verify_control_sections=args.verify_control_sections, client_tour=args.client_tour, order_number=number, chain_step=args.chain_step, control_nested=args.control_nested)
     except RuntimeError as error:
         raise SystemExit(str(error)) from None
     except (ValueError, subprocess.TimeoutExpired):

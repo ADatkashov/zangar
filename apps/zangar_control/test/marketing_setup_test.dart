@@ -250,7 +250,9 @@ void main() {
     await _tap(t, 'mkt-tab-1');
     await _tap(t, 'mkt-create');
     await _pick(t, 'mkt-f-cities', 'test-city');
-    await _tap(t, 'mkt-action-category');
+    await _tap(t, 'mkt-action');
+    await t.tap(find.byKey(const Key('mkt-action-category')).last);
+    await t.pumpAndSettle();
     await _pick(t, 'mkt-f-target', 'cleaning', multi: false);
     expect(_key('mkt-f-cities-chip-test-city'), findsOneWidget);
     expect(_key('mkt-f-target-chip-cleaning'), findsOneWidget);

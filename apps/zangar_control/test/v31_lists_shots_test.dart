@@ -1,3 +1,4 @@
+import 'package:zangar_control/ui/moderation_specialist_view.dart';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -209,7 +210,7 @@ Widget _section(int segment) => _framed(
 
 Widget _moderation(String title) => _framed(
   title,
-  ModerationScreen(applications: _applications(), specialists: _Requests(), reviews: _reviews()),
+  ModerationScreen(applications: _applications()),
 );
 
 Future<void> _tap(WidgetTester t, String key) async {
@@ -222,13 +223,9 @@ void main() {
     'disputes': (() => _section(0), []),
     'support': (() => _section(1), []),
     'companies': (() => _moderation('Компании'), []),
-    'specialists': (() => _moderation('Специалисты'), ['mod-specialists']),
-    'reviews_moderation': (() => _moderation('Отзывы'), ['mod-reviews']),
+    'specialists': (() => _framed('Специалисты', SpecialistModerationView(api: _Requests(), tabs: const [])), []),
     'reviews': (() => _framed('Отзывы', ReviewsScreen(api: _reviews())), []),
-    'disputes_sheet': (() => _section(0), ['queue-more']),
     'support_sheet': (() => _section(1), ['queue-more']),
-    'reviews_sheet': (() => _framed('Отзывы', ReviewsScreen(api: _reviews())), ['queue-more']),
-    'companies_sheet': (() => _moderation('Компании'), ['queue-more']),
   };
   for (final entry in shots.entries) {
     for (final mode in [ThemeMode.light, ThemeMode.dark]) {

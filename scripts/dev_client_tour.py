@@ -12,6 +12,15 @@ import dev_beauty_client
 TABS = ("Главная", "Сервисы", "Заказы", "Профиль")
 
 
+def _first(match, tree, text):
+    """The node [match] finds for [text], or for the first of several labels (a screen renames its rows between builds)."""
+    for label in (text,) if isinstance(text, str) else text:
+        node = match(tree, label)
+        if node is not None:
+            return node
+    return None
+
+
 class Tour:
     def __init__(self, h, package, output):
         self.h, self.package, self.output = h, package, output
@@ -34,7 +43,7 @@ class Tour:
         """Smallest node containing [text]: looks down the list first, then back up (lists keep their position)."""
         for up, count in ((False, scrolls), (True, scrolls * 2)):
             for _ in range(count):
-                node = self.h.tightest(self.h.nodes(self.package), text)
+                node = _first(self.h.tightest, self.h.nodes(self.package), text)
                 if node is not None:
                     return node
                 self.swipe(up)
@@ -52,11 +61,18 @@ class Tour:
         def ready(tree):
             if gone is not None and self.h.containing(tree, gone) is not None:
                 return None
-            return self.h.containing(tree, text)
+            return _first(self.h.containing, tree, text)
 
         self.h.wait_for(self.package, ready, name, 45)
         time.sleep(2)
         self.shot(name)
+
+    def return_to_tabs(self):
+        """The capture taps the Home tab after a tour; a pushed screen (Settings) has no bottom bar."""
+        for _ in range(4):
+            if self.h.labelled(self.h.nodes(self.package), {"Главная"}) is not None:
+                return
+            self.back()
 
     def tab(self, label):
         for _ in range(6):
@@ -74,6 +90,7 @@ class Tour:
         except RuntimeError as error:
             self.skipped.append(name)
             print(f"Client tour: {name} skipped: {error}", flush=True)
+            self.h.label_dump(self.package)  # what was on the screen instead
 
     def visit(self, name, row, title, backs=1, gone=None):
         """Open [row], capture once [title] shows, go back."""
@@ -91,9 +108,10 @@ def _managed_order(t):
     """First active order: history, then the reschedule and cancel sheets, closed without confirming."""
     t.tab("Заказы")
     t.shot("orders-active")
-    t.open("Z-")
+    pending = t.h.containing(t.h.nodes(t.package), "Ожидает подтверждения")  # only it can still be moved or cancelled
+    t.open("Ожидает подтверждения" if pending is not None else "Z-")
     t.expect("История заказа", "order-history")
-    for name, option, title in (("reschedule", "Изменить дату и время", "Новая дата"), ("cancel", "Отменить заказ", "Вернуться к заказу")):
+    for name, option, title in (("reschedule", "Изменить дату и время", "Новая дата"), ("cancel", "Отменить заказ", ("Вернуться к заказу", "Оставить заказ"))):
         def action(option=option, title=title, name=name):
             t.open("Изменить или отменить заказ")
             t.visit(name, option, title)
@@ -157,7 +175,9 @@ def profile(t):
     t.tab("Профиль")
     t.shot("profile")
     t.visit("favorites", "Избранное", "Избранное")
-    t.visit("payment-methods", "Способы оплаты", "Способы оплаты")
+    t.visit("notification-center", "Уведомления", "Уведомления", gone="Избранное")  # CL-HS-018, not the settings of 069
+    payments = ("Способы оплаты", "История платежей")  # the row and its screen follow the saved-cards setting
+    t.visit("payment-methods", payments, payments)
 
     def addresses():
         t.open("Мои адреса")
@@ -197,9 +217,10 @@ def account(t):
 def sessions(t):
     def screens():
         _open_settings(t)
-        t.visit("devices", "Активные устройства", "Активные устройства")
 
-        def security():
+        t.h.enable_screen_lock()
+
+        def security():  # since #1460 the devices are on the security hub, not a settings row of their own
             t.open("Безопасность")
             t.expect("Безопасность", "security-hub")
             t.visit("passkeys", "Passkey", "Passkey")
@@ -219,19 +240,57 @@ def support(t):
         t.tab("Профиль")
         t.open("Поддержка")
         t.expect("Мои обращения", "support")
-        t.visit("support-create", "Создать обращение", "Создать обращение", backs=2)
+        t.visit("support-create", "Создать обращение", "Создать обращение")
+        if t.h.containing(t.h.nodes(t.package), "Мои обращения") is None:
+            t.back()  # the first Back only closed the keyboard
         if t.h.containing(t.h.nodes(t.package), "Мои обращения") is None:
             raise RuntimeError("support hub lost after the create form")
         t.open("Мои обращения")
         t.expect("Мои обращения", "appeals")
-        t.visit("appeal-details", "Открыто", "Обращение")
+        t.visit("appeal-details", ("Ожидает ответа", "Есть ответ", "Открыто"), "Обращение")
     t.step("support", screens)
 
     def add_address():
         t.tab("Профиль")
         t.open("Мои адреса")
-        t.visit("add-address", "Добавить адрес", "Этаж")
+        t.h.wait_for(t.package, lambda tree: t.h.containing(tree, "Адреса хранятся"), "the address list", 45)
+        time.sleep(3)  # the button moves when the saved addresses arrive
+        t.visit("add-address", "Добавить адрес", "Указать на карте")  # a row of the form; its field labels are not in the tree
     t.step("add-address", add_address)
+
+
+def services(t):
+    """The V3.1 frames no other part reaches: services hub, one category page and the order history screen."""
+    def hub():
+        t.tab("Сервисы")
+        t.h.wait_for(t.package, t.h.services_search_card, "services-hub", 45)
+        time.sleep(2)
+        t.shot("services-hub")
+
+    def category():
+        t.tab("Главная")
+        t.open("Сантехника")
+        try:
+            # «Кран, розетка…» is the Home search hint: it goes away once the category page covers Home.
+            t.expect("Сантехника", "category", gone="Кран, розетка")
+        finally:
+            t.back()
+
+    def history():
+        t.tab("Заказы")
+        t.open("Z-")
+        try:
+            t.open("История заказа")
+            try:
+                # The screen is titled like the row that opens it; only the order page has the manage button.
+                t.expect("История заказа", "history", gone="Изменить или отменить заказ")
+            finally:
+                t.back()
+        finally:
+            t.back()
+
+    for name, action in (("services-hub", hub), ("category", category), ("history", history)):
+        t.step(name, action)
 
 
 def home(t, frames=10):
@@ -253,7 +312,7 @@ def home(t, frames=10):
             t.swipe()
 
 
-PARTS = {"home": home, "orders": orders, "profile": profile, "settings": settings_screens, "account": account, "sessions": sessions, "support": support,
+PARTS = {"services": services, "home": home, "orders": orders, "profile": profile, "settings": settings_screens, "account": account, "sessions": sessions, "support": support,
          "beauty": dev_beauty_client.beauty, "beauty-book": dev_beauty_client.beauty_book}
 
 
@@ -261,6 +320,7 @@ def run(h, package, output, part):
     h.adb("shell", "cmd", "uimode", "night", "no")
     tour = Tour(h, package, output)
     PARTS[part](tour)
+    tour.return_to_tabs()
     print(f"Client tour {part}: captured {len(tour.seen)} ({', '.join(tour.seen)}); skipped {', '.join(tour.skipped) or 'none'}", flush=True)
     if not tour.seen:
         raise RuntimeError("Client tour captured nothing")

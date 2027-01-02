@@ -4,9 +4,9 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../admin/access.dart';
 import '../admin/access_scope.dart';
+import '../disputes/models.dart' show ControlApiException;
 import '../orders/orders_api.dart';
 import '../partners/partners_api.dart';
-import '../partners/performance.dart';
 import '../realtime/live.dart';
 import '../shell/control_backends.dart';
 import 'company_parts.dart';
@@ -14,7 +14,6 @@ import 'localization/people_loc.dart';
 import 'paged_view.dart';
 import 'people_table.dart';
 import 'people_v31.dart';
-import 'performance_screen.dart';
 import 'restrictions/restrict_dialog.dart';
 import 'specialist_history.dart';
 import 'specialist_profile.dart';
@@ -22,9 +21,26 @@ import 'strings.dart';
 
 /// Specialists of all companies inside the Business section (frame 127:246568).
 class BusinessSpecialists extends StatefulWidget {
-  const BusinessSpecialists({super.key, required this.partners, this.orders});
+  const BusinessSpecialists({
+    super.key,
+    required this.partners,
+    this.orders,
+    this.rowKey = 'biz-specialist',
+    this.topics = LiveTopics.business,
+    this.header,
+    this.error,
+  });
   final PartnersApi partners;
   final ControlOrdersApi? orders;
+
+  final String rowKey;
+  final Set<String> topics;
+
+  /// Section controls above the list. Hidden while a full-screen view is open.
+  final WidgetBuilder? header;
+
+  /// Replaces the generic load failure.
+  final Widget Function(Object error, VoidCallback retry)? error;
 
   @override
   State<BusinessSpecialists> createState() => _BusinessSpecialistsState();
@@ -37,7 +53,6 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
   String _check = '';
   String? _selected;
   GlobalSpecialist? _historyFor;
-  GlobalSpecialist? _ratingFor;
 
   @override
   void initState() {
@@ -51,7 +66,11 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
       final items = await widget.partners.controlSpecialists();
       if (mounted) setState(() => _items = items);
     } on Object catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (!mounted) return;
+      setState(() {
+        if (e is ControlApiException && (e.status == 401 || e.forbidden)) _items = null;
+        _error = e;
+      });
     }
   }
 
@@ -77,38 +96,34 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
     );
     if (!mounted) return;
     setState(() {
-      _historyFor = result?.rating == false ? result?.person : null;
-      _ratingFor = result?.rating == true ? result?.person : null;
+      _historyFor = result;
     });
     await _load();
   }
 
   @override
   Widget build(BuildContext context) =>
-      RealtimeRefresh(topics: LiveTopics.business, onRefresh: _refreshLive, child: _screen(context));
+      RealtimeRefresh(topics: widget.topics, onRefresh: _refreshLive, child: _screen(context));
 
   Widget _screen(BuildContext context) {
     final history = _historyFor;
     if (history != null && widget.orders != null) {
       return SpecialistHistory(specialist: history, api: widget.orders!, onBack: () => setState(() => _historyFor = null));
     }
-    final rating = _ratingFor;
-    if (rating != null && widget.partners is PerformanceApi) {
-      return PerformanceScreen(
-        api: widget.partners as PerformanceApi,
-        id: rating.id,
-        specialist: true,
-        name: rating.name,
-        subtitle: rating.partnerName,
-        onBack: () => setState(() => _ratingFor = null),
-        onProfile: () => _open(rating),
-      );
-    }
     final all = _items;
     if (all == null) {
-      return _error == null
+      final body = _error == null
           ? const Padding(padding: EdgeInsets.all(24), child: ZSkeleton(height: 160))
-          : LoadFailure(error: _error!, onRetry: _load);
+          : widget.error?.call(_error!, _load) ?? LoadFailure(error: _error!, onRetry: _load);
+      final header = widget.header;
+      if (header == null) return body;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header(context),
+          Expanded(child: body),
+        ],
+      );
     }
     return LayoutBuilder(builder: (context, bounds) => _content(context, all, bounds.maxWidth));
   }
@@ -134,6 +149,7 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
       key: const Key('biz-specialists'),
       padding: EdgeInsets.fromLTRB(side, 0, selected == null ? side : 0, side),
       children: [
+        if (widget.header != null) widget.header!(context),
         Wrap(
           alignment: WrapAlignment.end,
           spacing: 8,
@@ -164,15 +180,15 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
         const SizedBox(height: 4),
         PKpiRow(
           tiles: [
-            PKpi(label: p['total'], value: '${all.length}'),
-            PKpi(label: s['spLinked'], value: '${all.where((x) => x.linked).length}'),
-            PKpi(label: s['spVerified'], value: '${all.where((x) => x.verified).length}'),
-            PKpi(label: s['spUnverified'], value: '${all.where((x) => !x.verified).length}'),
+            PKpi(key: const Key('kpi-sp-total'), label: p['total'], value: '${all.length}'),
+            PKpi(key: const Key('kpi-sp-linked'), label: s['spLinked'], value: '${all.where((x) => x.linked).length}'),
+            PKpi(key: const Key('kpi-sp-verified'), label: s['spVerified'], value: '${all.where((x) => x.verified).length}'),
+            PKpi(key: const Key('kpi-sp-unverified'), label: s['spUnverified'], value: '${all.where((x) => !x.verified).length}'),
           ],
         ),
         const SizedBox(height: 12),
         if (visible.isEmpty)
-          ZEmptyState(title: s['spEmpty'])
+          ZEmptyState(key: const Key('sp-empty'), title: s['spEmpty'])
         else
           PTable(
             minWidth: 720,
@@ -204,7 +220,7 @@ class _BusinessSpecialistsState extends State<BusinessSpecialists> {
                         : s['spVerifiedNo'],
                   );
                   return (
-                    key: Key('biz-specialist-${x.id}'),
+                    key: Key('${widget.rowKey}-${x.id}'),
                     onTap: panel ? () => setState(() => _selected = x.id) : () => _open(x),
                     selected: x.id == selected?.id,
                     cells: <Widget>[

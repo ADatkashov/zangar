@@ -8,22 +8,24 @@ import '../service_area.dart';
 import '../shell/scope.dart';
 import '../ui/components.dart' show SkeletonBlock;
 import '../ui/strings.dart';
-import '../ui/strings_booking.dart' show formatDay, formatTime, weekdayShort;
+import '../ui/strings_booking.dart' show formatDayShort, formatTime, weekdayShort;
 import 'address_screen.dart';
 import 'checkout_common.dart';
 import 'checkout_controller.dart';
 import 'checkout_routes.dart';
 import 'checkout_widgets.dart';
-import 'photo_io.dart';
+import 'description_screen.dart';
+import 'order_placed_screen.dart';
 import 'scope.dart';
 
 export 'checkout_routes.dart' show checkoutDetailsRoute;
 
-/// Opens the checkout of [offer]: details, address, confirmation, order placed.
+/// Opens the checkout of [offer]: one screen, then "order placed".
 Future<void> openCheckout(BuildContext context, ServiceOffer offer) =>
     Navigator.of(context).push(MaterialPageRoute<void>(settings: const RouteSettings(name: checkoutDetailsRoute), builder: (_) => CheckoutDetailsScreen(offer: offer)));
 
-/// Step 2: date and time, description, photos, urgency, materials. The controller created here is shared with the later steps.
+/// V3.1 127:103357: time, address, extras, description, payment and the send button on one screen. The controller created
+/// here is shared with the address and description pages.
 class CheckoutDetailsScreen extends StatefulWidget {
   const CheckoutDetailsScreen({super.key, required this.offer, this.controller});
   final ServiceOffer offer;
@@ -37,8 +39,7 @@ class CheckoutDetailsScreen extends StatefulWidget {
 
 class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
   CheckoutController? _c;
-  final _text = TextEditingController();
-  bool _textSynced = false;
+  final _scroll = ScrollController();
 
   @override
   void didChangeDependencies() {
@@ -70,18 +71,14 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
       c.removeListener(_onChange);
       c.flushDraft(); // keeps the unfinished checkout on the server
     }
-    // The controller is shared with the later steps, which sit above this route; it is released once the frame that removes the flow is done.
+    // The controller is shared with the pages above this route; it is released once the frame that removes the flow is done.
     WidgetsBinding.instance.addPostFrameCallback((_) => c?.dispose());
-    _text.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
   void _onChange() {
     final c = _c!;
-    if (!_textSynced && c.restore == LoadState.ready) {
-      _textSynced = true;
-      _text.text = c.description;
-    }
     final n = c.takeNotice();
     if (n != null && mounted) {
       final s = Strings.of(context);
@@ -89,13 +86,62 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
     }
   }
 
-  void _next() {
+  Future<void> _send() async {
     final c = _c!;
-    if (!c.tryDetails()) {
+    final details = c.tryDetails();
+    if (!c.tryAddress() || !details) {
       ZHaptics.error();
       return;
     }
-    Navigator.of(context).push(MaterialPageRoute<void>(settings: const RouteSettings(name: checkoutAddressRoute), builder: (_) => CheckoutAddressScreen(controller: c)));
+    final done = await c.submit();
+    if (!mounted) return;
+    if (done == null) {
+      ZHaptics.error();
+      // The error sits at the top of the list; jump there so a failed send from the pinned bar is seen.
+      if (_scroll.hasClients) await _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      return;
+    }
+    ZHaptics.success();
+    await Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(settings: const RouteSettings(name: 'checkout/placed'), builder: (_) => OrderPlacedScreen(result: done)),
+      (route) => route.isFirst,
+    );
+  }
+
+  void _open(String route, Widget Function() page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(settings: RouteSettings(name: route), builder: (_) => page()));
+
+  void _editAddress() {
+    _c!.clearSubmitError();
+    _open(checkoutAddressRoute, () => CheckoutAddressScreen(controller: _c!));
+  }
+
+  /// "Дом · ул. Абая, 24, кв. 18" and "Подъезд 2 · этаж 5".
+  (String, String?) _address(Strings s, CheckoutController c) {
+    final street = c.street.trim();
+    if (street.isEmpty) return (s['coAddressPlaceholder'], null);
+    final label = c.alreadySaved?.label.trim() ?? '';
+    final title = [
+      if (label.isNotEmpty && label != street.split(',').first.trim()) '$label · ',
+      street,
+      if (c.apartment.trim().isNotEmpty) ', ${s['coAptShort']} ${c.apartment.trim()}',
+    ].join();
+    final second = [
+      if (c.entrance.trim().isNotEmpty) '${s['coEntrance']} ${c.entrance.trim()}',
+      if (c.floor.trim().isNotEmpty) '${s['coFloor'].toLowerCase()} ${c.floor.trim()}',
+      if (c.addressComment.trim().isNotEmpty) c.addressComment.trim(),
+    ].join(' · ');
+    return (title, second.isEmpty ? null : second);
+  }
+
+  String _described(Strings s, CheckoutController c) {
+    final parts = [
+      if (c.description.trim().isNotEmpty) c.description.trim().replaceAll(RegExp(r'\s+'), ' '),
+      if (c.photos.isNotEmpty) s['coPhotoCount'].replaceAll('{n}', '${c.photos.length}'),
+    ];
+    if (parts.isEmpty) return s['coOptionalRow'];
+    final text = parts.join(' · ');
+    return text.length > 80 ? '${text.substring(0, 79)}…' : text;
   }
 
   @override
@@ -109,46 +155,67 @@ class _CheckoutDetailsScreenState extends State<CheckoutDetailsScreen> {
         final offer = c.offer;
         final problem = c.showErrors ? c.detailsProblem : null;
         final rating = offer.rating == null || (offer.reviews ?? 0) == 0 ? null : '${ratingLabel(s.lang, offer.rating!)} (${groupedNumber(offer.reviews!)})';
-        final full = c.photos.length >= maxPhotos;
-        return CheckoutPage(
-          pageKey: const Key('checkout-details'),
-          title: s['coTitle'],
-          bar: CheckoutPriceBar(
-            price: priceLabel(s, offer.priceType, offer.priceFromTenge),
-            caption: c.slot == null ? s['coPickTime'] : whenLabel(s, c.slot!, offer.slotMinutes, c.today),
-            label: s['coNext'],
-            onPressed: c.restore == LoadState.loading ? null : _next,
-          ),
-          children: [
-            if (c.restore == LoadState.failed) CheckoutNote(s['coOffline'], action: s['coRetry'], onAction: c.start),
-            if (c.submitState == SubmitState.slotTaken)
-              Semantics(liveRegion: true, child: ZV31Banner(tone: ZV31Tone.warning, glyph: ZV31Glyph.alert, title: s['coSlotTakenTitle'], text: s['coSlotTaken'])),
-            CheckoutServiceRow(title: offer.title, master: offer.masterName, price: priceLabel(s, offer.priceType, offer.priceFromTenge), rating: rating, image: networkImage(offer.photoUrl)),
-            _TimePicker(controller: c),
-            if (c.showErrors && c.slot == null) CheckoutNote(s['coTimeRequired']),
-            CheckoutSection(s['coDescription']),
-            CheckoutDescription(controller: _text, maxLength: maxDescription, hint: s['coDescriptionHint'], onChanged: c.setDescription),
-            CheckoutSection(s['coPhotos'], hint: s['coOptional']),
-            if (c.photos.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Wrap(spacing: 8, runSpacing: 8, children: [
-                  for (final p in c.photos) CheckoutPhoto(key: ValueKey('photo-${p.localId}'), photo: p, onRemove: () => c.removePhoto(p), onRetry: () => c.retryPhoto(p)),
-                ]),
+        final sending = c.submitState == SubmitState.sending;
+        final price = priceLabel(s, offer.priceType, offer.priceFromTenge);
+        final (street, place) = _address(s, c);
+        final error = switch (c.submitState) {
+          SubmitState.rejected => s['coInvalidOrder'],
+          SubmitState.closed => s['hsClosedTitle'],
+          SubmitState.blocked => s['accountBlocked'],
+          _ => null,
+        };
+        return PopScope(
+          canPop: !sending,
+          child: CheckoutPage(
+            pageKey: const Key('checkout-details'),
+            title: s['coTitle'],
+            scrollController: _scroll,
+            bar: CheckoutPriceBar(
+              price: price,
+              caption: c.slot == null ? s['coPickTime'] : '${weekdayShort(s.lang, c.slot!)} ${formatDayShort(s.lang, c.slot!)} · ${formatTime(c.slot!)}',
+              label: sending ? s['coSending'] : s['coConfirmOrder'],
+              busy: sending,
+              onPressed: c.restore == LoadState.loading ? null : _send,
+            ),
+            children: [
+              if (c.restore == LoadState.failed) CheckoutNote(s['coOffline'], action: s['coRetry'], onAction: c.start),
+              if (c.submitState == SubmitState.failed) ...[
+                Semantics(liveRegion: true, child: ZV31Banner(tone: ZV31Tone.warning, glyph: ZV31Glyph.alert, text: s['coSendFailed'])),
+                Align(alignment: AlignmentDirectional.centerEnd, child: TextButton(onPressed: _send, child: Text(s['coRetry']))),
+              ],
+              if (c.submitState == SubmitState.slotTaken)
+                Semantics(liveRegion: true, child: ZV31Banner(tone: ZV31Tone.warning, glyph: ZV31Glyph.alert, title: s['coSlotTakenTitle'], text: s['coSlotTaken'])),
+              if (error != null) CheckoutNote(error),
+              CheckoutServiceRow(title: offer.title, master: offer.masterName, price: price, rating: rating, image: networkImage(offer.photoUrl)),
+              _TimePicker(controller: c),
+              if (c.showErrors && c.slot == null) CheckoutNote(s['coTimeRequired']),
+              CheckoutSection(
+                s['coAddressTitle'],
+                action: c.street.trim().isEmpty ? null : s['coChange'],
+                actionKey: const Key('checkout-address-change'),
+                onAction: sending ? null : _editAddress,
               ),
-            if (!full)
-              Row(key: const Key('add-photo'), children: [
-                Expanded(child: CheckoutPhotoSource(key: const Key('photo-camera'), label: s['coCamera'], onTap: () => c.addPhoto(PhotoSource.camera))),
-                const SizedBox(width: 12),
-                Expanded(child: CheckoutPhotoSource(key: const Key('photo-gallery'), label: s['coGallery'], onTap: () => c.addPhoto(PhotoSource.gallery))),
-              ]),
-            if (problem == 'coPhotoFailed' || problem == 'coPhotosWait') CheckoutNote(s[problem!]),
-            CheckoutSection(s['coExtra']),
-            CheckoutToggle(key: const Key('urgent-row'), title: s['coUrgent'], subtitle: s['coUrgentSub'], value: c.urgent, onChanged: c.setUrgent),
-            const SizedBox(height: 8),
-            CheckoutToggle(key: const Key('materials-row'), title: s['coMaterials'], subtitle: s['coMaterialsSub'], value: c.materialsNeeded, onChanged: c.setMaterials),
-            Divider(color: z.divider, height: 16),
-          ],
+              ZV31ListRow(key: const Key('checkout-address-row'), icon: ZV31Glyph.mapPin, title: street, subtitle: place, onTap: sending ? null : _editAddress),
+              if (c.showErrors && c.addressProblem != null) CheckoutNote(s[c.addressProblem!]),
+              CheckoutSection(s['coExtra']),
+              CheckoutToggle(key: const Key('urgent-row'), title: s['coUrgent'], subtitle: s['coUrgentSub'], value: c.urgent, onChanged: c.setUrgent),
+              const SizedBox(height: 8),
+              CheckoutToggle(key: const Key('materials-row'), title: s['coMaterials'], subtitle: s['coMaterialsSub'], value: c.materialsNeeded, onChanged: c.setMaterials),
+              Divider(color: z.divider, height: 16),
+              ZV31ListRow(
+                key: const Key('checkout-description-row'),
+                icon: ZV31Glyph.pencil,
+                title: s['coDescriptionRow'],
+                subtitle: _described(s, c),
+                onTap: sending ? null : () => _open(checkoutDescriptionRoute, () => CheckoutDescriptionScreen(controller: c)),
+              ),
+              if (problem == 'coPhotoFailed' || problem == 'coPhotosWait') CheckoutNote(s[problem!]),
+              // Nothing to choose before the work is done, so the row is not tappable.
+              ZV31ListRow(key: const Key('checkout-payment-row'), icon: ZV31Glyph.wallet, title: s['coPayAfter'], subtitle: s['coPayAfterSub']),
+              const SizedBox(height: 8),
+              Text(s['coTimeWish'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+            ],
+          ),
         );
       },
     );
@@ -166,18 +233,12 @@ class _TimePicker extends StatelessWidget {
     final z = ZV31.of(context);
     final c = controller;
     final today = c.today;
-    final days = [for (var i = 0; i < bookingWindowDays; i++) DateTime(today.year, today.month, today.day + i)];
+    final days = [for (var i = 0; i < bookingHorizonDays; i++) DateTime(today.year, today.month, today.day + i)];
     final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       CheckoutSection(
         s['coDateTime'],
         titleKey: const Key('checkout-time'),
-        action: s['coPickDate'],
-        actionKey: const Key('day-calendar'),
-        onAction: () async {
-          final d = await showDatePicker(context: context, initialDate: c.day, firstDate: today, lastDate: DateTime(today.year, today.month, today.day + 90));
-          if (d != null) c.pickDay(d);
-        },
       ),
       const SizedBox(height: 4),
       LayoutBuilder(
@@ -208,7 +269,6 @@ class _TimePicker extends StatelessWidget {
           );
         },
       ),
-      if (!days.contains(c.day)) Padding(padding: const EdgeInsets.only(top: 8), child: Text(formatDay(s.lang, c.day), style: ZV31Text.subtitle.copyWith(color: z.ink))),
       const SizedBox(height: 8),
       switch (c.slotsState) {
         LoadState.idle || LoadState.loading => const Row(key: Key('slots-loading'), children: [Expanded(child: SkeletonBlock(height: 48)), SizedBox(width: 10), Expanded(child: SkeletonBlock(height: 48)), SizedBox(width: 10), Expanded(child: SkeletonBlock(height: 48))]),
@@ -238,8 +298,10 @@ class _TimePicker extends StatelessWidget {
                       minHeight: 48,
                       onTap: sl.available ? () => c.pickSlot(sl.start) : null,
                       builder: (ink) => [
-                        Text(formatTime(sl.start), style: ZV31Text.bodyStrong.copyWith(color: ink, decoration: sl.available ? null : TextDecoration.lineThrough)),
-                        if (!sl.available) Text(s['coSlotBusy'], style: ZV31Text.micro.copyWith(color: ink)),
+                        // 127:103357 marks a busy slot by the stroke alone; a screen reader still hears the word.
+                        Text(formatTime(sl.start),
+                            semanticsLabel: sl.available ? null : '${formatTime(sl.start)}, ${s['coSlotBusy']}',
+                            style: ZV31Text.bodyStrong.copyWith(color: ink, decoration: sl.available ? null : TextDecoration.lineThrough)),
                       ],
                     ),
                 ]);

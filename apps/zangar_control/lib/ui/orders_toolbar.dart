@@ -17,7 +17,8 @@ class OrdersToolbar extends StatelessWidget {
     this.filtered = false,
     this.toggleInSearch = false,
     this.chips,
-    this.trailing = const [],
+    this.wideFilters = true,
+    this.switchable = true,
   });
 
   /// Null on the map, which has its own filter panel.
@@ -36,8 +37,11 @@ class OrdersToolbar extends StatelessWidget {
   /// Filter chips shown in the row on a wide screen.
   final Widget? chips;
 
-  /// Further controls before the switch (refresh).
-  final List<Widget> trailing;
+  /// False where the wide row already shows every filter, so it needs no filter button.
+  final bool wideFilters;
+
+  /// False where the list / map switch is not offered.
+  final bool switchable;
 
   @override
   Widget build(BuildContext context) => OrderV31Theme(builder: _bar);
@@ -68,12 +72,12 @@ class OrdersToolbar extends StatelessWidget {
               children: [
                 Expanded(child: search ?? const SizedBox.shrink()),
                 ?toggle,
-                ...trailing,
                 for (final (key, label, map, icon) in [
                   ('ord-view-list', 'ordViewList', false, Icons.view_list_outlined),
                   ('ord-view-map', 'ordViewMap', true, Icons.map_outlined),
                 ])
-                  IconButton(
+                  if (switchable)
+                    IconButton(
                     key: Key(key),
                     tooltip: s[label],
                     isSelected: mapView == map,
@@ -98,12 +102,11 @@ class OrdersToolbar extends StatelessWidget {
                   children: [
                     ?chips,
                     if (search != null) SizedBox(width: 300, child: search),
-                    ?toggle,
+                    if (wideFilters) ?toggle,
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              ...trailing,
               OrderSegmented31(
                 segments: [('ord-view-list', s['ordViewList']), ('ord-view-map', s['ordViewMap'])],
                 selected: mapView ? 1 : 0,

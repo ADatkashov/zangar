@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
+import '../partners/partners_api.dart';
 import '../realtime/live.dart';
 import '../specialists/specialist_requests_api.dart';
+import 'company_card_screen.dart';
 import 'localization/moderation_v31_loc.dart';
 import 'localization/phone_queue_loc.dart';
 import 'localization/wire_strings.dart';
@@ -14,10 +16,13 @@ import 'phone_queue.dart';
 import 'review_pager.dart';
 import 'review_v31_parts.dart';
 
-/// Specialist connection requests (frame 127:246117), server-paged and searched.
+/// Specialist connection requests (frame 127:246117), server-paged; the phone list can also be searched.
 class SpecialistModerationView extends StatefulWidget {
-  const SpecialistModerationView({super.key, required this.api, required this.tabs});
+  const SpecialistModerationView({super.key, required this.api, required this.tabs, this.partners});
   final SpecialistRequestsApi api;
+
+  /// Gives the company panel of the wide queue its figures and the way to the company; without it only the name is shown.
+  final PartnersApi? partners;
   final List<Widget> tabs;
 
   @override
@@ -41,6 +46,54 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
 
   /// Most pending requests of one status the phone list holds.
   static const _pendingCap = 100;
+
+  /// Companies by id; stays empty when the list cannot be read, and the panel then keeps the name alone.
+  Map<String, Partner> _companies = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCompanies();
+  }
+
+  Future<void> _loadCompanies() async {
+    final partners = widget.partners;
+    if (partners == null) return;
+    await silently(partners.partners, (items) {
+      if (mounted) setState(() => _companies = {for (final p in items) p.id: p});
+    });
+  }
+
+  Widget _company(BuildContext context, ConnectionRequest r) {
+    final l = ModStrings.of(context);
+    final company = _companies[r.partnerId];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        V31Heading(l['company']),
+        V31Line(l['name'], r.partnerName),
+        if (company != null) ...[
+          V31Line(l['specialists'], '${company.specialistsCount}'),
+          V31Line(l['services'], '${company.servicesCount}'),
+          V31Line(l['orders'], '${company.ordersCount}'),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('spq-open-company'),
+              style: v31Button(context),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (_) => CompanyCardScreen(partner: company, partners: widget.partners!),
+                ),
+              ),
+              icon: const Icon(Icons.arrow_forward, size: 20),
+              label: Text(l['openCompany']),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 
   @override
   void didChangeDependencies() {
@@ -250,22 +303,21 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
           if (widget.tabs.isNotEmpty) V31ChipRow(children: widget.tabs),
           _phoneChips(context, counts, statuses),
         ] else
-        V31ChipRow(
-          children: [
-            ...widget.tabs,
-            V31MenuChip(
-              key: const Key('spq-status'),
-              label: l['status'],
-              values: {for (final e in statuses.entries) e.key.wire: e.value},
-              value: _status.wire,
-              onChanged: (v) => _show(() {
-                _status = RequestStatus.parse(v ?? _status.wire);
-                _offset = 0;
-              }),
-            ),
-            SizedBox(width: 300, child: _searchField()),
-          ],
-        ),
+          V31ChipRow(
+            children: [
+              ...widget.tabs,
+              V31MenuChip(
+                key: const Key('spq-status'),
+                label: l['status'],
+                values: {for (final e in statuses.entries) e.key.wire: e.value},
+                value: _status.wire,
+                onChanged: (v) => _show(() {
+                  _status = RequestStatus.parse(v ?? _status.wire);
+                  _offset = 0;
+                }),
+              ),
+            ],
+          ),
         Expanded(
           child: ModerationQueueBody(
             loaded: page != null,
@@ -292,12 +344,7 @@ class _SpecialistModerationViewState extends State<SpecialistModerationView> {
                   request: selected,
                   onDecided: _load,
                 ),
-                side: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [V31Heading(l['company']), V31Line(l['name'], selected.partnerName)],
-                  ),
-                ),
+                side: SingleChildScrollView(child: _company(context, selected)),
               );
             },
             rows: [

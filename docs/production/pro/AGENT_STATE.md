@@ -186,6 +186,51 @@ Deviations of the new ports:
 
 Not verified on DEV or a device. At 320 dp with text scale 2.0 some titles wrap tightly in the app bar.
 
+## After #1359 (2027-01-01)
+
+- Merged: #1359 (`f994daf9`), #1370 (`f2450bbd`, opt-in capture tests follow the V3.1 screens; all 52 passed locally).
+- DEV: capture run 53166436097 (APK 53164681649, `main` `f994daf9`): job in work, «Этапы и комментарий», profile,
+  empty days off. Not seen: the «Рабочее время» line on the schedule (hidden without company weekly hours or when
+  reading them fails; which one is not established). Days-off add and remove passed in ZANGAR-QA's DEV regression (run 53161037584,
+  `docs/quality/DEV_ACCEPTANCE.md`).
+- ZANGAR-FIGMA: major items closed. Job header now uses the V3.1 back app bar (frame 9625:87162, host capture only).
+- Kept: date line on a job that is not today; no problem line under the client name (the customer note keeps its own
+  block, so a long note is not cut); third profile tag; «★ 5 · услуга» in reviews (frame 127:203922).
+
+## Home Services screens against V3.1 (2027-01-01, host captures only)
+
+Owner: Home Services screens first. PR-HS-001..089 were compared with their frames in host captures (not on DEV or a
+device) and fixed in three batches: #1401 (001-027), then 028-054, then 055-089.
+
+Kept on purpose: no Z mark (not approved); working controls the frames do not draw (reschedule/problem on an assigned
+job, estimate description and kind, photo evidence link, retry/remove of a failed upload, week navigator, FAQ under
+support, review star filters, «128 заказов» chip); line icons instead of 3D art where the art was not exported; no
+problem row on a completed job (the server refuses it); dispute photos (no Pro API).
+
+Open: 003 foot button needs the shared `zangar_phone_signin`; 007 has no separate server state; 008 extra «Что делать?»
+card (asserted by a test, owner's call); `ZV31SlideAction` in `zangar_design` still opens the old dialog (Pro uses its
+own `SlideAction`); bottom bar labels break at 200% Kazakh text; price, payment and stages screens keep the old header
+(no frame). Native launch screens and white cold-start frames need a device check. Changed screens were not looked at
+in dark, KK, EN or large text beyond the automated tests.
+
+## DEV evidence and V3.1 rule (2027-01-01)
+
+Owner rule: blocks that a screen's V3.1 frame does not show are removed without asking.
+
+- DEV captures: 53195660336, 53203200526 (45 light screens). ZANGAR-FIGMA on 53203200526: 34 Pro screens match
+  (ledger `docs/design-system/v3.1/hs-acceptance/pro.json`). Dark, KK and EN were not looked at.
+- Merged after the captures: #1434 and #1439 (070, 073, 076, 033, 086), #1454 (021, 024). 021 and 024 are not
+  recaptured. This replaces the «kept on purpose» entries below for reschedule/problem on an assigned job and the FAQ.
+- Effects of the removals: the biometric lock can be turned off only by signing out; a remembered navigator cannot be
+  changed in settings; no chat, reschedule or problem report before accepting a job; no calendar export.
+- 070 (ZANGAR-ORCHESTRATOR, 2027-01-02): the marketing consent row is off Settings. It is a row of the screen
+  «Уведомления» opens (consent withdrawal, `docs/marketing/MARKETING_SECURITY.md`); that row is in no Pro frame.
+- Salon code (ZANGAR-ORCHESTRATOR, 2027-01-02): the settings row is removed (not in 127:203942). Screen 127:204295
+  stays; a specialist linked to a Home Services company has no entry to it. The only entry left is the
+  waiting-for-link screen and the Beauty profile row «Подключить салон по коду» (127:204283), which salon members see.
+- Open: 061/063 need a published DEV review (ZANGAR-QA); 074 needs a device with a screen lock; the job tour still
+  runs out of time before some states.
+
 ## Next actions
 
 1. PR #1106 merged 2026-12-31 (`de512f2`).
@@ -198,3 +243,40 @@ Not verified on DEV or a device. At 320 dp with text scale 2.0 some titles wrap 
 4. Backend: removal notification, call status limit.
 5. DEV verification of the Pro walker once new APKs exist.
 6. Port the chat screen (with the `zangar_chat` owner); Beauty screens last.
+
+## Sign-in, estimate and photos to V3.1 (2027-01-02, ZANGAR-FIGMA verdicts on run 53246833748)
+
+- 127:203725: no language row (the app follows the device language until sign-in; it is changed in settings), «Получить код» at the foot. Kept: Passkey sign-in (ADR-009 amendment), no Z mark (not approved).
+- 127:203055: no kind switch and no description. The app sends `extra` once an `estimate` is approved, else `estimate`.
+- 127:203188: no «Фото-подтверждение» add line; evidence photos that already exist are still shown.
+- 127:203412: the chat row appears only when the order has a chat to read; «Возникла проблема» is absent because the server takes a report only for an active job.
+
+## DEV captures on APK 41aa9cd8 (2027-01-02)
+
+- 53254432004 (specialist …0003): the #1512 screens, problem, reschedule, stages, today-working, general tour.
+- 53253662340 (`chain_step=pro-empty`): empty notifications, orders (new, active, history), reviews, Today.
+- 53254135882 (`chain_step=pro-unlinked`): «Ожидание подключения».
+- Not yet captured: 010/029/031 (a «В работе» order with an unanswered estimate covers the accepted one on Today), 025/043/045/049 (`chain_step=pro-order-states`).
+
+## Waiting for company to V3.1 127:203775 (2027-01-02)
+
+- Lock artwork (frame layer 127:203790), «Проверить снова» and «Выйти». The «Принять приглашение компании» and support buttons are removed; «Проверить снова» now also accepts a pending invitation (B13, verified phone, idempotent).
+- Kept in Beauty builds: «У меня есть код салона», the only way for an unlinked account to the code screen (127:204295).
+
+## Headers and DEV frames (2027-01-02)
+
+- The last V2 headers (boxed back tile: stages, photo viewer, payment confirmation, paid order, gone job, price, report money) now use `V3/AppBar`.
+- Captured: 025 (Z-100253), 043/045, photo viewer (run 53262175935); 005 after #1533 (run 53261822161).
+- 127:203272 (049) is the preview before upload (`photo_preview_screen.dart`), which needs a gallery pick: not captured yet. Also open: 010/029/031 (Today with an accepted order).
+
+## Handoff (2027-01-02, 07:45 UTC)
+
+- Merged since the last handoff: #1512, #1516, #1530, #1533, #1540, #1545, #1548, #1553.
+- DEV runs for ZANGAR-FIGMA: 53262175935 (025, 043, 045, photo viewer), 53266738555 (049 preview before upload, gallery source: second action «Выбрать другое»).
+- Next: ZANGAR-FIGMA's verdicts; 010/029/031 (Today with an accepted order: Z-100242, once Z-100243 and Z-100161 no longer cover it — needs the estimate withdrawn and the orders finished on DEV); 001 splash frame.
+- Kept deviations: Passkey sign-in (ADR-009), no Z mark, salon code on the waiting screen in Beauty builds, no «Возникла проблема» on a completed order (server accepts it on active orders only).
+
+## Deviations kept (2027-01-02)
+
+- 083 history empty: the frame draws a pushed «Заказы» screen; frames 127:214648 and 9645:248505 show history inside the Orders tab, as the app does.
+- 040 edit line sheet: no unit picker, as 127:203097; a unit is changed by deleting the line and adding it again.

@@ -4,12 +4,10 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import '../account/account_widgets.dart';
 import '../disputes/thread_screens.dart';
+import '../orders/card_date.dart' show cardDay;
 import '../ui/strings.dart';
-import '../ui/text_fit.dart';
-import '../ui/strings_booking.dart' show formatDayShort;
 import 'scope.dart';
 import 'support_center.dart';
-import 'support_create_screen.dart';
 import 'support_layout.dart';
 
 /// My appeals (V3.1 127:104551): open and closed, each row opening the correspondence thread. The contract has
@@ -38,11 +36,6 @@ class _SupportAppealsScreenState extends State<SupportAppealsScreen> {
     if (mounted) ShellScope.of(context).support.load();
   }
 
-  Future<void> _create() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SupportCreateScreen()));
-    if (mounted) ShellScope.of(context).support.load();
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
@@ -58,25 +51,18 @@ class _SupportAppealsScreenState extends State<SupportAppealsScreen> {
             title: s['supportMine'],
             backLabel: s['detailsBack'],
             listKey: const Key('support-appeals'),
-            footer: FilledButton(key: const Key('appeals-create'), onPressed: _create, child: Text(s['supportCreateTitle'])),
             children: [
-              LayoutBuilder(builder: (context, box) => SegmentedButton<bool>(
-                showSelectedIcon: false,
-                // 26: the segment's padding and border.
-                direction: wordsFit(context, [s['supportFilterOpen'], s['supportFilterClosed']], ZV31Text.label, box.maxWidth / 2 - 26) ? Axis.horizontal : Axis.vertical,
-                segments: [
-                  ButtonSegment(value: false, label: Text(s['supportFilterOpen'], key: const Key('appeals-filter-open'))),
-                  ButtonSegment(value: true, label: Text(s['supportFilterClosed'], key: const Key('appeals-filter-closed'))),
-                ],
-                selected: {_closed},
-                onSelectionChanged: (v) => setState(() => _closed = v.single),
-              )),
+              AccountSegments<bool>(
+                segments: [(const Key('appeals-filter-open'), s['supportFilterOpen'], false), (const Key('appeals-filter-closed'), s['supportFilterClosed'], true)],
+                selected: _closed,
+                onSelected: (v) => setState(() => _closed = v),
+              ),
               const SizedBox(height: 10),
               if (center.loadFailed) Text(s['supportListFailed'], key: const Key('support-list-failed'), style: ZV31Text.body.copyWith(color: ZV31.of(context).dangerFg)),
               if (shown.isEmpty && !center.loading)
-                Padding(padding: const EdgeInsets.only(top: 40), child: Text(s['supportAppealsEmpty'], textAlign: TextAlign.center))
-              else
-                for (final r in shown) _appeal(r),
+                _empty(s)
+              else if (shown.isNotEmpty)
+                AccountCard(children: [for (final r in shown) _appeal(r)]),
             ],
           );
         },
@@ -84,33 +70,29 @@ class _SupportAppealsScreenState extends State<SupportAppealsScreen> {
     );
   }
 
-  Widget _appeal(SupportRequest r) => AccountTheme(builder: (context) {
+  Widget _empty(Strings s) => AccountTheme(builder: (context) {
         final z = ZV31.of(context);
+        return Padding(
+          padding: const EdgeInsets.only(top: 40),
+          child: Column(children: [
+            Text(s[_closed ? 'supportClosedEmptyTitle' : 'supportAppealsEmpty'], textAlign: TextAlign.center, style: ZV31Text.section.copyWith(color: z.ink)),
+            if (_closed) ...[const SizedBox(height: 8), Text(s['supportClosedEmptyBody'], textAlign: TextAlign.center, style: ZV31Text.body.copyWith(color: z.inkMuted))],
+          ]),
+        );
+      });
+
+  Widget _appeal(SupportRequest r) => AccountTheme(builder: (context) {
         final s = Strings.of(context);
-        final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
-        return Card(
+        final now = CityTime.now();
+        final at = r.createdAt;
+        final today = at.year == now.year && at.month == now.month && at.day == now.day;
+        final day = today ? s['coToday'].toLowerCase() : '${cardDay(s.lang, at)}${at.year == now.year ? '' : ' ${at.year}'}';
+        return AccountRow(
           key: Key('support-request-${r.id}'),
-          margin: const EdgeInsets.only(bottom: 10),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () => _openThread(r),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(children: [
-                AccountGlyph(icon: r.answered ? Icons.chat_bubble_outline_rounded : Icons.schedule_rounded, color: z.ink),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(supportCategoryLabel(s, r.category), style: ZV31Text.subtitle.copyWith(color: z.ink)),
-                    Text('${r.answered ? s['supportAppealClosed'] : s['supportAppealOpen']} · ${formatDayShort(s.lang, r.createdAt)} ${r.createdAt.year}', style: muted),
-                    Text(r.message, maxLines: 2, overflow: TextOverflow.ellipsis, style: muted),
-                    if (r.reply case final reply?) Text(reply, key: Key('support-reply-${r.id}'), style: ZV31Text.body.copyWith(color: z.ink)),
-                  ]),
-                ),
-                Icon(Icons.chevron_right_rounded, color: z.inkMuted),
-              ]),
-            ),
-          ),
+          icon: r.answered ? Icons.chat_bubble_outline_rounded : Icons.schedule_rounded,
+          label: supportCategoryLabel(s, r.category),
+          value: '${r.answered ? s['supportRowAnswered'] : s['supportRowAwaiting']} · $day',
+          onTap: () => _openThread(r),
         );
       });
 }

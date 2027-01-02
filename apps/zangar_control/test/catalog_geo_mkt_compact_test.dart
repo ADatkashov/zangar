@@ -31,22 +31,16 @@ bool _subtitleSingleLine(WidgetTester t) => t.widget<Text>(find.byKey(const Key(
 
 void main() {
   for (final lang in ['en', 'ru', 'kk']) {
-    testWidgets('compact catalog ($lang): no duplicate title, wrapped subtitle, chips fit, category pill', (t) async {
+    testWidgets('phone catalog ($lang): two chips, the add button and flat rows (9615:422230)', (t) async {
       await _pump(t, CatalogScreen(catalog: FakeCatalog()), lang: lang);
-      expect(find.byKey(const Key('section-subtitle')), findsOneWidget);
-      expect(_subtitleSingleLine(t), isFalse);
-      // The AppBar of the shell carries the title; the page must not repeat it.
-      expect(find.byType(Text).evaluate().where((e) => (e.widget as Text).style?.fontWeight == FontWeight.w800), isEmpty);
-      expect(find.byKey(const Key('cat-reset')), findsNothing); // nothing to reset yet
-      await t.tap(find.byKey(const Key('cat-filters-toggle')));
-      await t.pumpAndSettle();
-      for (final k in ['cat-status-all', 'cat-status-active', 'cat-status-hidden']) {
+      for (final k in ['cat-seg-services', 'cat-seg-cities', 'service-s1']) {
         final r = t.getRect(find.byKey(Key(k)));
         expect(r.left >= 0 && r.right <= 360, isTrue, reason: '$k must fit the 360 dp viewport, got $r');
       }
-      final pill = t.getRect(find.byKey(const Key('service-category-s1')));
-      final card = t.getRect(find.byKey(const Key('service-s1')));
-      expect(pill.left > card.left + 40, isTrue, reason: 'category pill aligns with the title column, not the card edge');
+      for (final k in ['cat-seg-categories', 'cat-search', 'cat-filters-toggle', 'cat-refresh', 'service-switch-s1', 'service-featured-s1']) {
+        expect(find.byKey(Key(k)), findsNothing, reason: k);
+      }
+      expect(t.takeException(), isNull);
     });
   }
 
@@ -61,11 +55,12 @@ void main() {
     expect(find.text('Service catalog'), findsOneWidget);
   });
 
-  testWidgets('compact geography and marketing: no duplicate title, subtitle not truncated, KPI tiles sized to the view', (t) async {
+  testWidgets('compact geography and marketing: no duplicate title, subtitle not truncated', (t) async {
     await _pump(t, GeographyScreen(api: FakeCatalog()));
-    expect(_subtitleSingleLine(t), isFalse);
+    // The phone frame 9615:422243 draws no line under the title.
+    expect(find.byKey(const Key('section-subtitle')), findsNothing);
     expect(find.text('Geography'), findsNothing);
-    expect(t.getSize(find.byKey(const Key('kpi-geo-total'))).width, lessThan(180));
+    expect(find.byKey(const Key('geo-count')), findsOneWidget);
     expect(find.byKey(const Key('geo-city-almaty')), findsOneWidget);
 
     await _pump(t, MarketingScreen(api: FakeBanners()));

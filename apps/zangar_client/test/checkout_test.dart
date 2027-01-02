@@ -43,8 +43,9 @@ void main() {
     await t.tap(find.byKey(const Key('checkout-next')));
     await pause(t);
     expect(find.text('Выберите время'), findsWidgets);
-    expect(find.byKey(const Key('checkout-address')), findsNothing, reason: 'cannot move on without a time');
+    expect(find.byKey(const Key('order-placed')), findsNothing, reason: 'cannot send without a time');
 
+    await openDescription(t);
     await t.enterText(find.byKey(const Key('checkout-description')), 'Не работает розетка');
     await t.pump();
     expect(find.text('19 / 500'), findsOneWidget);
@@ -54,25 +55,26 @@ void main() {
     await start(t);
     await openCheckout(t);
     await tapKey(t, 'checkout-time');
-    expect(find.text('Занято'), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('Занято')), findsWidgets);
     await t.tap(find.byKey(const Key('slot-11:00')));
     await pause(t);
     expect(find.byKey(const Key('slot-11:00')), findsOneWidget, reason: 'sheet stays open when a busy slot is tapped');
     await t.tap(find.byKey(const Key('slot-14:00')));
     await pause(t);
-    expect(find.textContaining('14:00 – 15:00'), findsOneWidget);
-    expect(find.textContaining('Сегодня'), findsOneWidget);
+    expect(find.textContaining('· 14:00'), findsOneWidget); // the price bar: weekday, date, time
   });
 
   testWidgets('full flow: order is created once with every field and the placed screen shows the real order number', (t) async {
     await start(t);
     await openCheckout(t);
     await pickSlot(t);
+    await openDescription(t);
     await t.enterText(find.byKey(const Key('checkout-description')), 'Не работает розетка');
+    await tapKey(t, 'checkout-next'); // "Готово"
     await t.tap(find.descendant(of: find.byKey(const Key('urgent-row')), matching: find.byType(InkWell)).first);
     await t.tap(find.descendant(of: find.byKey(const Key('materials-row')), matching: find.byType(InkWell)).first);
     await t.pump();
-    await tapKey(t, 'checkout-next');
+    await openAddress(t);
     expect(find.byKey(const Key('checkout-address')), findsOneWidget);
 
     await typeAddress(t, 'Абая 1');
@@ -84,14 +86,10 @@ void main() {
     await t.enterText(find.byKey(const Key('address-apartment')), '12');
     await tapKey(t, 'checkout-next');
 
-    expect(find.byKey(const Key('checkout-confirm')), findsOneWidget);
+    expect(find.byKey(const Key('checkout-details')), findsOneWidget);
     expect(find.textContaining('Не работает розетка'), findsWidgets);
-    expect(find.textContaining('Подъезд 2, Этаж 5'), findsOneWidget);
-    // Ref 32 composition: urgency/materials are set on the details step and submitted (asserted
-    // below on the payload), not repeated as summary rows on the confirmation page.
-    expect(find.byKey(const Key('confirm-estimate')), findsOneWidget);
-    expect(find.byKey(const Key('checkout-description')), findsOneWidget);
-    expect(find.textContaining('Предварительная цена'), findsOneWidget);
+    expect(find.textContaining('Подъезд 2 · этаж 5'), findsOneWidget);
+    expect(find.textContaining('Оплата после работы'), findsOneWidget);
     expect(b.submits, 0);
 
     await tapKey(t, 'checkout-next');
@@ -113,14 +111,14 @@ void main() {
     expect(find.text('Заказ оформлен!'), findsOneWidget);
     expect(find.textContaining('Z-100001'), findsOneWidget);
     expect(find.text('Что дальше?'), findsOneWidget);
-    expect(find.text('Ждём подтверждения партнёра'), findsOneWidget, reason: 'not shown as accepted by a master while only created');
+    expect(find.text('Партнёр подтвердит заказ'), findsOneWidget, reason: 'not shown as confirmed while only created');
     expect(b.draftDeletes, greaterThanOrEqualTo(0));
 
     // Back does not return to the checkout (no resubmission); it goes Home.
     await t.binding.handlePopRoute();
     await pause(t);
     expect(find.byKey(const Key('order-placed')), findsNothing);
-    expect(find.byKey(const Key('checkout-confirm')), findsNothing);
+    expect(find.byKey(const Key('checkout-details')), findsNothing);
     expect(b.submits, 1);
   });
 
@@ -128,7 +126,7 @@ void main() {
     await start(t);
     await openCheckout(t);
     await pickSlot(t);
-    await tapKey(t, 'checkout-next');
+    await openAddress(t);
     await typeAddress(t, 'ул. Абая 1');
     await tapKey(t, 'use-manual');
     await tapKey(t, 'checkout-next');
@@ -148,7 +146,7 @@ void main() {
     await start(t);
     await openCheckout(t);
     await pickSlot(t, '15:00');
-    await tapKey(t, 'checkout-next');
+    await openAddress(t);
     await typeAddress(t, 'ул. Абая 1');
     await tapKey(t, 'use-manual');
     await tapKey(t, 'checkout-next');
@@ -161,7 +159,7 @@ void main() {
     expect(b.submits, 1);
     b.submitGate!.completeError(const SlotTaken());
     await pause(t);
-    expect(find.text('Это время уже занято. Вернитесь и выберите другое.'), findsOneWidget);
+    expect(find.text('Это время уже занято. Выберите другое.'), findsOneWidget);
 
     b
       ..submitGate = null
@@ -180,6 +178,7 @@ void main() {
   testWidgets('photos: upload with progress, retry after a failure, delete, and the limit', (t) async {
     await start(t);
     await openCheckout(t);
+    await openDescription(t);
     await t.ensureVisible(find.byKey(const Key('add-photo')));
     uploader.error = const PhotoUploadException(0);
     await t.tap(find.byKey(const Key('add-photo')));
@@ -190,13 +189,14 @@ void main() {
     expect(find.byKey(const Key('photo-retry')), findsOneWidget);
     expect(uploader.puts, ['https://storage.test/ph1']);
 
-    // "Далее" refuses while a photo failed
-    await t.ensureVisible(find.byKey(const Key('checkout-time')));
+    // sending is refused while a photo failed
+    await tapKey(t, 'checkout-next'); // "Готово"
     await pickSlot(t);
     await t.tap(find.byKey(const Key('checkout-next')));
     await pause(t);
-    expect(find.byKey(const Key('checkout-address')), findsNothing);
+    expect(find.byKey(const Key('order-placed')), findsNothing);
     expect(find.textContaining('Фото не загрузилось'), findsOneWidget);
+    await openDescription(t);
 
     uploader.error = null;
     await t.ensureVisible(find.byKey(const Key('photo-retry')));
@@ -226,6 +226,7 @@ void main() {
   testWidgets('photos: a wrong type or a too big file is refused before any upload', (t) async {
     await start(t);
     await openCheckout(t);
+    await openDescription(t);
     picker.queue.add(PickedPhoto(Uint8List.fromList([1, 2, 3, 4]), 'application/octet-stream'));
     await tapKey(t, 'add-photo');
     await tapKey(t, 'photo-gallery');
@@ -243,7 +244,7 @@ void main() {
     await start(t);
     await openCheckout(t);
     await pickSlot(t);
-    await tapKey(t, 'checkout-next');
+    await openAddress(t);
     expect(find.byKey(const Key('fake-map')), findsOneWidget);
     expect(map.initialLat, 43.2389);
 
@@ -257,8 +258,8 @@ void main() {
     // typing a different address by hand: the old point is not kept
     await typeAddress(t, 'Достык 89');
     await tapKey(t, 'use-manual');
-    await tapKey(t, 'checkout-next');
-    await tapKey(t, 'checkout-next');
+    await tapKey(t, 'checkout-next'); // "Сохранить адрес"
+    await tapKey(t, 'checkout-next'); // send
     final d = b.submitted.single;
     expect(d.street, 'Достык 89');
     expect(d.latitude, isNull);
@@ -269,11 +270,11 @@ void main() {
     await start(t);
     await openCheckout(t);
     await pickSlot(t);
-    await tapKey(t, 'checkout-next');
+    await openAddress(t);
     await t.tap(find.byKey(const Key('checkout-next')));
     await pause(t);
     expect(find.text('Укажите адрес'), findsWidgets);
-    expect(find.byKey(const Key('checkout-confirm')), findsNothing);
+    expect(find.byKey(const Key('checkout-address')), findsOneWidget);
 
     b.searchResults = const [GeoPlace(label: 'Астана', street: 'Астана', latitude: 51.1, longitude: 71.4)];
     await typeAddress(t, 'Астана');
@@ -281,14 +282,14 @@ void main() {
     await t.tap(find.byKey(const Key('checkout-next')));
     await pause(t);
     expect(find.text('Адрес вне города услуги'), findsWidgets);
-    expect(find.byKey(const Key('checkout-confirm')), findsNothing);
+    expect(find.byKey(const Key('checkout-address')), findsOneWidget);
   });
 
   testWidgets('address: reverse lookup problems are said plainly and manual entry stays possible', (t) async {
     await start(t);
     await openCheckout(t);
     await pickSlot(t);
-    await tapKey(t, 'checkout-next');
+    await openAddress(t);
     b.reverseResult = null;
     map.pan(43.25, 76.95);
     await t.pump(const Duration(milliseconds: 700));
@@ -305,7 +306,7 @@ void main() {
     await start(t);
     await openCheckout(t);
     await pickSlot(t);
-    await tapKey(t, 'checkout-next');
+    await openAddress(t);
     b.searchError = const BookingApiException(502, 'geocoder_unavailable');
     await typeAddress(t, 'Абая');
     expect(find.byKey(const Key('search-failed')), findsOneWidget);
@@ -316,7 +317,7 @@ void main() {
     await start(t);
     await openCheckout(t);
     await pickSlot(t);
-    await tapKey(t, 'checkout-next');
+    await openAddress(t);
 
     location.result = const LocationResult(LocationStatus.denied);
     await t.tap(find.byKey(const Key('locate-me')));
@@ -342,7 +343,7 @@ void main() {
     await start(t);
     await openCheckout(t);
     await pickSlot(t);
-    await tapKey(t, 'checkout-next');
+    await openAddress(t);
     await typeAddress(t, 'Достык 89');
     await tapKey(t, 'use-manual');
     await t.ensureVisible(find.byKey(const Key('save-address-row')));
@@ -371,16 +372,17 @@ void main() {
       };
     await signedIn(t, b, picker: FakePicker(), uploader: FakeUploader(), location: FakeLocation(), mapBuilder: FakeMapHandle().builder);
     await openCheckout(t);
-    expect(find.text('Сохранённое описание'), findsOneWidget);
-    expect(find.textContaining('15:00 – 16:00'), findsOneWidget);
+    expect(find.textContaining('Сохранённое описание'), findsOneWidget);
+    expect(find.textContaining('· 15:00'), findsOneWidget);
+    expect(find.textContaining('ул. Достык 5'), findsOneWidget);
+    await openDescription(t);
     expect(find.byKey(const Key('photo-remove')), findsOneWidget);
-    await tapKey(t, 'checkout-next');
-    expect(find.text('ул. Достык 5'), findsWidgets);
   });
 
   testWidgets('draft: a changed checkout is saved to the server and a blank one is removed', (t) async {
     await start(t);
     await openCheckout(t);
+    await openDescription(t);
     await t.enterText(find.byKey(const Key('checkout-description')), 'Привет');
     await t.pump(const Duration(seconds: 2));
     expect(b.draftSaves, greaterThan(0));
@@ -407,7 +409,7 @@ void main() {
     expect(t.takeException(), isNull);
     await pickSlot(t);
     expect(t.takeException(), isNull);
-    await tapKey(t, 'checkout-next');
+    await openAddress(t);
     expect(t.takeException(), isNull);
     await typeAddress(t, 'ул. Абая 1');
     await tapKey(t, 'use-manual');
@@ -426,7 +428,7 @@ void main() {
     await openCheckout(t);
     await pickSlot(t);
     expect(t.takeException(), isNull);
-    await tapKey(t, 'checkout-next');
+    await openAddress(t);
     expect(map.initialLat, isNotNull);
     expect(t.takeException(), isNull);
   });

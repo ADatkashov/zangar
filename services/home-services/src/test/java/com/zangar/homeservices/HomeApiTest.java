@@ -87,7 +87,7 @@ class HomeApiTest extends IntegrationBase {
 
     private String offer(String biz, String city, String title, int price) throws Exception {
         return body(mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business")).contentType("application/json")
-                .content("{\"city\":\"" + city + "\",\"title\":\"" + title + "\",\"summary\":\"S\",\"priceFrom\":" + price + ",\"masterName\":\"M\"}"))
+                .content("{\"city\":\"" + city + "\",\"title\":\"" + title + "\",\"summary\":\"S\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":" + price + ",\"masterName\":\"M\"}"))
                 .andExpect(status().isCreated()).andReturn()).get("id").asString();
     }
 

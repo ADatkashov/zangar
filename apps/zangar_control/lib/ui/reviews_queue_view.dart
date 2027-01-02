@@ -10,6 +10,7 @@ import 'package:zangar_design/zangar_design.dart';
 
 import '../disputes/models.dart';
 import '../net/server_caps.dart';
+import '../partners/partners_api.dart';
 import '../reviews/reviews_api.dart';
 import '../reviews/review_insights_api.dart';
 import 'access_denied_screen.dart';
@@ -24,12 +25,15 @@ import 'localization/phone_queue_loc.dart';
 import 'phone_queue.dart';
 import 'review_range_button.dart';
 import 'review_detail_view.dart';
+import 'review_phone_record.dart';
 import 'review_summary_strip.dart';
 import 'review_table.dart';
 import 'review_record.dart';
 import 'review_v31_parts.dart';
 import 'strings.dart';
 import '../realtime/live.dart';
+import '../shell/control_phone_bar.dart';
+import '../shell/phone_sub_page.dart';
 
 part 'reviews_queue_data.dart';
 part 'reviews_queue_phone.dart';
@@ -43,18 +47,20 @@ class ReviewsQueueView extends StatefulWidget {
     this.onGoHome,
     this.onGoSettings,
     this.insights,
+    this.partners,
     this.specialistId,
     this.offerId,
     this.onComplaints,
-    this.onAnalytics,
   });
 
-  /// The other views of the section; on a phone they are reached from the queue's own chip row.
+  /// The complaints view of the section; on a phone it is reached from the queue's own chip row.
   final VoidCallback? onComplaints;
-  final VoidCallback? onAnalytics;
 
   /// With the insights client the queue also asks for an optional moderation reason and shows the reply thread.
   final ReviewInsightsApi? insights;
+
+  /// Fills the company filter of the wide queue.
+  final PartnersApi? partners;
 
   /// Narrow the queue to one specialist or one service.
   final String? specialistId;
@@ -82,10 +88,10 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
 
   bool? _phone;
 
-  /// Reviews not published, for the count of the phone chip.
+  /// Reviews not published, for the count of the queue chip.
   int? _pending;
 
-  /// A phone opens on the queue waiting for a decision (Figma 127:252123), wider screens on every review.
+  /// The queue opens on the reviews waiting for a decision (Figma 127:246153, 127:252123).
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -93,12 +99,26 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
     if (phone == _phone) return;
     final first = _phone == null;
     _phone = phone;
+    // The phone frame has no search or filters: what was chosen on a wider screen does not narrow it unseen.
+    final narrowed = phone && (_filter == null || _query.isNotEmpty || _rating != null || _range != null || _partner != null);
+    if (narrowed) {
+      _search.clear();
+      _query = '';
+      _rating = null;
+      _range = null;
+      _partner = null;
+      _offset = 0;
+    }
     if (first) {
-      if (phone) _filter = false;
+      _filter = false;
       _loadSummary();
       _load();
+      _loadCompanies();
+    } else if (narrowed) {
+      _filter ??= false;
+      _load();
     }
-    if (phone) _loadPending();
+    _loadPending();
   }
 
   Future<void> _loadPending() async {
@@ -131,7 +151,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
         _detail = null;
       });
       await _load();
-      if (mounted && _phone == true) await _loadPending();
+      if (mounted) await _loadPending();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['dirActionFailed'])));
@@ -146,7 +166,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
     topics: LiveTopics.reviews,
     onRefresh: () async {
       await _refreshLive();
-      if (_phone == true) await _loadPending();
+      await _loadPending();
     },
     child: _screen(context),
   );
@@ -158,6 +178,7 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
       return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
     }
     final selected = _selected;
+    if (_phone == true) _reportPage(selected);
     if (selected != null) return _details(s, selected);
     return LayoutBuilder(
       builder: (context, box) => _phone == true
@@ -180,45 +201,27 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
     _load();
   }
 
-  Widget _refreshButton(Strings s, {VoidCallback? after}) => IconButton(
-    key: const Key('reviews-refresh'),
-    onPressed: _loading || _busyId != null
-        ? null
-        : () {
-            _loadSummary();
-            _load();
-            if (_phone == true) _loadPending();
-            after?.call();
-          },
-    icon: const Icon(Icons.refresh),
-    tooltip: s['refresh'],
-  );
-
-  Widget _toolbar({
-    bool wide = false,
-    List<Widget> leading = const [],
-    String? periodLabel,
-    VoidCallback? after,
-    VoidCallback? afterSearch,
-  }) => ReviewToolbar(
+  Widget _toolbar({bool wide = false, List<Widget> leading = const [], String? periodLabel}) => ReviewToolbar(
     controller: _search,
-    onSearch: () {
-      _applySearch();
-      afterSearch?.call();
-    },
+    onSearch: _applySearch,
     range: _range,
     onRange: (r) {
       _range = r;
       _offset = 0;
       _load();
-      after?.call();
     },
     rating: _rating,
     onRating: (value) {
       _rating = value == 0 ? null : value;
       _offset = 0;
       _load();
-      after?.call();
+    },
+    companies: _companies,
+    company: _partner,
+    onCompany: (value) {
+      _partner = value.isEmpty ? null : value;
+      _offset = 0;
+      _load();
     },
     wide: wide,
     leading: leading,
@@ -285,14 +288,13 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
           wide: true,
           periodLabel: ModStrings.of(context)['period'],
           leading: [
-            for (final (value, key, labelKey) in _filters)
-              V31Chip(
-                key: Key(key),
-                label: s[labelKey],
-                active: _filter == value,
-                onTap: _busyId != null ? null : () => _setFilter(value),
-              ),
-            _refreshButton(s),
+            V31Chip(
+              key: const Key('reviews-filter-pending'),
+              label: [ModStrings.of(context)['notPublishedFilter'], if (_filter == false && _pending != null) '$_pending'].join(' · '),
+              active: _filter == false,
+              trailing: _filter == false ? Icons.close : null,
+              onTap: _busyId != null ? null : () => _setFilter(_filter == false ? null : false),
+            ),
           ],
         ),
         Expanded(child: _loading || _error != null || items.isEmpty ? _emptyWorkspace(s) : _workspace(items)),
@@ -319,24 +321,13 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
         onSelect: (r) => setState(() => _pick = r.id),
         footer: _pager(),
       ),
-      sideFooter: _summaryBlock(true),
     );
   }
 
-  /// Loading, failure and empty keep the columns' frame and the summary.
+  /// Loading, failure and empty keep the queue's frame.
   Widget _emptyWorkspace(Strings s) => Padding(
     padding: const EdgeInsets.fromLTRB(ZSpace.lg, ZSpace.md, ZSpace.lg, ZSpace.lg),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(child: V31Pane(child: _content(s))),
-        const SizedBox(width: ZSpace.md),
-        SizedBox(
-          width: 300,
-          child: V31Pane(child: SingleChildScrollView(child: _summaryBlock(true))),
-        ),
-      ],
-    ),
+    child: V31Pane(child: _content(s)),
   );
 
   void _applySearch() {
@@ -400,14 +391,28 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
     );
   }
 
+  /// Order number of the open review: the list under it can be read again without it.
+  String _openNumber = '';
+
   void _open(ControlReview r) {
     setState(() {
+      _openNumber = r.orderNumber;
       _selected = r.id;
       _detail = null;
     });
   }
 
-  void _back() => setState(() => _selected = null);
+  void _back() {
+    if (_busyId == null) setState(() => _selected = null);
+  }
+
+  String _openTitle() => pq(context, 'reviewTitle').replaceFirst('{n}', _openNumber);
+
+  /// The phone shell gives the open review its back bar, titled by the order number (Figma 127:252166).
+  void _reportPage(String? selected) {
+    // A tear-off compares equal from one build to the next, so the shell is told once.
+    PhoneSubPageSlot.report(context, PhoneSubPageSlot.maybeOf(context), selected == null ? null : (title: _openTitle(), onBack: _back));
+  }
 
   Widget _details(Strings s, String id) {
     final items = _items ?? const <ControlReview>[];
@@ -425,6 +430,9 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
               ? snapshot.requireData
               : null;
           final error = snapshot.error;
+          final phone = _phone == true;
+          final mayToggle = loaded != null && AccessScope.can(context, Perm.disputesResolve);
+          final toggle = mayToggle ? () => _setPublished(loaded.review, !loaded.review.published) : null;
           Widget body;
           if (snapshot.connectionState != ConnectionState.done) {
             body = const ZSkeleton(height: 160);
@@ -438,14 +446,32 @@ class _ReviewsQueueViewState extends State<ReviewsQueueView> with _ReviewsQueueD
               retryLabel: s['retry'],
               onRetry: () => setState(() => _detail = null),
             );
-          } else {
-            body = ReviewDetailBody(
+          } else if (phone) {
+            body = ReviewPhoneRecord(
+              key: ValueKey('rv-phone-$id'),
+              api: widget.api,
+              insights: widget.insights,
               detail: loaded,
               busy: busy,
-              onToggle: !AccessScope.can(context, Perm.disputesResolve)
-                  ? null
-                  : () => _setPublished(loaded.review, !loaded.review.published),
-              photoViewUrl: widget.api.photoViewUrl,
+              onToggle: toggle,
+              onDecided: () {
+                setState(() => _detail = null);
+                _load();
+                _loadPending();
+              },
+            );
+          } else {
+            body = ReviewDetailBody(detail: loaded, busy: busy, onToggle: toggle, photoViewUrl: widget.api.photoViewUrl);
+          }
+          if (phone) {
+            final z = Theme.of(context);
+            final list = ListView(key: Key('rv-detail-$id'), padding: const EdgeInsets.fromLTRB(20, 4, 20, 20), children: [body]);
+            // Under the phone shell the bar and Back are the shell's; on its own the page draws them.
+            if (PhoneSubPageSlot.maybeOf(context) != null) return list;
+            return Scaffold(
+              backgroundColor: z.scaffoldBackgroundColor,
+              appBar: controlPhoneBackBar(context, title: _openTitle(), onBack: _back),
+              body: list,
             );
           }
           return ListView(

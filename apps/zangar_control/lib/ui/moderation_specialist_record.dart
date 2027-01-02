@@ -120,16 +120,6 @@ class _SpecialistRequestRecordState extends State<SpecialistRequestRecord> {
         if ((r.city ?? '').isNotEmpty) V31Line(l['city'], '${r.city![0].toUpperCase()}${r.city!.substring(1)}', gap: 12),
         V31Line(l['applied'], v31Moment(context, r.createdAt), gap: 12),
         if ((r.reason ?? '').isNotEmpty) V31Line(w['spqReason'], r.reason!, gap: 12),
-        if (manage && r.status == RequestStatus.newRequest)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              key: Key('spq-review-${r.id}'),
-              style: v31Button(context),
-              onPressed: _busy ? null : () => _decide(RequestStatus.inReview),
-              child: Text(w['spqTakeReview']),
-            ),
-          ),
         if (manage) ...[
           const SizedBox(height: ZSpace.md),
           Text(l['rejectReason'], style: ZV31Text.captionStrong.copyWith(color: c.inkMuted)),

@@ -5,14 +5,18 @@ import 'package:zangar_design/zangar_design.dart';
 import '../ui/localization/settings_v31_loc.dart';
 import '../ui/settings/v31_parts.dart';
 import '../ui/strings.dart';
+import 'flags_api.dart';
 import 'platform_flags.dart';
 
 /// Feature Flags of Design V2: one card per flag the service returns, with an audited switch for operators who manage
 /// administrators (the service itself only checks the Control role and audience).
 class FlagsScreen extends StatelessWidget {
-  const FlagsScreen({super.key, required this.flags, required this.canChange});
+  const FlagsScreen({super.key, required this.flags, required this.canChange, this.cardOnly = false});
   final PlatformFlags flags;
   final bool canChange;
+
+  /// Only the card, for the column beside the shard registry.
+  final bool cardOnly;
 
   Future<void> _change(BuildContext context, String key, String name, bool enabled) async {
     final s = Strings.of(context);
@@ -60,8 +64,7 @@ class FlagsScreen extends StatelessWidget {
       );
     }
     if (items.isEmpty) return Center(child: ZV31State.empty(key: const Key('flags-empty'), title: s['flagEmpty']));
-    final z = ZV31.of(context);
-    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    if (cardOnly) return _card(context, items);
     return ListView(
       key: const Key('flags-list'),
       padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 600 ? ZSpace.md : ZSpace.lg),
@@ -70,25 +73,33 @@ class FlagsScreen extends StatelessWidget {
           alignment: Alignment.topLeft,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 760),
-            child: V31Card(
-              title: own['flagsTitle'],
-              children: [
-                Text(s['flagNote'], style: muted),
-                const SizedBox(height: 8),
-                for (final flag in items)
-                  SwitchListTile(
-                    key: Key('flag-${flag.key}'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(_name(s, flag.key), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
-                    subtitle: Text('${flag.key} · ${s[flag.enabled ? 'flagOn' : 'flagOff']}', style: muted),
-                    value: flag.enabled,
-                    onChanged: canChange ? (v) => _change(context, flag.key, _name(s, flag.key), v) : null,
-                  ),
-                if (!canChange) Text(s['flagReadOnly'], style: muted),
-              ],
-            ),
+            child: _card(context, items),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _card(BuildContext context, List<PlatformFlag> items) {
+    final s = Strings.of(context);
+    final own = SettingsV31Strings.of(context);
+    final z = ZV31.of(context);
+    final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
+    return V31Card(
+      title: own['flagsTitle'],
+      children: [
+        Text(s['flagNote'], style: muted),
+        const SizedBox(height: 8),
+        for (final flag in items)
+          SwitchListTile(
+            key: Key('flag-${flag.key}'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(_name(s, flag.key), style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+            subtitle: Text('${flag.key} · ${s[flag.enabled ? 'flagOn' : 'flagOff']}', style: muted),
+            value: flag.enabled,
+            onChanged: canChange ? (v) => _change(context, flag.key, _name(s, flag.key), v) : null,
+          ),
+        if (!canChange) Text(s['flagReadOnly'], style: muted),
       ],
     );
   }

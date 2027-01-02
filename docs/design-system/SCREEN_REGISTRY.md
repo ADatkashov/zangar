@@ -44,7 +44,7 @@ Source of truth: `registry/screens.json` (475 records). Edit the JSON, then run
 | client | 3 | 46 | 0 | 4 | 34 | 12 | 99 |
 | business | 0 | 28 | 12 | 12 | 58 | 0 | 110 |
 | pro | 1 | 33 | 0 | 19 | 63 | 0 | 116 |
-| control | 0 | 41 | 27 | 82 | 0 | 0 | 150 |
+| control | 2 | 41 | 26 | 81 | 0 | 0 | 150 |
 
 ## Summary by app and direction
 
@@ -153,7 +153,7 @@ Source of truth: `registry/screens.json` (475 records). Edit the JSON, then run
 | CL-HS-050 | Support MVP summary sheet (landscape collage) | REFERENCE_IMPORTED | - | light | ru |
 | CL-HS-051 | Home wireframe/skeleton variant | REFERENCE_IMPORTED | - | light | ru |
 | CL-HS-052 | Home repair category (owner 2026-12-29) | REFERENCE_IMPORTED | - | light | ru |
-| CL-PF-001 | Super App home (both directions) | BACKEND_INTEGRATED | super_home.dart, vertical_cards.dart + | light | ru |
+| CL-PF-001 | Super App home (both directions) | BACKEND_INTEGRATED | super_home.dart, direction_cards.dart + | light | ru |
 | CL-PF-002 | Services hub | BACKEND_INTEGRATED | services_hub.dart | both | ru |
 | CL-PF-003 | Unified orders | NOT_STARTED | - | light | ru |
 | CL-PF-004 | Universal search | NOT_STARTED | - | light | ru |
@@ -203,20 +203,20 @@ Source of truth: `registry/screens.json` (475 records). Edit the JSON, then run
 | BZ-BE-038 | Notifications | REFERENCE_IMPORTED | - | both | ru |
 | BZ-BE-039 | Chats | REFERENCE_IMPORTED | - | both | ru |
 | BZ-BE-040 | Chat | REFERENCE_IMPORTED | - | both | ru |
-| BZ-HS-001 | Splash (dark, briefcase) | VISUALLY_VERIFIED | splash.dart | light | ru |
+| BZ-HS-001 | Splash (dark, briefcase) | VISUALLY_VERIFIED | splash.dart, biz_wordmark.dart | light | ru |
 | BZ-HS-002 | Business sign-in (phone + Passkey) | VISUALLY_VERIFIED | sign_in_screen.dart | light | ru |
 | BZ-HS-003 | Confirm number (4 boxes in mock) | VISUALLY_VERIFIED | sign_in_screen.dart | light | ru |
-| BZ-HS-004 | Representative registration | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |
-| BZ-HS-005 | Company registration (ТОО/ИП, БИН) | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |
-| BZ-HS-006 | Company information (logo, contacts, address) | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |
-| BZ-HS-007 | Data verification summary | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |
-| BZ-HS-008 | Application submitted (status timeline) | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |
-| BZ-HS-009 | Application rejected (correction list) | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |
-| BZ-HS-010 | Company connected (success) | VISUALLY_VERIFIED | onboarding_flow.dart | light | ru |
+| BZ-HS-004 | Representative registration | VISUALLY_VERIFIED | onboarding_flow.dart, onboarding_frame.dart + | light | ru |
+| BZ-HS-005 | Company registration (ТОО/ИП, БИН) | VISUALLY_VERIFIED | onboarding_flow.dart, onboarding_frame.dart + | light | ru |
+| BZ-HS-006 | Company information (logo, contacts, address) | VISUALLY_VERIFIED | onboarding_flow.dart, onboarding_frame.dart + | light | ru |
+| BZ-HS-007 | Data verification summary | VISUALLY_VERIFIED | onboarding_flow.dart, onboarding_frame.dart + | light | ru |
+| BZ-HS-008 | Application submitted (status timeline) | VISUALLY_VERIFIED | onboarding_flow.dart, onboarding_frame.dart + | light | ru |
+| BZ-HS-009 | Application rejected (correction list) | VISUALLY_VERIFIED | onboarding_flow.dart, onboarding_frame.dart + | light | ru |
+| BZ-HS-010 | Company connected (success) | VISUALLY_VERIFIED | onboarding_flow.dart, onboarding_frame.dart + | light | ru |
 | BZ-HS-011 | Home dashboard — variant A (first) | VISUALLY_VERIFIED | overview_screen.dart, home_shell.dart | light | ru |
 | BZ-HS-012 | Home dashboard — variant B | REFERENCE_IMPORTED | - | light | ru |
 | BZ-HS-013 | Home dashboard — variant C | REFERENCE_IMPORTED | - | light | ru |
-| BZ-HS-014 | Today summary (KPIs, needs attention) | VISUALLY_VERIFIED | today_screen.dart | light | ru |
+| BZ-HS-014 | Today summary (KPIs, needs attention) | VISUALLY_VERIFIED | overview_screen.dart | light | ru |
 | BZ-HS-015 | Notifications | VISUALLY_VERIFIED | notifications_screen.dart | light | ru |
 | BZ-HS-016 | Orders list | VISUALLY_VERIFIED | queue_screen.dart | light | ru |
 | BZ-HS-017 | New order incoming (accept/decline, timer) | VISUALLY_VERIFIED | incoming_order_screen.dart | light | ru |
@@ -444,22 +444,22 @@ Source of truth: `registry/screens.json` (475 records). Edit the JSON, then run
 | CT-HS-017 | Бизнес: заявка — документы и решение | BACKEND_INTEGRATED | applications_screen.dart | none | - |
 | CT-HS-018 | Бизнес: карточка компании | FLUTTER_IMPLEMENTED | business_screen.dart | light | ru |
 | CT-HS-019 | Бизнес: услуги компании | FLUTTER_IMPLEMENTED | directory_screen.dart | none | - |
-| CT-HS-020 | Бизнес: сотрудники | FLUTTER_IMPLEMENTED | onboarding_screen.dart, specialist_accounts_screen.dart | light | ru |
-| CT-HS-021 | Бизнес: специалисты компании | FLUTTER_IMPLEMENTED | specialist_accounts_screen.dart | none | - |
-| CT-HS-022 | Бизнес: заказы компании | FLUTTER_IMPLEMENTED | business_screen.dart | light | ru |
-| CT-HS-023 | Бизнес: финансы компании | FLUTTER_IMPLEMENTED | business_screen.dart | light | ru |
-| CT-HS-024 | Бизнес: рейтинг компании | BACKEND_INTEGRATED | performance_screen.dart | light | ru |
+| CT-HS-020 | Бизнес: сотрудники | FLUTTER_IMPLEMENTED | onboarding_screen.dart | light | ru |
+| CT-HS-021 | Бизнес: специалисты компании | FLUTTER_IMPLEMENTED | business_specialists.dart | none | - |
+| CT-HS-022 | Бизнес: заказы компании | NOT_STARTED | - | light | ru |
+| CT-HS-023 | Бизнес: финансы компании | FLUTTER_IMPLEMENTED | partner_accrual.dart | light | ru |
+| CT-HS-024 | Бизнес: рейтинг компании | BACKEND_INTEGRATED | company_card_screen.dart | light | ru |
 | CT-HS-025 | Бизнес: создание партнёра | BACKEND_INTEGRATED | onboarding_screen.dart | light | ru |
-| CT-HS-026 | Специалисты: список | BACKEND_INTEGRATED | specialists_screen.dart | light | ru |
-| CT-HS-027 | Специалисты: заявки на подключение | BACKEND_INTEGRATED | specialists_screen.dart | light | ru |
-| CT-HS-028 | Специалисты: профиль | FLUTTER_IMPLEMENTED | specialists_screen.dart | light | ru |
-| CT-HS-029 | Специалисты: проверка документов | BACKEND_INTEGRATED | specialists_screen.dart | light | ru |
-| CT-HS-030 | Специалисты: история заказов | FLUTTER_IMPLEMENTED | specialists_screen.dart | light | ru |
-| CT-HS-031 | Специалисты: рейтинг и показатели | BACKEND_INTEGRATED | performance_screen.dart | light | ru |
-| CT-HS-032 | Специалисты: услуги специалиста | BACKEND_INTEGRATED | specialists_screen.dart | light | ru |
-| CT-HS-033 | Специалисты: привязка аккаунта Pro | BACKEND_INTEGRATED | specialists_screen.dart | light | ru |
-| CT-HS-034 | Специалисты: блокировка и деактивация | BACKEND_INTEGRATED | specialists_screen.dart | light | ru |
-| CT-HS-035 | Специалисты: контроль доступности | BACKEND_INTEGRATED | specialists_screen.dart | light | ru |
+| CT-HS-026 | Специалисты: список | BACKEND_INTEGRATED | business_specialists.dart | light | ru |
+| CT-HS-027 | Специалисты: заявки на подключение | BACKEND_INTEGRATED | moderation_specialist_view.dart | light | ru |
+| CT-HS-028 | Специалисты: профиль | FLUTTER_IMPLEMENTED | specialist_profile.dart | light | ru |
+| CT-HS-029 | Специалисты: проверка документов | BACKEND_INTEGRATED | specialist_profile.dart | light | ru |
+| CT-HS-030 | Специалисты: история заказов | FLUTTER_IMPLEMENTED | specialist_history.dart | light | ru |
+| CT-HS-031 | Специалисты: рейтинг и показатели | NOT_STARTED | - | light | ru |
+| CT-HS-032 | Специалисты: услуги специалиста | BACKEND_INTEGRATED | specialist_services_view.dart | light | ru |
+| CT-HS-033 | Специалисты: привязка аккаунта Pro | BACKEND_INTEGRATED | specialist_profile.dart | light | ru |
+| CT-HS-034 | Специалисты: блокировка и деактивация | BACKEND_INTEGRATED | specialist_profile.dart | light | ru |
+| CT-HS-035 | Специалисты: контроль доступности | BACKEND_INTEGRATED | business_specialists.dart | light | ru |
 | CT-HS-036 | Заказы: мониторинг | BACKEND_INTEGRATED | orders_screen.dart | light | ru |
 | CT-HS-037 | Заказы: все заказы | BACKEND_INTEGRATED | orders_screen.dart | light | ru |
 | CT-HS-038 | Заказы: проблемные и просроченные | BACKEND_INTEGRATED | orders_screen.dart | light | ru |

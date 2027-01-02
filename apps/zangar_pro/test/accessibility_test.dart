@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_pro/app.dart';
 import 'package:zangar_pro/jobs/models.dart';
+import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/profile_company_screen.dart';
 import 'package:zangar_pro/shell/profile_green_scaffold.dart';
 import 'package:zangar_pro/shell/profile_header.dart';
@@ -286,7 +287,7 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('reviews: one rating value, order, filters', (t) async {
+    testWidgets('reviews: one rating value and order', (t) async {
       final h = t.ensureSemantics();
       final api = tripApi()
         ..meData = const ProMe(
@@ -313,7 +314,6 @@ void main() {
       _expectOrder(_spoken(t), [
         'Reviews',
         'Rating 4,0 out of 5',
-        'Rating 5 out of 5, reviews: 0',
         'Neat work',
       ]);
       h.dispose();
@@ -442,26 +442,23 @@ void main() {
       h.dispose();
     });
 
-    testWidgets('choice screen announces the selected option', (t) async {
+    testWidgets('choice sheet announces the selected option', (t) async {
       final h = t.ensureSemantics();
       await _pump(
         t,
-        ProfileChoiceScreen<String>(
-          title: 'Language',
-          hint: 'Pick one',
-          current: 'en',
-          confirmKey: const Key('ok'),
-          onConfirm: (_) {},
-          options: const [
-            ('en', 'English', Key('en')),
-            ('ru', 'Русский', Key('ru')),
-          ],
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showProfileLanguageSheet(context, AppSettings()),
+            child: const Text('open'),
+          ),
         ),
       );
-      _expectOrder(_spoken(t), ['Language', 'Pick one', 'English', 'Русский']);
+      await t.tap(find.text('open'));
+      await t.pumpAndSettle();
+      _expectOrder(_spoken(t), ['Language', 'Қазақша', 'Русский', 'English']);
       for (final (key, checked) in [
-        ('en', CheckedState.isTrue),
-        ('ru', CheckedState.isFalse),
+        ('lang-opt-en', CheckedState.isTrue),
+        ('lang-opt-ru', CheckedState.isFalse),
       ]) {
         final n = t.getSemantics(find.byKey(Key(key)));
         expect(n.flagsCollection.isChecked, checked);

@@ -13,6 +13,18 @@ mixin _ReviewsQueueData on State<ReviewsQueueView> {
   int _generation = 0;
   String _query = '';
   int? _rating;
+  String? _partner;
+
+  /// Companies of the filter; stays empty, and the filter hidden, when the list cannot be read.
+  Map<String, String> _companies = const {};
+
+  Future<void> _loadCompanies() async {
+    final partners = widget.partners;
+    if (partners == null) return;
+    await silently(partners.partners, (items) {
+      if (mounted) setState(() => _companies = {for (final p in items) p.id: p.tradeName ?? p.name});
+    });
+  }
   DateTimeRange? _range;
   int _offset = 0;
 
@@ -85,6 +97,7 @@ mixin _ReviewsQueueData on State<ReviewsQueueView> {
     to: reviewRangeTo(_range),
     specialistId: widget.specialistId,
     offerId: widget.offerId,
+    partnerId: _partner,
     limit: _queueSize + 1,
     offset: _offset,
   );

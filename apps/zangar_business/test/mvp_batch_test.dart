@@ -68,25 +68,21 @@ void main() {
       refundedTenge: 0,
     );
     await pump(t, api, openQueue: false, size: const Size(400, 1200));
-    for (final label in ['Добавить услугу', 'График', 'Специалисты', 'Аналитика']) {
-      expect(find.text(label), findsWidgets, reason: label);
-    }
-    for (final key in ['qa-add-service', 'qa-schedule', 'qa-team', 'qa-today']) {
-      expect(find.byKey(Key(key)), findsOneWidget, reason: key);
+    // BZ-V3-020 draws the schedule link and no quick actions.
+    expect(find.byKey(const Key('qa-schedule')), findsOneWidget);
+    for (final key in ['qa-add-service', 'qa-team', 'qa-today']) {
+      expect(find.byKey(Key(key)), findsNothing, reason: key);
     }
     // New = pending, active = open not pending, revenue = the settlement-ledger sum.
-    for (final label in ['Ждут решения', 'Без мастера', 'В работе', 'Выручка', 'Заказы на сегодня']) {
+    for (final label in ['Ждут решения', 'Без мастера', 'В работе', 'Оплачено', 'Заказы на сегодня']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
     expect(find.text('156\u00A0000 ₸'), findsOneWidget); // formatPrice groups with NBSP
     // The pending and the unassigned confirmed order both need attention.
     expect(find.byKey(const Key('overview-order-new')), findsOneWidget);
-    expect(find.byKey(const Key('overview-order-unassigned')), findsOneWidget);
+    // Frame 127:140625 counts orders without a master and draws no row for them.
+    expect(find.byKey(const Key('overview-order-unassigned')), findsNothing);
     expect(find.byKey(const Key('overview-order-done')), findsNothing);
-    await t.ensureVisible(find.byKey(const Key('qa-team')));
-    await t.tap(find.byKey(const Key('qa-team')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('add-specialist')), findsOneWidget);
   });
 
   Widget hostApp(Widget child) => MaterialApp(
@@ -105,8 +101,6 @@ void main() {
           api: api,
           services: FakeServices(),
           openQueue: () {},
-          openServices: () {},
-          openTeam: () {},
           openProfile: () {},
           openNotifications: () {},
           autoRefreshInterval: const Duration(seconds: 5),

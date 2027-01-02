@@ -189,7 +189,7 @@ void main() {
     final app = await _boot(t, api);
     await t.tap(find.byKey(const Key('tab-profile')));
     await t.pumpAndSettle();
-    for (final key in ['profile-help', 'help-write-support']) {
+    for (final key in ['profile-help', 'help-requests']) {
       if (key == 'profile-help') {
         await t.scrollUntilVisible(find.byKey(Key(key)), 200, scrollable: find.byType(Scrollable).last);
         await t.ensureVisible(find.byKey(Key(key)));

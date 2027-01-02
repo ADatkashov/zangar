@@ -34,7 +34,6 @@ which changed with them and are not yet compared with their own frames.
 | Settings | destructive and immediate rows | own row, no chevron | `ZV31ListRow` has neither |
 | Profile | direction entries, referral programme | a block below the two groups | real functions the frame does not show |
 | Settings | "Навигатор" row | kept after "Тема" | a real preference the frame does not show |
-| Notifications | "Прочитать все" | not drawn | opening the screen already marks everything read, so it would do nothing |
 | Notifications | unread dot | on the row's glyph | the server keeps read state, the frame does not show it |
 | Orders | help block under the list | kept | the existing way to support from this screen |
 | Orders | search field | on all three lists, the frames draw it on "active" only | the server search covers every list |
@@ -68,8 +67,7 @@ were done against the frames; `AGENTS.md` asks for two, so a row with one round 
 | Edit profile, favorites, language, theme, notification settings, marketing, privacy, legal, delete account, security, payment history and methods, sign-out, guest profile | `127:104294`-`127:104621` | `shell/`, `account/`, `favorites/`, `security/`, `payments/`, `legal/`, `marketing/` | 2 |
 | Beauty appointment and final amount | `9037:173843`, `9037:173912`, `1280:216029`, `127:104955` | `beauty/appointment_screen.dart`, `beauty/final_price.dart` | 2 |
 
-Main deviations: checkout stays three steps (the frame draws one screen) and has no payment or promo row (no API
-input at that point); no category photos or 3D art that the data and assets do not provide; the chat screen is in
+Main deviations: no category photos or 3D art that the data and assets do not provide; the chat screen is in
 `packages/zangar_chat` (see "Order chat" below); the Beauty app follows the owner's rule (a visit completes without the
 client's confirmation), not the older frame text.
 
@@ -95,7 +93,8 @@ Splash `127:102718`, welcome `127:102731`, city `127:102740`, sign-in sheet `127
 offline `127:104674`, direction closed `127:104698`, session expired `127:104716`. Only the address frame was opened
 at full size, so the others are not accepted yet.
 
-Deviations: no photo or 3D art; welcome keeps three slides, language and register; the light "Continue" on the code
+Deviations: no 3D art; welcome `127:102731` is the single screen of the frame with its photograph (no language switch,
+dots or register line); the light "Continue" on the code
 screen stays enabled with empty cells, because `scripts/dev-login-capture.py` taps it before typing (the script
 still looks for the old colour and ZANGAR-QA is updating it);
 the address map opens on demand and delete has no confirmation; app lock screens live in `packages/zangar_app_lock`.
@@ -291,7 +290,85 @@ Deviations:
 - History steps keep a line with the time, who, the sum and the reason under `ZV31TimelineItem`.
 - Online payment lists the saved methods on the screen instead of one "Способ оплаты" row, keeps "Безопасная оплата",
   has no test-mode banner and keeps the history link.
-- Estimate approval keeps the per-line status and "Отклонить" (the server decides line by line) and "Обсудить изменения".
+- Estimate approval (`127:103853`): the dock has "Подтвердить смету" and "Отклонить" as drawn; both decide every waiting
+  line. A per-line "Отклонить" appears only when several lines wait, and each line keeps its status. Below a line the
+  screen lists the positions the master entered (real data the frame does not draw). "Обсудить изменения" is gone.
 - Closed direction: no illustration, the title names the direction (Home has no app bar to name it).
-- Order documents stay two rows with their own state and sum; the hub frames draw one row that leads to no frame.
+- Order documents stay two rows with their own state and sum on the history screen; the hub's one row leads there.
 - Not captured on DEV; dark theme and KK/EN not compared.
+
+## Last four Home Services frames (2027-01-01, host captures, RU Light; `test/v31_rest_shots_test.dart`, `test/design_shots_test.dart`)
+
+- Category `670:657452`: a Home or hub tile (and a category link) now opens `shell/category_screen.dart`: back, the
+  category name, its services. Search and chips stay in the full catalog. The card also shows the description, rating
+  and favourite the server sends (2 rounds).
+- Offline `127:104674` (`shell/offline_screen.dart`): with nothing to show (no earlier data, no cached categories) it
+  covers the whole screen, header and tab bar included, with the frame's own art (`assets/offline/art.png`, exported
+  from the node). Data already shown keeps the inline block. Dark theme uses the raised surface for the disc.
+- Home loading `127:104636`: matches; the city name appears only once the server has named it.
+- Notifications `127:104337` (`shell/notifications_screen.dart`, on the shared account widgets): no "Прочитать все",
+  opening the screen marks them read; unread dots are kept.
+- Not captured on DEV; dark theme and KK/EN not compared for these four.
+
+## Order history `127:103985`
+
+The history is its own screen (`orders/order_timeline_screen.dart`), opened from the order's "История заказа" row as
+on `127:103617` and `127:103682`: events, photos by stage, documents. Deviations: event times keep the date (an order
+spans days), event names are the existing ones, and the photo and document blocks say so when the server has none.
+The "Документы заказа" row is shown once work is finished. Host captures only.
+
+## Services tab `127:102943`
+
+What the frame does not draw is gone (owner, 2027-01-01): the pay banner and the city row. The direction cards are the
+Home ones with the frames' photos (`127:102943` alone, `127:102912` with both directions), the search hint and section
+title are the frame's, tiles show the catalog's picture and a long word shrinks instead of breaking. Host captures only.
+
+## Service details `127:103270`
+
+The pay note is one paragraph with the frame's wording and the button says "Выбрать время и заказать". The master
+row has the frame's chevron and opens the master's profile. Deviations: the server's
+description and its third benefit stay, the description below the master so the frame's blocks keep their order.
+The photo is taller than in the frame (`ZServiceGallery` is shared; its ratio is not changed here), so the master row
+stays below the fold on a small screen. Host capture only for this change.
+
+## Unmocked elements removed (owner, 2027-01-01)
+
+Where an earlier section lists an element as "in the app, not in the frame", this section wins.
+
+- Profile, settings, security, notifications, support, addresses: the invite-code and referral rows (the referral screen
+  is deleted), unread dots, the maps menu of saved addresses, explainer texts, ticket previews and the extra buttons are
+  gone. Kept: the salon contact removal (now under Privacy, consent) and the navigator row while a choice is remembered.
+- Home: banners, "recommended" and "recently viewed". Details: the transparent-price benefit and the master's rating
+  figures. Category: description, rating, heart. Search: card ratings, filter count.
+- Orders and order hub: help block, direction chips, countdown, calendar, address block, work stages, problem photos,
+  review block, promo card.
+
+Host tests only; not captured on DEV, and not every screen had two comparison rounds.
+
+## ZANGAR-FIGMA findings, 2027-01-02
+
+- Payment history: the amount is a column on the right of the title.
+- Phone step `127:102767`: no language switch (welcome and Settings keep the choice). The country selector of the shared
+  `ZangarPhoneField` stays: it is `packages/zangar_phone_signin`, and without it a foreign number has no picker.
+- Favorites empty `171:305687`: the frame's words, no glyph.
+- My appeals `127:104551`: the V3.1 segmented control. Support request `127:104559`: no photo button (the dispute
+  `127:104020` keeps it), filled field, no category line. Empty favorites stands under the tabs.
+- Order placed `127:103554`: the frame's texts, no sub-lines, "now" beside the last stage reached. Checkout
+  `127:103357`: a busy slot is only struck through (the word stays for screen readers).
+  The map buttons on the order-placed screen are removed (not in the frame). The day strip covers the server's
+  60 days, so the calendar link is gone. Address `127:103507`: the frame's title and button, no chevron.
+- Reschedule `127:103830` and cancel `127:103813`: the frame's button, hint and warning texts; no character counter
+  (the 500-character limit stays).
+- Direct payment `127:103902`: no history link (history stays in the profile) and no partner text before a method is
+  chosen; the frame's one-paragraph note. The promo code card stays although the frame does not draw it: the owner
+  decided on 2026-12-30 that promo codes work in Direct Payment Mode.
+- Notifications `127:104337`: "Прочитать все" on the first day's line while something is unread; opening the list no
+  longer reads it.
+- Orders empty `127:104140`: the frame's illustration (`assets/orders/empty.png`, exported from the frame).
+- Phone sign-in `127:102767`: one plain field with a phone glyph, no country picker (another country is typed with
+  its "+"); the Passkey button has the frame's lock glyph.
+- Checkout `127:103357` is one screen: the address page (`127:103507`) opens from its row and closes back to it, and
+  the confirmation step is gone. "Описание и фото" opens a page with the description and photo fields; that page has
+  no frame of its own. "Оплата после работы" only informs, so it has no chevron. No "Промокод" row: a promo code can
+  be applied only once the price is agreed, on the payment screen. The price bar has no information button. Host
+  capture, RU Light; no DEV capture.

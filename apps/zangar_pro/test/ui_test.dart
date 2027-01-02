@@ -137,7 +137,7 @@ void main() {
     expect(find.text('Нет подключения к интернету'), findsOneWidget);
   });
 
-  testWidgets('waiting dashboard accepts the company invite then loads the profile', (t) async {
+  testWidgets('«check again» on the waiting dashboard accepts the company invite then loads the profile', (t) async {
     final api = FakeApi([])
       ..meError = const JobsApiException(403, 'not_a_specialist')
       ..acceptClearsError = true;
@@ -150,9 +150,10 @@ void main() {
     ));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('account-waiting')), findsOneWidget);
-    await t.ensureVisible(find.text('Принять приглашение компании'));
+    expect(find.text('Принять приглашение компании'), findsNothing);
+    await t.ensureVisible(find.text('Проверить снова'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Принять приглашение компании'));
+    await t.tap(find.text('Проверить снова'));
     await t.pumpAndSettle();
     expect(api.acceptInviteCalled, isTrue);
     expect(api.calls, contains('acceptInvite'));
@@ -217,7 +218,7 @@ void main() {
         await t.pumpAndSettle();
         // Accept is one press, as on «Today»; the later steps still ask.
         if (key != 'action-accept') {
-          final confirm = find.byKey(Key(slid ? 'slide-confirm' : 'action-confirm'));
+          final confirm = slid ? slideConfirm() : find.byKey(const Key('action-confirm'));
           expect(confirm, findsOneWidget, reason: 'confirmation for $key');
           await t.tap(confirm);
           await t.pumpAndSettle();
@@ -229,7 +230,7 @@ void main() {
       await openCompletion(t);
       await t.tap(find.byKey(const Key('slide-alternative')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('slide-confirm')));
+      await t.tap(slideConfirm());
       await t.pumpAndSettle();
       expect(api.calls, [
         'accept:j1',
@@ -351,6 +352,29 @@ void main() {
     },
   );
 
+  testWidgets('after an approved price the next proposal is extra work, with no switch and no description', (t) async {
+    final api = FakeApi([job(JobStatus.arrived)])
+      ..estimates_.add(const Estimate(id: 'e0', kind: EstimateKind.estimate, title: 'Цена', amountTenge: 5000, status: EstimateStatus.approved));
+    await pump(t, api);
+    await t.tap(find.byKey(const Key('job-j1')));
+    await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.byKey(const Key('propose-price')), 120);
+    await Scrollable.ensureVisible(t.element(find.byKey(const Key('propose-price'))), alignment: 0.25);
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('propose-price')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('est-note')), findsNothing);
+    await t.tap(find.byKey(const Key('est-add-line')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('line-title')), 'Замена сифона');
+    await t.enterText(find.byKey(const Key('line-price')), '4000');
+    await t.tap(find.byKey(const Key('line-save')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('est-send')));
+    await t.pumpAndSettle();
+    expect(api.estimates_.last.kind, EstimateKind.extra);
+  });
+
   testWidgets(
     'price: propose on site, one open proposal, completion blocked by the server until the customer decides, withdraw frees it',
     (t) async {
@@ -388,6 +412,7 @@ void main() {
       await t.tap(find.byKey(const Key('est-preview-send')));
       await t.pumpAndSettle();
       expect(api.calls, ['propose:Замена розетки:12000']);
+      expect(api.estimates_.single.kind, EstimateKind.estimate);
       expect(find.text('Ждёт решения клиента'), findsOneWidget);
       expect(find.text('Ожидаем ответ клиента'), findsOneWidget);
       expect(
@@ -397,7 +422,7 @@ void main() {
 
       await t.tap(find.byKey(const Key('slide-alternative')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('slide-confirm')));
+      await t.tap(slideConfirm());
       await t.pumpAndSettle();
       Future<void> tapKey(String key) async {
         await t.ensureVisible(find.byKey(Key(key)));
@@ -453,7 +478,8 @@ void main() {
       await t.pumpAndSettle();
       await openCompletion(t);
       await tapKey('slide-alternative');
-      await tapKey('slide-confirm');
+      await t.tap(slideConfirm());
+      await t.pumpAndSettle();
       expect(find.byKey(const Key('job-done-title')), findsOneWidget);
     },
   );

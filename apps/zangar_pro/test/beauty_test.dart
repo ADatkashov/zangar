@@ -63,6 +63,9 @@ class _Transport implements PushTransport {
 
 typedef _Rig = ({_Auth auth, PushService push});
 
+/// The waiting-for-link screen is where a code is offered.
+const _unlinked = JobsApiException(403, 'not_a_specialist');
+
 Future<_Rig> _boot(WidgetTester t, BeautyWorkspace? beauty, {bool settle = true, Object? meError}) async {
   t.view.physicalSize = const Size(780, 1700);
   t.view.devicePixelRatio = 2;
@@ -149,9 +152,9 @@ void main() {
       expect(find.byKey(const Key('beauty-body-home')), findsOneWidget);
       await _tap(t, 'domain-homeServices');
       expect(find.byType(ProShell), findsOneWidget);
-      // The other Home Services tabs keep the segmented control.
+      // The other Home Services tabs draw no switch, as their V3.1 frames do.
       await _tap(t, 'tab-orders');
-      expect(find.byKey(const Key('domain-beauty')), findsOneWidget);
+      expect(find.byKey(const Key('domain-switch')), findsNothing);
     });
 
     testWidgets('a failed «Сегодня» still offers the other domain', (t) async {
@@ -162,18 +165,11 @@ void main() {
       expect(find.byKey(const Key('beauty-body-home')), findsOneWidget);
     });
 
-    testWidgets('a Home Services specialist can join a salon by its code', (t) async {
+    testWidgets('a specialist without a company link can join a salon by its code', (t) async {
       final fake = FakeBeauty();
       final beauty = fake.workspace(homeServices: Membership.member, beauty: Membership.notMember);
-      await _boot(t, beauty);
-      await _tap(t, 'tab-profile');
-      await _tap(t, 'profile-app-settings');
-      await t.scrollUntilVisible(
-        find.byKey(const Key('profile-beauty-invite')),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await _tap(t, 'profile-beauty-invite');
+      await _boot(t, beauty, meError: _unlinked);
+      await _tap(t, 'beauty-invite-open');
       await t.enterText(find.byKey(const Key('invite-code')), 'ABCD-1234');
       (beauty.probe as FakeProbe).result = const MembershipResult(Membership.member, name: 'Студия «Лаванда»');
       await _tap(t, 'invite-send');
@@ -181,17 +177,17 @@ void main() {
       expect(find.byKey(const Key('invite-done')), findsOneWidget);
     });
 
+    testWidgets('the Beauty profile offers a salon code, as its frame does', (t) async {
+      await _boot(t, FakeBeauty().workspace());
+      await _tap(t, 'beauty-tab-profile');
+      await _tap(t, 'beauty-profile-invite');
+      expect(find.byKey(const Key('invite-code')), findsOneWidget);
+    });
+
     testWidgets('a wrong invitation code is told on the field', (t) async {
       final fake = FakeBeauty()..refusals['POST /api/v1/pro/invite/accept'] = (404, 'invite_invalid');
-      await _boot(t, fake.workspace(homeServices: Membership.member, beauty: Membership.notMember));
-      await _tap(t, 'tab-profile');
-      await _tap(t, 'profile-app-settings');
-      await t.scrollUntilVisible(
-        find.byKey(const Key('profile-beauty-invite')),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await _tap(t, 'profile-beauty-invite');
+      await _boot(t, fake.workspace(homeServices: Membership.member, beauty: Membership.notMember), meError: _unlinked);
+      await _tap(t, 'beauty-invite-open');
       await t.enterText(find.byKey(const Key('invite-code')), 'WRONG');
       await _tap(t, 'invite-send');
       expect(find.textContaining('Код не подошёл'), findsOneWidget);

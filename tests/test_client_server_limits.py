@@ -162,11 +162,11 @@ APPS = {
         F(ONBOARDING, "Representative.firstName"), F(ONBOARDING, "Representative.lastName"),
         F(ONBOARDING, "Representative.patronymic"), F(ONBOARDING, "Representative.email"),
         F(ONBOARDING, "Representative.position"), ui(12), F(ONBOARDING, "Company.officialName"),
-        F(ONBOARDING, "Profile.tradeName"), F(ONBOARDING, "Profile.description"), F(ONBOARDING, "Profile.address")],
+        F(ONBOARDING, "Profile.tradeName"), F(ONBOARDING, "Profile.address"), F(ONBOARDING, "Profile.description")],
     "apps/zangar_business/lib/onboarding/support_message.dart": [support_message],
     "apps/zangar_business/lib/shell/hub_figures.dart": [ui(1), ui(1)],  # one row is enough to read the total
     "apps/zangar_business/lib/shell/company_edit_screen.dart": [
-        F(ONBOARDING, "Profile.tradeName"), F(ONBOARDING, "Profile.description"), F(ONBOARDING, "Profile.address")],
+        F(ONBOARDING, "Profile.tradeName"), F(ONBOARDING, "Profile.address")],
     "apps/zangar_business/lib/ui/complete_order_screen.dart": [
         F("booking/api/business/BusinessCompleteController.java", "BusinessComplete.reason")],
     "apps/zangar_business/lib/ui/decline_screen.dart": [at_most(F(BOOKING, "DeclineRequest.comment"))],
@@ -205,7 +205,6 @@ APPS = {
     "apps/zangar_client/lib/checkout/address_screen.dart": [F(BOOKING, "CreateBooking.addressComment")],
     "apps/zangar_client/lib/checkout/checkout_fields.dart": [F(BOOKING, "CreateBooking.apartment")],
     "apps/zangar_client/lib/checkout/photo_io.dart": [photo_bytes],
-    "apps/zangar_client/lib/marketing/referral_screen.dart": [F("marketing/api/client/ClientReferralController.java", "AttachBody.code")],
     "apps/zangar_client/lib/disputes/thread_controller.dart": [thread_photos, thread_body],
     "apps/zangar_client/lib/orders/order_sheets.dart": [F(BOOKING, "CancelOrder.reason")],
     "apps/zangar_client/lib/orders/orders_controller.dart": [
@@ -281,7 +280,6 @@ APPS = {
         F("reviews/application/ControlReviewDtos.java", "ComplaintDecision.resolution")],
     "apps/zangar_control/lib/ui/directory_screen.dart": [category_title] * 3,
     "apps/zangar_control/lib/ui/dispute_screen.dart": [dispute_resolution],
-    "apps/zangar_control/lib/ui/dispute_screen_blocks.dart": [thread_body],
     "apps/zangar_control/lib/ui/geo/zone_editor_screen.dart": [F("geo/application/control/ControlGeoDtos.java", "ZoneInput.name"), ui(7)],
     "apps/zangar_control/lib/ui/geography_screen.dart": [F("geo/application/control/CityAdminModels.java", "CityInput.nameRu")],
     "apps/zangar_control/lib/ui/marketing/banner_form.dart": [
@@ -357,20 +355,16 @@ APPS = {
         lambda: java(EDITOR, r"\[a-z0-9_\]\{1,(\d+)\}") + 1,
         F(EDITOR, "AttributeInput.value")],
     "apps/zangar_control/lib/ui/service_editor/service_editor_screen.dart": [
-        F(EDITOR, "ServiceInput.title"), F(EDITOR, "ServiceInput.summary"), F(EDITOR, "ServiceInput.titleKk"),
-        F(EDITOR, "ServiceInput.titleEn"), F(EDITOR, "ServiceInput.summaryKk"), F(EDITOR, "ServiceInput.summaryEn")],
+        F(EDITOR, "ServiceInput.title"), F(EDITOR, "ServiceInput.summary")],
     "apps/zangar_control/lib/ui/settings/maintenance_screen.dart": [
         J("settings/application/MaintenanceService.java", r"m\.length\(\) > (\d+)")],
     # Digits typed into a number field; the value ranges are checked by the screen and by the server.
     "apps/zangar_control/lib/ui/settings/order_policy_screen.dart": [ui(4)],
-    "apps/zangar_control/lib/ui/specialist_accounts_screen.dart": [subject],
     "apps/zangar_control/lib/ui/specialist_history.dart": [history_query],
     "apps/zangar_control/lib/ui/specialist_profile.dart": [subject],
     "apps/zangar_control/lib/ui/specialist_profile_extra.dart": [
         F("specialists/application/ControlSpecialistProfileDtos.java", "ProfileInput.specialtyRu"),
         F("specialists/application/ControlSpecialistProfileDtos.java", "ProfileInput.name"), ui(2)],
-    "apps/zangar_control/lib/ui/specialist_requests_view.dart": [query],
-    "apps/zangar_control/lib/ui/specialist_services_view.dart": [query],
     "apps/zangar_control/lib/ui/support_reply_screen.dart": [support_reply],
     "apps/zangar_pro/lib/beauty/invite.dart": [beauty("partner/application/InviteAccept.java", "InviteAccept.code")],
     # The income screen asks one payment per order, so it reads only this many of the newest.
@@ -379,7 +373,7 @@ APPS = {
         F(JOB, "EstimateLineInput.qty"), F(JOB, "EstimateLineInput.unitPriceTenge"), F(JOB, "ProposeEstimate.amountTenge")],
     "apps/zangar_pro/lib/jobs/photo_io.dart": [
         F(JOB, "RequestPhoto.sizeBytes"), J("jobs/application/WorkPhotoService.java", r"MAX_PHOTOS_PER_JOB = (\d+)")],
-    "apps/zangar_pro/lib/ui/estimate_editor_screen.dart": [F(JOB, "ProposeEstimate.title"), at_most(F(JOB, "ProposeEstimate.note"))],
+    "apps/zangar_pro/lib/ui/estimate_editor_screen.dart": [F(JOB, "ProposeEstimate.title")],
     "apps/zangar_pro/lib/ui/estimate_line_screen.dart": [F(JOB, "EstimateLineInput.title")],
     "apps/zangar_pro/lib/ui/job_decline_screen.dart": [F(BOOKING, "ProDeclineRequest.comment")],
     "apps/zangar_pro/lib/ui/job_problem_screen.dart": [

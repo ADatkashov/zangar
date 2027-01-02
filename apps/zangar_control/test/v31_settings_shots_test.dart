@@ -214,6 +214,7 @@ const _modes = [('', _desk, ThemeMode.light), ('-phone', _phone, ThemeMode.light
 void main() {
   const screens = <String, List<String>>{
     'admins': ['tab-admins'],
+    'admin-invite': ['tab-admins', 'admin-invite'],
     'audit': ['tab-admins', 'admin-tab-audit', 'audit-4'],
     'settings': ['tab-settings'],
     'security': ['tab-security'],
@@ -255,6 +256,17 @@ void main() {
       await flags.load();
       await captureScreen(t, 'flags$suffix', Scaffold(body: FlagsScreen(flags: flags, canChange: true)),
           logical: suffix == '-phone' ? size : _inner, mode: mode);
+    });
+
+    testWidgets('capture v31 flags-registry$suffix', skip: !shotsEnabled || suffix == '-phone', (t) async {
+      final flags = PlatformFlags(FakeFlags().api);
+      await flags.load();
+      await captureScreen(
+          t,
+          'flags-registry$suffix',
+          _scoped(DatabaseInfrastructureScreen(api: _Registry(), side: FlagsScreen(flags: flags, canChange: true, cardOnly: true))),
+          logical: _inner,
+          mode: mode);
     });
 
     testWidgets('capture v31 sign-in$suffix', skip: !shotsEnabled, (t) async {

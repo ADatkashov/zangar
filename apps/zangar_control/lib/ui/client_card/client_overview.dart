@@ -63,27 +63,37 @@ class ClientOverviewTab extends StatelessWidget {
             ),
           ),
         ],
-        if (block != null) ...[
-          const SizedBox(height: 16),
-          PCard(
-            key: const Key('cd-block-info'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                PTag(tone: PTone.danger, label: a['cdBlockedBadge']),
-                const SizedBox(height: 8),
-                Text('${a['cdReason']}: ${block.reason}', style: ZV31Text.body.copyWith(color: z.ink)),
-                Text(
-                  '${a['cdBlockedAt']}: ${formatWhen(a.lang, block.blockedAt.toLocal())} · ${a['cdBlockedBy']}: ${block.blockedBy}',
-                  style: muted,
-                ),
-              ],
-            ),
-          ),
-        ],
+        if (block != null) ...[const SizedBox(height: 16), ClientBlockCard(block: block)],
         const SizedBox(height: 16),
         Text(a['cdPrivacy'], key: const Key('cd-privacy'), style: muted),
       ],
+    );
+  }
+}
+
+/// Why, when and by whom a client is blocked.
+class ClientBlockCard extends StatelessWidget {
+  const ClientBlockCard({super.key, required this.block});
+  final ClientBlock block;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = AdminStrings.of(context);
+    final z = ZV31.of(context);
+    return PCard(
+      key: const Key('cd-block-info'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PTag(tone: PTone.danger, label: a['cdBlockedBadge']),
+          const SizedBox(height: 8),
+          Text('${a['cdReason']}: ${block.reason}', style: ZV31Text.body.copyWith(color: z.ink)),
+          Text(
+            '${a['cdBlockedAt']}: ${formatWhen(a.lang, block.blockedAt.toLocal())} · ${a['cdBlockedBy']}: ${block.blockedBy}',
+            style: ZV31Text.caption.copyWith(color: z.inkMuted),
+          ),
+        ],
+      ),
     );
   }
 }

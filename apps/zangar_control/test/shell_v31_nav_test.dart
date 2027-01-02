@@ -66,7 +66,7 @@ Future<void> _search(WidgetTester t, String query) async {
 }
 
 Future<void> _back(WidgetTester t) async {
-  t.state<NavigatorState>(find.byType(Navigator).first).pop();
+  await t.binding.handlePopRoute();
   await t.pumpAndSettle();
 }
 
@@ -113,6 +113,9 @@ void main() {
     await _search(t, 'Электрик');
     await _tap(t, 'search-order-o1');
     expect(find.byKey(const Key('search-order-o1')), findsNothing);
+    // The card keeps the bottom tabs and brings its own bar (frames of the phone cards).
+    expect(find.byKey(const Key('tab-search')), findsOneWidget);
+    expect(find.byKey(const Key('shell-title')), findsNothing);
     await _back(t);
 
     await _search(t, 'Айдана');
@@ -130,6 +133,9 @@ void main() {
     await _search(t, person.name);
     await _tap(t, 'search-specialist-${person.id}');
     expect(find.byKey(Key('search-specialist-${person.id}')), findsNothing);
+    await _tap(t, 'tab-search');
+    expect(find.byKey(Key('search-specialist-${person.id}')), findsOneWidget);
+    expect(find.byKey(const Key('shell-title')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

@@ -178,7 +178,7 @@ class PFilterChip extends StatelessWidget {
   }
 }
 
-enum PTone { success, warning, danger, neutral }
+enum PTone { success, info, warning, danger, neutral }
 
 /// `V3/StatusTag`: tint, icon and word.
 class PTag extends StatelessWidget {
@@ -191,6 +191,7 @@ class PTag extends StatelessWidget {
     final z = ZV31.of(context);
     final (bg, fg, icon) = switch (tone) {
       PTone.success => (z.successBg, z.successFg, Icons.check_circle_outline),
+      PTone.info => (z.primarySoft, z.onPrimarySoft, Icons.info_outline),
       PTone.warning => (z.warningBg, z.warningFg, Icons.schedule),
       PTone.danger => (z.dangerBg, z.dangerFg, Icons.error_outline),
       PTone.neutral => (z.surfaceAlt, z.inkMuted, Icons.schedule),

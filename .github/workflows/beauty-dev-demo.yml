@@ -12,6 +12,10 @@ on:
         description: Also walk reschedule, completion, payment, review, salon actions and the "from" price (up to 20 min)
         type: boolean
         default: false
+      deletion:
+        description: Only delete one synthetic account and check Beauty erases it (Home Services must carry out deletions without grace)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -27,6 +31,7 @@ jobs:
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
       BEAUTY_CHECK_BLOCK: ${{ inputs.block_check && '1' || '0' }}
       BEAUTY_SCENARIOS: ${{ inputs.scenarios && '1' || '0' }}
+      BEAUTY_DELETION: ${{ inputs.deletion && '1' || '0' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -46,6 +51,10 @@ jobs:
                   | jq -r '[.[]|select(.service.name=="zangar-dev-feature-flags")][0].service.serviceDetails.url // empty'); flags=${flags%/}
           [ -n "$flags" ] || { echo "::error::Feature Flags service not found"; exit 1; }
           echo "FLAGS_URL=$flags" >> "$GITHUB_ENV"
+          home=$(curl -fsS -H "Authorization: Bearer $RENDER_API_KEY" "https://api.render.com/v1/services?name=zangar-dev-home-services&limit=5" \
+                 | jq -r '[.[]|select(.service.name=="zangar-dev-home-services")][0].service.serviceDetails.url // empty'); home=${home%/}
+          [ "$BEAUTY_DELETION" != 1 ] || [ -n "$home" ] || { echo "::error::Home Services not found"; exit 1; }
+          echo "HS_URL=$home" >> "$GITHUB_ENV"
           edge=$(python3 platform/identity/scripts/render_env.py get ZANGAR_ADMIN_EDGE_SECRET); echo "::add-mask::$edge"
           { echo "SID=$sid"; echo "KC_URL=$kc"; echo "KC_REALM=zangar-dev"; echo "KC_HTTP_TIMEOUT=240"; echo "BEAUTY_URL=$beauty"; echo "DEV_EDGE_SECRET=$edge"
             echo "KC_ADMIN_USER=$(python3 platform/identity/scripts/render_env.py get KC_BOOTSTRAP_ADMIN_USERNAME)"

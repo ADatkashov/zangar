@@ -1,6 +1,8 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+
 import '../admin/access.dart';
 import '../catalog/catalog_api.dart';
 import '../disputes/models.dart';
@@ -19,13 +21,7 @@ import '../net/server_caps.dart';
 /// with order counts and first/last order activity. Phone, registration date and
 /// account status live in Keycloak and are not in this contract — not shown.
 class ClientsScreen extends StatefulWidget {
-  const ClientsScreen({
-    super.key,
-    required this.api,
-    this.onGoHome,
-    this.onGoSettings,
-    this.access,
-  });
+  const ClientsScreen({super.key, required this.api, this.onGoHome, this.onGoSettings, this.access});
   final CatalogApi api;
 
   /// Operator permissions; the client card and the blocked badge appear only when the operator may read clients.
@@ -70,7 +66,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
   bool _filtersOpen = false;
   static const _size = 10;
   String _status = 'filterAll';
-  String _sort = 'cliThLast';
   final _search = TextEditingController();
 
   @override
@@ -96,7 +91,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
     if (access?.clients == null) return null;
     return () => openClientCard(context, access!, c.subject, c.displayName);
   }
-
 
   @override
   void dispose() {
@@ -127,12 +121,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
               'cliNew7' => 'recent',
               _ => 'all',
             },
-            sort: switch (_sort) {
-              'cliThOrders' => 'orders',
-              'cliThFirst' => 'first',
-              'cliThClient' => 'name',
-              _ => 'last',
-            },
+            sort: 'last',
           );
         } on ControlApiException catch (e) {
           if (!mounted || generation != _generation) return;
@@ -163,22 +152,10 @@ class _ClientsScreenState extends State<ClientsScreen> {
     }
   }
 
-  bool _isActive(ClientRow c, DateTime now) =>
-      c.lastOrderAt != null &&
-      !c.lastOrderAt!.isBefore(now.subtract(const Duration(days: 30)));
-
-  void _reset() => _change(() {
-    _query = '';
-    _search.clear();
-    _status = 'filterAll';
-    _sort = 'cliThLast';
-    _page = 0;
-  });
+  bool _isActive(ClientRow c, DateTime now) => c.lastOrderAt != null && !c.lastOrderAt!.isBefore(now.subtract(const Duration(days: 30)));
 
   @override
-  Widget build(BuildContext context) => PeopleTheme(
-    builder: (context) => LayoutBuilder(builder: (context, bounds) => _screen(context, bounds.maxWidth)),
-  );
+  Widget build(BuildContext context) => PeopleTheme(builder: (context) => LayoutBuilder(builder: (context, bounds) => _screen(context, bounds.maxWidth)));
 
   Widget _screen(BuildContext context, double width) {
     final s = Strings.of(context);
@@ -194,58 +171,27 @@ class _ClientsScreenState extends State<ClientsScreen> {
               if ((_status == 'filterAll' ||
                       (_status == 'cliStActive' && _isActive(c, now)) ||
                       (_status == 'cliStInactive' && !_isActive(c, now)) ||
-                      (_status == 'cliNew7' &&
-                          c.firstOrderAt != null &&
-                          !c.firstOrderAt!.isBefore(
-                            now.subtract(const Duration(days: 7)),
-                          ))) &&
-                  (query.isEmpty ||
-                      '${c.displayName ?? ''} ${c.subject}'
-                          .toLowerCase()
-                          .contains(query)))
+                      (_status == 'cliNew7' && c.firstOrderAt != null && !c.firstOrderAt!.isBefore(now.subtract(const Duration(days: 7))))) &&
+                  (query.isEmpty || '${c.displayName ?? ''} ${c.subject}'.toLowerCase().contains(query)))
                 c,
           ];
-    int recent(DateTime? a, DateTime? b) => a == null
-        ? (b == null ? 0 : 1)
-        : b == null
-        ? -1
-        : b.compareTo(a);
+    // Newest order first; clients without orders last.
     visible.sort((a, b) {
-      final order = switch (_sort) {
-        'cliThClient' => clientName(
-          a,
-          s,
-        ).toLowerCase().compareTo(clientName(b, s).toLowerCase()),
-        'cliThOrders' => b.orders.compareTo(a.orders),
-        'cliThFirst' => recent(a.firstOrderAt, b.firstOrderAt),
-        _ => recent(a.lastOrderAt, b.lastOrderAt),
-      };
+      final x = a.lastOrderAt, y = b.lastOrderAt;
+      final order = x == null || y == null ? (x == null ? (y == null ? 0 : 1) : -1) : y.compareTo(x);
       return order == 0 ? a.subject.compareTo(b.subject) : order;
     });
     final matched = _result?.matched ?? visible.length;
-    final rows =
-        _result?.items ?? visible.skip(_page * _size).take(_size).toList();
-    final activeCount =
-        _result?.active ?? all?.where((c) => _isActive(c, now)).length;
-    final newCount =
-        _result?.recent ??
-        all
-            ?.where(
-              (c) =>
-                  c.firstOrderAt != null &&
-                  !c.firstOrderAt!.isBefore(
-                    now.subtract(const Duration(days: 7)),
-                  ),
-            )
-            .length;
+    final rows = _result?.items ?? visible.skip(_page * _size).take(_size).toList();
+    final activeCount = _result?.active ?? all?.where((c) => _isActive(c, now)).length;
+    final newCount = _result?.recent ?? all?.where((c) => c.firstOrderAt != null && !c.firstOrderAt!.isBefore(now.subtract(const Duration(days: 7)))).length;
     final framed = isFramed(context, width);
     final compact = MediaQuery.sizeOf(context).width < 700;
     final side = framed ? 24.0 : 12.0;
-    final panel =
-        framed && width >= sidePanelFrom && widget.access?.clients != null && widget.access?.directory != null;
+    final panel = framed && width >= sidePanelFrom && widget.access?.clients != null && widget.access?.directory != null;
     final selected = panel ? rows.where((c) => c.subject == _selected).firstOrNull : null;
     final capped = !_remote && (all?.length ?? 0) >= ServerCaps.clients;
-    final filtered = _query.isNotEmpty || _status != 'filterAll' || _sort != 'cliThLast';
+    final filtered = _query.isNotEmpty || _status != 'filterAll';
 
     final search = KeyedSubtree(
       key: const Key('clients-search'),
@@ -265,37 +211,13 @@ class _ClientsScreenState extends State<ClientsScreen> {
         label: s['cliThStatus'],
         value: _status,
         neutral: 'filterAll',
-        options: {for (final k in ['filterAll', 'cliStActive', 'cliStInactive', 'cliNew7']) k: s[k]},
+        options: {
+          for (final k in ['filterAll', 'cliStActive', 'cliStInactive', 'cliNew7']) k: s[k],
+        },
         onSelected: (v) => _change(() {
           _status = v;
           _page = 0;
         }),
-      ),
-      PFilterChip(
-        key: const Key('clients-sort'),
-        label: s['cliSort'],
-        value: _sort,
-        neutral: 'cliThLast',
-        options: {for (final k in ['cliThLast', 'cliThFirst', 'cliThOrders', 'cliThClient']) k: s[k]},
-        onSelected: (v) => _change(() {
-          _sort = v;
-          _page = 0;
-        }),
-      ),
-    ];
-    final actions = [
-      if (filtered)
-        IconButton(
-          key: const Key('clients-reset'),
-          tooltip: s['catReset'],
-          icon: const Icon(Icons.filter_alt_off_outlined),
-          onPressed: _reset,
-        ),
-      IconButton(
-        key: const Key('clients-refresh'),
-        tooltip: s['refresh'],
-        onPressed: _loading ? null : _load,
-        icon: const Icon(Icons.refresh),
       ),
     ];
     final kpis = all == null
@@ -304,7 +226,6 @@ class _ClientsScreenState extends State<ClientsScreen> {
             total: capped ? '≥${all.length}' : '${_result?.total ?? all.length}',
             active: '${capped ? '≥' : ''}$activeCount',
             recent: '${capped ? '≥' : ''}$newCount',
-            blocked: widget.access?.clients?.blockedTotal,
           );
     final header = <Widget>[
       // The shell already names the section.
@@ -315,7 +236,12 @@ class _ClientsScreenState extends State<ClientsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (MediaQuery.sizeOf(context).width >= 900)
-                Text(s['cliTitle'], maxLines: 1, overflow: TextOverflow.ellipsis, style: ZV31Text.title.copyWith(color: z.ink)),
+                Text(
+                  s['cliTitle'],
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ZV31Text.title.copyWith(color: z.ink),
+                ),
               Text(
                 capped ? s['cliCap'] : s['cliSubtitle'],
                 key: const Key('cli-subtitle'),
@@ -329,38 +255,58 @@ class _ClientsScreenState extends State<ClientsScreen> {
       else if (capped)
         Padding(
           padding: EdgeInsets.fromLTRB(side, 12, side, 0),
-          child: Text(s['cliCap'], key: const Key('cli-subtitle'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+          child: Text(
+            s['cliCap'],
+            key: const Key('cli-subtitle'),
+            style: ZV31Text.caption.copyWith(color: z.inkMuted),
+          ),
         ),
-      Padding(
-        padding: EdgeInsets.fromLTRB(side, framed ? 24 : 12, side, 12),
-        child: framed
-            ? Row(
-                children: [
-                  SizedBox(width: 360, child: search),
-                  const SizedBox(width: 12),
-                  Expanded(child: Wrap(spacing: 8, children: chips)),
-                  ...actions,
-                ],
-              )
-            : Row(
-                children: [
-                  Expanded(child: search),
-                  const SizedBox(width: 4),
-                  IconButton(
-                    key: const Key('clients-filters-toggle'),
-                    tooltip: s['cliThStatus'],
-                    isSelected: _filtersOpen || filtered,
-                    onPressed: () => setState(() => _filtersOpen = !_filtersOpen),
-                    icon: const Icon(Icons.tune),
-                  ),
-                  ...actions,
-                ],
-              ),
-      ),
-      if (!framed && _filtersOpen)
+      // The phone frame (9615:422191) draws the one «Все» chip: no search, filters or totals.
+      if (compact)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 4),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: PChip(
+              key: const Key('clients-all'),
+              label: s['filterAll'],
+              selected: _status == 'filterAll',
+              onTap: () => _change(() {
+                _status = 'filterAll';
+                _page = 0;
+              }),
+            ),
+          ),
+        )
+      else
+        Padding(
+          padding: EdgeInsets.fromLTRB(side, framed ? 24 : 12, side, 12),
+          child: framed
+              ? Row(
+                  children: [
+                    SizedBox(width: 360, child: search),
+                    const SizedBox(width: 12),
+                    Expanded(child: Wrap(spacing: 8, children: chips)),
+                  ],
+                )
+              : Row(
+                  children: [
+                    Expanded(child: search),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      key: const Key('clients-filters-toggle'),
+                      tooltip: s['cliThStatus'],
+                      isSelected: _filtersOpen || filtered,
+                      onPressed: () => setState(() => _filtersOpen = !_filtersOpen),
+                      icon: const Icon(Icons.tune),
+                    ),
+                  ],
+                ),
+        ),
+      if (!framed && !compact && _filtersOpen)
         // Keeps the list reachable on short screens.
         ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * (compact ? 2 : 0.45)),
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.45),
           child: SingleChildScrollView(
             child: Padding(
               padding: EdgeInsets.fromLTRB(side, 0, side, 12),
@@ -385,18 +331,24 @@ class _ClientsScreenState extends State<ClientsScreen> {
     );
     final table = ListView(
       key: const Key('clients-list'),
-      padding: EdgeInsets.fromLTRB(side, 0, panel ? 0 : side, side),
+      padding: compact ? const EdgeInsets.only(bottom: 16) : EdgeInsets.fromLTRB(side, 0, panel ? 0 : side, side),
       children: [
         if (framed && kpis != null) ...[kpis, const SizedBox(height: 12)],
-        ClientTable(
-          rows: rows,
-          selected: panel ? _selected : null,
-          // Beside a side panel a tap selects; otherwise it opens the card.
-          onTap: panel ? (c) => () => setState(() => _selected = c.subject) : _open,
-          blocked: _blocked,
-          active: (c) => _isActive(c, now),
-        ),
-        footer,
+        if (compact)
+          for (final c in rows) ClientPhoneRow(key: Key('client-${c.subject}'), client: c, blocked: _blocked(c), active: _isActive(c, now), onTap: _open(c))
+        else
+          ClientTable(
+            rows: rows,
+            selected: panel ? _selected : null,
+            // Beside a side panel a tap selects; otherwise it opens the card.
+            onTap: panel
+                ? (c) =>
+                      () => setState(() => _selected = c.subject)
+                : _open,
+            blocked: _blocked,
+            active: (c) => _isActive(c, now),
+          ),
+        if (!compact) footer else if (paged) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: footer),
       ],
     );
     final body = _content(s, rows, now, table);
@@ -409,7 +361,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
             Expanded(
               child: NestedScrollView(
                 headerSliverBuilder: (_, _) => [
-                  SliverToBoxAdapter(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: header)),
+                  SliverToBoxAdapter(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: header),
+                  ),
                 ],
                 body: body,
               ),
@@ -424,11 +378,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
                         Expanded(child: body),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 24, 24),
-                          child: ClientSidePanel(
-                            key: ValueKey(selected?.subject),
-                            access: widget.access!,
-                            client: selected,
-                          ),
+                          child: ClientSidePanel(key: ValueKey(selected?.subject), access: widget.access!, client: selected),
                         ),
                       ],
                     )
@@ -456,29 +406,16 @@ class _ClientsScreenState extends State<ClientsScreen> {
     final e = _error;
     if (e != null && _items == null) {
       if (e is ControlApiException && e.forbidden) {
-        return AccessDeniedScreen(
-          key: const Key('forbidden'),
-          onHome: widget.onGoHome,
-          onSettings: widget.onGoSettings,
-        );
+        return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
       }
-      return ZErrorState(
-        key: const Key('clients-error'),
-        title: s['dirFailed'],
-        message: s['dirFailed'],
-        retryLabel: s['retry'],
-        onRetry: _load,
-      );
+      return ZErrorState(key: const Key('clients-error'), title: s['dirFailed'], message: s['dirFailed'], retryLabel: s['retry'], onRetry: _load);
     }
     if (visible.isEmpty) {
-      return ZEmptyState(
-        key: const Key('clients-empty'),
-        title: s['dirClientsEmpty'],
-      );
+      return ZEmptyState(key: const Key('clients-empty'), title: s['dirClientsEmpty']);
     }
     return RefreshIndicator(
       onRefresh: _load,
-      child: KeyedSubtree(key: ValueKey((_page, _query, _sort, _status)), child: list),
+      child: KeyedSubtree(key: ValueKey((_page, _query, _status)), child: list),
     );
   }
 }

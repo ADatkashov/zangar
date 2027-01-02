@@ -44,7 +44,6 @@ const orderReviewRu = <String, String>{
   'rvSentModeration': 'На проверке',
   'rvBackToOrders': 'К моим заказам',
   'rvYours': 'Ваш отзыв',
-  'rvCriteriaDone': 'Отмечено: {c}',
 };
 
 const orderReviewKk = <String, String>{
@@ -93,7 +92,6 @@ const orderReviewKk = <String, String>{
   'rvSentModeration': 'Тексеруде',
   'rvBackToOrders': 'Менің тапсырыстарыма',
   'rvYours': 'Сіздің пікіріңіз',
-  'rvCriteriaDone': 'Белгіленгені: {c}',
 };
 
 const orderReviewEn = <String, String>{
@@ -142,5 +140,4 @@ const orderReviewEn = <String, String>{
   'rvSentModeration': 'Being checked',
   'rvBackToOrders': 'Back to my orders',
   'rvYours': 'Your review',
-  'rvCriteriaDone': 'Marked: {c}',
 };

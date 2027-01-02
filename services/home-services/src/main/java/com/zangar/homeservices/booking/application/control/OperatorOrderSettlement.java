@@ -36,8 +36,12 @@ public class OperatorOrderSettlement {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void complete(String actor, UUID id, int amountTenge) {
+    public void complete(String actor, UUID id, int amountTenge, boolean anyAmount) {
         move(id, "completed");
+        if (!anyAmount && !Integer.valueOf(amountTenge).equals(price.agreed(id))) { // rolls the whole decision back
+            throw new ApiException(HttpStatus.FORBIDDEN, "amount_needs_finance",
+                    "Only the amount the customer agreed to, unless the operator has the finance right");
+        }
         price.set(id, amountTenge);
         published.publishEvent(new OrderPriceChanged(id));
         bookings.addEvent(id, "control", actor, "complete", "in_progress", "completed", "operator " + amountTenge);

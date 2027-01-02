@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../partners/partners_api.dart';
 import '../reviews/reviews_api.dart';
 import '../shell/control_backends.dart';
 import 'localization/wire_strings.dart';
@@ -14,8 +15,9 @@ export 'reviews_queue_view.dart' show ReviewsQueueView;
 /// Reviews section (frames 127:249337, 127:249390): the moderation queue plus, when the insights client is wired, the
 /// complaints of businesses and the rating analytics as tabs. Without the client it is the bare moderation queue.
 class ReviewsScreen extends StatefulWidget {
-  const ReviewsScreen({super.key, required this.api, this.onGoHome, this.onGoSettings});
+  const ReviewsScreen({super.key, required this.api, this.partners, this.onGoHome, this.onGoSettings});
   final ReviewsApi api;
+  final PartnersApi? partners;
   final VoidCallback? onGoHome;
   final VoidCallback? onGoSettings;
 
@@ -32,10 +34,10 @@ class _ReviewsScreenState extends State<ReviewsScreen> {
     final queue = ReviewsQueueView(
       api: widget.api,
       insights: insights,
+      partners: widget.partners,
       onGoHome: widget.onGoHome,
       onGoSettings: widget.onGoSettings,
       onComplaints: insights == null ? null : () => setState(() => _tab = 1),
-      onAnalytics: insights == null ? null : () => setState(() => _tab = 2),
     );
     if (insights == null) return queue;
     final w = WireStrings.of(context);

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart' show MaterialPageRoute;
+import 'package:zangar_client/disputes/thread_screens.dart';
 import 'package:zangar_client/account/account_widgets.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_client/auth/auth_controller.dart' show SignInPhase;
@@ -141,8 +142,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('support-appeals')));
     await t.pumpAndSettle();
-    expect(find.text('Списали деньги дважды'), findsOneWidget); // in "my appeals"
-    expect(find.textContaining('Открыто · '), findsOneWidget);
+    expect(find.textContaining('Ожидает ответа · '), findsOneWidget); // in "my appeals"
+    expect(find.text('Списали деньги дважды'), findsNothing); // the frame's row has no preview
     // Control answers; reopening the screen loads the reply from the server.
     final r = api.stored.single;
     api.stored[0] = SupportRequest(id: r.id, category: r.category, message: r.message, answered: true, reply: 'Вернём деньги', createdAt: r.createdAt, repliedAt: DateTime(2026, 12, 7, 12));
@@ -150,8 +151,10 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('appeals-filter-closed')));
     await t.pumpAndSettle();
-    expect(find.byKey(Key('support-reply-${r.id}')), findsOneWidget);
-    expect(find.text('Вернём деньги'), findsOneWidget);
+    expect(find.textContaining('Есть ответ · '), findsOneWidget);
+    await t.tap(find.byKey(Key('support-request-${r.id}')));
+    await t.pumpAndSettle();
+    expect(find.byType(SupportThreadScreen), findsOneWidget); // the reply is read in the thread
   });
 
   testWidgets('FAQ "write to support" opens the request form, sends, and Back returns to the FAQ', (t) async {

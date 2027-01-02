@@ -25,7 +25,15 @@ class OrderBottomBar extends StatelessWidget {
     required this.onAssign,
     required this.disputes,
     required this.onDisputeChanged,
+    this.offerDispute = true,
+    this.completeLabel,
   });
+
+  /// False where another view carries «Открыть спор».
+  final bool offerDispute;
+
+  /// Replaces «Завершить заказ», e.g. with the amount in force.
+  final String? completeLabel;
 
   final Order order;
   final OrdersApi api;
@@ -42,7 +50,9 @@ class OrderBottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final access = PartnerAccessScope.of(context);
-    if (!OrderActionRow.barShownFor(order, access) && !OrderDisputeButton.shownFor(order, api, disputes, access)) return const SizedBox.shrink();
+    if (!OrderActionRow.barShownFor(order, access) && !OrderDisputeButton.shownFor(order, api, disputes, access)) {
+      return const SizedBox.shrink();
+    }
     final s = Strings.of(context);
     return SafeArea(
       child: Padding(
@@ -52,8 +62,9 @@ class OrderBottomBar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (access.canDecideOrders) ..._decisions(s),
-            OrderCompleteButton(api: api, order: order, busy: busy, guard: guard),
-            OrderDisputeButton(order: order, api: api, disputes: disputes, busy: busy, onChanged: onDisputeChanged),
+            OrderCompleteButton(api: api, order: order, busy: busy, guard: guard, label: completeLabel),
+            if (offerDispute || openDisputeOf(order, disputes) != null)
+              OrderDisputeButton(order: order, api: api, disputes: disputes, busy: busy, onChanged: onDisputeChanged),
             if (access.canDecideOrders && order.canCancel && !order.canDecide) ...[
               const SizedBox(height: ZSpace.sm),
               OutlinedButton(key: const Key('action-cancel'), onPressed: busy ? null : onCancel, child: Text(s['cancelOrder'])),

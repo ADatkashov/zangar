@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../finance_v31.dart';
+import '../section_layout.dart';
 import '../control_palette.dart';
 
 const anaViolet = controlViolet;
@@ -25,27 +26,28 @@ List<MapEntry<String, int>> anaTop(Map<String, int> m, int n) {
   return entries.take(n).toList();
 }
 
-/// Card with a title and horizontal bars (count + share) for [rows].
+/// The KPI tiles of a tab share the row equally (frames 127:250893 to 127:251027); a phone keeps the shared grid.
+Widget anaStrip(BuildContext context, List<Widget> children) => isCompactWidth(context)
+    ? KpiStrip(children: children)
+    : Row(
+        children: [
+          for (final (i, c) in children.indexed) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: c)],
+        ],
+      );
+
+/// Card with a title and a plain «name — count» list (frames 127:250937, 127:250967, 127:251027).
 class AnaGroupCard extends StatelessWidget {
-  const AnaGroupCard({
-    super.key,
-    required this.title,
-    required this.rows,
-    required this.label,
-    required this.total,
-    required this.emptyText,
-  });
+  const AnaGroupCard({super.key, required this.title, required this.rows, required this.label, required this.emptyText});
   final String title;
   final List<MapEntry<String, int>> rows;
   final String Function(String) label;
-  final int total;
   final String emptyText;
 
   @override
   Widget build(BuildContext context) => V31Surface(child: Builder(builder: _card));
 
   Widget _card(BuildContext context) {
-    final maxCount = rows.isEmpty ? 0 : rows.first.value;
+    final z = ZV31.of(context);
     return V31Card(
       title: title,
       child: Column(
@@ -54,8 +56,80 @@ class AnaGroupCard extends StatelessWidget {
           if (rows.isEmpty)
             V31Note(emptyText)
           else
-            for (final e in rows) AnaBarRow(label: label(e.key), count: e.value, max: maxCount, total: total),
+            for (final e in rows)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(label(e.key), style: ZV31Text.body.copyWith(color: z.inkMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                    const SizedBox(width: 12),
+                    Text('${e.value}', style: ZV31Text.label.copyWith(color: z.ink)),
+                  ],
+                ),
+              ),
         ],
+      ),
+    );
+  }
+}
+
+/// Two cards side by side where there is room, one under the other on a narrow screen.
+Widget anaPair(Widget first, Widget second, {int firstFlex = 1, int secondFlex = 1}) => LayoutBuilder(
+  builder: (context, box) => box.maxWidth < 760
+      ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [first, const SizedBox(height: 16), second])
+      : Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(flex: firstFlex, child: first),
+            const SizedBox(width: 16),
+            Expanded(flex: secondFlex, child: second),
+          ],
+        ),
+);
+
+/// Upright bars with the value above and the label below. A long series scrolls and opens on its end.
+class AnaColumns extends StatelessWidget {
+  const AnaColumns({super.key, required this.values, required this.labels});
+  final List<num> values;
+  final List<String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall?.copyWith(color: ZangarColors.of(context).muted);
+    final top = values.fold<num>(1, (a, b) => b > a ? b : a);
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        reverse: true,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: box.maxWidth),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final (i, v) in values.indexed)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('$v', style: style),
+                      const SizedBox(height: 4),
+                      Container(
+                        width: 28,
+                        height: v <= 0 ? 2 : 120 * v / top,
+                        decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(12)),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(labels[i], style: style),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -3,7 +3,6 @@ const catalogRu = <String, String>{
   'svcNoCategory': 'Без категории',
   'svcTitle': 'Услуги',
   'svcAdd': 'Добавить услугу',
-  'svcEdit': 'Изменить услугу',
   'svcEmptyTitle': 'Услуг пока нет',
   'svcEmptyBody': 'Добавьте первую услугу, и клиенты увидят её в каталоге.',
   'svcLoadFailed': 'Не удалось загрузить услуги',
@@ -35,8 +34,6 @@ const catalogRu = <String, String>{
   'svcScheduleLocked': 'Часы работы нельзя менять, пока есть будущие заявки на эту услугу. Цену и описание изменить можно.',
   'svcInvalidHours': 'В рабочие часы должен помещаться хотя бы один визит.',
   'svcGone': 'Услуга не найдена. Обновите список.',
-  'svcDeactivate': 'Убрать из каталога',
-  'svcActivate': 'Вернуть в каталог',
   'svcActiveHelp': 'Клиенты видят эту услугу и могут её заказать.',
   'svcInactiveHelp':
       'Клиенты не видят эту услугу. Уже созданные заявки не меняются.',
@@ -112,7 +109,6 @@ const catalogKk = <String, String>{
   'svcNoCategory': 'Санатсыз',
   'svcTitle': 'Қызметтер',
   'svcAdd': 'Қызмет қосу',
-  'svcEdit': 'Қызметті өзгерту',
   'svcEmptyTitle': 'Қызметтер әзірге жоқ',
   'svcEmptyBody': 'Алғашқы қызметті қосыңыз, клиенттер оны каталогта көреді.',
   'svcLoadFailed': 'Қызметтерді жүктеу мүмкін болмады',
@@ -144,8 +140,6 @@ const catalogKk = <String, String>{
   'svcScheduleLocked': 'Бұл қызметке болашақ өтінімдер бар кезде жұмыс уақытын өзгертуге болмайды. Бағаны мен сипаттаманы өзгертуге болады.',
   'svcInvalidHours': 'Жұмыс уақытына кемінде бір келу сыюы керек.',
   'svcGone': 'Қызмет табылмады. Тізімді жаңартыңыз.',
-  'svcDeactivate': 'Каталогтан алу',
-  'svcActivate': 'Каталогқа қайтару',
   'svcActiveHelp': 'Клиенттер бұл қызметті көріп, тапсырыс бере алады.',
   'svcInactiveHelp':
       'Клиенттер бұл қызметті көрмейді. Бұрын жасалған өтінімдер өзгермейді.',
@@ -224,7 +218,6 @@ const catalogEn = <String, String>{
   'svcNoCategory': 'No category',
   'svcTitle': 'Services',
   'svcAdd': 'Add a service',
-  'svcEdit': 'Edit service',
   'svcEmptyTitle': 'No services yet',
   'svcEmptyBody':
       'Add your first service and customers will see it in the catalog.',
@@ -257,8 +250,6 @@ const catalogEn = <String, String>{
   'svcScheduleLocked': 'Working hours cannot change while future requests hold slots of this service. Price and texts can be changed.',
   'svcInvalidHours': 'The working hours must fit at least one visit.',
   'svcGone': 'Service not found. Refresh the list.',
-  'svcDeactivate': 'Remove from catalog',
-  'svcActivate': 'Return to catalog',
   'svcActiveHelp': 'Customers see this service and can order it.',
   'svcInactiveHelp':
       'Customers do not see this service. Requests already made are unchanged.',

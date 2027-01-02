@@ -45,7 +45,7 @@ void main() {
       );
       await t.tap(find.text('open'));
       await t.pumpAndSettle();
-      expect(find.text('Заказ Z-100526'), findsOneWidget);
+      expect(find.text('Заказ №Z-100526'), findsOneWidget);
       expect(find.text('Z-100526'), findsNothing);
       expect(find.byKey(const Key('detail-summary-title')), findsOneWidget);
       await t.tap(find.byType(BackButton));

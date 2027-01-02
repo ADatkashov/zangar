@@ -54,20 +54,20 @@ class _Browse extends FakeBackend implements HomeBrowseApi {
 const _master = HomeMaster(master: CatalogMaster(id: 'm1', name: 'Ерлан С.', specialty: 'Сантехник', verified: true, rating: 4.9, reviewCount: 127));
 const _card = HomeCard(id: 'faucet', title: 'Установка смесителя', priceFromTenge: 5400, originalPriceTenge: 6000, favorite: false, priceType: 'fixed');
 
-HomeData _data(List<HomeSection>? sections) => HomeData(
+HomeData _data(List<HomeSection>? sections, List<HomeCard>? seasonal) => HomeData(
       city: const HomeCity(slug: 'almaty', name: 'Алматы'),
       unread: 0,
       sections: sections,
       popular: const [HomeCard(id: 'p', title: 'Монтаж освещения', priceFromTenge: 5000, favorite: false)],
       masters: const [_master],
-      seasonal: const [HomeCard(id: 's', title: 'Утепление окон', priceFromTenge: 6000, favorite: false)],
+      seasonal: seasonal ?? const [HomeCard(id: 's', title: 'Утепление окон', priceFromTenge: 6000, favorite: false)],
       offers: const [HomeOffer(id: 'o', serviceId: 'faucet', serviceTitle: 'Установка смесителя', percent: 10, priceFromTenge: 5400, originalPriceTenge: 6000)],
       recommended: const [_card],
       repeats: [HomeRepeat(orderId: 'r', serviceId: 'faucet', title: 'Установка смесителя', orderedAt: DateTime(2025, 1, 12), categoryIcon: 'plumbing')],
     );
 
-Future<_Browse> _open(WidgetTester t, {List<HomeSection>? sections}) async {
-  final b = _Browse()..homeData = _data(sections);
+Future<_Browse> _open(WidgetTester t, {List<HomeSection>? sections, List<HomeCard>? seasonal}) async {
+  final b = _Browse()..homeData = _data(sections, seasonal);
   await signedIn(t, b, openServices: false, size: const Size(400, 2400));
   await pause(t);
   return b;
@@ -76,7 +76,7 @@ Future<_Browse> _open(WidgetTester t, {List<HomeSection>? sections}) async {
 void main() {
   testWidgets('the blocks show real content in the reference order; empty ones are absent', (t) async {
     await _open(t);
-    final order = ['Популярные услуги', 'Повторить заказ', 'Специальные предложения', 'Мастера рядом', 'Сезонные услуги', 'Рекомендуемые услуги'];
+    final order = ['Популярные услуги', 'Повторить заказ', 'Специальные предложения', 'Мастера рядом', 'Сезонные услуги'];
     var above = double.negativeInfinity;
     for (final title in order) {
       final y = t.getTopLeft(find.text(title)).dy;
@@ -84,6 +84,7 @@ void main() {
       above = y;
     }
     expect(find.text('Заказ от 12 января 2025'), findsOneWidget);
+    expect(find.text('Рекомендуемые услуги'), findsNothing);
     expect(find.text('Недавно просмотренные'), findsNothing);
     expect(find.text('Новые услуги'), findsNothing);
   });
@@ -96,10 +97,10 @@ void main() {
   });
 
   testWidgets('a special offer shows its percent and the card keeps the old price struck through', (t) async {
-    await _open(t, sections: const [HomeSection('offers'), HomeSection('recommended')]);
+    await _open(t, sections: const [HomeSection('offers'), HomeSection('seasonal'), HomeSection('recommended')], seasonal: const [_card]);
     expect(find.text('Скидка 10%'), findsOneWidget);
     expect(find.descendant(of: find.byKey(const Key('offer-o')), matching: find.text('Установка смесителя')), findsOneWidget);
-    // The offer card and the recommended row both show the old price.
+    // The offer card and the seasonal row both show the old price; the recommended block is not on the frames.
     expect(find.textContaining(formatPrice(6000), findRichText: true), findsNWidgets(2));
   });
 
@@ -131,8 +132,8 @@ void main() {
     expect(find.descendant(of: heart, matching: find.byIcon(Icons.favorite_rounded)), findsOneWidget);
   });
 
-  testWidgets('opening a service is remembered for "recently viewed"', (t) async {
-    final b = await _open(t, sections: const [HomeSection('recommended')]);
+  testWidgets('opening a service is reported as viewed', (t) async {
+    final b = await _open(t, sections: const [HomeSection('seasonal')], seasonal: const [_card]);
     await t.tap(find.text('Установка смесителя'));
     await pause(t);
     expect(find.byKey(const Key('details-title')), findsOneWidget);

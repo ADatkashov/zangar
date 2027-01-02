@@ -23,12 +23,6 @@ Future<void> _pump(WidgetTester t, Widget home) async {
 }
 
 void main() {
-  testWidgets('list card shows the order count of the stats endpoint, a dash when it fails', (t) async {
-    final api = FakeServices([offer()])..statsError = StateError('down');
-    await _pump(t, ServicesScreen(api: api));
-    expect(t.widget<Text>(find.byKey(const Key('service-orders-o1'))).data, startsWith('— заказов'));
-  });
-
   testWidgets('a service held for moderation is not reported as published', (t) async {
     final held = offer(moderation: 'pending');
     await _pump(t, ServicePublishedScreen(api: FakeServices([held]), offer: held));
@@ -46,7 +40,7 @@ void main() {
   });
 
   testWidgets('archived offers are not counted or listed in a category', (t) async {
-    final api = FakeServices([offer(), offer(id: 'o2', archived: true, active: false)]);
+    final api = FakeServices([offer(category: null), offer(id: 'o2', category: null, archived: true, active: false)]);
     await _pump(t, CategoryServicesScreen(api: api, categoryId: null, title: 'Без категории'));
     expect(find.byKey(const Key('category-service-o1')), findsOneWidget);
     expect(find.byKey(const Key('category-service-o2')), findsNothing);

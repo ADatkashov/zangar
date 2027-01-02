@@ -103,9 +103,8 @@ void main() {
     Navigator.of(t.element(find.byKey(const Key('partner-name')))).pop();
     await t.pumpAndSettle();
     await tab(t, 'tab-settings');
-    await t.scrollUntilVisible(find.byKey(const Key('support-body')), 100, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('support-body')), findsOneWidget);
+    // No help card on the phone frame; without a security section the sign-out stays here.
+    expect(find.byKey(const Key('support-body')), findsNothing);
     await t.scrollUntilVisible(find.byKey(const Key('sign-out')), 100, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('sign-out')));
@@ -171,7 +170,6 @@ void main() {
       'tab-overview',
       'tab-clients',
       'tab-business',
-      'tab-specialists',
       'tab-orders',
       'tab-catalog',
       'tab-finance',
@@ -204,7 +202,6 @@ void main() {
       'tab-overview',
       'tab-clients',
       'tab-business',
-      'tab-specialists',
       'tab-orders',
       'tab-catalog',
       'tab-finance',
@@ -224,8 +221,6 @@ void main() {
     expect(find.byKey(const Key('payment-pay-1')), findsOneWidget);
     await tab(t, 'tab-admins');
     expect(find.textContaining('Недостаточно прав'), findsOneWidget);
-    await tab(t, 'tab-specialists');
-    expect(find.byKey(const Key('section-specialists')), findsOneWidget);
     await tab(t, 'tab-disputes-support');
     await t.tap(find.byKey(const Key('seg-support')));
     await t.pumpAndSettle();

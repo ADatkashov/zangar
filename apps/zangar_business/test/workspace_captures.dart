@@ -44,17 +44,8 @@ class _PayingApi extends FakeApi implements PaymentsProvider {
 
 void registerWorkspaceCaptures() {
   testWidgets('capture splash', skip: !shotsEnabled, (t) async {
-    await captureScreen(
-      t,
-      'splash',
-      const SplashScreen(),
-      settle: (t) async {
-        await t.runAsync(() async {
-          await precacheImage(const AssetImage('assets/welcome_briefcase.png'), t.element(find.byType(SplashScreen)));
-        });
-        await t.pumpAndSettle();
-      },
-    );
+    // The loading dots never settle; one second is enough for the frame.
+    await captureScreen(t, 'splash', const SplashScreen(), settle: (t) => t.pump(const Duration(seconds: 1)));
   });
 
   for (final tab in ['overview', 'queue', 'calendar', 'team', 'profile']) {
@@ -219,8 +210,6 @@ void registerWorkspaceCaptures() {
       api: api,
       services: FakeServices(const []),
       openQueue: () {},
-      openServices: () {},
-      openTeam: () {},
       openProfile: () {},
       openNotifications: () {},
       companyLoader: (_) async => const CompanyProfile(tradeName: 'Мастер Сервис Алматы', status: 'ACTIVE', city: 'Алматы'),

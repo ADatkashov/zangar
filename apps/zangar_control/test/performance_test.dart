@@ -1,9 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_control/disputes/models.dart';
 import 'package:zangar_control/partners/partners_api.dart';
 import 'package:zangar_control/partners/performance.dart';
-import 'package:zangar_control/ui/performance_screen.dart';
+import 'package:zangar_control/ui/company_card_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'onboarding_test.dart' show FakePartners;
@@ -70,72 +69,23 @@ void main() {
       expect(report.months.last.rating, isNull);
     }
   });
-  for (final (width, lang, theme) in [
-    (320.0, 'kk', ThemeMode.dark),
-    (768.0, 'en', ThemeMode.light),
-    (1487.0, 'ru', ThemeMode.light),
-  ]) {
-    testWidgets('performance navigation and metrics at $width $lang', (t) async {
-      await t.binding.setSurfaceSize(Size(width, 1058));
-      addTearDown(() => t.binding.setSurfaceSize(null));
-      final fixture = PerformanceFixture();
-      var profiles = 0;
-      await t.pumpWidget(
-        MaterialApp(
-          theme: zangarLightTheme(),
-          darkTheme: zangarDarkTheme(),
-          themeMode: theme,
-          supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
-          locale: Locale(lang),
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: MediaQuery(
-            data: MediaQueryData(size: Size(width, 1058), textScaler: TextScaler.linear(width == 320 ? 2 : 1)),
-            child: PerformanceScreen(
-              api: fixture,
-              id: 'p1',
-              specialist: false,
-              name: 'Company',
-              subtitle: 'Almaty',
-              onBack: () {},
-              onProfile: () => profiles++,
-            ),
-          ),
-        ),
-      );
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('performance-profile')));
-      await t.pumpAndSettle();
-      expect(profiles, 1);
-      final metric = find.byKey(const Key('performance-metric-1'));
-      await t.ensureVisible(metric);
-      await t.pumpAndSettle();
-      await t.tap(metric);
-      await t.pumpAndSettle();
-      expect(t.widget<ChoiceChip>(metric).selected, isTrue);
-      expect(fixture.reportCalls, ['p1:false']);
-      await t.drag(find.byKey(const Key('performance-page')), const Offset(0, -1600));
-      await t.pumpAndSettle();
-      expect(t.takeException(), isNull);
-    });
-  }
-  testWidgets('forbidden rating reveals no metrics', (t) async {
-    final fixture = PerformanceFixture()..error = const ControlApiException(403, 'forbidden');
+  testWidgets('a team row on the company card opens the profile', (t) async {
+    await t.binding.setSurfaceSize(const Size(1224, 900));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final fixture = PerformanceFixture()..specialistItems = [const Specialist(id: 'sp1', name: 'Айдос', linked: true)];
     await t.pumpWidget(
       MaterialApp(
         theme: zangarLightTheme(),
-        home: PerformanceScreen(
-          api: fixture,
-          id: 's1',
-          specialist: true,
-          name: 'Test',
-          subtitle: 'Company',
-          onBack: () {},
-          onProfile: () {},
-        ),
+        locale: const Locale('ru'),
+        supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: CompanyCardScreen(partner: fixture.partnerItems.single, partners: fixture),
       ),
     );
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('performance-metric-1')), findsNothing);
-    expect(fixture.reportCalls, ['s1:true']);
+    await t.tap(find.byKey(const Key('team-sp1')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('company-card')), findsNothing);
+    expect(t.takeException(), isNull);
   });
 }

@@ -184,6 +184,42 @@ void main() {
     }
   });
 
+  test('a stand-in for a slow default domain is not saved as the choice', () async {
+    for (final answer in [member, MembershipResult.notMember]) {
+      store.values.clear();
+      final slow = HangingProbe();
+      final c = WorkspaceController(modules: [
+        module(WorkspaceDomain.homeServices, slow),
+        module(WorkspaceDomain.beauty, beauty),
+      ], store: store, grace: Duration.zero);
+      final loading = c.load();
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(c.current.domain, WorkspaceDomain.beauty);
+      expect(jsonDecode(store.values[WorkspaceController.storeKey]!)['choice'], isNull);
+      slow.answer.complete(answer);
+      await loading;
+      expect(c.current.domain, WorkspaceDomain.beauty, reason: 'a late answer does not move the user');
+
+      home.result = answer;
+      final next = controller();
+      await next.load();
+      expect(next.current.domain,
+          answer == member ? WorkspaceDomain.homeServices : WorkspaceDomain.beauty, reason: '${answer.membership}');
+    }
+  });
+
+  test('picking the open stand-in saves it', () async {
+    final slow = HangingProbe();
+    final c = WorkspaceController(modules: [
+      module(WorkspaceDomain.homeServices, slow),
+      module(WorkspaceDomain.beauty, beauty),
+    ], store: store, grace: Duration.zero);
+    unawaited(c.load());
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    await c.select(WorkspaceDomain.beauty);
+    expect(jsonDecode(store.values[WorkspaceController.storeKey]!)['choice'], WorkspaceDomain.beauty.id);
+  });
+
   test('a late membership opens when the default domain refused', () async {
     home.result = MembershipResult.notMember;
     final slow = HangingProbe();

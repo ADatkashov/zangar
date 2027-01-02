@@ -37,8 +37,7 @@ class _MarketingPromosViewState extends State<MarketingPromosView> {
   String _kind = '';
   String? _chosen;
 
-  MktPromoRow _current(List<MktPromoRow> rows) =>
-      rows.firstWhere((r) => r.id == _chosen, orElse: () => rows.first);
+  MktPromoRow _current(List<MktPromoRow> rows) => rows.firstWhere((r) => r.id == _chosen, orElse: () => rows.first);
 
   Widget _table(BuildContext context, List<MktPromoRow> rows, bool withSide) {
     final l = Loc.of(context);
@@ -74,19 +73,14 @@ class _MarketingPromosViewState extends State<MarketingPromosView> {
     );
   }
 
-  List<Widget> _kinds(Loc l, [VoidCallback? rebuild]) => [
-    Wrap(spacing: 8, children: [
-      for (final (k, label) in [('', l['prAllKinds']), ('percent', l['prPercent']), ('fixed', l['prFixed'])])
-        ZV31Chip(
-          key: Key('mp-kind-${k.isEmpty ? 'all' : k}'),
-          label: label,
-          selected: _kind == k,
-          onTap: () {
-            setState(() => _kind = k);
-            rebuild?.call();
-          },
-        ),
-    ]),
+  List<Widget> _kinds(Loc l) => [
+    Wrap(
+      spacing: 8,
+      children: [
+        for (final (k, label) in [('', l['prAllKinds']), ('percent', l['prPercent']), ('fixed', l['prFixed'])])
+          ZV31Chip(key: Key('mp-kind-${k.isEmpty ? 'all' : k}'), label: label, selected: _kind == k, onTap: () => setState(() => _kind = k)),
+      ],
+    ),
   ];
 
   /// The lines under a code on a phone; without a card to open, the row also carries the terms.
@@ -118,19 +112,23 @@ class _MarketingPromosViewState extends State<MarketingPromosView> {
         createKey: const Key('mkt-create-promo'),
         createLabel: l['prCreate'],
         onCreate: widget.onCreate,
-        filters: (rebuild) => _kinds(l, rebuild),
-        filtered: _kind.isNotEmpty,
-        row: (context, r) => PhoneListRow(
-          key: Key('mp-row-${r.id}'),
-          title: r.code,
-          lines: _lines(l, r),
-          onTap: widget.onOpen == null ? null : () => widget.onOpen!(r.id),
-        ),
+        row: (context, r) =>
+            PhoneListRow(key: Key('mp-row-${r.id}'), title: r.code, lines: _lines(l, r), onTap: widget.onOpen == null ? null : () => widget.onOpen!(r.id)),
       ),
-      fetch: (status, q, offset, limit) async => (page: await widget.api.promos(status: status, kind: _kind, q: q, offset: offset, limit: limit), summary: null),
+      fetch: (status, q, offset, limit) async =>
+          (page: await widget.api.promos(status: status, kind: _kind, q: q, offset: offset, limit: limit), summary: null),
       rowBuilder: (context, r) {
         final open = widget.onOpen;
-        return marketingRowCard(context, 'mp-row-${r.id}', r.code, '${codeLabel(l, 'mcPromoKind', r.kind)} · ${promoDiscount(r)}', r.status, codeLabel(l, 'mcSt', r.status), _terms(l, r), onTap: open == null ? null : () => open(r.id));
+        return marketingRowCard(
+          context,
+          'mp-row-${r.id}',
+          r.code,
+          '${codeLabel(l, 'mcPromoKind', r.kind)} · ${promoDiscount(r)}',
+          r.status,
+          codeLabel(l, 'mcSt', r.status),
+          _terms(l, r),
+          onTap: open == null ? null : () => open(r.id),
+        );
       },
     );
   }

@@ -12,7 +12,7 @@ import 'user_profile.dart';
 
 /// Gives the shell screens the user's settings and local address book.
 class ShellScope extends InheritedWidget {
-  const ShellScope({super.key, required this.settings, required this.addresses, required this.profile, required this.notifications, required this.support, required this.home, this.details = const NotConnectedBackend(), this.auth, required super.child});
+  const ShellScope({super.key, required this.settings, required this.addresses, required this.profile, required this.notifications, required this.support, required this.home, this.details = const NotConnectedBackend(), this.auth, this.openMaster, required super.child});
 
   final AppSettings settings;
   final AddressBook addresses;
@@ -26,6 +26,10 @@ class ShellScope extends InheritedWidget {
 
   /// Auth state for guest-mode guards (null in legacy harnesses: treated as signed-in).
   final AuthController? auth;
+
+  /// Opens a master's profile. Handed down by the app so the details screen does not import the profile screen,
+  /// which leads back to it (an import cycle).
+  final Future<void> Function(BuildContext context, String masterId)? openMaster;
 
   static ShellScope of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<ShellScope>()!;
 

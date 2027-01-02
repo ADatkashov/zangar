@@ -67,7 +67,7 @@ abstract final class AuthGuard {
 
     auth.addListener(onAuth);
     try {
-      await nav.push(MaterialPageRoute<void>(builder: (_) => SignInScreen(controller: auth, onLanguage: scope.settings.setLanguage)));
+      await nav.push(MaterialPageRoute<void>(builder: (_) => SignInScreen(controller: auth)));
     } finally {
       auth.removeListener(onAuth);
     }

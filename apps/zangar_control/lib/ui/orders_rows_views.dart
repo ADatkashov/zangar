@@ -44,20 +44,6 @@ extension OrderRowView on OrderRowDto {
   }
 }
 
-/// Second line under the visit time (ref-164): problem, waiting for a specialist, or time left. Nothing is invented:
-/// only the slot, the status and the server's problem flag are read.
-String? orderTimeHint(WireStrings w, OrderRowDto row, DateTime now) {
-  if (row.problem) return w['ordNeedsAttention'];
-  const open = {'pending', 'confirmed', 'assigned', 'accepted'};
-  if (!open.contains(row.status)) return null;
-  if (row.specialistName == null) return w['ordAwaiting'];
-  final left = row.slot.difference(now);
-  if (left.isNegative || left.inHours >= 24) return null;
-  final h = left.inHours;
-  final m = left.inMinutes % 60;
-  return w.count('ordStartsIn', h == 0 ? '$m ${w['ordMinShort']}' : '$h ${w['ordHourShort']} $m ${w['ordMinShort']}');
-}
-
 String orderClientLabel(WireStrings w, OrderRowDto row) => row.clientName ?? w['ordClientNone'];
 
 /// The status column of a row: the status tag, with the problem tag above it when the server flags the order.
@@ -79,6 +65,7 @@ class OrderRowStatus extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 4,
       children: [
+        // One tag, as the frames draw it: a problem order says so instead of its status.
         if (reason != null)
           Tooltip(
             message: reason,
@@ -91,7 +78,7 @@ class OrderRowStatus extends StatelessWidget {
               ),
             ),
           ),
-        ZV31StatusTag(orderStatusLabel(s, row.status), tone: orderTone(row.status)),
+        if (reason == null) ZV31StatusTag(orderStatusLabel(s, row.status), tone: orderTone(row.status)),
       ],
     );
   }
@@ -99,6 +86,13 @@ class OrderRowStatus extends StatelessWidget {
 
 String _visitTime(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 String _visitDay(DateTime t) => '${t.day.toString().padLeft(2, '0')}.${t.month.toString().padLeft(2, '0')}';
+
+/// The visit time of a phone row: the clock today, with the date on any other day.
+String _when(DateTime slot) {
+  final now = CityTime.now();
+  final today = slot.year == now.year && slot.month == now.month && slot.day == now.day;
+  return today ? _visitTime(slot) : '${_visitDay(slot)} ${_visitTime(slot)}';
+}
 
 /// Narrow layout (Figma 127:246322): one grouped card, a row per order with the price and a chevron.
 class OrderRowsCards extends StatelessWidget {
@@ -108,7 +102,6 @@ class OrderRowsCards extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final w = WireStrings.of(context);
     final z = ZV31.of(context);
     final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     return ListView(
@@ -132,16 +125,9 @@ class OrderRowsCards extends StatelessWidget {
                           children: [
                             Text(o.serviceTitle, style: ZV31Text.subtitle.copyWith(color: z.ink)),
                             Text(
-                              '${(o.orderNumber ?? '').isEmpty ? '' : '№${o.orderNumber} · '}${o.partnerName}',
+                              '${(o.orderNumber ?? '').isEmpty ? '' : '№${o.orderNumber} · '}${o.partnerName} · ${_when(o.slot)}',
                               style: muted,
                             ),
-                            Text(
-                              '${orderClientLabel(w, o)} · ${_visitDay(o.slot)} ${_visitTime(o.slot)}',
-                              key: Key('order-client-${o.id}'),
-                              style: muted,
-                            ),
-                            const SizedBox(height: 4),
-                            OrderRowStatus(row: o),
                           ],
                         ),
                       ),
@@ -237,12 +223,6 @@ class OrderRowsTable extends StatelessWidget {
                           cell(16, [
                             line(_visitDay(o.slot), ZV31Text.bodyStrong.copyWith(color: z.ink)),
                             line(_visitTime(o.slot), muted),
-                            if (orderTimeHint(w, o, CityTime.now()) case final hint?)
-                              line(
-                                hint,
-                                muted.copyWith(color: o.problem ? z.dangerFg : z.inkMuted),
-                                key: Key('order-hint-${o.id}'),
-                              ),
                           ]),
                           cell(23, [OrderRowStatus(row: o)]),
                           cell(15, [line(o.priceLabel, ZV31Text.body.copyWith(color: z.ink))]),

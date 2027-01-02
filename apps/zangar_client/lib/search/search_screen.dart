@@ -367,11 +367,8 @@ class _SearchScreenState extends State<SearchScreen> {
       SearchTab.companies => ctl.companies.length,
     };
     final services = ctl.tab == SearchTab.services;
-    // The active filters stay visible above the results, so an empty list explains itself.
     final controls = Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, children: [
       if (items > 0) Text('${s['srFound']} ${ctl.totalOf(ctl.tab) ?? items}', key: const Key('search-found'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-      if (services && ctl.activeFilterCount > 0)
-        TextButton(onPressed: _openFilters, child: Text('${s['srFilters']} • ${ctl.activeFilterCount}', style: ZV31Text.label.copyWith(color: z.primary))),
       if (services)
         TextButton(key: const Key('search-sort'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: _openSort, child: Text(_sortLabel(s, ctl.sort), style: ZV31Text.label.copyWith(color: z.primary))),
     ]);
@@ -381,23 +378,19 @@ class _SearchScreenState extends State<SearchScreen> {
         SearchTab.masters => s['srEmptyMasters'],
         SearchTab.companies => s['srEmptyCompanies'],
       };
-      return Column(children: [
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Align(alignment: Alignment.centerRight, child: controls)),
-        Expanded(
-          child: _CenterState(
-            icon: Icons.search_off_rounded,
-            title: title,
-            titleKey: const Key('search-empty'),
-            subtitle: s['srEmptySub'],
-            action: _text.text.isEmpty ? null : s['srClear'],
-            actionKey: const Key('search-empty-clear'),
-            onAction: () {
-              _text.clear();
-              _ctl!.setQuery('');
-            },
-          ),
-        ),
-      ]);
+      // 127:103095 draws no count and no sort over an empty result.
+      return _CenterState(
+        icon: Icons.search_off_rounded,
+        title: title,
+        titleKey: const Key('search-empty'),
+        subtitle: s['srEmptySub'],
+        action: _text.text.isEmpty ? null : s['srClear'],
+        actionKey: const Key('search-empty-clear'),
+        onAction: () {
+          _text.clear();
+          _ctl!.setQuery('');
+        },
+      );
     }
     return RefreshIndicator(
       onRefresh: ctl.reload,

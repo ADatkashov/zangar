@@ -56,6 +56,8 @@ void main() {
       final server = OpsServer();
       await _pump(t, server, perms: const ['MARKETING_READ']);
       expect(find.byKey(const Key('mkt-tab-8')), findsNothing);
+      expect(find.byKey(const Key('stop-bar')), findsNothing, reason: 'off: the switch is on the budget tab only');
+      await _tap(t, 'mkt-tab-5');
       expect(find.byKey(const Key('stop-bar')), findsOneWidget);
       expect(find.byKey(const Key('stop-engage')), findsNothing);
       await _tap(t, 'mkt-tab-5');
@@ -82,6 +84,7 @@ void main() {
     testWidgets('needs a confirmation with a reason; cancel changes nothing', (t) async {
       final server = OpsServer();
       await _pump(t, server);
+      await _tap(t, 'mkt-tab-5');
       await _tap(t, 'stop-engage');
       expect(t.widget<FilledButton>(find.byKey(const Key('ops-confirm'))).onPressed, isNull);
       await _tap(t, 'ops-cancel');
@@ -91,6 +94,7 @@ void main() {
     testWidgets('engage sends the reason once, shows the stopped state; release needs spend confirm', (t) async {
       final server = OpsServer();
       await _pump(t, server);
+      await _tap(t, 'mkt-tab-5');
       await _tap(t, 'stop-engage');
       await t.enterText(find.byKey(const Key('ops-reason')), ' причина ');
       await t.pump();
@@ -113,6 +117,7 @@ void main() {
     testWidgets('a refused engage keeps the released state and reports why', (t) async {
       final server = OpsServer()..fail['POST /emergency-stop/engage'] = (403, 'forbidden');
       await _pump(t, server);
+      await _tap(t, 'mkt-tab-5');
       await _tap(t, 'stop-engage');
       await t.enterText(find.byKey(const Key('ops-reason')), 'x');
       await t.pump();

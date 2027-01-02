@@ -59,6 +59,17 @@ Future<void> tapKey(WidgetTester t, String k) async {
   await t.pumpAndSettle();
 }
 
+Future<void> popPage(WidgetTester t) async {
+  t.state<NavigatorState>(find.byType(Navigator)).pop();
+  await t.pumpAndSettle();
+}
+
+/// The list row opens the details; archiving lives on the status screen behind them.
+Future<void> openStatus(WidgetTester t) async {
+  await tapKey(t, 'service-o1');
+  await tapKey(t, 'svc-details-menu-status');
+}
+
 void main() {
   test('every lifecycle string exists in RU, KK and EN', () {
     expect(serviceLifecycleKk.keys.toSet(), serviceLifecycleRu.keys.toSet());
@@ -138,7 +149,7 @@ void main() {
     expect(o.addons, isEmpty);
   });
 
-  testWidgets('list: archive filter, moderation chip with count, archive confirm, restore returns paused', (t) async {
+  testWidgets('list: archive filter, archive from the status screen, restore returns paused', (t) async {
     final api = FakeServices([
       offer(),
       offer(id: 'o2', active: false, title: 'Скрытая'),
@@ -151,22 +162,19 @@ void main() {
     expect(t.widget<Text>(find.byKey(const Key('service-pill-o3'))).data, 'на модерации');
     expect(find.byKey(const Key('service-o4')), findsNothing); // archived only under «Архив»
 
-    // archive o1 with a confirmation
-    await t.tap(find.byKey(const Key('service-menu-o1')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('service-archive-o1')));
-    await t.pumpAndSettle();
+    // archive o1 with a confirmation, from its details and status screen
+    await openStatus(t);
+    await tapKey(t, 'svc-status-archive');
     expect(find.byKey(const Key('svc-archive-title')), findsOneWidget);
     await t.tap(find.byKey(const Key('svc-archive-cancel')));
     await t.pumpAndSettle();
     expect(api.calls.where((c) => c.startsWith('archive')), isEmpty);
-    await t.tap(find.byKey(const Key('service-menu-o1')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('service-archive-o1')));
-    await t.pumpAndSettle();
+    await tapKey(t, 'svc-status-archive');
     await t.tap(find.byKey(const Key('svc-archive-confirm')));
     await t.pumpAndSettle();
     expect(api.calls, contains('archive:o1'));
+    await popPage(t);
+    await popPage(t);
     expect(find.byKey(const Key('service-o1')), findsNothing);
 
     // restore it from the archive: back paused (inactive), not published
@@ -174,7 +182,6 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('service-o1')), findsOneWidget);
     expect(t.widget<Text>(find.byKey(const Key('service-pill-o1'))).data, 'Архив · клиенты не видят');
-    expect(find.byKey(const Key('service-menu-o1')), findsNothing); // an archived offer cannot be edited
     await t.ensureVisible(find.byKey(const Key('service-restore-o1')));
     await t.tap(find.byKey(const Key('service-restore-o1')));
     await t.pumpAndSettle();
@@ -185,14 +192,12 @@ void main() {
     expect(find.byKey(const Key('service-o1')), findsOneWidget);
   });
 
-  testWidgets('list: activating an offer that is archived on the server shows the archived message', (t) async {
+  testWidgets('details: switching an offer that is archived on the server shows the archived message', (t) async {
     final api = FakeServices([offer()]);
     await pumpWidgetUnder(t, ServicesScreen(api: api));
     api.items = [offer(archived: true, active: false)]; // archived elsewhere after the list loaded
-    await t.tap(find.byKey(const Key('service-menu-o1')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('service-visibility-o1')));
-    await t.pumpAndSettle();
+    await tapKey(t, 'service-o1');
+    await tapKey(t, 'svc-details-toggle');
     await t.tap(find.byKey(const Key('svc-deactivate-confirm')));
     await t.pumpAndSettle();
     expect(find.text('Услуга в архиве. Восстановите её, чтобы изменить или включить.'), findsOneWidget);
@@ -372,12 +377,11 @@ void main() {
 
   testWidgets('RU/KK/EN archive sheet renders', (t) async {
     for (final lang in ['ru', 'kk', 'en']) {
+      await t.pumpWidget(const SizedBox()); // a fresh navigator for each language
       final api = FakeServices([offer()]);
       await pumpWidgetUnder(t, ServicesScreen(api: api), lang: lang);
-      await t.tap(find.byKey(const Key('service-menu-o1')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('service-archive-o1')));
-      await t.pumpAndSettle();
+      await openStatus(t);
+      await tapKey(t, 'svc-status-archive');
       final ctx = t.element(find.byKey(const Key('svc-archive-title')));
       expect(find.text(Strings.of(ctx)['svcArchiveTitle']), findsOneWidget);
       await t.tap(find.byKey(const Key('svc-archive-cancel')));

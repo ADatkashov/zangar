@@ -20,10 +20,9 @@ extension _DisputeBlocks on _DisputeScreenState {
     return [if (note.isNotEmpty) '${dv(context, 'note')}: $note', ?order].join('\n');
   }
 
-  /// Both sides' messages in order, and the operator's composer while the dispute is open.
+  /// Both sides' messages in order. The frames draw no operator composer here.
   Widget _threadBlock(BuildContext context, Strings s) {
     final z = ZV31.of(context);
-    final d = _dispute;
     final thread = _thread ?? const <ThreadMessage>[];
     String author(String role) => switch (role) {
       'consumer' => s['supClient'],
@@ -35,8 +34,6 @@ extension _DisputeBlocks on _DisputeScreenState {
       key: const Key('dispute-positions'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        V31Heading(s['dspPositionsTitle']),
-        const SizedBox(height: 4),
         if (_threadFailed)
           Row(
             children: [
@@ -54,27 +51,6 @@ extension _DisputeBlocks on _DisputeScreenState {
               padding: const EdgeInsets.only(bottom: 8),
               child: V31Message(author: '${author(m.authorRole)} · ${formatWhen(s.lang, m.createdAt)}', body: m.body),
             ),
-        if (d.isOpen && AccessScope.can(context, Perm.disputesResolve)) ...[
-          SizedBox(key: _messageKey, height: 8),
-          TextField(
-            key: const Key('dispute-message-input'),
-            controller: _message,
-            focusNode: _messageFocus,
-            maxLength: 1000,
-            minLines: 1,
-            maxLines: 3,
-            decoration: InputDecoration(
-              hintText: s['dspWriteMsg'],
-              counterText: '',
-              suffixIcon: IconButton(
-                key: const Key('dispute-message-send'),
-                tooltip: s['dspSend'],
-                onPressed: _sendingMessage ? null : _sendMessage,
-                icon: const Icon(Icons.send_outlined),
-              ),
-            ),
-          ),
-        ],
       ],
     );
   }

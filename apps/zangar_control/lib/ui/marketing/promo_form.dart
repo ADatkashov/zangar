@@ -33,7 +33,6 @@ class _PromoFormState extends State<PromoForm> {
   late final _budget = TextEditingController(text: _p?.budgetTenge?.toString());
   late String _kind = _p?.kind ?? 'percent';
   late String _audience = _p?.audienceRule ?? 'any';
-  late bool _unlimited = _p != null && _p!.totalLimit == null;
   late bool _stackable = _p?.stackable ?? false;
   late DateTime? _starts = _p?.startsAt.toLocal();
   late DateTime? _ends = _p?.endsAt.toLocal();
@@ -86,17 +85,33 @@ class _PromoFormState extends State<PromoForm> {
     final perUser = _number(_perUser);
     return _codeOk &&
         (_source == null || _partnerId != null) &&
-        v != null && v >= 1 && (_kind != 'percent' || v <= 100) &&
-        _starts != null && _ends != null && _ends!.isAfter(_starts!) &&
-        _optional(_min, 0) && _optional(_max) && _optional(_budget) && (_unlimited || _optional(_total)) &&
-        perUser != null && perUser >= 1 && perUser <= 1000;
+        v != null &&
+        v >= 1 &&
+        (_kind != 'percent' || v <= 100) &&
+        _starts != null &&
+        _ends != null &&
+        _ends!.isAfter(_starts!) &&
+        _optional(_min, 0) &&
+        _optional(_max) &&
+        _optional(_budget) &&
+        _optional(_total) &&
+        perUser != null &&
+        perUser >= 1 &&
+        perUser <= 1000;
   }
 
   Future<void> _pick(bool start) async {
     final current = (start ? _starts : _ends) ?? DateTime.now();
     final day = await showDatePicker(context: context, initialDate: current, firstDate: DateTime(2024), lastDate: DateTime(2100));
     if (day == null || !mounted) return;
-    final time = await showTimePicker(context: context, initialTime: start && _starts == null ? const TimeOfDay(hour: 0, minute: 0) : !start && _ends == null ? const TimeOfDay(hour: 23, minute: 59) : TimeOfDay.fromDateTime(current));
+    final time = await showTimePicker(
+      context: context,
+      initialTime: start && _starts == null
+          ? const TimeOfDay(hour: 0, minute: 0)
+          : !start && _ends == null
+          ? const TimeOfDay(hour: 23, minute: 59)
+          : TimeOfDay.fromDateTime(current),
+    );
     if (time == null || !mounted) return;
     final at = DateTime(day.year, day.month, day.day, time.hour, time.minute);
     setState(() => start ? _starts = at : _ends = at);
@@ -109,7 +124,13 @@ class _PromoFormState extends State<PromoForm> {
       initialValue: _partnerId,
       style: _phone ? phoneValueStyle(context) : null,
       decoration: _phone ? const InputDecoration(contentPadding: phoneFieldPadding) : InputDecoration(labelText: l['prPartner'], isDense: true),
-      items: [for (final p in _partners ?? const <({String id, String name})>[]) DropdownMenuItem(value: p.id, child: Text(p.name, overflow: TextOverflow.ellipsis))],
+      items: [
+        for (final p in _partners ?? const <({String id, String name})>[])
+          DropdownMenuItem(
+            value: p.id,
+            child: Text(p.name, overflow: TextOverflow.ellipsis),
+          ),
+      ],
       onChanged: (v) => setState(() => _partnerId = v),
     );
     return _phone ? PhoneLabeled(l['prPartner'], child: field) : field;
@@ -132,7 +153,7 @@ class _PromoFormState extends State<PromoForm> {
       serviceCode: _p?.serviceCode,
       minOrderTenge: _number(_min),
       maxDiscountTenge: _number(_max),
-      totalLimit: _unlimited ? null : _number(_total),
+      totalLimit: _number(_total),
       perUserLimit: _number(_perUser),
       budgetTenge: _number(_budget),
       stackable: _stackable,
@@ -171,22 +192,27 @@ class _PromoFormState extends State<PromoForm> {
             onChanged: (_) => setState(() {}),
           )
         : TextField(
-      key: Key(key),
-      controller: c,
-      enabled: enabled,
-      inputFormatters: [if (limit != null) LengthLimitingTextInputFormatter(limit)],
-      keyboardType: number ? TextInputType.number : TextInputType.text,
-      textCapitalization: number ? TextCapitalization.none : TextCapitalization.characters,
-      onChanged: (_) => setState(() {}),
-      decoration: InputDecoration(labelText: label, suffixText: suffix, isDense: true),
-    ),
+            key: Key(key),
+            controller: c,
+            enabled: enabled,
+            inputFormatters: [if (limit != null) LengthLimitingTextInputFormatter(limit)],
+            keyboardType: number ? TextInputType.number : TextInputType.text,
+            textCapitalization: number ? TextCapitalization.none : TextCapitalization.characters,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: label, suffixText: suffix, isDense: true),
+          ),
   );
 
   Widget _date(String key, String label, DateTime? value, VoidCallback? onTap) => Padding(
     padding: EdgeInsets.only(bottom: _phone ? 8 : ZSpace.sm),
     child: _phone
         ? PhonePickField(fieldKey: Key(key), label: label, value: value == null ? '—' : dateTime(value), onTap: onTap)
-        : OutlinedButton.icon(key: Key(key), onPressed: onTap, icon: const Icon(Icons.calendar_today_outlined), label: Text('$label: ${value == null ? '—' : dateTime(value)}')),
+        : OutlinedButton.icon(
+            key: Key(key),
+            onPressed: onTap,
+            icon: const Icon(Icons.calendar_today_outlined),
+            label: Text('$label: ${value == null ? '—' : dateTime(value)}'),
+          ),
   );
 
   Widget _choice(String key, String label, bool selected, VoidCallback? onTap) => _phone
@@ -197,16 +223,26 @@ class _PromoFormState extends State<PromoForm> {
     final cancel = _busy ? null : () => Navigator.of(context).maybePop(false);
     final save = _valid && !_busy ? _save : null;
     if (_phone) {
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: 8, children: [
-        PhoneButton(l['save'], buttonKey: const Key('pr-save'), onPressed: save),
-        PhoneButton(l['cancel'], buttonKey: const Key('pr-cancel'), primary: false, onPressed: cancel),
-      ]);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          PhoneButton(l['save'], buttonKey: const Key('pr-save'), onPressed: save),
+          PhoneButton(l['cancel'], buttonKey: const Key('pr-cancel'), primary: false, onPressed: cancel),
+        ],
+      );
     }
-    return Row(children: [
-      Expanded(child: OutlinedButton(key: const Key('pr-cancel'), onPressed: cancel, child: Text(l['cancel']))),
-      const SizedBox(width: ZSpace.sm),
-      Expanded(child: FilledButton(key: const Key('pr-save'), onPressed: save, child: Text(l['save']))),
-    ]);
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton(key: const Key('pr-cancel'), onPressed: cancel, child: Text(l['cancel'])),
+        ),
+        const SizedBox(width: ZSpace.sm),
+        Expanded(
+          child: FilledButton(key: const Key('pr-save'), onPressed: save, child: Text(l['save'])),
+        ),
+      ],
+    );
   }
 
   @override
@@ -218,36 +254,57 @@ class _PromoFormState extends State<PromoForm> {
     final z = ZangarColors.of(context);
     final preview = PromoPreview(code: _code.text.trim().toUpperCase(), kind: _kind, value: _number(_value), minOrderTenge: _number(_min) ?? 0);
     final fields = <Widget>[
-        if (_locked) Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: Text(l['prLockedNote'], key: const Key('pr-locked'), style: t.bodySmall?.copyWith(color: z.muted))),
-        _field('pr-f-code', _code, l['mcPromoCode'], enabled: _p == null, number: false, limit: 32),
-        if (_partnersFailed)
-          TextButton.icon(key: const Key('pr-partners-retry'), onPressed: _loadPartners, icon: const Icon(Icons.refresh), label: Text(l['prPartnersFailed']))
-        else if (_source != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: ZSpace.sm),
-            child: _partnerField(l),
+      if (_locked)
+        Padding(
+          padding: const EdgeInsets.only(bottom: ZSpace.sm),
+          child: Text(
+            l['prLockedNote'],
+            key: const Key('pr-locked'),
+            style: t.bodySmall?.copyWith(color: z.muted),
           ),
-        Wrap(spacing: ZSpace.xs, runSpacing: ZSpace.xs, children: [
+        ),
+      _field('pr-f-code', _code, l['mcPromoCode'], enabled: _p == null, number: false, limit: 32),
+      if (_partnersFailed)
+        TextButton.icon(key: const Key('pr-partners-retry'), onPressed: _loadPartners, icon: const Icon(Icons.refresh), label: Text(l['prPartnersFailed']))
+      else if (_source != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: ZSpace.sm),
+          child: _partnerField(l),
+        ),
+      Wrap(
+        spacing: ZSpace.xs,
+        runSpacing: ZSpace.xs,
+        children: [
           for (final (k, label) in [('percent', l['prPercent']), ('fixed', l['prFixed'])])
             _choice('pr-kind-$k', label, _kind == k, _locked ? null : () => setState(() => _kind = k)),
-        ]),
-        const SizedBox(height: ZSpace.sm),
-        _field('pr-f-value', _value, l['prValue'], enabled: !_locked, suffix: _kind == 'percent' ? '%' : '₸'),
-        _field('pr-f-min', _min, l['mcPromoMinOrder'], enabled: !_locked, suffix: '₸'),
-        _field('pr-f-max', _max, l['prMaxDiscount'], suffix: '₸'),
-        _field('pr-f-total', _total, l['prTotalLimit'], enabled: !_unlimited),
-        CheckboxListTile(key: const Key('pr-unlimited'), contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, title: Text(l['prUnlimited']), value: _unlimited, onChanged: (v) => setState(() => _unlimited = v ?? false)),
-        _field('pr-f-peruser', _perUser, l['prPerUser']),
-        _field('pr-f-budget', _budget, l['mcPromoBudget'], suffix: '₸'),
-        _date('pr-f-starts', l['prStarts'], _starts, _locked ? null : () => _pick(true)),
-        _date('pr-f-ends', l['prEnds'], _ends, () => _pick(false)),
-        Text(l['prAudience'], style: t.bodySmall?.copyWith(color: z.muted)),
-        Wrap(spacing: ZSpace.xs, runSpacing: ZSpace.xs, children: [
+        ],
+      ),
+      const SizedBox(height: ZSpace.sm),
+      _field('pr-f-value', _value, l['prValue'], enabled: !_locked, suffix: _kind == 'percent' ? '%' : '₸'),
+      _field('pr-f-min', _min, l['mcPromoMinOrder'], enabled: !_locked, suffix: '₸'),
+      _field('pr-f-max', _max, l['prMaxDiscount'], suffix: '₸'),
+      _field('pr-f-total', _total, l['prTotalLimit']),
+      _field('pr-f-peruser', _perUser, l['prPerUser']),
+      _field('pr-f-budget', _budget, l['mcPromoBudget'], suffix: '₸'),
+      _date('pr-f-starts', l['prStarts'], _starts, _locked ? null : () => _pick(true)),
+      _date('pr-f-ends', l['prEnds'], _ends, () => _pick(false)),
+      Text(l['prAudience'], style: t.bodySmall?.copyWith(color: z.muted)),
+      Wrap(
+        spacing: ZSpace.xs,
+        runSpacing: ZSpace.xs,
+        children: [
           for (final a in const ['any', 'first_order', 'repeat_order'])
             _choice('pr-aud-$a', codeLabel(l, 'prAud', a), _audience == a, _locked ? null : () => setState(() => _audience = a)),
-        ]),
-        SwitchListTile(key: const Key('pr-stackable'), contentPadding: EdgeInsets.zero, title: Text(l['prStackable']), value: _stackable, onChanged: _locked ? null : (v) => setState(() => _stackable = v)),
-        Text(l['prNoNameNote'], style: t.bodySmall?.copyWith(color: z.muted)),
+        ],
+      ),
+      SwitchListTile(
+        key: const Key('pr-stackable'),
+        contentPadding: EdgeInsets.zero,
+        title: Text(l['prStackable']),
+        value: _stackable,
+        onChanged: _locked ? null : (v) => setState(() => _stackable = v),
+      ),
+      Text(l['prNoNameNote'], style: t.bodySmall?.copyWith(color: z.muted)),
     ];
     return LayoutBuilder(
       builder: (context, box) {
@@ -262,16 +319,30 @@ class _PromoFormState extends State<PromoForm> {
               const SizedBox(height: ZSpace.sm),
             ],
             if (wide)
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: fields)),
-                const SizedBox(width: ZSpace.md),
-                Expanded(flex: 2, child: preview),
-              ])
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: fields),
+                  ),
+                  const SizedBox(width: ZSpace.md),
+                  Expanded(flex: 2, child: preview),
+                ],
+              )
             else ...[
               if (!_phone) ...[preview, const SizedBox(height: ZSpace.md)],
               ...fields,
             ],
-            if (_error != null) Padding(padding: const EdgeInsets.only(top: ZSpace.sm), child: Text(_error!, key: const Key('pr-f-error'), style: TextStyle(color: z.danger))),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: ZSpace.sm),
+                child: Text(
+                  _error!,
+                  key: const Key('pr-f-error'),
+                  style: TextStyle(color: z.danger),
+                ),
+              ),
             const SizedBox(height: ZSpace.md),
             _actions(l),
           ],

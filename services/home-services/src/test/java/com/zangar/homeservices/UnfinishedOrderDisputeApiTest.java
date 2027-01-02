@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -27,6 +28,7 @@ class UnfinishedOrderDisputeApiTest extends IntegrationBase {
     static void properties(DynamicPropertyRegistry r) { props(r); }
 
     @Autowired MockMvc mvc;
+    @Autowired JdbcClient jdbc;
 
     private record Order(String business, String pro, String client, String id) {}
 
@@ -45,7 +47,7 @@ class UnfinishedOrderDisputeApiTest extends IntegrationBase {
         String spec = send(post("/api/v1/control/partners/" + partner + "/specialists"), "ctl", "control",
                 "{\"name\":\"М " + pro + "\",\"memberSubject\":\"" + pro + "\"}", 201).get("id").asString();
         String offer = send(post("/api/v1/partner/services"), biz, "business", """
-                {"city":"almaty","title":"Электрик","summary":"Электрик на дом","priceFrom":8000,"masterName":"Ерлан",
+                {"city":"almaty","title":"Электрик","summary":"Электрик на дом","categoryId":"3f1c0001-0000-4000-8000-000000000001","priceFrom":8000,"masterName":"Ерлан",
                  "included":["Диагностика"],"workStart":"09:00","workEnd":"13:00","slotMinutes":60}""", 201).get("id").asString();
         String id = send(post("/api/v1/booking-requests").header("Idempotency-Key", "k-" + BookingApiTest.uid()), client, "consumer", """
                 {"serviceId":"%s","slot":"%s","street":"ул. Абая 10","apartment":"25","note":"x"}""".formatted(offer, BookingApiTest.slot(day, 10)), 201)
@@ -63,8 +65,15 @@ class UnfinishedOrderDisputeApiTest extends IntegrationBase {
     private static final String DISPUTE = "{\"reason\":\"price\",\"description\":\"Не согласны о сумме\"}";
 
     private JsonNode decide(String dispute, String extra, int expected) throws Exception {
-        return send(post("/api/v1/control/dispute-cases/" + dispute + "/decision").header("Idempotency-Key", UUID.randomUUID().toString()),
-                "ctl", "control", "{\"outcome\":\"resolved\",\"resolution\":\"Решение оператора\"" + extra + "}", expected);
+        return decide("ctl", dispute, extra, expected);
+    }
+
+    private JsonNode decide(String operator, String dispute, String extra, int expected) throws Exception {
+        var request = post("/api/v1/control/dispute-cases/" + dispute + "/decision").header("Idempotency-Key", UUID.randomUUID().toString());
+        var who = "ctl".equals(operator) ? BookingApiTest.control() : OperatorRbacTest.operator(operator);
+        var out = mvc.perform(request.with(who).contentType("application/json").content("{\"outcome\":\"resolved\",\"resolution\":\"Решение оператора\"" + extra + "}"))
+                .andExpect(status().is(expected)).andReturn().getResponse().getContentAsString();
+        return BookingApiTest.JSON.readTree(out);
     }
 
     private String orderStatus(Order o) throws Exception {
@@ -94,6 +103,30 @@ class UnfinishedOrderDisputeApiTest extends IntegrationBase {
         assertThat(jobs).contains("\"agreedAmountTenge\":15000");
         var events = send(get("/api/v1/control/booking-requests/" + o.id() + "/events"), "ctl", "control", null, 200).toString();
         assertThat(events).contains("dispute_resolved", "operator 15000");
+    }
+
+    /** Support decides disputes but has no finance right: it may only close for what the customer agreed to. */
+    @Test void withoutTheFinanceRightOnlyTheAgreedAmountCompletesTheOrder() throws Exception {
+        String support = "support-" + UUID.randomUUID();
+        jdbc.sql("INSERT INTO control_operator (subject, display_name, role, invited_by) VALUES (:s, 'Op', 'support', 'test')")
+                .param("s", support).update();
+        Order unpriced = stuck(9), agreed = stuck(10);
+        String complete = ",\"orderAction\":\"complete\",\"amountTenge\":";
+
+        String dispute = send(post("/api/v1/booking-requests/" + unpriced.id() + "/disputes"), unpriced.client(), "consumer", DISPUTE, 201)
+                .get("id").asString();
+        assertThat(decide(support, dispute, complete + "20000", 403).get("code").asString()).isEqualTo("amount_needs_finance");
+        assertThat(orderStatus(unpriced)).isEqualTo("in_progress");
+        decide(support, dispute, ",\"orderAction\":\"cancel\"", 200); // nothing was decided by the refused attempt
+
+        String estimate = send(post("/api/v1/pro/jobs/" + agreed.id() + "/estimates"), agreed.pro(), "pro",
+                "{\"kind\":\"estimate\",\"title\":\"Работа\",\"amountTenge\":18000}", 201).get("id").asString();
+        send(post("/api/v1/booking-requests/" + agreed.id() + "/estimates/" + estimate + "/approve"), agreed.client(), "consumer", null, 200);
+        dispute = send(post("/api/v1/booking-requests/" + agreed.id() + "/disputes"), agreed.client(), "consumer", DISPUTE, 201)
+                .get("id").asString();
+        decide(support, dispute, complete + "18001", 403);
+        decide(support, dispute, complete + "18000", 200);
+        assertThat(orderStatus(agreed)).isEqualTo("completed");
     }
 
     @Test void theCompanyDisputesAndTheOperatorCancels() throws Exception {

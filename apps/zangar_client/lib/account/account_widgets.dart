@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
+import '../ui/text_fit.dart';
+
 import '../ui/client_theme.dart';
 
 /// Puts a ported screen or block under the shared V3.1 theme (colours, Golos Text, shapes). Where that theme is
@@ -47,7 +49,7 @@ class AccountCard extends StatelessWidget {
 /// V3.1 list row: the shared [ZV31ListRow] behind a soft glyph square. A destructive row, and one that acts at
 /// once, are drawn here: the shared row always adds a chevron and has no destructive colour.
 class AccountRow extends StatelessWidget {
-  const AccountRow({super.key, required this.icon, required this.label, required this.onTap, this.value, this.danger = false, this.dot = false, this.chevron = true});
+  const AccountRow({super.key, required this.icon, required this.label, required this.onTap, this.value, this.danger = false, this.chevron = true});
   final IconData icon;
   final String label;
   final String? value;
@@ -57,13 +59,10 @@ class AccountRow extends StatelessWidget {
   /// False for a row that acts at once instead of opening something.
   final bool chevron;
 
-  /// Something unread behind this row.
-  final bool dot;
-
   @override
   Widget build(BuildContext context) => AccountTheme(builder: (context) {
         final z = ZV31.of(context);
-        final glyph = AccountGlyph(icon: icon, color: danger ? z.dangerFg : z.ink, dot: dot);
+        final glyph = AccountGlyph(icon: icon, color: danger ? z.dangerFg : z.ink);
         if (chevron && !danger) {
           return Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: ZV31ListRow(title: label, subtitle: value, leading: glyph, onTap: onTap));
         }
@@ -84,12 +83,11 @@ class AccountRow extends StatelessWidget {
       });
 }
 
-/// The soft square behind a row's glyph, with a dot when something is unread.
+/// The soft square behind a row's glyph.
 class AccountGlyph extends StatelessWidget {
-  const AccountGlyph({super.key, required this.icon, required this.color, this.dot = false});
+  const AccountGlyph({super.key, required this.icon, required this.color});
   final IconData icon;
   final Color color;
-  final bool dot;
 
   @override
   Widget build(BuildContext context) {
@@ -98,10 +96,7 @@ class AccountGlyph extends StatelessWidget {
       width: 40,
       height: 40,
       decoration: BoxDecoration(color: z.surfaceAlt, borderRadius: BorderRadius.circular(z.radiusThumb)),
-      child: Stack(alignment: Alignment.center, children: [
-        Icon(icon, size: 20, color: color),
-        if (dot) Positioned(top: 8, right: 8, child: Container(key: const Key('row-unread'), width: 8, height: 8, decoration: BoxDecoration(color: z.accent, shape: BoxShape.circle))),
-      ]),
+      child: Icon(icon, size: 20, color: color),
     );
   }
 }
@@ -143,4 +138,49 @@ class AccountPage extends StatelessWidget {
           ]),
         ),
       );
+}
+
+/// The V3.1 segmented control (127:104328, 127:104551): keyed segments, stacked once a word no longer fits.
+class AccountSegments<T> extends StatelessWidget {
+  const AccountSegments({super.key, required this.segments, required this.selected, required this.onSelected});
+  final List<(Key, String, T)> segments;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) => AccountTheme(builder: (context) {
+        final z = ZV31.of(context);
+        final radius = BorderRadius.circular(z.radiusControl);
+        Widget segment(Key key, String label, T value) {
+          final on = selected == value;
+          return Semantics(
+            button: true,
+            selected: on,
+            inMutuallyExclusiveGroup: true,
+            child: InkWell(
+              key: key,
+              borderRadius: radius,
+              onTap: () => onSelected(value),
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: on ? BoxDecoration(color: z.surface, borderRadius: radius, border: Border.all(color: z.controlBorder)) : null,
+                child: Text(label, textAlign: TextAlign.center, style: ZV31Text.label.copyWith(color: on ? z.ink : z.inkMuted)),
+              ),
+            ),
+          );
+        }
+
+        return Material(
+          color: z.surfaceAlt,
+          borderRadius: radius,
+          child: LayoutBuilder(builder: (context, box) {
+            // One above another once a share of the width (less padding and border) is narrower than a word.
+            final beside = wordsFit(context, [for (final e in segments) e.$2], ZV31Text.label, box.maxWidth / segments.length - 18);
+            final drawn = [for (final (key, label, value) in segments) segment(key, label, value)];
+            return beside ? Row(children: [for (final w in drawn) Expanded(child: w)]) : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: drawn);
+          }),
+        );
+      });
 }

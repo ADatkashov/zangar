@@ -9,6 +9,7 @@ import 'package:zangar_client/shell/app_settings.dart';
 import 'package:zangar_client/shell/scope.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 
+import 'navigation_test.dart' show systemBack;
 import 'booking_test.dart' show FakeBackend, electrician, openHomeServices, pause, signedIn;
 import 'orders_fakes.dart';
 import 'support/shell_steps.dart';
@@ -24,7 +25,7 @@ void main() {
       final b = FakeBackend(services: [electrician]);
       await signedIn(t, b, openServices: false);
       expect(find.byKey(const Key('super-home')), findsOneWidget);
-      expect(find.text('Домашние услуги для вашего дома'), findsOneWidget); // banner from the server
+      expect(find.text('Домашние услуги для вашего дома'), findsNothing); // the server's banner is not on the frame
       await showOnHome(t, 'category-tile-k1');
       expect(find.text('Сантехника'), findsOneWidget); // category from the server
       expect(find.text('Скоро в ZANGAR'), findsNothing);
@@ -34,28 +35,18 @@ void main() {
       expect(find.byKey(const Key('service-el')), findsOneWidget);
     });
 
-    testWidgets('a category tile opens the catalog on that category, not on the category list', (t) async {
-      final b = FakeBackend(services: [electrician]);
-      await signedIn(t, b, openServices: false);
-      await tapOnHome(t, 'category-tile-k1');
-      await pause(t);
-      expect(find.byKey(const Key('catalog')), findsOneWidget);
-      expect(find.byKey(const Key('catalog-category-k1')), findsNothing);
-      expect(find.byKey(const Key('service-el')), findsOneWidget);
-      expect(find.byKey(const Key('catalog-results-title')), findsOneWidget);
-    });
-
-    testWidgets('"Все" on Home starts from the category list even after a category was opened before', (t) async {
+    testWidgets('a category tile opens that category page; Back returns to Home', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
       await tapOnHome(t, 'category-tile-k1');
       await pause(t);
+      expect(find.byKey(const Key('category-screen')), findsOneWidget);
       expect(find.byKey(const Key('service-el')), findsOneWidget);
-      await t.tap(find.byKey(const Key('catalog-back')));
-      await pause(t);
+      expect(find.byKey(const Key('catalog-search')), findsNothing); // search and chips belong to the full catalog
+      expect(await systemBack(t), isFalse);
+      expect(find.byKey(const Key('super-home')), findsOneWidget);
       await tapOnHome(t, 'all-categories');
       await pause(t);
-      expect(find.byKey(const Key('catalog-category-k1')), findsOneWidget);
-      expect(find.byKey(const Key('service-el')), findsNothing);
+      expect(find.byKey(const Key('catalog-category-k1')), findsOneWidget); // the full catalog starts on the list
     });
 
     testWidgets('the home search bar opens the catalog search, and a query lists matching services', (t) async {
@@ -229,7 +220,7 @@ void main() {
       await pause(t);
       await t.tap(find.byKey(const Key('slot-14:00')));
       await pause(t);
-      await t.tap(find.byKey(const Key('checkout-next')));
+      await t.tap(find.byKey(const Key('checkout-address-row')));
       await pause(t);
       await t.tap(find.byKey(const Key('checkout-address-field')));
       await pause(t);
@@ -277,7 +268,7 @@ void main() {
       expect(find.text('Баптаулар'), findsWidgets);
     });
 
-    testWidgets('support: FAQ expands and says honestly that replies are not pushed', (t) async {
+    testWidgets('support: FAQ expands, and the create form is what the frame draws', (t) async {
       await signedIn(t, FakeBackend(services: [electrician]), openServices: false);
       await tapTab(t, 'tab-profile');
       await t.tap(find.byKey(const Key('menu-support')));
@@ -291,8 +282,8 @@ void main() {
       await pause(t);
       await t.tap(find.byKey(const Key('support-create')));
       await pause(t);
-      await t.scrollUntilVisible(find.byKey(const Key('support-no-chat')), 100, scrollable: find.descendant(of: find.byKey(const Key('support-create')), matching: find.byType(Scrollable)).first);
-      expect(find.byKey(const Key('support-no-chat')), findsOneWidget);
+      expect(find.byKey(const Key('support-send')), findsOneWidget);
+      expect(find.byKey(const Key('support-counter')), findsNothing);
     });
 
     testWidgets('320 dp at 200% text, dark theme and Kazakh: every shell screen lays out without overflow', (t) async {

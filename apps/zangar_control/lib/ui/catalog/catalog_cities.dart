@@ -1,4 +1,5 @@
 import '../strings.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
@@ -8,12 +9,14 @@ import '../people_v31.dart';
 import '../section_layout.dart' show isCompactWidth;
 import 'catalog_v31.dart';
 
-/// Availability by city (slot 059, refs 027/102): "by category" is a matrix of categories against active cities, "by
-/// city" the list of cities. A cell is the number of published offers, so the view is read-only: a city is served when a
+/// Availability by city (frame 127:250814): a matrix of categories against active cities. A cell is the number of published offers, so the view is read-only: a city is served when a
 /// partner publishes an offer there and the platform has no per-city service switch. Counts come from the loaded list
 /// (server cap), so they are a lower bound.
 class CatalogCitiesView extends StatefulWidget {
-  const CatalogCitiesView({super.key, required this.cities, required this.categories, required this.services});
+  const CatalogCitiesView({super.key, required this.cities, required this.categories, required this.services, this.leading});
+
+  /// The section chips: the search sits on their row (frame 127:250814).
+  final Widget? leading;
   final List<CityRow> cities;
   final List<Category> categories;
   final List<CatalogService> services;
@@ -23,11 +26,10 @@ class CatalogCitiesView extends StatefulWidget {
 }
 
 class _CatalogCitiesViewState extends State<CatalogCitiesView> {
-  static const _name = 240.0, _reach = 171.0, _cell = 160.0;
+  static const _name = 240.0, _reach = 171.0, _cell = 160.0, _minCell = 96.0;
   final _horizontal = ScrollController();
   final _search = TextEditingController();
   String _query = '';
-  bool? _matrix; // null: the matrix on wide screens, the city list on phones
 
   @override
   void dispose() {
@@ -40,79 +42,28 @@ class _CatalogCitiesViewState extends State<CatalogCitiesView> {
   Widget build(BuildContext context) {
     final s = Loc.of(context);
     final compact = isCompactWidth(context);
-    final matrix = _matrix ?? !compact;
-    final chips = Wrap(
-      spacing: 8,
-      children: [
-        V31Chip(
-          key: const Key('cat-cities-by-category'),
-          label: '${s['gapByCategory']} (${widget.categories.length})',
-          selected: matrix,
-          onTap: () => setState(() => _matrix = true),
-        ),
-        V31Chip(
-          key: const Key('cat-cities-by-city'),
-          label: '${s['gapByCity']} (${widget.cities.length})',
-          selected: !matrix,
-          onTap: () => setState(() => _matrix = false),
-        ),
-      ],
+    final search = PSearch(
+      key: const Key('cat-coverage-search'),
+      controller: _search,
+      hint: s['gapSearchCategory'],
+      onChanged: (v) => setState(() => _query = v),
     );
-    final search = matrix
-        ? SizedBox(
-            width: 320,
-            child: PSearch(
-              key: const Key('cat-coverage-search'),
-              controller: _search,
-              hint: s['gapSearchCategory'],
-              onChanged: (v) => setState(() => _query = v),
-            ),
-          )
-        : null;
     return ListView(
       key: const Key('cat-cities-list'),
       padding: EdgeInsets.all(compact ? ZSpace.md : 0),
       children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          runSpacing: 8,
-          children: [chips, ?search],
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: widget.leading ?? const SizedBox.shrink()),
+            const SizedBox(width: 12),
+            SizedBox(width: 320, child: search),
+          ],
         ),
         const SizedBox(height: 16),
-        if (matrix) ..._matrixBody(s) else ..._cityCards(s),
+        ..._matrixBody(s),
       ],
     );
-  }
-
-  List<Widget> _cityCards(Loc s) {
-    final z = ZV31.of(context);
-    return [
-      for (final city in widget.cities)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: PCard(
-            key: Key('cat-city-${city.slug}'),
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                ZV31Icon(ZV31Glyph.mapPin, size: 24, color: z.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: V31Cell(
-                    city.name,
-                    strong: true,
-                    sub:
-                        '${city.slug} · ${s['catCityServices']}: ${widget.services.where((c) => c.city == city.slug && c.active).length}'
-                        ' · ${s['catCityPartners']}: ${widget.services.where((c) => c.city == city.slug).map((c) => c.partnerName).toSet().length}',
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-    ];
   }
 
   List<Widget> _matrixBody(Loc s) {
@@ -125,7 +76,9 @@ class _CatalogCitiesViewState extends State<CatalogCitiesView> {
     return [
       LayoutBuilder(
         builder: (context, bounds) {
-          final needed = _name + _reach + _cell * widget.cities.length;
+          final share = widget.cities.isEmpty ? _cell : (bounds.maxWidth - _name - _reach) / widget.cities.length;
+          final cell = share.clamp(_minCell, _cell);
+          final needed = _name + _reach + cell * widget.cities.length;
           return Scrollbar(
             controller: _horizontal,
             child: SingleChildScrollView(
@@ -136,7 +89,7 @@ class _CatalogCitiesViewState extends State<CatalogCitiesView> {
                 child: V31Table(
                   columns: [
                     V31Column(s['catThCategory']),
-                    for (final city in widget.cities) V31Column(city.name, width: _cell),
+                    for (final city in widget.cities) V31Column(city.name, width: cell),
                     V31Column(s['gapReach'], width: _reach),
                   ],
                   rows: [
@@ -168,7 +121,8 @@ class _CatalogCitiesViewState extends State<CatalogCitiesView> {
 /// Cities availability (slot 059): active dictionary cities with live counts from
 /// the loaded control services list (capped server-side — counts are a lower bound).
 class CatalogCitiesTab extends StatelessWidget {
-  const CatalogCitiesTab({super.key, required this.future, required this.categories, required this.services, required this.onRetry});
+  const CatalogCitiesTab({super.key, required this.future, required this.categories, required this.services, required this.onRetry, this.leading});
+  final Widget? leading;
   final Future<List<CityRow>> future;
   final List<Category> categories;
   final List<CatalogService> services;
@@ -181,24 +135,45 @@ class CatalogCitiesTab extends StatelessWidget {
       key: const Key('cat-cities-future'),
       future: future,
       builder: (context, snapshot) {
+        // Until the matrix is there the chips stand alone above the state.
+        Widget under(Widget child) => leading == null
+            ? child
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  leading!,
+                  Expanded(child: child),
+                ],
+              );
         if (snapshot.connectionState != ConnectionState.done) {
-          return ListView(
-            padding: const EdgeInsets.all(ZSpace.md),
-            children: const [
-              Padding(padding: EdgeInsets.only(bottom: ZSpace.md), child: ZSkeleton(key: Key('cat-cities-loading'), height: 64)),
-            ],
+          return under(
+            ListView(
+              padding: const EdgeInsets.all(ZSpace.md),
+              children: const [
+                Padding(
+                  padding: EdgeInsets.only(bottom: ZSpace.md),
+                  child: ZSkeleton(key: Key('cat-cities-loading'), height: 64),
+                ),
+              ],
+            ),
           );
         }
         if (snapshot.hasError) {
-          return SingleChildScrollView(
-            child: ZV31State.error(key: const Key('cat-cities-failed'), title: s['dirFailed'], action: s['retry'], onAction: onRetry),
+          return under(
+            SingleChildScrollView(
+              child: ZV31State.error(key: const Key('cat-cities-failed'), title: s['dirFailed'], action: s['retry'], onAction: onRetry),
+            ),
           );
         }
         final cities = snapshot.data ?? const <CityRow>[];
         if (cities.isEmpty) {
-          return SingleChildScrollView(child: ZV31State.empty(key: const Key('cat-cities-empty'), title: s['catCitiesEmpty']));
+          return under(
+            SingleChildScrollView(
+              child: ZV31State.empty(key: const Key('cat-cities-empty'), title: s['catCitiesEmpty']),
+            ),
+          );
         }
-        return CatalogCitiesView(cities: cities, categories: categories, services: services);
+        return CatalogCitiesView(cities: cities, categories: categories, services: services, leading: leading);
       },
     );
   }

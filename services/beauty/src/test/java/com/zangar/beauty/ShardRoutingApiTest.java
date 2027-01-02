@@ -370,7 +370,8 @@ class ShardRoutingApiTest {
         assertThat(control("/api/v1/control/appointments").get("total").asInt()).isEqualTo(5);
         assertThat(read("/api/v1/consumer/favorites/salons", consumer, "consumer").size()).isOne();
         read("/api/v1/pro/me", "pro-1", "pro");
-        String back = created(booking(consumer, moving, "19:00", key())).get("id").asString();
+        // 15:00, not later: this master stops at 18:00 on Mondays and Tuesdays, and day() falls on any weekday.
+        String back = created(booking(consumer, moving, "15:00", key())).get("id").asString();
         assertThat(count(first, "appointment_request", back)).isOne();
         assertThat(count(second, "appointment_request", back)).isZero();
     }

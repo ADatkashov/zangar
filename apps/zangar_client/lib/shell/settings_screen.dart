@@ -60,7 +60,7 @@ class SettingsScreen extends StatelessWidget {
                 },
                 onTap: () => _push(context, const ThemeSettingsScreen()),
               ),
-              // Not on the V3.1 reference: the remembered external navigator stays with the other preferences.
+              // 127:104349 draws no navigator row; it appears only after a navigator was remembered, so the choice can be undone.
               const _NavigatorRow(),
               if (signedIn) AccountRow(key: const Key('settings-notifications'), icon: Icons.notifications_none_rounded, label: s['notifications'], onTap: () => _push(context, const NotificationSettingsScreen())),
               AccountRow(key: const Key('settings-confidentiality'), icon: Icons.verified_user_outlined, label: s['accPrivacy'], onTap: () => _push(context, const PrivacyScreen())),
@@ -95,27 +95,35 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-/// The remembered external navigator, drawn like the neighbouring [AccountRow]s.
+/// The remembered external navigator, drawn like the neighbouring [AccountRow]s; nothing while none is remembered.
 class _NavigatorRow extends StatelessWidget {
   const _NavigatorRow();
 
   @override
   Widget build(BuildContext context) {
-    return AccountTheme(builder: (context) {
-    final z = ZV31.of(context);
-    return ListTileTheme.merge(
-      iconColor: z.ink,
-      // A two-line ListTile with small text shrinks to its content, ignoring any minimum height: the padding
-      // keeps the row at the height of its neighbours.
-      minVerticalPadding: 12,
-      horizontalTitleGap: 12,
-      titleTextStyle: ZV31Text.subtitle.copyWith(color: z.ink),
-      subtitleTextStyle: ZV31Text.caption.copyWith(color: z.inkMuted),
-      child: NavigatorPreferenceTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        leading: AccountGlyph(icon: Icons.navigation_outlined, color: z.ink),
+    final launcher = MapsScope.of(context);
+    return ListenableBuilder(
+      listenable: launcher,
+      builder: (context, _) => FutureBuilder<NavApp?>(
+        future: launcher.preferred(),
+        builder: (context, remembered) => remembered.data == null ? const SizedBox.shrink() : _tile(),
       ),
     );
-    });
   }
+
+  Widget _tile() => AccountTheme(builder: (context) {
+        final z = ZV31.of(context);
+        return ListTileTheme.merge(
+          iconColor: z.ink,
+          // A two-line ListTile with small text shrinks to its content: the padding keeps the row's height.
+          minVerticalPadding: 12,
+          horizontalTitleGap: 12,
+          titleTextStyle: ZV31Text.subtitle.copyWith(color: z.ink),
+          subtitleTextStyle: ZV31Text.caption.copyWith(color: z.inkMuted),
+          child: NavigatorPreferenceTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            leading: AccountGlyph(icon: Icons.navigation_outlined, color: z.ink),
+          ),
+        );
+      });
 }

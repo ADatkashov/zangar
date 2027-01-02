@@ -5,7 +5,6 @@ import 'biz_states.dart';
 import '../access/partner_access.dart';
 import '../orders/models.dart';
 import '../orders/orders_api.dart';
-import 'employee_activity_screen.dart';
 import 'specialist_presentation.dart';
 import 'strings.dart';
 import 'v31_work_theme.dart';
@@ -101,13 +100,7 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> wit
     }
   }
 
-  Future<void> _openActivity() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => EmployeeActivityScreen(api: widget.api, specialist: widget.specialist)),
-    );
-  }
-
-  /// Initials, name and specialty (with the state when not on shift); the calendar button opens the busy calendar.
+  /// Initials, name and specialty (with the state when not on shift).
   Widget _identity(BuildContext context, Strings s) {
     final z = ZV31.of(context);
     final person = widget.specialist;
@@ -134,12 +127,6 @@ class _SpecialistScheduleScreenState extends State<SpecialistScheduleScreen> wit
                 if (note.isNotEmpty) Text(note, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
               ],
             ),
-          ),
-          IconButton(
-            key: const Key('spec-open-activity'),
-            tooltip: s['employeeActivityTitle'],
-            onPressed: _openActivity,
-            icon: Icon(Icons.calendar_month_outlined, color: z.primary),
           ),
         ],
       ),

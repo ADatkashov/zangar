@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-/// The two soft circles behind the empty-state art of the V3.1 reviews and income frames.
+/// The two soft circles behind the empty-state art of the V3.1 income frame.
 class _Halo extends StatelessWidget {
   const _Halo({required this.child});
   final Widget child;
@@ -22,26 +22,6 @@ class _Halo extends StatelessWidget {
           decoration: BoxDecoration(color: soft, shape: BoxShape.circle),
           child: child,
         ),
-      ),
-    );
-  }
-}
-
-/// Three stars of the empty reviews frame, drawn from the shared icon set.
-class ReviewStarsArt extends StatelessWidget {
-  const ReviewStarsArt({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZV31.of(context);
-    return _Halo(
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          ZV31Icon(ZV31Glyph.star, size: 30, color: z.accent),
-          ZV31Icon(ZV31Glyph.star, size: 60, color: z.primary),
-          ZV31Icon(ZV31Glyph.star, size: 30, color: z.accent),
-        ],
       ),
     );
   }

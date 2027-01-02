@@ -71,12 +71,12 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      // The job list is lazy: the entry is built only once it is scrolled near.
-      Future<void> showEntry() => t.scrollUntilVisible(find.byKey(const Key('chat-entry')), 200, scrollable: find.byType(Scrollable).first);
+      // 127:202813: the chat is the button in the job card.
+      Future<void> showEntry() => t.ensureVisible(find.byKey(const Key('today-chat')));
       await showEntry();
       await t.pumpAndSettle();
       await capture('pro_job_entry');
-      await t.tap(find.byKey(const Key('chat-entry')));
+      await t.tap(find.byKey(const Key('today-chat')));
       await t.pumpAndSettle();
       await capture('pro_chat_active');
       await t.tap(find.byKey(const Key('chat-back')));
@@ -87,7 +87,7 @@ void main() {
         ..closedReason = ChatClosedReason.completed
         ..readUpTo = 6;
       await showEntry();
-      await t.tap(find.byKey(const Key('chat-entry')));
+      await t.tap(find.byKey(const Key('today-chat')));
       await t.pumpAndSettle();
       await capture('pro_chat_closed');
     }, skip: !shotsEnabled);

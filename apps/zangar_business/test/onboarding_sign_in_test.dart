@@ -58,7 +58,7 @@ void main() {
       // the button stays off until the number is complete
       await tester.enterText(phone, '700123');
       await tester.pump();
-      expect(tester.widget<ButtonStyleButton>(find.descendant(of: next, matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)).first).enabled, isFalse);
+      expect(tester.widget<ButtonStyleButton>(next).enabled, isFalse);
       // a pasted full number is cleaned up and grouped
       await tester.enterText(phone, '+7 (700) 123-45-67');
       await tester.pump();
@@ -68,7 +68,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(session.phone, '+77001234567');
-      expect(find.text('Подтвердите номер'), findsOneWidget);
+      expect(find.text('Введите код'), findsOneWidget);
       final field = find.byKey(const Key('code-field'));
       expect(
         tester.widget<TextField>(field).autofillHints,
@@ -85,4 +85,16 @@ void main() {
       expect(auth.phase, BizAuthPhase.signedIn);
     },
   );
+  testWidgets('sign in fits 320dp at 200% text', (t) async {
+    await t.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => t.binding.setSurfaceSize(null));
+    final auth = BizAuth(session: _Session());
+    addTearDown(auth.dispose);
+    await t.pumpWidget(MediaQuery(
+      data: const MediaQueryData(size: Size(320, 568), textScaler: TextScaler.linear(2)),
+      child: app(SignInScreen(auth: auth, settings: AppSettings())),
+    ));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+  });
 }

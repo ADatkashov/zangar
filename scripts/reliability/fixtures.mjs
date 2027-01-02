@@ -16,8 +16,13 @@ await once(server,'listening');
 const iss='http://127.0.0.1:'+server.address().port;
 writeFileSync(fixtureDir+'/issuer',iss);
 const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+// Metrics have their own audience and client (MetricsSecurityConfig); API tokens cannot read them.
+function audience(role){
+ if(role==='metrics-reader')return {aud:['zangar-metrics'],azp:'zangar-metrics'};
+ return {aud:['zangar-api','zangar-control-api'],azp:role==='consumer'?'zangar-client':'local-lab'};
+}
 function token(role,sub){
- const jwt=encode({alg:'RS256',kid})+'.'+encode({iss,sub,roles:[role],aud:['zangar-api','zangar-control-api'],azp:role==='consumer'?'zangar-client':'local-lab',typ:'Bearer',exp:Math.floor(Date.now()/1000)+1200});
+ const jwt=encode({alg:'RS256',kid})+'.'+encode({iss,sub,roles:[role],...audience(role),typ:'Bearer',exp:Math.floor(Date.now()/1000)+1200});
  return jwt+'.'+sign('RSA-SHA256',Buffer.from(jwt),privateKey).toString('base64url');
 }
 const ctl=token('control','lab-control');
@@ -38,7 +43,7 @@ async function seed(){
   const business=token('business',biz);
   const id=await post('control/partners',ctl,{name:'Lab team '+i,memberSubject:biz});
   const specialistId=await post('control/partners/'+id+'/specialists',ctl,{name:'Lab specialist '+i,memberSubject:master});
-  const serviceId=await post('partner/services',business,{city:'almaty',title:'Сантехник '+i,summary:'Тестовый заказ',priceFrom:8000,masterName:'Мастер',included:['Диагностика'],workStart:'09:00',workEnd:'13:00',slotMinutes:60});
+  const serviceId=await post('partner/services',business,{city:'almaty',categoryId:'3f1c0001-0000-4000-8000-000000000004',title:'Сантехник '+i,summary:'Тестовый заказ',priceFrom:8000,masterName:'Мастер',included:['Диагностика'],workStart:'09:00',workEnd:'13:00',slotMinutes:60});
   teams.push({business,consumer:token('consumer','lab-client-'+i),pro:token('pro',master),specialistId,key:randomUUID(),booking:{serviceId,slot,street:'Test',apartment:'1',note:'lab'}});
  }
  writeFileSync(fixtureDir+'/fixtures.json',JSON.stringify(teams),{mode:0o600});

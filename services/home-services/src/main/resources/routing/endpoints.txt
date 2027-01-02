@@ -91,6 +91,7 @@ POST /api/v1/partner/services/{id}/restore company
 PUT /api/v1/partner/services/{id}/addons company
 GET /api/v1/partner/services/{id}/analytics company
 GET /api/v1/me/favorites fan
+GET /api/v1/me/favorite-masters fan
 PUT /api/v1/me/favorites/{serviceId} id:offer:serviceId
 DELETE /api/v1/me/favorites/{serviceId} id:offer:serviceId
 GET /api/v1/control/banners primary
@@ -164,6 +165,7 @@ GET /api/v1/pro/disputes pro
 GET /api/v1/pro/disputes/{id}/messages pro
 POST /api/v1/pro/disputes/{id}/messages pro
 GET /api/v1/control/cities primary
+POST /api/v1/control/cities primary
 PUT /api/v1/control/cities/{slug} primary
 GET /api/v1/control/geo/districts city
 POST /api/v1/control/geo/districts bodycity:city

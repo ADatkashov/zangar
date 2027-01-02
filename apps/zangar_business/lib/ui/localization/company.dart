@@ -1,6 +1,5 @@
 const companyRu = <String, String>{
   'organizationServices': 'Сервисы организации',
-  'inviteSpecialist': 'Пригласить сотрудника',
   'inviteSubmit': 'Отправить приглашение',
   'inviteIntroTitle': 'Добавьте сотрудника в команду',
   'inviteIntroBody': 'Пригласите мастера в ZANGAR Business и подключите его к приложению ZANGAR Pro.',
@@ -30,7 +29,7 @@ const companyRu = <String, String>{
   'companySaveFailed': 'Не удалось сохранить. Проверьте поля и повторите.',
   'companyLegalNote': 'Юридические данные меняются через ZANGAR Control.',
   'companySaveChanges': 'Сохранить изменения',
-  'companyActivity': 'Описание деятельности',
+  'companyActivity': 'Вид деятельности',
   'proLinkTitle': 'Подключение к ZANGAR Pro',
   'proLinkRefresh': 'Обновить статус',
   'proConnected': 'Подключён к ZANGAR Pro',
@@ -62,7 +61,6 @@ const companyRu = <String, String>{
 
 const companyKk = <String, String>{
   'organizationServices': 'Ұйым сервистері',
-  'inviteSpecialist': 'Маманды шақыру',
   'inviteSubmit': 'Шақыруды жіберу',
   'inviteIntroTitle': 'Қызметкерді командаңызға қосыңыз',
   'inviteIntroBody': 'Шеберді ZANGAR Business-ке шақырып, ZANGAR Pro қосымшасына қосыңыз.',
@@ -92,7 +90,7 @@ const companyKk = <String, String>{
   'companyLegalNote':
       'Заңды деректерді ZANGAR Control арқылы өзгертуге болады.',
   'companySaveChanges': 'Өзгерістерді сақтау',
-  'companyActivity': 'Қызмет сипаттамасы',
+  'companyActivity': 'Қызмет түрі',
   'proLinkTitle': 'ZANGAR Pro-ға қосу',
   'proLinkRefresh': 'Статусты жаңарту',
   'proConnected': 'ZANGAR Pro-ға қосылған',
@@ -124,7 +122,6 @@ const companyKk = <String, String>{
 
 const companyEn = <String, String>{
   'organizationServices': 'Organization services',
-  'inviteSpecialist': 'Invite specialist',
   'inviteSubmit': 'Send invitation',
   'inviteIntroTitle': 'Add an employee to your team',
   'inviteIntroBody': 'Invite a specialist to ZANGAR Business and connect them to the ZANGAR Pro app.',
@@ -154,7 +151,7 @@ const companyEn = <String, String>{
   'companySaveFailed': 'Could not save. Check the fields and try again.',
   'companyLegalNote': 'Legal details can be changed through ZANGAR Control.',
   'companySaveChanges': 'Save changes',
-  'companyActivity': 'Activity description',
+  'companyActivity': 'Type of activity',
   'proLinkTitle': 'Connect to ZANGAR Pro',
   'proLinkRefresh': 'Refresh status',
   'proConnected': 'Connected to ZANGAR Pro',

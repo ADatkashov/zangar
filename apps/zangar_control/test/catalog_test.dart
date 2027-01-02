@@ -124,7 +124,7 @@ class FakeCatalog implements CatalogApi {
 
 void main() {
   testWidgets('directory: services switch, category add/edit, clients without contact data', (t) async {
-    t.view.physicalSize = const Size(800, 1600);
+    t.view.physicalSize = const Size(1500, 3200);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
     t.platformDispatcher.localesTestValue = [const Locale('ru')];
@@ -193,11 +193,11 @@ void main() {
     expect(cat.calls.last, 'save:new:Окна:true');
     expect(find.byKey(const Key('category-c2')), findsOneWidget);
 
-    // Cities availability (slot 059): dictionary city with live counts.
+    // Cities availability (slot 059): categories against dictionary cities.
     await t.tap(find.byKey(const Key('cat-seg-cities')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('cat-city-almaty')), findsOneWidget);
-    expect(find.textContaining('Партнёров: 1'), findsOneWidget);
+    expect(find.byKey(const Key('cat-coverage-c1')), findsOneWidget);
+    expect(find.text('Алматы'), findsOneWidget);
 
     // Clients is in the «Ещё» menu (Figma 127:253928).
     await t.tap(find.byKey(const Key('tab-more')));
@@ -206,23 +206,19 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('client-u1')), findsOneWidget);
 
-    // Settings: cities dictionary from the public endpoint (slot 114).
+    // The phone Settings frame 9615:422282 is the platform pages alone; the cities dictionary lives under Geography.
+    t.view.physicalSize = const Size(800, 1600);
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('tab-more')));
     await t.pumpAndSettle();
     await t.ensureVisible(find.byKey(const Key('tab-settings')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('tab-settings')));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byKey(const Key('set-city-almaty')), 100, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('set-city-almaty')), findsOneWidget);
-    for (var i = 0; i < 6 && find.byKey(const Key('set-system-card')).evaluate().isEmpty; i++) {
-      await t.drag(find.byKey(const Key('profile')), const Offset(0, -320));
-      await t.pumpAndSettle();
-    }
-    expect(find.byKey(const Key('set-system-card')), findsOneWidget);
-    await t.scrollUntilVisible(find.byKey(const Key('set-blocked-note')), 100, scrollable: find.descendant(of: find.byKey(const Key('profile')), matching: find.byType(Scrollable)).first);
-    expect(find.byKey(const Key('set-blocked-note')), findsOneWidget);
+    expect(find.byKey(const Key('profile')), findsOneWidget);
+    expect(find.byKey(const Key('set-city-almaty')), findsNothing);
+    expect(find.byKey(const Key('set-system-card')), findsNothing);
+    expect(find.byKey(const Key('sign-out')), findsNothing);
 
     // Security is its own section of Control Design V2.
     await t.tap(find.byKey(const Key('tab-more')));
@@ -234,6 +230,10 @@ void main() {
     expect(find.byKey(const Key('sec-session-s-cur')), findsOneWidget);
     expect(find.byKey(const Key('sec-revoke-s-old')), findsOneWidget);
     expect(find.byKey(const Key('sec-cred-del-c-pass')), findsNothing);
+    // Signing out moved here from the phone Settings.
+    await t.scrollUntilVisible(find.byKey(const Key('sec-sign-out')), 100, scrollable: find.byType(Scrollable).last);
+    expect(find.byKey(const Key('sec-sign-out')), findsOneWidget);
+    await t.scrollUntilVisible(find.byKey(const Key('sec-cred-del-c-totp')), -100, scrollable: find.byType(Scrollable).last);
 
     // A stale sign-in: the server refuses and the operator is told why.
     security.staleSignIn = true;

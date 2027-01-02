@@ -170,7 +170,8 @@ class _EstimateLineSheetState extends State<EstimateLineSheet> {
                 decoration: InputDecoration(errorText: _titleError, errorMaxLines: 3),
               ),
             ),
-            if (narrow) ...[quantity, unit] else
+            // The edit sheet of 127:203097 draws no unit: the saved one is kept.
+            if (_editing) quantity else if (narrow) ...[quantity, unit] else
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: 8,

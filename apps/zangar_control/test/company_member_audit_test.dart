@@ -64,7 +64,7 @@ Future<ControlAccess> _access(Set<String> permissions) async {
 
 Widget _card(ControlAccess access, PartnersApi api) => AccessScope(
   access: access,
-  child: CompanyCardScreen(partner: _partner, partners: api, actions: const {}),
+  child: CompanyCardScreen(partner: _partner, partners: api),
 );
 
 Future<void> _pump(WidgetTester t, AuditCompanies api, {Set<String> perms = const {'AUDIT_READ'}, String lang = 'ru'}) async {
@@ -79,7 +79,7 @@ Future<void> _pump(WidgetTester t, AuditCompanies api, {Set<String> perms = cons
         locale: Locale(lang),
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: CompanyCardScreen(partner: _partner, partners: api, actions: const {}),
+        home: CompanyCardScreen(partner: _partner, partners: api),
       ),
     ),
   );

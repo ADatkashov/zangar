@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/admin/access.dart';
 import 'package:zangar_control/disputes/models.dart';
+import 'package:zangar_control/flags/platform_flags.dart';
 import 'package:zangar_control/registry/shard_registry_api.dart';
 import 'package:zangar_control/shell/app_settings.dart';
 import 'package:zangar_control/shell/control_shell.dart';
@@ -13,6 +14,7 @@ import 'package:zangar_control/ui/localization/infrastructure.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'catalog_test.dart' show FakeCatalog;
+import 'support/flags_fake.dart';
 import 'onboarding_test.dart' show FakePartners;
 import 'support/admin_fakes.dart';
 import 'support/shot.dart';
@@ -99,7 +101,7 @@ Future<void> _pump(WidgetTester t, ShardRegistryApi api, {Size size = const Size
   await t.pumpAndSettle();
 }
 
-Widget _console(ControlAccess? access, ShardRegistryApi? registry, AppSettings settings) => ListenableBuilder(
+Widget _console(ControlAccess? access, ShardRegistryApi? registry, AppSettings settings, [PlatformFlags? flags]) => ListenableBuilder(
   listenable: access ?? settings,
   builder: (context, _) => ControlShell(
     api: FakeApi([]),
@@ -108,6 +110,7 @@ Widget _console(ControlAccess? access, ShardRegistryApi? registry, AppSettings s
     catalog: FakeCatalog(),
     access: access,
     registry: registry,
+    flags: flags,
     settings: settings,
     onSignOut: () {},
   ),
@@ -162,6 +165,7 @@ void main() {
     expect(find.text('Выводится'), findsOneWidget);
     expect(find.text('Откат'), findsOneWidget);
     expect(find.text('home-l1 → home-l2'), findsOneWidget);
+    expect(find.textContaining('Версия: '), findsWidgets);
   });
 
   testWidgets('narrow screens use cards and do not overflow', (t) async {
@@ -238,6 +242,26 @@ void main() {
     await go(t, 'tab-infrastructure');
     expect(find.byKey(const Key('section-infrastructure')), findsOneWidget);
     expect(find.byKey(const Key('dbi-content')), findsOneWidget);
+  });
+
+  testWidgets('a wide console shows the flags card beside the registry', (t) async {
+    await setView(t, const Size(1400, 1200));
+    final access = makeAccess(admin: FakeAdmin(perms: const {...allAdminPerms}));
+    final flags = PlatformFlags(FakeFlags().api);
+    await flags.load();
+    await t.pumpWidget(
+      MaterialApp(
+        theme: zangarLightTheme(),
+        supportedLocales: const [Locale('ru')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        home: _console(access, _api(), AppSettings(), flags),
+      ),
+    );
+    await access.load();
+    await t.pumpAndSettle();
+    await go(t, 'tab-infrastructure');
+    expect(find.byKey(const Key('dbi-content')), findsOneWidget);
+    expect(find.byKey(const Key('flag-beauty.enabled')), findsOneWidget);
   });
 
   // Opt-in captures with fixture data (see support/shot.dart).

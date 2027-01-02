@@ -1,10 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
-import 'package:zangar_maps_launcher/zangar_maps_launcher.dart';
 import 'package:zangar_push/zangar_push.dart';
 
-import '../beauty/invite.dart';
-import '../beauty/strings.dart' show BeautyStrings;
 import '../config.dart';
 import '../ui/notifications_screen.dart';
 import '../ui/strings.dart';
@@ -13,6 +10,7 @@ import 'app_settings.dart';
 import 'profile_sheets.dart';
 import 'profile_widgets.dart';
 import 'profile_green_scaffold.dart';
+import 'profile_notifications_row.dart';
 
 /// Ref 70 «Настройки приложения»: notifications, language, theme, about (version) and sign-out.
 /// Geolocation / photo-camera / offline switches from the reference are intentionally absent:
@@ -24,25 +22,37 @@ class ProfileAppSettingsScreen extends StatelessWidget {
     required this.settings,
     required this.api,
     required this.onSignOut,
-    this.invite,
   });
 
   final AppSettings settings;
   final JobsApi api;
   final VoidCallback onSignOut;
 
-  /// Joining a salon by its code; null when there is nothing to offer.
-  final BeautyInviteScope? invite;
-
-  void _openNotifications(BuildContext context, Strings s) {
+  Future<void> _openNotifications(BuildContext context, Strings s) {
     final Widget screen = PushSettingsScreen.available()
-        ? PushSettingsScreen(service: PushService.active!, languageCode: s.lang)
-        : ProNotificationsScreen(
-            load: api.notifications,
-            markRead: api.markNotificationsRead,
-            api: api,
-          );
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+        // 127:203942 draws no offers row: the marketing consent, which must stay withdrawable, is kept here.
+        ? PushSettingsScreen(
+            service: PushService.active!,
+            languageCode: s.lang,
+            footer: [
+              if (AccountMarketingScreen.available())
+                Builder(
+                  builder: (context) => ListTile(
+                    key: const Key('settings-marketing'),
+                    title: Text(marketingConsentTitle(s.lang)),
+                    subtitle: Text(marketingConsentSubtitle(s.lang)),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => AccountMarketingScreen.of(PushService.active!, languageCode: s.lang),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          )
+        : ProNotificationsScreen(load: api.notifications, markRead: api.markNotificationsRead, api: api);
+    return Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
   }
 
   /// Ref 70 names the environment next to the version («1.1.0 (DEV)»).
@@ -62,7 +72,6 @@ class ProfileAppSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final z = ZangarColors.of(context);
     return ProfileGreenScaffold(
       title: s['appSettingsTitle'],
       body: ListenableBuilder(
@@ -73,7 +82,7 @@ class ProfileAppSettingsScreen extends StatelessWidget {
           children: [
             ProfileMenuRow(
               key: const Key('settings-language'),
-              icon: Icons.language_rounded,
+              icon: Icons.translate_rounded,
               label: s['language'],
               value: profileLanguageName(s.lang),
               onTap: () => showProfileLanguageSheet(context, settings),
@@ -85,50 +94,27 @@ class ProfileAppSettingsScreen extends StatelessWidget {
               value: profileThemeName(s, settings.themeMode),
               onTap: () => showProfileThemeSheet(context, settings),
             ),
-            ProfileMenuRow(
-              key: const Key('settings-notifications'),
-              icon: Icons.notifications_outlined,
-              label: s['notificationsTitle'],
-              subtitle: s['notificationsSubtitle'],
-              onTap: () => _openNotifications(context, s),
-            ),
-            if (AccountMarketingScreen.available())
+            if (PushSettingsScreen.available())
+              ProfilePushRow(key: const Key('settings-notifications'), service: PushService.active!, open: () => _openNotifications(context, s))
+            else
               ProfileMenuRow(
-                key: const Key('settings-marketing'),
-                icon: Icons.campaign_outlined,
-                label: marketingConsentTitle(s.lang),
-                subtitle: marketingConsentSubtitle(s.lang),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => AccountMarketingScreen.of(PushService.active!, languageCode: s.lang))),
-              ),
-            ListTileTheme.merge(
-              iconColor: z.ink,
-              horizontalTitleGap: 12,
-              titleTextStyle: ZV31Text.bodyStrong.copyWith(color: z.ink),
-              subtitleTextStyle: ZV31Text.captionStrong.copyWith(color: z.muted),
-              child: const NavigatorPreferenceTile(
-                contentPadding: EdgeInsets.symmetric(horizontal: 20),
-                leading: SizedBox(width: 40, child: Icon(Icons.navigation_outlined, size: 20)),
-              ),
-            ),
-            // Not in the frame: joining a salon by its code, offered only while the server offers it.
-            if (invite case final invite? when !invite.isSpecialist())
-              ProfileMenuRow(
-                key: const Key('profile-beauty-invite'),
-                icon: Icons.content_cut,
-                label: BeautyStrings.of(context)['inviteTitle'],
-                onTap: () => invite.open(context),
+                key: const Key('settings-notifications'),
+                icon: Icons.notifications_outlined,
+                label: s['notificationsTitle'],
+                subtitle: s['notificationsSubtitle'],
+                onTap: () => _openNotifications(context, s),
               ),
             ProfileMenuRow(
               key: const Key('settings-about'),
               icon: Icons.info_outline,
               label: s['aboutApp'],
-              value: _versionValue(s),
+              subtitle: _versionValue(s),
               onTap: () => showProfileAbout(context),
             ),
             ProfileSignOutButton(
               key: const Key('settings-sign-out'),
               label: s['signOut'],
+              icon: ZV31Glyph.logout,
               onTap: () => _signOut(context),
             ),
           ],

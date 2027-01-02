@@ -6,6 +6,7 @@ import '../jobs/jobs_api.dart';
 import '../jobs/models.dart';
 import 'load_error_state.dart';
 import 'pro_account_page.dart';
+import 'pro_state_image.dart';
 import 'restricted_state.dart';
 import 'strings.dart';
 import 'support_screen.dart';
@@ -98,6 +99,7 @@ class DashboardOfflineState extends StatelessWidget {
       key: const Key('dashboard-offline'),
       retryKey: const Key('dashboard-offline-retry'),
       icon: Icons.cloud_off_outlined,
+      art: const ProStateImage.offline(),
       title: s['offlineTitle'],
       body: s['offlineBody'],
       onRetry: onRetry,
@@ -126,7 +128,7 @@ class DashboardDeactivatedState extends StatelessWidget {
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => SupportScreen(api: api)),
           ),
-          child: Text(s['contactSupport'], textAlign: TextAlign.center),
+          child: Text(s['openSupport'], textAlign: TextAlign.center),
         ),
         if (onSignOut case final signOut?) AccountSignOut(onSignOut: signOut),
       ],
@@ -134,19 +136,18 @@ class DashboardDeactivatedState extends StatelessWidget {
   }
 }
 
-/// V3.1 «waiting for company» (frame 127:203775): check again, or accept the company invitation (B13). The specialist
-/// is not told a company name before the link exists, so the invitation frame's company row is absent.
+/// V3.1 «waiting for company» (frame 127:203775): check again or sign out. «Check again» also accepts a pending company
+/// invitation for the verified phone (B13, idempotent). A Beauty build keeps «I have a salon code» here: it is this
+/// account's only way to that screen (frame 127:204295).
 class DashboardWaitingState extends StatelessWidget {
   const DashboardWaitingState({
     super.key,
     required this.api,
-    required this.onAcceptInvite,
     required this.onCheckAgain,
     this.onSignOut,
   });
 
   final JobsApi api;
-  final VoidCallback onAcceptInvite;
   final VoidCallback onCheckAgain;
   final VoidCallback? onSignOut;
 
@@ -155,7 +156,8 @@ class DashboardWaitingState extends StatelessWidget {
     final s = Strings.of(context);
     return ProAccountPage(
       key: const Key('account-waiting'),
-      icon: Icons.schedule,
+      icon: Icons.lock_outline,
+      art: const ProStateImage.lock(),
       title: s['waitingLinkTitle'],
       body: s['waitingLinkBody'],
       bottom: [
@@ -164,20 +166,7 @@ class DashboardWaitingState extends StatelessWidget {
           onPressed: onCheckAgain,
           child: Text(s['checkLinkAgain'], textAlign: TextAlign.center),
         ),
-        const SizedBox(height: ZSpace.sm),
-        OutlinedButton(
-          key: const Key('account-waiting-accept'),
-          onPressed: onAcceptInvite,
-          child: Text(s['acceptInvite'], textAlign: TextAlign.center),
-        ),
         const BeautyInviteButton(),
-        TextButton(
-          key: const Key('account-waiting-support'),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => SupportScreen(api: api)),
-          ),
-          child: Text(s['contactSupport'], textAlign: TextAlign.center),
-        ),
         if (onSignOut case final signOut?) AccountSignOut(onSignOut: signOut),
       ],
     );

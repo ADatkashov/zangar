@@ -5,7 +5,6 @@ import 'package:zangar_phone_signin/zangar_phone_signin.dart';
 
 import '../auth/pro_auth.dart';
 import '../config.dart';
-import '../shell/app_settings.dart';
 import 'strings.dart';
 
 /// Sign-in page (V3.1 frames 127:203725–203765). The phone and SMS-code screens live in the app (ADR-009); the system
@@ -16,12 +15,8 @@ class SignInScreen extends StatefulWidget {
     required this.auth,
     this.requestPhoneCode,
     this.verifyPhoneCode,
-    this.settings,
   });
   final ProAuth auth;
-
-  /// Language choice (Ref 2 shows RU / KK / EN along the bottom edge); null hides the row (tests).
-  final AppSettings? settings;
 
   /// Test seams for the design captures (the real session methods by default):
   /// the OTP screen needs a server challenge, which a headless test cannot ask
@@ -80,8 +75,7 @@ class _SignInScreenState extends State<SignInScreen> {
       ProAuthPhase.signingIn => s['signingIn'],
       _ => null,
     };
-    final lang = Localizations.localeOf(context).languageCode;
-    // The language row sits at the foot of the screen and scrolls with the form once large text needs the room.
+    // «Получить код» sits at the foot (127:203725) and scrolls with the form once large text needs the room.
     final phoneScaffold = Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
@@ -101,15 +95,18 @@ class _SignInScreenState extends State<SignInScreen> {
                       Text(s['signInBody'], style: ZV31Text.body.copyWith(color: z.muted)),
                       const SizedBox(height: 24),
                       if (_nativePhone && !busy)
-                        PhoneSignInView(
-                          controller: _phone,
-                          submitGap: 24,
-                          fieldStyle: PhoneFieldStyle(
-                            fill: z.card,
-                            border: z.outline,
-                            focusBorder: z.primary,
-                            radius: 12,
-                            height: 56,
+                        Expanded(
+                          child: PhoneSignInView(
+                            controller: _phone,
+                            submitGap: 24,
+                            dockSubmit: true,
+                            fieldStyle: PhoneFieldStyle(
+                              fill: z.card,
+                              border: z.outline,
+                              focusBorder: z.primary,
+                              radius: 12,
+                              height: 56,
+                            ),
                           ),
                         )
                       else
@@ -133,12 +130,6 @@ class _SignInScreenState extends State<SignInScreen> {
                           style: ZV31Text.captionStrong.copyWith(color: auth.phase == ProAuthPhase.failed ? z.danger : z.muted),
                         ),
                       ],
-                      const Spacer(),
-                      if (widget.settings != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: ZSpace.md),
-                          child: _LanguageRow(current: lang, onSelected: widget.settings!.setLanguage),
-                        ),
                     ],
                   ),
                 ),
@@ -266,59 +257,6 @@ class _Wordmark extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// «Русский • Қазақша • English»: the chosen language sits in a soft violet pill.
-class _LanguageRow extends StatelessWidget {
-  const _LanguageRow({required this.current, required this.onSelected});
-  final String current;
-  final ValueChanged<String> onSelected;
-
-  static const _names = {'ru': 'Русский', 'kk': 'Қазақша', 'en': 'English'};
-
-  @override
-  Widget build(BuildContext context) {
-    final z = ZangarColors.of(context);
-    final children = <Widget>[];
-    for (final code in AppSettings.languages) {
-      if (children.isNotEmpty) {
-        children.add(
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Text('•', style: TextStyle(color: z.muted)),
-          ),
-        );
-      }
-      final on = code == current;
-      children.add(
-        InkWell(
-          key: Key('language-$code'),
-          borderRadius: BorderRadius.circular(999),
-          onTap: () => onSelected(code),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-            decoration: BoxDecoration(
-              color: on ? z.primaryContainer : null,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              _names[code]!,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: on ? FontWeight.w700 : FontWeight.w400,
-                color: on ? z.primary : z.ink,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: children,
     );
   }
 }

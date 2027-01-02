@@ -45,9 +45,9 @@ Found by comparing the app folders with the V3 screen lists; a later V3 frame ma
 | Client | App lock and passkey offer after sign-in, verified app links | `app.dart`, `verified_link_host.dart` |
 | Business | Company members list and removal | `ui/members_screen.dart` |
 | Business | Beauty month view (V3 says it has no salon month frame) | `beauty/calendar/period_views.dart` |
-| Business | Employee week grid and activity detail variants | `ui/employee_week_grid.dart`, `ui/activity_*.dart` |
+| Business | Busy calendar month mode (the switch is drawn, the month view is not) | `ui/employee_activity_screen.dart`, `ui/activity_calendar.dart` |
 | Pro | Domain switch between Home Services and Beauty for dual accounts | `beauty/domain_switch.dart` |
-| Control | Events feed, specialist account linking tools, CSV export on tables | `events/events_screen.dart`, `ui/specialist_accounts_screen.dart`, `ui/table/` |
+| Control | Events feed, CSV export on tables | `events/events_screen.dart`, `ui/table/` |
 | All | App lock (biometric) setting, diagnostics opt-in | `packages/zangar_app_lock`, `zangar_observability` |
 
 ## In the backend, not in the app (needs Flutter only)

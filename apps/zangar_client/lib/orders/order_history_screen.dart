@@ -16,30 +16,23 @@ import '../ui/feedback_section.dart' show DisputeScreen;
 import 'work_result_screen.dart';
 import '../ui/strings.dart';
 import '../payments/order_payment_entry.dart';
-import '../payments/order_promo_section.dart';
 import '../payments/payments_api.dart';
 import 'estimate_screen.dart';
 import 'history_placeholder.dart';
 import 'master_location_card.dart';
 import 'order_chat.dart';
-import 'order_destination.dart';
 import 'order_dispute.dart';
-import 'order_documents.dart';
 import 'order_hub.dart';
-import 'order_photos.dart';
-import 'order_review_summary.dart';
 import 'order_contact_sheet.dart';
 import 'order_sheets.dart';
-import 'orders_api.dart';
+import 'order_timeline_screen.dart';
 import 'orders_controller.dart';
 import 'orders_models.dart';
 import 'orders_widgets.dart';
-import 'problem_photos.dart';
 import 'review_screen.dart';
 import 'scope.dart';
-import 'work_report.dart';
 
-/// Screen №9 "История заказа": the order, its real history, the master's photos, documents and the actions the server allows.
+/// The order: its status, facts and the actions the server allows; the history is [OrderTimelineScreen].
 class OrderHistoryScreen extends StatefulWidget {
   const OrderHistoryScreen({super.key, required this.orderId});
   final String orderId;
@@ -49,7 +42,6 @@ class OrderHistoryScreen extends StatefulWidget {
 
 class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   OrderDetailController? _ctl;
-  List<OrderDocument>? _docs;
   String _lang = '';
   PaymentIntent? _payment;
   int _events = 0;
@@ -67,37 +59,11 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
         ..startPolling();
       unawaited(_loadPayment());
       unawaited(_ctl!.load());
-      unawaited(_loadDocs());
     } else if (lang != _lang) {
       _ctl!.lang = lang;
       unawaited(_ctl!.load(silent: true));
     }
     _lang = lang;
-  }
-
-  Future<void> _loadDocs() async {
-    try {
-      final api = OrdersScope.of(context).api;
-      final lang = Strings.of(context).lang;
-      var d = await api.orderDocuments(widget.orderId);
-      d = [for (final doc in d) doc.type == 'estimate' && doc.available && (doc.total ?? 0) == 0 ? await _pendingEstimate(api, doc, lang) : doc];
-      if (mounted) setState(() => _docs = d);
-    } on Object {
-      if (mounted && _docs == null) setState(() => _docs = const []); // a failed re-read keeps the list
-    }
-  }
-
-  /// The server's estimate total counts approved lines only, so it is 0 while the estimate waits for the customer.
-  /// The waiting amount comes from the estimate's own lines; without it no amount is shown.
-  Future<OrderDocument> _pendingEstimate(OrdersApi api, OrderDocument doc, String lang) async {
-    int? sum;
-    try {
-      final estimate = await api.estimateDocument(widget.orderId, lang: lang);
-      sum = estimate.lines.where((l) => l.status == 'proposed').fold<int>(0, (a, l) => a + l.amount);
-    } on Object {
-      // The row stays without an amount.
-    }
-    return OrderDocument(type: doc.type, available: true, updatedAt: doc.updatedAt, total: sum == null || sum == 0 ? null : sum);
   }
 
   @override
@@ -220,7 +186,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
   Future<void> _live() async {
     if (_ctl!.busy) return; // the action re-reads when it ends
     unawaited(_loadPayment());
-    unawaited(_loadDocs());
     await _ctl!.load(silent: true);
   }
 
@@ -231,12 +196,14 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
     unawaited(_disputeWatch.see(BookingScope.of(context).api, widget.orderId, _ctl?.detail?.dispute));
   }
 
+  /// `127:103985`: the events, the photos by stage and the documents.
+  Future<void> _openTimeline(OrderDetailData d) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OrderTimelineScreen(ctl: _ctl!, opened: d, onEstimate: _estimate)));
+  }
+
   Future<void> _estimate(OrderDetailData d) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EstimateScreen(orderId: d.card.id)));
-    if (mounted) {
-      unawaited(_ctl!.load(silent: true));
-      unawaited(_loadDocs());
-    }
+    if (mounted) unawaited(_ctl!.load(silent: true));
   }
 
   Future<void> _rate(OrderDetailData d) async {
@@ -277,9 +244,7 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
 
   List<Widget> _content(BuildContext context, OrderDetailData d, OrderDetailController ctl) {
     final s = Strings.of(context);
-    final api = OrdersScope.of(context).api;
     final o = d.card;
-    final terminal = o.tab != OrdersTab.active;
     Widget inset(Widget child) => Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 10), child: child);
     return [
       const SizedBox(height: 4),
@@ -289,18 +254,21 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
       // The frame draws the master once: the chat row, or the plain row while there is no chat to offer.
       OrderChatEntry(key: const ValueKey('order-chat-entry'), detail: d, fallback: d.master == null ? null : inset(OrderMasterRow(master: d.master!))),
       if (o.status == BookingStatus.enRoute) MasterLocationCard(orderId: o.id, revision: d),
-      if (!terminal || d.completionConfirmedAt != null)
-        OrderPromoSection(key: const ValueKey('order-promo'), api: orderPaymentsApi(api), orderId: o.id, revision: d, onChanged: () => ctl.load(silent: true)),
-      OrderSectionTitle(s['orHEvents']),
-      _Timeline(events: d.events, current: !terminal),
-      if (workReportApi(api) case final reports?) WorkReportSection(key: const ValueKey('work-report'), orderId: o.id, api: reports, revision: d),
-      if (o.street.trim().isNotEmpty) OrderDestination(orderId: widget.orderId, address: o.address),
-      if (problemPhotosApi(api) case final own?) ProblemPhotoSection(orderId: o.id, count: d.problemPhotoCount, api: own),
-      OrderSectionTitle(s['orHPhotos']),
-      WorkPhotoGallery(orderId: o.id, photos: d.photos, api: api),
-      OrderSectionTitle(s['orHDocs']),
-      OrderDocumentList(docs: _docs, onEstimate: () => _estimate(d)),
-      if (d.review != null) ...[OrderSectionTitle(s['orHReview']), OrderReviewSummary(review: d.review!)],
+      inset(ZV31ListRow(
+        key: const Key('history-events'),
+        leading: AccountGlyph(icon: Icons.schedule_rounded, color: ZV31.of(context).ink),
+        title: s['orHTitle'],
+        subtitle: lastEventLine(s, d.events),
+        onTap: () => _openTimeline(d),
+      )),
+      if (d.actions.confirmCompletion || o.tab == OrdersTab.completed)
+        inset(ZV31ListRow(
+          key: const Key('order-docs'),
+          leading: AccountGlyph(icon: Icons.description_outlined, color: ZV31.of(context).ink),
+          title: s['orHDocs'],
+          subtitle: '${s['orHDocEstimate']} · ${s['orHDocAct']}',
+          onTap: () => _openTimeline(d),
+        )),
       const SizedBox(height: 10),
       if (offersDisputeRow(d)) inset(DisputeOpenRow(onTap: () => _dispute(d))),
       inset(ZV31ListRow(
@@ -351,103 +319,6 @@ class _OrderHistoryScreenState extends State<OrderHistoryScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [for (var i = 0; i < actions.length; i++) button(i)]),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// The vertical history (ref 11), oldest first. Only events the server recorded are rows; while the order is active
-/// the latest one is the current step (ring marker, light-purple background). Nothing "upcoming" is invented.
-class _Timeline extends StatelessWidget {
-  const _Timeline({required this.events, required this.current});
-  final List<OrderEvent> events;
-  final bool current;
-
-  static const _known = {
-    'create', 'confirm', 'decline', 'auto_decline', 'estimate_revised', 'dispute_cancelled', 'assign', 'accept', 'depart', 'arrive', 'start', 'complete', 'cancel', 'reschedule',
-    'estimate_proposed', 'estimate_approved', 'estimate_rejected', 'estimate_withdrawn', 'completion_confirmed', 'dispute_opened',
-    'dispute_resolved', 'dispute_rejected', 'review',
-    'payment_claimed', 'payment_confirmed', 'payment_rejected', 'payment_return_requested', 'payment_return_sent', 'payment_return_rejected',
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final rows = [for (final e in events) if (_known.contains(e.code)) e];
-    return Padding(
-      key: const Key('history-timeline'),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Column(children: [
-        for (var i = 0; i < rows.length; i++)
-          _Row(
-            event: rows[i],
-            highlighted: current && i == rows.length - 1,
-            detail: _detail(s, rows[i]),
-          ),
-      ]),
-    );
-  }
-
-  String? _detail(Strings s, OrderEvent e) {
-    final d = e.detail;
-    if (d != null && d.isNotEmpty) {
-      final fromDetail = switch (e.code) {
-        'reschedule' => () {
-            final t = DateTime.tryParse(d.length >= 16 ? d.substring(0, 16) : d);
-            return t == null ? null : s['orEvNewTime'].replaceAll('{t}', dateTimeText(s, t));
-          }(),
-        'assign' => s['orEvMaster'].replaceAll('{n}', d),
-        'cancel' || 'payment_rejected' || 'payment_return_rejected' => s['orEvReason'].replaceAll('{r}', d),
-        _ => null,
-      };
-      if (fromDetail != null) return fromDetail;
-    }
-    // Generic outcome line for the main lifecycle steps (ref 11's step descriptions).
-    return switch (e.code) {
-      'create' || 'depart' || 'start' || 'complete' => s['orEvDesc_${e.code}'],
-      _ => null,
-    };
-  }
-}
-
-/// One event of `127:103985`: a round mark, what happened and when; the current step is tinted.
-class _Row extends StatelessWidget {
-  const _Row({required this.event, required this.highlighted, required this.detail});
-  final OrderEvent event;
-  final bool highlighted;
-  final String? detail;
-
-  static const _bad = {'cancel', 'decline', 'auto_decline', 'dispute_opened', 'estimate_rejected', 'payment_rejected', 'payment_return_rejected'};
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    final z = ZV31.of(context);
-    final bad = _bad.contains(event.code);
-    return Semantics(
-      container: true,
-      label: '${s['orEv_${event.code}']}, ${dateTimeText(s, event.at)}${detail == null ? '' : ', $detail'}${highlighted ? ', ${s['orHNow']}' : ''}',
-      excludeSemantics: true,
-      child: Container(
-        key: highlighted ? const Key('timeline-current') : null,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-        decoration: BoxDecoration(color: highlighted ? z.primarySoft : null, borderRadius: BorderRadius.circular(z.radiusControl)),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: [
-          CircleAvatar(
-            radius: 12,
-            backgroundColor: bad ? z.dangerBg : z.primary,
-            child: ZV31Icon(bad ? ZV31Glyph.close : ZV31Glyph.check, size: 14, color: bad ? z.dangerFg : z.onPrimary),
-          ),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, children: [
-                Text(s['orEv_${event.code}'], style: ZV31Text.body.copyWith(color: z.ink)),
-                Text(dateTimeText(s, event.at), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-              ]),
-              if (detail != null) Text(detail!, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
-            ]),
-          ),
-        ]),
       ),
     );
   }

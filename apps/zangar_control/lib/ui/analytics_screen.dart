@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:zangar_realtime/zangar_realtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -12,6 +14,7 @@ import '../partners/partners_api.dart';
 import '../disputes/models.dart' show ControlApiException;
 import 'access_denied_screen.dart';
 import 'section_layout.dart';
+import 'phone_queue.dart' show phoneQueue;
 import 'analytics/analytics_finance_tab.dart';
 import 'analytics/analytics_overview_tab.dart';
 import 'analytics/analytics_reports_tab.dart';
@@ -32,17 +35,7 @@ import '../realtime/live.dart';
 /// retention/reports) use the period-aware server API when [reports] and
 /// `ANALYTICS_READ` are present.
 class AnalyticsScreen extends StatefulWidget {
-  const AnalyticsScreen({
-    super.key,
-    required this.api,
-    this.finance,
-    this.catalog,
-    this.partners,
-    this.reports,
-    this.access,
-    this.onGoHome,
-    this.onGoSettings,
-  });
+  const AnalyticsScreen({super.key, required this.api, this.finance, this.catalog, this.partners, this.reports, this.access, this.onGoHome, this.onGoSettings});
   final ControlOrdersApi api;
 
   /// Overrides the client derived from [api] (tests).
@@ -66,6 +59,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   int _tab = 0; // 0 overview, 1 clients, 2 business, 3 specialists, 4 services, 5 finance
   Object? _error;
   bool _loading = true;
+  int _days = 30;
 
   bool _started = false;
 
@@ -111,9 +105,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
 
   Future<void> _refreshLive() {
     final lang = Strings.of(context).lang;
-    return silently(() => AnalyticsSample.load(widget.api, lang, catalog: widget.catalog, partners: widget.partners), (
-      sample,
-    ) {
+    return silently(() => AnalyticsSample.load(widget.api, lang, catalog: widget.catalog, partners: widget.partners), (sample) {
       if (!mounted || _loading) return;
       setState(() {
         _sample = sample;
@@ -125,8 +117,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   @override
   Widget build(BuildContext context) => V31Surface(
     child: Builder(
-      builder: (context) =>
-          RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context)),
+      builder: (context) => RealtimeRefresh(topics: LiveTopics.finance, onRefresh: _refreshLive, child: _screen(context)),
     ),
   );
 
@@ -139,32 +130,29 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   Widget _content(BuildContext context) {
     final s = Strings.of(context);
     final orders = _orders;
+    // The phone frame (9615:422217) draws the overview alone.
+    final phone = phoneQueue(context);
     final tabs = [
       ('ana-tab-overview', s['anaTabOverview']),
-      ('ana-tab-clients', s['anaTabClients']),
-      ('ana-tab-business', s['anaTabBusiness']),
-      ('ana-tab-specialists', s['anaTabSpecialists']),
-      ('ana-tab-services', s['anaTabServices']),
-      ('ana-tab-finance', s['anaTabFinance']),
-      if (_hasReports) ('ana-tab-retention', s['anaTabRetention']),
-      if (_hasReports) ('ana-tab-reports', s['anaTabReports']),
+      if (!phone) ...[
+        ('ana-tab-clients', s['anaTabClients']),
+        ('ana-tab-business', s['anaTabBusiness']),
+        ('ana-tab-specialists', s['anaTabSpecialists']),
+        ('ana-tab-services', s['anaTabServices']),
+        ('ana-tab-finance', s['anaTabFinance']),
+        if (_hasReports) ('ana-tab-retention', s['anaTabRetention']),
+        if (_hasReports) ('ana-tab-reports', s['anaTabReports']),
+      ],
     ];
     final tab = _tab < tabs.length ? _tab : 0;
     final compact = isCompactWidth(context);
-    final refresh = IconButton(
-      key: const Key('ana-refresh'),
-      tooltip: s['refresh'],
-      onPressed: _loading ? null : () => _load(s.lang),
-      icon: const Icon(Icons.refresh),
-    );
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // The shell's top bar carries the title; a phone keeps the line under it with the action.
-          if (compact) SectionHeader(title: s['tabAnalytics'], subtitle: s['anaSubtitle'], actions: [refresh]),
+          if (compact && !phone) SectionHeader(title: s['tabAnalytics'], subtitle: s['anaSubtitle']),
           V31Chips(
-            trailing: compact ? const [] : [refresh],
             chips: [
               for (var i = 0; i < tabs.length; i++)
                 KeyedSubtree(
@@ -197,7 +185,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 : (_error != null && orders == null)
                 ? _errorBody(s)
                 : tab == 0
-                ? AnalyticsOverviewTab(sample: _sample, orders: orders ?? const [])
+                ? RefreshIndicator(onRefresh: () => _load(s.lang), child: _overview(phone, orders ?? const []))
                 : _tabBody(s, orders ?? const [], tab),
           ),
         ],
@@ -205,9 +193,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     );
   }
 
+  Future<String> _ordersCsv(DateTime from, DateTime to) async {
+    final report = await _reports!.exportCsv(ReportParams(type: 'orders', from: from, to: to, group: 'day'));
+    return utf8.decode(report.bytes);
+  }
+
   Widget _tabBody(Strings s, List<ControlOrder> orders, int tab) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
     return ListView(
       key: Key('ana-tab-scroll-$tab'),
       padding: EdgeInsets.zero,
@@ -220,19 +211,12 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               switch (tab) {
                 1 => AnalyticsClientsTab(sample: _sample),
                 2 => AnalyticsBusinessTab(sample: _sample, orders: orders),
-                3 => AnalyticsSpecialistsTab(sample: _sample),
+                3 => AnalyticsSpecialistsTab(sample: _sample, orders: orders),
                 4 => AnalyticsServicesTab(sample: _sample),
                 6 => AnalyticsRetentionTab(key: const Key('ana-retention'), api: _reports!),
-                7 => AnalyticsReportsTab(key: const Key('ana-reports'), api: _reports!),
+                7 => AnalyticsReportsTab(key: const Key('ana-reports'), api: _reports!, catalog: widget.catalog, partners: widget.partners),
                 _ => AnalyticsFinanceTab(sample: _sample, direct: _direct),
               },
-              const SizedBox(height: ZSpace.md),
-              Text(
-                s[_sample.ledgerIncomplete && !_direct ? 'anaNoteLedgerGap' : 'anaNote'],
-                style: t.bodySmall?.copyWith(color: z.muted),
-              ),
-              const SizedBox(height: ZSpace.xs),
-              Text(s['anaNoPeriod'], style: t.bodySmall?.copyWith(color: z.muted)),
             ],
           ),
         ),
@@ -240,17 +224,15 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     );
   }
 
+  Widget _overview(bool phone, List<ControlOrder> orders) => phone
+      ? AnalyticsOverviewPhone(sample: _sample, orders: orders)
+      : AnalyticsOverviewTab(sample: _sample, orders: orders, days: _days, onDays: (d) => setState(() => _days = d), csv: _hasReports ? _ordersCsv : null);
+
   Widget _errorBody(Strings s) {
     final e = _error;
     if (e is ControlApiException && e.forbidden) {
       return AccessDeniedScreen(key: const Key('forbidden'), onHome: widget.onGoHome, onSettings: widget.onGoSettings);
     }
-    return ZErrorState(
-      key: const Key('ana-error'),
-      title: s['dirFailed'],
-      message: s['dirFailed'],
-      retryLabel: s['retry'],
-      onRetry: () => _load(s.lang),
-    );
+    return ZErrorState(key: const Key('ana-error'), title: s['dirFailed'], message: s['dirFailed'], retryLabel: s['retry'], onRetry: () => _load(s.lang));
   }
 }

@@ -10,6 +10,7 @@ class FakeReviews implements ReviewsApi {
   Object? listError;
   Object? detailError;
   final listCalls = <bool?>[];
+  final partnerCalls = <String?>[];
   final publishCalls = <String>[];
 
   @override
@@ -30,10 +31,12 @@ class FakeReviews implements ReviewsApi {
     DateTime? to,
     String? offerId,
     String? specialistId,
+    String? partnerId,
     int limit = 200,
     int offset = 0,
   }) async {
     listCalls.add(published);
+    partnerCalls.add(partnerId);
     if (listError != null) throw listError!;
     return items
         .where(
@@ -136,14 +139,8 @@ void main() {
   testWidgets('moderation queue: publish from pending, unpublish from published', (t) async {
     final api = FakeReviews()..items = [_review('r1', published: false), _review('r2', published: true)];
     await _pump(t, api);
-    expect(api.listCalls, [null]);
-    expect(find.byKey(const Key('review-r1')), findsOneWidget);
-    expect(find.byKey(const Key('review-r2')), findsOneWidget);
-    expect(find.text('Качественно и быстро'), findsNWidgets(2));
-
-    await t.tap(find.byKey(const Key('reviews-filter-pending')));
-    await t.pumpAndSettle();
-    expect(api.listCalls, [null, false]);
+    // The queue opens on what waits for a decision.
+    expect(api.listCalls, everyElement(false));
     expect(find.byKey(const Key('review-r1')), findsOneWidget);
     expect(find.byKey(const Key('review-r2')), findsNothing);
 
@@ -181,7 +178,21 @@ void main() {
     await t.tap(toggle);
     await t.pumpAndSettle();
     expect(api.publishCalls, ['r1:true']);
-    expect(find.byKey(const Key('review-unpublish-r1')), findsOneWidget);
+    // The published review leaves the queue of waiting ones.
+    expect(find.byKey(const Key('reviews-empty')), findsOneWidget);
+  });
+
+  testWidgets('wide queue: the chip carries the count and clearing it shows every review', (t) async {
+    final api = FakeReviews()..items = [_review('r1', published: false), _review('r2', published: true)];
+    await _pump(t, api);
+    t.view.physicalSize = const Size(2880, 1800);
+    await t.pumpAndSettle();
+    expect(find.text('Не опубликованы · 1'), findsOneWidget);
+    expect(find.byKey(const Key('review-r2')), findsNothing);
+    await t.tap(find.byKey(const Key('reviews-filter-pending')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('review-r2')), findsOneWidget);
+    expect(find.text('Не опубликованы'), findsOneWidget);
   });
 
   testWidgets('failed detail is retryable, publication stays unavailable', (t) async {

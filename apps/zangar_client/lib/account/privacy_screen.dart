@@ -6,6 +6,7 @@ import '../legal/delete_account_screen.dart';
 import '../legal/legal_screen.dart';
 import '../shell/scope.dart';
 import '../ui/strings.dart';
+import '../verticals/vertical_module.dart';
 import 'account_widgets.dart';
 
 /// Settings → Privacy (V3.1 127:104434): the documents and, for a signed-in user, account deletion.
@@ -56,6 +57,7 @@ class PrivacyScreen extends StatelessWidget {
           AccountRow(key: const Key('settings-privacy'), icon: Icons.verified_user_outlined, label: s['legalPrivacyTitle'], onTap: () => LegalScreen.open(context, LegalDoc.privacy)),
         ]),
         if (signedIn) ...[
+          for (final m in VerticalScope.of(context).modules) ...m.privacyRows(context),
           section(s['accAccount']),
           AccountCard(children: [
             AccountRow(key: const Key('privacy-delete-account'), icon: Icons.delete_outline_rounded, label: s['delRow'], onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const DeleteAccountScreen()))),

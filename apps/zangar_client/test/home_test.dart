@@ -10,6 +10,7 @@ import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/home/home_api.dart';
 import 'package:zangar_client/home/home_controller.dart';
 import 'package:zangar_client/home/home_models.dart';
+import 'package:zangar_client/shell/offline_screen.dart';
 import 'package:zangar_client/shell/scope.dart';
 import 'package:zangar_client/ui/strings_booking.dart' show formatPrice;
 
@@ -54,12 +55,12 @@ Future<FakeBackend> _open(WidgetTester t, {HomeData? data, Size size = const Siz
 }
 
 void main() {
-  testWidgets('home shows the city, banner, seven categories and "All", and the popular services with real prices', (t) async {
+  testWidgets('home shows the city, no banner, seven categories and "All", and the popular services with real prices', (t) async {
     await _open(t);
     expect(find.text('Алматы'), findsOneWidget);
-    expect(find.text('Домашние услуги для вашего дома'), findsOneWidget);
-    expect(find.text('Проверенные мастера, гарантия и безопасная оплата'), findsOneWidget);
-    expect(find.text('Заказать услугу'), findsOneWidget);
+    // 127:102836 draws no marketing banner, whatever the server sends.
+    expect(find.text('Домашние услуги для вашего дома'), findsNothing);
+    expect(find.byKey(const Key('home-banners')), findsNothing);
     expect(find.text('Все'), findsNWidgets(2)); // the last circle and popular
     for (final title in ['Сантехника', 'Электрика', 'Ремонт', 'Уборка', 'Сборка мебели', 'Мелкий ремонт', 'Климат']) {
       expect(find.text(title), findsOneWidget, reason: title);
@@ -126,13 +127,8 @@ void main() {
     expect(find.text('Не удалось обновить избранное. Попробуйте ещё раз.'), findsOneWidget);
   });
 
-  testWidgets('the banner button, "Все" and a tile open the one catalog', (t) async {
+  testWidgets('"Все" and its circle open the one catalog', (t) async {
     await _open(t);
-    await t.tap(find.byKey(const Key('banner-cta')));
-    await pause(t);
-    expect(find.byKey(const Key('catalog')), findsOneWidget);
-    await t.tap(find.byKey(const Key('catalog-back')));
-    await pause(t);
     await tapOnHome(t, 'all-categories');
     await pause(t);
     expect(find.byKey(const Key('catalog')), findsOneWidget);
@@ -153,12 +149,23 @@ void main() {
     expect(find.text('Установка смесителя'), findsWidgets);
   });
 
-  testWidgets('swiping the banner moves the carousel dots', (t) async {
-    await _open(t);
-    expect(find.text('Скидка на уборку'), findsNothing);
-    await t.fling(find.byKey(const Key('home-banners')), const Offset(-400, 0), 1500);
+
+  testWidgets('offline with nothing to show covers the shell until a retry reaches the server', (t) async {
+    final b = FakeBackend(services: [_water])..homeError = const BookingApiException(503, 'http_503');
+    await signedIn(t, b, openServices: false);
     await pause(t);
-    expect(find.text('Скидка на уборку'), findsOneWidget);
+    b.homeError = Exception('offline');
+    await t.tap(find.byKey(const Key('home-retry')));
+    await pause(t);
+    expect(find.byType(OfflineScreen), findsOneWidget);
+    expect(find.text('Нет подключения к интернету'), findsOneWidget);
+    expect(find.byKey(const Key('tab-requests')).hitTestable(), findsNothing); // the frame has no tab bar
+    b.homeError = null;
+    b.homeData = _data();
+    await t.tap(find.byKey(const Key('home-retry')));
+    await pause(t);
+    expect(find.byType(OfflineScreen), findsNothing);
+    expect(find.byKey(const Key('tab-requests')).hitTestable(), findsOneWidget);
   });
 
   testWidgets('loading shows skeletons first, an error shows retry, and retry loads the real data', (t) async {

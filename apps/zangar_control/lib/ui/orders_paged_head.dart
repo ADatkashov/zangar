@@ -1,6 +1,6 @@
 part of 'orders_paged_view.dart';
 
-/// The headers of the order list: the wide toolbar, the phone problem queue over the shared search field.
+/// The headers of the order list: the wide toolbar, the phone problem queue.
 extension _OrdersHead on _OrdersPagedViewState {
   Widget? _updated(BuildContext context) {
     final at = _updatedAt;
@@ -13,7 +13,7 @@ extension _OrdersHead on _OrdersPagedViewState {
     );
   }
 
-  List<Widget> _phoneHead(BuildContext context, Strings s, WireStrings w) => [
+  List<Widget> _phoneHead(BuildContext context) => [
     if (!ShellTitle.above(context)) OrdersHeader(onRefresh: () => _load(reload: true), updatedAt: _updatedAt),
     ProblemPhoneBar(
       filters: _filters,
@@ -26,22 +26,9 @@ extension _OrdersHead on _OrdersPagedViewState {
       },
       total: _data?.total,
       cities: _cities,
-      services: _services,
-      searchOpen: _searchOpen,
-      onSearch: () {
-        _update(() => _searchOpen = !_searchOpen);
-        // A closed field must not keep filtering the queue unseen.
-        if (!_searchOpen && _search.text.isNotEmpty) {
-          _debounce?.cancel();
-          _search.clear();
-          _apply(_filters.copyWith(query: ''));
-        }
-      },
       mapView: _mapView,
       onView: (map) => _update(() => _mapView = map),
     ),
-    if (_searchOpen && !_mapView)
-      Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: _searchField(w, filtersButton: false)),
     if (_opening) const LinearProgressIndicator(minHeight: 2),
   ];
 
@@ -58,20 +45,13 @@ extension _OrdersHead on _OrdersPagedViewState {
         onView: (map) => _update(() => _mapView = map),
         filtersOpen: _filtersOpen,
         onFilters: () => _update(() => _filtersOpen = !_filtersOpen),
-        filtered:
-            _filters.city != null || _filters.offerId != null || _filters.range != null || _filters.status != null,
-        // The narrow toolbar keeps the filter button inside the search field.
+        filtered: _filters.city != null || _filters.offerId != null || _filters.range != null,
+        // Wide screens show the filters in the row; the narrow toolbar keeps the button inside the search field.
+        wideFilters: false,
         toggleInSearch: true,
         chips: wide && !_mapView ? chips : null,
-        trailing: [
-          if (shellTitle)
-            IconButton(
-              key: const Key('orders-refresh'),
-              tooltip: s['ordRefresh'],
-              onPressed: () => _load(reload: true),
-              icon: const Icon(Icons.refresh),
-            ),
-        ],
+        // The phone frame (127:246322) has no list / map switch.
+        switchable: width >= 600 || _mapView,
       ),
       if (!_mapView) ...[
         if (!widget.problemsOnly)
@@ -81,19 +61,11 @@ extension _OrdersHead on _OrdersPagedViewState {
               data: _data,
               selected: _selectedSegment,
               filtered: _filters.active,
+              phone: width < 600,
               onSelect: _segment,
             ),
           ),
-        if (_filtersOpen)
-          V2MorePanel(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(ZSpace.md, 0, ZSpace.md, ZSpace.sm),
-                child: OrdersMonitorTiles(data: _data, filtered: _filters.active),
-              ),
-              if (!wide) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: chips),
-            ],
-          ),
+        if (_filtersOpen && !wide) Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8), child: chips),
       ],
       if (_opening) const LinearProgressIndicator(minHeight: 2),
     ];

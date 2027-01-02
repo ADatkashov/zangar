@@ -3,11 +3,12 @@ import 'package:zangar_design/zangar_design.dart';
 
 /// V3.1 state page (account states, frames 127:203775–203862, and the load states of section 12): a soft circle with a line
 /// icon, title, body and [extras] centred in the free space; [bottom] stays at the foot of the screen. Scrolls when the
-/// text is large. The frames draw 3D artwork the app has no asset for, so the circle carries the icon of the same subject.
+/// text is large. Where the app has no asset for a frame's 3D artwork, the circle carries the icon of the same subject.
 class ProAccountPage extends StatelessWidget {
   const ProAccountPage({
     super.key,
     required this.icon,
+    this.art,
     required this.title,
     required this.body,
     this.extras = const [],
@@ -15,6 +16,9 @@ class ProAccountPage extends StatelessWidget {
   });
 
   final IconData icon;
+
+  /// The frame's artwork, drawn instead of the icon where the app has it.
+  final Widget? art;
   final String title;
   final String body;
 
@@ -41,7 +45,7 @@ class ProAccountPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const Spacer(),
-                      Center(child: ExcludeSemantics(child: ProStateArt(icon))),
+                      Center(child: ExcludeSemantics(child: art ?? ProStateArt(icon))),
                       const SizedBox(height: 32),
                       Semantics(
                         header: true,

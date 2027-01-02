@@ -14,11 +14,8 @@ import 'strings.dart';
 
 /// Partner applications waiting for a decision (frame 127:246063): chips, queue, record and context.
 class CompanyModerationView extends StatefulWidget {
-  const CompanyModerationView({super.key, required this.api, required this.tabs, required this.allList});
+  const CompanyModerationView({super.key, required this.api, required this.tabs});
   final ApplicationsApi api;
-
-  /// The paged list of every application, opened from the phone sheet.
-  final WidgetBuilder allList;
 
   /// The queue switch, drawn first in the chip row.
   final List<Widget> tabs;
@@ -33,7 +30,7 @@ class _CompanyModerationViewState extends State<CompanyModerationView> {
   Object? _error;
   String? _selected, _city, _status;
 
-  /// The phone list (Figma 127:251990): `pending`, `approved` or `all`.
+  /// The phone list (Figma 127:251990): `pending` or `approved`.
   String _view = 'pending';
 
   @override
@@ -67,75 +64,11 @@ class _CompanyModerationViewState extends State<CompanyModerationView> {
 
   static String _cityName(String slug) => slug.isEmpty ? slug : '${slug[0].toUpperCase()}${slug.substring(1)}';
 
-  /// `Ждут решения · N` and `Одобренные`; all statuses, the city, the status and the paged list sit in the sheet.
-  Widget _phoneChips(BuildContext context, Map<String, String> cities) {
-    final s = Strings.of(context);
+  /// `Ждут решения · N` and `Одобренные`, as the frame has them.
+  Widget _phoneChips(BuildContext context) {
     final l = ModStrings.of(context);
     final waiting = _items?.length;
     return QueueChips(
-      end: [
-        QueueMoreChip(
-          active: _city != null || _status != null,
-          onTap: () => showQueueSheet(context, (sheet, rebuild) {
-            void apply(VoidCallback change) {
-              setState(change);
-              rebuild();
-            }
-
-            return [
-              Wrap(
-                spacing: 8,
-                children: [
-                  QueueChip(
-                    key: const Key('mod-view-all'),
-                    label: pq(context, 'all'),
-                    selected: _view == 'all',
-                    onTap: () {
-                      setState(() => _view = 'all');
-                      Navigator.of(sheet).pop();
-                    },
-                  ),
-                  V31MenuChip(
-                    key: const Key('mod-city'),
-                    label: l['city'],
-                    allLabel: l['allCities'],
-                    values: cities,
-                    value: _city,
-                    onChanged: (v) => apply(() => _city = v),
-                  ),
-                  V31MenuChip(
-                    key: const Key('mod-status'),
-                    label: l['status'],
-                    allLabel: l['allStatuses'],
-                    values: {for (final v in ['SUBMITTED', 'UNDER_REVIEW']) v: s['application$v']},
-                    value: _status,
-                    onChanged: (v) => apply(() => _status = v),
-                  ),
-                ],
-              ),
-              ListTile(
-                key: const Key('mod-application-list'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(pq(context, 'allApplications')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () async {
-                  final navigator = Navigator.of(context);
-                  Navigator.of(sheet).pop();
-                  await navigator.push<void>(
-                    MaterialPageRoute(
-                      builder: (_) => Scaffold(
-                        appBar: AppBar(title: Text(s['applicationTitle'])),
-                        body: widget.allList(context),
-                      ),
-                    ),
-                  );
-                  if (mounted) await _load();
-                },
-              ),
-            ];
-          }),
-        ),
-      ],
       children: [
         QueueChip(
           key: const Key('mod-view-pending'),
@@ -149,13 +82,6 @@ class _CompanyModerationViewState extends State<CompanyModerationView> {
           selected: _view == 'approved',
           onTap: () => setState(() => _view = 'approved'),
         ),
-        if (_view == 'all')
-          QueueChip(
-            label: pq(context, 'all'),
-            selected: true,
-            onTap: () => setState(() => _view = 'pending'),
-            onClear: () => setState(() => _view = 'pending'),
-          ),
       ],
     );
   }
@@ -169,14 +95,11 @@ class _CompanyModerationViewState extends State<CompanyModerationView> {
     final l = ModStrings.of(context);
     final items = _items;
     final phone = phoneQueue(context);
-    final source = !phone || _view == 'pending'
-        ? items
-        : _view == 'approved'
-        ? _every?.where((a) => a['status'] == 'APPROVED').toList()
-        : _every;
+    final source = !phone || _view == 'pending' ? items : _every?.where((a) => a['status'] == 'APPROVED').toList();
     final visible = [
       for (final a in source ?? const <ApplicationData>[])
-        if ((_city == null || _field(a, 'profile', 'city') == _city) && (_status == null || a['status'] == _status)) a,
+        // The phone frame has no city or status filter, so a choice made on a wide screen does not narrow it.
+        if (phone || ((_city == null || _field(a, 'profile', 'city') == _city) && (_status == null || a['status'] == _status))) a,
     ];
     Widget row(ApplicationData a, bool selected, VoidCallback onTap) {
       final form = switch (_field(a, 'company', 'legalForm')) {
@@ -220,7 +143,7 @@ class _CompanyModerationViewState extends State<CompanyModerationView> {
     }
 
     final cities = {
-      for (final a in (phone ? _every : items) ?? const <ApplicationData>[])
+      for (final a in items ?? const <ApplicationData>[])
         if (_field(a, 'profile', 'city').isNotEmpty) _field(a, 'profile', 'city'): _cityName(_field(a, 'profile', 'city')),
     };
     return Column(
@@ -228,7 +151,7 @@ class _CompanyModerationViewState extends State<CompanyModerationView> {
       children: [
         if (phone) ...[
           if (widget.tabs.isNotEmpty) V31ChipRow(children: widget.tabs),
-          _phoneChips(context, cities),
+          _phoneChips(context),
         ] else
         V31ChipRow(
           children: [

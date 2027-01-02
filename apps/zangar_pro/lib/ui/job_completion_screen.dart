@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
@@ -7,10 +9,12 @@ import '../jobs/models.dart';
 import 'estimate_detail_screen.dart' show confirmWithdrawEstimate;
 import 'estimate_parts.dart';
 import 'job_completion_gate.dart';
+import 'job_work_rows.dart';
 import 'pro_chrome.dart';
 import 'pro_kit.dart';
 import 'report_photos.dart';
 import 'slide_action.dart';
+import 'stages_screen.dart';
 import 'strings.dart';
 
 /// V3.1 «Завершение работы»: the review before completing, or why it cannot be completed yet (no estimate, waiting
@@ -43,6 +47,7 @@ class _JobCompletionScreenState extends State<JobCompletionScreen> {
   AgreedPrice? _price; // null while loading: completion waits for it
   bool _busy = false;
   bool _photosOpen = false;
+  WorkReport? _report; // the stages row is absent until the server has named some
   // View links are asked for only once the photos row is opened.
   late final Future<String?> _beforeUrl = _urlFor(PhotoKind.before);
   late final Future<String?> _afterUrl = _urlFor(PhotoKind.after);
@@ -82,10 +87,29 @@ class _JobCompletionScreenState extends State<JobCompletionScreen> {
     }
     final price = await _loadPrice();
     if (!mounted) return;
+    unawaited(_loadStages()); // informational only: completion never waits for it
     setState(() {
       _estimates = estimates;
       _price = price;
     });
+  }
+
+  Future<void> _loadStages() async {
+    final api = jobStagesOf(widget.api);
+    if (api == null) return;
+    try {
+      final report = await api.workReport(widget.job.id);
+      if (mounted) setState(() => _report = report);
+    } on Object {
+      // keep what is shown
+    }
+  }
+
+  Future<void> _openStages() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => StagesScreen(api: jobStagesOf(widget.api)!, job: widget.job)),
+    );
+    if (mounted) await _loadStages();
   }
 
   Future<void> _then(Future<void> Function() step) async {
@@ -110,7 +134,7 @@ class _JobCompletionScreenState extends State<JobCompletionScreen> {
   Widget _slide(Strings s, VoidCallback? onConfirmed, {bool alternative = true}) => SlideAction(
     label: s['finishAction'],
     tapLabel: alternative ? s['todaySlideAlternative'] : null,
-    cancelLabel: s['close'],
+    cancelLabel: s['slideConfirmCancel'],
     onConfirmed: onConfirmed,
   );
 
@@ -140,14 +164,22 @@ class _JobCompletionScreenState extends State<JobCompletionScreen> {
     int photos(PhotoKind k) => widget.photos.where((p) => p.kind == k && p.status == PhotoStatus.uploaded).length;
     final headline = approved.where((e) => e.kind == EstimateKind.estimate).firstOrNull?.title ?? widget.job.serviceTitle;
     return DockedScaffold(
-      appBar: proSubAppBar(context, s['finishTitle']),
+      appBar: proV31BackAppBar(context, s['finishTitle']),
       actions: [_slide(s, _busy || _price == null ? null : _complete)],
       children: [
         Text(headline, style: ZV31Text.title.copyWith(color: z.ink)),
         const SizedBox(height: 8),
+        if (_report case final report? when report.stages.isNotEmpty)
+          ZV31ListRow(
+            key: const Key('finish-stages'),
+            icon: ZV31Glyph.checkCircle,
+            title: s['finishStages'],
+            subtitle: stagesRowSubtitle(s, report),
+            onTap: _openStages,
+          ),
         ZV31ListRow(
           key: const Key('finish-photos'),
-          icon: ZV31Glyph.list,
+          icon: ZV31Glyph.camera,
           title: s['finishPhotos'],
           subtitle: s['finishPhotoCounts']
               .replaceAll('{before}', '${photos(PhotoKind.before)}')
@@ -186,7 +218,7 @@ class _JobCompletionScreenState extends State<JobCompletionScreen> {
     };
     final estimate = _estimates.where((e) => e.status == status).lastOrNull;
     return DockedScaffold(
-      appBar: proSubAppBar(context, s['finishTitle']),
+      appBar: proV31BackAppBar(context, s['finishTitle']),
       actions: [
         _slide(s, null, alternative: false),
         if (gate == CompletionGate.pending)

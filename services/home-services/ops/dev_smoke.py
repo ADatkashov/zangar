@@ -174,13 +174,20 @@ def main():
         expect(s == 201, f"partner onboarding failed: {s} {body}")
         partner_id = body["id"]
         s, body = call("GET", "/api/v1/partner/services", a); expect(s == 403, f"consumer on partner endpoint must be 403, got {s}")
-        offer = {"city": "almaty", "title": f"[DEV smoke] Cleaning {rid}", "summary": "Smoke test offer", "priceFrom": 15000,
+        offer = {"city": "almaty", "categoryId": "3f1c0001-0000-4000-8000-000000000003", "title": f"[DEV smoke] Cleaning {rid}", "summary": "Smoke test offer", "priceFrom": 15000,
                  "masterName": "Smoke Master", "included": ["Supplies"], "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60}
         s, svc = call("POST", "/api/v1/partner/services", p, offer); expect(s == 201, f"offer create {s} {svc}")
         sid = svc["id"]; my_offers.append(sid)
         s, cat = call("GET", "/api/v1/services?city=almaty", a)
         expect(s == 200 and any(x["id"] == sid for x in cat), "offer must be in the Almaty catalog")
         step("catalog", almaty_offers=len(cat), offer=sid)
+
+        # Control saves a city under the runtime database role. The values are sent back unchanged.
+        s, cities = call("GET", "/api/v1/control/cities", c); expect(s == 200, f"control cities {s} {cities}")
+        almaty = next(x for x in cities if x["slug"] == "almaty")
+        s, saved = call("PUT", "/api/v1/control/cities/almaty", c, {k: v for k, v in almaty.items() if k != "slug"})
+        expect(s == 200 and saved == almaty, f"control city save {s} {saved}")
+        step("control_city_save", city="almaty")
 
         # Availability requires an active specialist before the first slot query.
         pt = kc.tokens("zangar-pro", pro)["access_token"]; pc = kc.verify(pt)

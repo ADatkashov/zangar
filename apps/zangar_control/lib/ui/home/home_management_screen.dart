@@ -12,6 +12,7 @@ import '../../shell/unsaved_guard.dart';
 import '../dispute_v31.dart' show v31Scope;
 import '../localization/loc.dart';
 import '../marketing_screen.dart';
+import '../strings.dart';
 import '../v31_tabs.dart';
 import 'blocks_tab.dart';
 import 'collection_form.dart';
@@ -62,7 +63,7 @@ class _HomeManagementScreenState extends State<HomeManagementScreen> {
   ];
   HomeTab _tab = HomeTab.blocks;
   final _visited = {HomeTab.blocks};
-  int _bannersGeneration = 0;
+  final _bannersKey = GlobalKey<MarketingScreenState>();
 
   @override
   void dispose() {
@@ -76,7 +77,7 @@ class _HomeManagementScreenState extends State<HomeManagementScreen> {
         if (_guard.dirty && await confirmDiscard(context) != true) return;
         await _blocks.currentState?.reload();
       case HomeTab.banners:
-        setState(() => _bannersGeneration++);
+        break;
       case HomeTab.collections:
         await _collections.currentState?.reload();
       case HomeTab.offers:
@@ -95,7 +96,7 @@ class _HomeManagementScreenState extends State<HomeManagementScreen> {
       cityPick: _cityPick,
     ),
     HomeTab.banners => MarketingScreen(
-      key: ValueKey('home-banners-$_bannersGeneration'),
+      key: _bannersKey,
       api: widget.banners!,
       bannersOnly: true,
       onGoHome: widget.onGoHome,
@@ -162,6 +163,19 @@ class _HomeManagementScreenState extends State<HomeManagementScreen> {
       onPressed: _refresh,
       icon: const Icon(Icons.refresh),
     );
+    // The banner frame (127:250624) draws «create» beside the chips and no refresh.
+    final banners = _tab == HomeTab.banners;
+    final create = !banners || !AccessScope.can(context, Perm.marketingWrite)
+        ? null
+        : phone
+        ? IconButton.filled(key: const Key('mkt-create'), tooltip: Strings.of(context)['mktCreate'], onPressed: () => _bannersKey.currentState?.create(), icon: const Icon(Icons.add))
+        : FilledButton.icon(
+            key: const Key('mkt-create'),
+            style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(0, 48))),
+            onPressed: () => _bannersKey.currentState?.create(),
+            icon: const Icon(Icons.add),
+            label: Text(Strings.of(context)['mktCreate']),
+          );
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -172,7 +186,8 @@ class _HomeManagementScreenState extends State<HomeManagementScreen> {
               children: [
                 Expanded(child: tabs),
                 if (!phone) city,
-                if (!phone || _tab != HomeTab.blocks) refresh,
+                ?create,
+                if (!banners && (!phone || _tab != HomeTab.blocks)) refresh,
               ],
             ),
           ),

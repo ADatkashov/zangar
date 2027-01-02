@@ -14,15 +14,15 @@ class NotificationSettingsScreen extends StatefulWidget {
   final PlatformSettingsApi api;
 
   @override
-  State<NotificationSettingsScreen> createState() =>
-      _NotificationSettingsScreenState();
+  State<NotificationSettingsScreen> createState() => _NotificationSettingsScreenState();
 }
 
-class _NotificationSettingsScreenState
-    extends State<NotificationSettingsScreen> {
+class _NotificationSettingsScreenState extends State<NotificationSettingsScreen> {
   /// A section heading kept apart from the facts above it.
-  Widget _headingBelow(String text, TextStyle style) =>
-      Padding(padding: const EdgeInsets.only(top: ZSpace.md), child: Text(text, style: style));
+  Widget _headingBelow(String text, TextStyle style) => Padding(
+    padding: const EdgeInsets.only(top: ZSpace.md),
+    child: Text(text, style: style),
+  );
 
   static const _limit = 20;
   final _search = TextEditingController();
@@ -47,13 +47,7 @@ class _NotificationSettingsScreenState
     final generation = ++_generation;
     setState(() => _error = null);
     try {
-      final data = await widget.api.notifications(
-        app: _app,
-        category: _category,
-        q: _search.text,
-        offset: _offset,
-        limit: _limit,
-      );
+      final data = await widget.api.notifications(app: _app, category: _category, q: _search.text, offset: _offset, limit: _limit);
       if (mounted && generation == _generation) setState(() => _data = data);
     } on Object catch (e) {
       if (mounted && generation == _generation) {
@@ -86,63 +80,38 @@ class _NotificationSettingsScreenState
     final muted = ZV31Text.caption.copyWith(color: z.inkMuted);
     final heading = ZV31Text.subtitle.copyWith(color: z.ink);
     final data = _data;
-    Widget chips(
-      String group,
-      String all,
-      String? selected,
-      List<String> values,
-      ValueChanged<String?> pick,
-    ) => Wrap(
+    Widget chips(String group, String all, String? selected, List<String> values, ValueChanged<String?> pick) => Wrap(
       spacing: ZSpace.xs,
       runSpacing: ZSpace.xs,
       children: [
         for (final v in <String?>[null, ...values])
-          V31TabChip(
-            key: Key('nt-$group-${v ?? 'all'}'),
-            label: v == null ? p[all] : p.wire(group, v),
-            selected: selected == v,
-            onTap: () => pick(v),
-          ),
+          V31TabChip(key: Key('nt-$group-${v ?? 'all'}'), label: v == null ? p[all] : p.wire(group, v), selected: selected == v, onTap: () => pick(v)),
       ],
     );
     final filters = [
-      chips('app', 'allApps', _app, const [
-        'client',
-        'business',
-        'pro',
-        'control',
-      ], (v) => _filter(() => _app = v)),
-      chips('cat', 'allCategories', _category, const [
-        'orders',
-        'reminders',
-        'support',
-      ], (v) => _filter(() => _category = v)),
+      chips('app', 'allApps', _app, const ['client', 'business', 'pro', 'control'], (v) => _filter(() => _app = v)),
+      chips('cat', 'allCategories', _category, const ['orders', 'reminders', 'support'], (v) => _filter(() => _category = v)),
       TextField(
         key: const Key('nt-search'),
         controller: _search,
         textInputAction: TextInputAction.search,
         onSubmitted: (_) => _filter(() {}),
-        decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.search),
-          hintText: p['search'],
-        ),
+        decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: p['search']),
       ),
     ];
     if (data == null) {
       return SettingsPage(
         title: p['notificationsTitle'],
         children: [
-          for (final f in filters) SettingsInset(child: f),
+          if (!settingsPhone(context))
+            for (final f in filters) SettingsInset(child: f),
           SettingsPending(error: _error, onRetry: _load),
         ],
       );
     }
-    final channels = (data['channels'] as List? ?? const [])
-        .cast<Map<String, dynamic>>();
-    final delivery = (data['delivery'] as Map? ?? const {})
-        .cast<String, dynamic>();
-    final rows = (data['templates'] as List? ?? const [])
-        .cast<Map<String, dynamic>>();
+    final channels = (data['channels'] as List? ?? const []).cast<Map<String, dynamic>>();
+    final delivery = (data['delivery'] as Map? ?? const {}).cast<String, dynamic>();
+    final rows = (data['templates'] as List? ?? const []).cast<Map<String, dynamic>>();
     final total = (data['templateTotal'] as num?)?.toInt() ?? rows.length;
     List<String> details(Map<String, dynamic> r) => [
       for (final c in r['channels'] as List? ?? const []) p.wire('ch', '$c'),
@@ -158,11 +127,11 @@ class _NotificationSettingsScreenState
         Text('${r['code']} · ${details(r).join(' · ')}', style: muted),
       ],
     );
-    final phone = settingsPhone(context);
-    return SettingsPage(
-      title: p['notificationsTitle'],
-      children: [
-        if (phone)
+    // The phone frame 9615:422321 is the channels alone; delivery figures and templates stay on a wide window.
+    if (settingsPhone(context)) {
+      return SettingsPage(
+        title: p['notificationsTitle'],
+        children: [
           Column(
             key: const Key('nt-channels'),
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -176,8 +145,13 @@ class _NotificationSettingsScreenState
                   value: p.wire('st', '${c['status']}'),
                 ),
             ],
-          )
-        else
+          ),
+        ],
+      );
+    }
+    return SettingsPage(
+      title: p['notificationsTitle'],
+      children: [
         V31Pane(
           key: const Key('nt-channels'),
           child: Column(
@@ -189,27 +163,12 @@ class _NotificationSettingsScreenState
                   key: Key('nt-channel-${c['key']}'),
                   title: p.wire('ch', '${c['key']}'),
                   subtitle: c['note'] == null ? null : '${c['note']}',
-                  trailing: ZV31StatusTag(
-                    p.wire('st', '${c['status']}'),
-                    tone: v31IntegrationTone('${c['status']}'),
-                  ),
+                  trailing: ZV31StatusTag(p.wire('st', '${c['status']}'), tone: v31IntegrationTone('${c['status']}')),
                 ),
             ],
           ),
         ),
         SettingsInset(child: Text(p['delivery'], style: heading)),
-        if (phone)
-          Column(
-            children: [
-              for (final k in const ['devices', 'queued', 'accepted', 'dead', 'suppressed'])
-                Padding(
-                  key: Key('nt-delivery-$k'),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: V31Line(p[k], '${delivery[k] ?? '—'}'),
-                ),
-            ],
-          )
-        else
         Wrap(
           spacing: 12,
           runSpacing: 12,
@@ -235,27 +194,10 @@ class _NotificationSettingsScreenState
         SettingsInset(child: _headingBelow('${p['templates']} · $total', heading)),
         for (final f in filters) SettingsInset(child: f),
         if (rows.isEmpty)
-          SettingsInset(child: Text(p['empty'], key: const Key('nt-empty'), style: muted)),
-        if (rows.isNotEmpty && phone)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final r in rows)
-                Container(
-                  key: Key('nt-template-${r['code']}'),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: z.divider))),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      template(r),
-                      Text('${p.wire('app', '${r['app']}')} · ${p.wire('cat', '${r['category']}')}', style: muted),
-                    ],
-                  ),
-                ),
-            ],
+          SettingsInset(
+            child: Text(p['empty'], key: const Key('nt-empty'), style: muted),
           ),
-        if (rows.isNotEmpty && !phone)
+        if (rows.isNotEmpty)
           LayoutBuilder(
             builder: (context, box) => box.maxWidth >= 600
                 ? V31Table(
@@ -266,11 +208,7 @@ class _NotificationSettingsScreenState
                           key: Key('nt-template-${r['code']}'),
                           selected: false,
                           onTap: null,
-                          cells: [
-                            template(r),
-                            Text(p.wire('app', '${r['app']}')),
-                            Text(p.wire('cat', '${r['category']}')),
-                          ],
+                          cells: [template(r), Text(p.wire('app', '${r['app']}')), Text(p.wire('cat', '${r['category']}'))],
                         ),
                     ],
                   )
@@ -285,10 +223,7 @@ class _NotificationSettingsScreenState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               template(r),
-                              Text(
-                                '${p.wire('app', '${r['app']}')} · ${p.wire('cat', '${r['category']}')}',
-                                style: muted,
-                              ),
+                              Text('${p.wire('app', '${r['app']}')} · ${p.wire('cat', '${r['category']}')}', style: muted),
                             ],
                           ),
                         ),

@@ -1,5 +1,26 @@
 # Home Services changelog (ZANGAR-HOME-SERVICES)
 
+## 2027-01-02, the customer's marked masters
+
+- `GET /api/v1/me/favorite-masters` (consumer; `lang`, `city`): the marked masters, newest mark first, in the Home master shape (CL-HS-022, «Мастера» tab). A marked master who cannot be booked in the city stays marked and is left out.
+
+## 2027-01-02, Control reviews by company
+
+- `GET /api/v1/control/reviews` takes an optional `partnerId` (the «Компания» filter of Figma 127:246153, asked by ZANGAR-CONTROL). Without it the list is unchanged.
+
+## 2027-01-02, Control can add a city; city and banner writes work under the runtime role
+
+- `POST /api/v1/control/cities` (CATALOG_WRITE, audited `city.create`): slug, names RU/KK/EN, centre, box; 409 `city_exists`; hidden unless `active` is true (Figma 127:246827, asked by ZANGAR-CONTROL). A city cannot be deleted and its slug cannot change. The platform city directory is loaded by import, so a new city shows as missing in the global reconciliation until it is imported there.
+- Fix: the runtime role had only read access to `city` and could only set banner images, so `PUT /control/cities/{slug}` and `POST`/`PUT /control/banners` were refused by the database where the app runs under that role (DEV does). `runtime-grants.sql` now gives INSERT and UPDATE on both (no DELETE); `MigrationRoleIsolationTest` checks every table the code writes against the grants. Applied on DEV 2027-01-02 (DB run 53238759424, deploy 53238916205); DEV Smoke 53240386236 saved Almaty through Control. The banner endpoints were not called on DEV. ZANGAR-DB review, not blocking: the UPDATE grant is table-wide, so the role could also change `city.slug`; and reverting the code does not take the rights away (it needs an explicit REVOKE of INSERT and UPDATE, and of INSERT on `home_banner`).
+
+## 2027-01-02, «Запланированы» in Control orders
+
+- `GET /api/v1/control/orders?group=scheduled` lists orders not started yet (pending, confirmed, assigned, accepted), for the tab of Figma frame 127:246210 (asked by ZANGAR-CONTROL); `summary.scheduled` counts them. The older groups are unchanged.
+
+## 2027-01-01, category required
+
+- A service category is required: `POST /api/v1/partner/services` without `categoryId` is 422 `category_required` (owner decision 2027-01-01, relayed by ZANGAR-ORCHESTRATOR). Existing services without a category stay editable; an edit without `categoryId` keeps the stored one. No migration.
+
 ## 2027-01-01, direction names
 
 - `/verticals` names and subtitles follow Figma V3.1 in ru, kk and en (V136): «Дом и ремонт», and the Beauty line «Волосы, ногти, брови». Texts changed in Control are kept. The frame with only Home Services also names climate; the server has one line, the shorter one. On DEV (ZANGAR-DB deploy 53112959928, 864e8a29).
@@ -42,6 +63,9 @@
   `order_action_required`, also from `POST /control/disputes/{id}/resolve`. Wrong combination: 422
   `order_action_invalid`. Rejecting the dispute leaves the order in progress. Audited.
 - The amount an operator sets appears in the estimates as an approved estimate and replaces earlier prices.
+- 2027-01-01, owner decision: without `FINANCE_WRITE` (role `support`) the operator completes only for the amount the
+  customer agreed to (approved estimate, or the fixed price with approved extra work); any other amount, or none
+  agreed yet, is 403 `amount_needs_finance` and nothing is decided. Cancelling and rejecting are unchanged.
 
 ## 2026-12-31, final amount before completion (owner decision, variant A)
 - An order without a fixed price is completed only after the customer approved an estimate: otherwise 409

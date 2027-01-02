@@ -139,7 +139,7 @@ class ControlOverviewPolicyApiTest extends IntegrationBase {
                 .content("{\"name\":\"Master\"}")).andExpect(status().isCreated());
         MvcResult created = mvc.perform(post("/api/v1/partner/services").with(BookingApiTest.as(business, "business"))
                         .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"city":"almaty","title":"Policy","summary":"S","priceFrom":8000,"masterName":"M","included":["a"],
+                                {"city":"almaty","title":"Policy","summary":"S","categoryId":"3f1c0001-0000-4000-8000-000000000001","priceFrom":8000,"masterName":"M","included":["a"],
                                  "workStart":"09:00","workEnd":"13:00","slotMinutes":60,"rating":4.8,"reviews":1}"""))
                 .andExpect(status().isCreated()).andReturn();
         String service = body(created).get("id").asString();

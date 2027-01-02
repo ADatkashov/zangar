@@ -17,6 +17,8 @@ import '../verticals/services_hub.dart';
 import '../verticals/verticals_api.dart';
 import '../verticals/verticals_controller.dart';
 import 'catalog_tab.dart';
+import 'category_screen.dart';
+import 'offline_screen.dart';
 import 'profile_tab.dart';
 import 'scope.dart';
 import 'super_home.dart';
@@ -114,16 +116,30 @@ class _HomeShellState extends State<HomeShell> {
   int? _catalogFrom;
   CatalogRequest? _request;
 
-  /// The one catalog: a category tile or the search bar on Home opens it with that category or the focused search field.
+  /// A category tile opens that category's own page; the search bar or "all" opens the one catalog.
   void _openCatalog({String? category, bool focusSearch = false}) {
+    if (category != null) return _openCategory(category);
     // Every entry from Home is explicit and starts from what Home asked for ("Все" resets to the category list);
     // switching to the tab with the bottom bar keeps the tab's own state.
     setState(() {
-      _request = CatalogRequest(category: category, focusSearch: focusSearch);
+      _request = CatalogRequest(focusSearch: focusSearch);
       _catalogFrom = _tab == 1 ? null : _tab;
       _catalogOpen = _catalogBuilt = true;
     });
     _go(1);
+  }
+
+  void _openCategory(String category) {
+    final api = BookingScope.of(context).api;
+    final home = ShellScope.of(context).home;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => CategoryScreen(
+        category: category,
+        repository: api is CatalogRepository ? api as CatalogRepository : null,
+        city: home.citySlug,
+        onOpenService: (id, city) => openServiceDetails(context, id, city: city),
+      ),
+    ));
   }
 
   void _closeCatalog() {
@@ -179,7 +195,7 @@ class _HomeShellState extends State<HomeShell> {
         _tab == 1 && _catalogOpen ? _closeCatalog() : _go(0);
       },
       child: AccountTheme(
-        builder: (context) => Scaffold(
+        builder: (context) => OfflineCover(home: home, active: _tab == 0, child: Scaffold(
         // Each tab owns its top inset (the profile wash runs under the status bar); the nav bar owns the bottom one.
         body: IndexedStack(
           index: _tab,
@@ -238,7 +254,7 @@ class _HomeShellState extends State<HomeShell> {
           onSelected: _onNav,
           items: clientNavItems(s),
         ),
-        ),
+        )),
       ),
     );
   }

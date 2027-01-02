@@ -201,7 +201,7 @@ void main() {
     await tab(t, 'seg-fresh');
     expect(find.text('Нет назначенных заказов'), findsOneWidget);
     await tab(t, 'seg-history');
-    expect(find.text('История заказов пуста'), findsOneWidget);
+    expect(find.text('История пуста'), findsOneWidget);
   });
 
   testWidgets(
@@ -215,15 +215,8 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('profile-help')));
       await t.pumpAndSettle();
-      await t.scrollUntilVisible(
-        find.byKey(const Key('support-body')),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await t.ensureVisible(find.byKey(const Key('support-body')));
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('support-body')), findsOneWidget); // help is honest: admin contact, no chat
-      Navigator.of(t.element(find.byKey(const Key('support-body')))).pop();
+      expect(find.byKey(const Key('help-write-support')), findsOneWidget);
+      Navigator.of(t.element(find.byKey(const Key('help-write-support')))).pop();
       await t.pumpAndSettle();
       // Theme, language and sign-out are under «Настройки».
       await t.scrollUntilVisible(find.byKey(const Key('profile-app-settings')), -200, scrollable: find.byType(Scrollable).first);
@@ -235,7 +228,6 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('theme-opt-dark')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('theme-confirm')));
       await t.pumpAndSettle();
       expect(
         Theme.of(t.element(find.byKey(const Key('app-settings')))).brightness,
@@ -247,14 +239,12 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('lang-opt-en')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('lang-confirm')));
       await t.pumpAndSettle();
-      expect(find.text('App settings'), findsOneWidget);
+      expect(find.text('Settings'), findsOneWidget);
       await t.tap(find.byKey(const Key('settings-language')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('lang-opt-kk')));
       await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('lang-confirm')));
       await t.pumpAndSettle();
       Navigator.of(t.element(find.byKey(const Key('app-settings')))).pop();
       await t.pumpAndSettle();

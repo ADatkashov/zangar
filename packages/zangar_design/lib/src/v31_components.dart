@@ -62,36 +62,42 @@ class ZV31NavBar extends StatelessWidget {
                     onTap: () => onSelected(i),
                     containedInkWell: true,
                     highlightShape: BoxShape.rectangle,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (_work) ...[
-                          Container(width: 32, height: 3, color: i == index ? z.primary : null),
-                          const SizedBox(height: 6),
-                          SizedBox(
-                            height: 28,
-                            child: ZV31Icon(item.glyph, size: 24, color: i == index ? z.primary : z.inkMuted),
-                          ),
-                          const SizedBox(height: 6),
-                        ] else ...[
-                          Container(
-                            width: 56,
-                            height: 32,
-                            alignment: Alignment.center,
-                            decoration: ShapeDecoration(
-                              color: i == index ? z.primarySoft : null,
-                              shape: const StadiumBorder(),
+                    // A shrunk label must not shrink the touch target.
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_work) ...[
+                            Container(width: 32, height: 3, color: i == index ? z.primary : null),
+                            const SizedBox(height: 6),
+                            SizedBox(
+                              height: 28,
+                              child: ZV31Icon(item.glyph, size: 24, color: i == index ? z.primary : z.inkMuted),
                             ),
-                            child: ZV31Icon(item.glyph, size: 24, color: i == index ? z.onPrimarySoft : z.inkMuted),
+                            const SizedBox(height: 6),
+                          ] else ...[
+                            Container(
+                              width: 56,
+                              height: 32,
+                              alignment: Alignment.center,
+                              decoration: ShapeDecoration(
+                                color: i == index ? z.primarySoft : null,
+                                shape: const StadiumBorder(),
+                              ),
+                              child: ZV31Icon(item.glyph, size: 24, color: i == index ? z.onPrimarySoft : z.inkMuted),
+                            ),
+                            const SizedBox(height: 4),
+                          ],
+                          ZV31WholeWords(
+                            child: Text(
+                              item.label,
+                              textAlign: TextAlign.center,
+                              style: ZV31Text.microStrong.copyWith(color: i == index ? z.ink : z.inkMuted),
+                            ),
                           ),
-                          const SizedBox(height: 4),
                         ],
-                        Text(
-                          item.label,
-                          textAlign: TextAlign.center,
-                          style: ZV31Text.microStrong.copyWith(color: i == index ? z.ink : z.inkMuted),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

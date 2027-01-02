@@ -10,6 +10,7 @@ import 'location_sharing_card.dart';
 import 'pro_kit.dart';
 import 'pro_v31.dart';
 import 'slide_action.dart';
+import 'pro_state_image.dart';
 import 'strings.dart';
 import 'today_job_card.dart';
 import 'today_widgets.dart';
@@ -147,6 +148,7 @@ class TodayView extends StatelessWidget {
     final s = Strings.of(context);
     final job = _current;
     final fresh = _fresh;
+    final working = job?.status == JobStatus.inProgress;
     // Off the line nothing may vanish: an unanswered assignment stays in the list.
     final later = [if (!me.available && job == null) ?focus.current, if (!me.available) ?focus.fresh, ...focus.later];
     return [
@@ -162,8 +164,10 @@ class TodayView extends StatelessWidget {
         ),
       if (job != null) ..._jobBlock(context, job),
       if (job == null && fresh == null && later.isEmpty && me.available) const _Empty(),
-      if (later.isNotEmpty) ..._next(context, later, underJob: job != null),
+      // In work (frame 127:202450) the day's figures close the first screen, so the next order follows them.
+      if (later.isNotEmpty && !working) ..._next(context, later, underJob: job != null),
       if (job != null) ...[const SizedBox(height: ZSpace.sm), _figures(s)],
+      if (later.isNotEmpty && working) ..._next(context, later, underJob: true),
     ];
   }
 
@@ -229,7 +233,8 @@ class TodayView extends StatelessWidget {
           title: _sameDay(next.slot, CityTime.now())
               ? rowTitle(next)
               : '${formatDayLong(s.lang, next.slot)}, ${rowTitle(next)}',
-          subtitle: me.available ? next.address : '${statusLabel(s, next.status)} · ${next.address}',
+          // Under the job card the row is the address alone; in the «Дальше» list it names the status too.
+          subtitle: underJob && me.available ? next.address : '${statusLabel(s, next.status)} · ${next.address}',
           onTap: () => actions.open(next),
         ),
     ];
@@ -319,7 +324,7 @@ class TodayView extends StatelessWidget {
         key: ValueKey('today-slide-${current.id}-${action.name}'),
         label: s[action.name],
         tapLabel: s['todaySlideAlternative'],
-        cancelLabel: s['close'],
+        cancelLabel: s['slideConfirmCancel'],
         onConfirmed: busy ? null : () => actions.step(current, action),
       );
     }
@@ -327,17 +332,22 @@ class TodayView extends StatelessWidget {
     if (fresh == null) return null;
     return Row(
       children: [
+        // 136:206 in frame 127:202559, so «Отклонить» stays on one line.
         Expanded(
+          flex: 2,
           child: OutlinedButton(
             key: const Key('today-decline'),
             onPressed: busy ? null : () => actions.decline(fresh),
-            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(56),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
             child: Text(s['todayDecline'], textAlign: TextAlign.center),
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
-          flex: 2,
+          flex: 3,
           child: FilledButton(
             key: const Key('today-accept'),
             onPressed: busy ? null : () => actions.step(fresh, JobAction.accept),
@@ -370,7 +380,7 @@ class _Empty extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8),
       child: Column(
         children: [
-          const _EmptyArt(),
+          const ProStateImage.jobs(),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 40, 16, 32),
             child: Column(
@@ -390,35 +400,6 @@ class _Empty extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _EmptyArt extends StatelessWidget {
-  const _EmptyArt();
-
-  static Widget _circle(double size, Color color) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final soft = ZV31.of(context).primarySoft;
-    return ExcludeSemantics(
-      child: SizedBox.square(
-        dimension: 188,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            _circle(188, soft.withValues(alpha: .55)),
-            _circle(128, soft),
-            // Figma node 127:204373, exported from the design file.
-            Positioned(top: 10, child: Image.asset('assets/today_empty.png', width: 168, height: 168)),
-          ],
-        ),
       ),
     );
   }

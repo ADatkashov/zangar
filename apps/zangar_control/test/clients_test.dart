@@ -77,7 +77,7 @@ void main() {
     await _pump(t, api);
     expect(find.byKey(const Key('client-u-active')), findsOneWidget);
     api.clientsError = const ControlApiException(403, 'forbidden');
-    await t.tap(find.byKey(const Key('clients-refresh')));
+    await t.fling(find.byKey(const Key('clients-list')), const Offset(0, 400), 1000);
     await t.pumpAndSettle();
     expect(find.byKey(const Key('forbidden')), findsOneWidget);
     expect(find.byKey(const Key('client-u-active')), findsNothing);
@@ -151,10 +151,6 @@ void main() {
       await tap(find.byKey(const Key('clients-next')));
       expect(find.byKey(const Key('client-user-10')), findsOneWidget);
       expect(find.text('11–11 / 11'), findsOneWidget);
-      await tap(find.byKey(const Key('clients-sort')));
-      await tap(find.text('Заказы').last);
-      expect(find.text('1–10 / 11'), findsOneWidget);
-      expect(find.byKey(const Key('client-user-0')), findsNothing);
       await tap(find.byKey(const Key('clients-status')));
       await tap(find.text('Неактивный').last);
       expect(find.byKey(const Key('client-user-8')), findsOneWidget);
@@ -163,9 +159,6 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('client-user-8')), findsNothing);
       expect(find.byKey(const Key('client-user-9')), findsOneWidget);
-      await tap(find.byKey(const Key('clients-reset')));
-      expect(find.byKey(const Key('client-user-0')), findsOneWidget);
-      expect(find.text('1–10 / 11'), findsOneWidget);
     },
   );
 }

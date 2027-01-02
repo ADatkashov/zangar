@@ -6,13 +6,11 @@ import '../marketing/seen_probe.dart';
 import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_realtime/zangar_realtime.dart';
 
-import '../booking/http_backend.dart' show BookingApiException;
 import '../booking/models.dart';
 import '../home/direction_cards.dart';
 import '../home/home_blocks.dart';
 import '../home/home_categories.dart';
 import '../home/home_header.dart';
-import '../home/home_cards.dart';
 import '../home/home_controller.dart';
 import '../home/home_models.dart';
 import '../ui/action_state.dart';
@@ -23,6 +21,7 @@ import '../verticals/verticals_controller.dart';
 import 'active_order_card.dart';
 import 'city_picker_screen.dart';
 import 'notifications_screen.dart';
+import 'offline_screen.dart';
 import 'scope.dart';
 
 /// ZANGAR Client home (the approved Home design). Everything shown comes from `GET /api/v1/me/home`; favourites are saved on the server.
@@ -43,8 +42,6 @@ class SuperHome extends StatefulWidget {
 }
 
 class _SuperHomeState extends State<SuperHome> {
-  final _pages = PageController();
-  int _page = 0;
   String? _loadedLang;
   HomeController? _home;
 
@@ -82,7 +79,6 @@ class _SuperHomeState extends State<SuperHome> {
   @override
   void dispose() {
     _home?.removeListener(_onChange);
-    _pages.dispose();
     super.dispose();
   }
 
@@ -94,22 +90,6 @@ class _SuperHomeState extends State<SuperHome> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(Strings.of(context)['homeFavoriteFailed'])));
     }
     setState(() {});
-  }
-
-  void _openService(String id) => openHomeService(context, id);
-
-  void _banner(HomeBanner b) {
-    final growth = signedInGrowthOf(context);
-    reportMarketingEvent(growth, 'banner_clicked', dedupeKey: marketingEventKey('bc'), props: {'banner': b.id, 'slot': 'home'});
-    switch (b.action.type) {
-      case 'category':
-        widget.onOpenCatalog(category: b.action.target);
-      case 'service':
-        final id = b.action.target;
-        if (id != null) _openService(id);
-      default:
-        widget.onOpenCatalog();
-    }
   }
 
   Future<void> _openNotifications() async {
@@ -175,7 +155,8 @@ class _SuperHomeState extends State<SuperHome> {
     final c = ZV31.of(context);
     if (data == null) {
       final cache = home.snapshot;
-      if (home.error != null) {
+      // With nothing to show, an unreachable server takes the whole screen ([OfflineScreen]).
+      if (home.error != null && !isOfflineBare(home)) {
         final format = MaterialLocalizations.of(context);
         return [
           _ErrorBlock(failure: home.error!, onRetry: home.refresh),
@@ -205,40 +186,7 @@ class _SuperHomeState extends State<SuperHome> {
       for (final section in data.sections)
         if (section.key == 'categories') ..._categories(data, section),
       for (final section in data.sections)
-        ...switch (section.key) {
-          'banners' => _banners(data.banners.take(section.limit).toList(), u),
-          'categories' => const <Widget>[],
-          _ => homeBlock(context, section, data),
-        },
-    ];
-  }
-
-  List<Widget> _banners(List<HomeBanner> banners, double Function(double) u) {
-    if (banners.isEmpty) return const [];
-    final page = _page.clamp(0, banners.length - 1);
-    return [
-      LayoutBuilder(builder: (context, box) {
-        return SizedBox(
-          height: box.maxWidth * 342 / 823,
-          child: PageView.builder(
-            key: const Key('home-banners'),
-            controller: _pages,
-            itemCount: banners.length,
-            onPageChanged: (i) => setState(() => _page = i),
-            itemBuilder: (context, i) {
-              final b = banners[i];
-              return SeenProbe(
-                key: ValueKey('seen-${b.id}'),
-                onSeen: () => _reportOnce('banner_impression', 'bi:${b.id}:${marketingDay()}', {'banner': b.id, 'slot': 'home'}),
-                child: ZPromoBanner(title: b.title, subtitle: b.subtitle, cta: b.cta, image: homePhoto(b.imageUrl, logicalWidth: box.maxWidth), onCta: () => _banner(b)),
-              );
-            },
-          ),
-        );
-      }),
-      SizedBox(height: u(18)),
-      if (banners.length > 1) ZCarouselDots(count: banners.length, index: page),
-      SizedBox(height: u(banners.length > 1 ? 14 : 8)),
+        if (section.key != 'categories') ...homeBlock(context, section, data),
     ];
   }
 
@@ -269,9 +217,8 @@ class _ErrorBlock extends StatelessWidget {
     final s = Strings.of(context);
     if (isDirectionClosed(failure)) return const DirectionClosedCard();
     final notConnected = failure is ContractUnavailable;
-    // A transport failure (no HTTP status, not the unprovisioned seam) is the offline state (V3.1 127:104674),
-    // anything else the load error (127:104643).
-    final offline = !notConnected && failure is! BookingApiException;
+    // Offline over data already shown keeps the inline block, anything else is the load error (127:104643).
+    final offline = isOfflineFailure(failure);
     return ActionState(
       key: const Key('home-error'),
       glyph: offline ? ZV31Glyph.wifiOff : ZV31Glyph.alert,

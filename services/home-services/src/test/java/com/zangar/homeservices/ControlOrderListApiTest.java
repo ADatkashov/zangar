@@ -61,6 +61,15 @@ class ControlOrderListApiTest extends IntegrationBase {
                 .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].specialistReviews").value(0));
         mvc.perform(get("/api/v1/control/orders").with(BookingApiTest.control()).param("group", "bogus")).andExpect(status().isBadRequest());
 
+        // «Запланированы»: not started yet. A started order is out of it, a pending one is in.
+        mvc.perform(get("/api/v1/control/orders").with(BookingApiTest.control()).param("q", number).param("group", "scheduled"))
+                .andExpect(jsonPath("$.total").value(0)).andExpect(jsonPath("$.summary.scheduled").value(0));
+        for (String state : new String[] {"pending", "confirmed", "assigned", "accepted"}) {
+            jdbc.sql("UPDATE booking_request SET status = :s WHERE id = :b").param("s", state).param("b", j.id()).update();
+            mvc.perform(get("/api/v1/control/orders").with(BookingApiTest.control()).param("q", number).param("group", "scheduled"))
+                    .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.summary.scheduled").value(1));
+        }
+
         String path = "/api/v1/control/orders/" + j.id() + "/details";
         mvc.perform(get(path).with(BookingApiTest.as("no-role-" + BookingApiTest.uid(), "control"))).andExpect(status().isForbidden());
         String support = "support-" + BookingApiTest.uid();

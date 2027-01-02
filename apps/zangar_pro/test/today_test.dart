@@ -6,6 +6,7 @@ import 'package:zangar_pro/ui/dashboard_screen.dart';
 import 'package:zangar_pro/ui/dashboard_summary.dart';
 import 'package:zangar_pro/ui/job_decline_screen.dart';
 
+import 'support/job_steps.dart';
 import 'support/fake_jobs.dart';
 import 'workspace_test.dart' show pumpScreen;
 
@@ -74,6 +75,17 @@ void main() {
     expect(find.byKey(const Key('next-job-card')), findsOneWidget);
   });
 
+  testWidgets('in work the day figures come before the next order', (t) async {
+    final api = FakeApi([
+      job(JobStatus.inProgress, id: 'a', slot: _today(10)),
+      job(JobStatus.accepted, id: 'b', slot: _today(17)),
+    ]);
+    await _show(t, api);
+    final figures = find.byKey(const Key('summary-view-all'), skipOffstage: false);
+    final next = find.byKey(const Key('next-job-card'), skipOffstage: false);
+    expect(t.getTopLeft(figures).dy, lessThan(t.getTopLeft(next).dy));
+  });
+
   testWidgets('sliding to the end sends the next step once', (t) async {
     final api = FakeApi([job(JobStatus.accepted, id: 'a', slot: _today(10))]);
     await _show(t, api);
@@ -96,7 +108,7 @@ void main() {
     await t.tap(find.byKey(const Key('slide-alternative')));
     await t.pumpAndSettle();
     expect(api.calls.where((c) => c.contains('start')), isEmpty);
-    await t.tap(find.byKey(const Key('slide-confirm')));
+    await t.tap(slideConfirm());
     await t.pumpAndSettle();
     expect(api.calls.where((c) => c.contains('start')), hasLength(1));
   });

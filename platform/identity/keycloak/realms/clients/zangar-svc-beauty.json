@@ -1,0 +1,38 @@
+{
+  "clientId": "zangar-svc-beauty",
+  "name": "ZANGAR Beauty to platform-core",
+  "description": "Service account of the Beauty backend for the global data channel (ADR-025). Its token carries the audience zangar-platform-core and no roles; platform-core maps this client to the domain beauty. No user flows, no redirects.",
+  "enabled": true,
+  "publicClient": false,
+  "standardFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "implicitFlowEnabled": false,
+  "serviceAccountsEnabled": true,
+  "fullScopeAllowed": false,
+  "redirectUris": [],
+  "webOrigins": [],
+  "rootUrl": "",
+  "frontchannelLogout": false,
+  "attributes": {
+    "access.token.lifespan": "300"
+  },
+  "defaultClientScopes": [
+    "basic"
+  ],
+  "optionalClientScopes": [],
+  "protocolMappers": [
+    {
+      "name": "zangar-platform-core-audience",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-audience-mapper",
+      "config": {
+        "included.custom.audience": "zangar-platform-core",
+        "access.token.claim": "true",
+        "id.token.claim": "false"
+      }
+    }
+  ],
+  "x-zangar": {
+    "scopeRoles": []
+  }
+}

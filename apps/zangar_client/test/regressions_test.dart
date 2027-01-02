@@ -17,7 +17,7 @@ import 'beauty_fakes.dart';
 import 'beauty_test.dart' show reveal, start, tapKey;
 import 'booking_test.dart' show FakeBackend, electrician, pause, signedIn;
 import 'orders_fakes.dart';
-import 'orders_test.dart' show openHistory, openOrders;
+import 'orders_test.dart' show openTimeline, openHistory, openOrders;
 import 'shell_test.dart' show tapTab;
 
 /// Holds the answer of every request whose path ends with [hold] until [release].
@@ -158,6 +158,7 @@ void main() {
     await openOrders(t, [FakeOrder('h3', status: BookingStatus.declined, events: ['create', 'estimate_revised', 'auto_decline'])]);
     await tapKey(t, 'orders-tab-cancelled');
     await openHistory(t, 'h3');
+    await openTimeline(t);
     expect(find.text('Смета изменена'), findsOneWidget);
     expect(find.text('Заявка отклонена: исполнитель не ответил вовремя'), findsOneWidget);
   });

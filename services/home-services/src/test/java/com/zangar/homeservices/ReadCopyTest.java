@@ -95,7 +95,7 @@ class ReadCopyTest {
         TablePlan plan = TablePlan.load(CLUSTER.owner, "home");
         CityMigrator migrator = new CityMigrator(CLUSTER.platform, connector, step -> { });
         // A company serving both cities with the same specialists keeps either city from moving.
-        String secondCity = "{\"city\":\"astana\",\"title\":\"Pipe\",\"summary\":\"Fix\",\"priceFrom\":7000,"
+        String secondCity = "{\"city\":\"astana\",\"title\":\"Pipe\",\"summary\":\"Fix\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":7000,"
                         + "\"masterName\":\"Almat\",\"workStart\":\"09:00\",\"workEnd\":\"21:00\","
                         + "\"slotMinutes\":60}";
         String shared = json(ok(mvc, post("/api/v1/partner/services")
@@ -225,7 +225,7 @@ class ReadCopyTest {
                 .contentType("application/json").content("{\"name\":\"Master\"}"));
         String service = json(ok(mvc, post("/api/v1/partner/services").with(BookingApiTest.as(biz, "business"))
                 .contentType("application/json").content("{\"city\":\"" + city + "\",\"title\":\"Tap\","
-                        + "\"summary\":\"Swap\",\"priceFrom\":6000,\"masterName\":\"Almat\",\"workStart\":\"09:00\","
+                        + "\"summary\":\"Swap\",\"categoryId\":\"3f1c0001-0000-4000-8000-000000000001\",\"priceFrom\":6000,\"masterName\":\"Almat\",\"workStart\":\"09:00\","
                         + "\"workEnd\":\"21:00\",\"slotMinutes\":60}"))).get("id").asString();
         return new Offer(service, biz, "c-" + UUID.randomUUID());
     }

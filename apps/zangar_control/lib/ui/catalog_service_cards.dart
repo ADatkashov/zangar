@@ -55,8 +55,7 @@ class CatalogServiceCards extends StatelessWidget {
         final controls = [
           PTag(tone: c.active ? PTone.success : PTone.neutral, label: c.active ? s['catStPublished'] : s['catStHidden']),
           featuredButton(c),
-          if (canPublish)
-            Switch(key: Key('service-switch-${c.id}'), value: c.active, onChanged: busy.contains(c.id) ? null : (_) => onToggleActive(c)),
+          if (canPublish) Switch(key: Key('service-switch-${c.id}'), value: c.active, onChanged: busy.contains(c.id) ? null : (_) => onToggleActive(c)),
         ];
         final facts = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -68,7 +67,12 @@ class CatalogServiceCards extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            if (cat != null) Text(cat, key: Key('service-category-${c.id}'), style: t.bodySmall?.copyWith(color: z.primary)),
+            if (cat != null)
+              Text(
+                cat,
+                key: Key('service-category-${c.id}'),
+                style: t.bodySmall?.copyWith(color: z.primary),
+              ),
           ],
         );
         return ZCard(
@@ -92,7 +96,9 @@ class CatalogServiceCards extends StatelessWidget {
                   head,
                   Row(
                     children: [
-                      Expanded(child: Align(alignment: Alignment.centerLeft, child: controls.first)),
+                      Expanded(
+                        child: Align(alignment: Alignment.centerLeft, child: controls.first),
+                      ),
                       ...controls.skip(1),
                     ],
                   ),
@@ -102,6 +108,47 @@ class CatalogServiceCards extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// A phone row of frame 9615:422230: title, price with company and city, publication state. The publish and featured
+/// switches are in the editor the row opens.
+class CatalogServiceRow extends StatelessWidget {
+  const CatalogServiceRow({super.key, required this.service, required this.under, required this.status, required this.onTap});
+  final CatalogService service;
+  final String under;
+  final String status;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final z = ZV31.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 74),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            spacing: 12,
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Text(service.title, style: ZV31Text.subtitle.copyWith(color: z.ink)),
+                    Text(under, style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                  ],
+                ),
+              ),
+              ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140), child: Text(status, textAlign: TextAlign.end, style: ZV31Text.bodyStrong.copyWith(color: z.ink))),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -68,6 +68,11 @@ void main() {
     for (final id in ['c1', 'c2']) {
       await tapKey(t, 'order-card-$id');
       await shotOf(t, key, 'hub-$id');
+      if (id == 'c1') {
+        await tapKey(t, 'history-events');
+        await shotOf(t, key, 'timeline');
+        await back();
+      }
       await back();
     }
     await tapKey(t, 'orders-tab-cancelled');
@@ -92,6 +97,7 @@ void main() {
     await signedIn(t, FakeBackend(services: [electrician]), openServices: false, size: shotLogical, orders: FakeOrdersApi([]), wrap: (app) => RepaintBoundary(key: key, child: app));
     await t.tap(find.byKey(const Key('tab-requests')));
     await pause(t);
+    await t.runAsync(() => precacheImage(const AssetImage('assets/orders/empty.png'), key.currentContext!));
     await shotOf(t, key, 'list-empty');
   });
 }

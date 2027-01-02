@@ -246,7 +246,7 @@ void main() {
       await t.pumpWidget(const SizedBox());
       await pumpSecurity(t, FakeSecurityApi(), SecuritySection.passkeys);
       await t.pumpAndSettle();
-      expect(find.text('Passkey не настроены'), findsOneWidget);
+      expect(find.text('Passkey не добавлен'), findsOneWidget);
     });
 
     testWidgets('offline error with Retry recovers on every page', (t) async {

@@ -4,7 +4,7 @@ import os
 import subprocess
 import tempfile
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -53,6 +53,15 @@ class DevReliabilityCheckTest(unittest.TestCase):
             self.assertFalse(dev_check.notify([self.check(0)], env, send))
         self.assertEqual(1, len(sent))
         self.assertNotIn("secret", errors.getvalue())
+
+    def test_the_test_message_proves_delivery_without_touching_services(self):
+        env = {"TELEGRAM_BOT_TOKEN": "123:secret", "TELEGRAM_CHAT_ID": "1", "TELEGRAM_TEST": "true",
+               "BEAUTY_URL": "https://x.example"}
+        with mock.patch("urllib.request.urlopen") as send, redirect_stdout(io.StringIO()):
+            self.assertEqual(0, dev_check.main(env))
+        self.assertEqual(["api.telegram.org"], [call.args[0].host for call in send.call_args_list])
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(1, dev_check.main({"TELEGRAM_TEST": "true"}))
 
     def test_a_broken_response_is_a_failure_not_a_crash(self):
         with mock.patch("urllib.request.urlopen", side_effect=http.client.IncompleteRead(b"")):

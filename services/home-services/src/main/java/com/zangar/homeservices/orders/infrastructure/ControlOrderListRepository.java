@@ -19,9 +19,13 @@ public class ControlOrderListRepository {
             + "LEFT JOIN specialist sp ON sp.id = b.specialist_id LEFT JOIN user_profile up ON up.subject = b.consumer_subject";
     private static final String FROM = " FROM booking_request b" + JOINS;
     private static final String NEWEST_FIRST = " ORDER BY b.created_at DESC, b.id";
-    /** Status groups behind the monitoring tabs; together they cover every status once. */
+    /**
+     * Status groups behind the monitoring tabs. new, assigned, in_work, completed and cancelled cover every status once;
+     * scheduled is the «Запланированы» tab of the Figma frame 127:246210: every order not started yet (new + assigned).
+     */
     private static final Map<String, String> GROUPS = Map.of(
             "new", "b.status IN ('pending','confirmed')",
+            "scheduled", "b.status IN ('pending','confirmed','assigned','accepted')",
             "assigned", "b.status IN ('assigned','accepted')",
             "in_work", "b.status IN ('en_route','arrived','in_progress')",
             "completed", "b.status = 'completed'",
@@ -96,11 +100,12 @@ public class ControlOrderListRepository {
         sql.append(", count(*) FILTER (WHERE ").append(HAS_OPEN_DISPUTE).append(" OR ").append(OVERDUE).append(')')
                 .append(", count(*) FILTER (WHERE ").append(GROUPS.get("completed")).append(" AND ").append(TODAY).append(')')
                 .append(", count(*) FILTER (WHERE ").append(GROUPS.get("cancelled")).append(" AND ").append(TODAY).append(')')
+                .append(", count(*) FILTER (WHERE ").append(GROUPS.get("scheduled")).append(')')
                 .append(FROM).append(SCOPE);
         return jdbc.sql(sql.toString()).param("city", city).param("offer", offerId).param("spec", specialistId)
                 .param("from", from).param("to", to).param("q", q)
                 .query((rs, n) -> new OrderSummary(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getLong(4), rs.getLong(5),
-                        rs.getLong(6), rs.getLong(7), rs.getLong(8), rs.getLong(9))).single();
+                        rs.getLong(6), rs.getLong(7), rs.getLong(8), rs.getLong(9), rs.getLong(10))).single();
     }
 
     public Optional<OrderDetails> details(UUID id) {

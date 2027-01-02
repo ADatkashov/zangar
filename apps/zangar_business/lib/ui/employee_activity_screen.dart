@@ -9,21 +9,15 @@ import '../realtime/live_reload.dart';
 import 'activity_calendar.dart';
 import 'activity_day.dart';
 import 'activity_labels.dart';
-import 'activity_menu.dart';
-import 'employee_week_grid.dart';
 import 'order_screen.dart';
-import 'specialist_presentation.dart';
 import 'strings.dart';
 import 'team_v31.dart';
 
-/// One specialist's busy calendar (BZ-V3-081): Неделя/Месяц modes and the effective
-/// schedule. The week view is built from the partner
-/// bookings list (server source, filtered by `specialistId`) and the duration
-/// snapshot on each order (`slotMinutes`, Flyway V35) inside the effective
-/// working window: the specialist's personal schedule when set, else the
-/// partner schedule. Without a window or a duration the summary tiles are left
-/// out, never invented. No break/lunch field exists server-side, so
-/// no break block is fabricated. Month mode keeps the original grid and keys.
+/// One specialist's busy calendar (BZ-V3-081): the Неделя/Месяц switch, a scrolling
+/// strip of days and the selected day's bookings from the partner bookings list
+/// (server source, filtered by `specialistId`). Cancelled and declined requests do not
+/// occupy the specialist and are not shown. Working hours are edited and read on the
+/// specialist's schedule screen. Month mode is not drawn by the frame and keeps its grid.
 class EmployeeActivityScreen extends StatefulWidget {
   const EmployeeActivityScreen({super.key, required this.api, required this.specialist, this.initialMonth});
   final OrdersApi api;
@@ -40,19 +34,19 @@ enum _ActivityMode { week, month }
 
 class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with LiveReload<EmployeeActivityScreen> {
   Map<DateTime, List<Order>>? _byDay;
-  List<WorkDay>? _schedule;
   Object? _error;
   bool _loading = true;
   _ActivityMode _mode = _ActivityMode.week;
   late DateTime _month;
-  late DateTime _weekStart;
+
+  /// The day of the week view.
+  late DateTime _day;
+
+  /// The day picked in month mode; none after paging to another month.
   DateTime? _selectedDay;
 
-  /// Week mode shows the ref-53 day by default; the menu switches to the ref-65 grid.
-  bool _grid = false;
-
   @override
-  Set<String> get liveTopics => const {RealtimeTopics.order, RealtimeTopics.availability};
+  Set<String> get liveTopics => const {RealtimeTopics.order};
 
   @override
   Future<void> liveReload() => _load();
@@ -61,7 +55,7 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
   void initState() {
     super.initState();
     final anchor = _dayOf(widget.initialMonth ?? CityTime.now());
-    _weekStart = anchor.subtract(Duration(days: anchor.weekday - 1));
+    _day = anchor;
     _selectedDay = anchor;
     _month = DateTime(anchor.year, anchor.month);
     _load();
@@ -74,17 +68,9 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
     });
     try {
       final all = await widget.api.list();
-      List<WorkDay>? schedule;
-      try {
-        final own = await widget.api.specialistSchedule(widget.specialist.id);
-        schedule = own.isNotEmpty ? own : await widget.api.schedule();
-      } catch (_) {
-        schedule = null; // honest `—` tiles; orders still render
-      }
       if (!mounted) return;
       setState(() {
-        _byDay = activityByDay(all, widget.specialist.id);
-        _schedule = schedule;
+        _byDay = activityByDay(all.where(_occupies).toList(), widget.specialist.id);
         _loading = false;
       });
     } catch (e) {
@@ -96,6 +82,8 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
     }
   }
 
+  static bool _occupies(Order o) => o.status != OrderStatus.cancelled && o.status != OrderStatus.declined;
+
   static DateTime _dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
 
   List<Order> _dayOrders(DateTime day) => <Order>[...?_byDay?[_dayOf(day)]]..sort((a, b) => a.slot.compareTo(b.slot));
@@ -105,31 +93,10 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
     _selectedDay = null;
   });
 
-  void _shiftWeek(int delta) => setState(() {
-    _weekStart = _weekStart.add(Duration(days: 7 * delta));
-    final selected = _selectedDay;
-    if (selected != null) _selectedDay = selected.add(Duration(days: 7 * delta));
-  });
-
-  WorkDay? _windowFor(DateTime day) {
-    for (final entry in _schedule ?? const <WorkDay>[]) {
-      if (entry.weekday == day.weekday) return entry;
-    }
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
     return TeamPage(
       title: Strings.of(context)['activityTitle'],
-      trailing: ActivityMenu(
-        grid: _grid,
-        onRefresh: _loading ? null : _load,
-        onToggle: () => setState(() {
-          _grid = !_grid;
-          _mode = _ActivityMode.week;
-        }),
-      ),
       builder: (context) => _body(context, Strings.of(context)),
     );
   }
@@ -166,7 +133,7 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
         children: [
           TeamSegments(
             labels: [s['activityWeek'], s['activityMonthMode']],
@@ -185,24 +152,8 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
             _monthSection(context, s)
           else
             _weekSection(context, s),
-          if (_schedule != null && _schedule!.isNotEmpty) ...[const SizedBox(height: 16), _workHours(context, s)],
         ],
       ),
-    );
-  }
-
-  /// The effective working window the free time and load are computed against.
-  Widget _workHours(BuildContext context, Strings s) {
-    final (range, uniform) = specialistScheduleParts(s, _schedule);
-    return DefaultTextStyle.merge(
-      key: const Key('activity-schedule-card'),
-      style: ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted),
-      child: TeamFacts([
-        Text(widget.specialist.name, key: const Key('activity-identity-name')),
-        Text(s['activityScheduleShort']),
-        Text(range, key: const Key('activity-schedule-range')),
-        Text(uniform ?? '—', key: const Key('activity-schedule-hours')),
-      ]),
     );
   }
 
@@ -229,18 +180,10 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
     );
   }
 
-  Widget _weekNav(BuildContext context, Strings s) => _periodNav(
-    context,
-    s,
-    labelKey: 'activity-week-label',
-    label: weekLabel(s.lang, _weekStart),
-    prevKey: 'activity-prev-week',
-    nextKey: 'activity-next-week',
-    onPrev: () => _shiftWeek(-1),
-    onNext: () => _shiftWeek(1),
-  );
-
-  void _selectDay(DateTime day) => setState(() => _selectedDay = day);
+  void _selectDay(DateTime day) => setState(() {
+    _day = day;
+    _selectedDay = day;
+  });
 
   Widget _monthSection(BuildContext context, Strings s) {
     return Column(
@@ -278,45 +221,14 @@ class _EmployeeActivityScreenState extends State<EmployeeActivityScreen> with Li
   }
 
   Widget _weekSection(BuildContext context, Strings s) {
-    final day = _selectedDay ?? _weekStart;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _weekNav(context, s),
-        const SizedBox(height: 4),
-        if (_grid)
-          ActivityWeekGrid(
-            weekStart: _weekStart,
-            selectedDay: _selectedDay,
-            ordersOf: _dayOrders,
-            isWorking: (d) => _windowFor(d) != null,
-            onSelect: (d) => setState(() {
-              _selectedDay = d;
-              _grid = false;
-            }),
-            onOpen: _openOrder,
-          )
-        else ...[
-          ActivityWeekStrip(weekStart: _weekStart, selectedDay: _selectedDay, isWorking: (d) => _windowFor(d) != null, onSelect: _selectDay),
-          const SizedBox(height: 16),
-          ActivityDay(title: _dayTitle(s.lang, day), orders: _dayOrders(day), window: _windowFor(day), onOpen: _openOrder),
-        ],
+        ActivityDayStrip(selectedDay: _day, onSelect: _selectDay),
+        const SizedBox(height: 8),
+        ActivityDay(orders: _dayOrders(_day), onOpen: _openOrder),
       ],
     );
-  }
-
-  String _dayTitle(String lang, DateTime day) {
-    final weekdays = switch (lang) {
-      'kk' => weekdaysFullKk,
-      'en' => weekdaysFullEn,
-      _ => weekdaysFullRu,
-    };
-    final months = switch (lang) {
-      'kk' => monthsFullKk,
-      'en' => monthsFullEn,
-      _ => monthsFullRu,
-    };
-    return '${weekdays[day.weekday - 1]}, ${day.day} ${months[day.month - 1]}';
   }
 
   Future<void> _openOrder(Order order) async {

@@ -10,12 +10,14 @@ modes (env DEMO_MODE):
               Idempotent: an existing active service of the same title is reused and its content and cover are re-applied.
   faucet_reset deactivate the demo "Установка смесителя" so that `home` + `details` build it again with a fresh gallery (DEV cannot delete gallery images).
   curated     one seasonal collection and one special offer through the Control API (dev_curated.py; run `services` first).
+  promo_on / promo_off  switch marketing.promo_codes through the Control API (owner-approved for DEV 2027-01-01).
   retire  deactivate the demo partner's active offers (soft, by ID; the runtime role has no DELETE).
 Env as in dev_smoke.py: HS_URL KC_URL KC_REALM KC_ADMIN_USER KC_ADMIN_PASSWORD DEV_EDGE_SECRET. Prints no secrets."""
 import json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(__file__))
 import dev_curated  # noqa: E402
+import dev_marketing  # noqa: E402
 import dev_smoke as sm  # noqa: E402
 
 kc, ds, call, expect = sm.kc, sm.ds, sm.call, sm.expect
@@ -81,15 +83,37 @@ def seed():
         s, body = call("POST", "/api/v1/control/partners", c, {"name": "DEV demo partner", "memberSubject": sub})
         expect(s == 201, f"partner onboarding failed: {s} {body}")
     s, mine = call("GET", "/api/v1/partner/services", p); expect(s == 200, f"own offers {s} {mine}")
+    categorize(p, mine)
     active = [x for x in mine if x.get("title") == TITLE and x.get("active", True)]
     if active:
         offer = active[0]["id"]; print("DEMO_OFFER reused", offer)
     else:
-        s, svc = call("POST", "/api/v1/partner/services", p, {"city": "almaty", "title": TITLE, "summary": "Demo offer for the device check",
+        s, svc = call("POST", "/api/v1/partner/services", p, {"city": "almaty", "title": TITLE, "summary": "Demo offer for the device check", "categoryId": CLEANING,
                       "priceFrom": 15000, "masterName": "Demo Master", "included": ["Supplies"], "workStart": "09:00", "workEnd": "18:00", "slotMinutes": 60})
         expect(s == 201, f"offer create {s} {svc}"); offer = svc["id"]; print("DEMO_OFFER created", offer)
     s, cat = call("GET", "/api/v1/services?city=almaty", p)
     print("DEMO_RESULT", json.dumps({"partner_user": u["username"], "partner_created": bool(created), "offer": offer, "in_almaty_catalog": any(x["id"] == offer for x in cat)}))
+
+
+# Categories seeded by migration V13.
+PLUMBING = "3f1c0001-0000-4000-8000-000000000002"
+CLEANING = "3f1c0001-0000-4000-8000-000000000003"
+REPAIR = "3f1c0001-0000-4000-8000-000000000004"
+
+
+def categorize(partner_token, mine):
+    """Services created before a category was required stay hidden from the category catalogue: give each one a category.
+    A full update through the partner API that keeps every stored field."""
+    for v in mine:
+        if v.get("categoryId") or v.get("archived"):
+            continue
+        category = PLUMBING if v.get("title") == "Установка смесителя" else CLEANING if v.get("title") == TITLE else REPAIR
+        s, r = call("PUT", f"/api/v1/partner/services/{v['id']}", partner_token, {
+            "title": v["title"], "summary": v["summary"], "priceFrom": v["priceFrom"], "masterName": v["master"]["name"],
+            "included": v.get("included") or [], "workStart": v["hours"]["start"], "workEnd": v["hours"]["end"],
+            "slotMinutes": v["slotMinutes"], "categoryId": category, "serviceType": v.get("serviceType"), "visitFee": v.get("visitFee")})
+        expect(s == 200, f"categorize {v['id']} {s} {r}")
+        print("DEMO_CATEGORIZED", v["id"], category)
 
 
 HOME_OFFERS = [("Установка смесителя", 6000, "faucet", "Сантехника"), ("Монтаж освещения", 5000, "lamp", "Электрика")]
@@ -357,7 +381,14 @@ def curated():
     dev_curated.run(sys.modules[__name__])
 
 
+def switch_promo(enabled):
+    control = dev_curated.control_token(kc)
+    dev_marketing._set_flag(call, control, dev_marketing.PROMO_FLAG, enabled)
+    print("DEMO_RESULT", json.dumps({dev_marketing.PROMO_FLAG: dev_marketing._flag(call, control, dev_marketing.PROMO_FLAG)}))
+
+
 if __name__ == "__main__":
     ds._install_header_and_tolerant_admin()
     wait_ready()
-    {"seed": seed, "home": home, "catalog": catalog, "details": details, "services": services, "faucet_reset": faucet_reset, "confirm": confirm, "curated": curated, "retire": retire}[os.environ["DEMO_MODE"]]()
+    {"seed": seed, "home": home, "catalog": catalog, "details": details, "services": services, "faucet_reset": faucet_reset, "confirm": confirm, "curated": curated, "retire": retire,
+     "promo_on": lambda: switch_promo(True), "promo_off": lambda: switch_promo(False)}[os.environ["DEMO_MODE"]]()

@@ -26,7 +26,6 @@ import 'orders_side_panel.dart';
 import 'orders_rows_views.dart';
 import 'orders_server_filters.dart';
 import 'orders_toolbar.dart';
-import 'v2_list.dart';
 import 'paged_view.dart' show LoadFailure;
 import 'strings.dart';
 
@@ -62,7 +61,6 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
   bool _mapView = false;
   bool _filtersOpen = false;
   bool _opening = false;
-  bool _searchOpen = false;
   String? _selected;
   late final OrderActionsApi? _actions = orderActionsOf(widget.api);
   Timer? _debounce;
@@ -337,14 +335,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
                     : OrderRowsCards(rows: data.items, onOpen: _open),
               ),
             ),
-            OrderPager31(
-              note: _updated(context),
-              total: data.total,
-              page: _page,
-              size: _size,
-              onPage: _setPage,
-              onSize: _setSize,
-            ),
+            OrderPager31(total: data.total, page: _page, size: _size, onPage: _setPage),
           ],
         );
         if (problems) {
@@ -406,13 +397,13 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
     );
   }
 
-  Widget _searchField(WireStrings w, {bool filtersButton = true}) => Builder(
+  Widget _searchField(WireStrings w) => Builder(
     builder: (context) => OrderSearch31(
       controller: _search,
       hint: w['ordSearchHint'],
       maxLength: 120,
       onChanged: _onSearch,
-      suffix: filtersButton && MediaQuery.sizeOf(context).width < 880
+      suffix: MediaQuery.sizeOf(context).width < 880
           ? IconButton(
               key: const Key('orders-filters-toggle'),
               tooltip: Strings.of(context)['ordFilterStatus'],
@@ -446,7 +437,7 @@ class _OrdersPagedViewState extends State<OrdersPagedView> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ..._phoneHead(context, s, w),
+                ..._phoneHead(context),
                 Expanded(child: _body(s, w)),
               ],
             );

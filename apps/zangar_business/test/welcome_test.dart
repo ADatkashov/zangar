@@ -34,17 +34,12 @@ void main() {
             home: const SplashScreen(),
           ),
         );
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(seconds: 1));
 
-        expect(find.byType(Image), findsOneWidget);
-        for (final k in [
-          'splash-mark',
-          'splash-briefcase',
-          'splash-tagline',
-          'splash-waves',
-        ]) {
+        for (final k in ['splash-mark', 'splash-tagline']) {
           expect(find.byKey(Key(k)), findsOneWidget, reason: k);
         }
+        expect(find.byType(ZangarLoadingDots), findsOneWidget);
         await tester.ensureVisible(find.text(entry.value));
         expect(find.text(entry.value).hitTestable(), findsOneWidget);
         expect(tester.takeException(), isNull);

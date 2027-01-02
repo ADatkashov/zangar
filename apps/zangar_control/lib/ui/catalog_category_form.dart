@@ -2,18 +2,37 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../catalog/catalog_api.dart';
+import '../shell/unsaved_guard.dart';
 import 'catalog/catalog_v31.dart';
+import 'form_page.dart';
 import 'people_v31.dart';
 import 'strings.dart';
 
-/// Create/edit form of one catalog category (slots 051/052): the desktop side [panel] or a full-page route.
+/// Opens the form: a dialog over the list (V3.1 127:251871), a page on a narrow screen. Completes `true` once saved.
+Future<bool?> showCategoryForm(BuildContext context, CatalogApi api, Category? category) {
+  if (MediaQuery.sizeOf(context).width < 600) return pushFormPage(context, CategoryForm(api: api, category: category));
+  return showDialog<bool>(
+    context: context,
+    builder: (_) => UnsavedChangesGuard(
+      discardResult: false,
+      child: Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: CategoryForm(api: api, category: category, dialog: true),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Create/edit form of one catalog category (slots 051/052): the desktop side [panel], a dialog or a full-page route.
 class CategoryForm extends StatefulWidget {
   const CategoryForm({
     super.key,
     required this.api,
     this.category,
     this.panel = false,
-    this.services,
+    this.dialog = false,
     this.draft,
     this.onDraft,
     this.onSaved,
@@ -21,9 +40,7 @@ class CategoryForm extends StatefulWidget {
   final CatalogApi api;
   final Category? category;
   final bool panel;
-
-  /// Services of this category in the loaded list, shown in the panel.
-  final int? services;
+  final bool dialog;
 
   /// Unsaved input to restore, and the report of it (null once it matches the stored category).
   final Map<String, Object>? draft;
@@ -106,7 +123,7 @@ class _CategoryFormState extends State<CategoryForm> {
     }
   }
 
-  Widget _field(Color ink, String key, TextEditingController c, String label, {String? error, TextInputType? type, int? max}) =>
+  Widget _field(Color ink, String key, TextEditingController c, String label, {String? error, TextInputType? type, int? max, String? helper}) =>
       V31Labelled(
         label,
         child: TextField(
@@ -116,7 +133,7 @@ class _CategoryFormState extends State<CategoryForm> {
           keyboardType: type,
           style: ZV31Text.bodyStrong.copyWith(color: ink),
           onChanged: (_) => _changed(),
-          decoration: InputDecoration(counterText: '', errorText: error),
+          decoration: InputDecoration(counterText: '', errorText: error, helperText: helper),
         ),
       );
 
@@ -130,9 +147,9 @@ class _CategoryFormState extends State<CategoryForm> {
     final fields = <Widget>[
       Text(title, style: (widget.panel ? ZV31Text.subtitle : ZV31Text.title).copyWith(color: z.ink)),
       const SizedBox(height: 12),
-      _field(z.ink, 'cat-ru', _ru, catText(context, 'nameRu'), max: 60),
-      _field(z.ink, 'cat-kk', _kk, catText(context, 'nameKk'), max: 60),
-      _field(z.ink, 'cat-en', _en, catText(context, 'nameEn'), max: 60),
+      _field(z.ink, 'cat-ru', _ru, widget.panel ? catText(context, 'nameRu') : s['categoryRu'], max: 60),
+      _field(z.ink, 'cat-kk', _kk, widget.panel ? catText(context, 'nameKk') : s['categoryKk'], max: 60),
+      _field(z.ink, 'cat-en', _en, widget.panel ? catText(context, 'nameEn') : s['categoryEn'], max: 60),
       _field(
         z.ink,
         'cat-sort',
@@ -140,6 +157,7 @@ class _CategoryFormState extends State<CategoryForm> {
         catText(context, 'sortOrder'),
         type: TextInputType.number,
         max: null,
+        helper: widget.dialog ? s['wholeNumber'] : null,
         error: _order == null ? "${s['wholeNumber']} (0–10000)" : null,
       ),
       V31Toggle(
@@ -151,7 +169,6 @@ class _CategoryFormState extends State<CategoryForm> {
           _changed();
         },
       ),
-      if (widget.services != null) PLine(catText(context, 'servicesInList'), '${widget.services}'),
       if (_error) Text(s['dirActionFailed'], key: const Key('cat-error'), style: ZV31Text.body.copyWith(color: z.dangerFg)),
     ];
     final save = FilledButton(
@@ -168,6 +185,28 @@ class _CategoryFormState extends State<CategoryForm> {
           const SizedBox(height: 8),
           save,
         ],
+      );
+    }
+    if (widget.dialog) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ...fields,
+            const SizedBox(height: 16),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                TextButton(key: const Key('form-back'), onPressed: () => Navigator.of(context).maybePop(false), child: Text(s['cancel'])),
+                save,
+              ],
+            ),
+          ],
+        ),
       );
     }
     return Padding(

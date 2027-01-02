@@ -9,6 +9,8 @@ import 'package:zangar_design/zangar_design.dart';
 import 'package:zangar_pro/jobs/jobs_api.dart';
 import 'package:zangar_pro/jobs/models.dart';
 import 'package:zangar_pro/jobs/photo_io.dart';
+import 'package:zangar_pro/location/location_sharing.dart';
+import 'package:zangar_pro/ui/location_sharing_scope.dart';
 import 'package:zangar_pro/shell/app_settings.dart';
 import 'package:zangar_pro/shell/pro_shell.dart';
 import 'package:zangar_pro/ui/job_screen.dart';
@@ -17,6 +19,7 @@ import 'package:zangar_pro/ui/photo_thumb.dart';
 
 import '../../../../packages/zangar_chat/test/support/fake_chat_api.dart';
 import 'fake_jobs.dart' as ui;
+import 'fake_sharing.dart';
 import 'pushed.dart';
 import 'shot.dart';
 
@@ -89,13 +92,14 @@ void registerJobStateCaptures() {
       await t.pump(const Duration(milliseconds: 600));
     }
 
-    Future<void> shot(String name, Widget Function() screen, {Future<void> Function(WidgetTester)? then, Size size = const Size(390, 844), double scale = 1}) =>
+    Future<void> shot(String name, Widget Function() screen, {Future<void> Function(WidgetTester)? then, Size size = const Size(390, 844), double scale = 1, bool pushed = true}) =>
         captureScreen(
           t,
           name,
           KeyedSubtree(
             key: ValueKey(name),
-            child: Pushed(ChatScope(
+            // A tab screen is captured as the root it is, without a back button.
+            child: (pushed ? Pushed.new : (Widget w) => w)(ChatScope(
               services: ChatServices(
                 api: FakeChatApi(side: ChatSide.specialist),
                 cache: ChatCache(store: ChatStore.memory(<String, String>{}), account: () => 'spec'),
@@ -122,7 +126,37 @@ void registerJobStateCaptures() {
       final a = api(status);
       await shot(name, () => JobScreen(job: a.jobs.single, api: a));
     }
-    await shot('jobstate-today', () => ProShell(api: api(JobStatus.inProgress), settings: AppSettings(), onSignOut: () {}));
+    // Frames 127:202365, 127:202410 and 127:202450 are the «Today» tab in the three states of a job.
+    for (final (name, status) in [
+      ('jobstate-today', JobStatus.inProgress),
+      ('jobstate-today-enroute', JobStatus.enRoute),
+      ('jobstate-today-arrived', JobStatus.arrived),
+    ]) {
+      final a = api(status);
+      // The trip has its location card, which needs a sharing scope.
+      final sharing = LocationSharing(api: FakeLocationApi(), source: FakePositions(), jobs: () async => a.jobs, now: DateTime.now);
+      addTearDown(sharing.dispose);
+      await shot(
+        name,
+        () => LocationSharingScope(sharing: sharing, child: ProShell(api: a, settings: AppSettings(), onSignOut: () {})),
+        pushed: false,
+        then: status == JobStatus.enRoute
+            ? (t) async {
+                await tapKey(t, 'location-sharing-start');
+                await t.pumpAndSettle();
+              }
+            : null,
+      );
+    }
+    // The tap alternative of the slide (frames 171:365851, 171:365870, 171:365889).
+    for (final (name, status) in [
+      ('jobstate-confirm-depart', JobStatus.accepted),
+      ('jobstate-confirm-arrive', JobStatus.enRoute),
+      ('jobstate-confirm-start', JobStatus.arrived),
+    ]) {
+      final a = api(status);
+      await shot(name, () => JobScreen(job: a.jobs.single, api: a), then: (t) => tapKey(t, 'slide-alternative'));
+    }
     await shot(
       'jobstate-enroute-200',
       () {

@@ -109,7 +109,6 @@ class OrderSidePanel extends StatelessWidget {
                 '${two(o.slot.day)}.${two(o.slot.month)}, ${two(o.slot.hour)}:${two(o.slot.minute)}',
               ),
               OrderLine31(s['odCost'], o.priceLabel),
-              OrderLine31(s['ordersThStatus'], orderStatusLabel(s, o.status)),
               if (!banner && o.problem && o.problemReason != null) ...[
                 const SizedBox(height: 4),
                 Text(
@@ -126,11 +125,6 @@ class OrderSidePanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
             children: [
-              TextButton(
-                key: const Key('orders-panel-open'),
-                onPressed: () => onOpen('overview'),
-                child: Text(orderV31Text(context, 'open')),
-              ),
               if (actions != null)
                 OrderActionsBar(
                   orderId: o.id,

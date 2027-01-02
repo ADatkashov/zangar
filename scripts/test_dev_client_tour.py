@@ -15,6 +15,12 @@ class FakeUi:
     def nodes(self, _package):
         return [{"text": "Z-100001", "content-desc": ""}]
 
+    def enable_screen_lock(self):
+        pass
+
+    def label_dump(self, _package):
+        pass
+
     def tightest(self, _tree, text):
         return None if text in self.missing else {"text": text}
 
@@ -23,6 +29,9 @@ class FakeUi:
         if text == "История заказа" and self.last in {row for row, _name, _title in dev_client_tour.COMPLETED_ENTRIES}:
             return None
         return self.tightest(_tree, text)
+
+    def services_search_card(self, tree):
+        return self.tightest(tree, "Что нужно сделать?")
 
     def labelled(self, _tree, labels):
         return {"text": next(iter(labels))}
@@ -50,6 +59,18 @@ class ClientTourTest(unittest.TestCase):
             dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), part)
         for name in ("my-reviews", "edit-profile", "privacy", "profile-after-back", "language", "passkeys", "logout-dialog", "appeal-details", "add-address"):
             self.assertIn(f"client-{name}.png", ui.shots)
+
+    def test_services_part_captures_hub_category_and_history(self):
+        ui = FakeUi(missing={"Кран, розетка", "Изменить или отменить заказ"})
+        dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "services")
+        self.assertEqual(ui.shots, ["client-services-hub.png", "client-category.png", "client-history.png"])
+
+    def test_renamed_rows_are_found_under_either_label(self):
+        ui = FakeUi(missing={"Способы оплаты", "Ожидает ответа", "Открыто"})
+        dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "profile")
+        dev_client_tour.run(ui, "pkg", Path("shots/client-home.png"), "support")
+        self.assertIn("client-payment-methods.png", ui.shots)
+        self.assertIn("client-appeal-details.png", ui.shots)
 
     def test_home_is_captured_in_both_themes_until_the_list_ends(self):
         ui = FakeUi()

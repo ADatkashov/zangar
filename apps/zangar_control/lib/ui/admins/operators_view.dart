@@ -8,8 +8,8 @@ import '../../admin/admin_api.dart';
 import '../../admin/admin_errors.dart';
 import '../localization/admin_strings.dart';
 import '../paged_view.dart';
-import '../table/csv_export_button.dart';
 import '../localization/settings_v31_loc.dart';
+import '../settings/settings_common.dart' show settingsPhone;
 import '../settings/v31_parts.dart';
 import 'admin_parts.dart' show initialsOf;
 import 'operator_dialogs.dart';
@@ -59,13 +59,7 @@ class _OperatorsViewState extends State<OperatorsView> {
 
   Future<({int total, List<Operator> items})> _fetch(int offset, int limit) async {
     try {
-      final page = await _api.list(
-        role: _role,
-        active: _status == null ? null : _status == 'active',
-        q: _q,
-        limit: limit,
-        offset: offset,
-      );
+      final page = await _api.list(role: _role, active: _status == null ? null : _status == 'active', q: _q, limit: limit, offset: offset);
       _bootstrap = page.bootstrapSubjects;
       if (mounted) setState(() => _rows = page.items);
       return (total: page.total, items: page.items);
@@ -110,14 +104,10 @@ class _OperatorsViewState extends State<OperatorsView> {
     );
     if (reason == null || !mounted) return;
     final r = reason.isEmpty ? null : reason;
-    await _run(
-      () => off ? _api.deactivate(op.subject, reason: r) : _api.activate(op.subject, reason: r),
-      off ? 'adDoneDeactivate' : 'adDoneActivate',
-    );
+    await _run(() => off ? _api.deactivate(op.subject, reason: r) : _api.activate(op.subject, reason: r), off ? 'adDoneDeactivate' : 'adDoneActivate');
   }
 
-  bool _canAct(Operator op) =>
-      _manage && op.subject != widget.access.me?.subject && !_bootstrap.contains(op.subject);
+  bool _canAct(Operator op) => _manage && op.subject != widget.access.me?.subject && !_bootstrap.contains(op.subject);
 
   Operator? get _current => _rows.where((op) => op.subject == _selected).firstOrNull ?? _rows.firstOrNull;
 
@@ -129,22 +119,28 @@ class _OperatorsViewState extends State<OperatorsView> {
     return LayoutBuilder(
       builder: (context, box) {
         final split = v31Split(context, box.maxWidth);
+        final phone = settingsPhone(context);
         final current = _current;
         final list = PagedView<Operator>(
           key: ValueKey('ops|$_q|$_role|$_status'),
           version: widget.version + _local,
           fetch: _fetch,
           emptyText: _q.isNotEmpty || _role != null || _status != null ? s['adEmptyFiltered'] : s['adEmpty'],
-          header: _filters(s),
+          header: phone ? null : _filters(s),
           sizes: const [10, 20, 50],
           itemBuilder: (context, op) => _card(context, s, op),
           bodyBuilder: (context, items) => LayoutBuilder(
-            builder: (context, inner) => inner.maxWidth >= 600
+            builder: (context, inner) => phone
+                ? Column(children: [for (final op in items) _phoneRow(context, s, op)])
+                : inner.maxWidth >= 600
                 ? _table(context, s, items, split)
                 : Column(
                     children: [
                       for (final op in items)
-                        Padding(padding: const EdgeInsets.only(bottom: ZSpace.sm), child: _card(context, s, op)),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: ZSpace.sm),
+                          child: _card(context, s, op),
+                        ),
                     ],
                   ),
           ),
@@ -158,9 +154,7 @@ class _OperatorsViewState extends State<OperatorsView> {
             ),
             SizedBox(
               width: v31SideWidth,
-              child: current == null
-                  ? null
-                  : Padding(padding: const EdgeInsets.fromLTRB(0, 16, 0, 24), child: _panel(context, s, current)),
+              child: current == null ? null : Padding(padding: const EdgeInsets.fromLTRB(0, 16, 0, 24), child: _panel(context, s, current)),
             ),
             const SizedBox(width: 24),
           ],
@@ -180,6 +174,7 @@ class _OperatorsViewState extends State<OperatorsView> {
         prefixIcon: const Icon(Icons.search),
         counterText: '',
         filled: true,
+        fillColor: ZV31.of(context).surfaceAlt,
         border: const OutlineInputBorder(borderSide: BorderSide.none),
         enabledBorder: const OutlineInputBorder(borderSide: BorderSide.none),
       ),
@@ -205,30 +200,31 @@ class _OperatorsViewState extends State<OperatorsView> {
           onSelected: (v) => setState(() => _status = v),
         ),
       ),
-      CsvExportButton(
-        key: const Key('admin-export'),
-        filename: 'zangar-control-administrators.csv',
-        fetch: () => _api.exportCsv(role: _role, active: _status == null ? null : _status == 'active', q: _q),
-      ),
     ];
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: LayoutBuilder(
         builder: (context, box) => box.maxWidth >= 640
-            ? Row(spacing: 12, children: [Expanded(child: search), ...tools])
+            ? Row(
+                spacing: 12,
+                children: [
+                  Expanded(child: search),
+                  ...tools,
+                ],
+              )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 8,
-                children: [search, Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: tools)],
+                children: [
+                  search,
+                  Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: tools),
+                ],
               ),
       ),
     );
   }
 
-  Widget _badge(AdminStrings s, Operator op) => ZV31StatusTag(
-    s[op.active ? 'adActive' : 'adInactive'],
-    tone: op.active ? ZV31Tone.success : ZV31Tone.neutral,
-  );
+  Widget _badge(AdminStrings s, Operator op) => ZV31StatusTag(s[op.active ? 'adActive' : 'adInactive'], tone: op.active ? ZV31Tone.success : ZV31Tone.neutral);
 
   Widget _menu(AdminStrings s, Operator op) {
     if (!_canAct(op)) return const SizedBox.shrink();
@@ -238,11 +234,7 @@ class _OperatorsViewState extends State<OperatorsView> {
       onSelected: (v) => v == 'role' ? _changeRole(op) : _toggle(op),
       itemBuilder: (_) => [
         PopupMenuItem(key: Key('op-role-${op.subject}'), value: 'role', child: Text(s['adChangeRole'])),
-        PopupMenuItem(
-          key: Key('op-toggle-${op.subject}'),
-          value: 'toggle',
-          child: Text(s[op.active ? 'adDeactivate' : 'adActivate']),
-        ),
+        PopupMenuItem(key: Key('op-toggle-${op.subject}'), value: 'toggle', child: Text(s[op.active ? 'adDeactivate' : 'adActivate'])),
       ],
     );
   }
@@ -279,6 +271,55 @@ class _OperatorsViewState extends State<OperatorsView> {
     );
   }
 
+  /// The flat row of frame 9615:422204. It draws no menu, so the row itself opens the role change and the
+  /// (de)activation for those who may use them: revoking access has to stay possible from a phone.
+  Widget _phoneRow(BuildContext context, AdminStrings s, Operator op) {
+    final z = ZV31.of(context);
+    return InkWell(
+      key: Key('op-${op.subject}'),
+      onTap: _canAct(op) ? () => _actions(context, s, op) : null,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          spacing: 12,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(op.displayName, style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+                  Text(s.role(op.role), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
+                ],
+              ),
+            ),
+            Text(s[op.active ? 'adActive' : 'adInactive'], style: ZV31Text.bodyStrong.copyWith(color: z.ink)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _actions(BuildContext context, AdminStrings s, Operator op) async {
+    final role = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(key: Key('op-role-${op.subject}'), title: Text(s['adChangeRole']), onTap: () => Navigator.of(context).pop(true)),
+            ListTile(
+              key: Key('op-toggle-${op.subject}'),
+              title: Text(s[op.active ? 'adDeactivate' : 'adActivate']),
+              onTap: () => Navigator.of(context).pop(false),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (role == null || !mounted) return;
+    await (role ? _changeRole(op) : _toggle(op));
+  }
+
   Widget _card(BuildContext context, AdminStrings s, Operator op) {
     final z = ZV31.of(context);
     return V31Pane(
@@ -286,7 +327,12 @@ class _OperatorsViewState extends State<OperatorsView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [Expanded(child: _identity(context, s, op)), _menu(s, op)]),
+          Row(
+            children: [
+              Expanded(child: _identity(context, s, op)),
+              _menu(s, op),
+            ],
+          ),
           const SizedBox(height: ZSpace.sm),
           Wrap(
             spacing: ZSpace.sm,
@@ -295,10 +341,7 @@ class _OperatorsViewState extends State<OperatorsView> {
             children: [
               Text(s.role(op.role), style: ZV31Text.body.copyWith(color: z.ink)),
               _badge(s, op),
-              Text(
-                '${s['adThAdded']}: ${v31Day(s.lang, op.createdAt.toLocal())}',
-                style: ZV31Text.caption.copyWith(color: z.inkMuted),
-              ),
+              Text('${s['adThAdded']}: ${v31Day(s.lang, op.createdAt.toLocal())}', style: ZV31Text.caption.copyWith(color: z.inkMuted)),
             ],
           ),
         ],
@@ -311,7 +354,8 @@ class _OperatorsViewState extends State<OperatorsView> {
     return V31Table(
       key: const Key('operators-table'),
       columns: [(s['adThAdmin'], 32), (s['adThRole'], 34), (s['adThStatus'], 20), (s['adThAdded'], 16)],
-      trailingWidth: 48,
+      // With the side panel the actions live there; without it the row menu is the only way to them.
+      trailingWidth: split ? 0 : 48,
       rows: [
         for (final op in items)
           (
@@ -323,7 +367,7 @@ class _OperatorsViewState extends State<OperatorsView> {
               Text(s.role(op.role)),
               Align(alignment: Alignment.centerLeft, child: _badge(s, op)),
               Text(v31Day(s.lang, op.createdAt.toLocal()).split(' ').take(2).join(' ')),
-              _menu(s, op),
+              if (!split) _menu(s, op),
             ],
           ),
       ],
@@ -386,9 +430,7 @@ class _OperatorsViewState extends State<OperatorsView> {
             const SizedBox(height: 8),
             FilledButton(
               key: const Key('op-panel-toggle'),
-              style: op.active
-                  ? v31DangerStyle(context)
-                  : FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+              style: op.active ? v31DangerStyle(context) : FilledButton.styleFrom(minimumSize: const Size(0, 48)),
               onPressed: () => _toggle(op),
               child: Text(s[op.active ? 'adDeactivate' : 'adActivate'], textAlign: TextAlign.center),
             ),

@@ -6,9 +6,12 @@ import 'table_strings.dart';
 
 /// Server CSV export. Web downloads the file; the app copies the text (no file-saver is bundled) and says so.
 class CsvExportButton extends StatefulWidget {
-  const CsvExportButton({super.key, required this.fetch, required this.filename});
+  const CsvExportButton({super.key, required this.fetch, required this.filename, this.label});
   final Future<String> Function() fetch;
   final String filename;
+
+  /// The frame's own wording, when it is not the plain `Экспорт`.
+  final String? label;
 
   @override
   State<CsvExportButton> createState() => _CsvExportButtonState();
@@ -37,7 +40,7 @@ class _CsvExportButtonState extends State<CsvExportButton> {
 
   @override
   Widget build(BuildContext context) {
-    final label = TableStrings.of(context)['export'];
+    final label = widget.label ?? TableStrings.of(context)['export'];
     final onPressed = _busy ? null : _run;
     if (MediaQuery.sizeOf(context).width < 700) {
       return IconButton(tooltip: label, onPressed: onPressed, icon: const Icon(Icons.file_download_outlined));

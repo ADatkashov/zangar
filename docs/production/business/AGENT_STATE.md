@@ -1,12 +1,32 @@
 # ZANGAR-BUSINESS — agent state
 
-Updated 2027-01-01. Scope: ZANGAR Business app (`apps/zangar_business`) and the backend it needs. On 2026-12-31 the
+Updated 2027-01-02. Scope: ZANGAR Business app (`apps/zangar_business`) and the backend it needs. On 2026-12-31 the
 owner told this session to port the Figma V3.1 screens now, without waiting for acceptance (replaces the earlier
 condition). Frames may still change. No own design system (tokens, fonts and shared components: ZANGAR-FLUTTER-DS);
 not the new logo. Beauty stays off in PROD; no PROD operations without permission. Merge slots come from
 ZANGAR-ORCHESTRATOR.
 
 ## Current work
+
+2027-01-02, Home Services V3.1: merged #1477, #1485 (DEV capture fixes), #1519, #1522, #1528, #1531, #1536, #1544.
+Screens, elements and lists without a frame are removed (owner rule): the today summary screen, quick actions, the
+«Дальше» list, the team «…» menu and the unread dot (the list is now read only by «Прочитать все»). DEV captures sent
+to ZANGAR-FIGMA: 53252723935 and 53262671882 (tour), 53253922267 and 53261715745 (registration), 53259968595
+(notifications). ZANGAR-FIGMA counted 15 of 69 matching before the 53262671882 tour was compared. The onboarding
+capture run reports failure on the transient welcome frames and Control moderation on the emulator; the other frames
+are captured. Open: compare results for 53262671882; uncaptured frames; logo change has no endpoint; the DEV company
+profile looks empty on capture (cause not checked); «Открыть спор» stays on an order in work although frame 035 does not draw it
+(a company could not open a dispute otherwise).
+
+2027-01-01, priority (owner, through ZANGAR-ORCHESTRATOR): finish the Home Services V3.1 port; Beauty screens wait.
+Until the port ends the owner lets this session merge its own PRs that change only the Business app, when checks are
+green and there are no conflicts or findings.
+
+Merged: #1392 (`198a6c69`) - splash, sign-in and SMS code on V3.1 (BZ-HS-001..003). In the follow-up PR:
+registration and application status (BZ-HS-004..010). Host captures only; not checked on DEV.
+
+Next: DEV captures (send run ids to ZANGAR-FIGMA); ZANGAR-FIGMA differences 016, 024, 047, 052, 053, 063, 065
+(PR #1374); 42 frames ZANGAR-QA lists as not captured.
 
 Merged: #1234 (`bd273797`) - the Business app on V3.1. In the follow-up PR: in-progress dispute, company price
 proposal, specialist days off, states 180-191. Nothing of this is checked on DEV yet.
@@ -107,10 +127,24 @@ member invitation UI for managers/staff/viewers, workload planning; Beauty dispu
 
 ## Blockers
 
-- V3.1 frames are not accepted and may change.
-- DEV and device verification not run in this session.
+- DEV onboarding capture: registration screens 004-006 captured (run 53196773001); 007-010 not yet.
+
+## Team statistics (BZ-V3-078, 2027-01-01)
+
+Rebuilt to the frame on the user's rule that what has no frame is removed: no custom period, refresh button, popular
+services or busy/free/inactive summary. Orders are counted from the company's order list (cancelled and declined left
+out) and are not shown when the list is at its 200 cap. Compared with the frame from a host capture; no DEV capture yet.
+
+## Screens brought to their frames (2027-01-01)
+
+Team statistics (#1446), in-work status chip (#1447), company edit (#1449), team busy calendar (#1451), order under way
+(#1458). Compared from host captures only; not yet captured on DEV.
+
+Kept although no frame draws it, as there is no other way in: «Открыть спор» on an order without a declined extra, the
+customer's comment and photos row, the calendar's month view. Not built for lack of an endpoint: changing the logo of an
+approved company. The company description can no longer be edited after onboarding.
 
 ## Next
 
-The remaining V3.1 Business screens: order states (BZ-V3-032 to 058), Today, schedule,
-team, services, finance.
+- DEV capture of the rebuilt screens and of registration 007-010 (the capture stops on the company profile step).
+- Remaining frames that are not captured yet.
