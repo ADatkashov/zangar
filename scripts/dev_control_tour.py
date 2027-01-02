@@ -18,6 +18,7 @@ class Route:
     steps: tuple = ()  # a label to tap, or a pattern that finds the first row of a list
     tabs: tuple = ()  # chips of the opened screen, each captured after the route's own picture
     backs: int = 0  # Back presses after the route: a detail that keeps the bottom bar would stay in its section
+    scroll: int = 0  # further screenfuls of a long screen, captured before any tab is tapped
 
 
 def row(pattern):
@@ -162,6 +163,9 @@ class Tour:
         for step in route.steps:
             self.tap(step)
         self.shot(route.name)
+        for page in range(1, route.scroll + 1):
+            self.h.adb("shell", "input", "swipe", "540", "1700", "540", "600", "600")
+            self.shot(f"{route.name}-page{page + 1}")
         for label in route.tabs:
             tapped_y = self.tap(label, row_y)
             row_y = row_y or tapped_y  # the chip row; a later label may also name an app bar button
@@ -170,10 +174,10 @@ class Tour:
             self.back()
 
 
-def run(host, package, output):
+def run(host, package, output, routes=ROUTES):
     tour, failed, started = Tour(host, package, output), [], time.monotonic()
     host.adb("shell", "cmd", "uimode", "night", "no")
-    for route in ROUTES:
+    for route in routes:
         if time.monotonic() - started > BUDGET_SECONDS:
             failed.append(f"{route.name}: out of time")
             continue
