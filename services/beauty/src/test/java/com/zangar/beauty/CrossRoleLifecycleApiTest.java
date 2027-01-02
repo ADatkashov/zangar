@@ -297,6 +297,8 @@ class CrossRoleLifecycleApiTest extends BookingTestBase {
             assertThat(view.get("paymentStatus").asString()).isEqualTo(payment);
             assertThat(view.get("version").asInt()).isEqualTo(version);
             assertThat(view.get("specialistId").isNull()).isEqualTo(!assigned);
+            assertThat(view.get("confirmedAt").isNull()).isEqualTo("pending".equals(expected));
+            assertThat(view.get("assignedAt").isNull()).isEqualTo(!assigned);
         }
     }
 
