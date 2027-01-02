@@ -52,7 +52,9 @@ FORMS = (
 )
 
 ROUTES = FORMS + (
-    Route("client-card", "clients", (CLIENT_ROW,), ("Orders", "Addresses", "Reviews", "Disputes")),
+    Route("client-card", "clients", (CLIENT_ROW,), ("Orders", "Addresses")),
+    Route("client-card-reviews", "clients", (CLIENT_ROW, "More", "Reviews")),
+    Route("client-card-disputes", "clients", (CLIENT_ROW, "More", "Disputes")),
     Route("company-card", "business", (COMPANY_ROW,)),
     Route("company-applications", "business", ("Applications",)),
     Route("specialist", "specialists", (SPECIALIST_ROW,)),
@@ -111,13 +113,18 @@ class Tour:
         time.sleep(2)
 
     def home(self):
-        """Goes back until the bottom bar shows; never presses Back on the bar itself, that would leave the app."""
-        if not self.h.nodes(self.package):
-            self.relaunch()  # a Back of a view drawn inside a section closed the app
+        """Goes back until the bottom bar shows; never presses Back on the bar itself, that would leave the app.
+
+        A full-screen card has its own «More» chip, so a screen with a Back button is not taken for the bar.
+        """
         for _ in range(BACKS):
-            if self.h.labelled(self.h.nodes(self.package), self.h.CONTROL_MORE) is not None:
+            tree = self.h.nodes(self.package)
+            if not tree:
+                self.relaunch()  # a Back of a view drawn inside a section closed the app
+            elif find(tree, "Back") is None and self.h.labelled(tree, self.h.CONTROL_MORE) is not None:
                 return
-            self.back()
+            else:
+                self.back()
 
     def relaunch(self):
         self.h.adb("shell", "monkey", "-p", self.package, "-c", "android.intent.category.LAUNCHER", "1")
@@ -144,6 +151,8 @@ class Tour:
                 return _centre_y(node)
             if row_y is None:
                 time.sleep(4)
+                if attempt:  # still absent after a wait: it is below the fold of a card
+                    self.h.adb("shell", "input", "swipe", "540", "1700", "540", "700", "400")
             else:
                 self.h.adb("shell", "input", "swipe", "900", str(row_y), "200", str(row_y), "400")
                 time.sleep(1)
