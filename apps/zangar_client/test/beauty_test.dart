@@ -221,10 +221,17 @@ void main() {
     await t.pumpAndSettle();
     await openBeauty(t);
     await reveal(t, 'beauty-catalog', 'salon-s1');
-    await tapKey(t, 'salon-heart-s1');
+    // 127:104758 draws no heart on a card: saving is on the salon's «Инфо».
+    expect(find.byKey(const Key('salon-heart-s1')), findsNothing);
+    await tapKey(t, 'salon-s1');
+    await reveal(t, 'salon-page', 'salon-tab-about');
+    await tapKey(t, 'salon-tab-about');
+    await reveal(t, 'salon-page', 'salon-favorite');
+    await tapKey(t, 'salon-favorite');
     expect(find.byKey(const Key('auth-guard-reason')), findsOneWidget);
     await tapKey(t, 'auth-guard-cancel');
-    await tapKey(t, 'salon-s1');
+    await reveal(t, 'salon-page', 'salon-tab-services');
+    await tapKey(t, 'salon-tab-services');
     await reveal(t, 'salon-page', 'service-o1');
     await tapKey(t, 'service-o1');
     await chooseTime(t);

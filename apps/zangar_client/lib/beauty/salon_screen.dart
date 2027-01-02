@@ -206,17 +206,13 @@ class _SalonScreenState extends State<SalonScreen> {
     }
   }
 
+  /// 127:104809 draws the rows only: what «от» means and how to pay are said on the time and confirm steps.
   List<Widget> _services(BuildContext context, SalonDetail detail) {
-    final s = Strings.of(context);
-    final muted = ZV31Text.caption.copyWith(color: ZV31.of(context).inkMuted);
     return [
       for (final (i, o) in detail.services.indexed) ...[
         if (i > 0) const Divider(indent: 20, endIndent: 20),
         ServiceRow(offer: o, selected: _draft.has(o), onTap: () => _toggle(o)),
       ],
-      if (detail.services.any((o) => o.priceFrom))
-        Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: Text(s['beFromNote'], key: const Key('salon-from-note'), style: muted)),
-      Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 0), child: BeautyNote(text: s['bePayNote'])),
     ];
   }
 }

@@ -49,7 +49,6 @@ class _BeautyFavoritesViewState extends State<BeautyFavoritesView> {
                   padding: const EdgeInsets.only(bottom: 12),
                   child: SalonListCard(
                     salon: salon,
-                    favorite: true,
                     onFavorite: () => widget.store.setFavorite(salon, false),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SalonScreen(store: widget.store, salonId: salon.id))),
                   ),

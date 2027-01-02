@@ -1,13 +1,10 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_beauty_api/zangar_beauty_api.dart';
 import 'package:zangar_design/zangar_design.dart';
 
-import '../auth/auth_guard.dart';
 import '../marketing/growth_api.dart';
 import '../marketing/search_reporter.dart';
-import '../shell/city_picker_screen.dart';
 import '../shell/scope.dart';
 import '../ui/strings.dart';
 import 'beauty_store.dart';
@@ -66,7 +63,6 @@ class _BeautyCatalogScreenState extends State<BeautyCatalogScreen> {
     _growth = signedInGrowthOf(context);
     final home = ShellScope.of(context).home;
     unawaited(_c.open(Strings.of(context).lang, home.citySlug));
-    if (AuthGuard.isSignedIn(context) && widget.store.favoriteSalons == null) unawaited(widget.store.loadFavorites());
   }
 
   @override
@@ -76,12 +72,6 @@ class _BeautyCatalogScreenState extends State<BeautyCatalogScreen> {
     _scroll.dispose();
     _search.dispose();
     super.dispose();
-  }
-
-  Future<void> _city() async {
-    await openCityPicker(context);
-    if (!mounted) return;
-    await _c.open(Strings.of(context).lang, ShellScope.of(context).home.citySlug);
   }
 
   Future<void> _filters() async {
@@ -99,21 +89,14 @@ class _BeautyCatalogScreenState extends State<BeautyCatalogScreen> {
     if (!ok && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['beLocationOff'])));
   }
 
-  void _favorite(SalonCard salon) {
-    final s = Strings.of(context);
-    AuthGuard.require(context, reasonKey: 'authGuardFavorite', action: () async {
-      final ok = await widget.store.setFavorite(salon, !widget.store.isFavorite(salon.id));
-      if (!ok && mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(s['beActionFailed'])));
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return BeautyPage(
       builder: (context) => ListenableBuilder(
-        listenable: Listenable.merge([_c, widget.store, ShellScope.of(context).home]),
+        listenable: _c,
         builder: (context, _) => Column(children: [
-          _header(context),
+          // 127:104758: the city is chosen on Home, the bar holds only the title.
+          beautyAppBar(context, Strings.of(context)['beTitle'], Strings.of(context)['detailsBack']),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _c.search,
@@ -128,16 +111,6 @@ class _BeautyCatalogScreenState extends State<BeautyCatalogScreen> {
           ),
         ]),
       ),
-    );
-  }
-
-  /// The city stays reachable from the bar: the catalog is searched per city.
-  Widget _header(BuildContext context) {
-    final s = Strings.of(context);
-    final city = ShellScope.of(context).home.cityName;
-    return KeyedSubtree(
-      key: const Key('beauty-bar'),
-      child: beautyAppBar(context, s['beTitle'], s['detailsBack'], action: city ?? s['hubChooseCity'], onAction: _city),
     );
   }
 
@@ -179,17 +152,15 @@ class _BeautyCatalogScreenState extends State<BeautyCatalogScreen> {
       ),
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Row(spacing: 8, children: _chips(context)),
+        // The frame's chips sit in 48 dp holders with 10 dp of their own on each side.
+        padding: const EdgeInsets.symmetric(horizontal: 30),
+        child: Row(spacing: 26, children: _chips(context)),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
         child: !_c.loading && _c.error == null ? Text(s['beFound'].replaceAll('{n}', '${_c.total}'), style: muted) : const SizedBox.shrink(),
       ),
       ..._results(context),
-      // What "from" means, wherever the list shows such prices.
-      if (!_c.loading && _c.salons.any((x) => x.minPrice != null))
-        Padding(padding: const EdgeInsets.fromLTRB(20, 8, 20, 0), child: Text(s['beFromNote'], key: const Key('catalog-from-note'), style: muted)),
       const SizedBox(height: 24),
     ];
   }
@@ -208,12 +179,7 @@ class _BeautyCatalogScreenState extends State<BeautyCatalogScreen> {
       for (final salon in _c.salons)
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          child: SalonListCard(
-            salon: salon,
-            favorite: widget.store.isFavorite(salon.id),
-            onFavorite: () => _favorite(salon),
-            onTap: () => _openSalon(salon.id),
-          ),
+          child: SalonListCard(salon: salon, onTap: () => _openSalon(salon.id)),
         ),
       if (_c.loadingMore) const Center(child: CircularProgressIndicator()),
     ];

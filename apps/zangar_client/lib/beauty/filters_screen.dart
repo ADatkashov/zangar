@@ -46,13 +46,23 @@ class _FiltersScreenState extends State<_FiltersScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(children: [
               Expanded(child: Text(label, style: ZV31Text.subtitle.copyWith(color: z.ink))),
-              Icon(on ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded, color: on ? z.primary : z.controlBorder),
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: on ? z.primary : z.controlBorder, width: on ? 7 : 2)),
+              ),
             ]),
           ),
         ),
       ),
     );
   }
+
+  /// Section headings sit closer here than elsewhere (127:104788).
+  Widget _heading(BuildContext context, String text) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
+        child: Semantics(header: true, child: Text(text, style: ZV31Text.section.copyWith(color: ZV31.of(context).ink))),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -65,12 +75,12 @@ class _FiltersScreenState extends State<_FiltersScreen> {
         beautyAppBar(context, s['beFilterTitle'], s['detailsBack']),
         Expanded(
           child: ListView(key: const Key('beauty-filter-list'), children: [
-            beautySectionTitle(context, s['beSortTitle']),
+            _heading(context, s['beSortTitle']),
             _sortRow(context, 'rating', s['beSortRating']),
             _sortRow(context, 'name', s['beSortName']),
             _sortRow(context, 'distance', s['beSortDistance']),
             if (widget.categories.isNotEmpty) ...[
-              beautySectionTitle(context, s['beCategories']),
+              _heading(context, s['beCategories']),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Wrap(spacing: 8, runSpacing: 4, children: [
