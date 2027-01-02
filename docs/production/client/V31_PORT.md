@@ -326,8 +326,8 @@ title are the frame's, tiles show the catalog's picture and a long word shrinks 
 
 ## Service details `127:103270`
 
-The pay note is one paragraph with the frame's wording and the button says "Выбрать время и заказать". Deviations: the
-master row has no chevron (the contract gives the card no action, and there is no master profile to open); the server's
+The pay note is one paragraph with the frame's wording and the button says "Выбрать время и заказать". The master
+row has the frame's chevron and opens the master's profile. Deviations: the server's
 description and its third benefit stay, the description below the master so the frame's blocks keep their order.
 The photo is taller than in the frame (`ZServiceGallery` is shared; its ratio is not changed here), so the master row
 stays below the fold on a small screen. Host capture only for this change.

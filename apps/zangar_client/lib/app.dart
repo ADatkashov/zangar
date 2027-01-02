@@ -15,6 +15,7 @@ import 'package:zangar_realtime/zangar_realtime.dart';
 
 import 'auth/auth_controller.dart';
 import 'booking/repository.dart';
+import 'home/master_screen.dart' show openMaster;
 import 'home/home_api.dart';
 import 'home/home_controller.dart';
 import 'booking/scope.dart';
@@ -363,6 +364,7 @@ class _ZangarAppState extends State<ZangarApp> with WidgetsBindingObserver {
         }, child: PasskeyScope(passkeys: _passkeys, child: MapsScope(
           launcher: _maps,
           child: ShellScope(
+            openMaster: openMaster,
           settings: _settings,
           addresses: _addresses,
           profile: _profile,

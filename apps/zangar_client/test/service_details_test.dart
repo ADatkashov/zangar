@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Icons, ThemeMode;
+import 'package:zangar_client/home/master_screen.dart';
 import 'package:zangar_client/booking/http_backend.dart' show BookingApiException;
 import 'package:zangar_client/booking/models.dart';
 import 'package:zangar_client/service_details/details_models.dart';
@@ -98,6 +99,11 @@ void main() {
     expect(b.detailsLang, 'ru');
     expect(b.detailsCity, 'almaty');
     expect(find.byKey(const Key('tab-home')), findsNothing, reason: 'the details screen has no bottom navigation');
+    await t.ensureVisible(find.byKey(const Key('master-card')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('master-card')));
+    await t.pumpAndSettle();
+    expect(find.byType(MasterScreen), findsOneWidget);
   });
 
   testWidgets('a service without warranty, master or works shows none of them and never invents them', (t) async {

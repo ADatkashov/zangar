@@ -321,14 +321,17 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
     );
   }
 
-  /// The recommended master as a list row. The master profile is not opened from here: the contract gives the
-  /// card no action, so it has no chevron.
+  /// The recommended master as a list row that opens their profile.
   Widget _master(BuildContext context, Strings s, RecommendedMaster m) {
     final z = ZV31.of(context);
     final initials = m.name.split(' ').where((p) => p.isNotEmpty).take(2).map((p) => p.characters.first).join();
     final trade = [?m.specialty, if (m.verified) s['detailsVerified']].join(' · ');
-    return Padding(
+    final open = ShellScope.of(context).openMaster;
+    return InkWell(
       key: const Key('master-card'),
+      borderRadius: BorderRadius.circular(z.radiusControl),
+      onTap: open == null ? null : () => open(context, m.id),
+      child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(children: [
         V31Thumb(
@@ -344,8 +347,9 @@ class _ServiceDetailsScreenState extends State<ServiceDetailsScreen> {
             if (trade.isNotEmpty) Text(trade, key: const Key('master-trade'), style: ZV31Text.caption.copyWith(color: z.inkMuted)),
           ]),
         ),
+        if (open != null) ZV31Icon(ZV31Glyph.chevronRight, size: 20, color: z.inkMuted),
       ]),
-    );
+    ));
   }
 }
 
