@@ -137,6 +137,43 @@ def favorite_master(ui, package, number, shot):
     print(f"Client favorite master: captured {len(tour.seen)}", flush=True)
 
 
+def passkeys(ui, package, number, shot):
+    """Security with the passkey list (CL-HS-039): «Добавить Passkey» is offered only with a screen lock, so the
+    throwaway emulator gets one. Nothing is registered."""
+    time.sleep(8)
+    tour = _tour(ui, package)
+    tour.h.enable_screen_lock()
+
+    def action():
+        tour.tab("Профиль")
+        tour.open("Настройки")
+        tour.open("Безопасность")
+        time.sleep(5)
+        tour.shot("security-passkeys")
+
+    tour.step("passkeys", action)
+    print(f"Client passkeys: captured {len(tour.seen)}", flush=True)
+
+
+SKELETON_FRAMES = 8
+
+
+def skeleton(ui, package, number, shot):
+    """Home while its data is still loading (CL-HS-051): the emulator's network is slowed, never cut, then restored."""
+    time.sleep(8)
+    adb, output = ui["adb"], ui["splash_output"]
+    try:
+        adb("emu", "network", "delay", "15000")
+        adb("shell", "am", "force-stop", package)
+        adb("shell", "am", "start", "-n", f"{package}/.MainActivity", "--activity-clear-task")
+        for frame in range(1, SKELETON_FRAMES + 1):
+            ui["capture_png"](output.with_name(f"{output.stem}-skeleton-{frame}{output.suffix}"))
+            time.sleep(2)
+    finally:
+        adb("emu", "network", "delay", "none")
+    print(f"Client skeleton: {SKELETON_FRAMES} frames", flush=True)
+
+
 def _sign_out(tour):
     """The synthetic account without orders leaves the emulator's session: the signed-out screen (52:53749)."""
     tour.tab("Профиль")
@@ -174,4 +211,4 @@ def empty(ui, package, number, shot):
     print(f"Client without orders: captured {len(tour.seen)} ({', '.join(tour.seen)})", flush=True)
 
 
-STEPS = {"client-favorite-master": ("client", favorite_master, False), "client-support-attach": ("client", support_attachment, False), "client-empty": ("client", empty, False), "client-order-states": ("client", order_states, False)}
+STEPS = {"client-passkeys": ("client", passkeys, False), "client-skeleton": ("client", skeleton, False), "client-favorite-master": ("client", favorite_master, False), "client-support-attach": ("client", support_attachment, False), "client-empty": ("client", empty, False), "client-order-states": ("client", order_states, False)}
