@@ -1,5 +1,7 @@
 {
  "runs_used": [
+  "53303647641",
+  "53302649419",
   "53300878487",
   "53299694234",
   "53293775414",
@@ -47,9 +49,9 @@
  ],
  "screens": {
   "PR-HS-001": {
-   "status": "differs",
-   "run": "53293775414",
-   "note": "Splash matches 127:203712 except the Z logomark beside the wordmark is missing."
+   "status": "not_captured",
+   "run": "53303647641",
+   "note": "Run 53303647641 (APK 2245ffceb, with the new logo #1609): all splash shots are a plain violet ground or the screen already loaded; the logo/tagline splash of frame 001 is in none of them. The earlier 'no Z logomark' finding predates #1609."
   },
   "PR-HS-002": {
    "status": "match",
@@ -108,13 +110,13 @@
   },
   "PR-HS-013": {
    "status": "match",
-   "run": "53300878487",
-   "note": "Break state matches 127:203593: toggle off, banner, 'Стать доступным', 'Дальше', summary. 'Дальше' also lists an unaccepted new order (data; the frame shows only an accepted one; PRO will recapture). Minor: extra direction chip (dual-direction DEV master)."
+   "run": "53302649419",
+   "note": "Break state matches 127:203593: toggle off, banner, 'Стать доступным', 'Дальше' (accepted orders), summary. Minor: extra direction chip (dual-direction DEV master)."
   },
   "PR-HS-014": {
    "status": "match",
-   "run": "53300878487",
-   "note": "New assignment matches 127:202559: order card, 'Дальше', summary, 'Отклонить' / 'Принять' (Z-100257 is still unaccepted despite the file name pro-today-accepted.png). Minor: extra direction chip; card text smaller."
+   "run": "53302649419",
+   "note": "pro-today-new: matches 127:202559 (order card, 'Дальше', summary, 'Отклонить' / 'Принять'). Minor: extra direction chip; card text smaller."
   },
   "PR-HS-015": {
    "status": "match",
@@ -496,9 +498,9 @@
  "totals": {
   "screens": 89,
   "match": 72,
-  "differs": 8,
+  "differs": 7,
   "pending_frame_acceptance": 0,
-  "not_captured": 0,
+  "not_captured": 1,
   "unmapped": 9
  }
 }
