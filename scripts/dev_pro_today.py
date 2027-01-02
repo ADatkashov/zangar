@@ -33,8 +33,12 @@ def schedule(walker, package, screen):
     walker._tap_tab(package, {SCHEDULE}, None, "Pro schedule", 60)
     time.sleep(5)
     walker.capture_png(screen("schedule-day"))
-    walker.tap(walker._swipe_until_found(
-        package, lambda tree: walker._any_node_contains(tree, "График задаёт компания"), "the company hours notice"))
+    def notice(tree):
+        return walker._any_node_contains(tree, "График задаёт компания")
+
+    walker._swipe_until_found(package, notice, "the company hours notice")
+    time.sleep(3)  # a tap while the list still moves lands on a row above
+    walker.tap(walker.wait_for(package, notice, "the company hours notice", 30))
     time.sleep(5)
     walker.capture_png(screen("company-hours"))
     _back_to_tabs(walker, package)
