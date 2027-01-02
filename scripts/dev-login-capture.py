@@ -22,6 +22,7 @@ import dev_pro_order_states
 import dev_offline
 import dev_pro_job_tour
 import dev_pro_time_off
+import dev_pro_today
 import dev_pro_tour
 import dev_cross_app
 import dev_dispute_chain
@@ -2300,7 +2301,7 @@ def _capture_client_guest_inner(package, output):
     print("Guest Mode captured (whole home, catalog, details, order guard, guest profile, sign-in)", flush=True)
 
 
-CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS, **dev_pro_time_off.STEPS, **dev_dispute_chain.STEPS, **dev_offline.STEPS, **dev_pro_accounts.STEPS, **dev_pro_order_states.STEPS, **dev_pro_finish.STEPS, **dev_client_states.STEPS, **dev_control_states.STEPS}
+CHAIN_STEPS = {**dev_cross_app.STEPS, **dev_beauty_chain.STEPS, **dev_estimate_chain.STEPS, **dev_pro_time_off.STEPS, **dev_dispute_chain.STEPS, **dev_offline.STEPS, **dev_pro_accounts.STEPS, **dev_pro_order_states.STEPS, **dev_pro_finish.STEPS, **dev_pro_today.STEPS, **dev_client_states.STEPS, **dev_control_states.STEPS}
 # Steps that sign in another synthetic account than the role's fixture.
 STEP_ACCOUNTS = {**dev_pro_accounts.ACCOUNTS, **dev_client_states.ACCOUNTS}
 
