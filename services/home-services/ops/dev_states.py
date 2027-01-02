@@ -5,6 +5,8 @@ STATE=accounts  master invited but not confirmed (+77019990009), deactivated by 
                 New numbers redeploy DEV Identity.
 STATE=clean     closes the fixture master's other unfinished jobs, so an accepted job of today can show on «Today».
 STATE=new       one new, not yet accepted assignment of today for the fixture master.
+STATE=solo      one accepted assignment of today for a master of Home Services only (+77019990009, after
+                STATE=accounts and his invitation was accepted in Pro).
 Prints no secrets."""
 import datetime as dt
 import json
@@ -21,6 +23,7 @@ DEACTIVATED = ("zangar-demo-pro-off", "+77019990010")
 PARTNER_NAME = "Мастерская «Дом в порядке» · DEV"
 NAMES = {"invited": "Приглашённый Мастер DEV", "deactivated": "Отключённый Мастер DEV", "no_app": "Мастер без приложения DEV"}
 NEW_MARK = "[pro-demo:new:{}]"
+SOLO_MARK = "[pro-demo:solo:{}]"
 OPEN = ("assigned", "accepted", "en_route", "arrived", "in_progress")
 
 
@@ -42,7 +45,7 @@ def ensure_numbers():
 
 def main():
     state = os.environ["STATE"]
-    assert state in ("accounts", "clean", "new"), state
+    assert state in ("accounts", "clean", "new", "solo"), state
     assert sm.kc.REALM == "zangar-dev" and sm.HS == "https://zangar-dev-home-services.onrender.com"
     sm.ds._install_header_and_tolerant_admin()
     assert sm.call("GET", "/actuator/health/readiness", timeout=120)[0] == 200, "Home Services DEV not ready"
@@ -67,7 +70,12 @@ def main():
         accounts(call, tok, business, team)
         return
 
-    pro = tok("zangar-pro", "zangar-demo-pro", df.PRO_PHONE)
+    # The fixture master also works in Beauty, so Pro shows him the direction chip; this one does not.
+    master = NAMES["invited"] if state == "solo" else df.SPECIALIST_NAME
+    account = (INVITED[0], INVITED[1]) if state == "solo" else ("zangar-demo-pro", df.PRO_PHONE)
+    if state == "solo":
+        assert team.get(master, {}).get("linked"), "accept the invitation in Pro first (STATE=accounts)"
+    pro = tok("zangar-pro", *account)
     client = tok("zangar-client", "zangar-demo-client", df.CLIENT_PHONE)
     notes = {r["id"]: r.get("note") or "" for r in call("GET", "/booking-requests", client)}
     today = dt.datetime.now(sm.ZONE).date()
@@ -90,18 +98,26 @@ def main():
         print("DEV_STATE " + json.dumps({"closed": closed, "open": left}, ensure_ascii=False))
         return
 
+    if state == "solo":
+        if any(j["status"] == "accepted" and j["slot"][:10] == today.isoformat() for j in call("GET", "/pro/jobs", pro)):
+            print("DEV_STATE " + json.dumps({"solo": "already there"}))
+            return
+        call("PUT", "/pro/availability", pro, {"available": True})
+
     title = df.OFFERS[0][0]
     offer = {r["title"]: r for r in call("GET", "/partner/services", business)}[title + " · DEV"]["id"]
     free = [r["start"] for r in call("GET", f"/services/{offer}/slots?date={today}", client) if r["available"]]
     for slot in free:
         order = call("POST", "/booking-requests", client, {
             "serviceId": offer, "slot": slot, "street": "Учебный проезд, 12 (тестовый адрес)", "apartment": "70",
-            "note": NEW_MARK.format(today) + " тестовый заказ", "latitude": 43.2389, "longitude": 76.8897,
+            "note": (NEW_MARK if state == "new" else SOLO_MARK).format(today) + " тестовый заказ", "latitude": 43.2389, "longitude": 76.8897,
         }, statuses=(201,), key="pro-new-" + secrets.token_hex(8))
         call("POST", f"/partner/booking-requests/{order['id']}/confirm", business)
-        status, _ = sm.call("POST", f"/api/v1/partner/booking-requests/{order['id']}/assign", business, {"specialistId": team[df.SPECIALIST_NAME]["id"]})
+        status, _ = sm.call("POST", f"/api/v1/partner/booking-requests/{order['id']}/assign", business, {"specialistId": team[master]["id"]})
         if status == 200:
-            print("DEV_STATE " + json.dumps({"new": order.get("orderNumber")}))
+            if state == "solo":
+                call("POST", f"/pro/jobs/{order['id']}/accept", pro)
+            print("DEV_STATE " + json.dumps({state: order.get("orderNumber")}))
             return
         assert status == 409, f"assign: HTTP {status}"
         call("POST", f"/booking-requests/{order['id']}/cancel", client, {"reason": "Тестовые данные: мастер занят"}, statuses=(200, 204))

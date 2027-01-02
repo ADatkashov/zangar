@@ -6,7 +6,7 @@ on:
       set:
         description: "orders: all order states for the Client screens; pro / client: the extra accounts and orders for the Pro / Client captures; accounts / clean / new: see ops/dev_states.py"
         type: choice
-        options: [orders, pro, client, accounts, clean, new]
+        options: [orders, pro, client, accounts, clean, new, solo]
         default: orders
 permissions:
   contents: read
