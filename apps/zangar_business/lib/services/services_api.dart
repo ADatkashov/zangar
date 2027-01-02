@@ -60,6 +60,9 @@ class OfferService {
   bool get awaitsModeration => moderationState == 'pending';
   bool get rejected => moderationState == 'rejected';
 
+  /// «Активные»: in the catalog or on its way there (the frame lists an offer under moderation among them).
+  bool get listedAsActive => !archived && (awaitsModeration || (active && !rejected));
+
   OfferService copyWith({bool? active, bool? archived, List<ServiceAddon>? addons}) => OfferService(
     id: id,
     title: title,

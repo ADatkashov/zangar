@@ -5,6 +5,7 @@ import 'package:zangar_business/ui/order_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'order_fixtures.dart' show FakeApi, pump;
+import 'service_fixtures.dart';
 import 'support/order_fixture.dart';
 
 void main() {
@@ -33,6 +34,44 @@ void main() {
     expect(find.text('Отлично'), findsOneWidget);
     expect(api.calls, contains('feedback:done1'));
     expect(api.calls, isNot(contains('feedback:new')));
+  });
+
+  testWidgets('hub: the services and reviews rows carry server figures', (t) async {
+    final api = FakeApi([
+      namedOrder(OrderStatus.completed, 'done1', 'Электрик'),
+      namedOrder(OrderStatus.completed, 'done2', 'Сантехник'),
+    ]);
+    api.feedbackById['done1'] = OrderFeedback(review: OrderReview(rating: 5, comment: '', createdAt: DateTime(2026, 12, 9)));
+    api.feedbackById['done2'] = OrderFeedback(review: OrderReview(rating: 4, comment: '', createdAt: DateTime(2026, 12, 10)));
+    // Hidden and archived offers are not active; one under moderation is listed among the active ones.
+    final services = FakeServices([
+      offer(),
+      offer(id: 'o2'),
+      offer(id: 'o3', active: false),
+      offer(id: 'o4', archived: true),
+    ]);
+    await pump(t, api, openQueue: false, size: const Size(400, 1200), services: services, appScope: true);
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await t.pumpAndSettle();
+    expect(find.text('2 активные'), findsOneWidget);
+    expect(find.text('4,5 · 2 отзыва'), findsOneWidget);
+  });
+
+  testWidgets('hub: unreadable or absent figures leave the rows without a subtitle', (t) async {
+    final api = FakeApi([
+      namedOrder(OrderStatus.completed, 'done1', 'Электрик'),
+      namedOrder(OrderStatus.completed, 'done2', 'Сантехник'),
+    ]);
+    api.feedbackById['done1'] = OrderFeedback(review: OrderReview(rating: 5, comment: '', createdAt: DateTime(2026, 12, 9)));
+    api.feedbackFailIds.add('done2'); // a partial average would pass for the whole one
+    final services = FakeServices()..listError = Exception('down');
+    await pump(t, api, openQueue: false, size: const Size(400, 1200), services: services, appScope: true);
+    await t.tap(find.byKey(const Key('tab-profile')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('open-services')), findsOneWidget);
+    expect(find.byKey(const Key('open-reviews')), findsOneWidget);
+    expect(find.textContaining('активн'), findsNothing);
+    expect(find.textContaining('отзыв', findRichText: true), findsNothing);
   });
 
   testWidgets('reviews: honest empty state when the server returns no reviews', (t) async {

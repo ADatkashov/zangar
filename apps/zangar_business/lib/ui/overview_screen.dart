@@ -192,12 +192,12 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
   bool _busy = false;
 
   /// Says why a decision was refused, then shows the server state.
-  Future<void> _decide(Order order, OrderAction action, {String? reason, String? comment}) async {
+  Future<void> _decide(Order order, OrderAction action, {String? reason}) async {
     if (_busy) return;
     final s = Strings.of(context);
     setState(() => _busy = true);
     try {
-      await widget.api.act(order.id, action, declineReason: reason, declineComment: comment);
+      await widget.api.act(order.id, action, declineReason: reason);
       ZHaptics.success();
     } catch (e) {
       final key = e is! OrdersApiException ? 'actionFailed' : e.slotConflict ? 'slotConflict' : e.invalidState || e.notFound ? 'actionStale' : 'actionFailed';
@@ -210,7 +210,7 @@ class _OverviewScreenState extends State<OverviewScreen> with WidgetsBindingObse
 
   Future<void> _decline(Order order) async {
     final choice = await showDeclineScreen(context, order);
-    if (choice != null && mounted) await _decide(order, OrderAction.decline, reason: choice.reason, comment: choice.comment);
+    if (choice != null && mounted) await _decide(order, OrderAction.decline, reason: choice);
   }
 
   void _openSchedule() {

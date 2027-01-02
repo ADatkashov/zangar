@@ -24,9 +24,9 @@ void main() {
     await t.ensureVisible(find.byKey(const Key('action-reschedule')));
     await t.tap(find.byKey(const Key('action-reschedule')));
     await t.pumpAndSettle();
-    // BZ-V3-052: the free times are on the page; a taken one cannot be pressed.
-    final taken = find.byKey(const Key('slot-2026-12-09T12:00:00+05:00'));
-    expect(t.widget<InkWell>(find.descendant(of: taken, matching: find.byType(InkWell))).onTap, isNull);
+    // BZ-V3-052: only the free times are on the page; a taken one is not drawn.
+    expect(find.byKey(const Key('slot-2026-12-09T12:00:00+05:00')), findsNothing);
+    expect(find.text('12:00'), findsNothing);
     await t.tap(find.byKey(const Key('slot-2026-12-09T11:00:00+05:00')));
     await t.pump();
     await t.ensureVisible(find.byKey(const Key('reschedule-reason-field')));

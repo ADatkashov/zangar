@@ -55,7 +55,7 @@ void main() {
     expect(find.byKey(const Key('estimate-edit-form')), findsNothing);
   });
 
-  testWidgets('decline screen: typed comment asks before leaving; cancel button leaves', (t) async {
+  testWidgets('decline screen: a picked reason asks before leaving; cancel button leaves', (t) async {
     t.view.physicalSize = const Size(800, 3000);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -67,7 +67,7 @@ void main() {
 
     await t.tap(find.byKey(const Key('open')));
     await t.pumpAndSettle();
-    await t.enterText(find.byKey(const Key('decline-comment')), 'причина');
+    await t.tap(find.byKey(const Key('decline-reason-other')));
     await t.pumpAndSettle();
     await back(t);
     expect(find.byKey(const Key('discard-leave')), findsOneWidget);

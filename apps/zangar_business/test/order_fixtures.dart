@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_business/orders/models.dart';
 import 'package:zangar_business/orders/orders_api.dart';
 import 'package:zangar_business/ui/home_shell.dart';
+import 'package:zangar_business/ui/orders_scope.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 Order order(OrderStatus s, {String id = 'o1', DateTime? slot, String? sp, String title = 'Электрик', String number = ''}) =>
@@ -333,9 +334,9 @@ class FakeApi implements OrdersApi, DisputeOpeningApi, SpecialistTimeOffApi {
   void _put(Order o) => orders = [for (final x in orders) x.id == o.id ? o : x];
 
   @override
-  Future<Order> act(String id, OrderAction a, {String? declineReason, String? declineComment}) async {
+  Future<Order> act(String id, OrderAction a, {String? declineReason}) async {
     calls.add(
-      declineReason != null ? '${a.name}:$id:$declineReason${declineComment != null ? ':$declineComment' : ''}' : '${a.name}:$id',
+      declineReason != null ? '${a.name}:$id:$declineReason' : '${a.name}:$id',
     );
     if (gate != null) await gate!.future;
     final o = orders.firstWhere((x) => x.id == id);
@@ -526,6 +527,9 @@ Future<void> pump(
   String lang = 'ru',
   Brightness brightness = Brightness.light,
   bool openQueue = true,
+  FakeServices? services,
+  /// Provides the orders API above the shell as the app does, which the hub's figures need.
+  bool appScope = false,
 }) async {
   t.view.physicalSize = size * 2;
   t.view.devicePixelRatio = 2;
@@ -546,7 +550,8 @@ Future<void> pump(
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       localeResolutionCallback: (l, supported) =>
           supported.firstWhere((s) => s.languageCode == l?.languageCode, orElse: () => const Locale('ru')),
-      home: HomeShell(key: ObjectKey(api), api: api, services: FakeServices(), onSignOut: () {}),
+      builder: (context, child) => appScope ? OrdersScope(api: api, child: child!) : child!,
+      home: HomeShell(key: ObjectKey(api), api: api, services: services ?? FakeServices(), onSignOut: () {}),
     ),
   );
   await t.pumpAndSettle();

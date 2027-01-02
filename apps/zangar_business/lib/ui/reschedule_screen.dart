@@ -143,22 +143,21 @@ class _RescheduleScreenState extends State<RescheduleScreen> with LiveReload<Res
       ]);
     }
     if (slots == null) return const ZSkeleton(key: Key('slots-loading'), height: 96);
-    if (!slots.any((x) => x.available)) {
+    final free = [for (final x in slots) if (x.available) x];
+    if (free.isEmpty) {
       return Text(s['slotsNone'], key: const Key('slots-none'), style: ZV31Text.body.copyWith(color: z.inkMuted));
     }
     return Wrap(spacing: 8, runSpacing: 8, children: [
-      for (final x in slots)
+      for (final x in free)
         _Choice(
           key: Key('slot-${x.start}'),
           selected: _chosen == x.start,
           width: 80,
-          onTap: x.available
-              ? () => setState(() {
-                    _chosen = x.start;
-                    _chosenAt = x.at;
-                  })
-              : null,
-          child: Text(_clock(x.at), style: ZV31Text.label.copyWith(color: _chosen == x.start ? z.onPrimary : (x.available ? z.ink : z.disabledInk))),
+          onTap: () => setState(() {
+            _chosen = x.start;
+            _chosenAt = x.at;
+          }),
+          child: Text(_clock(x.at), style: ZV31Text.label.copyWith(color: _chosen == x.start ? z.onPrimary : z.ink)),
         ),
     ]);
   }
@@ -238,12 +237,12 @@ class _RescheduleScreenState extends State<RescheduleScreen> with LiveReload<Res
   }
 }
 
-/// A day or time of the pickers: outlined, filled when chosen, disabled without [onTap].
+/// A day or time of the pickers: outlined, filled when chosen.
 class _Choice extends StatelessWidget {
   const _Choice({super.key, required this.selected, required this.width, required this.onTap, required this.child});
   final bool selected;
   final double width;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
   final Widget child;
 
   @override
@@ -252,12 +251,11 @@ class _Choice extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      enabled: onTap != null,
       child: Material(
         color: selected ? z.primary : z.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(z.radiusControl),
-          side: BorderSide(color: selected ? z.primary : (onTap == null ? z.divider : z.controlBorder)),
+          side: BorderSide(color: selected ? z.primary : z.controlBorder),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(z.radiusControl),
