@@ -1,6 +1,8 @@
 package com.zangar.homeservices.home.api.client;
 
 import com.zangar.homeservices.home.application.HomeService;
+import com.zangar.homeservices.home.application.HomeViews.Master;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,6 +25,13 @@ class ServiceViewController {
     ResponseEntity<Void> viewed(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID serviceId) {
         home.viewed(jwt.getSubject(), serviceId);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/me/favorite-masters")
+    @PreAuthorize("hasAuthority('ROLE_consumer')")
+    List<Master> favoriteMasters(@AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "ru") String lang,
+                                 @RequestParam(required = false) String city) {
+        return home.favoriteMasters(jwt.getSubject(), lang, city);
     }
 
     @PutMapping("/me/catalog/masters/{id}/favorite")

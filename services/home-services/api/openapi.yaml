@@ -4335,6 +4335,20 @@ paths:
         '400': {$ref: '#/components/responses/Error'}
         '401': {$ref: '#/components/responses/Error'}
         '403': {$ref: '#/components/responses/Error'}
+  /api/v1/me/favorite-masters:
+    get:
+      operationId: listMyFavoriteMasters
+      summary: The signed-in user's marked masters, newest mark first (consumer)
+      description: Only masters who can be booked in the city are returned; the others stay marked.
+      parameters:
+        - {name: lang, in: query, schema: {type: string, enum: [ru, kk, en], default: ru}}
+        - {name: city, in: query, required: false, schema: {type: string, pattern: '^[a-z][a-z-]{1,39}$'}, description: Defaults to the user's active profile city or Almaty}
+      responses:
+        '200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/HomeMaster'}}}}}
+        '400': {$ref: '#/components/responses/Error'}
+        '401': {$ref: '#/components/responses/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
   /api/v1/me/favorites/{serviceId}:
     put:
       operationId: addFavoriteService

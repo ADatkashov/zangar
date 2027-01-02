@@ -9,7 +9,7 @@ import java.util.List;
  */
 public final class DirectionGate {
     private static final String API = "/api/v1/";
-    private static final List<String> CATALOG = List.of("services", "categories", "me/catalog", "me/home", "me/favorites");
+    private static final List<String> CATALOG = List.of("services", "categories", "me/catalog", "me/home", "me/favorites", "me/favorite-masters");
     private static final List<String> SETUP = List.of("business-onboarding", "partner/services", "partner/specialists",
             "partner/schedule", "partner/profile", "partner/members", "partner/invitations", "partner/payment-settings",
             "pro/invite", "pro/availability", "me/order-drafts", "me/order-photos");

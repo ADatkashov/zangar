@@ -8,7 +8,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DirectionGateTest {
     @ParameterizedTest
     @CsvSource({
-            "GET, services/{id}/slots", "GET, me/catalog/services/{id}/reviews", "GET, me/favorites",
+            "GET, services/{id}/slots", "GET, me/catalog/services/{id}/reviews", "GET, me/favorites", "GET, me/favorite-masters",
             "PUT, me/catalog/masters/{id}/favorite", "POST, booking-requests",
             "POST, booking-requests/{id}/reschedule", "POST, partner/booking-requests/{id}/reschedule",
             "PUT, me/order-drafts/{serviceId}", "POST, me/order-photos", "POST, partner/specialists/invite",
