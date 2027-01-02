@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_control/ui/specialists_screen.dart';
+import 'package:zangar_control/ui/business_specialists.dart';
+import 'package:zangar_control/ui/people_v31.dart';
 import 'package:zangar_control/ui/specialist_history.dart';
 import 'package:zangar_control/orders/orders_api.dart';
 import 'package:zangar_design/zangar_design.dart';
@@ -19,7 +20,7 @@ Future<void> _pump(WidgetTester t, FakePartners api, [FakeOrders? orders]) async
       theme: zangarLightTheme(),
       supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: SpecialistsScreen(api: api, orders: orders ?? FakeOrders()),
+      home: Scaffold(body: PeopleTheme(builder: (_) => BusinessSpecialists(partners: api, orders: orders ?? FakeOrders(), rowKey: 'specialist'))),
     ),
   );
   await t.pumpAndSettle();

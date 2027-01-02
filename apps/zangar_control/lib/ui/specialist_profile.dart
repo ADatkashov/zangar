@@ -19,14 +19,15 @@ import 'restrictions/restrict_dialog.dart';
 import 'settings/v31_parts.dart' show V31TabChip;
 import 'specialist_profile_extra.dart';
 import 'specialist_schedule_rows.dart';
+import 'specialist_services_view.dart';
+import '../specialists/specialist_requests_api.dart';
 import 'strings.dart';
 import 'wire_errors.dart';
 
 /// Leaving the profile through «order history» pops the specialist, so the caller opens the history and returns here.
 typedef SpecialistProfileExit = GlobalSpecialist;
 
-/// Specialist profile (frames 127:252221 wide, 127:252098 phone). The «services» tab of the frames is not built: the
-/// service keeps no list of a specialist's own services.
+/// Specialist profile (frames 127:252221 wide, 127:252098 phone) with its «Services» tab (127:249151).
 class SpecialistProfileScreen extends StatefulWidget {
   const SpecialistProfileScreen({
     super.key,
@@ -34,7 +35,9 @@ class SpecialistProfileScreen extends StatefulWidget {
     required this.initial,
     this.orders,
     this.profileApi,
+    this.servicesApi,
   });
+  final SpecialistRequestsApi? servicesApi;
   final SpecialistProfileApi? profileApi;
   final PartnersApi api;
   final ControlOrdersApi? orders;
@@ -47,6 +50,7 @@ class SpecialistProfileScreen extends StatefulWidget {
 class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
   late GlobalSpecialist _g = widget.initial;
   bool _busy = false;
+  bool _services = false;
   final _subject = TextEditingController();
   late Future<List<ScheduleDay>> _schedule = widget.api.specialistSchedule(_g.id);
   late Future<SpecialistProfile>? _profile = widget.profileApi?.profile(_g.id);
@@ -183,7 +187,10 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
                               TextButton(onPressed: _reloadProfile, child: Text(WireStrings.of(context)['retry'])),
                             ],
                           ),
-                        ...phone ? _phone(context, profile) : _wide(context, profile),
+                        if (_services)
+                          ..._servicesTab(context, profile)
+                        else
+                          ...phone ? _phone(context, profile) : _wide(context, profile),
                       ],
                     ),
                   ),
@@ -196,10 +203,41 @@ class _SpecialistProfileScreenState extends State<SpecialistProfileScreen> {
     );
   }
 
+  List<Widget> _servicesTab(BuildContext context, SpecialistProfile? p) => [
+    Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 16,
+      runSpacing: 8,
+      children: [
+        _chips(context),
+        Wrap(
+          spacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [..._tags(context, p), ?_restrict(context)],
+        ),
+      ],
+    ),
+    const SizedBox(height: ZSpace.md),
+    SpecialistServicesView(api: widget.servicesApi!, specialistId: _g.id),
+  ];
+
   Widget _chips(BuildContext context) => Wrap(
     spacing: 8,
     children: [
-      V31TabChip(key: const Key('sp-tab-profile'), label: WireStrings.of(context)['spfTabProfile'], selected: true, onTap: () {}),
+      V31TabChip(
+        key: const Key('sp-tab-profile'),
+        label: WireStrings.of(context)['spfTabProfile'],
+        selected: !_services,
+        onTap: () => setState(() => _services = false),
+      ),
+      if (widget.servicesApi != null)
+        V31TabChip(
+          key: const Key('sp-tab-services'),
+          label: WireStrings.of(context)['spfTabServices'],
+          selected: _services,
+          onTap: () => setState(() => _services = true),
+        ),
       if (widget.orders != null)
         V31TabChip(
           key: const Key('sp-open-history'),

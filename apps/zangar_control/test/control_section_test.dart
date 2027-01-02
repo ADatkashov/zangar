@@ -18,7 +18,7 @@ void main() {
               hasOrders: orders,
               hasCatalog: catalog,
               showAdmins: admins,
-              hasModeration: orders,
+              hasCompanyQueue: orders,
             );
             expect(
               ControlSection.primaryMobile.where(visible).map((s) => s.key),

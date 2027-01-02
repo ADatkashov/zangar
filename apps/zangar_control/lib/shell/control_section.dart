@@ -7,9 +7,9 @@ import '../admin/access.dart';
 enum ControlSection {
   overview('tab-overview', 'tabToday', Icons.home_outlined, Icons.home),
   orders('tab-orders', 'tabOrders', Icons.receipt_long_outlined, Icons.receipt_long),
-  moderation('tab-moderation', 'tabModeration', Icons.visibility_outlined, Icons.visibility),
+  moderation('tab-moderation', 'tabNewCompanies', Icons.business_outlined, Icons.business),
   business('tab-business', 'tabBusiness', Icons.business_outlined, Icons.business),
-  specialists('tab-specialists', 'tabSpecialists', Icons.badge_outlined, Icons.badge),
+  specialists('tab-specialists', 'tabSpecialists', Icons.build_outlined, Icons.build),
   catalog('tab-catalog', 'tabCatalog', Icons.inventory_2_outlined, Icons.inventory_2),
   homeScreen('tab-home-screen', 'tabHomeScreen', Icons.dashboard_customize_outlined, Icons.dashboard_customize),
   clients('tab-clients', 'tabClients', Icons.people_outline, Icons.people),
@@ -52,7 +52,7 @@ enum ControlSection {
   static const primaryMobile = [overview, problems, orders, search];
 
   /// Sections that count as «Очереди», in the order the tab picks its destination.
-  static const queues = [problems, disputesSupport, moderation, reviews];
+  static const queues = [problems, disputesSupport, moderation, specialists, reviews];
 
   /// Whether the operator may read what the section shows (ADR-016); any one of the listed permissions opens it.
   /// Empty: the section is open to every operator, or decides for itself (audit, administrators, restrictions, trust).
@@ -72,7 +72,8 @@ enum ControlSection {
     required bool hasOrders,
     required bool hasCatalog,
     required bool showAdmins,
-    bool hasModeration = false,
+    bool hasCompanyQueue = false,
+    bool hasSpecialistQueue = false,
     bool hasAudit = false,
     bool hasNotifications = false,
     bool hasSecurity = false,
@@ -80,7 +81,8 @@ enum ControlSection {
     bool showTrust = false,
     bool showRestrictions = false,
   }) => switch (this) {
-    ControlSection.moderation => hasModeration,
+    ControlSection.moderation => hasCompanyQueue,
+    ControlSection.specialists => hasSpecialistQueue,
     ControlSection.audit => hasAudit,
     ControlSection.notifications => hasNotifications,
     ControlSection.security => hasSecurity,

@@ -63,7 +63,7 @@ const _tall = Size(1487, 1058);
 
 void main() {
   for (final entry in const {
-    'specialist-performance': ['tab-specialists', 'specialist-sp1', 'sp-performance'],
+    'specialist-performance': ['tab-business', 'biz-seg-specialists', 'biz-specialist-sp1', 'sp-performance'],
     'company-performance': ['tab-business', 'company-p1', 'biz-open-card', 'biz-performance'],
     'company-history': ['tab-business', 'company-p1', 'biz-open-card', 'biz-orders'],
     'company-accrual': ['tab-business', 'company-p1', 'biz-open-card', 'biz-accrual'],
@@ -72,9 +72,9 @@ void main() {
     'payment-refunds': ['tab-finance', 'fin-seg-refunds'],
     'payment-export': ['tab-finance', 'fin-export'],
     'company-profile': ['tab-business', 'company-p1', 'biz-open-card'],
-    'specialist-history-all': ['tab-specialists', 'specialist-sp2', 'sp-open-history', 'history-completed-false'],
-    'specialist-history': ['tab-specialists', 'specialist-sp2', 'sp-open-history'],
-    'specialist-detail': ['tab-specialists', 'specialist-sp2'],
+    'specialist-history-all': ['tab-business', 'biz-seg-specialists', 'biz-specialist-sp2', 'sp-open-history', 'history-completed-false'],
+    'specialist-history': ['tab-business', 'biz-seg-specialists', 'biz-specialist-sp2', 'sp-open-history'],
+    'specialist-detail': ['tab-business', 'biz-seg-specialists', 'biz-specialist-sp2'],
     'analytics-business': ['tab-analytics', 'ana-tab-business'],
     'analytics-specialists': ['tab-analytics', 'ana-tab-specialists'],
     'analytics-services': ['tab-analytics', 'ana-tab-services'],
@@ -161,7 +161,7 @@ void main() {
   });
 
   testWidgets('capture specialists', skip: !shotsEnabled, (t) async {
-    await captureScreen(t, 'ctrl-specialists-light', _shell(), logical: _tall, settle: _go('tab-specialists'));
+    await captureScreen(t, 'ctrl-specialists-light', _shell(), logical: _tall, settle: _go('tab-business'));
   });
 
   testWidgets('capture orders map', skip: !shotsEnabled, (t) async {

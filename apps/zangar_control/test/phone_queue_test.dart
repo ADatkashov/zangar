@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_control/shell/control_backends.dart';
 import 'package:zangar_control/specialists/specialist_requests_api.dart';
-import 'package:zangar_control/ui/specialist_requests_view.dart';
+import 'package:zangar_control/ui/moderation_specialist_view.dart';
 import 'package:zangar_control/ui/reviews_screen.dart';
 import 'package:zangar_control/shell/disputes_support_section.dart';
 import 'package:zangar_control/ui/moderation_screen.dart';
@@ -73,7 +73,7 @@ ControlReview _review(String id, bool published) => ControlReview(
 void main() {
   testWidgets('specialist requests wait as new and in review; all and single statuses stay reachable', (t) async {
     final api = _Requests();
-    await _pump(t, SpecialistRequestsView(api: api));
+    await _pump(t, Scaffold(body: SpecialistModerationView(api: api, tabs: const [])));
     expect(api.asked, containsAll([RequestStatus.newRequest, RequestStatus.inReview]));
     expect(find.text('Ждут решения · 6'), findsOneWidget);
     api.asked.clear();
@@ -136,8 +136,7 @@ void main() {
         onGoHome: () {},
         onGoSettings: () {},
       ),
-      SpecialistRequestsView(api: FakeRequests()),
-      ModerationScreen(reviews: reviews),
+      Scaffold(body: SpecialistModerationView(api: FakeRequests(), tabs: const [])),
       ModerationScreen(applications: _applications()),
       ReviewsScreen(api: reviews),
     ];

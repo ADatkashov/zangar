@@ -10,8 +10,6 @@ import 'package:zangar_control/specialists/specialist_requests_api.dart';
 import 'package:zangar_control/ui/orders_screen.dart';
 import 'package:zangar_control/ui/reviews_screen.dart';
 import 'package:zangar_control/ui/specialist_profile.dart';
-import 'package:zangar_control/ui/specialist_requests_view.dart';
-import 'package:zangar_control/ui/specialists_screen.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'onboarding_test.dart' show FakePartners;
@@ -212,45 +210,17 @@ void main() {
   });
 
   group('specialists', () {
-    testWidgets('requests: tabs with server counters, approve, reject needs a reason', (t) async {
+    testWidgets('profile services tab lists the services and a row unlinks', (t) async {
       final api = FakeRequests();
-      await pump(t, SpecialistRequestsView(api: api));
-      expect(find.text('Новые (4)'), findsOneWidget);
-      expect(find.text('На проверке (2)'), findsOneWidget);
-      await t.tap(find.byKey(const Key('spq-approve-r1')));
-      await t.pumpAndSettle();
-      expect(api.decisions.single, 'r1:approved:');
-      await t.tap(find.byKey(const Key('spq-reject-r1')));
-      await t.pumpAndSettle();
-      expect(t.widget<FilledButton>(find.byKey(const Key('reason-confirm'))).onPressed, isNull);
-      await t.enterText(find.byKey(const Key('reason-field')), 'нет документов');
-      await t.pump();
-      await t.tap(find.byKey(const Key('reason-confirm')));
-      await t.pumpAndSettle();
-      expect(api.decisions.last, 'r1:rejected:нет документов');
-      expect(t.takeException(), isNull);
-    });
-
-    testWidgets('decided request offers no actions', (t) async {
-      final api = FakeRequests()..status = RequestStatus.approved;
-      await pump(t, SpecialistRequestsView(api: api));
-      expect(find.byKey(const Key('spq-approve-r1')), findsNothing);
-    });
-
-    testWidgets('screen hub shows the three tabs and the services toggle unlinks', (t) async {
-      final api = FakeRequests();
-      await pump(t, SpecialistsScreen(api: FakePartners(), orders: FakeOrders()), wrap: (c) => ControlBackends(specialistRequests: api, child: c));
-      await t.tap(find.text('Услуги специалистов'));
+      await pump(t, SpecialistProfileScreen(api: FakePartners(), servicesApi: api, initial: FakePartners().globalItems.first));
+      await t.tap(find.byKey(const Key('sp-tab-services')));
       await t.pumpAndSettle();
       expect(find.text('Установка розетки'), findsOneWidget);
-      await t.tap(find.byKey(const Key('sps-toggle-of1-s1')));
+      await t.tap(find.text('Установка розетки'));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('action-confirm')));
       await t.pumpAndSettle();
       expect(api.links.single, 's1:of1:false');
-      await t.tap(find.text('Заявки на подключение'));
-      await t.pumpAndSettle();
-      expect(find.byKey(const Key('spq-r1')), findsOneWidget);
     });
 
     testWidgets('profile: counters, honest empty documents, 409 has_open_jobs explained', (t) async {
@@ -284,7 +254,6 @@ void main() {
 
   testWidgets('KK compact: requests, complaints and analytics render without overflow', (t) async {
     for (final child in <Widget>[
-      SpecialistRequestsView(api: FakeRequests()),
       ReviewsScreen(api: FakeReviews()),
     ]) {
       await pump(t, child, size: const Size(360, 700), locale: 'kk', wrap: (c) => ControlBackends(reviewInsights: FakeInsights(), child: c));

@@ -171,7 +171,6 @@ void main() {
       'tab-overview',
       'tab-clients',
       'tab-business',
-      'tab-specialists',
       'tab-orders',
       'tab-catalog',
       'tab-finance',
@@ -204,7 +203,6 @@ void main() {
       'tab-overview',
       'tab-clients',
       'tab-business',
-      'tab-specialists',
       'tab-orders',
       'tab-catalog',
       'tab-finance',
@@ -224,8 +222,6 @@ void main() {
     expect(find.byKey(const Key('payment-pay-1')), findsOneWidget);
     await tab(t, 'tab-admins');
     expect(find.textContaining('Недостаточно прав'), findsOneWidget);
-    await tab(t, 'tab-specialists');
-    expect(find.byKey(const Key('section-specialists')), findsOneWidget);
     await tab(t, 'tab-disputes-support');
     await t.tap(find.byKey(const Key('seg-support')));
     await t.pumpAndSettle();

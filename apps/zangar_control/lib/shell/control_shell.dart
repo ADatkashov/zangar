@@ -182,7 +182,8 @@ class _ControlShellState extends State<ControlShell> {
           hasOrders: widget.orders != null,
           hasCatalog: widget.catalog != null,
           showAdmins: widget.access?.showAdmins ?? true,
-          hasModeration: widget.applications != null || widget.reviews != null || ControlBackends.maybeOf(context)?.specialistRequests != null,
+          hasCompanyQueue: widget.applications != null && (widget.access?.can(Perm.partnersManage) ?? true),
+          hasSpecialistQueue: ControlBackends.maybeOf(context)?.specialistRequests != null,
           hasAudit: widget.access?.admin != null && widget.access!.can(Perm.auditRead),
           hasNotifications: widget.orders is ControlNotificationsApi,
           hasSecurity: widget.accountSecurity != null,
@@ -210,6 +211,8 @@ class _ControlShellState extends State<ControlShell> {
   /// Section titles of the V3.1 frames; the joint disputes and support entry is named after what it shows.
   String _title(Strings s) {
     if (_covered) return s[_domain!.titleKey(_section)];
+    // The frame names the queue after what is in it.
+    if (_section == ControlSection.moderation) return s['tabBusiness'];
     if (_section != ControlSection.disputesSupport) return s[_section.labelKey];
     final support = _disputesSegment == 1 && AccessScope.can(context, Perm.disputesResolve);
     return todayText(s, support ? 'support' : 'disputes');

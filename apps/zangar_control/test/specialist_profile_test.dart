@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zangar_control/ui/specialists_screen.dart';
+import 'package:zangar_control/ui/business_specialists.dart';
+import 'package:zangar_control/ui/people_v31.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import 'onboarding_test.dart' show FakePartners;
@@ -24,7 +25,7 @@ Future<void> _pump(
       theme: zangarLightTheme(),
       darkTheme: zangarDarkTheme(),
       themeMode: mode,
-      home: SpecialistsScreen(api: api ?? FakePartners(), orders: FakeOrders()),
+      home: Scaffold(body: PeopleTheme(builder: (_) => BusinessSpecialists(partners: api ?? FakePartners(), orders: FakeOrders(), rowKey: 'specialist'))),
     ),
   );
   await t.pumpAndSettle();
