@@ -90,6 +90,7 @@ class Tour:
         except RuntimeError as error:
             self.skipped.append(name)
             print(f"Client tour: {name} skipped: {error}", flush=True)
+            self.h.label_dump(self.package)  # what was on the screen instead
 
     def visit(self, name, row, title, backs=1, gone=None):
         """Open [row], capture once [title] shows, go back."""
@@ -235,7 +236,9 @@ def support(t):
         t.tab("Профиль")
         t.open("Поддержка")
         t.expect("Мои обращения", "support")
-        t.visit("support-create", "Создать обращение", "Создать обращение", backs=2)
+        t.visit("support-create", "Создать обращение", "Создать обращение")
+        if t.h.containing(t.h.nodes(t.package), "Мои обращения") is None:
+            t.back()  # the first Back only closed the keyboard
         if t.h.containing(t.h.nodes(t.package), "Мои обращения") is None:
             raise RuntimeError("support hub lost after the create form")
         t.open("Мои обращения")

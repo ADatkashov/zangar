@@ -15,6 +15,9 @@ class FakeUi:
     def nodes(self, _package):
         return [{"text": "Z-100001", "content-desc": ""}]
 
+    def label_dump(self, _package):
+        pass
+
     def tightest(self, _tree, text):
         return None if text in self.missing else {"text": text}
 
