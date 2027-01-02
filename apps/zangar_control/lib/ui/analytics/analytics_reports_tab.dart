@@ -4,21 +4,25 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
 
 import '../../analytics/analytics_reports_api.dart';
-import '../amount_format.dart';
+import '../../catalog/catalog_api.dart';
+import '../../partners/partners_api.dart';
+import '../catalog/catalog_v31.dart' show V31Labelled;
 import '../export_csv.dart' if (dart.library.js_interop) '../export_csv_web.dart';
-import '../section_layout.dart';
+import '../finance_v31.dart';
+import '../people_v31.dart' show PCard;
 import '../strings.dart';
-import 'analytics_charts.dart';
-import 'analytics_retention_tab.dart';
 
 const _types = ['orders', 'finance', 'business'];
 const _groups = ['day', 'week', 'month'];
 
-/// Report builder (slot 096): server preview with previous-period values, server CSV, saved templates.
-/// City/category/partner/status filters exist in the API but are not offered here yet.
+/// Report builder (frame 127:251109): filters on the left, the server preview and saved templates on the right.
 class AnalyticsReportsTab extends StatefulWidget {
-  const AnalyticsReportsTab({super.key, required this.api});
+  const AnalyticsReportsTab({super.key, required this.api, this.catalog, this.partners});
   final AnalyticsReportsApi api;
+
+  /// Fill the city, category and company filters; without them only «all» is offered.
+  final CatalogApi? catalog;
+  final PartnersApi? partners;
 
   @override
   State<AnalyticsReportsTab> createState() => _AnalyticsReportsTabState();
@@ -27,13 +31,49 @@ class AnalyticsReportsTab extends StatefulWidget {
 class _AnalyticsReportsTabState extends State<AnalyticsReportsTab> {
   String _type = 'orders';
   String _group = 'day';
-  int _days = 30;
+  String _city = '';
+  String _category = '';
+  String _partner = '';
+  late DateTime _to = DateUtils.dateOnly(DateTime.now());
+  late DateTime _from = DateUtils.addDaysToDate(_to, -29);
   bool _paidOnly = false;
   bool _busy = false;
   String? _notice;
+  Map<String, String> _cities = const {};
+  Map<String, String> _categories = const {};
+  Map<String, String> _companies = const {};
+  String? _lang;
   final _nameController = TextEditingController();
   late Future<Map<String, dynamic>> _preview = _loadPreview();
   late Future<List<Map<String, dynamic>>> _templates = widget.api.templates();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final lang = Strings.of(context).lang;
+    if (lang == _lang) return;
+    _lang = lang;
+    _loadFilters(lang);
+  }
+
+  /// A filter list that cannot be read leaves only «all»; the report itself does not depend on it.
+  Future<void> _loadFilters(String lang) async {
+    Future<void> read(Future<Map<String, String>> Function() load, void Function(Map<String, String>) set) async {
+      try {
+        final items = await load();
+        if (mounted) setState(() => set(items));
+      } catch (_) {}
+    }
+
+    final catalog = widget.catalog, partners = widget.partners;
+    await Future.wait([
+      if (catalog != null) ...[
+        read(() async => {for (final c in await catalog.cities(lang)) c.slug: c.name}, (v) => _cities = v),
+        read(() async => {for (final c in await catalog.categories()) c.id: c.title(lang)}, (v) => _categories = v),
+      ],
+      if (partners != null) read(() async => {for (final p in await partners.partners()) p.id: p.tradeName ?? p.name}, (v) => _companies = v),
+    ]);
+  }
 
   @override
   void dispose() {
@@ -41,16 +81,17 @@ class _AnalyticsReportsTabState extends State<AnalyticsReportsTab> {
     super.dispose();
   }
 
-  ReportParams get _params {
-    final to = DateTime.now();
-    return ReportParams(
-      type: _type,
-      from: to.subtract(Duration(days: _days)),
-      to: to,
-      group: _group,
-      paidOnly: _paidOnly,
-    );
-  }
+  ReportParams get _params => ReportParams(
+    type: _type,
+    from: _from,
+    // The chosen last day is included.
+    to: DateUtils.addDaysToDate(_to, 1),
+    group: _group,
+    city: _city.isEmpty ? null : _city,
+    categoryId: _category.isEmpty ? null : _category,
+    partnerId: _partner.isEmpty ? null : _partner,
+    paidOnly: _paidOnly,
+  );
 
   Future<Map<String, dynamic>> _loadPreview() => widget.api.preview(_params);
 
@@ -58,6 +99,11 @@ class _AnalyticsReportsTabState extends State<AnalyticsReportsTab> {
     _notice = null;
     _preview = _loadPreview();
   });
+
+  void _apply(VoidCallback change) {
+    change();
+    _refresh();
+  }
 
   Future<void> _export(Strings s) async {
     setState(() => _busy = true);
@@ -88,11 +134,7 @@ class _AnalyticsReportsTabState extends State<AnalyticsReportsTab> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(d).pop(), child: Text(s['cancel'])),
-          FilledButton(
-            key: const Key('ana-rep-template-ok'),
-            onPressed: () => Navigator.of(d).pop(c.text.trim()),
-            child: Text(s['save']),
-          ),
+          FilledButton(key: const Key('ana-rep-template-ok'), onPressed: () => Navigator.of(d).pop(c.text.trim()), child: Text(s['save'])),
         ],
       ),
     );
@@ -109,238 +151,278 @@ class _AnalyticsReportsTabState extends State<AnalyticsReportsTab> {
     }
   }
 
-  String _value(String key, num v) => key.endsWith('Tenge') ? formatTenge(v.toInt()) : '$v';
+  Future<void> _pick({required bool from}) async {
+    final now = DateUtils.dateOnly(DateTime.now());
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: from ? _from : _to,
+      firstDate: from ? DateTime(now.year - 3) : _from,
+      lastDate: from ? _to : now,
+    );
+    if (picked != null && mounted) _apply(() => from ? _from = picked : _to = picked);
+  }
+
+  Widget _select(String key, String label, String value, Map<String, String> items, ValueChanged<String> onChanged) => V31Labelled(
+    label,
+    child: DropdownButtonFormField<String>(
+      key: Key(key),
+      // A template may name a value that is no longer listed.
+      initialValue: items.containsKey(value) ? value : null,
+      isExpanded: true,
+      items: [
+        for (final e in items.entries)
+          DropdownMenuItem(
+            value: e.key,
+            child: Text(e.value, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: (v) => v == null ? null : _apply(() => onChanged(v)),
+    ),
+  );
+
+  Widget _date(String key, String label, DateTime value, VoidCallback onTap) => V31Labelled(
+    label,
+    child: InkWell(
+      key: Key(key),
+      onTap: onTap,
+      child: InputDecorator(
+        decoration: const InputDecoration(suffixIcon: Icon(Icons.calendar_today_outlined)),
+        child: Text(value.toIso8601String().substring(0, 10)),
+      ),
+    ),
+  );
+
+  Widget _card(Widget child) => V31Surface(child: PCard(child: child));
+
+  Widget _form(Strings s) {
+    final z = ZangarColors.of(context);
+    final all = {'': s['anaRepAll']};
+    return _card(
+      Column(
+        key: const Key('ana-rep-form'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s['anaRepTitle'], style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: ZSpace.sm),
+          _select('ana-rep-type', s['anaRepType'], _type, {for (final t in _types) t: s['anaRep_$t']}, (v) => _type = v),
+          Row(
+            children: [
+              Expanded(child: _date('ana-rep-from', s['anaRepFrom'], _from, () => _pick(from: true))),
+              const SizedBox(width: ZSpace.sm),
+              Expanded(child: _date('ana-rep-to', s['anaRepTo'], _to, () => _pick(from: false))),
+            ],
+          ),
+          _select('ana-rep-group', s['anaRepGrouping'], _group, {for (final g in _groups) g: s['anaGroup_$g']}, (v) => _group = v),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _select('ana-rep-city', s['anaRepCity'], _city, {...all, ..._cities}, (v) => _city = v)),
+              const SizedBox(width: ZSpace.sm),
+              Expanded(child: _select('ana-rep-category', s['anaRepCategory'], _category, {...all, ..._categories}, (v) => _category = v)),
+            ],
+          ),
+          _select('ana-rep-company', s['anaRepCompany'], _partner, {...all, ..._companies}, (v) => _partner = v),
+          SwitchListTile(
+            key: const Key('ana-rep-paid-only'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(s['anaRepPaidOnly']),
+            value: _paidOnly,
+            onChanged: (v) => _apply(() => _paidOnly = v),
+          ),
+          FilledButton.icon(
+            key: const Key('ana-rep-export'),
+            onPressed: _busy ? null : () => _export(s),
+            icon: const Icon(Icons.download_outlined),
+            label: Text(s['anaRepExport']),
+          ),
+          const SizedBox(height: ZSpace.xs),
+          OutlinedButton(key: const Key('ana-rep-save'), onPressed: () => _saveTemplate(s), child: Text(s['anaRepSave'])),
+          const SizedBox(height: ZSpace.sm),
+          Text(
+            _notice ?? s['anaRepCap'],
+            key: _notice == null ? null : const Key('ana-rep-notice'),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: z.muted),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// `2026-12-24` reads «24» by day or week and «12» by month.
+  String _bucket(Object? bucket) {
+    final text = '$bucket';
+    if (text.length < 10) return text;
+    return _group == 'month' ? text.substring(5, 7) : text.substring(8, 10);
+  }
+
+  Widget _dynamics(Strings s) {
+    final z = ZangarColors.of(context);
+    final t = Theme.of(context).textTheme;
+    return _card(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s['anaRepSeries'], style: t.titleMedium),
+          const SizedBox(height: ZSpace.sm),
+          FutureBuilder<Map<String, dynamic>>(
+            future: _preview,
+            builder: (context, snap) {
+              if (snap.connectionState != ConnectionState.done) return const ZSkeleton(height: 160);
+              if (snap.hasError || snap.data == null) {
+                return ZErrorState(key: const Key('ana-rep-error'), title: s['dirFailed'], message: s['dirFailed'], retryLabel: s['retry'], onRetry: _refresh);
+              }
+              final series = [for (final m in (snap.data!['series'] as List? ?? const [])) (m as Map).cast<String, dynamic>()];
+              final first = series.isEmpty ? null : (series.first['values'] as Map?)?.keys.firstOrNull;
+              if (first == null) return Text(s['dashNoOrders'], key: const Key('ana-rep-empty'), style: t.bodyMedium);
+              final values = [for (final p in series) ((p['values'] as Map)[first] as num?) ?? 0];
+              final top = values.fold<num>(1, (a, b) => b > a ? b : a);
+              return LayoutBuilder(
+                builder: (context, box) => SingleChildScrollView(
+                  key: const Key('ana-rep-series'),
+                  scrollDirection: Axis.horizontal,
+                  // A long period opens on its latest days; a short one spreads over the card.
+                  reverse: true,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minWidth: box.maxWidth),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        for (final (i, v) in values.indexed)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: ZSpace.md),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text('$v', style: t.bodySmall?.copyWith(color: z.muted)),
+                                const SizedBox(height: 4),
+                                Container(
+                                  width: 28,
+                                  height: v <= 0 ? 2 : 120 * v / top,
+                                  decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(12)),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(_bucket(series[i]['bucket']), style: t.bodySmall?.copyWith(color: z.muted)),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _useTemplate(Map<String, dynamic> tpl) {
+    final p = (tpl['params'] as Map?)?.cast<String, dynamic>() ?? const {};
+    _apply(() {
+      _type = _types.contains(tpl['type']) ? tpl['type'] as String : _type;
+      _group = _groups.contains(p['group']) ? p['group'] as String : _group;
+      _city = p['city'] as String? ?? '';
+      _category = p['categoryId'] as String? ?? '';
+      _partner = p['partnerId'] as String? ?? '';
+      _paidOnly = p['paidOnly'] == true;
+    });
+  }
+
+  Future<void> _deleteTemplate(Strings s, String id) async {
+    try {
+      await widget.api.deleteTemplate(id);
+    } catch (_) {
+      if (mounted) setState(() => _notice = s['anaRepTemplateFailed']);
+    }
+    if (mounted) {
+      setState(() {
+        _templates = widget.api.templates();
+      });
+    }
+  }
+
+  Widget _saved(Strings s) {
+    final z = ZangarColors.of(context);
+    final t = Theme.of(context).textTheme;
+    return _card(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(s['anaRepTemplates'], style: t.titleMedium),
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: _templates,
+            builder: (context, snap) {
+              if (snap.connectionState != ConnectionState.done) return const ZSkeleton(height: 48);
+              final list = snap.data;
+              if (snap.hasError || list == null) {
+                return TextButton(
+                  key: const Key('ana-rep-templates-retry'),
+                  onPressed: () => setState(() {
+                    _templates = widget.api.templates();
+                  }),
+                  child: Text(s['retry']),
+                );
+              }
+              if (list.isEmpty) {
+                return Text(
+                  s['anaRepNoTemplates'],
+                  key: const Key('ana-rep-no-templates'),
+                  style: t.bodySmall?.copyWith(color: z.muted),
+                );
+              }
+              return Column(
+                children: [
+                  for (final tpl in list)
+                    ListTile(
+                      key: Key('ana-rep-template-${tpl['id']}'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('${tpl['name']}'),
+                      onTap: () => _useTemplate(tpl),
+                      trailing: TextButton(
+                        key: Key('ana-rep-delete-${tpl['id']}'),
+                        style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.onSurface),
+                        onPressed: () => _deleteTemplate(s, '${tpl['id']}'),
+                        child: Text(s['anaRepRemove']),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          spacing: ZSpace.xs,
+    return LayoutBuilder(
+      builder: (context, box) {
+        final side = [_dynamics(s), const SizedBox(height: ZSpace.md), _saved(s)];
+        if (box.maxWidth < 760) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _form(s),
+              const SizedBox(height: ZSpace.md),
+              ...side,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final ty in _types)
-              ChoiceChip(
-                key: Key('ana-rep-type-$ty'),
-                label: Text(s['anaRep_$ty']),
-                selected: _type == ty,
-                onSelected: (_) => setState(() {
-                  _type = ty;
-                  _refresh();
-                }),
-              ),
-          ],
-        ),
-        const SizedBox(height: ZSpace.sm),
-        anaPeriodChips(
-          context,
-          s,
-          _days,
-          (d) => setState(() {
-            _days = d;
-            _refresh();
-          }),
-        ),
-        const SizedBox(height: ZSpace.sm),
-        Wrap(
-          spacing: ZSpace.xs,
-          children: [
-            for (final g in _groups)
-              ChoiceChip(
-                key: Key('ana-rep-group-$g'),
-                label: Text(s['anaGroup_$g']),
-                selected: _group == g,
-                onSelected: (_) => setState(() {
-                  _group = g;
-                  _refresh();
-                }),
-              ),
-          ],
-        ),
-        SwitchListTile(
-          key: const Key('ana-rep-paid-only'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(s['anaRepPaidOnly']),
-          value: _paidOnly,
-          onChanged: (v) => setState(() {
-            _paidOnly = v;
-            _refresh();
-          }),
-        ),
-        Row(
-          children: [
+            SizedBox(width: 380, child: _form(s)),
+            const SizedBox(width: ZSpace.md),
             Expanded(
-              child: FilledButton.icon(
-                key: const Key('ana-rep-export'),
-                onPressed: _busy ? null : () => _export(s),
-                icon: const Icon(Icons.download_outlined),
-                label: Text(s['anaRepExport']),
-              ),
-            ),
-            const SizedBox(width: ZSpace.sm),
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const Key('ana-rep-save'),
-                onPressed: () => _saveTemplate(s),
-                icon: const Icon(Icons.bookmark_add_outlined),
-                label: Text(s['anaRepSave']),
-              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: side),
             ),
           ],
-        ),
-        if (_notice != null)
-          Padding(
-            padding: const EdgeInsets.only(top: ZSpace.sm),
-            child: Text(
-              _notice!,
-              key: const Key('ana-rep-notice'),
-              style: t.bodySmall?.copyWith(color: z.muted),
-            ),
-          ),
-        const SizedBox(height: ZSpace.md),
-        FutureBuilder<Map<String, dynamic>>(
-          future: _preview,
-          builder: (context, snap) {
-            if (snap.connectionState != ConnectionState.done) return const ZSkeleton(height: 160);
-            if (snap.hasError || snap.data == null) {
-              return ZErrorState(
-                key: const Key('ana-rep-error'),
-                title: s['dirFailed'],
-                message: s['dirFailed'],
-                retryLabel: s['retry'],
-                onRetry: _refresh,
-              );
-            }
-            final metrics = [
-              for (final m in (snap.data!['metrics'] as List? ?? const [])) (m as Map).cast<String, dynamic>(),
-            ];
-            final series = [
-              for (final m in (snap.data!['series'] as List? ?? const [])) (m as Map).cast<String, dynamic>(),
-            ];
-            final firstKey = series.isEmpty ? null : ((series.first['values'] as Map?)?.keys.firstOrNull as String?);
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (metrics.isEmpty)
-                  Text(s['dashNoOrders'], key: const Key('ana-rep-empty'), style: t.bodyMedium)
-                else
-                  KpiStrip(
-                    children: [
-                      for (final m in metrics)
-                        anaKpi(
-                          context,
-                          'kpi-rep-m-${m['key']}',
-                          s['anaM_${m['key']}'] == 'anaM_${m['key']}' ? '${m['key']}' : s['anaM_${m['key']}'],
-                          '${_value('${m['key']}', (m['value'] as num?) ?? 0)}\n${_delta(s, (m['value'] as num?) ?? 0, (m['previous'] as num?) ?? 0)}',
-                          Icons.insights_outlined,
-                          anaViolet,
-                        ),
-                    ],
-                  ),
-                const SizedBox(height: ZSpace.md),
-                if (firstKey != null)
-                  ZCard(
-                    key: const Key('ana-rep-series'),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          s['anaM_$firstKey'] == 'anaM_$firstKey' ? firstKey : s['anaM_$firstKey'],
-                          style: t.titleMedium,
-                        ),
-                        const SizedBox(height: ZSpace.md),
-                        Semantics(
-                          label: s['anaRepSeries'],
-                          excludeSemantics: true,
-                          child: SizedBox(
-                            height: 120,
-                            child: CustomPaint(
-                              painter: AreaPainter([
-                                for (final p in series) (((p['values'] as Map)[firstKey]) as num?)?.toInt() ?? 0,
-                              ]),
-                              size: Size.infinite,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-        const SizedBox(height: ZSpace.md),
-        Text(s['anaRepTemplates'], style: t.titleMedium),
-        FutureBuilder<List<Map<String, dynamic>>>(
-          future: _templates,
-          builder: (context, snap) {
-            if (snap.connectionState != ConnectionState.done) return const ZSkeleton(height: 48);
-            final list = snap.data;
-            if (snap.hasError || list == null) {
-              return TextButton(
-                key: const Key('ana-rep-templates-retry'),
-                onPressed: () => setState(() {
-                  _templates = widget.api.templates();
-                }),
-                child: Text(s['retry']),
-              );
-            }
-            if (list.isEmpty) {
-              return Text(
-                s['anaRepNoTemplates'],
-                key: const Key('ana-rep-no-templates'),
-                style: t.bodySmall?.copyWith(color: z.muted),
-              );
-            }
-            return Column(
-              children: [
-                for (final tpl in list)
-                  ListTile(
-                    key: Key('ana-rep-template-${tpl['id']}'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('${tpl['name']}'),
-                    subtitle: Text(s['anaRep_${tpl['type']}']),
-                    onTap: () {
-                      final p = (tpl['params'] as Map?)?.cast<String, dynamic>() ?? const {};
-                      setState(() {
-                        _type = _types.contains(tpl['type']) ? tpl['type'] as String : _type;
-                        _group = _groups.contains(p['group']) ? p['group'] as String : _group;
-                        _paidOnly = p['paidOnly'] == true;
-                        _refresh();
-                      });
-                    },
-                    trailing: IconButton(
-                      tooltip: s['anaRepDelete'],
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () async {
-                        try {
-                          await widget.api.deleteTemplate('${tpl['id']}');
-                        } catch (_) {
-                          if (mounted) setState(() => _notice = s['anaRepTemplateFailed']);
-                        }
-                        if (mounted) {
-                          setState(() {
-                            _templates = widget.api.templates();
-                          });
-                        }
-                      },
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-      ],
+        );
+      },
     );
-  }
-
-  /// Change against the previous equal period; a zero base has no percentage.
-  String _delta(Strings s, num value, num previous) {
-    if (previous == 0) return '${s['anaVsPrev']}: —';
-    final pct = (value - previous) * 100 / previous;
-    return '${s['anaVsPrev']}: ${pct >= 0 ? '+' : ''}${pct.toStringAsFixed(1)}%';
   }
 }

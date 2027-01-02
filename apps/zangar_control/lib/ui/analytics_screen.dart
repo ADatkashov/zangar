@@ -233,9 +233,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 3 => AnalyticsSpecialistsTab(sample: _sample),
                 4 => AnalyticsServicesTab(sample: _sample),
                 6 => AnalyticsRetentionTab(key: const Key('ana-retention'), api: _reports!),
-                7 => AnalyticsReportsTab(key: const Key('ana-reports'), api: _reports!),
+                7 => AnalyticsReportsTab(key: const Key('ana-reports'), api: _reports!, catalog: widget.catalog, partners: widget.partners),
                 _ => AnalyticsFinanceTab(sample: _sample, direct: _direct),
               },
+              // The reports frame ends with its cards.
+              if (tab != 7) ...[
               const SizedBox(height: ZSpace.md),
               Text(
                 s[_sample.ledgerIncomplete && !_direct ? 'anaNoteLedgerGap' : 'anaNote'],
@@ -243,6 +245,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               ),
               const SizedBox(height: ZSpace.xs),
               Text(s['anaNoPeriod'], style: t.bodySmall?.copyWith(color: z.muted)),
+              ],
             ],
           ),
         ),
