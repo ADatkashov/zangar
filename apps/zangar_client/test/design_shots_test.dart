@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:zangar_app_lock/zangar_app_lock.dart';
 import 'package:zangar_identity/zangar_identity.dart';
 import 'package:zangar_design/zangar_design.dart' show ZV31IconButton;
+import 'package:zangar_client/ui/client_theme.dart';
 import 'package:zangar_client/account/account_widgets.dart';
 import 'package:zangar_client/shell/city_api.dart';
 import 'package:zangar_client/shell/city_picker_screen.dart';
@@ -124,8 +125,8 @@ void main() {
       key: key,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: zangarLightTheme(bundledFonts: true),
-        darkTheme: zangarDarkTheme(bundledFonts: true),
+        theme: clientTheme(Brightness.light),
+        darkTheme: clientTheme(Brightness.dark),
         themeMode: Platform.environment['ZANGAR_DARK'] == '1' ? ThemeMode.dark : mode,
         locale: const Locale('ru'),
         supportedLocales: const [Locale('ru'), Locale('kk'), Locale('en')],
@@ -212,6 +213,7 @@ void main() {
     await t.tap(find.byKey(const Key('slot-14:00')));
     await pause(t);
     await shotOf(t, key, '04-checkout-details');
+    await t.ensureVisible(find.byKey(const Key('checkout-description-row')));
     await t.tap(find.byKey(const Key('checkout-description-row')));
     await pause(t);
     await t.enterText(find.byKey(const Key('checkout-description')), 'Течёт смеситель на кухне. Нужна замена.');
@@ -652,6 +654,9 @@ void main() {
     await pause(t);
     await t.tap(find.byKey(const Key('support-appeals')));
     await pause(t);
+    // s1 is answered, so it is listed under the closed filter.
+    await t.tap(find.byKey(const Key('appeals-filter-closed')));
+    await pause(t);
     await t.tap(find.byKey(const Key('support-request-s1')));
     await pause(t);
     await shotOf(t, key2, '44-support-thread');
@@ -676,9 +681,8 @@ void main() {
   testWidgets('P10 home offline state', skip: !shotsEnabled, (t) async {
     await loadShotFonts();
     final key = GlobalKey();
-    final b = FakeBackend(services: _svc)..homeError = Exception('offline');
-    await signedIn(t, b, openServices: false, wrap: (c) => RepaintBoundary(key: key, child: c));
-    phoneChrome(t);
+    // The offline screen covers the tab bar, so there is no signing in past it: captured signed out.
+    await signedInGuest(t, key, homeError: Exception('offline'));
     await pause(t);
     await shotOf(t, key, '49-offline-home');
   });
@@ -745,7 +749,7 @@ class _Cities implements CitiesApi {
   Future<void> setCity(String slug) async {}
 }
 
-Future<void> signedInGuest(WidgetTester t, GlobalKey key) async {
+Future<void> signedInGuest(WidgetTester t, GlobalKey key, {Exception? homeError}) async {
   t.view.physicalSize = shotLogical * 2;
   t.view.devicePixelRatio = 2;
   addTearDown(t.view.reset);
@@ -753,7 +757,9 @@ Future<void> signedInGuest(WidgetTester t, GlobalKey key) async {
   t.platformDispatcher.localesTestValue = [const Locale('ru')];
   addTearDown(t.platformDispatcher.clearLocalesTestValue);
   final h = Harness();
-  final b = FakeBackend(services: _svc)..homeData = _home();
+  final b = FakeBackend(services: _svc)
+    ..homeData = _home()
+    ..homeError = homeError;
   await t.pumpWidget(RepaintBoundary(key: key, child: ZangarApp(controller: h.controller, catalog: b, api: b, now: () => fixedNow, picker: FakePicker(), uploader: FakeUploader(), location: FakeLocation(), mapBuilder: FakeMapHandle().builder, orders: FakeOrdersApi(), ordersPoll: Duration.zero)));
   await h.controller.bootstrap();
   await t.pumpAndSettle();
