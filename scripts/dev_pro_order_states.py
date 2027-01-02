@@ -78,6 +78,22 @@ def capture(walker, package, screen, screens=SCREENS):
     return done
 
 
+def add_button(tree):
+    """The «Add (1)» button of the multi-select system picker (another package: its labels follow the system language)."""
+    return next((node for node in tree
+                 if any(line.startswith(("Add (", "Добавить (")) for line in tour._lines(node))), None)
+
+
+def _confirm_pick(walker):
+    for _ in range(10):
+        node = add_button(gallery._whole_screen(walker))
+        if node is not None:
+            walker.tap(node)
+            return
+        time.sleep(2)
+    raise RuntimeError("the system picker showed no «Add» button")
+
+
 def upload_preview(walker, package, screen, number="Z-100160"):
     """The preview before an upload (frame 127:203272): pick a generated picture, take the screen, send nothing."""
     with tempfile.TemporaryDirectory() as folder:
@@ -91,6 +107,7 @@ def upload_preview(walker, package, screen, number="Z-100160"):
         for step in (("Фото до и после", "Фото работ"), "Снять", ("Выбрать из галереи", "Галерея")):
             tour._step(walker, package, step)
         gallery._pick(walker)
+        _confirm_pick(walker)
         walker.wait_for(package, lambda tree: walker.labelled(tree, {"Отправить фото"}), "the upload preview", 30)
         time.sleep(2)
         walker.capture_png(screen("photo-upload-preview"))

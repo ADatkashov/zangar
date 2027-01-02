@@ -17,6 +17,10 @@ class ProOrderStatesTest(unittest.TestCase):
         self.assertIs(states.card("Z-100042")([field, card]), card)
         self.assertIsNone(states.card("Z-100042")([field]))
 
+    def test_the_picker_add_button_is_found_by_its_count(self):
+        add = {"class": "android.widget.Button", "text": "Add (1)"}
+        self.assertIs(states.add_button([{"text": "Add photos"}, add]), add)
+
 
 if __name__ == "__main__":
     unittest.main()
