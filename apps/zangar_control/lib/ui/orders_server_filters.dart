@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'localization/wire_strings.dart';
 import 'order_v31.dart';
-import 'order_presentation.dart';
 import 'strings.dart';
 
 /// Order statuses the server accepts as one `status` value.
@@ -80,7 +79,7 @@ class OrderServerFilters {
   static const _keep = Object();
 }
 
-/// Status, city, service and period filter chips of the paged order list. City and service are offered only when the
+/// City, service and period filter chips of the paged order list. City and service are offered only when the
 /// catalog loaded.
 class OrdersServerFilterBar extends StatelessWidget {
   const OrdersServerFilterBar({
@@ -137,14 +136,6 @@ class OrdersServerFilterBar extends StatelessWidget {
             values: services,
             onChanged: (v) => onChanged(filters.copyWith(offerId: v)),
           ),
-        OrderMenuChip31(
-          fieldKey: 'filter-status',
-          label: s['ordFilterStatus'],
-          allLabel: s['ordFilterAll'],
-          value: filters.status,
-          values: {for (final v in orderStatuses) v: orderStatusLabel(s, v)},
-          onChanged: (v) => onChanged(filters.copyWith(status: v, group: null)),
-        ),
         OrderChip31(
           key: const Key('filter-period'),
           label: range == null ? w['ordPeriod'] : '${wireDate(range.start)} – ${wireDate(range.end)}',

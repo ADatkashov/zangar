@@ -50,7 +50,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
   bool _filtersOpen = false;
   OrderFilters _filters = const OrderFilters();
   int _page = 0;
-  int _pageSize = orderPageSizes.first;
+  final int _pageSize = orderPageSizes.first;
   final _search = TextEditingController();
   bool _resolved = false;
   OrdersPageApi? _pageApi;
@@ -238,10 +238,6 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             page: page,
                             size: _pageSize,
                             onPage: (p) => setState(() => _page = p),
-                            onSize: (n) => setState(() {
-                              _pageSize = n;
-                              _page = 0;
-                            }),
                           ),
                       ],
                     ),

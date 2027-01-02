@@ -42,6 +42,7 @@ const wireKk = <String, String>{
   'ordTabNew': 'Жаңа',
   'ordTabAssigned': 'Тағайындалған',
   'ordTabCancelled': 'Болдырылмаған',
+  'ordNewestFirst': 'алдымен жаңалары',
   'ordUpdated': 'Жаңартылды: {n}',
   'ordNeedsAttention': 'Назар аударуды қажет етеді',
   'ordAwaiting': 'Тағайындауды күтуде',

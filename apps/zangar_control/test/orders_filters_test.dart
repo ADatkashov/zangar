@@ -76,11 +76,10 @@ void main() {
       await t.pumpWidget(_app(api, const Size(360, 900)));
       await t.pumpAndSettle();
       // 13 orders, page size 10: page 1 of 2, next enabled.
-      expect(find.text('Всего: 13'), findsOneWidget);
-      expect(find.text('Страница 1 / 2'), findsOneWidget);
+      expect(find.text('1–10 / 13 · сначала новые'), findsOneWidget);
       await t.tap(find.byKey(const Key('orders-next')));
       await t.pumpAndSettle();
-      expect(find.text('Страница 2 / 2'), findsOneWidget);
+      expect(find.text('11–13 / 13 · сначала новые'), findsOneWidget);
       // Control Design V2: the search row with the list/map toggle sits above the segments, which stay in one row.
       final seg = t.getTopLeft(find.byKey(const Key('seg-all'))).dy;
       expect(t.getTopLeft(find.byKey(const Key('ord-view-list'))).dy, lessThan(seg));
@@ -111,20 +110,20 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    expect(find.text('Барлығы: 2'), findsOneWidget);
+    expect(find.text('1–2 / 2 · алдымен жаңалары'), findsOneWidget);
     await t.tap(find.byKey(const Key('orders-filters-toggle')));
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('filter-service')));
     await t.pumpAndSettle();
     await t.tap(find.text('Сантехник').last);
     await t.pumpAndSettle();
-    expect(find.text('Барлығы: 1'), findsOneWidget);
+    expect(find.text('1–1 / 1 · алдымен жаңалары'), findsOneWidget);
     await t.pumpWidget(
       _app(api, const Size(1280, 900), locale: const Locale('en')),
     );
     await t.pumpAndSettle();
     expect(
-      find.text('Total: 1'),
+      find.text('1–1 / 1 · newest first'),
       findsOneWidget,
     ); // the service filter survives the locale change
     expect(t.takeException(), isNull);
