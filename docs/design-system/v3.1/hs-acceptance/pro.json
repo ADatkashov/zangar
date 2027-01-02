@@ -55,9 +55,9 @@
    "note": "Layout only (capture is English, emulator locale): button now at the bottom, language switcher gone. Kept deviation: \"Sign in with Passkey\" link (ADR-009). Minor: Z logomark missing."
   },
   "PR-HS-003": {
-   "status": "differs",
-   "run": "harness@dabd57276",
-   "note": "harness shot, not DEV (test/support/shot.dart, ru-light 390x844, empty code). Major: Подтвердить sits under the cells and looks enabled on an empty code (frame: disabled, pinned to bottom); extra 'Изменить номер' link not in the frame. Minor: resend line centred and larger, copy 'снова через 42 с' vs 'повторно через 0:42'; cell borders lighter; no status bar in harness."
+   "status": "match",
+   "run": "harness@968f685e6",
+   "note": "harness shot, not DEV (ru-light 390x844, empty code; #1621): disabled Подтвердить at the foot, no edit link. Minor: resend line larger and greyer, copy 'снова через 42 с' vs 'повторно через 0:42'; cell borders lighter."
   },
   "PR-HS-004": {
    "status": "unmapped",
@@ -67,17 +67,17 @@
   "PR-HS-005": {
    "status": "differs",
    "run": "53286918030",
-   "note": "3D lock art and buttons now match 127:203775. One extra action remains, \"У меня есть код салона\", not drawn in the frame (Beauty build only, per ZANGAR-FIGMA)."
+   "note": "3D lock art and buttons now match 127:203775. One extra action remains, \"У меня есть код салона\", not drawn in the frame (Beauty build only, per ZANGAR-FIGMA). PRO records this as a deviation: the salon-code link is only in the Beauty build."
   },
   "PR-HS-006": {
-   "status": "differs",
-   "run": "53278062334",
-   "note": "Connected: check icon instead of the 3D art, and app header and bottom bar that frame 127:203803 does not draw."
+   "status": "match",
+   "run": "harness@968f685e6",
+   "note": "harness shot, not DEV (DEV cannot re-invite the fixture; #1580): art, title, body, 'К заказам', no header or tab bar match 127:203803. Minor: company name is harness data."
   },
   "PR-HS-007": {
    "status": "differs",
    "run": "53286918030",
-   "note": "Not linked (after \"Проверить снова\") matches 127:203822 except the extra \"У меня есть код салона\" action, not drawn in the frame (Beauty build only, per ZANGAR-FIGMA)."
+   "note": "Not linked (after \"Проверить снова\") matches 127:203822 except the extra \"У меня есть код салона\" action, not drawn in the frame (Beauty build only, per ZANGAR-FIGMA). PRO records this as a deviation: the salon-code link is only in the Beauty build."
   },
   "PR-HS-008": {
    "status": "match",
@@ -187,7 +187,7 @@
   "PR-HS-029": {
    "status": "differs",
    "run": "53293775414",
-   "note": "Today en route, sharing on: card text and toggle now match 127:202365, but a top banner \"Передача местоположения включена / Остановить\" not drawn in the frame pushes the location card and summary under the button. With sharing off the card has a longer text and toggle off. Minor: Z logomark missing."
+   "note": "Today en route, sharing on: card text and toggle now match 127:202365, but a top banner \"Передача местоположения включена / Остановить\" not drawn in the frame pushes the location card and summary under the button. With sharing off the card has a longer text and toggle off. Minor: Z logomark missing. PRO records this as a deviation: the banner is kept for privacy (location sharing must be visible)."
   },
   "PR-HS-030": {
    "status": "match",
@@ -292,12 +292,12 @@
   "PR-HS-050": {
    "status": "not_captured",
    "run": "53292783025",
-   "note": "Run 53292783025: the \"uploading\" shot shows the failure dialog, not the uploading state of 127:203207. The photo source sheet in that run is a different state."
+   "note": "Run 53292783025: the \"uploading\" shot shows the failure dialog, not the uploading state of 127:203207. The photo source sheet in that run is a different state. pro-solo-finish run 53299694234 was not finished at judging time."
   },
   "PR-HS-051": {
    "status": "differs",
    "run": "53292783025",
-   "note": "Upload failure: app shows a \"Не удалось загрузить фото\" dialog over the photos screen; frame 127:203228 draws only the \"Ошибка\" badge and inline banner."
+   "note": "Upload failure: app shows a \"Не удалось загрузить фото\" dialog over the photos screen; frame 127:203228 draws only the \"Ошибка\" badge and inline banner. #1615 removed the dialog; no capture of the failed-upload screen after it yet (pro-solo-finish run 53299694234 not finished)."
   },
   "PR-HS-052": {
    "status": "match",
@@ -307,7 +307,7 @@
   "PR-HS-053": {
    "status": "differs",
    "run": "53254432004",
-   "note": "Completed job: \"Возникла проблема\" row of frame 127:203412 is missing (per ZANGAR-FIGMA it shows only on active orders; not verified). \"Чат с клиентом\" (only with messages, per ZANGAR-FIGMA) and \"Этапы\" rows absent."
+   "note": "Completed job: \"Возникла проблема\" row of frame 127:203412 is missing (per ZANGAR-FIGMA it shows only on active orders; not verified). \"Чат с клиентом\" (only with messages, per ZANGAR-FIGMA) and \"Этапы\" rows absent. PRO records this as a deviation: rows follow business rules."
   },
   "PR-HS-054": {
    "status": "match",
@@ -476,9 +476,9 @@
    "note": "Offline state matches 127:204440. Captured on an HS-only master (no direction chip). Minor: Z logomark missing from the header."
   },
   "PR-HS-087": {
-   "status": "not_captured",
-   "run": null,
-   "note": ""
+   "status": "match",
+   "run": "harness@968f685e6",
+   "note": "harness shot, not DEV (HTTP 500 on home cannot be produced on DEV): header, art, title, 'Повторить', tab bar match 127:204415. Minor: body text is longer than the frame's; no unread dot (data)."
   },
   "PR-HS-088": {
    "status": "match",
@@ -493,10 +493,10 @@
  },
  "totals": {
   "screens": 89,
-  "match": 67,
-  "differs": 9,
+  "match": 70,
+  "differs": 7,
   "pending_frame_acceptance": 0,
-  "not_captured": 4,
+  "not_captured": 3,
   "unmapped": 9
  }
 }
