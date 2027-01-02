@@ -87,7 +87,10 @@ def styles(dark, ground, splash_v31):
     if splash_v31:
         background = f"@color/{ground}" if ground else "?android:colorBackground"
         extra = (f'        <item name="android:windowSplashScreenBackground">{background}</item>\n'
-                 '        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>\n')
+                 '        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>\n'
+                 # Android 13+ otherwise leaves the icon off when something other than the launcher starts the app
+                 # (a notification, adb). Older systems ignore the item.
+                 '        <item name="android:windowSplashScreenBehavior">icon_preferred</item>\n')
     launch = (f'    <style name="LaunchTheme" parent="{parent}">\n{extra}'
               '        <item name="android:windowBackground">@drawable/launch_background</item>\n    </style>\n')
     if not splash_v31:
