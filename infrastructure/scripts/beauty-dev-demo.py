@@ -177,8 +177,9 @@ def fixture_tokens():
         kc.sms_code = previous
 
 
-def ensure_qa_fixtures():
-    business, pro = fixture_tokens()
+def ensure_qa_fixtures(business=None, pro=None):
+    if business is None:
+        business, pro = fixture_tokens()
     salon = ensure_salon(business, QA_SALON)
     ensure_catalog(business)
 

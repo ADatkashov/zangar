@@ -106,8 +106,9 @@ STATES = ("toPay", "paymentClaimed", "paymentDisputed", "paidAndReviewed",
 
 
 def run(demo):
-    fixtures = demo.ensure_qa_fixtures()
+    # One sign-in per fixture: a second one-time code right after the first is not accepted.
     client, business, pro = tokens_of(demo)
+    fixtures = demo.ensure_qa_fixtures(business(), pro())
     salon, specialist = fixtures["salon"], fixtures["specialist"]
     fixed, from_service = demo.ensure_catalog(business())[:2]
     walk = scenarios.Walk(demo, salon, client, business, [specialist])
