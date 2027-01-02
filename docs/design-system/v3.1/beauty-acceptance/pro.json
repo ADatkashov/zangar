@@ -6,145 +6,145 @@
   "total": 27,
   "match": 0,
   "differs": 2,
-  "not_captured": 25,
-  "unmapped": 0,
+  "not_captured": 12,
+  "unmapped": 13,
   "pending_frame_acceptance": 0
  },
  "screens": {
   "PR-BE-001": {
    "status": "not_captured",
    "run": null,
-   "note": "Кадр 42:16417: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Кадр 127:204093. Проверенного DEV-снимка этого экрана нет."
   },
   "PR-BE-002": {
    "status": "not_captured",
    "run": null,
-   "note": "Кадр 42:13436: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Кадр 127:204245. Проверенного DEV-снимка этого экрана нет."
   },
   "PR-BE-003": {
    "status": "not_captured",
    "run": null,
-   "note": "Кадр 52:6935: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Кадр 127:204261. Проверенного DEV-снимка этого экрана нет."
   },
   "PR-BE-004": {
-   "status": "not_captured",
+   "status": "unmapped",
    "run": null,
-   "note": "Кадр 52:7126: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Нет кадра V3.1: Beauty calendar has day and week only; no month frame"
   },
   "PR-BE-005": {
    "status": "differs",
    "run": "53088285083",
-   "note": "С 42:8782: колокольчик в шапке; в карточке «Онлайн-запись», дата с длительностью и салон с адресом; горизонтальный степпер Назначена-Принята-Пришёл-Идёт-Готово (сейчас вертикальный «Ход работы»); услуги карточкой с буфером и «Итого»; плашка «Если откажетесь…»; сплошная красная «Отказаться»; нижняя панель вкладок. На снимке запись оформлена салоном, клиентский блок кадром не нарисован. Снимок DEV от 2027-01-01 (до части правок кода), переснять после исправления."
+   "note": "С 127:204180: шапка «Запись №BK-…»; статус, крупное название и строки с иконками (дата, клиент, салон) без карточки; без «Ход работы» и блока «Запись в салоне»; «Стоимость по прайсу салона»; плашка «Если откажетесь…»; «Отказаться» текстовой ссылкой. Снимок DEV от 2027-01-01."
   },
   "PR-BE-006": {
    "status": "not_captured",
    "run": null,
-   "note": "Кадр 52:7265: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Кадр 167:292881. Проверенного DEV-снимка этого экрана нет."
   },
   "PR-BE-007": {
-   "status": "not_captured",
+   "status": "unmapped",
    "run": null,
-   "note": "Кадр 52:7391: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Нет кадра V3.1: Not drawn for Beauty on V3.1 (no backend/app screen)"
   },
   "PR-BE-008": {
    "status": "not_captured",
    "run": null,
-   "note": "Кадр 52:7524: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Кадр 127:204202. Проверенного DEV-снимка этого экрана нет."
   },
   "PR-BE-009": {
-   "status": "not_captured",
+   "status": "unmapped",
    "run": null,
-   "note": "Кадр 52:7588: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Нет кадра V3.1: Not drawn for Beauty on V3.1 (no backend/app screen)"
   },
   "PR-BE-010": {
    "status": "differs",
    "run": "53088285083",
-   "note": "С 52:7707: заголовок «Запись» и колокольчик; карточка с номером и статусом «Завершена»; горизонтальный степпер из 5 шагов (сейчас вертикальный из 4); карточка услуг; карточка «Оплата салону» со статусом и суммой и плашка «Оплату принимает и подтверждает салон» (на снимке не видны в первом экране); нижняя панель вкладок. Снимок DEV от 2027-01-01 (до части правок кода), переснять после исправления."
+   "note": "С 127:204213: шапка «Запись №BK-…»; статус, название, дата, «Стоимость по прайсу» и плашка «Визит выполнен. Получение оплаты подтверждает салон»; убрать карточку клиента, «Ход работы» и «Запись в салоне». Снимок DEV от 2027-01-01."
   },
   "PR-BE-011": {
-   "status": "not_captured",
+   "status": "unmapped",
    "run": null,
-   "note": "Кадр 52:11785: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Нет кадра V3.1: Not drawn for Beauty on V3.1 (no backend/app screen)"
   },
   "PR-BE-012": {
-   "status": "not_captured",
+   "status": "unmapped",
    "run": null,
-   "note": "Кадр 52:11859: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Нет кадра V3.1: No-show dialog not drawn; 127:204222 is only the read-only no-show record"
   },
   "PR-BE-013": {
-   "status": "not_captured",
+   "status": "unmapped",
    "run": null,
-   "note": "Кадр 52:12024: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Нет кадра V3.1: Not drawn for Beauty on V3.1 (no backend/app screen)"
   },
   "PR-BE-014": {
    "status": "not_captured",
    "run": null,
-   "note": "Кадр 52:11930: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Кадр 171:365995. Проверенного DEV-снимка этого экрана нет."
   },
   "PR-BE-015": {
-   "status": "not_captured",
+   "status": "unmapped",
    "run": null,
-   "note": "Кадр 42:9079: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Нет кадра V3.1: No Beauty chat frames (order chat frames are home services)"
   },
   "PR-BE-016": {
-   "status": "not_captured",
+   "status": "unmapped",
    "run": null,
-   "note": "Кадр 42:9156: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Нет кадра V3.1: No Beauty chat frames (order chat frames are home services)"
   },
   "PR-BE-017": {
    "status": "not_captured",
    "run": null,
-   "note": "Кадр 42:9010: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Кадр 127:204272. Проверенного DEV-снимка этого экрана нет."
   },
   "PR-BE-018": {
-   "status": "not_captured",
+   "status": "unmapped",
    "run": null,
-   "note": "Кадр 52:12072: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Нет кадра V3.1: Not drawn for Beauty on V3.1 (no backend/app screen)"
   },
   "PR-BE-019": {
    "status": "not_captured",
    "run": null,
-   "note": "Кадр 42:9350: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Кадр 127:204283. Проверенного DEV-снимка этого экрана нет."
   },
   "PR-BE-020": {
-   "status": "not_captured",
+   "status": "unmapped",
    "run": null,
-   "note": "Кадр 52:17208: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Нет кадра V3.1: Not drawn for Beauty on V3.1 (no backend/app screen)"
   },
   "PR-BE-021": {
-   "status": "not_captured",
+   "status": "unmapped",
    "run": null,
-   "note": "Кадр 52:17285: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Нет кадра V3.1: Not drawn for Beauty on V3.1 (no backend/app screen)"
   },
   "PR-BE-022": {
-   "status": "not_captured",
+   "status": "unmapped",
    "run": null,
-   "note": "Кадр 52:17366: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Нет кадра V3.1: Not drawn for Beauty on V3.1 (no backend/app screen)"
   },
   "PR-BE-023": {
    "status": "not_captured",
    "run": null,
-   "note": "Кадр 42:9238: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Кадр 127:204304. Проверенного DEV-снимка этого экрана нет."
   },
   "PR-BE-024": {
    "status": "not_captured",
    "run": null,
-   "note": "Кадр 52:17431: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Кадр 127:204314. Проверенного DEV-снимка этого экрана нет."
   },
   "PR-BE-025": {
    "status": "not_captured",
    "run": null,
-   "note": "Кадр 52:17485: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Кадр 127:204322. Проверенного DEV-снимка этого экрана нет."
   },
   "PR-BE-026": {
    "status": "not_captured",
    "run": null,
-   "note": "Кадр 52:17540: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Кадр 127:204295. Проверенного DEV-снимка этого экрана нет."
   },
   "PR-BE-027": {
-   "status": "not_captured",
+   "status": "unmapped",
    "run": null,
-   "note": "Кадр 52:27945: на DEV-снимках с 2027-01-01 экран не найден."
+   "note": "Нет кадра V3.1: No workspace sheet frame"
   }
  }
 }
