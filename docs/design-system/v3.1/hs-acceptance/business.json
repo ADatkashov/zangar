@@ -13,7 +13,8 @@
   "53253922267",
   "53254035552",
   "53259968595",
-  "53261715745"
+  "53261715745",
+  "53262671882"
  ],
  "screens": {
   "BZ-HS-001": {
@@ -89,12 +90,12 @@
   "BZ-HS-015": {
    "status": "differs",
    "run": "53259968595",
-   "note": "Unmocked (owner rule): orange unread dot on row icons (cold capture). Everything else follows the frame, and the warm capture (all read) has no difference beyond data. minor: generic bell icon for some event types"
+   "note": "Unmocked (owner rule): orange unread dot on row icons (cold capture). Everything else follows the frame, and the warm capture (all read) has no difference beyond data. minor: generic bell icon for some event types. PR #1544 removes the dot; not recaptured"
   },
   "BZ-HS-016": {
-   "status": "differs",
-   "run": "53252723935",
-   "note": "Switch and violet status chip now match. Unmocked: red \"Срочный\" in row subtitle, icons inside the direction switch PR #1524 claims to fix the direction-switch icons; recapture pending."
+   "status": "match",
+   "run": "53262671882",
+   "note": "\"Срочный\" label and switch icons are gone. minor: date group headers, row subtitle content (data)"
   },
   "BZ-HS-017": {
    "status": "differs",
@@ -133,8 +134,8 @@
   },
   "BZ-HS-024": {
    "status": "differs",
-   "run": "53252723935",
-   "note": "major: \"Перенести\" missing (\"Открыть спор\" instead); unmocked rows \"Комментарий и фото клиента\", \"Фотоотчёт\", \"История заказа\". Card top not visible (scrolled). Frame 127:141527 was also changed by ZANGAR-FIGMA (not owner-accepted) Deviation: BUSINESS will not add \"Перенести\" (the server cannot reschedule an order in progress); status stays differs. PR #1522 claims fixes; recapture pending."
+   "run": "53262671882",
+   "note": "Unmocked: \"Срочный\" chip. \"Перенести\" missing: deviation, BUSINESS will not add it (server cannot reschedule an order in progress). \"Открыть спор\" and \"Предложить цену\" belong to the ZANGAR-FIGMA change of 127:141527 (not owner-accepted). Estimate row differs by data"
   },
   "BZ-HS-025": {
    "status": "not_captured",
@@ -157,9 +158,9 @@
    "note": "no DEV capture of this state"
   },
   "BZ-HS-029": {
-   "status": "differs",
-   "run": "53252723935",
-   "note": "Unmocked: actor line under every history step. \"Комментарии и примечания\" where frame says \"Комментарии\". \"Изменения\" row absent (DEV order has no reschedule shown) PR #1522 claims fixes; recapture pending."
+   "status": "match",
+   "run": "53262671882",
+   "note": "actor lines gone, \"Комментарии\" label. No \"Изменения\" row: the DEV order has no reschedule, so that row is not verified"
   },
   "BZ-HS-030": {
    "status": "not_captured",
@@ -168,7 +169,7 @@
   },
   "BZ-HS-031": {
    "status": "pending_frame_acceptance",
-   "run": "53252723935",
+   "run": "53262671882",
    "note": "recaptured, composition matches; frame 127:143233 changed by ZANGAR-FIGMA. minor: filter chips scroll instead of wrapping; who opened is omitted. Not counted as match"
   },
   "BZ-HS-032": {
@@ -178,7 +179,7 @@
   },
   "BZ-HS-033": {
    "status": "match",
-   "run": "53252723935",
+   "run": "53262671882",
    "note": "minor: category icon tile where a service has no photo"
   },
   "BZ-HS-034": {
@@ -213,7 +214,7 @@
   },
   "BZ-HS-040": {
    "status": "match",
-   "run": "53252723935",
+   "run": "53262671882",
    "note": "minor: \"Добавить фото\" placeholder in the photo slot (no photo on DEV)"
   },
   "BZ-HS-041": {
@@ -247,9 +248,9 @@
    "note": "no DEV capture of this state"
   },
   "BZ-HS-047": {
-   "status": "differs",
-   "run": "53252723935",
-   "note": "major: \"...\" menu where frame has the bell. Unmocked: rating line on a member row, icons in the direction switch PR #1524 (direction switch) and #1528 (team screen) claim fixes; recapture pending."
+   "status": "pending_frame_acceptance",
+   "run": "53262671882",
+   "note": "matches the current frame, including \"Участники компании\", a row ZANGAR-FIGMA added to 127:142446 (not owner-accepted). Not counted as match"
   },
   "BZ-HS-048": {
    "status": "not_captured",
@@ -258,7 +259,7 @@
   },
   "BZ-HS-049": {
    "status": "pending_frame_acceptance",
-   "run": "53252723935",
+   "run": "53262671882",
    "note": "recaptured, visible part matches; frame 127:142489 changed by ZANGAR-FIGMA (days off). Not counted as match"
   },
   "BZ-HS-050": {
@@ -268,18 +269,18 @@
   },
   "BZ-HS-051": {
    "status": "match",
-   "run": "53252723935",
-   "note": "calendar icon gone. all days off is DEV data"
+   "run": "53262671882",
+   "note": "all days off is DEV data"
   },
   "BZ-HS-052": {
    "status": "match",
-   "run": "53252723935",
-   "note": "periods, KPI cards, chart and load list follow the frame; values are DEV data"
+   "run": "53262671882",
+   "note": "follows the frame; values are DEV data"
   },
   "BZ-HS-053": {
    "status": "match",
-   "run": "53252723935",
-   "note": "week/month tabs, day strip and order rows follow the frame"
+   "run": "53262671882",
+   "note": "follows the frame"
   },
   "BZ-HS-054": {
    "status": "not_captured",
@@ -328,8 +329,8 @@
   },
   "BZ-HS-063": {
    "status": "differs",
-   "run": "53252723935",
-   "note": "major: \"Вид деятельности\" field and \"Логотип\" row missing. Fields empty on DEV PR #1522 claims fixes; recapture pending."
+   "run": "53262671882",
+   "note": "major: \"Логотип\" row missing. \"Вид деятельности\" is now present. Fields empty on DEV"
   },
   "BZ-HS-064": {
    "status": "not_captured",
@@ -338,7 +339,7 @@
   },
   "BZ-HS-065": {
    "status": "match",
-   "run": "53252723935",
+   "run": "53262671882",
    "note": "same frame 127:142668 and capture as BZ-HS-053"
   },
   "BZ-HS-066": {
@@ -364,10 +365,10 @@
  },
  "totals": {
   "denominator": 69,
-  "match": 15,
-  "differs": 11,
+  "match": 17,
+  "differs": 8,
   "not_captured": 33,
   "unmapped": 8,
-  "pending_frame_acceptance": 2
+  "pending_frame_acceptance": 3
  }
 }
