@@ -125,7 +125,7 @@ class UrgentRequestCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: ZSpace.sm, runSpacing: ZSpace.xs, children: [
                 if (deadline != null) _Countdown(deadline: deadline, short: false) else const SizedBox.shrink(),
-                Text(order.urgent ? '${s['urgentOrder']} · ${s['ntf_create']}' : s['ntf_create'], style: ZV31Text.caption.copyWith(color: order.urgent ? z.dangerFg : z.inkMuted)),
+                Text(s['ntf_create'], style: ZV31Text.caption.copyWith(color: z.inkMuted)),
               ]),
               const SizedBox(height: ZSpace.sm),
               Wrap(alignment: WrapAlignment.spaceBetween, spacing: ZSpace.sm, children: [
