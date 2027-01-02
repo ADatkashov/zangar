@@ -17,7 +17,8 @@
   "53291587013",
   "53294988265",
   "53297150659",
-  "53299085353"
+  "53299085353",
+  "53302649331"
  ],
  "screens": {
   "CT-BE-002": {
@@ -130,8 +131,8 @@
   },
   "CT-HS-018": {
    "status": "differs",
-   "run": "53299085353",
-   "note": "phone row missing; double header (\"Companies\" above back/name) still there (fix in open PR #1629, per ZANGAR-CONTROL). Light only.",
+   "run": "53302649331",
+   "note": "double header gone; phone row of the company card still missing. Light only.",
    "frame": "127:252077"
   },
   "CT-HS-019": {
@@ -141,16 +142,16 @@
    "frame": null
   },
   "CT-HS-020": {
-   "status": "not_captured",
-   "run": "53216725255",
-   "note": "only the global specialists list captured, not the company-scoped view.",
-   "frame": null
+   "status": "match",
+   "run": "53302649331",
+   "note": "company-scoped team seen on the company card: rows, account status and \"Add specialist\" as in phone frame 127:252077 (not the 1440 list 127:246568). Missing phone row is counted under 018. Light only.",
+   "frame": "127:252077"
   },
   "CT-HS-021": {
-   "status": "not_captured",
-   "run": "53216725255",
-   "note": "only the global specialists list captured, not the company-scoped view.",
-   "frame": null
+   "status": "match",
+   "run": "53302649331",
+   "note": "company-scoped team seen on the company card: rows, account status and \"Add specialist\" as in phone frame 127:252077 (not the 1440 list 127:246568). Missing phone row is counted under 018. Light only.",
+   "frame": "127:252077"
   },
   "CT-HS-022": {
    "status": "differs",
@@ -190,21 +191,21 @@
   },
   "CT-HS-028": {
    "status": "differs",
-   "run": "53247827849",
-   "note": "Services tab missing, no bottom nav, \"Mark verified\" not drawn (frame shows a verified profile). Rating button is gone and the frame draws none; history is a tab. Light only.",
+   "run": "53302649331",
+   "note": "tabs, rows and bottom nav now follow 127m; \"Mark verified\" has no button on the frame, \"Link account\" is not shown for a linked specialist. Light only.",
    "frame": "127:252098"
   },
   "CT-HS-029": {
    "status": "not_captured",
-   "run": null,
-   "note": "gaps.json: covered by 127:252221; this state is in no capture",
+   "run": "53302649331",
+   "note": "documents review state not visible; the profile shows no Documents block (drawn on 127:252221, not on phone 127m). Light only.",
    "frame": null
   },
   "CT-HS-030": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "match",
+   "run": "53302649331",
+   "note": "tabs, status, Restrict, search and order rows as framed (table stacked for phone width). Minor: data. Light only.",
+   "frame": "127:249188"
   },
   "CT-HS-031": {
    "status": "differs",
@@ -214,26 +215,26 @@
   },
   "CT-HS-032": {
    "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
+   "run": "53302649331",
+   "note": "only the empty state \"No specialist services\" captured; header and tabs match, the drawn service rows are not visible. Light only.",
    "frame": null
   },
   "CT-HS-033": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53302649331",
+   "note": "linking is an inline field and button on the profile; the frame draws a dialog. Light only.",
+   "frame": "127:249226"
   },
   "CT-HS-034": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53302649331",
+   "note": "no \"Deactivate\" action or its dialog; the captured \"Restrict account\" dialog (duration, explanation, reason) is not the drawn one. Light only.",
+   "frame": "127:252300"
   },
   "CT-HS-035": {
    "status": "not_captured",
-   "run": null,
-   "note": "gaps.json: covered by 127:252221; this state is in no capture",
+   "run": "53302649331",
+   "note": "only \"No personal schedule — company hours apply\" captured; the drawn schedule rows are not visible. Light only.",
    "frame": null
   },
   "CT-HS-036": {
@@ -351,9 +352,9 @@
    "frame": "9646:433978"
   },
   "CT-HS-055": {
-   "status": "differs",
-   "run": "53299085353",
-   "note": "service opened from the list still shows a double header (\"Catalog\" above \"Edit service\"); fix in open PR #1629. Light only.",
+   "status": "match",
+   "run": "53302649331",
+   "note": "single header now; fields, four switches, attributes, note and Save as framed (stacked for phone width, without card borders). Minor: extra sentence about photos. Light only.",
    "frame": "127:250774"
   },
   "CT-HS-056": {
@@ -388,8 +389,8 @@
   },
   "CT-HS-061": {
    "status": "match",
-   "run": "53297150659",
-   "note": "back header without bell, tabs, filters, CSV, banner, KPIs and rows as framed. Minor: data. Light only.",
+   "run": "53302649331",
+   "note": "back header, tabs, filters, CSV, banner, KPIs and rows as framed. Minor: counter caption wording, data. Light only.",
    "frame": "127:286180"
   },
   "CT-HS-062": {
@@ -406,8 +407,8 @@
   },
   "CT-HS-064": {
    "status": "match",
-   "run": "53281201528",
-   "note": "1440 only; description line gone; banner, KPIs and empty state match. Minor: icon instead of the wallet illustration. Light only.",
+   "run": "53302649331",
+   "note": "1440 only; banner, KPIs and empty state match. Minor: icon instead of the wallet illustration. Light only.",
    "frame": "127:253062"
   },
   "CT-HS-065": {
@@ -429,16 +430,16 @@
    "frame": "127:245769"
   },
   "CT-HS-068": {
-   "status": "match",
-   "run": "53299085353",
-   "note": "vs 03n: content matches and no bottom nav. Minor: no photos/messages in data, amount \"—\". Light only.",
+   "status": "differs",
+   "run": "53302649331",
+   "note": "with a photo attached, evidence is a \"Photo · 29 KB\" chip instead of the drawn thumbnails; the rest matches 03n. Light only.",
    "frame": "127:245781"
   },
   "CT-HS-069": {
-   "status": "not_captured",
-   "run": "53168951366",
-   "note": "captured dispute has no photos; evidence review state not visible.",
-   "frame": null
+   "status": "differs",
+   "run": "53302649331",
+   "note": "evidence is a \"Photo · 29 KB\" chip instead of the drawn photo thumbnails; decision form matches 03n. Light only.",
+   "frame": "127:245781"
   },
   "CT-HS-070": {
    "status": "match",
@@ -448,8 +449,8 @@
   },
   "CT-HS-071": {
    "status": "differs",
-   "run": "53281201528",
-   "note": "1440 only; resolved list captured: no Rejected/Cancelled tabs, no Company and Period filters (hidden table columns not counted). Light only.",
+   "run": "53302649331",
+   "note": "1440 only; no Rejected/Cancelled tabs, no Company and Period filters. Light only.",
    "frame": "127:249290"
   },
   "CT-HS-072": {
@@ -460,9 +461,9 @@
   },
   "CT-HS-073": {
    "status": "differs",
-   "run": "53294988265",
-   "note": "1440 only; title bar shows \"#id\" instead of the queue header, extra \"Request\" and \"Related data\" blocks, order block lacks status, amount, payment and \"Open order\". Captured on the APK before #1611. Light only.",
-   "frame": "127:245945"
+   "run": "53302649331",
+   "note": "vs phone 128m: title is \"#id\" not \"Обращение\"; priority is chips not a row; extra \"Request\", \"Related data\" and \"Order information\" blocks. Light only.",
+   "frame": "127:252124"
   },
   "CT-HS-074": {
    "status": "not_captured",
@@ -501,10 +502,10 @@
    "frame": "127:249390"
   },
   "CT-HS-080": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53302649331",
+   "note": "1440 only; extra daily trend chart, refresh button and KPI captions; distribution runs 1 to 5, frame 5 to 1. Light only.",
+   "frame": "127:249337"
   },
   "CT-HS-081": {
    "status": "match",
@@ -525,9 +526,9 @@
    "frame": "127:250624"
   },
   "CT-HS-084": {
-   "status": "not_captured",
-   "run": "53278126972",
-   "note": "RU/KK/EN switch now there and the visible top matches; the lower \"Showing\" card (active, image, Save) is not captured. Light only.",
+   "status": "differs",
+   "run": "53302649331",
+   "note": "1440 only; lower card now captured: the drawn \"Upload image\" button is missing. Light only.",
    "frame": "127:250338"
   },
   "CT-HS-085": {
@@ -543,10 +544,10 @@
    "frame": "9630:427172"
   },
   "CT-HS-087": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53302649331",
+   "note": "1440 only; extra metric tiles, search, channel chips, pager and refresh; table not visible (no data), note sits at the bottom instead of the top. Light only.",
+   "frame": "127:249597"
   },
   "CT-HS-088": {
    "status": "match",
@@ -621,10 +622,10 @@
    "frame": "9649:442352"
   },
   "CT-HS-100": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53302649331",
+   "note": "extra colour swatches and outline preview, not on 127:250860 or on the phone frame 9649:443134 (not owner-accepted). Light only.",
+   "frame": "127:250860"
   },
   "CT-HS-101": {
    "status": "pending_frame_acceptance",
@@ -651,10 +652,10 @@
    "frame": null
   },
   "CT-HS-105": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53302649331",
+   "note": "shown as per-role cards under Security & Trust; the frame is a rights matrix under the Administrators tabs. Light only.",
+   "frame": "365:228288"
   },
   "CT-HS-106": {
    "status": "unmapped",
@@ -687,10 +688,10 @@
    "frame": "9647:596998"
   },
   "CT-HS-111": {
-   "status": "not_captured",
-   "run": null,
-   "note": "no capture of this screen or state",
-   "frame": null
+   "status": "differs",
+   "run": "53302649331",
+   "note": "1440 only; extra \"Commission\" row, \"cannot be enabled\" badge and extra caption not on the frame. Light only.",
+   "frame": "127:250604"
   },
   "CT-HS-112": {
    "status": "pending_frame_acceptance",
@@ -731,9 +732,9 @@
  },
  "totals": {
   "total": 118,
-  "match": 28,
-  "differs": 44,
-  "not_captured": 32,
+  "match": 31,
+  "differs": 53,
+  "not_captured": 20,
   "unmapped": 9,
   "pending_frame_acceptance": 5
  }
