@@ -43,7 +43,8 @@
   "53271653113",
   "53277172318",
   "53278163869",
-  "53278680826"
+  "53278680826",
+  "53280651630"
  ],
  "screens": {
   "CL-HS-001": {
@@ -62,20 +63,18 @@
    "note": "Master row now has the chevron (#1507). Minor: rating, photos and master are data (guest view)."
   },
   "CL-HS-004": {
-   "status": "differs",
-   "run": "53257211236",
-   "note": "Three steps instead of one screen (no address block here; button «Далее», not «Отправить заказ»). Extra link and «Занято» label gone (#1517). Service photo blank (data).",
-   "deviation": "recorded",
-   "evidence": "docs/production/client/V31_PORT.md: checkout stays three steps, no payment or promo row."
+   "status": "match",
+   "run": "53280651630",
+   "note": "One screen as 127:103357 (#1572). Minor: service photo blank, address and slots are data. Only the first viewport compared: rows under the price bar («Описание и фото» onward) and that page, which has no frame, not seen."
   },
   "CL-HS-005": {
    "status": "match",
-   "run": "53257211236",
+   "run": "53280651630",
    "note": "Title, button and street field now as 127:103507 (#1517). Minor: save-address checkbox unchecked by default in the captured state; map is real data."
   },
   "CL-HS-006": {
    "status": "match",
-   "run": "53257211236",
+   "run": "53280651630",
    "note": "Wording and steps now as 127:103554 (#1517). Minor: tighter spacing between steps."
   },
   "CL-HS-007": {
@@ -318,8 +317,8 @@
   }
  },
  "totals": {
-  "match": 35,
-  "differs": 9,
+  "match": 36,
+  "differs": 8,
   "not_captured": 3,
   "unmapped": 5,
   "pending_frame_acceptance": 0,
