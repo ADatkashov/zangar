@@ -132,7 +132,7 @@ Source of truth: `registry/screens.json` (475 records). Edit the JSON, then run
 | CL-HS-029 | City picker — list variant | REFERENCE_IMPORTED | - | light | ru |
 | CL-HS-030 | City picker — photo-grid variant (owner-selected) | VISUALLY_VERIFIED | city_picker_screen.dart | light | ru |
 | CL-HS-031 | Search results (Services / Masters / Companies) | VISUALLY_VERIFIED | search_screen.dart | light | ru |
-| CL-HS-032 | Order confirmation | VISUALLY_VERIFIED | confirm_screen.dart | light | ru |
+| CL-HS-032 | Order confirmation | VISUALLY_VERIFIED | details_screen.dart | light | ru |
 | CL-HS-033 | Add address | VISUALLY_VERIFIED | addresses_screen.dart | light | ru |
 | CL-HS-034 | Settings hub | DEV_VERIFIED | settings_screen.dart | both | ru |
 | CL-HS-035 | Language selection | DEV_VERIFIED | settings_screen.dart | light | ru |
