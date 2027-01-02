@@ -2,8 +2,7 @@
 library;
 
 const v2Ru = {
-  'tabModeration': 'Модерация',
-  'tabModerationShort': 'Проверка',
+  'tabNewCompanies': 'Новые компании',
   'tabAudit': 'Журнал аудита',
   'tabNotifications': 'Уведомления',
   'tabSecurity': 'Безопасность',
@@ -48,8 +47,7 @@ const v2Ru = {
 };
 
 const v2Kk = {
-  'tabModeration': 'Модерация',
-  'tabModerationShort': 'Тексеру',
+  'tabNewCompanies': 'Жаңа компаниялар',
   'tabAudit': 'Аудит журналы',
   'tabNotifications': 'Хабарламалар',
   'tabSecurity': 'Қауіпсіздік',
@@ -94,8 +92,7 @@ const v2Kk = {
 };
 
 const v2En = {
-  'tabModeration': 'Moderation',
-  'tabModerationShort': 'Review',
+  'tabNewCompanies': 'New companies',
   'tabAudit': 'Audit log',
   'tabNotifications': 'Notifications',
   'tabSecurity': 'Security',

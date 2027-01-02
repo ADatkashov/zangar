@@ -22,7 +22,7 @@ import '../ui/marketing_screen.dart';
 import '../ui/orders_screen.dart';
 import '../ui/reviews_screen.dart';
 import '../ui/security_trust/trust_section.dart';
-import '../ui/specialists_screen.dart';
+import '../ui/moderation_specialist_view.dart';
 import '../ui/strings.dart';
 import 'control_section.dart';
 import 'search_screen.dart';
@@ -66,7 +66,7 @@ class HomeServicesRouter {
       reviews: shell.reviews,
       events: shell.orders is EventsApi ? shell.orders! as EventsApi : null,
       onCompanies: () => go(ControlSection.moderation),
-      onSpecialists: () => go(ControlSection.moderation),
+      onSpecialists: () => go(ControlSection.specialists),
       onReviews: () => go(ControlSection.reviews),
       onDisputes: () => openDisputes(0),
       onSupport: () => openDisputes(1),
@@ -76,7 +76,6 @@ class HomeServicesRouter {
         for (final section in const [
           ControlSection.reviews,
           ControlSection.business,
-          ControlSection.specialists,
           ControlSection.catalog,
           ControlSection.disputesSupport,
           ControlSection.admins,
@@ -112,12 +111,7 @@ class HomeServicesRouter {
     // Specialist requests and review insights come from the tree, like on their own screens.
     ControlSection.moderation => Builder(
       key: const Key('section-moderation'),
-      builder: (context) => ModerationScreen(
-        applications: shell.applications,
-        specialists: ControlBackends.maybeOf(context)?.specialistRequests,
-        reviews: shell.reviews,
-        askReason: ControlBackends.maybeOf(context)?.reviewInsights != null,
-      ),
+      builder: (context) => ModerationScreen(applications: shell.applications!),
     ),
     ControlSection.audit => shell.access?.admin != null
         ? AuditView(key: const Key('section-audit'), api: shell.access!.admin!)
@@ -178,12 +172,12 @@ class HomeServicesRouter {
       onGoHome: () => go(ControlSection.overview),
       onGoSettings: () => go(ControlSection.settings),
     ),
-    ControlSection.specialists => SpecialistsScreen(
+    ControlSection.specialists => Builder(
       key: const Key('section-specialists'),
-      api: shell.partners,
-      orders: shell.orders,
-      onGoHome: () => go(ControlSection.overview),
-      onGoSettings: () => go(ControlSection.settings),
+      // The queue of connection requests (127:246117); the directory is a tab of «Companies».
+      builder: (context) => Scaffold(
+        body: SpecialistModerationView(api: ControlBackends.maybeOf(context)!.specialistRequests!, tabs: const []),
+      ),
     ),
     ControlSection.orders => OrdersScreen(
       key: const Key('section-orders'),

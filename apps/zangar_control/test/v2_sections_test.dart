@@ -62,29 +62,21 @@ Future<void> _go(WidgetTester t, String key) async {
 }
 
 void main() {
-  testWidgets('moderation: a specialist request is decided and a review published from their cards', (t) async {
+  testWidgets('queues: a specialist request is decided and a review published from their cards', (t) async {
     final requests = FakeRequests();
     final reviews = FakeReviews()..items = [_pending];
     await _pump(t, requests: requests, reviews: reviews);
-    await _go(t, 'tab-moderation');
+    await _go(t, 'tab-specialists');
     // V3.1 names the queue row after the specialist.
     expect(find.descendant(of: find.byKey(const Key('spq-r1')), matching: find.text('Руслан А.')), findsOneWidget);
     await t.tap(find.byKey(const Key('spq-approve-r1')));
     await t.pumpAndSettle();
     expect(requests.decisions, ['r1:approved:']);
 
-    await _go(t, 'mod-reviews');
-    await t.tap(find.byKey(const Key('mod-publish-r9')));
+    await _go(t, 'tab-reviews');
+    await t.tap(find.byKey(const Key('review-publish-r9')));
     await t.pumpAndSettle();
     expect(reviews.publishCalls, isNotEmpty);
-  });
-
-  testWidgets('moderation: a queue that fills a whole request says more may exist', (t) async {
-    final reviews = FakeReviews()..items = List.filled(200, _pending);
-    await _pump(t, requests: FakeRequests(), reviews: reviews);
-    await _go(t, 'tab-moderation');
-    await _go(t, 'mod-reviews');
-    expect(find.byKey(const Key('mod-capped')), findsOneWidget);
   });
 
   testWidgets('sidebar: sections stand under the V3.1 group headings', (t) async {

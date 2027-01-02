@@ -1,71 +1,71 @@
-import '../admin/access_scope.dart';
-import '../admin/access.dart';
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:zangar_design/zangar_design.dart';
+import 'package:zangar_realtime/zangar_realtime.dart';
 
+import '../admin/access.dart';
+import '../admin/access_scope.dart';
+import '../realtime/live.dart';
 import '../specialists/specialist_requests_api.dart';
-import 'admins/admin_parts.dart';
+import 'catalog/catalog_v31.dart';
 import 'amount_format.dart';
 import 'confirm_action.dart';
-import 'strings.dart';
 import 'localization/wire_strings.dart';
-import 'paged_view.dart';
+import 'people_v31.dart';
+import 'strings.dart';
 import 'wire_errors.dart';
-import '../realtime/live.dart';
 
-/// Services performed by specialists (slot 032): search, status filter, sorting, and linking or unlinking a service
-/// (history is kept). Photos, the specialist and category pickers and "add service" are not in the contract and are not drawn.
+/// «Services» of a specialist profile (frame 127:249151): service, category, price, status. A row links or unlinks
+/// the service for an operator who may write the catalog.
 class SpecialistServicesView extends StatefulWidget {
-  const SpecialistServicesView({super.key, required this.api, this.specialistId});
+  const SpecialistServicesView({super.key, required this.api, required this.specialistId});
   final SpecialistRequestsApi api;
-
-  /// Narrows the list to one specialist (opened from a profile).
-  final String? specialistId;
+  final String specialistId;
 
   @override
   State<SpecialistServicesView> createState() => _SpecialistServicesViewState();
 }
 
 class _SpecialistServicesViewState extends State<SpecialistServicesView> {
-  String _query = '';
-  bool? _active;
-  String _sort = 'title';
-  bool _desc = false;
-  int _version = 0;
+  /// One request; a specialist has far fewer services.
+  static const _limit = 100;
+  List<SpecialistService>? _items;
+  Object? _error;
   bool _busy = false;
-  Timer? _debounce;
 
   @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _load();
   }
 
-  Future<({int total, List<SpecialistService> items})> _fetch(int offset, int limit) => widget.api.services(
-    query: _query,
-    specialistId: widget.specialistId,
-    active: _active,
-    sort: _sort,
-    descending: _desc,
-    limit: limit,
-    offset: offset,
-  );
+  Future<void> _load() async {
+    try {
+      final page = await widget.api.services(specialistId: widget.specialistId, sort: 'title', limit: _limit, offset: 0);
+      if (mounted) {
+        setState(() {
+          _items = page.items;
+          _error = null;
+        });
+      }
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
 
   Future<void> _toggle(SpecialistService s) async {
     if (_busy) return;
     final w = WireStrings.of(context);
-    if (s.active &&
-        !await confirmAction(context,
-            question: Strings.of(context)['spsUnlinkAsk'], detail: '${s.title} · ${s.specialistName}', action: w['spsUnlink'])) {
-      return;
-    }
-    if (!mounted) return;
+    final confirmed = await confirmAction(
+      context,
+      question: s.active ? Strings.of(context)['spsUnlinkAsk'] : w['spsLink'],
+      detail: '${s.title} · ${s.specialistName}',
+      action: w[s.active ? 'spsUnlink' : 'spsLink'],
+    );
+    if (!confirmed || !mounted) return;
     setState(() => _busy = true);
     try {
       await widget.api.setServiceLink(s.specialistId, s.offerId, active: !s.active);
-      if (mounted) setState(() => _version++);
+      await _load();
     } on Object catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(wireErrorText(context, e))));
     } finally {
@@ -73,128 +73,57 @@ class _SpecialistServicesViewState extends State<SpecialistServicesView> {
     }
   }
 
-  Widget _card(SpecialistService s, WireStrings w) {
-    final t = Theme.of(context).textTheme;
-    final z = ZangarColors.of(context);
-    final category = switch (w.lang) {
-      'kk' => s.categoryTitleKk ?? s.categoryTitleRu,
-      'en' => s.categoryTitleEn ?? s.categoryTitleRu,
-      _ => s.categoryTitleRu,
-    };
-    final symbol = currencySymbol(s.currency);
-    return ZCard(
-      key: Key('sps-${s.offerId}-${s.specialistId}'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(child: Text(s.title, style: t.titleSmall)),
-              ZStatusBadge(kind: s.active ? ZStatusKind.success : ZStatusKind.neutral, label: s.active ? w['spsActive'] : w['spsInactive']),
-            ],
-          ),
-          if ((category ?? '').isNotEmpty) Text(category!, style: t.bodySmall?.copyWith(color: z.muted)),
-          const SizedBox(height: ZSpace.xs),
-          Text(
-            '${s.specialistName}${s.specialistVerified ? ' · ${w['spsVerified']}' : ''} · '
-            '${s.rating == null ? w['spsNoRating'] : '${s.rating!.toStringAsFixed(1)} (${s.reviews})'}',
-            style: t.bodyMedium,
-          ),
-          Text(
-            '${groupAmount(s.priceFrom)} $symbol · ${s.durationMinutes} ${w['spsMin']}',
-            style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: ZSpace.sm),
-          Wrap(
-            children: [
-              if (AccessScope.can(context, Perm.catalogWrite))
-              OutlinedButton(
-                key: Key('sps-toggle-${s.offerId}-${s.specialistId}'),
-                style: inlineButton,
-                onPressed: _busy ? null : () => _toggle(s),
-                child: Text(s.active ? w['spsUnlink'] : w['spsLink']),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      RealtimeRefresh(topics: LiveTopics.specialists, onRefresh: _load, child: _body(context));
+
+  Widget _body(BuildContext context) {
     final w = WireStrings.of(context);
-    final sorts = {for (final k in ['title', 'specialist', 'price', 'duration', 'rating']) k: w.wire('spsSort', k)};
-    return Column(
+    final items = _items;
+    if (items == null) {
+      if (_error == null) return const ZSkeleton(height: 84);
+      return ZErrorState(
+        key: const Key('sps-error'),
+        title: wireErrorText(context, _error!),
+        message: wireErrorText(context, _error!),
+        retryLabel: w['retry'],
+        onRetry: _load,
+      );
+    }
+    if (items.isEmpty) return Text(w['spsEmpty'], key: const Key('sps-empty'));
+    final phone = MediaQuery.sizeOf(context).width < 600;
+    final write = AccessScope.can(context, Perm.catalogWrite);
+    final style = ZV31Text.body.copyWith(color: ZV31.of(context).ink);
+    String category(SpecialistService s) =>
+        (switch (w.lang) {
+          'kk' => s.categoryTitleKk,
+          'en' => s.categoryTitleEn,
+          _ => null,
+        }) ??
+        s.categoryTitleRu ??
+        '—';
+    String price(SpecialistService s) =>
+        w['spsFrom'].replaceFirst('{price}', '${groupAmount(s.priceFrom)} ${currencySymbol(s.currency)}');
+    return V31Table(
       key: const Key('sps-body'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, 0),
-          child: TextField(
-            key: const Key('sps-search'),
-            maxLength: 120,
-            onChanged: (v) {
-              _debounce?.cancel();
-              _debounce = Timer(const Duration(milliseconds: 350), () => setState(() {
-                _query = v.trim();
-                _version++;
-              }));
-            },
-            decoration: InputDecoration(hintText: w['spsSearch'], prefixIcon: const Icon(Icons.search), isDense: true, counterText: ''),
-          ),
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(ZSpace.md, ZSpace.sm, ZSpace.md, ZSpace.xs),
-          child: Row(
-            children: [
-              FilterDrop(
-                key: ValueKey('sps-status-$_active'),
-                label: w['spsStatus'],
-                allLabel: w['spsAll'],
-                value: _active == null ? null : (_active! ? 'active' : 'inactive'),
-                values: {'active': w['spsActive'], 'inactive': w['spsInactive']},
-                onChanged: (v) => setState(() {
-                  _active = v == null ? null : v == 'active';
-                  _version++;
-                }),
-              ),
-              const SizedBox(width: ZSpace.xs),
-              FilterDrop(
-                key: ValueKey('sps-sort-$_sort'),
-                label: w['spsSortBy'],
-                allLabel: w.wire('spsSort', 'title'),
-                value: _sort == 'title' ? null : _sort,
-                values: {for (final e in sorts.entries) if (e.key != 'title') e.key: e.value},
-                onChanged: (v) => setState(() {
-                  _sort = v ?? 'title';
-                  _version++;
-                }),
-              ),
-              IconButton(
-                key: const Key('sps-desc'),
-                tooltip: w['spsDescending'],
-                isSelected: _desc,
-                onPressed: () => setState(() {
-                  _desc = !_desc;
-                  _version++;
-                }),
-                icon: Icon(_desc ? Icons.arrow_downward : Icons.arrow_upward),
-              ),
+      columns: [
+        V31Column(w['spsColService'], flex: 4),
+        if (!phone) V31Column(w['spsColCategory'], flex: 2),
+        V31Column(w['spsColPrice'], flex: phone ? 3 : 2, end: true),
+        V31Column(w['spsStatus'], flex: phone ? 4 : 2),
+      ],
+      rows: [
+        for (final s in items)
+          V31Row(
+            key: Key('sps-${s.offerId}-${s.specialistId}'),
+            onTap: write && !_busy ? () => _toggle(s) : null,
+            cells: [
+              Text(s.title, style: style),
+              if (!phone) Text(category(s), style: style),
+              Text(price(s), style: style, textAlign: TextAlign.end),
+              PTag(tone: s.active ? PTone.success : PTone.neutral, label: w[s.active ? 'spsActive' : 'spsInactive']),
             ],
           ),
-        ),
-        Expanded(
-          child: PagedView<SpecialistService>(
-            topics: LiveTopics.specialists,
-            key: ValueKey('sps-${widget.specialistId}'),
-            version: _version,
-            fetch: _fetch,
-            emptyText: w['spsEmpty'],
-            itemBuilder: (context, s) => _card(s, w),
-          ),
-        ),
       ],
     );
   }

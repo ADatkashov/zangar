@@ -20,6 +20,7 @@ Future<void> openSpecialistProfile(
         api: partners,
         orders: orders,
         profileApi: ControlBackends.maybeOf(context)?.specialistProfile,
+        servicesApi: ControlBackends.maybeOf(context)?.specialistRequests,
         initial: person,
       ),
     ),

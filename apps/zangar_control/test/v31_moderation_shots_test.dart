@@ -120,12 +120,11 @@ Future<void> _open(WidgetTester t, String key) async {
 void main() {
   const screens = <String, List<String>>{
     'company': ['tab-moderation'],
-    'specialist': ['tab-moderation', 'mod-specialists'],
-    'mod-reviews': ['tab-moderation', 'mod-reviews'],
+    'specialist': ['tab-specialists'],
     'reviews': ['tab-reviews'],
     'complaints': ['tab-reviews', 'text:Жалобы'],
     'decision': ['tab-reviews', 'text:Жалобы', 'rc-decide-c1', 'rc-opt-resolved'],
-    'analytics': ['tab-reviews', 'text:Аналитика рейтингов'],
+    'analytics': ['tab-reviews', 'text:Аналитика'],
   };
   for (final e in screens.entries) {
     for (final (suffix, size, mode) in [
