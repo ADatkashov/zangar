@@ -35,7 +35,6 @@ void main() {
     'ctrl-admins-list-phone': (phone, ThemeMode.light, 'ru', ['tab-admins']),
     'ctrl-admins-audit-wide': (wide, ThemeMode.light, 'ru', ['tab-admins', 'admin-tab-audit']),
     'ctrl-admins-audit-phone': (phone, ThemeMode.light, 'ru', ['tab-admins', 'admin-tab-audit']),
-    'ctrl-admins-sessions-wide': (wide, ThemeMode.light, 'ru', ['tab-admins', 'admin-tab-sessions']),
     'ctrl-admins-list-kk': (wide, ThemeMode.light, 'kk', ['tab-admins']),
     'ctrl-client-card-wide': (wide, ThemeMode.light, 'ru', ['tab-clients', 'client-u1', 'panel-tab-overview']),
     'ctrl-client-card-dark': (wide, ThemeMode.dark, 'ru', ['tab-clients', 'client-u1', 'panel-tab-overview']),

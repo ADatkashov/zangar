@@ -8,7 +8,6 @@ import '../../admin/admin_api.dart';
 import '../../admin/admin_errors.dart';
 import '../localization/admin_strings.dart';
 import '../paged_view.dart';
-import '../table/csv_export_button.dart';
 import '../localization/settings_v31_loc.dart';
 import '../settings/v31_parts.dart';
 import 'admin_parts.dart' show initialsOf;
@@ -180,6 +179,7 @@ class _OperatorsViewState extends State<OperatorsView> {
         prefixIcon: const Icon(Icons.search),
         counterText: '',
         filled: true,
+        fillColor: ZV31.of(context).surfaceAlt,
         border: const OutlineInputBorder(borderSide: BorderSide.none),
         enabledBorder: const OutlineInputBorder(borderSide: BorderSide.none),
       ),
@@ -204,11 +204,6 @@ class _OperatorsViewState extends State<OperatorsView> {
           selected: _status,
           onSelected: (v) => setState(() => _status = v),
         ),
-      ),
-      CsvExportButton(
-        key: const Key('admin-export'),
-        filename: 'zangar-control-administrators.csv',
-        fetch: () => _api.exportCsv(role: _role, active: _status == null ? null : _status == 'active', q: _q),
       ),
     ];
     return Padding(
@@ -311,7 +306,8 @@ class _OperatorsViewState extends State<OperatorsView> {
     return V31Table(
       key: const Key('operators-table'),
       columns: [(s['adThAdmin'], 32), (s['adThRole'], 34), (s['adThStatus'], 20), (s['adThAdded'], 16)],
-      trailingWidth: 48,
+      // With the side panel the actions live there; without it the row menu is the only way to them.
+      trailingWidth: split ? 0 : 48,
       rows: [
         for (final op in items)
           (
@@ -323,7 +319,7 @@ class _OperatorsViewState extends State<OperatorsView> {
               Text(s.role(op.role)),
               Align(alignment: Alignment.centerLeft, child: _badge(s, op)),
               Text(v31Day(s.lang, op.createdAt.toLocal()).split(' ').take(2).join(' ')),
-              _menu(s, op),
+              if (!split) _menu(s, op),
             ],
           ),
       ],

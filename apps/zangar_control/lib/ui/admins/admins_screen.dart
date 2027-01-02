@@ -10,9 +10,9 @@ import 'audit_view.dart';
 import 'invite_form.dart';
 import 'operators_view.dart';
 
-enum _Tab { operators, audit, sessions, security }
+enum _Tab { operators, audit, security }
 
-/// Administrators section (102-108): operators, audit log, and honest absence for sessions and security events.
+/// Administrators section (frame 127:247286): operators, audit log, and an honest absence for security events.
 /// Tabs and actions the operator's permissions do not allow are not rendered at all.
 class AdminsScreen extends StatefulWidget {
   const AdminsScreen({super.key, required this.access});
@@ -29,7 +29,6 @@ class _AdminsScreenState extends State<AdminsScreen> {
   List<_Tab> get _tabs => [
     if (widget.access.can(Perm.adminsManage)) _Tab.operators,
     if (widget.access.can(Perm.auditRead)) _Tab.audit,
-    _Tab.sessions,
     _Tab.security,
   ];
 
@@ -43,10 +42,10 @@ class _AdminsScreenState extends State<AdminsScreen> {
       ..showSnackBar(SnackBar(content: Text(s['adDoneInvite'])));
   }
 
-  String _label(AdminStrings s, _Tab tab) => switch (tab) {
-    _Tab.operators => s['adTabList'],
+  // The desktop frame names the first tab after the section, the phone one «Операторы».
+  String _label(AdminStrings s, _Tab tab, bool compact) => switch (tab) {
+    _Tab.operators => s[compact ? 'adTabList' : 'adTabListWide'],
     _Tab.audit => s['adTabAudit'],
-    _Tab.sessions => s['adTabSessions'],
     _Tab.security => s['adTabSecurity'],
   };
 
@@ -57,7 +56,6 @@ class _AdminsScreenState extends State<AdminsScreen> {
       version: _version,
     ),
     _Tab.audit => AuditView(key: const Key('admin-audit'), api: widget.access.admin!),
-    _Tab.sessions => _absent('sessions', s['adSessionsTitle'], s['adAbsentBody']),
     _Tab.security => _absent('security', s['adSecurityTitle'], s['adAbsentBody']),
   };
 
@@ -82,7 +80,7 @@ class _AdminsScreenState extends State<AdminsScreen> {
       for (final t in tabs)
         V31TabChip(
           key: Key('admin-tab-${t.name}'),
-          label: _label(s, t),
+          label: _label(s, t, compact),
           selected: t == tab,
           onTap: () => setState(() => _tab = t),
         ),
