@@ -62,7 +62,8 @@ class CompanyCardPhone extends StatelessWidget {
             },
           ),
         PLine(s['bizThServices'], '${partner.servicesCount}'),
-        if ((partner.phone ?? '').isNotEmpty) PLine(s['bizPhone'], partner.phone!),
+        // The frame keeps this row; a company without a contact phone says so with a dash.
+        PLine(s['bizPhone'], (partner.phone ?? '').isEmpty ? '—' : partner.phone!),
         const SizedBox(height: ZSpace.sm),
         Text(s['bizThSpecialists'], style: ZV31Text.subtitle.copyWith(color: z.ink)),
         FutureBuilder<List<Specialist>>(
